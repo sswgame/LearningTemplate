@@ -48,7 +48,7 @@ namespace sw
 
         /**
          * @brief 명령 @p command 의 처리 함수를 등록하고 그 구독을 돌려줍니다. 같은 이름이 있으면 교체합니다. 구독이 사라지면 거둡니다.
-         * @details 교체된 옛 등록은 그림자로 남아 옛 구독이 놓으면 버려지고, 새 구독이 먼저 풀리면 옛 것이 돌아온다(`NameRegistry::addOwned`) —
+         * @details 교체된 옛 등록은 그림자로 남아 옛 구독이 놓으면 버려지고, 새 구독이 먼저 풀리면 옛 것이 돌아온다(`RegistrationList::addOverride`) —
          *          핫 리로드는 새 게임 인스턴스를 먼저 세우고 옛 인스턴스를 내린다.
          */
         [[nodiscard]] Subscription registerCommand( const hashed_string& command, const UICommandDelegate& handler );
@@ -58,7 +58,7 @@ namespace sw
         [[nodiscard]] bool tryExecute( const hashed_string& command, Widget& source ) const;
 
     private:
-        NameRegistry<UICommandDelegate> _registry; ///< 등록은 주인 있는 값(`addOwned`) — 구독이 풀리면 거두거나 덮었던 값으로 돌아간다
+        RegistrationList<UICommandDelegate> _registry; ///< 등록은 구독 있는 값(`addOverride`) — 구독이 풀리면 거두거나 덮었던 값으로 돌아간다
 
         SW_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem, Required );
     };

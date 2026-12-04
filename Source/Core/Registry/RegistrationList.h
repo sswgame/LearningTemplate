@@ -1,7 +1,7 @@
 /**
  * @file RegistrationList.h
- * @brief 레지스트리의 공통 구조 둘입니다. `RegistrationList` 는 소유하지 않는 포인터 목록(중복 거절 · 정렬 · 이름 찾기 · 훑기 · 이름 사본),
- *        `NameRegistry` 는 이름 → 값을 소유하는 테이블(중복 거절 또는 주인 있는 덮기 · 이름 찾기 · 등록 순서 훑기 · 조건 제거)입니다.
+ * @brief 레지스트리의 공통 목록 `RegistrationList`(중복 거절 · 정렬 · 이름 찾기 · 훑기 · 이름 사본 · 리로드 대체)와 정적 등록자입니다.
+ *        값을 보관하는 표도 같은 목록에 항목 소유를 넘긴다(`addOwnedLogged`, 덮기와 그림자 복원은 `addOverride`).
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
@@ -283,7 +283,8 @@ namespace sw
             , _generation{ 0 }
             , _removalGeneration{ 0 }
             , _bRequireName{ bRequireName }
-            , _subscriptions{ onRelease }
+            , _listOwned{}
+            , _subscriptions{ onRelease.isBound() ? onRelease : SW_DELEGATE_METHOD( ReleaseFunction, &RegistrationList::removeReleased, this ) }
         {
         }
 
@@ -293,7 +294,49 @@ namespace sw
          * @param name 찾기 · 중복 판정 · 정렬에 쓰는 이름입니다. 비어 있으면 이름으로 찾을 수 없고 이름 중복도 보지 않습니다.
          * @param order `ByOrderThenName` 목록에서 앞뒤를 정하는 값입니다(작을수록 앞).
          */
-        [[nodiscard]] RegistrationResult add( T* pItem, string_view name = {}, int32 order = 0 )
+        [[nodiscard]] RegistrationResult add( T* pItem, string_view name = {}, int32 order = 0 ) { return addShadowing( pItem, name, order, RegistrationReloadScope::isActive() ); }
+
+        /**
+         * @brief 항목을 넘겨받아 `addLogged` 합니다. 올렸으면 목록이 소유하고, 빠질 때(`remove` · 구독 해제 · `clear` · 목록 소멸) 지운다. 거절된 항목은 여기서 지운다.
+         * @details 값을 보관하는 표(연산 · 처리기 · 생성 함수)가 주인 쪽에 저장소를 따로 두지 않게 한다. 함수 포인터 · 구조체 값은 `make_unique` 로 감싸 넘긴다.
+         */
+        RegistrationResult addOwnedLogged( unique_ptr<T> pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        {
+            const RegistrationResult result = addLogged( pItem.get(), pWhat, name, order );
+            if ( result == RegistrationResult::Added )
+                keepOwned( std::move( pItem ) );
+            return result;
+        }
+
+        /** @brief `addOwnedLogged` 하고, 올렸으면 그 등록을 소유하는 구독을 돌려줍니다(풀리면 뺀다). 거절이면 빈 구독입니다. */
+        [[nodiscard]] Subscription addOwnedSubscribed( unique_ptr<T> pItem, const utf8* pWhat, string_view name = {}, int32 order = 0 )
+        {
+            T* const pRaw = pItem.get();
+            if ( addOwnedLogged( std::move( pItem ), pWhat, name, order ) != RegistrationResult::Added )
+                return {};
+            return _subscriptions.issue( pRaw );
+        }
+
+        /**
+         * @brief 항목을 넘겨받아 올리고 그 등록을 소유하는 구독을 돌려줍니다. 같은 이름이 있으면 앞 항목을 그림자로 두고 바꿉니다(나중 것이 이긴다).
+         * @details 리로드 대체(`RegistrationReloadScope`)와 같은 길이다. 구독이 풀리면 항목을 뺀다(`remove`). 지금 항목이면 그 이름의 가장 나중 그림자가 돌아오고
+         *          (엔진 기본을 덮은 게임 값이 풀리면 기본으로), 그림자였으면 그 그림자만 버린다. 빈 이름 · 빈 항목은 공용 거절 로그를 남기고 빈 구독이다.
+         * @param pWhat 로그에 나오는 등록 대상의 영문 이름입니다. 문자열 리터럴이어야 합니다.
+         */
+        [[nodiscard]] Subscription addOverride( unique_ptr<T> pItem, const utf8* pWhat, string_view name, int32 order = 0 )
+        {
+            T* const                 pRaw   = pItem.get();
+            const RegistrationResult result = addShadowing( pRaw, name, order, true );
+            reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
+            if ( result != RegistrationResult::Added )
+                return {};
+            keepOwned( std::move( pItem ) );
+            return _subscriptions.issue( pRaw );
+        }
+
+    private:
+        /** @brief `add` 의 본문입니다. @p bReplace 면 같은 이름의 항목을 그림자로 두고 바꾼다(리로드 대체 · `addOverride`). */
+        [[nodiscard]] RegistrationResult addShadowing( T* pItem, string_view name, int32 order, bool bReplace )
         {
             const ScopedMemoryTag memoryScope{ kMemoryTag };
             if ( pItem == nullptr )
@@ -307,7 +350,7 @@ namespace sw
             }
             else if ( findByName( name ) != nullptr )
             {
-                if ( RegistrationReloadScope::isActive() == false )
+                if ( bReplace == false )
                     return RegistrationResult::DuplicateName;
                 replaceByName( pItem, name, order );
                 ++_generation;
@@ -332,6 +375,31 @@ namespace sw
             return RegistrationResult::Added;
         }
 
+        /** @brief 올린 항목의 소유를 넘겨받습니다(`addOwnedLogged` · `addOverride`). */
+        void keepOwned( unique_ptr<T> pItem )
+        {
+            const ScopedMemoryTag memoryScope{ kMemoryTag };
+            _listOwned.push_back( std::move( pItem ) );
+        }
+
+        /** @brief 목록이 소유한 항목이면 지웁니다. 목록에서 뺀 뒤에 부른다. */
+        void destroyOwned( const T* pItem )
+        {
+            for ( size_t index = 0; index < _listOwned.size(); ++index )
+            {
+                if ( _listOwned[index].get() != pItem )
+                    continue;
+                _listOwned.erase( _listOwned.begin() + static_cast<ptrdiff_t>( index ) );
+                if ( _listOwned.empty() )
+                    _listOwned.shrink_to_fit();
+                return;
+            }
+        }
+
+        /** @brief 해제 함수를 받지 않은 목록의 구독 해제입니다. 그 항목을 뺀다. */
+        void removeReleased( T* pItem ) { (void)remove( pItem ); }
+
+    public:
         /**
          * @brief `add` 하고 거절되면(`DuplicateName` · `EmptyName` · `NullItem`) 공용 오류 로그를 남깁니다. 레지스트리는 거절 문구를 따로 쓰지 않습니다.
          * @param pWhat 로그에 나오는 등록 대상의 영문 이름입니다. 문자열 리터럴이어야 합니다.
@@ -360,6 +428,7 @@ namespace sw
                 {
                     releaseEmptyStorage();
                     _removalGeneration.fetch_add( 1, std::memory_order_acq_rel );
+                    destroyOwned( pItem );
                 }
                 return bDroppedShadow;
             }
@@ -375,6 +444,7 @@ namespace sw
             releaseEmptyStorage();
             ++_generation;
             _removalGeneration.fetch_add( 1, std::memory_order_acq_rel );
+            destroyOwned( pItem );
             return true;
         }
 
@@ -391,10 +461,11 @@ namespace sw
             return _subscriptions.issue( pItem );
         }
 
-        /** @brief 모두 제거합니다(그림자도). 저장소도 해제합니다. `addSubscribed` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
+        /** @brief 모두 제거합니다(그림자도). 저장소와 소유한 항목도 해제합니다. `addSubscribed` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
         void clear()
         {
             _subscriptions.detachAll();
+            _listOwned         = vector<unique_ptr<T>>{};
             _listItem          = vector<T*>{};
             _listName          = vector<string>{};
             _listOrder         = vector<int32>{};
@@ -675,263 +746,26 @@ namespace sw
     private:
         using NameIndex = unordered_map<string, T*, internal::RegistrationNameHash, internal::RegistrationNameEqual>;
 
-        vector<T*>        _listItem;          ///< 항목(순서대로). 훑기가 이것만 읽는다
-        vector<string>    _listName;          ///< 항목마다 올릴 때 복사한 이름(같은 인덱스)
-        vector<int32>     _listOrder;         ///< 항목마다 정렬 값(같은 인덱스)
-        vector<T*>        _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
-        vector<string>    _listKeptName;      ///< 키우기 전 저장소의 이름
-        vector<int32>     _listKeptOrder;     ///< 키우기 전 저장소의 정렬 값
-        vector<T*>        _listShadowItem;    ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
-        vector<string>    _listShadowName;    ///< 그림자 항목의 이름
-        vector<int32>     _listShadowOrder;   ///< 그림자 항목의 정렬 값
-        NameIndex         _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
-        NameIndex         _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
-        RegistrationOrder _order;             ///< 늘어놓는 순서
-        TextCase          _nameCase;          ///< 이름 비교가 대소문자를 보는지
-        uint32            _generation;        ///< `getGeneration`
-        atomic<uint32>    _removalGeneration; ///< `getRemovalGeneration`
-        uint8             _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
+        vector<T*>            _listItem;          ///< 항목(순서대로). 훑기가 이것만 읽는다
+        vector<string>        _listName;          ///< 항목마다 올릴 때 복사한 이름(같은 인덱스)
+        vector<int32>         _listOrder;         ///< 항목마다 정렬 값(같은 인덱스)
+        vector<T*>            _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
+        vector<string>        _listKeptName;      ///< 키우기 전 저장소의 이름
+        vector<int32>         _listKeptOrder;     ///< 키우기 전 저장소의 정렬 값
+        vector<T*>            _listShadowItem;    ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
+        vector<string>        _listShadowName;    ///< 그림자 항목의 이름
+        vector<int32>         _listShadowOrder;   ///< 그림자 항목의 정렬 값
+        NameIndex             _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
+        NameIndex             _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
+        RegistrationOrder     _order;             ///< 늘어놓는 순서
+        TextCase              _nameCase;          ///< 이름 비교가 대소문자를 보는지
+        uint32                _generation;        ///< `getGeneration`
+        atomic<uint32>        _removalGeneration; ///< `getRemovalGeneration`
+        uint8                 _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
+        vector<unique_ptr<T>> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
         /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<T*> _subscriptions;
     };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class NameRegistryImpl
-     * @brief 이름(`hashed_string`, 대소문자 무시) → 값을 소유하는 레지스트리입니다. 값은 등록 순서로 연속 배열에 둡니다.
-     * @details 값을 보관해야 하는 테이블(변환기 · 활동 종류 · 연산 · 패널 그리기 함수)가 같은 구조로 씁니다. 빈 이름은 받지 않습니다.
-     *          `find` 가 돌려준 포인터는 다음 `add` · `addLogged` · `addOwned` · `removeIf` · `clear` · 구독 해제까지만 유효합니다.
-     *          잠금은 들지 않습니다 — 여러 스레드가 만지면 쓰는 쪽이 자기 잠금 안에서 부릅니다(`addOwned` 의 구독도 같은 스레드에서 놓는다).
-     *          소리 없이 덮는 길은 없다 — 주인 없는 값은 겹치면 거절하고, 덮어야 하면 주인이 풀 때 앞 값으로 돌아가는 `addOwned` 다.
-     *          주인 있는 등록(`addOwned`): 모듈 · 게임이 건 값을 구독이 소유한다. 같은 이름을 덮으면 앞 값을 그림자로 두고, 구독이 풀리면 그림자로 돌아간다
-     *          (언리얼 모듈 등록의 Register/Unregister 짝을 소유 구독 하나로). 레지스트리마다 손으로 두던 "이름 → 주인 번호" 표와 번호 카운터를 대신한다.
-     * @tparam kDuplicatePolicy 겹친 이름을 `addLogged` 가 어떻게 다루는지입니다(`RegistrationList` 와 같다).
-     */
-    template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-    class NameRegistryImpl : public SubscriptionSource
-    {
-    public:
-        NameRegistryImpl()
-            : SubscriptionSource{}
-            , _listName{}
-            , _listValue{}
-            , _listOwnerID{}
-            , _listShadowName{}
-            , _listShadowValue{}
-            , _listShadowOwnerID{}
-            , _ownerIDAllocator{}
-            , _revision{ 0 }
-        {
-        }
-        // 소멸자를 둔 뒤에도 복사 · 이동은 예전 그대로다(복사는 구독을 데려가지 않고 이동은 데려간다 — `SubscriptionSource`).
-        NameRegistryImpl( const NameRegistryImpl& )            = default;
-        NameRegistryImpl& operator=( const NameRegistryImpl& ) = default;
-        NameRegistryImpl( NameRegistryImpl&& )                 = default;
-        NameRegistryImpl& operator=( NameRegistryImpl&& )      = default;
-
-        /** @brief 값을 올립니다. 이름이 비었거나 같은 이름이 이미 있으면 올리지 않고 false 입니다(먼저 것을 둡니다). */
-        [[nodiscard]] bool add( const hashed_string& name, T value )
-        {
-            if ( name.empty() || findIndex( name ).has_value() )
-                return false;
-            pushEntry( name, std::move( value ), 0 );
-            return true;
-        }
-
-        /** @brief `add` 하고 거절되면 공용 오류 로그(`Registration.EmptyName` · `Registration.DuplicateName`)를 남깁니다. @param pWhat 로그에 나오는 등록 대상의 영문 이름(문자열 리터럴)입니다. */
-        [[nodiscard]] bool addLogged( const hashed_string& name, T value, const utf8* pWhat )
-        {
-            if ( add( name, std::move( value ) ) )
-                return true;
-            reportRegistrationRejected( name.empty() ? RegistrationResult::EmptyName : RegistrationResult::DuplicateName, pWhat, name.c_str(), nullptr, kDuplicatePolicy );
-            return false;
-        }
-
-        /**
-         * @brief 값을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 같은 이름이 있으면 앞 값을 그림자로 두고 바꿉니다(나중 것이 이긴다 — 핫 리로드의 새 인스턴스가 먼저 건다).
-         * @details 구독이 풀리면 그 이름의 지금 값이 이 구독의 것일 때만 거두고, 그 이름의 그림자가 있으면 가장 나중 것으로 돌아갑니다(엔진 기본을 덮은 게임 값이 풀리면 기본으로).
-         *          그림자 쪽 주인이 먼저 풀리면 그 그림자만 버립니다. 빈 이름은 공용 거절 로그를 남기고 빈 구독입니다.
-         * @param pWhat 로그에 나오는 등록 대상의 영문 이름(문자열 리터럴)입니다.
-         */
-        [[nodiscard]] Subscription addOwned( const hashed_string& name, T value, const utf8* pWhat )
-        {
-            if ( name.empty() )
-            {
-                reportRegistrationRejected( RegistrationResult::EmptyName, pWhat, string_view{} );
-                return {};
-            }
-            const uint64           ownerID    = _ownerIDAllocator.allocate();
-            const optional<size_t> foundIndex = findIndex( name );
-            if ( foundIndex.has_value() == false )
-            {
-                pushEntry( name, std::move( value ), ownerID );
-                return issueSubscription( ownerID );
-            }
-            const size_t index = *foundIndex;
-            _listShadowName.push_back( _listName[index] );
-            _listShadowValue.push_back( std::move( _listValue[index] ) );
-            _listShadowOwnerID.push_back( _listOwnerID[index] );
-            _listValue[index]   = std::move( value );
-            _listOwnerID[index] = ownerID;
-            ++_revision;
-            return issueSubscription( ownerID );
-        }
-
-        /** @brief 이름의 값입니다. 없으면 nullptr 입니다. */
-        T* find( const hashed_string& name )
-        {
-            const optional<size_t> index = findIndex( name );
-            return index.has_value() ? &_listValue[*index] : nullptr;
-        }
-
-        /** @brief 이름의 값입니다. 없으면 nullptr 입니다. */
-        const T* find( const hashed_string& name ) const
-        {
-            const optional<size_t> index = findIndex( name );
-            return index.has_value() ? &_listValue[*index] : nullptr;
-        }
-
-        /** @brief @p predicate( const T& ) 가 true 인 값을 모두 제거합니다(남은 것의 순서는 그대로). 뺀 수입니다. */
-        template <typename Predicate>
-        uint32 removeIf( Predicate predicate )
-        {
-            uint32 removedCount = 0;
-            for ( size_t index = _listValue.size(); index > 0; --index )
-            {
-                if ( predicate( static_cast<const T&>( _listValue[index - 1] ) ) == false )
-                    continue;
-                eraseEntry( index - 1 );
-                ++removedCount;
-            }
-            return removedCount;
-        }
-
-        /** @brief 이름의 값을 뺍니다(남은 것의 순서는 그대로). 뺐으면 true 입니다. 없는 이름이면 false 입니다. */
-        [[nodiscard]] bool remove( const hashed_string& name )
-        {
-            const optional<size_t> index = findIndex( name );
-            if ( index.has_value() == false )
-                return false;
-            eraseEntry( *index );
-            return true;
-        }
-
-        /** @brief 모두 제거합니다(그림자도). 주인 있는 등록의 구독은 무효가 됩니다. */
-        void clear()
-        {
-            detachAllSubscriptions();
-            _listName.clear();
-            _listValue.clear();
-            _listOwnerID.clear();
-            _listShadowName.clear();
-            _listShadowValue.clear();
-            _listShadowOwnerID.clear();
-            ++_revision;
-        }
-
-        /** @brief 표가 바뀔 때마다(올리기 · 바꾸기 · 빼기 · 구독 해제) 오르는 번호입니다. 값을 복사해 간 쪽이 다시 읽을 때를 안다. */
-        uint32 getRevision() const { return _revision; }
-
-        /** @brief 올라 있는 값 수입니다. */
-        uint32 getCount() const { return static_cast<uint32>( _listValue.size() ); }
-        /** @brief index 번째 값을 올린 이름입니다. */
-        const hashed_string& getNameAt( uint32 index ) const { return _listName[index]; }
-        /** @brief 값 전부(등록 순서)입니다. */
-        const vector<T>& getItems() const { return _listValue; }
-
-    protected:
-        /** @brief 닫기(남은 주인 구독 무효화)는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. */
-        ~NameRegistryImpl() override = default;
-
-        /** @brief 주인 있는 등록의 구독 @p ownerID 가 풀렸습니다. 지금 값의 주인이면 거두고 그림자로 돌아가며, 그림자의 주인이면 그 그림자만 버립니다. */
-        void releaseSubscription( uint64 ownerID ) override
-        {
-            for ( size_t index = 0; index < _listOwnerID.size(); ++index )
-            {
-                if ( _listOwnerID[index] != ownerID )
-                    continue;
-                const optional<size_t> shadowIndex = findLastShadow( _listName[index] );
-                if ( shadowIndex.has_value() == false )
-                {
-                    eraseEntry( index );
-                    return;
-                }
-                _listValue[index]   = std::move( _listShadowValue[*shadowIndex] );
-                _listOwnerID[index] = _listShadowOwnerID[*shadowIndex];
-                eraseShadow( *shadowIndex );
-                ++_revision;
-                return;
-            }
-            for ( size_t shadowIndex = 0; shadowIndex < _listShadowOwnerID.size(); ++shadowIndex )
-            {
-                if ( _listShadowOwnerID[shadowIndex] != ownerID )
-                    continue;
-                eraseShadow( shadowIndex );
-                return;
-            }
-        }
-
-    private:
-        [[nodiscard]] optional<size_t> findIndex( const hashed_string& name ) const
-        {
-            if ( name.empty() )
-                return nullopt;
-            for ( size_t index = 0; index < _listName.size(); ++index )
-            {
-                if ( _listName[index] == name )
-                    return index;
-            }
-            return nullopt;
-        }
-
-        [[nodiscard]] optional<size_t> findLastShadow( const hashed_string& name ) const
-        {
-            for ( size_t index = _listShadowName.size(); index > 0; --index )
-            {
-                if ( _listShadowName[index - 1] == name )
-                    return index - 1;
-            }
-            return nullopt;
-        }
-
-        void pushEntry( const hashed_string& name, T&& value, uint64 ownerID )
-        {
-            _listName.push_back( name );
-            _listValue.push_back( std::move( value ) );
-            _listOwnerID.push_back( ownerID );
-            ++_revision;
-        }
-
-        void eraseEntry( size_t index )
-        {
-            _listName.erase( _listName.begin() + static_cast<ptrdiff_t>( index ) );
-            _listValue.erase( _listValue.begin() + static_cast<ptrdiff_t>( index ) );
-            _listOwnerID.erase( _listOwnerID.begin() + static_cast<ptrdiff_t>( index ) );
-            ++_revision;
-        }
-
-        void eraseShadow( size_t index )
-        {
-            _listShadowName.erase( _listShadowName.begin() + static_cast<ptrdiff_t>( index ) );
-            _listShadowValue.erase( _listShadowValue.begin() + static_cast<ptrdiff_t>( index ) );
-            _listShadowOwnerID.erase( _listShadowOwnerID.begin() + static_cast<ptrdiff_t>( index ) );
-        }
-
-    private:
-        vector<hashed_string> _listName;          ///< 값마다 올린 이름(같은 인덱스)
-        vector<T>             _listValue;         ///< 값(등록 순서)
-        vector<uint64>        _listOwnerID;       ///< 값마다 주인 구독 번호(`addOwned`). 주인 없는 값은 0
-        vector<hashed_string> _listShadowName;    ///< `addOwned` 가 덮은 앞 값의 이름(덮은 순서)
-        vector<T>             _listShadowValue;   ///< 덮인 앞 값 — 덮은 주인이 풀리면 돌아온다
-        vector<uint64>        _listShadowOwnerID; ///< 덮인 앞 값의 주인 구독 번호(주인 없으면 0)
-        IDAllocator<uint64>   _ownerIDAllocator;  ///< 주인 구독 번호(0 은 주인 없음)
-        uint32                _revision;          ///< `getRevision`
-    };
-
-    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
-    using NameRegistry = SubscriptionSourceOf<NameRegistryImpl<T, kDuplicatePolicy>>;
 } // namespace sw
 
 namespace sw

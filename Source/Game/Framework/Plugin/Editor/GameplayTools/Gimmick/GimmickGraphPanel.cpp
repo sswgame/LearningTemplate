@@ -172,8 +172,9 @@ namespace sw::editor
             for ( const GimmickNodeCategory category : arrCategory )
             {
                 ImGui::TextDisabled( "%s", getEnumName( category ) );
-                for ( const GimmickNodeKind& kind : game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds() )
+                for ( const GimmickNodeKind* pKind : game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds() )
                 {
+                    const GimmickNodeKind& kind = *pKind;
                     if ( kind._category != category )
                         continue;
                     if ( EditorWidgets::drawSelectable( { kind._name.c_str() } ) )
@@ -365,17 +366,17 @@ namespace sw::editor
         }
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다
-        vector<EditorGraphNodeKind>    listKind;
-        const vector<GimmickNodeKind>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
+        vector<EditorGraphNodeKind>     listKind;
+        const vector<GimmickNodeKind*>& listRegistryKind = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getKinds();
         for ( size_t kindIndex = 0; kindIndex < listRegistryKind.size(); ++kindIndex )
         {
-            listKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]._name.c_str(), getEnumName( listRegistryKind[kindIndex]._category ),
+            listKind.push_back( EditorGraphNodeKind{ listRegistryKind[kindIndex]->_name.c_str(), getEnumName( listRegistryKind[kindIndex]->_category ),
                                                      static_cast<uint32>( kindIndex ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};
         if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) && kindID < listRegistryKind.size() )
-            editAddNode( listRegistryKind[kindID]._name, &canvasPosition );
+            editAddNode( listRegistryKind[kindID]->_name, &canvasPosition );
 
         handleEditCommands();
 

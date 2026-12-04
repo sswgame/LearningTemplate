@@ -5,7 +5,7 @@
 namespace sw
 {
     ScheduleActivityRegistry::ScheduleActivityRegistry()
-        : _registry{}
+        : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         registerBuiltinActivities();
     }
@@ -18,12 +18,12 @@ namespace sw
 
     bool ScheduleActivityRegistry::registerActivity( const ScheduleActivityDef& def )
     {
-        return _registry.addLogged( def._name, def, "Schedule activity" );
+        return _registry.addOwnedLogged( make_unique<ScheduleActivityDef>( def ), "Schedule activity", def._name.view() ) == RegistrationResult::Added;
     }
 
     const ScheduleActivityDef* ScheduleActivityRegistry::findActivity( const hashed_string& name ) const
     {
-        return _registry.find( name );
+        return _registry.findByName( name.view() );
     }
 
     void ScheduleActivityRegistry::registerBuiltinActivities()

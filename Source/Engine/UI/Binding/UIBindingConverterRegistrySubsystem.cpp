@@ -69,7 +69,7 @@ namespace sw
 namespace sw
 {
     UIBindingConverterRegistrySubsystem::UIBindingConverterRegistrySubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         registerEngineConverters();
     }
@@ -86,18 +86,18 @@ namespace sw
         };
         for ( const UIBindingConverter& converter : arrEngineConverter )
         {
-            (void)_registry.addLogged( converter._name, converter, "UI binding converter" ); // 빈 표의 엔진 이름이다 — 겹치면 위 등록이 오류로 알린다
+            (void)_registry.addOwnedLogged( make_unique<UIBindingConverter>( converter ), "UI binding converter", converter._name.view() ); // 빈 표의 엔진 이름이다 — 겹치면 위 등록이 오류로 알린다
         }
     }
 
     Subscription UIBindingConverterRegistrySubsystem::registerConverter( const UIBindingConverter& converter )
     {
-        return _registry.addOwned( converter._name, converter, "UI binding converter" );
+        return _registry.addOverride( make_unique<UIBindingConverter>( converter ), "UI binding converter", converter._name.view() );
     }
 
     const UIBindingConverter* UIBindingConverterRegistrySubsystem::findConverter( const hashed_string& name ) const
     {
-        const UIBindingConverter* pConverter = _registry.find( name );
+        const UIBindingConverter* pConverter = _registry.findByName( name.view() );
         return ( pConverter != nullptr && pConverter->_pConvert != nullptr ) ? pConverter : nullptr; // 함수 없이 올린 변환기는 없는 것으로 본다
     }
 } // namespace sw

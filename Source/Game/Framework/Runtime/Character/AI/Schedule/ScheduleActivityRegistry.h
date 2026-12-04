@@ -56,14 +56,13 @@ namespace sw
         static const ScheduleActivityRegistry& getBuiltin();
 
         /** @brief 종류를 더합니다. 이름이 비었거나 이미 있으면 false 입니다. */
-        [[nodiscard]] bool                 registerActivity( const ScheduleActivityDef& def );
-        const ScheduleActivityDef*         findActivity( const hashed_string& name ) const;
-        const vector<ScheduleActivityDef>& getActivities() const { return _registry.getItems(); }
+        [[nodiscard]] bool         registerActivity( const ScheduleActivityDef& def );
+        const ScheduleActivityDef* findActivity( const hashed_string& name ) const;
 
     private:
         void registerBuiltinActivities();
 
     private:
-        NameRegistry<ScheduleActivityDef> _registry;
+        RegistrationList<ScheduleActivityDef> _registry; ///< 활동 이름 → 종류(목록이 소유, 대소문자 무시)
     };
 } // namespace sw

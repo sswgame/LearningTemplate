@@ -66,8 +66,8 @@ namespace sw::editor
         void registerBuiltins();
 
     private:
-        NameRegistry<unique_ptr<IPropertyDrawer>> _registry;               ///< 프로퍼티 타입 이름 → 위젯. 내장은 주인 없는 값, 확장은 주인 있는 값(풀리면 가렸던 내장으로 돌아간다)
-        vector<Subscription>                      _listDrawerSubscription; ///< 지금 걸려 있는 그리기 확장의 등록(`_registry` 뒤 — 먼저 사라진다)
-        uint32                                    _syncedGeneration;       ///< 마지막으로 맞춘 등록 세대
+        RegistrationList<IPropertyDrawer> _registry;               ///< 프로퍼티 타입 이름 → 위젯(목록이 소유). 내장은 구독 없는 값, 확장은 구독 있는 값(풀리면 가렸던 내장으로 돌아간다)
+        vector<Subscription>              _listDrawerSubscription; ///< 지금 걸려 있는 그리기 확장의 등록(`_registry` 뒤 — 먼저 사라진다)
+        uint32                            _syncedGeneration;       ///< 마지막으로 맞춘 등록 세대
     };
 } // namespace sw::editor

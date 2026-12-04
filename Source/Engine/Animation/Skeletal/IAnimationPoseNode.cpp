@@ -406,7 +406,7 @@ namespace sw
     } // namespace
 
     AnimationPoseNodeRegistrySubsystem::AnimationPoseNodeRegistrySubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         using Internal = AnimationPoseNodeInternal;
         // 빈 표의 엔진 이름들이다 — 겹치면 레지스트리가 오류로 알린다.
@@ -424,12 +424,12 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeTypeInvalid", "Pose node type '%#' needs a name and a factory", typeName.c_str() );
             return false;
         }
-        return _registry.addLogged( typeName, type, "Animation pose node type" );
+        return _registry.addOwnedLogged( make_unique<AnimationPoseNodeType>( type ), "Animation pose node type", typeName.view() ) == RegistrationResult::Added;
     }
 
     const AnimationPoseNodeType* AnimationPoseNodeRegistrySubsystem::findType( const hashed_string& typeName ) const
     {
-        return _registry.find( typeName );
+        return _registry.findByName( typeName.view() );
     }
 
     vector<hashed_string> AnimationPoseNodeRegistrySubsystem::getTypeNames() const
@@ -438,7 +438,7 @@ namespace sw
         listName.reserve( _registry.getCount() );
         for ( uint32 index = 0; index < _registry.getCount(); ++index )
         {
-            listName.push_back( _registry.getNameAt( index ) );
+            listName.push_back( hashed_string( string_view{ _registry.getNameAt( index ) } ) );
         }
         return listName;
     }

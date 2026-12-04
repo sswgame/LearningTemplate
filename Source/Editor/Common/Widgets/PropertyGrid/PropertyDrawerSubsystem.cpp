@@ -1082,7 +1082,7 @@ namespace sw::editor
     } // namespace
 
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
         , _listDrawerSubscription{}
         , _syncedGeneration{ constant::invalid_index::kUint32 }
     {
@@ -1092,8 +1092,7 @@ namespace sw::editor
 
     IPropertyDrawer* PropertyDrawerSubsystem::find( string_view typeName ) const
     {
-        const unique_ptr<IPropertyDrawer>* pProperty = _registry.find( hashed_string( typeName ) );
-        return pProperty != nullptr ? pProperty->get() : nullptr;
+        return _registry.findByName( typeName );
     }
 
     void PropertyDrawerSubsystem::registerDefaults()
@@ -1112,25 +1111,25 @@ namespace sw::editor
         if ( list.getGeneration() == _syncedGeneration )
             return;
         _syncedGeneration = list.getGeneration();
-        // 앞 세대의 확장을 거두면 가렸던 내장 위젯이 돌아온다(`NameRegistry::addOwned`). 그다음 지금 항목을 모두 건다.
+        // 앞 세대의 확장을 거두면 가렸던 내장 위젯이 돌아온다(`RegistrationList::addOverride`). 그다음 지금 항목을 모두 건다.
         _listDrawerSubscription.clear();
         for ( uint32 index = 0; index < DrawerRegistry::getCount(); ++index )
         {
             const EditorPropertyDrawerRegistration& registration = DrawerRegistry::getAt( index );
-            _listDrawerSubscription.push_back( _registry.addOwned( hashed_string( registration._pID ), registration._pCreate(), kRegistryLabel ) );
+            _listDrawerSubscription.push_back( _registry.addOverride( registration._pCreate(), kRegistryLabel, registration._pID ) );
         }
     }
 
     void PropertyDrawerSubsystem::registerBuiltins()
     {
         // 빈 표의 내장 이름들이다 — 겹치면 레지스트리가 오류로 알린다.
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) (void)_registry.addLogged( hashed_string( #Canon ), createBuiltinProperty<CppType>(), kRegistryLabel );
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) (void)_registry.addOwnedLogged( createBuiltinProperty<CppType>(), kRegistryLabel, #Canon );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
-        (void)_registry.addLogged( hashed_string( AssetRefBase::kTypeName ), make_unique<AssetRefProperty>(), kRegistryLabel );
-        (void)_registry.addLogged( hashed_string( CatalogKeyBase::kTypeName ), make_unique<CatalogKeyProperty>(), kRegistryLabel );
+        (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, AssetRefBase::kTypeName );
+        (void)_registry.addOwnedLogged( make_unique<CatalogKeyProperty>(), kRegistryLabel, CatalogKeyBase::kTypeName );
     }
 
     bool PropertyDrawerSubsystem::drawMethodArgumentSlot( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,

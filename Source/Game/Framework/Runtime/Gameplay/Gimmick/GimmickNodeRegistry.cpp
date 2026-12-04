@@ -619,14 +619,26 @@ namespace sw
     SubsystemInitResult GimmickNodeRegistrySubsystem::initializeSubsystem()
     {
         // 종류 이름이 hashed_string 이라 이름 풀(코어 범위)이 선 뒤에 채운다 — 서브시스템 기동이 그 순서를 지킨다. 다시 세우면 처음부터 채운다.
-        _registry = GimmickNodeRegistry{};
+        _registry.clear();
         GimmickNodeRegistry::registerBuiltinKinds( _registry );
         return SubsystemInitResult::Succeeded;
     }
 
     void GimmickNodeRegistrySubsystem::shutdownSubsystem()
     {
-        _registry = GimmickNodeRegistry{};
+        _registry.clear();
+    }
+
+    GimmickNodeRegistry::GimmickNodeRegistry()
+        : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        , _kindHashIndex{}
+    {
+    }
+
+    void GimmickNodeRegistry::clear()
+    {
+        _registry.clear();
+        _kindHashIndex = NameHashIndex<uint32>{};
     }
 
     bool GimmickNodeRegistry::registerKind( const GimmickNodeKind& kind )
@@ -644,12 +656,12 @@ namespace sw
             SW_LOG_ERROR_ID( "Gimmick.NodeKindHashClash", "Logic circuit node kind names '%#' share a 32-bit name hash - circuit states record the kind by that hash; rename one", assigned.error().detail() );
             return false;
         }
-        return _registry.addLogged( kind._name, kind, "Logic circuit node kind" );
+        return _registry.addOwnedLogged( make_unique<GimmickNodeKind>( kind ), "Logic circuit node kind", kind._name.view() ) == RegistrationResult::Added;
     }
 
     const GimmickNodeKind* GimmickNodeRegistry::findKind( const hashed_string& name ) const
     {
-        return _registry.find( name );
+        return _registry.findByName( name.view() );
     }
 
     bool GimmickNodeRegistry::initializeMover( GimmickNodeContext& context )

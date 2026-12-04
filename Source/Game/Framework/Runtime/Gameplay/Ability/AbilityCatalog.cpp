@@ -125,13 +125,13 @@ namespace sw
 namespace sw
 {
     AbilityClassRegistry::AbilityClassRegistry()
-        : _abilityFactories{}
-        , _attributeSetFactories{}
+        : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        , _attributeSetFactories{ "AbilityClassRegistry.AttributeSet", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         // 빈 표의 첫 이름들이라 겹치지 않는다 — 겹치면 레지스트리가 오류로 알린다.
-        (void)_attributeSetFactories.addLogged( "Generic", &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet>, "Attribute set class" );
-        (void)_attributeSetFactories.addLogged( "Combat", &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet>, "Attribute set class" );
-        (void)_abilityFactories.addLogged( "ApplyEffects", &AbilityClassRegistry::createDefault<Ability, ApplyEffectsAbility>, "Ability class" );
+        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, AttributeSet> ), "Attribute set class", "Generic" );
+        (void)_attributeSetFactories.addOwnedLogged( make_unique<AttributeSetFactoryFunc>( &AbilityClassRegistry::createDefault<AttributeSet, CombatAttributeSet> ), "Attribute set class", "Combat" );
+        (void)_abilityFactories.addOwnedLogged( make_unique<AbilityFactoryFunc>( &AbilityClassRegistry::createDefault<Ability, ApplyEffectsAbility> ), "Ability class", "ApplyEffects" );
     }
 
     AbilityClassRegistry::~AbilityClassRegistry() = default;
@@ -139,19 +139,13 @@ namespace sw
     Subscription AbilityClassRegistry::registerAbilityClass( const hashed_string& className, AbilityFactoryFunc factory )
     {
         SW_ASSERT( factory != nullptr );
-        if ( _abilityFactories.find( className ) == nullptr )
-            return _abilityFactories.addOwned( className, factory, "Ability class" );
-        reportRegistrationRejected( RegistrationResult::DuplicateName, "Ability class", className.c_str() );
-        return Subscription{};
+        return _abilityFactories.addOwnedSubscribed( make_unique<AbilityFactoryFunc>( factory ), "Ability class", className.view() );
     }
 
     Subscription AbilityClassRegistry::registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunc factory )
     {
         SW_ASSERT( factory != nullptr );
-        if ( _attributeSetFactories.find( className ) == nullptr )
-            return _attributeSetFactories.addOwned( className, factory, "Attribute set class" );
-        reportRegistrationRejected( RegistrationResult::DuplicateName, "Attribute set class", className.c_str() );
-        return Subscription{};
+        return _attributeSetFactories.addOwnedSubscribed( make_unique<AttributeSetFactoryFunc>( factory ), "Attribute set class", className.view() );
     }
 
     unique_ptr<Ability> AbilityClassRegistry::createAbility( const AbilityCatalog& catalog, const hashed_string& abilityID ) const
@@ -162,7 +156,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAbilityNoAbilityCatalog", "createAbility: no ability '%#' in the catalog", abilityID.c_str() );
             return nullptr;
         }
-        const AbilityFactoryFunc* const pFactory = _abilityFactories.find( pDef->_className );
+        const AbilityFactoryFunc* const pFactory = _abilityFactories.findByName( pDef->_className.view() );
         if ( pFactory == nullptr )
         {
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAbilityAbilityUsesClass", "createAbility: ability '%#' uses class '%#' which is not registered (registerAbilityClass)", abilityID.c_str(),
@@ -177,7 +171,7 @@ namespace sw
 
     unique_ptr<AttributeSet> AbilityClassRegistry::createAttributeSet( const hashed_string& className ) const
     {
-        const AttributeSetFactoryFunc* const pFactory = _attributeSetFactories.find( className );
+        const AttributeSetFactoryFunc* const pFactory = _attributeSetFactories.findByName( className.view() );
         if ( pFactory == nullptr )
         {
             SW_LOG_WARNING_ID( "AbilityCatalog.CreateAttributeSetAttributeSetClass", "createAttributeSet: attribute set class '%#' is not registered (registerAttributeSetClass)", className.c_str() );
@@ -188,7 +182,7 @@ namespace sw
 
     bool AbilityClassRegistry::hasAbilityClass( const hashed_string& className ) const
     {
-        return _abilityFactories.find( className ) != nullptr;
+        return _abilityFactories.findByName( className.view() ) != nullptr;
     }
 } // namespace sw
 

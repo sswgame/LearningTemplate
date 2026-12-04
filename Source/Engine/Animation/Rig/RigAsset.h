@@ -53,7 +53,7 @@ namespace sw
         vector<hashed_string> getTypeNames() const;
 
     private:
-        NameRegistry<RigNodeFactory> _registry; ///< 종류 이름 → 생성 함수(등록 순서)
+        RegistrationList<RigNodeFactory> _registry; ///< 종류 이름 → 생성 함수(등록 순서, 목록이 소유)
 
         SW_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem, Required );
     };

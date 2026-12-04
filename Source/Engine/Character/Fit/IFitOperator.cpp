@@ -338,7 +338,7 @@ namespace sw
 namespace sw
 {
     FitOperatorRegistry::FitOperatorRegistry()
-        : _registry{}
+        : _registry{ "FitOperatorRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
     }
 
@@ -349,13 +349,12 @@ namespace sw
         if ( fitOperator == nullptr )
             return false;
         const hashed_string name = fitOperator->getName();
-        return _registry.addLogged( name, std::move( fitOperator ), "Fit operator" );
+        return _registry.addOwnedLogged( std::move( fitOperator ), "Fit operator", name.view() ) == RegistrationResult::Added;
     }
 
     const IFitOperator* FitOperatorRegistry::findOperator( const hashed_string& name ) const
     {
-        const unique_ptr<IFitOperator>* pFitOperator = _registry.find( name );
-        return pFitOperator != nullptr ? pFitOperator->get() : nullptr;
+        return _registry.findByName( name.view() );
     }
 
     void FitOperatorRegistry::registerDefaultOperators()
