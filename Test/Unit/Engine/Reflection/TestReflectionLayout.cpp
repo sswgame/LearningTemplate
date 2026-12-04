@@ -1047,6 +1047,33 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadCollectsUnknownKeysAndMo
 }
 
 /**
+ * @brief [ReflectionContainersTest] 벡터 칸은 글 · 숫자 배열 · 축 객체(VRM 0.x)를 받고, 축이 빠지거나 모르는 축이 있으면 거절한다. 비밀 컨테이너는 값을 로그에 싣지 않고 거절한다
+ * @details 비밀 컨테이너는 글 처리기가 늘 실패해 예전에는 `ValueUnreadable` 오류 글에 배열 값(토큰)이 그대로 남았다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "offset": { "z": 3, "x": 1, "y": 2 }, "tint": [0.5, 0.25, 1, 1] })" ) );
+    auto [shape, bRead] = sw::JSONFields::readProperties<sw::VectorShapeSubject>( document.getRoot(), "Shape" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( shape._offset == sw::float3( 1.0f, 2.0f, 3.0f ) );
+    SW_EXPECT_TRUE( shape._tint == sw::float4( 0.5f, 0.25f, 1.0f, 1.0f ) );
+
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    sw::JSONDocument badAxis;
+    SW_REQUIRE_TRUE( badAxis.parse( R"({ "offset": { "x": 1, "y": 2, "q": 3 } })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( badAxis.getRoot(), "Shape" )._bValid );
+    sw::JSONDocument missingAxis;
+    SW_REQUIRE_TRUE( missingAxis.parse( R"({ "offset": { "x": 1, "z": 3 } })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( missingAxis.getRoot(), "Shape" )._bValid );
+
+    SW_EXPECT_LOG( "JSONFields.SecretShapeUnsupported" );
+    sw::JSONDocument secretList;
+    SW_REQUIRE_TRUE( secretList.parse( R"({ "listToken": ["token-a", "token-b"] })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( secretList.getRoot(), "Shape" )._bValid );
+}
+
+/**
  * @brief [ReflectionContainersTest] 차이 저장이 견주는 값 비교는 optional 의 빈 값과 0 을 다르게 본다
  * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::isPropertyValueEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
  */

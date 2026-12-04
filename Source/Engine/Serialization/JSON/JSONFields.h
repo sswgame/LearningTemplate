@@ -4,6 +4,7 @@
  * @details 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이다. 읽는 코드가 키를 손으로 늘어놓지 않는다.
  *          읽기 규칙은 `XMLFields` 와 같다. `readProperties` 는 적지 않은 칸을 형식의 기본값으로 되돌리고, 값을 물려받은 구조체(프리셋 상속 · 덮어쓰기) 위에 겹쳐 읽는 곳은 `overlayProperties` 다.
  *          `SecretText` 칸은 문서의 글을 중간 사본 없이 그 형식으로 옮기고(`JSONValue::readSecret`), 읽지 못해도 오류 글에 값을 싣지 않는다. 빈 비밀은 읽지 못한 값이다.
+ *          그 밖의 꼴로 든 비밀(`vector<SecretText>` 같은 컨테이너, 비밀을 품은 구조체의 컨테이너, `SecretBytes` · `Secret32` 칸)은 값 없이 `JSONFields.SecretShapeUnsupported` 로 거절한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -32,7 +33,7 @@ namespace sw
          * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 손 읽기 키는 되돌리지 않는다.
          *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
-         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 벡터 · 색 칸(`float3` · `float4`)은 글 `"1,2,3"` 과 숫자 배열 `[1, 2, 3]` 을 둘 다 받는다.
+         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
          *          @p listHandRead 의 키는 부르는 쪽이 따로 읽는다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */

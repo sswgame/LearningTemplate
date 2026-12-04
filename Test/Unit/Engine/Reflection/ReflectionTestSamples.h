@@ -1162,4 +1162,18 @@ namespace sw
         PROPERTY()
         OptionalFieldSubject _nested{};
     };
+
+    /** @brief 벡터 칸의 숫자 꼴(배열 · 축 객체)과 비밀 컨테이너 거절 샘플입니다(`ReflectionContainersTest.JSONVectorShapesAndSecretContainer`). */
+    REFLECT()
+    struct VectorShapeSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _offset{};
+        PROPERTY()
+        float4 _tint{};
+        PROPERTY()
+        vector<SecretText> _listToken{};
+    };
 } // namespace sw
