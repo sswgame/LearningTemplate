@@ -6,8 +6,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"

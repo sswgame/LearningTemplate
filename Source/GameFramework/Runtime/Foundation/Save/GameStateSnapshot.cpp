@@ -8,6 +8,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,7 +19,6 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 

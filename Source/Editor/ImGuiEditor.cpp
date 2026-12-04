@@ -66,6 +66,7 @@
 #include "Editor/EditorModuleExports.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
@@ -80,7 +81,6 @@
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"

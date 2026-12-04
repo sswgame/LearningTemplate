@@ -26,9 +26,9 @@
 
 #include "DevTools/DevToolsAPI.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

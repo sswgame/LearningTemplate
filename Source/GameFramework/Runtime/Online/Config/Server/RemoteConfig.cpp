@@ -8,8 +8,8 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Observability/MetricRegistry.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Online/Audit/Server/ServiceAuditLog.h"

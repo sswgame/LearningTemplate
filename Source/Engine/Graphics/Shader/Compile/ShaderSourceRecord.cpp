@@ -6,7 +6,7 @@
 #include "Core/Base/StagedRead.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 
 namespace sw
 {

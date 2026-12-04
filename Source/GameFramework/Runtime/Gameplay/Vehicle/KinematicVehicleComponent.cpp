@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
@@ -15,7 +16,6 @@
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"

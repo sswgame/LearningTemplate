@@ -2,12 +2,12 @@
 
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/DestructionState.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

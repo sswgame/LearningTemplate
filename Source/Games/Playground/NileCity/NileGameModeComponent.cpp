@@ -2,7 +2,7 @@
 
 #include "Games/Playground/NileCity/NileGameModeComponent.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 

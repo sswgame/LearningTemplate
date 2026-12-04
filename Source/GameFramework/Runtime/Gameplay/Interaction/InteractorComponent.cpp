@@ -8,6 +8,7 @@
 
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
@@ -16,7 +17,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 

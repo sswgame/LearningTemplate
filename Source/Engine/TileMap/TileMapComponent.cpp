@@ -8,6 +8,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -15,7 +16,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"

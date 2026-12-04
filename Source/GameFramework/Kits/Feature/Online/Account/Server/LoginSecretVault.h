@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/GameFrameworkExports.h"

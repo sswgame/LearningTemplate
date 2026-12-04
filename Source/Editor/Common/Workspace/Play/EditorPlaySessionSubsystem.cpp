@@ -13,6 +13,7 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Base/EngineScope.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -22,7 +23,6 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include <algorithm>

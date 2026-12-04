@@ -9,6 +9,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Destruction/DestructionRandom.h"
@@ -28,7 +29,6 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"

@@ -7,8 +7,8 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "binding_slots.hlsli"
 

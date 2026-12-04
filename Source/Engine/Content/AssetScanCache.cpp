@@ -5,8 +5,8 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

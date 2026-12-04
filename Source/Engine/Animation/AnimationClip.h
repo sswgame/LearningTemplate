@@ -15,9 +15,9 @@
 #include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

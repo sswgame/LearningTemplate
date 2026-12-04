@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"

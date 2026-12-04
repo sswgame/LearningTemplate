@@ -3,10 +3,10 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementStatusComponent.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"

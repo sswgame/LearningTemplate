@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
