@@ -5,6 +5,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -60,4 +61,21 @@ SW_TEST_CASE( AutomationLogCaptureTest, DeferredLineCountsForTheFrameItWasLogged
     SW_EXPECT_EQUAL( 2u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "", 1 ) );
     SW_EXPECT_EQUAL( 1u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "", 2 ) );
     SW_EXPECT_EQUAL( 1u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "direct", 2 ) );
+}
+
+// 결함: 상한을 넘은 줄을 말없이 버려 그 뒤의 경고 · 오류를 로그 게이트가 보지 못하고 통과시켰다. 버린 줄이 있으면 게이트가 진다.
+SW_TEST_CASE( AutomationLogCaptureTest, LinesPastTheCaptureLimitFailTheLogGate )
+{
+    AutomationLogCapture capture{ 2 };
+    capture.start();
+    SW_LOG_INFO_ID( "Test.AutomationCaptureLimit", "first" );
+    SW_LOG_INFO_ID( "Test.AutomationCaptureLimit", "second" );
+    const AutomationLogPolicy policy;
+    SW_EXPECT_FALSE( capture.evaluateLines( policy ).hasUnhandled() );
+    SW_LOG_INFO_ID( "Test.AutomationCaptureLimit", "dropped" );
+    capture.stop();
+
+    const AutomationLogCheckResult result = capture.evaluateLines( policy );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result._listUnhandled.size() );
+    SW_EXPECT_TRUE( result._listUnhandled[0].find( "Automation.LogCaptureOverflow" ) != string::npos );
 }

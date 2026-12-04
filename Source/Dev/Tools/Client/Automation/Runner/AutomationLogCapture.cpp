@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
@@ -15,9 +16,6 @@ namespace sw
     {
         struct AutomationLogCaptureInternal
         {
-            /** @brief 시나리오 동안 모으는 로그 줄 상한입니다. 넘치면 더 모으지 않습니다(`ExpectLog` 는 그때까지만 셉니다). */
-            static constexpr size_t kMaxLogLine = 20000;
-
             /**
              * @brief 감시 값 `Log.Count` 입니다. 실행기가 모은 줄 가운데 종류 id 가 key 인 줄 수 — 로그로만 드러나는 비동기 사건(GPU 메시지 되읽기)을 고정 대기 없이 `<WaitUntil>` 로 기다린다.
              * @details 수집기는 실행기의 값 멤버라 감시 값 문맥으로 받는다(`AutomationWatchQuery::_pLogCounter`) — 전역 수집기를 찾지 않는다. 문맥이 없으면(녹화기) 값이 없다.
@@ -42,11 +40,13 @@ namespace sw
 
 namespace sw
 {
-    AutomationLogCapture::AutomationLogCapture()
+    AutomationLogCapture::AutomationLogCapture( size_t maxLogLine )
         : _mutex{}
         , _listLogLine{}
         , _listenerSubscription{}
         , _listFrameStart{}
+        , _droppedLineCount{ 0 }
+        , _maxLogLine{ maxLogLine }
         , _warningErrorCount{ 0 }
     {
     }
@@ -96,6 +96,13 @@ namespace sw
         {
             policy.evaluate( line._level, line._id, line._message, result );
         }
+        if ( _droppedLineCount > 0 )
+        {
+            // 상한 뒤의 줄은 보지 못했다. 그 안에 처리하지 않은 경고 · 오류가 있을 수 있으니 통과로 치지 않는다.
+            StringBuilder<constant::buffer::kMax256> line;
+            line.appendFormat( "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
+            result._listUnhandled.emplace_back( line.view() );
+        }
         return result;
     }
 
@@ -130,8 +137,11 @@ namespace sw
         if ( bRunnerLine == false && ( entry._level == LogLevel::Warning || entry._level == LogLevel::Error ) )
             (void)_warningErrorCount.fetch_add( 1, std::memory_order_relaxed ); // 진행 표시용 수 — 판정은 끝의 로그 게이트(`evaluateLines`)가 한다
         ScopedLock<mutex> lock{ _mutex };
-        if ( _listLogLine.size() >= AutomationLogCaptureInternal::kMaxLogLine )
+        if ( _listLogLine.size() >= _maxLogLine )
+        {
+            ++_droppedLineCount; // 버린 줄은 판정하지 못했다 — `evaluateLines` 가 게이트를 지운다
             return;
+        }
         AutomationLogLine line{};
         line._message     = entry._message;
         line._id          = entry._pID != nullptr ? entry._pID : "";
