@@ -160,6 +160,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 - 술어는 질문으로 읽힌다: `is` / `has` / `was` / `can` / `should` 나 3 인칭 동사(`supportsX` · `usesX`). `check*` 는 술어가 아니다(`bool` 이면 `is*`, 단언하는 `void` 면 `assert*`). `setX()` 와 짝인 getter 는 `getX()` / `isX()`. `requires*` 는 쓰지 않고 `needs*` 로 쓴다(`require` 는 멈춤 동사다).
 - `on*` 은 알림 처리기이고 등록하는 호출이 아니다.
 - 낱말은 풀어 쓴다(저장소 형식이 줄인 경우 예외: `XMLNode::attribute()`).
+- 동사의 약속과 선언이 어긋나면(bool + 출력 인자인 `get` · `find` · `make` · `compute` · `resolve` · `sample`, 비 const 조회, `expected` · bool 을 돌려주는 `require`, `…OrAdd` · `…AndCache`) 린트 `naming-contracts` 가 막는다(지금 이름은 기준선, 줄면 `--ratchet`).
 - 실패할 수 있는 동사(`load` · `save` · `read` · `write` · `parse` · `apply` · `remove` · `spawn` · `attach` …)가 돌려주는 `bool` 은 `[[nodiscard]]`. 버릴 때는 `(void)call(); // 이유`.
 
 ### 용어 — 같은 단어 한 뜻
