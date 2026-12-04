@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from refactor.move_source import (SOURCE_PREFIX, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
                                   map_include_paths, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
-                                  to_source_moves)
+                                  rewrite_python_folder_tables, to_source_moves)
 
 
 class PathRuleTest(unittest.TestCase):
@@ -44,6 +44,15 @@ class PathRuleTest(unittest.TestCase):
         pattern, replacement = make_path_rule({"Config/Server/Old.json": "Config/Server/New.json"}, [], root_base=True, list_stem=[("Config/Server/Old", "Config/Server/New")])
         text = '"Config/Server/Old.json" "Config/Server/Old.online.json" "Config/Server/Old" Config/Server/Older.json'
         expected = '"Config/Server/New.json" "Config/Server/New.online.json" "Config/Server/New" Config/Server/Older.json'   # 곁 이름 · 확장자 없는 이름
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+
+    def test_root_base_rewrites_folder_text_without_source_prefix(self) -> None:
+        """`--base .` 로 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 두 마디 이상 글도 바뀐다. 홀로 선 한 마디 이름 · 다른 뿌리 아래 글은 그대로다."""
+        pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/"), ("Source/Top/Old/Dev/", "Source/Dev/")], root_base=True)
+        text = ('core = ["OldTop/Kits", "OldTop"]\n#include "OldTop/Kits/X.h"\nSource/OldTop/Kits OldTopX/Kits Test/Unit/OldTop/Kits\n'
+                'OldTop 모듈 OldTop/ "Top/Old/Dev" Top/Old/Dev/X.h')
+        expected = ('core = ["New/Top/Kits", "OldTop"]\n#include "New/Top/Kits/X.h"\nSource/New/Top/Kits OldTopX/Kits Test/Unit/OldTop/Kits\n'
+                    'OldTop 모듈 OldTop/ "Dev" Dev/X.h')
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
 
     def test_file_tag_keeps_bare_name(self) -> None:
@@ -102,6 +111,23 @@ class TableRuleTest(unittest.TestCase):
         assert target == '[guard]\ncore = ["Host/App", "Engine/Graphics/RHI"]\n[guardFolder]\nserverbuild = ["App"]\n', target   # [guardFolder] 는 폴더 이름이다
         grid = (root / f"{layers}LayerGrid.toml").read_text(encoding="utf-8")
         assert grid == 'heights = ["App"]\n[cell]\n"Host/App" = ["Host", "Runtime"]\nAppX = ["Host", "Runtime"]\n', grid
+
+    def test_python_folder_tables_follow_one_word_folders(self) -> None:
+        """`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키의 한 마디 이름은 표 규칙이, 여러 마디 값(`OldTop/Runtime`)은 경로 규칙이 바꾼다."""
+        root = self.make_root({
+            "Scripts/common/layer_table.py": 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "OldTop", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n',
+            "Scripts/lint/rules/layers.py": 'NAME_GUARDS = {"OldTop": "oldtop", "Core": "core"}\n'})
+        list_move = to_source_moves([("Source/OldTop", "Source/New/Top")], "")
+        assert rewrite_python_folder_tables(root, list_move) == []
+        table = (root / "Scripts/common/layer_table.py").read_text(encoding="utf-8")
+        assert table == 'X = "OldTop"\nMODULE_ROOT_FOLDER = {"Core": "Core", "OldTop": "New/Top", "Kit": "OldTop/Runtime"}   # "OldTop" 주석\n', table
+        pattern, replacement = make_path_rule({}, [("Source/OldTop/", "Source/New/Top/")], root_base=True)
+        assert '"Kit": "New/Top/Runtime"' in pattern.sub(replacement, table)
+        guards = (root / "Scripts/lint/rules/layers.py").read_text(encoding="utf-8")
+        assert guards == 'NAME_GUARDS = {"New/Top": "oldtop", "Core": "core"}\n', guards
+        (root / "Scripts/lint/rules/layers.py").write_text("GUARDS = {}\n", encoding="utf-8")
+        with self.assertRaises(ValueError):   # 변수 이름이 바뀌면 조용히 건너뛰지 않는다
+            rewrite_python_folder_tables(root, list_move)
 
     def test_clang_format_category_follows_the_top_folder(self) -> None:
         root = self.make_root({".clang-format": "IncludeCategories :\n  - Regex : '^\"App/'\n  - Regex : '^\"Engine/'\n  - Regex : '^\"Server/'\n"})
