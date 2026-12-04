@@ -71,7 +71,6 @@
 - 서버 HTTP 클라이언트 4 개, `ToolHostScope` 와 `ServerApp` 부팅 중복, 상수 시간 비교 2 벌, 환경 변수 토큰 읽기 2 곳, Source 의 sleep 폴링 5 곳을 하나씩으로 모은다.
 - `GridTopology` 를 Core/Spatial 로 올리고 Engine 의 손 인덱스(`y×폭+x`, TileMapComponent · TileGridUtil · SurfaceDeformGrid)를 바꾼다.
 - 백엔드 다섯의 되읽기 poll · take · discard 를 `RHITextureTransferDriver` 로 올리고, 셰이더 해시 · `computeViewDepth` · `loadArgsWord` 중복을 hlsli 로, 전환 도우미 · Vulkan 간접 그리기 · post_chain 오버로드 세 벌을 하나로 모은다.
-- 스크립트의 include 닫힘 · 파일 지문 계산 9 곳과 병렬 풀 3 벌(tidy · syntax · shader_syntax)을 하나로 모은다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 
 ## 4. 리플레이

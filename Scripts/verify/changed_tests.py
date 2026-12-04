@@ -18,7 +18,6 @@
 
 from __future__ import annotations
 
-import concurrent.futures
 import datetime
 import itertools
 import json
@@ -41,6 +40,7 @@ from common.git import list_tracked_files, read_head_commit, run_git, run_git_or
 from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path, to_source_form
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
+from common.parallel import map_in_threads
 from common.verify_config import read_verify_number
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
@@ -765,8 +765,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         record_rows(batch, read_batch_rows(batch, find_branch), batch.folder / "parent.log", batch.command)
 
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 하나씩(묶음 검증의 gpu 단계를 혼자 도는 것과 같은 까닭).
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(list_unit_run))) as pool:
-        list(pool.map(execute, list_unit_run))
+    list(map_in_threads(execute, list_unit_run, len(list_unit_run)))
     for batch in list_batch:
         execute_batch(batch)
     for run in list_scenario_run:

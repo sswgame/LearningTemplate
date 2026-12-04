@@ -22,7 +22,6 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, Test/Integration/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 Test/Integration/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
 """
 import argparse
-import concurrent.futures
 import contextlib
 import dataclasses
 import io
@@ -43,6 +42,7 @@ from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
+from common.parallel import map_in_threads  # noqa: E402
 from common.run_process import run_process, spawn_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
@@ -466,11 +466,10 @@ def run_chains(run, names, record):
     require_current_build()
     failed = []
     # 표시 번호를 한 줄에 하나씩 받아 Xvfb 가 겹치지 않는다. 표시 번호 = 99 + 작업 순번
-    with concurrent.futures.ThreadPoolExecutor(PARALLEL_CHAINS) as pool:
-        for name, rc, text in pool.map(lambda item: run_chain(run, item[1], record, 99 + item[0]), enumerate(names)):
-            print(text, flush=True)
-            if rc:
-                failed.append(name)
+    for name, rc, text in map_in_threads(lambda item: run_chain(run, item[1], record, 99 + item[0]), enumerate(names), PARALLEL_CHAINS):
+        print(text, flush=True)
+        if rc:
+            failed.append(name)
     return failed
 
 
@@ -678,8 +677,7 @@ def verify_all(run, arguments):
     named_jobs = [(name, steps) for name, steps in zip((UNIT_PART, SERVER_PART), jobs) if name in selected]
     failed_parts = []
     if named_jobs:
-        with concurrent.futures.ThreadPoolExecutor(len(named_jobs)) as pool:
-            list_code = list(pool.map(lambda item: run_job(run, item[1]), named_jobs))
+        list_code = list(map_in_threads(lambda item: run_job(run, item[1]), named_jobs, len(named_jobs)))
         failed_parts = [name for (name, _), rc in zip(named_jobs, list_code) if rc != 0]
     if failed_parts:
         print(format_failed_line(failed_parts, [], selected), flush=True)

@@ -74,7 +74,8 @@ from common.host_platform import is_windows_host
 from common.paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
 from common.run_process import run_process
-from common.verify_config import MemoryAdmission, map_in_threads
+from common.parallel import map_in_threads
+from common.verify_config import MemoryAdmission
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards

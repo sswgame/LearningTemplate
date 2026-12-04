@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import spawn_process  # noqa: E402
-from lint.parallel import flat_map_in_processes  # noqa: E402
+from common.parallel import flat_map_in_processes  # noqa: E402
 
 SLEEP_SECONDS = 600
 
