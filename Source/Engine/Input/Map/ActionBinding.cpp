@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
- * @file InputBinding.cpp
+ * @file ActionBinding.cpp
  * @brief 바인딩 종류 표(`BindingKinds` — XML 이름 · 충돌 슬롯 · 리바인드 슬롯 · 상대값)를 구현합니다.
  */
 

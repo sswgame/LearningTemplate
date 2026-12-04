@@ -1,5 +1,5 @@
 /**
- * @file AutomationRuntime.h
+ * @file IAutomationRuntime.h
  * @brief 자동화 실행기(개발 도구 `DevTools/Client/Automation`)가 스스로 공개하는 창구 `IAutomationRuntime` 입니다.
  * @details 실행기는 엔진 밖 개발 도구에 있다 — 언리얼 Automation 컨트롤러 · Gauntlet 이 Developer 모듈이고 엔진은 테스트 등록 틀만 드는 것과 같은 나눔이다.
  *          실행기 세션이 개발 도구 이미지의 모듈 서브시스템으로 엔진 범위에 서며 이 인터페이스를 공개한다(`SW_MODULE_SUBSYSTEM`). 호스트(App)와 헤드리스 작업은

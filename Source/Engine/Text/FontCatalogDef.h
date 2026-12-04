@@ -1,5 +1,5 @@
 /**
- * @file FontCatalog.h
+ * @file FontCatalogDef.h
  * @brief 폰트 카탈로그를 정의합니다. 패밀리 이름에서 저장소 폰트 면 파일을 찾고, 시스템 패밀리 이름에서 플랫폼별 파일 이름(OS 폰트 폴더)을 찾습니다.
  * @details 기본 테이블은 `engine/fonts/fontcatalog.xml`(`EngineDefaultAssets::_fontCatalog`)이다. 문화권 테이블(`engine.cultures.xml`)의 `fonts` 패밀리 이름은
  *          이 테이블의 패밀리나 시스템 패밀리에 있어야 쓰인다(없으면 `FontSubsystem` 이 처음 한 번 경고하고 건너뛴다).

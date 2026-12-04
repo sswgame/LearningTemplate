@@ -1,5 +1,5 @@
 /**
- * @file TestFramework.h
+ * @file TestCaseRegistration.h
  * @brief 엔진 안 단위 테스트 — 케이스 등록(`SW_TEST_CASE`)과 단언(`SW_EXPECT_*` · `SW_REQUIRE_*` · `SW_EXPECT_SNAPSHOT` · `SW_EXPECT_LOG`)입니다.
  * @details 케이스는 모듈 경로를 비춘 `Test/Unit/<모듈 경로>/` 에 두고 그 모듈과 함께 짓는다(배포 구성은 `Test/` 를 훑지 않는다). 실행은 `App --test` 하나가 헤드리스로 선 엔진
  *          위에서 한다 — 엔진 서비스(`engine::getSubsystem`)를 그대로 쓴다(언리얼 Automation Spec). 실행기는 `Framework/TestRunner.h`.

@@ -1,5 +1,5 @@
 /**
- * @file StreamTypes.h
+ * @file StreamTransportDesc.h
  * @brief 스트림(TCP) 전송의 공통 타입 — 연결 핸들 · 닫힘 까닭 · 보내기 결과 · 설정 · 통계입니다.
  */
 #pragma once

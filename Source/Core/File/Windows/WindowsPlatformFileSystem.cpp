@@ -1,5 +1,5 @@
 /**
- * @file WindowsFileSystem.cpp
+ * @file WindowsPlatformFileSystem.cpp
  * @brief `PlatformFileSystem` 의 파일 시스템 연산(질의 · 폴더 · 지우기 · 복사 · 시각 · 경로 해석 · 나열)의 Win32 구현입니다.
  * @details 경로는 UTF-8 → UTF-16 으로 직접 바꿔 넓은 문자 API 에 넘긴다(좁은 문자 API 는 ANSI 코드 페이지로 읽는다). 오류는 던지지 않고 `bool` 로 돌려준다.
  *          경로를 돌려주는 호출은 `queryPath` 가 OS 가 알린 필요 크기만큼 버퍼를 키워 받는다(윈도우 경로 상한 32767 자까지).

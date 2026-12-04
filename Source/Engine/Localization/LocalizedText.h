@@ -1,5 +1,5 @@
 /**
- * @file LocText.h
+ * @file LocalizedText.h
  * @brief 코드 안에서 사용자에게 보이는 텍스트를 정의합니다. `SW_LOCTEXT( "Namespace", "Key", "Source" )` 형태이며 언리얼 `NSLOCTEXT` 와 같은 모양입니다.
  * @details 세 인자는 문자열 리터럴이어야 한다. 수집기(`App --gather-text`)가 소스를 읽어 원문 테이블에 `Namespace.Key` 줄을 만들기 때문이다.
  *          실행 중에는 지금 문화권의 텍스트를 돌려주고, 테이블에 없으면 빠진 키로 알린 뒤 원문을 돌려준다(화면이 비지 않는다).

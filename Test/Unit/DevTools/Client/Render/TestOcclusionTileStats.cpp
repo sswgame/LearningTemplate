@@ -1,5 +1,5 @@
 /**
- * @file TestOcclusionDebugStats.cpp
+ * @file TestOcclusionTileStats.cpp
  * @brief 가림 타일 요약(`OcclusionTileStats`) 테스트 — 덮은 타일 수 · 가장 가까운 깊이, 가려진 구 수가 GPU 컬링 식과 같다.
  */
 #include "pch.h"

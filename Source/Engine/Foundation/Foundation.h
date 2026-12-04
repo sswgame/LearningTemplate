@@ -1,5 +1,5 @@
 /**
- * @file Common.h
+ * @file Foundation.h
  * @brief 엔진 전체에서 공통으로 쓰는 핵심 헤더를 한 번에 include 합니다.
  * @details Math, String, File, Time 등 엔진 곳곳에서 자주 쓰는 유틸리티를 묶어 둡니다. 층 0 우산이라 위 층 헤더는 넣지 않습니다.
  *          에셋 헬퍼(`Content/AssetIO.h` · `Content/AssetPaths.h`)는 쓰는 파일이 직접 include 합니다.

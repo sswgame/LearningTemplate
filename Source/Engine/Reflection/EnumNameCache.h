@@ -1,5 +1,5 @@
 /**
- * @file EnumName.h
+ * @file EnumNameCache.h
  * @brief 리플렉션 `ENUM()` 열거자의 이름을 읽고(`getEnumName`), 이름 글을 열거자로 되돌립니다(`tryParseEnum`).
  * @details 열거형마다 이름 배열과 `toString` 을 손으로 두지 않습니다. `ENUM()` 을 붙이면 코드 생성기가 이름을 등록하고, 이 함수가 그 이름을 돌려줍니다.
  *          언리얼 `UEnum::GetValueAsString`, Godot 의 `VARIANT_ENUM_CAST` + ClassDB 열거 상수와 같은 자리입니다.

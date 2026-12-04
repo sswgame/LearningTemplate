@@ -1,5 +1,5 @@
 /**
- * @file AnimationCodec.h
+ * @file IAnimationCodec.h
  * @brief 애니메이션 코덱 인터페이스입니다. 쿠킹이나 임포트 때 압축하고(코덱 id 와 불투명 블롭), 런타임에 샘플링합니다. 코덱 레지스트리와 오차 측정도 담습니다.
  * @details 라이브러리(ACL 등)는 코덱 백엔드 폴더(`Codec/<이름>/`) 안에서만 보인다. 바깥은 이 헤더의 타입만 안다.
  *          언리얼의 `UAnimBoneCompressionCodec`, Godot 의 PhysicsServer 처럼 구현을 교체할 수 있게 하는 경계다.

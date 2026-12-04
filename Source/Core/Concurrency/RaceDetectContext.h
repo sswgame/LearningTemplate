@@ -1,5 +1,5 @@
 /**
- * @file DataRaceDetector.h
+ * @file RaceDetectContext.h
  * @brief 컨테이너 래퍼에 붙이는 런타임 데이터 레이스 탐지기입니다(디버그 빌드 전용).
  */
 #pragma once

@@ -1,5 +1,5 @@
 /**
- * @file ThreadSafety.h
+ * @file ThreadRole.h
  * @brief 잠금 계약을 컴파일 때 검사하게 하는 주석 매크로입니다(clang `-Wthread-safety`). clang 이 아니면 빈 값입니다.
  * @details 주석에 적던 "이 멤버는 `_mutex` 아래" · "`_mutex` 를 쥔 채 부른다" 를 선언에 붙이면, 잠그지 않고 읽거나 쓰는 줄이 경고가 된다.
  *          잠금 타입(`sw::mutex` · `sw::shared_mutex` · `SpinLock`)은 `SW_CAPABILITY` 이고, 그 아래 멤버는 `SW_GUARDED_BY`,

@@ -1,5 +1,5 @@
 /**
- * @file AudioStream.h
+ * @file AudioStreamSource.h
  * @brief 긴 소리(음악, 긴 앰비언스)를 통째로 풀지 않고 재생하는 스트리밍입니다. 압축된 바이트를 한 벌만 들고, 재생하는 보이스마다 디코더가 앞으로 가며 조금씩 풉니다.
  * @details 3 분 스테레오 48 kHz 를 float 로 풀면 약 69 MB 인데, 같은 곡의 OGG 는 3 ~ 4 MB 다. 스트리밍 클립(`AudioClipData::_pStream`)은 샘플 배열을 비워 두고, 보이스가 디코더로 필요한 만큼만
  *          창(window)에 풀어 읽는다. 언리얼의 스트리밍 사운드 웨이브, 유니티의 Streaming 로드 타입과 같은 모양이다.

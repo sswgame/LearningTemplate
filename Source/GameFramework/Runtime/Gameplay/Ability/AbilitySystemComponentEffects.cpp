@@ -15,7 +15,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 /**
- * @file AbilityComponentEffects.cpp
+ * @file AbilitySystemComponentEffects.cpp
  * @brief 게임플레이 이펙트(스펙 · 적용 · 지속 · 스택 · 제거 · 큐)를 구현합니다.
  * @details 파일 나눔은 `AbilitySystemComponent.cpp` 머리말을 본다.
  */

@@ -1,5 +1,5 @@
 /**
- * @file PhysicsQuery.h
+ * @file PhysicsCastHit.h
  * @brief 레이캐스트, 셰이프 캐스트, 겹침 질의의 필터 조건과 결과입니다. 2D 와 3D 가 같은 템플릿을 씁니다.
  */
 #pragma once

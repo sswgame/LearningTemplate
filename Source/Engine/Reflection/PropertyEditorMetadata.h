@@ -1,5 +1,5 @@
 /**
- * @file ReflectionEditorMetadata.h
+ * @file PropertyEditorMetadata.h
  * @brief 에디터 · 문서만 읽는 리플렉션 메타데이터(카테고리 · 표시 이름 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)와 그 옆 표입니다.
  * @details 런타임 메타데이터(`ReflectionMetadata.h`)와 떼어 둔다 — 그 구조체는 이 데이터를 포인터 하나(`_pEditor`)로만 가리켜 배치가 구성마다 같다.
  *          값은 생성기가 헤더마다 내는 개발 전용 단위(`<이름>.gen.meta.cpp`)가 정적 등록으로 올리고(`TypeEditorMetadataSource`), 타입을 등록할 때

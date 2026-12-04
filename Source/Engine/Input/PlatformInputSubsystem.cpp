@@ -1,5 +1,5 @@
 /**
- * @file PlatformInputManager.cpp
+ * @file PlatformInputSubsystem.cpp
  * @brief 콜백 입력 창(웹 · Android)의 입력 플랫폼 훅입니다. 창이 실은 `PlatformInputEvent` 를 엔진 원시 이벤트로 옮깁니다.
  * @details 키 번호만 플랫폼마다 다르다(웹은 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`). 커서 모양 · 숨김은 창이 한다(웹 캔버스 CSS cursor, Android 는 커서가 없다).
  *          포인터 잠금은 창이 묶는다(`GenericWindow::setPointerLock` — 웹은 Pointer Lock API, Android 는 묶지 않는다). 잠긴 동안의 이동은 `PointerRelative` 다.

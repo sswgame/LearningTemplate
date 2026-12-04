@@ -1,5 +1,5 @@
 /**
- * @file SecretValue.h
+ * @file SecretText.h
  * @brief 글로 나가지 않는 비밀 값 형식입니다(`Secret32` 는 해시 · 토큰 · 키 32 바이트, `SecretText` 는 비밀번호, `SecretBytes` 는 외부 로그인 티켓).
  * @details 비밀을 `uint8[32]` · `string` 칸으로 두면 JSON · XML 덤프, 인스펙터, 로그 서식이 그 값을 그대로 적는다 — 쓰는 곳마다 가리는 것을 기억해야 한다.
  *          이 형식은 로그 서식 · 글 변환이 없어 `%#` 에 넘기면 컴파일되지 않고, 글 직렬화는 값 대신 `kSecretRedactedText` 를 쓰며 그 글을 다시 읽는 것은 실패다

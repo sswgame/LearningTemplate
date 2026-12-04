@@ -1,5 +1,5 @@
 /**
- * @file SharedAssetCacheDefinition.h
+ * @file SharedAssetCacheSubsystem.h
  * @brief `SharedAssetCache` 의 멤버 정의입니다. 에셋 종류를 명시적으로 인스턴스화하는 .cpp 만 포함합니다(Engine · GameFramework · 키트 · 게임).
  * @details 그 .cpp 는 이 헤더를 포함하고 `SW_SHARED_ASSET_CACHE( id, 에셋, 정의 );`(Engine) 또는
  *          `SW_MODULE_SHARED_ASSET_CACHE( id, 에셋, 내보내기 매크로, 정의 );`(모듈, `Engine/Module/ModuleSharedAssetCache.h`) 한 줄로(`namespace sw` 안) 종류 정의 · 명시적 인스턴스화 ·

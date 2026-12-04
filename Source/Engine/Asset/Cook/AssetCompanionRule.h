@@ -1,5 +1,5 @@
 /**
- * @file AssetCompanion.h
+ * @file AssetCompanionRule.h
  * @brief 곁 파일 규칙의 등록표입니다 — 런타임이 칸이 아니라 이름 규칙으로 찾는 옆 파일(`a/b.mesh` → `a/b.fracture`, `a/line.wav` → `a/line.visemes.xml`).
  * @details 팩 쿠킹은 참조 칸(`AssetReferenceFields`)을 따라 쓰는 것만 담는다(`PackReachableSet`). 칸이 없는 옆 파일은 그 길로 보이지 않으므로, 규칙을 가진
  *          기능이 자기 .cpp 에 `SW_ASSET_COMPANION` 한 줄로 경로 함수를 올린다 — 런타임이 쓰는 함수(`FractureAsset::makePathForMesh` 등)를 그대로 넘겨 규칙이 한 벌이다.

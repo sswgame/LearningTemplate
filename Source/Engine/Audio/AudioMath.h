@@ -1,5 +1,5 @@
 /**
- * @file AudioTypes.h
+ * @file AudioMath.h
  * @brief 오디오 엔진이 함께 쓰는 기본 정의입니다. 출력 형식 상수, 식별자, dB 변환, 결정적 난수를 담습니다.
  * @details 믹서의 샘플레이트는 48 kHz 고정, 샘플은 float32, 채널 수는 `AudioChannelLayout` 이 정한다. 블록 안은 채널별 평면(`AudioBlock.h`)이고
  *          교차(interleaved)는 장치 경계와 클립에만 남는다. 클립은 읽을 때 float 로 풀고, 재생할 때 피치와 함께

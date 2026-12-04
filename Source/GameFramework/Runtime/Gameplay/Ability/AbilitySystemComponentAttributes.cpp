@@ -12,7 +12,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 /**
- * @file AbilityComponentAttributes.cpp
+ * @file AbilitySystemComponentAttributes.cpp
  * @brief 어트리뷰트 세트 · 값 · 다시 계산 · 변경 알림을 구현합니다.
  * @details 파일 나눔은 `AbilitySystemComponent.cpp` 머리말을 본다.
  */

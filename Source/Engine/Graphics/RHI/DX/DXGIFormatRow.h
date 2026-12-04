@@ -1,5 +1,5 @@
 /**
- * @file RHIDxgiFormat.h
+ * @file DXGIFormatRow.h
  * @brief RHIFormat 에서 DXGI_FORMAT 으로의 변환입니다(DX11, DX12 공유).
  */
 #pragma once

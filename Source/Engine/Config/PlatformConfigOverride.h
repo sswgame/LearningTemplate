@@ -1,5 +1,5 @@
 /**
- * @file ConfigOverride.h
+ * @file PlatformConfigOverride.h
  * @brief 엔진 설정의 덮어쓰기 층 둘입니다 — 플랫폼 층(`PlatformConfigOverride`)과 렌더 품질 단계 층(`RenderQualityOverride`).
  * @details 플랫폼 층
  *          호스트 엔진 설정의 플랫폼 덮어쓰기 층입니다 — `Config/Platform/<플랫폼>/EngineConfig.json` 이 `Config/Engine/EngineConfig.json` 위에 섭니다.

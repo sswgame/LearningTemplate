@@ -1,5 +1,5 @@
 /**
- * @file AssetFormat.h
+ * @file AssetCookPath.h
  * @brief XML 에셋 스키마 판의 정확 일치 검사와 저작 소스 · 쿠킹본 경로 규칙입니다. 둘 다 에셋 종류 표(`AssetTypeRegistry`)에서 파생합니다.
  * @details 판은 루트 속성 `formatVersion` 에 적습니다(XML 선언이 아닙니다). 없으면 세대 0 입니다.
  *          스키마가 깨지면 그 종류의 정의(`AssetTypeDef::_formatVersion`)를 올리고, 옛 판을 한 판 올리는 순수 함수를 `SW_ASSET_FORMAT_UPGRADE` 로 등록한다

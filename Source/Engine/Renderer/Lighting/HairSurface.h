@@ -1,5 +1,5 @@
 /**
- * @file HairShading.h
+ * @file HairSurface.h
  * @brief 머리카락 셰이딩 모델(Marschner 근사: R · TT · TRT + 다중 산란 확산)의 C++ 사본입니다. 셰이더 `Content/engine/shaders/hair_shading.hlsli` 와 같은 식입니다.
  * @details HLSL 을 C++ 로 컴파일할 수 없어 둔 사본이다 — 단위 테스트(TestHairShading)가 갈래 에너지 · 큐티클 이동 · 탄젠트 이동을 CPU 에서 본다.
  *          식을 바꾸면 두 파일을 함께 고친다(형식으로 막지 못하는 틈). 고른 까닭과 언리얼 대응은 셰이더 머리말에 있다.

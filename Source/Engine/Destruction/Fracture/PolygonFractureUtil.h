@@ -1,5 +1,5 @@
 /**
- * @file PolygonFracture.h
+ * @file PolygonFractureUtil.h
  * @brief 2D 보로노이 파쇄입니다. XY 평면의 다각형(반시계, 오목 가능)을 셀마다 반평면으로 잘라 조각 다각형을 만듭니다.
  *        결과는 3D 와 같은 `FractureAsset`(그래프, 묶음 계층, 연결, 조각 렌더링)이라 구조, 피해, 런타임을 그대로 나눠 씁니다.
  * @details 조각 렌더링은 Z = 0 의 평평한 삼각형이다(앞면 -Z 와 뒷면 +Z 두 면이고, UV 는 다각형 경계 상자 기준 [0, 1]이다).

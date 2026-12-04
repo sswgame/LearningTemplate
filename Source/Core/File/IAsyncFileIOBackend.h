@@ -1,5 +1,5 @@
 /**
- * @file AsyncFileIOBackend.h
+ * @file IAsyncFileIOBackend.h
  * @brief `AsyncFileIOSubsystem` 의 안쪽 — 요청 상태 · 우선순위 큐 · 백엔드 계약입니다. 백엔드(스레드 풀 · IOCP · io_uring)와 매니저만 include 합니다.
  * @details 큐가 정책(우선순위 · 동시 진행 상한 · 취소 · 파일 열기와 버퍼 준비 · 완료 전달)을 모두 맡고, 백엔드는 "꺼내서 OS 에 제출하고, 끝나면 알린다"
  *          만 합니다. 그래서 백엔드를 하나 더 붙여도 정책은 그대로입니다.

@@ -1,5 +1,5 @@
 /**
- * @file FramePostGrade.h
+ * @file PostGradeConstants.h
  * @brief 컬러 그레이딩의 셰이더 상수(화이트 밸런스 행렬 · 범위별 보정 · LUT 주소)를 뷰의 후처리 값에서 만듭니다. post_grade.hlsli 가 같은 배치를 읽습니다.
  */
 #pragma once

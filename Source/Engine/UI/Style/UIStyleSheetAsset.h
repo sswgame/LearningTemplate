@@ -1,5 +1,5 @@
 /**
- * @file UIStyleSheet.h
+ * @file UIStyleSheetAsset.h
  * @brief 스타일 시트(`*.uistyle.xml`)를 정의합니다. 선택자, 특정도, 규칙, 변수로 이루어지며 유니티 USS 에 해당하고 형식은 엔진 XML 입니다.
  */
 #pragma once

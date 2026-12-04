@@ -1,5 +1,5 @@
 /**
- * @file TestRHITimestamp.cpp
+ * @file TestRHITimestampFrame.cpp
  * @brief GPU 타임스탬프 해석(`RHITimestampFrame::resolve`) 테스트입니다.
  */
 #include "pch.h"

@@ -1,5 +1,5 @@
 /**
- * @file PhysicsDesc.h
+ * @file PhysicsBodyDesc.h
  * @brief 바디, 관절, 캐릭터를 만드는 서술자입니다. 2D 와 3D 가 같은 템플릿 하나를 쓰고, 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)가
  *        벡터, 회전, 각속도, 셰이프 타입만 바꿉니다.
  * @details 서술자는 런타임 값이다(데이터 파일에 쓰지 않는다). 재질과 레이어는 이름이 아니라 씬이 아는 값으로 넘긴다.

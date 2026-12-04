@@ -1,5 +1,5 @@
 /**
- * @file CharacterGeometry.h
+ * @file AppearanceGeometry.h
  * @brief 캐릭터 외형 계산(피팅, 병합, 절단, 체형, 소켓)이 주고받는 중립 형상(`AppearanceGeometry`)과 본 배열(`CharacterBoneArray`)입니다.
  * @details 메시 에셋과 포즈 버퍼를 모르는 값 타입이다. 외형을 조립하는 쪽이 `Mesh` 와 포즈를 이 형태로 바꿔 넘기고, 결과(삼각형 마스크, 정점
  *          델타, 병합된 형상)를 다시 GPU 쪽에 싣는다. 그래서 이 폴더의 계산은 GPU 나 씬 없이 테스트할 수 있다.

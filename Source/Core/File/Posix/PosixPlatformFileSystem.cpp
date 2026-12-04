@@ -1,5 +1,5 @@
 /**
- * @file LinuxFileSystem.cpp
+ * @file PosixPlatformFileSystem.cpp
  * @brief `PlatformFileSystem` 의 파일 시스템 연산(질의 · 폴더 · 지우기 · 복사 · 시각 · 경로 해석 · 나열)의 POSIX 구현입니다.
  * @details POSIX 의 좁은 문자 경로는 인코딩 변환이 없다 - 구분자만 `/` 로 맞춘다. 시각은 Windows 와 같은 눈금(1601 기원 100 ns)으로 바꿔 주고받는다.
  *          Windows 짝은 `File/Windows/WindowsFileSystem.cpp` 다.

@@ -1,5 +1,5 @@
 /**
- * @file Types.h
+ * @file TypeAliases.h
  * @brief 고정 크기 기본 자료형 별칭입니다(int32, float32, utf8 등).
  *
  * @note 숫자 · 문자 별칭은 전역에, 문자열 뷰는 `sw` 안에 둡니다. 기준은 "누구의 이름인가" 입니다.

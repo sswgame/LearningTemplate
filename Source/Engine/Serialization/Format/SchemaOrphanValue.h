@@ -1,5 +1,5 @@
 /**
- * @file SchemaMigrate.h
+ * @file SchemaOrphanValue.h
  * @brief 바이너리 값 인코딩 버전, orphan(모르는 필드) 기록과 정책, 값 강제 변환 도우미입니다.
  * @details 이 파일은 자기 기술형 스트림 안의 값 강제 변환과 모르는 칸 정책만 맡는다 — 판이 다른 데이터의 이관은 여기가 아니라 판 사슬이다:
  *          타입 판 `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`(상태 바이트 `StateIO::reflected` · 서비스 레코드 `ServiceRecordUtil`), XML 에셋 종류마다

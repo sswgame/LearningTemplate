@@ -1,5 +1,5 @@
 /**
- * @file RenderConvergence.h
+ * @file RenderConvergenceSample.h
  * @brief 사진 앞 "렌더가 자리를 잡았다" 판정입니다 — 시간 누적 렌더(TAA 기록이 쌓인 카메라 정지 프레임 수) · 노출 적응 수렴(남은 노출 오차의 상한) · 실시간 GI 수렴(옛 기록의 남은 몫).
  * @details 주 렌더러가 프레임마다 주 시점의 값을 올리고(`RenderConvergenceSample::publish`, 렌더 스레드가 쓰고 게임 스레드가 읽는다), 렌더 정착 조건(`RenderTemporalAccumulation` ·
  *          `RenderAutoExposure` · `RenderRealtimeGI` · `RenderHistoryConvergence` · `RenderExtraViewDraw`, `RenderStabilityWatches.cpp` 의 `SW_AUTOMATION_STABILITY_CONDITION`)과 진단 감시 값(`Render.StillFrames` · `Render.ExposureErrorEv` …)이 읽는다.

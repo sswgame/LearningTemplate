@@ -18,7 +18,7 @@
 #include <algorithm>
 
 /**
- * @file AbilityComponentSave.cpp
+ * @file AbilitySystemComponentSave.cpp
  * @brief 어빌리티 컴포넌트의 런타임 상태를 상태 스냅샷(세이브 · 핫 리로드)에 싣고 되돌리는 일을 구현합니다.
  * @details 파일 나눔은 `AbilitySystemComponent.cpp` 머리말을 본다.
  */

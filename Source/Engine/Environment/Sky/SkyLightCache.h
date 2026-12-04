@@ -1,5 +1,5 @@
 /**
- * @file SkyLight.h
+ * @file SkyLightCache.h
  * @brief 스카이 라이트입니다 — 씬의 하늘(`SkyGradient`)을 거칠기 단계마다 걸러 반사 프로브 · 프로브 볼륨 밖의 환경 반사와 확산 환경광으로 씁니다.
  * @details 언리얼 Sky Light · 유니티 Environment Lighting / Reflections(Source = Skybox) · Godot Sky(Radiance) 와 같은 자리다. 환경광의 우선순위는 셰이더 `SurfaceBRDF::shadeLights` 가 정한다:
  *          반사는 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산은 프로브 볼륨 → 스카이 라이트 → 앰비언트 색. 앰비언트 색은 폴백이 아니라 "하늘 없는 장면" 의 정의다.

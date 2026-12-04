@@ -1,5 +1,5 @@
 /**
- * @file SceneSubLevelTypes.h
+ * @file SceneSubLevelCapture.h
  * @brief 런타임 하위 레벨(`SceneSubLevelSubsystem`)의 값 형식입니다. 씬의 조립 기록(`Scene::AssemblySnapshot`)이 값으로 들어 따로 둔다 — 서비스 헤더는 `Scene.h` 를 포함한다.
  */
 #pragma once

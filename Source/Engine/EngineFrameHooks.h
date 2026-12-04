@@ -1,5 +1,5 @@
 /**
- * @file EngineHooks.h
+ * @file EngineFrameHooks.h
  * @brief 엔진 바깥(자동화 시나리오 · 텔레메트리 · 개발 도구 같은 외부 구동기)이 엔진에 붙는 자리입니다 — 프레임 경계 훅 묶음 · 그 문맥 · 훅 목록(`EngineFrameHookList`)과
  *        기동 확장 델리게이트(`EngineStartupExtensionDelegate`).
  * @details 루프는 훅 목록만 알고 무엇이 붙었는지는 모릅니다(언리얼 `FCoreDelegates::OnBeginFrame` · 유니티 PlayerLoop 훅과 같은 자리).

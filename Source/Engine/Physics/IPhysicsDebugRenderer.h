@@ -1,5 +1,5 @@
 /**
- * @file PhysicsDebugDraw.h
+ * @file IPhysicsDebugRenderer.h
  * @brief 물리 디버그 그리기의 출구(`IPhysicsDebugRenderer`)와 셰이프 와이어프레임 도우미입니다.
  * @details 물리는 그리는 쪽을 모른다(층이 아래다). 씬이 `drawDebug( renderer )` 로 바디마다 셰이프를 선으로 내보내고, 조립 지점의 어댑터가 그것을
  *          `DebugDrawQueueSubsystem` 로 옮긴다(`PhysicsDebugQueueRenderer`, 디버그 HUD 범주 `physics`). 셰이프를 선으로 푸는

@@ -1,5 +1,5 @@
 /**
- * @file SurfaceStamp.h
+ * @file SurfaceStampDef.h
  * @brief 표면 변형 층의 도장 하나입니다 — 발자국 · 끌린 자국 · 바퀴 자국 · 파묻힘 테두리 · 회전하는 깔때기가 모양 셋(`SurfaceStampShape`)과 칸 몇 개로 갈린다.
  * @details 도장은 데이터다. 표면 종류 표의 발자국(`SurfaceKindDef::_footprint`), 도장 컴포넌트(`SurfaceStampComponent`), 지역 프로필의 반응 모듈이 같은 형식을 품고
  *          씬의 변형 층(`SurfaceDeformSubsystem`)에 찍는다. 모양 · 크기 · 깊이 · 테두리 · 메워지는 속도 · 회전은 모두 칸이다(눈은 깊고 느리게, 모래는 얕고 빠르게) —

@@ -1,5 +1,5 @@
 ﻿/**
- * @file ReflectionContainers.h
+ * @file IContainerWrapper.h
  * @brief 리플렉션 컨테이너 래퍼(시퀀스와 맵)입니다.
  */
 #pragma once

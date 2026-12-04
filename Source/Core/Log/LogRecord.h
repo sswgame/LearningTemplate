@@ -1,5 +1,5 @@
 /**
- * @file LogTypes.h
+ * @file LogRecord.h
  * @brief 로그 한 줄을 나타내는 값 타입들입니다(`LogLevel` · `LogEvent` · `LogEntry` · `LogRecord`).
  *
  * `Logger`(파사드)와 `ILogOutput`(출력 장치)이 둘 다 이 타입들을 쓰므로 따로 둡니다. 한쪽 헤더에 두면 장치 헤더가

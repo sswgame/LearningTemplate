@@ -1,5 +1,5 @@
 /**
- * @file NavigationTypes.h
+ * @file NavPath.h
  * @brief 내비메시의 공통 정의입니다. 폴리곤 참조, 영역, 질의 필터, 경로, 레이캐스트 결과, 군중 에이전트 값을 담습니다.
  * @details 백엔드(`Navigation/Recast/`)의 타입은 이 파일 밖으로 나오지 않는다. 폴리곤 참조는 64 비트 불투명 형식이고(백엔드도 64 비트로 짓는다 — 좁히면 컴파일이 멈춘다),
  *          영역 번호는 설정 테이블(`NavMeshSettings::_listArea`)의 순서다.

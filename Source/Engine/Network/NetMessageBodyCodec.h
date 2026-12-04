@@ -1,5 +1,5 @@
 /**
- * @file NetMessageBody.h
+ * @file NetMessageBodyCodec.h
  * @brief 본문이 스키마 결합형(B, `REFLECT` 구조체)인 게임 넷 메시지의 서술자입니다. 본문 판이 그 형식의 스키마 해시라 손으로 올리지 않습니다.
  * @details 손으로 쓰는 비트 본문(`NetMessageDesc` + `BitReader` 읽기)은 키트마다 넘침 검사 · 열거자 범위 검사를 따로 적었고, 배치를 바꾸고 판(`BodyRevision`)을 올리지 않으면
  *          다른 빌드와 갈리지 않았다. 이 서술자는 본문 형식 하나에서 셋을 낸다(GameServer PacketGenerator 의 스키마 → 코드 · 판 자리, 언리얼 `USTRUCT` 넷 직렬화).

@@ -1,5 +1,5 @@
 /**
- * @file FormatUpgrade.h
+ * @file FormatUpgradeStep.h
  * @brief 종류 · 타입이 판을 든 형식(XML 에셋 · 리플렉션 본문)의 판 올림 사슬입니다 — n → n+1 순수 함수를 등록하고(`SW_ASSET_FORMAT_UPGRADE` · `SW_TYPE_VERSION_PATCH`) 읽는 쪽이 지금 판까지 한 판씩 올립니다.
  * @details 바이트 형식(세이브 · 상태 · 쿠킹본 · 캐시)은 단계를 선언 자신이 든다(`FormatDesc`). 이 둘만 판이 밖(종류 정의 · 생성 코드)에 있어 단계를 이름으로 잇는다.
  *          빠진 단계는 오류다 — 옛 판을 그대로 읽거나 기본값으로 채우는 폴백은 없다.

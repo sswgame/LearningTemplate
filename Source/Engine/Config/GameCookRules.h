@@ -1,5 +1,5 @@
 /**
- * @file PackCookRuleTypes.h
+ * @file GameCookRules.h
  * @brief 팩 쿠킹 규칙 가운데 엔진 설정(`PackConfig`)과 게임 설정(`GameConfig::_cookRules`)이 함께 쓰는 형식입니다.
  * @details 게임 설정(설정 층)이 이 형식을 칸으로 가지므로 설정 층에 둔다 — 팩 층(`PackConfig.h`)이 이것을 include 한다(반대 방향은 층 순환).
  *          합치는 함수는 `PackCookRules::mergeGameRules` 하나다.

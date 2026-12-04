@@ -1,5 +1,5 @@
 /**
- * @file AudioMusic.h
+ * @file AudioMusicDef.h
  * @brief 적응형 음악 데이터입니다(`*.music.xml`). 템포와 박자, 구간(세그먼트)마다의 세로 레이어(파라미터로 페이드), 구간 사이의 전환 규칙(박, 마디, 구간 끝에 맞춤, 스팅어)을 담습니다.
  * @details Wwise Interactive Music(Music Segment, Music Playlist, Transition Matrix, Stinger)과 FMOD 의 timeline, transition marker 에 해당한다.
  *          세로(vertical): 한 구간의 레이어들은 함께 돌고, 레이어마다 게임 파라미터 곡선이 볼륨을 정한다(긴장도가 오르면 드럼이 들어온다).

@@ -171,9 +171,9 @@ def rewrite_cmake_relative(text: str, cmake_folder: str, map_file: dict[str, str
     return text
 
 
-def rewrite_own_file_tag(text: str, old_name: str, new_name: str) -> str:
-    """옮긴 파일 자신의 머리 `@file <이름>`(폴더 없이 적은 것)을 새 이름으로 — 다른 파일의 같은 이름은 보지 않는다."""
-    return re.sub(r"(@file\s+)" + re.escape(old_name) + r"(?![\w.])", lambda match: match.group(1) + new_name, text)
+def rewrite_own_file_tag(text: str, new_name: str) -> str:
+    """옮긴 파일 자신의 머리(첫 `@file`)를 새 이름으로. 옛 이름과 같을 때만 바꾸면 이미 어긋난 머리가 그대로 남는다(린트 cpp-style 규칙 27)."""
+    return re.sub(r"(@file[ \t]+)\S+", lambda match: match.group(1) + new_name, text, count=1)
 
 
 def make_bare_name_rule(map_file: dict[str, str], set_name_after: set[str]) -> tuple[re.Pattern[str], object] | None:
@@ -240,7 +240,7 @@ class MoveSourceCommand(Command):
             path = source / old
             if path.suffix.lower() in CPP_SUFFIX:
                 text = rewrite_bare_includes(read_text(path), old.rpartition("/")[0], new.rpartition("/")[0], source, map_file)
-                map_moved_text[new] = rewrite_own_file_tag(text, Path(old).name, Path(new).name)
+                map_moved_text[new] = rewrite_own_file_tag(text, Path(new).name)
         list_neighbour_text: dict[Path, str] = {}
         moved_set = set(map_file)
         for path in list_tracked_text(root):

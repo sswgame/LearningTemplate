@@ -1,5 +1,5 @@
 /**
- * @file Expected.h
+ * @file expected.h
  * @brief 값 또는 실패 이유를 돌려주는 한 벌의 결과 형식 `sw::expected<T, E>` 와 "없음이 정상" 인 조회 별칭 `sw::optional<T>` 입니다.
  * @details C++17 이라 `std::expected`(C++23)를 못 쓴다 — 인터페이스(has_value · operator bool · value · error · value_or · operator* ·
  *          operator-> · and_then · transform · or_else · `unexpected<E>`)는 그것과 같게 두었다. "없음" 도 실패 이유가 하나뿐인 경우라

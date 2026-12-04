@@ -8,7 +8,7 @@
 #include "Engine/Reflection/ReflectionConstants.h"
 
 /**
- * @file ReflectionEditorMetadata.cpp
+ * @file PropertyEditorMetadata.cpp
  * @brief 에디터 메타데이터의 기본값과 개발 전용 생성 단위가 올리는 줄의 정적 등록 목록입니다.
  */
 namespace sw

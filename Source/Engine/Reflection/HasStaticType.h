@@ -1,5 +1,5 @@
 /**
- * @file ReflectionCast.h
+ * @file HasStaticType.h
  * @brief 리플렉션을 이용한 캐스트 도우미입니다(HasStaticType / castTo).
  */
 #pragma once

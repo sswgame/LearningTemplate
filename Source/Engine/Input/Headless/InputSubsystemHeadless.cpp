@@ -1,5 +1,5 @@
 /**
- * @file InputManagerHeadless.cpp
+ * @file InputSubsystemHeadless.cpp
  * @brief 창이 없는 리눅스 전용 서버 빌드의 입력 플랫폼 훅입니다. 장치 이벤트가 오지 않으므로 모두 비어 있습니다.
  * @details X11 구현(`Linux/InputManagerX11.cpp`)은 서버 빌드에 없다(서버 기계에 X 가 없어서 libX11 을 링크하지 않는다).
  *          Windows 서버 빌드는 Win32 구현을 그대로 둔다. user32 는 모든 Windows Server 에 있고, 서버는 창 메시지를 받지 않는다.

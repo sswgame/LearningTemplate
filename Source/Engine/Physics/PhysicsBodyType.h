@@ -1,5 +1,5 @@
 /**
- * @file PhysicsTypes.h
+ * @file PhysicsBodyType.h
  * @brief 2D 와 3D 물리가 함께 쓰는 기본 타입입니다. 바디 종류, 관절 종류, 모터, 접촉 단계를 담습니다(핸들은 `Engine/Foundation/PhysicsHandle.h`).
  * @details 백엔드(Jolt, Box2D)와 무관한 값만 둔다. 차원마다 다른 것은 벡터와 회전 타입뿐이다(`PhysicsDimension3D`, `PhysicsDimension2D`).
  *          그 위의 서술자와 결과 타입은 차원 트레이트를 받는 템플릿 하나씩이다(`PhysicsDesc.h`, `PhysicsQuery.h`, `PhysicsContact.h`).

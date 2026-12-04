@@ -1,5 +1,5 @@
 /**
- * @file CrashContext.h
+ * @file CrashContextTable.h
  * @brief 크래시 시점에 할당 없이 읽을 수 있도록 미리 채워 두는 저장소(키-값 · 최근 사건)입니다. 크래시 처리기(`CrashHandler`)가 하나씩 들고 있습니다.
  */
 #pragma once

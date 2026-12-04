@@ -1,5 +1,5 @@
 /**
- * @file NetParallel.h
+ * @file NetParallelFor.h
  * @brief 서버 키트가 연결(관찰자)마다의 일을 작업 스레드에 나눠 돌리는 도구 — `NetParallelFor`(나누기) · `NetParallelScratch<T>`(스레드마다 하나씩 쓰는 작업 슬롯)입니다.
  * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskSubsystem::parallelFor`
  *          로 나누면 코어 수만큼 빨라집니다. 보내기는 `NetEndpoint` 가 잠금으로 지키므로 여러 스레드가 동시에 `send` 해도 된다.

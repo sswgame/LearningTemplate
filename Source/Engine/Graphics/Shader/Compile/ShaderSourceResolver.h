@@ -1,5 +1,5 @@
 /**
- * @file ShaderSource.h
+ * @file ShaderSourceResolver.h
  * @brief 셰이더 소스의 신원(`ShaderSourceID` — 에셋 경로), 그 소스의 쿠킹된 바이너리 자리(`ShaderBinaryLocation`), 소스와 include 를 디스크로 푸는 해석기(`ShaderSourceResolver` · `ShaderIncludeResolver`)입니다.
  * @details 예전에는 컴파일 요청의 경로 칸에 런타임은 에셋 id, 쿠커는 절대 경로를 넣고, "소스 → `shaders/bin/<rhi>`" 규칙을 세 곳(셰이더 캐시 · 리플렉션 매니페스트 · 쿠커)이
  *          글자 `shaders/` 를 찾아 따로 셈했다(`myshaders/` 같은 폴더에서 셋이 다른 답을 냈다). 이제 소스는 늘 에셋 경로이고, 바이너리 자리는 순수 함수 하나가 정한다.

@@ -1,5 +1,5 @@
 /**
- * @file NetSecurityTypes.h
+ * @file NetSecurity.h
  * @brief 네트워크 암호 함수가 주고받는 값을 정의합니다. 크기 상수, AEAD 종류, X25519 키 쌍, 세션 비밀, 비밀번호 해시 매개변수, TLS 설정이 있습니다.
  * @details 구현(OpenSSL)을 모르는 Core 타입만 둔다. 비밀 키와 세션 키는 다 쓰면 `wipe` 로 지운다.
  */

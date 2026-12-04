@@ -1,5 +1,5 @@
 /**
- * @file RHIDiagnosticSwitch.h
+ * @file RHIDiagnosticSwitches.h
  * @brief 장치를 만들 때 켜는 GPU 진단(검증 층 · DRED · GPU 브레드크럼)을 켤지 정하는 함수입니다 — EngineConfig `_rhi` 의 기본값과 시작 인자를 합친다.
  * @details 장치를 만들 때(`IRHIDevice::initialize`) 진단마다 한 번만 부른다. 실행 중에 바꾸는 개발 변수가 아니다 — 이 진단들은 장치를 만들기 전에만 걸 수 있다.
  */

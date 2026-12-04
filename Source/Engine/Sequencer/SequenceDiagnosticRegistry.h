@@ -1,5 +1,5 @@
 /**
- * @file SequenceDiagnostics.h
+ * @file SequenceDiagnosticRegistry.h
  * @brief 컷씬 디버거가 읽는 재생 기록(`SequencePlaybackHistory`)과 키트가 보태는 진단 제공자(`SW_SEQUENCE_DIAGNOSTIC`)입니다.
  * @details 기록: 플레이어마다 고정 용량(`kCapacity`)의 고리 버퍼라 오래 돌아도 늘지 않는다. 시작 · 끝 · 멈춤 · 이벤트 · 카메라 신호 · 묶이지 않은 바인딩을 남긴다.
  *          배포본(`build::kShipping`)은 적지 않는다 — 읽는 화면(에디터 컷씬 디버거)이 없다.

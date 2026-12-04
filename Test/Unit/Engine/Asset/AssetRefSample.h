@@ -1,5 +1,5 @@
 /**
- * @file AssetRefTestTypes.h
+ * @file AssetRefSample.h
  * @brief 타입 있는 참조 칸의 샘플입니다(`TestAssetRef.cpp`).
  */
 #pragma once

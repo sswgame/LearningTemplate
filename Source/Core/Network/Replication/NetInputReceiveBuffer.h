@@ -1,5 +1,5 @@
 /**
- * @file NetInputWindow.h
+ * @file NetInputReceiveBuffer.h
  * @brief 비신뢰 입력 번들을 주고받는 두 클래스를 제공합니다.
  * @details 보내는 쪽(`NetInputSendWindow`)은 상대가 확인한 다음 틱부터 가장 새 틱까지를 싣는다.
  *          받는 쪽(`NetInputReceiveBuffer`)은 틱별로 모아 두고 "빈틈없이 받은 다음 틱"을 확인으로 돌려준다.

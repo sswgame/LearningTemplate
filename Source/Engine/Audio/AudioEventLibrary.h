@@ -1,5 +1,5 @@
 /**
- * @file AudioEvent.h
+ * @file AudioEventLibrary.h
  * @brief 사운드 이벤트 데이터입니다(`*.audioevents.xml`). 컨테이너(랜덤, 순서, 레이어)의 클립, 볼륨과 피치 범위, 쿨다운, 동시 재생 상한과 뺏기 규칙,
  *        우선순위, 들리지 않을 때의 가상화, 파라미터(RTPC)에서 볼륨, 피치, 로우패스로 가는 곡선을 담습니다.
  * @details Wwise 의 Event, Random/Sequence/Blend Container, Playback Limit, RTPC 와 FMOD 의 Event, Multi Instrument, Parameter,

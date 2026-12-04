@@ -1,5 +1,5 @@
 /**
- * @file WebClipboard.cpp
+ * @file WebPlatformClipboard.cpp
  * @brief 웹(브라우저) 클립보드입니다. 브라우저의 읽기 API(`navigator.clipboard.readText`)는 비동기 · 권한 요청이라 프레임 안에서 동기로 받을 수 없다 —
  *        문서의 `paste` 이벤트가 준 글을 담아 두고 읽기가 그것을 돌려준다(Ctrl+V 의 keydown 과 paste 는 다음 프레임 전에 함께 온다 — WebWindow::onKey 는 글쇠의 기본 동작을 막지 않는다).
  * @details 쓰기는 `navigator.clipboard.writeText`(사용자 입력 직후에만 받는다 — 거절은 콘솔 경고)이고, 페이지 안 사본도 같은 글로 바꿔 게임 안 복사 → 붙여넣기는 OS 가 거절해도 된다.

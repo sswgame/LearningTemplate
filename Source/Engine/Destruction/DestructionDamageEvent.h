@@ -1,5 +1,5 @@
 /**
- * @file DestructionDamage.h
+ * @file DestructionDamageEvent.h
  * @brief 파괴 피해 사건(맞은 지점, 폭발, 충돌)과 그 기록입니다. 사건은 잎마다 변형을 주고(`DestructionState::applyDamage`), 같은 사건열을 주면 어느 기계에서도 같은 상태가 됩니다.
  *        그래서 네트워크는 변환이 아니라 시드와 사건을 보냅니다(`DestructionEventLog`).
  * @details 위치와 방향은 메시 공간(오브젝트 로컬)이다. 오브젝트가 어디에 놓였든 같은 사건은 같은 조각을 깬다.

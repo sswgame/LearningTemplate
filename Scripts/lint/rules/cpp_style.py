@@ -70,6 +70,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 26. `std::optional` 과 손으로 쓴 split 반복(`docs/agents/CppStyle.md` Errors "No `std::optional`", Existing facilities "never hand split loops"): `sw::optional`,
    `StringUtil::split` · `forEachToken` · `forEachLine` 을 쓴다. split 판정은 좁은 꼴 하나다 — 반복문 안에서 글자 구분자를 find 로 찾고
    `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다. 시작 변수가 몸통 안에서 새로 서는 한 번짜리 토큰 읽기는 뺀다.
+27. 머리 주석의 `@file` 은 실제 파일 이름이다(끝이 맞는 경로도 받는다). 파일을 옮기거나 나눌 때 머리를 그대로 두어 194 곳이 옛 이름을 적고 있었다.
+   이름을 지우면 어긋날 수 없지만 3400 여 파일을 고쳐야 해 다른 갈래와 부딪힌다. `move-source` 는 옮긴 파일의 `@file` 을 새 이름으로 바꾼다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -417,6 +419,17 @@ def find_include_inside_brace_problems(raw: str, code: str) -> list[tuple[int, s
         if depth > 0 and not match.group(1).endswith((".xxx", ".inl")):
             problems.append((get_line_of(raw, match.start()), f"`{match.group(1)}` include 가 중괄호(이름공간 · 클래스 · 함수) 안에 있다 — 파일 맨 위 include 영역으로 옮긴다"))
     return problems
+
+
+FILE_TAG = re.compile(r"@file[ \t]+(\S+)")
+
+
+def find_file_tag_problems(raw: str, relative: str) -> list[tuple[int, str]]:
+    """머리 주석의 첫 `@file` 이 이 파일의 이름(또는 끝이 맞는 경로)인가(규칙 27)."""
+    match = FILE_TAG.search(raw)
+    if match is None or ("/" + relative).endswith("/" + match.group(1)):
+        return []
+    return [(get_line_of(raw, match.start()), f"`@file {match.group(1)}` 이 파일 이름 `{relative.rsplit('/', 1)[-1]}` 과 다르다 — 실제 이름으로 고친다(파일 옮기기는 move-source)")]
 
 
 def find_shared_test_temp_problems(code: str, relative: str) -> list[tuple[int, str]]:
@@ -968,7 +981,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -1000,6 +1013,7 @@ class CppStyleRule(LintRule):
             list_finding += find_state_mutator_problems(code, file.path, self.state_mutator_minimum)
         list_finding += find_static_owner_problems(code, file.path)
         list_plain += find_include_inside_brace_problems(file.text, code)
+        list_plain += find_file_tag_problems(file.text, file.path)
         list_plain += find_shared_test_temp_problems(code, file.path)
         list_plain += find_manual_depletion_problems(code, file.path)
         list_plain += find_inline_browser_js_problems(code)
@@ -1030,7 +1044,11 @@ class CppStyleRule(LintRule):
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
-        helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
+        assert find_file_tag_problems("/**\n * @file A.h\n */", "Source/X/A.h") == []
+        assert find_file_tag_problems("# @file Source/X/A.h", "Source/X/A.h") == []   # 끝이 맞는 경로
+        assert find_file_tag_problems("/**\n * @file Old.h\n */", "Source/X/A.h")[0][0] == 2   # 양성: 옮기기 전 이름
+        assert find_file_tag_problems("/**\n * @file BA.h\n */", "Source/X/A.h") != []   # 양성: 끝 글자만 같은 이름
+        helper =("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
                   "struct FooInternal\n{\n    static void group( CapState& inoutState ) { inoutState._listGroup.push_back( 1 ); }\n"
                   "    static void count( CapState* pState ) { pState->_count += 1; }\n"
                   "    static int32 read( const CapState& state ) { return state._count; }\n};\n")

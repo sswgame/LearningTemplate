@@ -1,5 +1,5 @@
 /**
- * @file UIScale.h
+ * @file UIScaleSettings.h
  * @brief UI 배율 규칙(해상도에서 배율을 구하는 UMG DPI 곡선에 해당)과 뷰포트 계산을 정의합니다.
  */
 #pragma once

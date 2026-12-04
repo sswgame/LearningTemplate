@@ -1,5 +1,5 @@
 /**
- * @file LayoutSerializerTestTypes.h
+ * @file LayoutSample.h
  * @brief 스키마 결합형 해석기 단위 테스트(`TestLayoutSerializer.cpp`)가 쓰는 반사 타입입니다 — 코드젠이 서술자 표를 내 Engine 모듈에 오른다.
  * @details 개발 구성만 코드젠한다. 서술자 칸 종류를 한 번씩 다 쓴다: bool · 비트필드 · 범위 정수 · 가변 정수 · 앞선 필드가 범위인 정수 · 실수 셋(원본 · 허용 범위 · `Step`) ·
  *          float64 · 수학 타입 · 열거형 · 비트 플래그 · 글 · vector · array · 펼친 중첩 타입(바깥 필드가 범위) · 다른 스키마(검증 함수가 있어 펼치지 않는다) · 기반 클래스.

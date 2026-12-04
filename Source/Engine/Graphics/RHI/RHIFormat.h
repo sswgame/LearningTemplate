@@ -1,5 +1,5 @@
 /**
- * @file RHIEnums.h
+ * @file RHIFormat.h
  * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과.
  */
 #pragma once

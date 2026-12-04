@@ -1,5 +1,5 @@
 /**
- * @file SurfaceTransfer.h
+ * @file SurfaceBinding.h
  * @brief 몸 → 장비 전이(가장 가까운 삼각형의 무게중심 좌표 + 법선 방향 거리)입니다. 체형 모프 델타와 스킨 가중치를 옮기고, 표면 소켓이 체형을 따르게 합니다.
  * @details 장비는 기본 체형에 한 번 만들고, 쿠킹 때 정점마다 몸의 가장 가까운 삼각형을 찾아 연결한다(`bindPoints`). 그 연결로 몸의 모프
  *          델타와 스킨 가중치를 장비로 옮기면(`transferMorphs`, `transferSkinWeights`), 런타임은 몸과 같은 체형 가중치를 장비에도 적용한다.

@@ -1,5 +1,5 @@
 /**
- * @file AnimationBoneMask.h
+ * @file AnimationBoneMaskDef.h
  * @brief 애니메이션 레이어가 쓰는 본 마스크 데이터입니다(언리얼 Layered Blend Per Bone 의 Branch Filter, 유니티 Avatar Mask 에 해당합니다).
  * @details XML 형식은 다음과 같다. 그래프 에셋의 `<bone_masks>` 항목에 바로 적거나, 같은 내용을 `*.bonemask.xml` 프리셋 파일(루트 `AnimationBoneMaskDef`)에 두고 "file" 로 가리킨다.
  *          @code

@@ -1,5 +1,5 @@
 /**
- * @file BodyShape.h
+ * @file BodyShapeSet.h
  * @brief 체형입니다. 축(홀쭉함과 뚱뚱함, 약함과 근육, 키) 데이터(`BodyShapeSet`, `*.bodyshape.xml`)와 본 비율 보정(`BoneProportion`)을 담습니다.
  * @details 같은 스켈레톤으로 여러 외형을 내는 두 가지 방법이다. 축 값(슬라이더)마다 양쪽과 음쪽에 모프 대상 하나와 본 비율 몇 줄을 적고, 값이
  *          그쪽 끝으로 갈수록 모프 가중치와 본 비율이 커진다. 본 비율은 가산 층이라 애니메이션이 정한 로컬 변환 위에 겹친다
