@@ -120,7 +120,7 @@ namespace sw::editor
                     before.add( span._listBefore[index] );
                     after.add( listAfter[changed] );
                     if ( pRecordOwner == nullptr )
-                        pRecordOwner = PropertyEditTarget::findObject( span._sceneKey, span._listTarget[index]._objectID );
+                        pRecordOwner = findObjectInScene( findSceneByKey( span._sceneKey ), span._listTarget[index]._objectID );
                 }
                 if ( pRecordOwner == nullptr )
                     return;
@@ -185,6 +185,7 @@ namespace sw::editor
         }
         for ( const PropertyEditSpan& span : inoutListSpan )
         {
+            const Scene*   pScene = findSceneByKey( span._sceneKey );
             vector<size_t> listChanged;
             vector<string> listAfter;
             vector<string> listPath; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
@@ -192,7 +193,7 @@ namespace sw::editor
             for ( size_t index = 0; index < span._listTarget.size(); ++index )
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
-                GameObject* pObject = PropertyEditTarget::findObject( span._sceneKey, span._listTarget[index]._objectID );
+                GameObject* pObject = findObjectInScene( pScene, span._listTarget[index]._objectID );
                 if ( pObject == nullptr || span._listTarget[index].readValueText( *pObject, span._listPath[index], afterText ) == false || afterText == span._listBefore[index] )
                     continue;
                 listChanged.push_back( index );
@@ -272,10 +273,11 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "PropertyEditStep.CountMismatch", "Undo/redo property step has %# targets and %# values - skipped", listTarget.size(), listTextIndex.size() );
             return;
         }
+        const Scene* pScene = findSceneByKey( sceneKey );
         for ( size_t index = 0; index < listTarget.size(); ++index )
         {
             const uint32 textIndex = listTextIndex[index];
-            GameObject*  pObject   = findObject( sceneKey, listTarget[index]._objectID );
+            GameObject*  pObject   = findObjectInScene( pScene, listTarget[index]._objectID );
             if ( pObject == nullptr || textIndex >= listText.size() || listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] ) == false )
                 continue;
             context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditKind::Modified } );
@@ -315,17 +317,5 @@ namespace sw::editor
     {
         const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getPreviewSceneKeyOf( object.getManager() ) : kInvalidSceneKey;
-    }
-
-    GameObject* PropertyEditTarget::findObject( uint32 sceneKey, uint64 objectID )
-    {
-        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        if ( pSceneManager == nullptr )
-            return nullptr;
-        Scene* pScene = ( sceneKey != kInvalidSceneKey ) ? pSceneManager->findPreviewScene( sceneKey ) : pSceneManager->getActiveScene();
-        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-            return nullptr;
-        GameObject* pObject = pScene->getObjectManager()->findGameObjectByID( objectID );
-        return ( pObject != nullptr && pObject->isPendingDestroy() == false ) ? pObject : nullptr;
     }
 } // namespace sw::editor

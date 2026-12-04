@@ -170,6 +170,8 @@ namespace sw::editor
         static bool openAsset( string_view assetPath );
         /** @brief 에셋 id 가 가리키는 있는 파일 · 폴더의 자리입니다(`EditorAssetFileCommands::findOperationPath`). 없으면 빈 경로입니다. */
         [[nodiscard]] static AbsolutePath findAssetFile( string_view assetID );
+        /** @brief 끌기 페이로드 id(`EditorDragPayload`)가 실은 에셋의 디스크 자리입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */
+        [[nodiscard]] static AbsolutePath findPayloadAssetFile( uint64 payloadID );
         /** @brief OS 파일 탐색기에서 @p absolutePath 를 보입니다. */
         static void showInFileExplorer( string_view absolutePath );
         /** @brief 버전 관리 창구입니다(잠금 배지 · 체크아웃 메뉴). */

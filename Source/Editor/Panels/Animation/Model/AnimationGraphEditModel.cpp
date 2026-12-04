@@ -7,6 +7,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -112,15 +113,11 @@ namespace sw::editor
             /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
             static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterKind kind )
             {
-                fixed_string<constant::buffer::kMax64> text;
-                formatstring( text.data(), text.capacity(), "New%#", getEnumName( kind ) );
-                hashed_string name( text.view() );
-                for ( uint32 number = 2; graph.findParameter( name ) != nullptr; ++number )
-                {
-                    formatstring( text.data(), text.capacity(), "New%#%#", getEnumName( kind ), number );
-                    name = hashed_string( text.view() );
-                }
-                return name;
+                fixed_string<constant::buffer::kMax64> base;
+                formatstring( base.data(), base.capacity(), "New%#", getEnumName( kind ) );
+                const string name = EditorNaming::makeUnique( base.view(), "", [&graph]( string_view candidate )
+                { return graph.findParameter( hashed_string( candidate ) ) != nullptr; } );
+                return hashed_string( name.c_str() );
             }
         };
     } // namespace

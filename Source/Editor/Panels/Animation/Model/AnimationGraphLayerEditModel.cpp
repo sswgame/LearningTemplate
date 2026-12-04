@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
-#include "Core/String/fixed_string.h"
+
+#include "Editor/Common/Workspace/EditorNaming.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Content/AssetID.h"
@@ -19,25 +19,6 @@ namespace sw::editor
             static constexpr const utf8* kNewMaskRootBone = "spine";
             /** @brief 클립 상태가 없는 그래프에서 새 레이어가 처음 가리키는 클립입니다. */
             static constexpr const utf8* kNewLayerClip = "Idle";
-
-            static bool isNameTaken( const AnimationGraphAsset& graph, bool bLayer, const hashed_string& name )
-            {
-                return bLayer ? graph.findLayer( name ) != nullptr : graph.findBoneMask( name ) != nullptr;
-            }
-
-            /** @brief 목록에 없는 새 이름입니다(Layer, Layer2, …). */
-            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, bool bLayer )
-            {
-                const utf8*   pBase = bLayer ? "Layer" : "Mask";
-                hashed_string name( pBase );
-                for ( uint32 suffix = 2; isNameTaken( graph, bLayer, name ); ++suffix )
-                {
-                    fixed_string<constant::buffer::kMax64> text;
-                    formatstring( text.data(), text.capacity(), "%#%#", pBase, suffix );
-                    name = hashed_string( text.c_str() );
-                }
-                return name;
-            }
 
             /** @brief 새 레이어의 클립입니다. 그래프의 첫 클립 상태이고, 없으면 `kNewLayerClip` 입니다. */
             static hashed_string findFirstClipName( const AnimationGraphAsset& graph )
@@ -57,7 +38,9 @@ namespace sw::editor
     {
         using Internal = AnimationGraphLayerEditModelInternal;
         AnimationGraphLayerDef layer{};
-        layer._name     = Internal::makeUniqueName( inoutGraph, true );
+        layer._name     = hashed_string( EditorNaming::makeUnique( "Layer", "", [&inoutGraph]( string_view name )
+            { return inoutGraph.findLayer( hashed_string( name ) ) != nullptr; } )
+                                             .c_str() );
         layer._clipName = Internal::findFirstClipName( inoutGraph );
         inoutGraph._listLayer.push_back( layer );
         return static_cast<int32>( inoutGraph._listLayer.size() ) - 1;
@@ -80,7 +63,9 @@ namespace sw::editor
         AnimationBoneMaskEntry entry{};
         entry._bone   = hashed_string( Internal::kNewMaskRootBone );
         entry._weight = 1.0f;
-        mask._name    = Internal::makeUniqueName( inoutGraph, false );
+        mask._name    = hashed_string( EditorNaming::makeUnique( "Mask", "", [&inoutGraph]( string_view name )
+           { return inoutGraph.findBoneMask( hashed_string( name ) ) != nullptr; } )
+                                           .c_str() );
         mask._listEntry.push_back( entry );
         inoutGraph._listBoneMask.push_back( std::move( mask ) );
         return static_cast<int32>( inoutGraph._listBoneMask.size() ) - 1;

@@ -170,8 +170,7 @@ namespace sw::editor
 
     string StreamingCellsViewModel::findObjectName( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pObject  = pManager != nullptr && objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
+        const GameObject* pObject = editor::findActiveObject( objectID );
         return pObject != nullptr ? string( pObject->getName().c_str() ) : string( "?" );
     }
 } // namespace sw::editor

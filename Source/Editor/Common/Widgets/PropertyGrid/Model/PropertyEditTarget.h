@@ -47,8 +47,6 @@ namespace sw::editor
                                        vector<uint32> listTextIndex );
         /** @brief @p object 가 사는 씬의 키입니다(활성 씬이면 0, 미리보기 씬이면 그 키 — `ObjectSnapshot` 과 같은 규칙). 씬 관리자가 없으면 0 입니다. */
         static uint32 findSceneKey( const GameObject& object );
-        /** @brief 씬 @p sceneKey 의 오브젝트 @p objectID 입니다. 없거나 지우는 중이면 nullptr 입니다. */
-        static GameObject* findObject( uint32 sceneKey, uint64 objectID );
 
         /** @brief 오브젝트 @p object 에서 이 대상의 인스턴스(지역 id 의 컴포넌트, 0 이면 오브젝트 자신)와 그 타입입니다. 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] void* findInstance( GameObject& object, Component*& outComponent, const TypeInfo*& outType ) const;

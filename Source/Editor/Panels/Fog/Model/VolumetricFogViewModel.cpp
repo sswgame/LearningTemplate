@@ -81,8 +81,7 @@ namespace sw::editor
 
     void VolumetricFogViewModel::selectFogObject( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pFog     = pManager != nullptr && objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
+        GameObject* pFog = editor::findActiveObject( objectID );
         if ( pFog != nullptr )
             editor::getMainSceneSelection().selectObject( pFog );
     }

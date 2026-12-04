@@ -15,7 +15,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
@@ -29,21 +28,12 @@ namespace sw::editor
     {
         struct ContentBrowserCommandsInternal
         {
-            /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 문자열입니다. */
-            static AbsolutePath findAssetDiskPath( uint64 payloadID )
-            {
-                string assetID;
-                if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
-                    return {};
-                return ContentBrowserViewModel::findAssetFile( assetID );
-            }
-
             /** @brief 대상 에셋의 절대 경로입니다. 누른 항목 → 선택 스냅숏 → 창의 지금 선택 순서로 고릅니다. 없으면 빈 문자열입니다. */
             static AbsolutePath findTargetPath( const EditorCommandTarget& target )
             {
                 const uint64 targetID = target._hoveredID != 0 ? target._hoveredID : ( target._listSelectedID.empty() ? 0 : target._listSelectedID.front() );
                 if ( targetID != 0 )
-                    return findAssetDiskPath( targetID ); // 모르는 id · 디스크에 없는 에셋이면 빈 경로 — 명령이 꺼진다
+                    return ContentBrowserViewModel::findPayloadAssetFile( targetID ); // 모르는 id · 디스크에 없는 에셋이면 빈 경로 — 명령이 꺼진다
                 return ContentBrowserViewModel::findPublishedSelection();
             }
 

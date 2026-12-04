@@ -84,6 +84,9 @@ namespace sw::editor
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
 
+        /** @brief 설정 키 경로 @p prefix 아래 @p key 의 경로(`a.b`)입니다. @p prefix 가 비면 @p key 입니다. 표 화면과 반사 문서(`ProjectSettingsDocument`)가 같은 규칙을 쓴다. */
+        [[nodiscard]] static string makeKeyPath( string_view prefix, string_view key );
+
         using InteractionDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::InteractionDelegate;
 
         /**

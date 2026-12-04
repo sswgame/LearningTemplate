@@ -22,6 +22,7 @@
 namespace sw
 {
     class CameraComponent;
+    class PoseModifierComponent;
 } // namespace sw
 
 namespace sw::editor
@@ -79,5 +80,7 @@ namespace sw::editor
 
         /** @brief 에디터 범위의 편집 상태입니다. */
         static RigTargetGizmoViewModel& get();
+        /** @brief 활성 씬 오브젝트 @p objectID 의 리그 컴포넌트입니다. 없으면 nullptr 입니다. 리그 디버그 창도 이것으로 찾는다. */
+        static PoseModifierComponent* findModifier( uint64 objectID );
     };
 } // namespace sw::editor

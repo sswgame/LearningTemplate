@@ -8,6 +8,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -47,14 +48,7 @@ namespace sw::editor
                     }
                     return false;
                 };
-                string candidate{ base };
-                for ( uint64 suffix = 2; isTaken( candidate ); ++suffix )
-                {
-                    candidate = string{ base };
-                    candidate += "_";
-                    candidate += to_string( suffix );
-                }
-                return candidate;
+                return EditorNaming::makeUnique( base, "_", isTaken );
             }
 
             /** @brief 표에서 두 행이 같이 쓰는 첫 id 입니다. 없으면 빈 글입니다. */
