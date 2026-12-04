@@ -52,13 +52,6 @@ namespace sw
         /** @brief 쿠킹 명령줄(`--cook-*` · `--verify-shaders` · `-make-patch`)의 헤드리스 작업입니다. 배포 구성은 DevTools 를 짓지 않아 굽지 않는다 — 배포 팩은 호스트 개발 빌드가 굽는다(cmake/Modules/Build/CookTargets.cmake). */
         struct CookCommandletsInternal
         {
-            /** @brief bool 인자 @p argument 가 켜져 주어졌으면 true 입니다. */
-            static bool isFlagGiven( const CommandLine& commandLine, CommandLineArgument argument )
-            {
-                bool bGiven = false;
-                return commandLine.getArgument( argument, bGiven ) && bGiven;
-            }
-
             /**
              * @brief 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표를 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
              * @details 씬 오브젝트 상태를 바이너리로 구우려면 리플렉션이 필요하고, 그것은 엔진 안에만 있다. 형식과 규칙을 쓰는 곳이 엔진 하나다.
@@ -130,7 +123,7 @@ namespace sw
             {
                 outListFormat.clear();
 #define SW_COOK_SHADER_TARGET_ROW( Backend, ShaderFolder, Argument, ... ) \
-    if ( isFlagGiven( commandLine, CommandLineArgument::Argument ) )      \
+    if ( commandLine.isFlagGiven( CommandLineArgument::Argument ) )       \
         outListFormat.push_back( RHIBackend::Backend );
                 SW_RHI_BACKEND_TABLE( SW_COOK_SHADER_TARGET_ROW )
 #undef SW_COOK_SHADER_TARGET_ROW
@@ -251,7 +244,7 @@ namespace sw
                 return PackPatchBuilder::makePatch( params );
             }
 
-            static bool isCookShadersRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::COOK_SHADERS ); }
+            static bool isCookShadersRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::COOK_SHADERS ); }
 
             /** @brief 셰이더 쿠킹은 렌더러의 일이다(`IShaderCookProvider`) — 렌더러를 짓지 않는 구성은 쿠커가 없다는 오류로 멈춘다. */
             static bool runCookShadersTask( CommandletContext& context )
@@ -276,9 +269,7 @@ namespace sw
                 if ( collectShaderTargets( commandLine, listFormat ) == false )
                     listFormat = { RHIBackend::DirectX11, RHIBackend::DirectX12, RHIBackend::Vulkan, RHIBackend::OpenGL };
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
-                bool bSample = false;
-                (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
-                const ShaderCookScope      scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;
+                const ShaderCookScope      scope    = commandLine.isFlagGiven( CommandLineArgument::COOK_SHADERS_SAMPLE ) ? ShaderCookScope::Sample : ShaderCookScope::All;
                 IShaderCookProvider* const pService = requireShaderCookProvider( "--cook-shaders" );
                 return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
@@ -286,14 +277,14 @@ namespace sw
             /** @brief 쿠킹 인자(씬 · 팩 · 전부) 중 하나라도 주어졌는지입니다. */
             static bool isCookRequested( const CommandLine& commandLine )
             {
-                return isFlagGiven( commandLine, CommandLineArgument::COOK_SCENES ) || isFlagGiven( commandLine, CommandLineArgument::COOK_PACKS ) ||
-                       isFlagGiven( commandLine, CommandLineArgument::COOK_ALL );
+                return commandLine.isFlagGiven( CommandLineArgument::COOK_SCENES ) || commandLine.isFlagGiven( CommandLineArgument::COOK_PACKS ) ||
+                       commandLine.isFlagGiven( CommandLineArgument::COOK_ALL );
             }
 
             /** @brief 셰이더 판정만이다 — 쿠킹과 함께 주어지면 쿠킹이 판정을 포함하므로 청하지 않은 것으로 본다. */
             static bool isVerifyShadersRequested( const CommandLine& commandLine )
             {
-                return isFlagGiven( commandLine, CommandLineArgument::VERIFY_SHADERS ) && isCookRequested( commandLine ) == false;
+                return commandLine.isFlagGiven( CommandLineArgument::VERIFY_SHADERS ) && isCookRequested( commandLine ) == false;
             }
 
             /** @brief 셰이더 판정 — 쿠킹 스테이징(`-cooked-dir`)의 쿠킹 표 모든 백엔드를 본다. 고치지 않는다. */
@@ -319,7 +310,7 @@ namespace sw
                 return bAllCurrent;
             }
 
-            static bool isMakePatchRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::MAKE_PATCH ); }
+            static bool isMakePatchRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::MAKE_PATCH ); }
 
             /** @brief 패치 만들기(`-make-patch`) — 베이크한 팩끼리만 보므로 씬 쿠킹도 에셋 로드도 필요 없다. 로그와 명령줄이 있는 이 단계에서 한다. */
             static bool runMakePatchTask( CommandletContext& context )
@@ -332,9 +323,9 @@ namespace sw
             static bool runCookTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
-                const bool         bCookPacks  = isFlagGiven( commandLine, CommandLineArgument::COOK_PACKS );
-                const bool         bCookAll    = isFlagGiven( commandLine, CommandLineArgument::COOK_ALL );
-                const bool         bCookScenes = isFlagGiven( commandLine, CommandLineArgument::COOK_SCENES );
+                const bool         bCookPacks  = commandLine.isFlagGiven( CommandLineArgument::COOK_PACKS );
+                const bool         bCookAll    = commandLine.isFlagGiven( CommandLineArgument::COOK_ALL );
+                const bool         bCookScenes = commandLine.isFlagGiven( CommandLineArgument::COOK_SCENES );
                 AbsolutePath       cookedDir;
                 commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
                 if ( cookedDir.empty() )

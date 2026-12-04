@@ -39,40 +39,6 @@ namespace sw::editor
             /** @brief 파일 수가 이보다 적으면 나누지 않습니다. 파일 하나가 읽기 · 파싱이라 디스패치 비용보다 훨씬 큽니다. */
             static constexpr uint32 kSerialFileThreshold = 8;
 
-            /** @brief 에셋 id 안에 올 수 있는 글자입니다(경로 조각 · 확장자). */
-            static bool isPathChar( utf8 ch )
-            {
-                const utf8 lower = StringUtil::toLowerChar( ch );
-                return ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '.' || lower == '/' || lower == '-';
-            }
-
-            /** @brief @p text 의 @p offset 에서 @p prefix 가 시작하면 true 입니다(대소문자 무시, @p prefix 는 소문자). */
-            static bool startsWithLower( string_view text, size_t offset, string_view prefix )
-            {
-                if ( offset + prefix.size() > text.size() )
-                    return false;
-                for ( size_t charIndex = 0; charIndex < prefix.size(); ++charIndex )
-                {
-                    if ( StringUtil::toLowerChar( text[offset + charIndex] ) != prefix[charIndex] )
-                        return false;
-                }
-                return true;
-            }
-
-            /**
-             * @brief @p offset 에서 시작하는 경로 글자가 @p listDomain 의 도메인(`engine` · 붙인 디스크 도메인 …) 아래면 true 입니다. 도메인 이름은 소문자다.
-             * @details 프로젝트 도메인은 `AssetReferenceFields::getDomains`(`_listDomain`), 붙인 도메인(테스트 픽스처 · 도구 작업의 디스크 폴더 — `AssetPaths::mountDiskDomain`)은
-             *          에디터 스레드가 담아 넘긴다(작업 스레드는 에디터 서비스를 찾지 않는다). 붙인 도메인이 빠지면 그 안의 참조(`_base`)를 세지 못해 다시 읽기 연쇄가 빈다(AssetReloadCascadeTest).
-             */
-            static bool startsWithDomain( string_view text, size_t offset, const vector<string>& listDomain )
-            {
-                return std::any_of( listDomain.begin(), listDomain.end(), [&]( const string& domain )
-                {
-                    const size_t slashAt = offset + domain.size();
-                    return slashAt < text.size() && text[slashAt] == '/' && startsWithLower( text, offset, domain.c_str() );
-                } );
-            }
-
             /**
              * @brief @p offset 에서 시작하는 값이 `_base="` 칸의 값이면 true 입니다.
              * @details 항목 상속의 `_base="game/x/items.xml#id"` 도 경로 글자가 `#` 에서 끊겨 파일만 대상이 된다. XML 주석에 적은 `_base="…"` 는 참조가 아니다.
@@ -92,7 +58,7 @@ namespace sw::editor
                 }
                 if ( end < name.size() || text.substr( end - name.size(), name.size() ) != name )
                     return false;
-                return end == name.size() || isPathChar( text[end - name.size() - 1] ) == false;
+                return end == name.size() || AssetPaths::isAssetIDChar( text[end - name.size() - 1] ) == false;
             }
 
             /** @brief `.meta` 글의 GUID 입니다. 칸이 없거나 글 표기가 아니면 없음입니다. */
@@ -124,16 +90,6 @@ namespace sw::editor
                 if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( rootPath ), FileUtil::toDiskPath( PathText::normalizeSeparators( filePath ) ), relativePath ) == false )
                     return {};
                 return PathText::normalizeSeparators( relativePath );
-            }
-
-            /** @brief 표시 경로 @p displayPath 의 디스크 자리입니다(`makeDisplayPath` 의 짝 — 작업 도메인은 실행 뿌리 아래, 나머지는 @p contentRoot 아래). */
-            static AbsolutePath makeDiskPath( const AbsolutePath& contentRoot, string_view displayPath )
-            {
-                // 작업 도메인 아래 부분은 원래 표기 그대로 잇는다(접은 키로 자르면 리눅스에서 다른 파일이 된다).
-                string rest;
-                if ( displayPath == AssetPaths::kScratchDomain || PathText::tryMakePathUnderRoot( AssetPaths::kScratchDomain, displayPath, rest ) )
-                    return AssetPaths::getScratchFolderPath().join( rest );
-                return contentRoot.join( displayPath );
             }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
@@ -187,7 +143,7 @@ namespace sw::editor
                 {
                     if ( outRead._bCached == SW_TRUE || _stopToken.isStopRequested() )
                         return; // 멈추면 결과는 불완전하니 부른 쪽이 신호를 다시 읽고 버린다
-                    const AbsolutePath absPath = makeDiskPath( _contentRoot, _pFile[index]._displayPath );
+                    const AbsolutePath absPath = AssetPaths::joinContentPath( _contentRoot, _pFile[index]._displayPath );
                     string             text;
                     // 목록을 모은 뒤 지워진 파일(에디터가 옮기는 중)은 읽지 않는다 — readTextFile 은 없는 파일을 오류로 남긴다.
                     const bool bText = outRead._bTextAsset == SW_TRUE;
@@ -285,8 +241,9 @@ namespace sw::editor
                 continue;
             }
             // 참조는 글자 경계에서만 시작한다 — `mygame/x` 의 `game/x` 를 세지 않게.
-            const bool bAtBoundary = offset == 0 || Internal::isPathChar( text[offset - 1] ) == false;
-            if ( bAtBoundary && Internal::startsWithLower( text, offset, guidPrefix ) && offset + guidTextLength <= text.size() )
+            const bool        bAtBoundary = offset == 0 || AssetPaths::isAssetIDChar( text[offset - 1] ) == false;
+            const string_view rest        = text.substr( offset );
+            if ( bAtBoundary && StringUtil::startsWith( rest, guidPrefix, TextCase::IgnoreCase ) && offset + guidTextLength <= text.size() )
             {
                 const string_view         guidText = text.substr( offset + guidPrefix.size(), guidTextLength - guidPrefix.size() );
                 const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
@@ -297,13 +254,13 @@ namespace sw::editor
                     continue;
                 }
             }
-            if ( bAtBoundary == false || ( Internal::startsWithDomain( text, offset, listDomain ) == false && Internal::startsWithDomain( text, offset, listMountedDomain ) == false ) )
+            if ( bAtBoundary == false || ( AssetPaths::startsWithDomain( rest, listDomain ) == false && AssetPaths::startsWithDomain( rest, listMountedDomain ) == false ) )
             {
                 ++offset;
                 continue;
             }
             size_t endOffset = offset;
-            while ( endOffset < text.size() && Internal::isPathChar( text[endOffset] ) )
+            while ( endOffset < text.size() && AssetPaths::isAssetIDChar( text[endOffset] ) )
             {
                 ++endOffset;
             }
@@ -381,7 +338,7 @@ namespace sw::editor
 
     void EditorAssetIndex::readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange )
     {
-        const AbsolutePath     absPath = EditorAssetIndexInternal::makeDiskPath( contentRoot, displayPath );
+        const AbsolutePath     absPath = AssetPaths::joinContentPath( contentRoot, displayPath );
         EditorAssetIndexChange change{};
         change._displayPath = string( displayPath );
         if ( FileUtil::getFileStat( absPath, change._fileStat ) == false )
@@ -521,7 +478,7 @@ namespace sw::editor
         for ( const EditorAssetIndexChangeRequest& request : listRequest )
         {
             const string&      displayPath = request._displayPath;
-            const AbsolutePath absPath     = EditorAssetIndexInternal::makeDiskPath( contentRoot, displayPath );
+            const AbsolutePath absPath     = AssetPaths::joinContentPath( contentRoot, displayPath );
             if ( FileUtil::isFolder( absPath ) )
             {
                 // 폴더가 생겼다(옮겨 왔다) — 그 아래 파일을 하나씩 넣는다. `.meta` 는 전체 훑기와 같은 규칙으로 빠진다(EditorContentScan).

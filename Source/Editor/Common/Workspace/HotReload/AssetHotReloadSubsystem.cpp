@@ -130,16 +130,6 @@ namespace sw::editor
                 return relative;
             }
 
-            /** @brief 트리 표기 @p treePath(`makeTreePath`)의 디스크 경로입니다 — 작업 도메인은 실행 뿌리 아래, 나머지는 콘텐츠 루트 아래. */
-            static AbsolutePath makeDiskPath( string_view treePath )
-            {
-                // 작업 도메인 아래 부분은 원래 표기 그대로 잇는다(접은 키로 자르면 리눅스에서 다른 파일이 된다).
-                string rest;
-                if ( treePath == AssetPaths::kScratchDomain || PathText::tryMakePathUnderRoot( AssetPaths::kScratchDomain, treePath, rest ) )
-                    return AssetPaths::getScratchFolderPath().join( rest );
-                return editor::getSubsystem<AssetPaths>().getRootFolderPath().join( treePath );
-            }
-
             /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
             static string makeEventPath( const FileChangeEvent& changeEvent ) { return makeTreePath( changeEvent.makePath().str() ); }
 
@@ -500,9 +490,10 @@ namespace sw::editor
             AssetIdentityReadInput input{};
             input._pRules = _pIdentityRules;
             input._listRead.reserve( _listPendingIdentity.size() );
+            const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
             for ( string& targetID : _listPendingIdentity )
             {
-                AbsolutePath absPath = AssetHotReloadSubsystemInternal::makeDiskPath( targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
+                AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
                 input._listRead.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
             }
             _listPendingIdentity.clear();
@@ -635,7 +626,7 @@ namespace sw::editor
         // 캐시의 다시 읽기는 파일을 디스크에서 읽어 `File.NotFound` 를 남겼다(시나리오 `assetmanage` 다음 단계에서 났다). 캐시가 든 파일만 디스크에 묻는다(묶음 수천 개에 stat 수천 번을 하지 않는다).
         const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relativePath );
         const bool             bHeld = isHeldInCaches( route, AssetHotReloadSubsystemInternal::toAssetID( relativePath ) );
-        if ( bHeld && FileUtil::exists( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == false )
+        if ( bHeld && FileUtil::exists( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == false )
         {
             SW_LOG_INFO_ID( "AssetHotReloadSubsystem.ChangedFileGone", "Hot reload skipped %# - the file was removed before its change was handled", relativePath.c_str() );
             return;
@@ -677,7 +668,7 @@ namespace sw::editor
         const auto itApplied = _mapAppliedContentHash.find( PathText::normalizePath( relativePath ).str() );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
-        return ContentHash::computeFile( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == itApplied->second;
+        return ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == itApplied->second;
     }
 
     void AssetHotReloadSubsystem::reloadDependents( const string& relativePath )

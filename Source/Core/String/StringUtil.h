@@ -310,6 +310,8 @@ namespace sw
          *          마디 안의 `*` · `?` 는 마디를 넘지 않고, 마디 하나가 통째로 `**` 이면 0 개 이상의 마디에 맞습니다. 대소문자는 가리지 않습니다.
          */
         [[nodiscard]] static bool matchesPathPattern( string_view pattern, string_view path );
+        /** @brief @p listPattern 가운데 하나라도 @p path 에 맞으면 true 입니다(`matchesPathPattern`). 빈 목록은 아무것에도 맞지 않는다. */
+        [[nodiscard]] static bool matchesAnyPathPattern( const vector<string>& listPattern, string_view path );
 
         /** @brief string_view 의 앞 공백을 제거한 뷰를 반환합니다. */
         static string_view trimStart( string_view input );

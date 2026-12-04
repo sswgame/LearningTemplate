@@ -528,7 +528,7 @@ namespace sw
                 unordered_set<string> setDeferredRoot;
                 for ( const string& assetID : inoutSelection._setIncluded )
                 {
-                    if ( matchesAnyPattern( config._split._listScenePattern, assetID ) )
+                    if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, assetID ) )
                         setDeferredRoot.insert( assetID );
                 }
                 PackReachableSet startupReach;
@@ -632,14 +632,6 @@ namespace sw
 #undef SW_PACK_COOKER_SHADER_FOLDER_ROW
             };
 
-            /** @brief 정규화(소문자 · '/')한 도메인 기준 경로를 폴더 성분과 파일 이름으로 나눕니다. */
-            static void splitPath( string_view normalized, vector<string_view>& outListFolder, string_view& outFileName )
-            {
-                const size_t slash = normalized.rfind( '/' );
-                outFileName        = slash == string_view::npos ? normalized : normalized.substr( slash + 1 );
-                outListFolder      = StringUtil::split( normalized.substr( 0, slash == string_view::npos ? 0 : slash ), "/", { ._bDropEmpty = true } );
-            }
-
             /** @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리(`shaders/bin/<다른 폴더>`)면 true 입니다 — 이 팩의 런타임이 읽지 않는다. */
             static bool isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder );
 
@@ -649,17 +641,6 @@ namespace sw
                 for ( const string_view directory : listFolder )
                 {
                     if ( StringUtil::equals( directory, name, TextCase::IgnoreCase ) )
-                        return true;
-                }
-                return false;
-            }
-
-            /** @brief 패턴 가운데 하나가 도메인 기준 경로에 맞으면 true 입니다(`/` 없는 패턴은 파일 이름에, 있으면 마디별로: `StringUtil::matchesPathPattern`). */
-            static bool matchesAnyPattern( const vector<string>& listPattern, string_view normalized )
-            {
-                for ( const string& pattern : listPattern )
-                {
-                    if ( StringUtil::matchesPathPattern( pattern, normalized ) )
                         return true;
                 }
                 return false;
@@ -1419,14 +1400,8 @@ namespace sw
             size_t chunkIndex = 0;
             for ( size_t ruleIndex = 0; ruleIndex < split._listChunkRule.size() && chunkIndex == 0; ++ruleIndex )
             {
-                for ( const string& pattern : split._listChunkRule[ruleIndex]._listPattern )
-                {
-                    if ( StringUtil::matchesPathPattern( pattern, entry._relativePath ) )
-                    {
-                        chunkIndex = ruleIndex + 1;
-                        break;
-                    }
-                }
+                if ( StringUtil::matchesAnyPathPattern( split._listChunkRule[ruleIndex]._listPattern, entry._relativePath ) )
+                    chunkIndex = ruleIndex + 1;
             }
             if ( chunkIndex == 0 )
             {
@@ -1493,10 +1468,9 @@ namespace sw
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
             return false;
 
-        const string        normalized = PathText::normalizePath( relativePath ).str();
-        vector<string_view> listFolder;
-        string_view         fileName;
-        PackCookerInternal::splitPath( normalized, listFolder, fileName );
+        const string              normalized = PathText::normalizePath( relativePath ).str();
+        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", { ._bDropEmpty = true } );
+        const string_view         fileName   = PathText::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
 
@@ -1511,7 +1485,7 @@ namespace sw
             if ( PackCookerInternal::containsFolder( listFolder, directory ) )
                 return false;
         }
-        if ( PackCookerInternal::matchesAnyPattern( config._listGlobalExcludePattern, normalized ) )
+        if ( StringUtil::matchesAnyPathPattern( config._listGlobalExcludePattern, normalized ) )
             return false;
 
         for ( const PackExcludeRule& rule : config._listRule )
@@ -1523,7 +1497,7 @@ namespace sw
                 if ( bExcluded )
                     return false;
             }
-            if ( PackCookerInternal::matchesAnyPattern( rule._listExcludePattern, normalized ) )
+            if ( StringUtil::matchesAnyPathPattern( rule._listExcludePattern, normalized ) )
                 return false;
         }
 

@@ -20,6 +20,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -31,7 +32,7 @@ namespace sw
     {
         struct AssetReferenceFieldsInternal
         {
-            /** @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 이름 규칙(`[a-z0-9_.-/]`) 안에는 오지 않는다. */
+            /** @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 id 글자(`AssetPaths::isAssetIDChar`) 안에는 오지 않는다. */
             static constexpr string_view kTokenSeparators = ",; \t\r\n#"; // `#` 뒤는 파일 안의 항목 id 다(`DataCatalogInheritance`) - 참조는 앞의 파일이다
             /** @brief 이 글자가 든 낱말은 경로가 아니라 틀입니다(`{bind:…}` · CMake `${…}` · 와일드카드). */
             static constexpr string_view kTemplateCharacters = "{}$*%<>";
@@ -42,16 +43,6 @@ namespace sw
             static constexpr string_view kItemElement = "item";
 
             static bool isOneOf( utf8 character, string_view set ) { return set.find( character ) != string_view::npos; }
-
-            static bool startsWithDomain( string_view path, const vector<string>& listDomain )
-            {
-                for ( const string& domain : listDomain )
-                {
-                    if ( path.size() > domain.size() && StringUtil::startsWith( path, domain ) && path[domain.size()] == '/' )
-                        return true;
-                }
-                return false;
-            }
 
             /**
              * @brief 엔진 설정의 `_listAssetSearchPriority` 가 모두 @p listDomain 안에 있으면 true 입니다. 아니거나 읽지 못하면 오류를 남기고 false 입니다.
@@ -278,7 +269,7 @@ namespace sw
     {
         const string lowered = PathText::normalizePath( assetID ).str();
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
-        if ( isTextAsset( lowered ) == false || AssetReferenceFieldsInternal::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
+        if ( isTextAsset( lowered ) == false || AssetPaths::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
             return false;
         StringBuilder<constant::buffer::kMax512> wrapped;
         wrapped.appendFormat( "/%#", lowered );
@@ -295,7 +286,7 @@ namespace sw
 
     bool AssetReferenceFields::isChecked( string_view path ) const
     {
-        return AssetReferenceFieldsInternal::startsWithDomain( path, _listUncheckedDomain ) == false;
+        return AssetPaths::startsWithDomain( path, _listUncheckedDomain ) == false;
     }
 
     AssetReferenceSyntax AssetReferenceFields::getSyntaxOf( string_view path )
@@ -338,7 +329,7 @@ namespace sw
             else
             {
                 reference._path = PathText::normalizePath( token ).str();
-                if ( AssetReferenceFieldsInternal::startsWithDomain( reference._path, _listDomain ) == false )
+                if ( AssetPaths::startsWithDomain( reference._path, _listDomain ) == false )
                     continue;
             }
             reference._line   = AssetReferenceFieldsInternal::getLineOf( listLineStart, tokenStart );

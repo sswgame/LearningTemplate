@@ -72,6 +72,21 @@ namespace sw
         static bool hasParentFolderComponent( string_view path );
 
         /**
+         * @brief @p ch 가 에셋 id 에 오는 글자(`[a-z0-9_.-/]`, 대소문자 무시)면 true 입니다. 에셋 id 의 문자 집합은 여기 하나다.
+         * @details 글 안에서 참조의 앞뒤 경계를 찾는 훑기(에디터 에셋 색인, 옮기기의 참조 고쳐 쓰기)가 같은 집합을 써야 한쪽이 찾은 참조를 다른 쪽이 고친다.
+         *          글에 적힌 참조는 대문자가 섞일 수 있어 대소문자를 접는다(id 는 `normalizeAssetID` 가 소문자로 맞춘다).
+         */
+        static bool isAssetIDChar( utf8 ch );
+        /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`<도메인>/…`)면 true 입니다. 대소문자는 가리지 않고, 도메인 이름뿐인 글은 아래가 아니다. */
+        static bool startsWithDomain( string_view path, const vector<string>& listDomain );
+        /**
+         * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래다.
+         * @details 작업 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
+         *          서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드)이 쓴다.
+         */
+        [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
+
+        /**
          * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않습니다.
          * @details 팩 쿠커(`PackCooker`)가 그 타깃의 팩을 구울 때 쓴다. 호스트 상태(`setHostTarget`)를 바꾸지 않고 같은 표 · 같은 맞춤 규칙을 쓴다.
          */
