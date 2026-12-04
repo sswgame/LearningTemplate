@@ -40,7 +40,7 @@ namespace sw
     {
         SceneViewQuery query{};
         query._view            = LODView::make( viewProj, eyePosition );
-        query._inverseViewProj = viewProj.invert();
+        query._inverseViewProj = viewProj.inverse();
         return query;
     }
 

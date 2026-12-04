@@ -597,7 +597,7 @@ namespace sw
 
             const NetAddress& getAddress() const { return _to; }
             /** @brief @p byteCount 만큼 씁니다. 남은 몫보다 크면 false 이고 쓰지 않는다 — 보내지 않는 것이 답이다(상대가 다시 묻는다). */
-            [[nodiscard]] bool consume( int32 byteCount )
+            [[nodiscard]] bool tryConsume( int32 byteCount )
             {
                 if ( byteCount > _remainingBytes )
                     return false;
@@ -620,7 +620,7 @@ namespace sw
             /** @brief @p slot 의 상대에게 보낼 @p size 바이트의 자리입니다. 다음 호출 전에 채운다. */
             uint8* addDatagram( const NetEndpointSlot& slot, int32 size ) { return append( slot._address, size ); }
             /** @brief 받은 데이터그램에 답할 @p size 바이트의 자리입니다. 몫을 넘으면 nullptr 이고 넣지 않는다. */
-            [[nodiscard]] uint8* addReply( ReplyAllowance& inoutReply, int32 size ) { return inoutReply.consume( size ) ? append( inoutReply.getAddress(), size ) : nullptr; }
+            [[nodiscard]] uint8* addReply( ReplyAllowance& inoutReply, int32 size ) { return inoutReply.tryConsume( size ) ? append( inoutReply.getAddress(), size ) : nullptr; }
 
             const vector<OutgoingDatagram>& getDatagramList() const { return _listDatagram; }
             const uint8*                    getData( const OutgoingDatagram& datagram ) const { return _bytes.data() + datagram._offset; }

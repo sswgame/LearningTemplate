@@ -46,7 +46,7 @@ SW_TEST_CASE( PagedArrayTest, FindIsNullUntilEnsured )
     SW_EXPECT_TRUE( pages.find( 0 ) == nullptr );
     SW_EXPECT_TRUE( pages.find( 63 ) == nullptr );
 
-    uint64* pValue = pages.ensure( 20 );
+    uint64* pValue = pages.getOrCreate( 20 );
     SW_REQUIRE_TRUE( pValue != nullptr );
     SW_EXPECT_EQUAL( 0ull, *pValue ); // 새 청크는 값 초기화된다
     *pValue = 7;
@@ -60,7 +60,7 @@ SW_TEST_CASE( PagedArrayTest, FindIsNullUntilEnsured )
 }
 
 /**
- * @brief [PagedArrayTest] 범위 밖 인덱스는 `find` · `ensure` 모두 nullptr 입니다.
+ * @brief [PagedArrayTest] 범위 밖 인덱스는 `find` · `getOrCreate` 모두 nullptr 입니다.
  */
 SW_TEST_CASE( PagedArrayTest, OutOfRangeIsRejected )
 {
@@ -68,9 +68,9 @@ SW_TEST_CASE( PagedArrayTest, OutOfRangeIsRejected )
     SmallPages pages;
     SW_EXPECT_TRUE( SmallPages::isInRange( 15 ) );
     SW_EXPECT_FALSE( SmallPages::isInRange( 16 ) );
-    SW_EXPECT_TRUE( pages.ensure( 16 ) == nullptr );
+    SW_EXPECT_TRUE( pages.getOrCreate( 16 ) == nullptr );
     SW_EXPECT_TRUE( pages.find( 16 ) == nullptr );
-    SW_EXPECT_TRUE( pages.ensure( 15 ) != nullptr );
+    SW_EXPECT_TRUE( pages.getOrCreate( 15 ) != nullptr );
 }
 
 /**
@@ -82,7 +82,7 @@ SW_TEST_CASE( PagedArrayTest, AddressesSurviveGrowth )
     vector<uint32*>                              listAddress;
     for ( uint32 index = 0; index < 256; ++index )
     {
-        uint32* pValue = pages.ensure( index );
+        uint32* pValue = pages.getOrCreate( index );
         SW_REQUIRE_TRUE( pValue != nullptr );
         *pValue = index * 3;
         listAddress.push_back( pValue );
@@ -100,8 +100,8 @@ SW_TEST_CASE( PagedArrayTest, AddressesSurviveGrowth )
 SW_TEST_CASE( PagedArrayTest, ForEachVisitsAllocatedChunksOnly )
 {
     PagedArray<uint32, PagedArrayIndexed<8, 8>> pages;
-    *pages.ensure( 3 )  = 1;
-    *pages.ensure( 42 ) = 1;
+    *pages.getOrCreate( 3 )  = 1;
+    *pages.getOrCreate( 42 ) = 1;
 
     uint32 visitCount = 0;
     uint32 sum        = 0;
@@ -131,8 +131,8 @@ SW_TEST_CASE( PagedArrayTest, ReleaseDestroysEveryElementOfEveryChunk )
     PagedArrayCountedElement::s_destructCount  = 0;
     {
         PagedArray<PagedArrayCountedElement, PagedArrayIndexed<8, 4>> pages;
-        SW_REQUIRE_TRUE( pages.ensure( 3 ) != nullptr );
-        SW_REQUIRE_TRUE( pages.ensure( 17 ) != nullptr );
+        SW_REQUIRE_TRUE( pages.getOrCreate( 3 ) != nullptr );
+        SW_REQUIRE_TRUE( pages.getOrCreate( 17 ) != nullptr );
         SW_EXPECT_EQUAL( 16, PagedArrayCountedElement::s_constructCount );
         SW_EXPECT_EQUAL( 0, PagedArrayCountedElement::s_destructCount );
         pages.releaseChunks();

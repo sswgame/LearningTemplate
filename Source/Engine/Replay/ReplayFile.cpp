@@ -26,7 +26,7 @@ namespace sw
             {
                 const size_t recordEnd = reader.getOffset();
                 const uint32 crc       = reader.readUint32();
-                return reader.hasOverflowed() == false && crc == Hash::compute<HashAlgorithm::CRC32>( pData + recordStart, recordEnd - recordStart );
+                return reader.hasFailed() == false && crc == Hash::compute<HashAlgorithm::CRC32>( pData + recordStart, recordEnd - recordStart );
             }
             static bool refuseTruncated( string_view sourceName, const utf8* pReason )
             {
@@ -137,7 +137,7 @@ namespace sw
         {
             const size_t recordStart = reader.getOffset();
             const uint32 first       = reader.readUint32();
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return ReplayFileInternal::refuseTruncated( sourceName, "the end mark is missing" );
             if ( first == ReplayFileInternal::kEndTag )
             {
@@ -152,7 +152,7 @@ namespace sw
             }
             const uint32 tick      = reader.readUint32();
             const uint32 dataBytes = reader.readUint32();
-            if ( reader.hasOverflowed() || dataBytes > reader.getRemainingByteCount() )
+            if ( reader.hasFailed() || dataBytes > reader.getRemainingByteCount() )
                 return ReplayFileInternal::refuseTruncated( sourceName, "a chunk is cut" );
             const uint8* const pChunkData = reader.readView( dataBytes );
             if ( ReplayFileInternal::readCRC( reader, pData, recordStart ) == false )

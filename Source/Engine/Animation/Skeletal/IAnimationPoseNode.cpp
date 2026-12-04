@@ -130,13 +130,13 @@ namespace sw
         {
             const uint32 sourceIndex = listMirrored[boneIndex];
             // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽).
-            const float4x4 frameOffset    = _listReferenceModel[boneIndex] * ( reflect * _listReferenceModel[sourceIndex] * reflect ).invert();
+            const float4x4 frameOffset    = _listReferenceModel[boneIndex] * ( reflect * _listReferenceModel[sourceIndex] * reflect ).inverse();
             _listMirroredModel[boneIndex] = frameOffset * ( reflect * _listModel[sourceIndex] * reflect );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const int32    parentIndex = listParent[boneIndex];
-            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].invert();
+            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].inverse();
             inoutPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
         }
         return true;

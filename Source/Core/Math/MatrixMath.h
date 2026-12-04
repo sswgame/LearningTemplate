@@ -418,7 +418,7 @@ namespace sw
          *          행렬을 넘기면 오류 없이 Identity 로 이어지고, 렌더러에서는 물체가 엉뚱한 위치에 조용히 그려지는 모습으로
          *          나타납니다. 판정 기준은 행렬식이 정확히 0 이거나 유한하지 않을 때입니다(절대 임계값은 작은 스케일 · 직교 투영을 항등으로 만든다). 미리 알고 싶으면 `determinant()` 를 직접 보십시오.
          */
-        float4x4 invert() const noexcept;
+        float4x4 inverse() const noexcept;
 
         /** @brief 같은지 비교합니다. */
         bool operator==( const float4x4& other ) const noexcept;

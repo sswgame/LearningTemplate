@@ -120,7 +120,7 @@ namespace sw
          * @brief 기상입니다. 오브젝트를 골반 아래로 옮겨 기상 클립(엎드림이나 누움에 따라)의 첫 자세에 맞추고, 래그돌 자세에서 그 클립으로 섞어 돌아갑니다.
          * @return 래그돌이 아니거나 기상 클립이 없으면 false 를 반환합니다.
          */
-        bool getUp();
+        bool startGetUp();
         /**
          * @brief 맞음 반응입니다. @p bodyIndex 바디 아래를 `_hitReactionSeconds` 동안 동적으로 바꾸고(가중치는 줄어듭니다), 충격량은 그 바디의 @p point 에 줍니다.
          * @details 쓰러진 몸(`Ragdoll`)에는 충격만 준다. 맞음 사건 없이 치명 사건만 내는 쪽(개발 명령 · 벤치)은 치명 사건 뒤에 이것으로 충격을 준다.

@@ -63,7 +63,7 @@ namespace sw
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
 
         const SourceTextEntry* findEntry( string_view key ) const;
-        SourceTextEntry&       getOrAddEntry( string_view key );
+        SourceTextEntry&       getOrCreateEntry( string_view key );
         [[nodiscard]] bool     removeEntry( string_view key );
 
         const string&                       getCulture() const { return _culture; }
@@ -166,7 +166,7 @@ namespace sw
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
 
         const TranslationEntry* findEntry( string_view key ) const;
-        TranslationEntry&       getOrAddEntry( string_view key );
+        TranslationEntry&       getOrCreateEntry( string_view key );
         [[nodiscard]] bool      removeEntry( string_view key );
 
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */

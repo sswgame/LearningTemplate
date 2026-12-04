@@ -74,7 +74,7 @@ SW_TEST_CASE( ByteOrderCodecTest, BigEndianPutsHighByteFirst )
     ByteReader reader( bytes.data(), bytes.size() );
     SW_EXPECT_EQUAL( static_cast<uint16>( 0xBEEFu ), reader.readUint16<ByteOrder::Big>() );
     SW_EXPECT_EQUAL( 0xDEADBEEFu, reader.readUint32<ByteOrder::Big>() );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 }
 
 namespace
@@ -98,7 +98,7 @@ SW_TEST_CASE( ByteOrderCodecTest, CountReadStopsAtRemainingBytes )
     ByteReader shortReader( bytes.data(), bytes.size() );
     uint32     count = 7;
     count            = shortReader.readCount( 4 );
-    SW_EXPECT_TRUE( shortReader.hasOverflowed() );
+    SW_EXPECT_TRUE( shortReader.hasFailed() );
     SW_EXPECT_EQUAL( 0u, count ); // 실패하면 0 — 할당 크기로 쓰여도 아무것도 잡지 않는다
 
     ByteOrderCodec::appendUint32( bytes, 0xAABBCCDDu );
@@ -106,6 +106,6 @@ SW_TEST_CASE( ByteOrderCodecTest, CountReadStopsAtRemainingBytes )
     bytes[1] = bytes[2] = bytes[3] = 0;
     ByteReader fullReader( bytes.data(), bytes.size() );
     count = fullReader.readCount( 4 );
-    SW_EXPECT_FALSE( fullReader.hasOverflowed() );
+    SW_EXPECT_FALSE( fullReader.hasFailed() );
     SW_EXPECT_EQUAL( 1u, count );
 }

@@ -79,5 +79,5 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
     SW_REQUIRE_TRUE( reader.readBytes( arrAligned, 2 ) );
     SW_EXPECT_EQUAL( 0x55u, static_cast<uint32>( arrAligned[1] ) );
     SW_EXPECT_EQUAL( 0x12345u, reader.readBits( 17 ) );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 }

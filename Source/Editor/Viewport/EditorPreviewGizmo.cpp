@@ -53,7 +53,7 @@ namespace sw::editor
         const bool               bPickThisClick = bClickToPick && bInsideImage && ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
         if ( bPickThisClick == false )
             return;
-        const float4x4 invViewProj = ( view * projection ).invert();
+        const float4x4 invViewProj = ( view * projection ).inverse();
         Ray            ray{};
         if ( EditorViewportProjectionUtil::makeMouseRay( invViewProj, imagePosition, imageSize, ray ) )
             pick( panel, ray, SelectionModeInfo::fromModifiers( pointer._modifierMask ) ); // 빈 곳이면 비운다 — 결과는 선택에 남는다

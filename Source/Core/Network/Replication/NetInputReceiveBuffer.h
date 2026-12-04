@@ -13,7 +13,7 @@
  *          유니티 Netcode 의 `ICommandData`(최근 3개와 확인)에 해당한다.
  * @code
  *     // 보내는 쪽 — 틱마다
- *     (void)window.push( tick, input.data(), static_cast<int32>( input.size() ) );
+ *     (void)window.tryAppend( tick, input.data(), static_cast<int32>( input.size() ) );
  *     window.acknowledge( ackFromPeer );                   // 상대 메시지에서 꺼낸 "빈틈없이 받은 다음 틱"
  *     NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
  *     budget.reserveBits( writer.getBitCount() );          // 이미 쓴 종류 바이트 · 머리
@@ -46,7 +46,7 @@ namespace sw
     struct NetInputFormat
     {
         int32 _fixedEntryBytes{ 0 }; ///< 0보다 크면 항목마다 이 크기의 바이트를 길이 필드 없이 싣는다(롤백 버튼은 1바이트). 0이면 길이를 붙인 덩어리로 싣는다.
-        int32 _maxEntryBytes{ 255 }; ///< 덩어리 하나의 상한. 넘는 입력은 넣지 않고(`push`, `store` 가 false), 받는 쪽은 상한을 넘는 길이를 깨진 번들으로 본다.
+        int32 _maxEntryBytes{ 255 }; ///< 덩어리 하나의 상한. 넘는 입력은 넣지 않고(`tryAppend`, `store` 가 false), 받는 쪽은 상한을 넘는 길이를 깨진 번들으로 본다.
         int32 _maxEntryCount{ 32 };  ///< 번들 하나의 항목 수 상한. 보내는 쪽은 이만큼까지 싣고, 받는 쪽은 넘는 개수를 깨진 번들으로 본다.
 
         /** @brief 이 형식에 실을 수 있는 항목 크기인지 반환합니다. */
@@ -101,7 +101,7 @@ namespace sw
         /**
          * @brief @p tick 의 내 입력을 넣습니다. 형식에 맞지 않는 크기이거나 이미 있는 틱이면 넣지 않고 false 를 반환합니다(처음 값이 남는다).
          */
-        [[nodiscard]] bool push( uint32 tick, const uint8* pData, int32 byteCount );
+        [[nodiscard]] bool tryAppend( uint32 tick, const uint8* pData, int32 byteCount );
         /** @brief 상대가 빈틈없이 받은 다음 틱을 알립니다. 그 앞은 다시 싣지 않습니다. 줄어드는 값(늦게 도착한 옛 확인)과 아직 넣지 않은 틱은 무시합니다. */
         void acknowledge( uint32 firstMissingTick );
         /**

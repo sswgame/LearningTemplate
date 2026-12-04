@@ -3,7 +3,7 @@
  * @brief 비트 단위 직렬화 — 범위가 정해진 정수는 필요한 비트만, 실수는 정밀도만큼 양자화, 가변 길이 정수, 바이트 덩어리입니다.
  * @details 비트는 낮은 비트부터 채우고, 쓰기 · 읽기는 바이트의 남은 비트만큼씩 모아(32 비트도 다섯 번 안) 처리합니다. 바이트 경계의 덩어리는 통째로 복사합니다.
  *          스냅샷 · 입력은 수가 많고 패킷은 작으므로(1200 바이트) bool 하나에 1 비트, 0..100 체력에 7 비트를 씁니다(Gaffer "Reading and Writing Packets").
- *          읽기가 버퍼를 넘으면 0 을 돌려주고 `hasOverflowed` 가 참이 됩니다 — 깨진 패킷을 받아도 버퍼 밖을 읽지 않습니다.
+ *          읽기가 버퍼를 넘으면 0 을 돌려주고 `hasFailed` 가 참이 됩니다 — 깨진 패킷을 받아도 버퍼 밖을 읽지 않습니다.
  *          범위가 있는 값(`writeInt`, `writeQuantizedFloat`)은 범위 밖을 잘라 쓰거나 잘라 읽지 않고 실패를 돌려줍니다. 자르면 깨진 패킷이나 잘못 정한 범위가
  *          경고 없이 다른 값이 됩니다.
  */
@@ -174,17 +174,17 @@ namespace sw
 
         /**
          * @brief @p bitCount 비트를 읽습니다. @p bitCount 는 0 ~ `BitMath::kMaxBitsPerCall` 입니다.
-         * @details 범위 밖이면 32 로 잘라 읽지 않습니다 — 단언으로 멈추고, 단언이 없는 구성에서는 0 을 돌려주고 `hasOverflowed` 를 세웁니다.
+         * @details 범위 밖이면 32 로 잘라 읽지 않습니다 — 단언으로 멈추고, 단언이 없는 구성에서는 0 을 돌려주고 `hasFailed` 를 세웁니다.
          */
         uint32 readBits( int32 bitCount );
-        /** @brief `writeBits64` 로 쓴 @p bitCount 비트(0 ~ 64)를 읽습니다. 범위 밖 비트 수는 `readBits` 가 `hasOverflowed` 로 막습니다. */
+        /** @brief `writeBits64` 로 쓴 @p bitCount 비트(0 ~ 64)를 읽습니다. 범위 밖 비트 수는 `readBits` 가 `hasFailed` 로 막습니다. */
         [[nodiscard]] uint64 readBits64( int32 bitCount );
         [[nodiscard]] bool   readBool() { return readBits( 1 ) != 0; }
         /**
          * @brief `writeInt` 로 쓴 정수를 범위의 형식 @p T 로 읽습니다(int32 범위면 int32, int64 범위면 int64).
-         * @return 비트가 모자라거나 읽은 단계가 범위를 넘으면 @p minValue 이고 `hasOverflowed` 가 섭니다(범위를 넘은 단계도 깨진 데이터다).
+         * @return 비트가 모자라거나 읽은 단계가 범위를 넘으면 @p minValue 이고 `hasFailed` 가 섭니다(범위를 넘은 단계도 깨진 데이터다).
          * @details 한 값 읽기는 모두 값을 돌려준다 — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를 잃었고 실패 때 출력 칸이 옛 값으로 남았다(`ByteReader` 와 같은 규칙).
-         *          실패는 끈적한 `hasOverflowed()` 하나로 본다. 읽은 값은 [@p minValue, @p maxValue] 안이라 @p T 로 좁혀도 잘리지 않는다.
+         *          실패는 끈적한 `hasFailed()` 하나로 본다. 읽은 값은 [@p minValue, @p maxValue] 안이라 @p T 로 좁혀도 잘리지 않는다.
          */
         template <typename T>
         [[nodiscard]] T readInt( T minValue, T maxValue )
@@ -195,27 +195,27 @@ namespace sw
         uint32 readUint32() { return readBits( 32 ); }
         /**
          * @brief `writeFloat` 로 쓴 값을 읽습니다. 받은 데이터의 실수는 이것으로 읽습니다.
-         * @return 비트가 모자라거나 값이 NaN · 무한대면 0 이고 `hasOverflowed` 가 섭니다. 유한하지 않은 값도 깨진 데이터다
+         * @return 비트가 모자라거나 값이 NaN · 무한대면 0 이고 `hasFailed` 가 섭니다. 유한하지 않은 값도 깨진 데이터다
          *         (NaN 은 비교가 모두 거짓이라 `x > 0` 같은 뒤의 검사를 빠져나가 상태에 퍼진다).
          */
         [[nodiscard]] float32 readFiniteFloat();
         /**
-         * @brief `writeFloat` 로 쓴 32 비트를 검사 없이 그대로 읽습니다(NaN · 무한대 포함). 비트가 모자라면 0 이고 `hasOverflowed` 가 섭니다.
+         * @brief `writeFloat` 로 쓴 32 비트를 검사 없이 그대로 읽습니다(NaN · 무한대 포함). 비트가 모자라면 0 이고 `hasFailed` 가 섭니다.
          * @details 쓴 비트와 같은 비트가 필요한 곳(범위 없는 `LayoutSerializer` 필드, 범위를 따로 보는 `LayoutFieldCodec::readBoundedFloat32`)만 씁니다.
          */
         [[nodiscard]] float32 readFloatBits();
-        /** @brief `writeQuantizedFloat` 로 쓴 값을 읽습니다. 실패하면 @p minValue 이고 `hasOverflowed` 가 섭니다(`readInt` 와 같은 규칙). */
+        /** @brief `writeQuantizedFloat` 로 쓴 값을 읽습니다. 실패하면 @p minValue 이고 `hasFailed` 가 섭니다(`readInt` 와 같은 규칙). */
         [[nodiscard]] float32 readQuantizedFloat( float32 minValue, float32 maxValue, float32 resolution );
-        /** @brief `writeQuantizedFloat3` 로 쓴 값을 x, y, z 순서로 읽습니다. 한 축이라도 실패하면 @p minValue 이고 `hasOverflowed` 가 섭니다. */
+        /** @brief `writeQuantizedFloat3` 로 쓴 값을 x, y, z 순서로 읽습니다. 한 축이라도 실패하면 @p minValue 이고 `hasFailed` 가 섭니다. */
         [[nodiscard]] float3 readQuantizedFloat3( const float3& minValue, const float3& maxValue, float32 resolution );
         /**
          * @brief `writeVarUint` 로 쓴 값을 @p T 로 읽습니다. T 는 uint64 · uint32 · int32(0 ~ INT32_MAX — 번호 · 자리 · 개수) · int64(0 ~ INT64_MAX — 시간 ms)입니다.
-         * @details 값이 T 를 넘으면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다. `static_cast<uint32>( readVarUint() )` 는 2^32 + 5 를 5 로 받아들인다 —
+         * @details 값이 T 를 넘으면 잘라 읽지 않고 0 을 돌려주며 `hasFailed` 를 세웁니다. `static_cast<uint32>( readVarUint() )` 는 2^32 + 5 를 5 로 받아들인다 —
          *          쓰는 쪽은 T 범위만 쓰므로 넘친 값은 깨진 데이터다. 바이트 꼴은 T 와 무관하다(형식은 읽는 쪽의 범위 검사만 정한다).
          */
         template <typename T = uint64>
         [[nodiscard]] T readVarUint();
-        /** @brief `writeVarInt` 로 쓴 지그재그 값을 @p T(int64 · int32)로 읽습니다. T 범위 밖이면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다. */
+        /** @brief `writeVarInt` 로 쓴 지그재그 값을 @p T(int64 · int32)로 읽습니다. T 범위 밖이면 잘라 읽지 않고 0 을 돌려주며 `hasFailed` 를 세웁니다. */
         template <typename T = int64>
         [[nodiscard]] T readVarInt();
         /** @brief @p byteCount 바이트를 읽습니다. 모자라면 false 이고 읽지 않습니다. */
@@ -233,14 +233,14 @@ namespace sw
         [[nodiscard]] bool skipBlob( int32 maxSize );
         void               alignToByte();
         /**
-         * @brief 열거형 @p E 를 @p bitCount 비트로 읽습니다. `E::Count` 이상이거나 비트가 모자라면 0 번 열거자이고 `hasOverflowed` 가 섭니다(등록 밖 값은 깨진 데이터다).
+         * @brief 열거형 @p E 를 @p bitCount 비트로 읽습니다. `E::Count` 이상이거나 비트가 모자라면 0 번 열거자이고 `hasFailed` 가 섭니다(등록 밖 값은 깨진 데이터다).
          * @details 손으로 쓰는 넷 본문이 `static_cast<E>( readBits( n ) )` 로 범위 밖 열거자를 들이던 자리입니다.
          */
         template <typename E>
         [[nodiscard]] E readEnum( int32 bitCount )
         {
             const uint32 raw = readBits( bitCount );
-            if ( hasOverflowed() )
+            if ( hasFailed() )
                 return E{};
             if ( raw >= static_cast<uint32>( E::Count ) )
             {
@@ -249,15 +249,15 @@ namespace sw
             }
             return static_cast<E>( raw );
         }
-        /** @brief `writeVarUint` 로 쓴 개수를 읽습니다. @p maxCount 를 넘으면 0 이고 `hasOverflowed` 가 섭니다(받은 수를 믿고 잡지 않는다). */
+        /** @brief `writeVarUint` 로 쓴 개수를 읽습니다. @p maxCount 를 넘으면 0 이고 `hasFailed` 가 섭니다(받은 수를 믿고 잡지 않는다). */
         [[nodiscard]] uint32 readCount( uint32 maxCount );
         /**
-         * @brief 본문을 다 읽었는지 봅니다. 넘쳤거나, 8 비트 이상 남았거나, 마지막 채움 비트가 0 이 아니면 false 이고 `hasOverflowed` 를 세웁니다.
+         * @brief 본문을 다 읽었는지 봅니다. 넘쳤거나, 8 비트 이상 남았거나, 마지막 채움 비트가 0 이 아니면 false 이고 `hasFailed` 를 세웁니다.
          * @details 스키마 결합형 본문의 남는 비트 규칙(`LayoutReadResult::TrailingData`)과 같다 — 손 본문도 끝에서 부른다.
          */
         [[nodiscard]] bool readEnd();
 
-        bool  hasOverflowed() const { return _bOverflow != SW_FALSE; }
+        bool  hasFailed() const { return _bOverflow != SW_FALSE; }
         int32 getBitsRemaining() const { return _bitCapacity - _bitPosition; }
         int32 getBitPosition() const { return _bitPosition; }
 

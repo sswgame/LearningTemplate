@@ -199,7 +199,7 @@ namespace sw
             _gunJerkMax     = 0.0f;
             return;
         }
-        const float3 gun = float3::transform( pGunScene->getWorldPosition(), pScene->getWorldMatrix().invert() );
+        const float3 gun = float3::transform( pGunScene->getWorldPosition(), pScene->getWorldMatrix().inverse() );
         if ( _gunSampleCount >= 2 )
             _gunJerkMax = MathUtil::max( _gunJerkMax, ( gun - _gunPrevious * 2.0f + _gunBeforePrevious ).getLength() );
         _gunBeforePrevious = _gunPrevious;

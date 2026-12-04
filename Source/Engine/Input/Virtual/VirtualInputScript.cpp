@@ -59,7 +59,7 @@ namespace sw
                 if ( slot._controlIndex >= static_cast<uint16>( MouseButton::Count ) )
                     return false;
                 const MouseButton button  = static_cast<MouseButton>( slot._controlIndex );
-                const int2        pointer = findPointerPosition( frameIndex );
+                const int2        pointer = getPointerPosition( frameIndex );
                 outEvent                  = bDown ? RawInputEvent::makeMouseButtonDown( button, pointer._x, pointer._y )
                                                   : RawInputEvent::makeMouseButtonUp( button, pointer._x, pointer._y );
                 return true;
@@ -101,7 +101,7 @@ namespace sw
         addEvent( frameIndex, RawInputEvent::makeMouseMove( x, y ) );
     }
 
-    int2 VirtualInputScript::findPointerPosition( uint32 frameIndex ) const
+    int2 VirtualInputScript::getPointerPosition( uint32 frameIndex ) const
     {
         for ( size_t index = _listEntry.size(); index > 0; --index )
         {

@@ -63,7 +63,7 @@ namespace sw
         void emitFrame( const GamepadDevice* pPad, int2 mousePosition, const InputViewRect& view, float32 deltaSeconds, vector<RawInputEvent>& outListEvent );
 
         /** @brief 가장 최근 `emitFrame` 이 이벤트를 냈는지 묻습니다. 패드가 낸 마우스 이벤트를 "마우스를 만졌다" 로 읽지 않게 하는 데 씁니다. */
-        bool didEmitLastFrame() const { return _bEmittedLastFrame; }
+        bool hasEmittedLastFrame() const { return _bEmittedLastFrame; }
 
     private:
         VirtualCursorSettings _settings;

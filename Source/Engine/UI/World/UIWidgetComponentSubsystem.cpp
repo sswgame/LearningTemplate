@@ -209,7 +209,7 @@ namespace sw
             _worldPointer.releaseHover();
             return;
         }
-        const float4x4 inverseViewProjection = pCamera->getViewProjectionMatrix( viewport._physicalSize._x / viewport._physicalSize._y ).invert();
+        const float4x4 inverseViewProjection = pCamera->getViewProjectionMatrix( viewport._physicalSize._x / viewport._physicalSize._y ).inverse();
         for ( const UIRoutedPointerEvent& routed : input.getFramePointerEvents() )
         {
             if ( routed._bOverScreenWidget == SW_TRUE )

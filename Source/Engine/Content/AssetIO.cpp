@@ -154,7 +154,7 @@ namespace sw
         // 찾지 못한 것도 입력이다(해시 0) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
         {
-            CookJob::allowMissingRead( id );
+            CookJob::recordMissingRead( id );
             return false;
         }
         return CookJob::recordReadInput( id, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
@@ -164,20 +164,20 @@ namespace sw
     {
         if ( FileUtil::readTextFile( filePath, outText ).has_value() == false )
         {
-            CookJob::allowMissingDiskRead( filePath );
+            CookJob::recordMissingDiskRead( filePath );
             return false;
         }
-        return CookJob::allowDiskRead( filePath, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
+        return CookJob::recordDiskReadInput( filePath, reinterpret_cast<const uint8*>( outText.data() ), outText.size() );
     }
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
     {
         if ( FileUtil::readFile( filePath, outBytes ).has_value() == false )
         {
-            CookJob::allowMissingDiskRead( filePath );
+            CookJob::recordMissingDiskRead( filePath );
             return false;
         }
-        return CookJob::allowDiskRead( filePath, outBytes.data(), outBytes.size() );
+        return CookJob::recordDiskReadInput( filePath, outBytes.data(), outBytes.size() );
     }
 
     bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
@@ -199,7 +199,7 @@ namespace sw
         {
             outBytes.clear();
             if ( bWhole )
-                CookJob::allowMissingRead( id );
+                CookJob::recordMissingRead( id );
             return false;
         }
         return bWhole ? CookJob::recordReadInput( id, outBytes.data(), outBytes.size() ) : true;
@@ -277,7 +277,7 @@ namespace sw
         const bool bInPack = bDiskDomain == false && pPackManager != nullptr && pPackManager->hasFile( PathText::normalizePath( relativePath ).str() );
         // "없음" 도 쿠킹의 입력이다(못 찾은 읽기와 같다) — 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 구워야 한다. 있으면 뒤따르는 읽기가 내용을 기록한다.
         if ( bInPack == false )
-            CookJob::allowMissingRead( id );
+            CookJob::recordMissingRead( id );
         return bInPack;
     }
 

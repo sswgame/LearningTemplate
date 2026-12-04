@@ -57,23 +57,23 @@ namespace sw
         friend constexpr bool operator<=( TimePoint left, TimePoint right ) noexcept { return left._count <= right._count; }
         friend constexpr bool operator>( TimePoint left, TimePoint right ) noexcept { return left._count > right._count; }
         friend constexpr bool operator>=( TimePoint left, TimePoint right ) noexcept { return left._count >= right._count; }
-        /** @brief 길이 @p delta 뒤의 시각입니다. 틱 아래는 버리고, int64 틱 끝을 넘으면 끝에 붙는다(아래 `addTicks`). */
-        friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ addTicks( time._count, delta.toNanoseconds() / kTickNanoseconds ) }; }
-        friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ subtractTicks( time._count, delta.toNanoseconds() / kTickNanoseconds ) }; }
+        /** @brief 길이 @p delta 뒤의 시각입니다. 틱 아래는 버리고, int64 틱 끝을 넘으면 끝에 붙는다(아래 `addTicksSaturating`). */
+        friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ addTicksSaturating( time._count, delta.toNanoseconds() / kTickNanoseconds ) }; }
+        friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ subtractTicksSaturating( time._count, delta.toNanoseconds() / kTickNanoseconds ) }; }
         // 정수 판은 지운 채 둔다. 정수 밀리초를 더하게 하면 단위가 이름에만 남은 정수 시각이 형식 검사 없이 퍼진다.
         friend TimePoint     operator+( TimePoint time, int64 delta ) = delete;
         friend TimePoint     operator-( TimePoint time, int64 delta ) = delete;
         TimePoint&           operator+=( int64 delta )                = delete;
         constexpr TimePoint& operator+=( Duration delta ) noexcept
         {
-            _count = addTicks( _count, delta.toNanoseconds() / kTickNanoseconds );
+            _count = addTicksSaturating( _count, delta.toNanoseconds() / kTickNanoseconds );
             return *this;
         }
         /**
          * @brief 두 시각 사이의 길이입니다. 틱 수로 돌려주면 단위가 이름에만 남아 밀리초 · 나노초를 섞어 빼는 결함이 컴파일된다.
          * @details 차이가 int64 나노초(약 292 년)를 넘으면 그 끝 길이다. 밀리초 시각의 차를 나노초로 곱하면 먼 기한(영구 정지 `kPermanent`)에서 넘쳐 음수가 되던 자리다.
          */
-        friend constexpr Duration operator-( TimePoint left, TimePoint right ) noexcept { return Duration::fromNanoseconds( toNanosecondsSaturated( subtractTicks( left._count, right._count ) ) ); }
+        friend constexpr Duration operator-( TimePoint left, TimePoint right ) noexcept { return Duration::fromNanoseconds( toNanosecondsSaturated( subtractTicksSaturating( left._count, right._count ) ) ); }
 
     private:
         static_assert( kTickNanoseconds > 0, "a tick is a positive number of nanoseconds" );
@@ -86,7 +86,7 @@ namespace sw
          * @details 최댓값을 "끝없음" 표지로 쓰는 시각(`ServiceSanctionState::kPermanent`)이 더하고 빼도 "아주 먼 시각 · 아주 긴 길이" 로 남아 크기 비교가 맞는다.
          *          언리얼 `FDateTime` 은 범위를 9999 년까지로 막아 넘침을 없앴지만, 이 형식은 와이어 · 저장소의 int64 를 그대로 실으므로 범위를 막지 않고 끝에 붙인다.
          */
-        static constexpr int64 addTicks( int64 left, int64 right ) noexcept
+        static constexpr int64 addTicksSaturating( int64 left, int64 right ) noexcept
         {
             if ( right > 0 && left > kMaxTicks - right )
                 return kMaxTicks;
@@ -94,7 +94,7 @@ namespace sw
                 return kMinTicks;
             return left + right;
         }
-        static constexpr int64 subtractTicks( int64 left, int64 right ) noexcept
+        static constexpr int64 subtractTicksSaturating( int64 left, int64 right ) noexcept
         {
             if ( right < 0 && left > kMaxTicks + right )
                 return kMaxTicks;

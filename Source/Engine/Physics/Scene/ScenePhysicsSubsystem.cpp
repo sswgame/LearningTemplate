@@ -1067,7 +1067,7 @@ namespace sw
         }
 
         // 겹침 진입 · 이탈(이탈 먼저) → 유지. 처리가 오브젝트를 지우거나 만들어도 결과 목록은 멤버 사본이라 흔들리지 않는다(새 겹침은 다음 프레임 알림이 된다).
-        _overlapTracker.finishFrame( _listOverlapTransition, _listOverlapStay, bWantStay );
+        _overlapTracker.flushEvents( _listOverlapTransition, _listOverlapStay, bWantStay );
         const auto deliverOverlap = [this, &manager]( const PhysicsOverlapEvent& event )
         {
             const float3 zero{};

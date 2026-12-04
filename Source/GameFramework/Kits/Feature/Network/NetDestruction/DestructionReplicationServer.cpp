@@ -545,7 +545,7 @@ namespace sw
     DestructionReplicationClient::Entry* DestructionReplicationClient::readEntry( BitReader& reader, NetHandleResult& outEarly )
     {
         const NetObjectID netID = reader.readVarUint();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             outEarly = NetHandleResult::Malformed;
             return nullptr;
@@ -704,7 +704,7 @@ namespace sw
         const NetObjectID               netID = reader.readVarUint();
         const uint32                    tick  = reader.readVarUint<uint32>();
         vector<pair<uint32, ChunkPose>> listPose;
-        while ( reader.hasOverflowed() == false && reader.readBool() )
+        while ( reader.hasFailed() == false && reader.readBool() )
         {
             // 보내는 쪽은 예산(`kPoseMessageBudget` 바이트)에서 끊고 자세 하나가 1 바이트를 넘는다 — 그보다 많으면 깨진 것이다.
             if ( listPose.size() >= static_cast<size_t>( Internal::kPoseMessageBudget ) )
@@ -712,7 +712,7 @@ namespace sw
             ChunkPose    pose;
             const uint32 groupID = reader.readVarUint<uint32>();
             const bool   bRead   = bRest ? Internal::readExactPose( reader, pose._position, pose._rotation ) : Internal::readMovingPose( reader, pose._position, pose._rotation );
-            if ( bRead == false || reader.hasOverflowed() )
+            if ( bRead == false || reader.hasFailed() )
                 return false; // 유한하지 않은 자세 · 범위 밖 칸 — 뒤 자세의 위치도 믿을 수 없다
             listPose.emplace_back( groupID, pose );
         }

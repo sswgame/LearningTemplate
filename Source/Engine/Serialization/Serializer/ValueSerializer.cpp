@@ -37,7 +37,7 @@ namespace sw
                     return false;
                 ByteReader   reader( pData + inoutOffset, dataSize - inoutOffset );
                 const uint32 value = reader.readUint32(); // 실패하면 출력을 건드리지 않는다
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 outValue = value;
                 inoutOffset += sizeof( uint32 );
@@ -51,7 +51,7 @@ namespace sw
                     return false;
                 ByteReader  reader( pData + inoutOffset, dataSize - inoutOffset );
                 const int64 value = reader.readInt64(); // 실패하면 출력을 건드리지 않는다
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 outValue = value;
                 inoutOffset += sizeof( int64 );

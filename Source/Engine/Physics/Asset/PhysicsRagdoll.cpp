@@ -266,7 +266,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsRagdoll.ReadBoneTransformsOutputSkeletonRagdoll", "readBoneTransforms: the output, the skeleton and the ragdoll disagree on the bone count" );
             return;
         }
-        const float4x4 modelFromWorld = worldFromModel.invert();
+        const float4x4 modelFromWorld = worldFromModel.inverse();
         for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const float4x4&         inputModel = skeleton._listModelSpaceBone[boneIndex];
@@ -293,7 +293,7 @@ namespace sw
                 continue;
             }
             // 바디 없는 뼈는 입력 포즈의 부모 상대 변환을 새 부모 위에 놓는다.
-            const float4x4 local             = inputModel * skeleton._listModelSpaceBone[static_cast<size_t>( parent )].invert();
+            const float4x4 local             = inputModel * skeleton._listModelSpaceBone[static_cast<size_t>( parent )].inverse();
             outListModelSpaceBone[boneIndex] = local * outListModelSpaceBone[static_cast<size_t>( parent )];
         }
     }

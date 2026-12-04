@@ -455,7 +455,7 @@ namespace sw
         /** @brief 닫기 전에 불리는 처리기를 겁니다. false 를 반환하면 닫기를 보류합니다. */
         [[nodiscard]] Subscription registerCloseQueryHandler( WindowCloseQueryDelegate handler ) { return _closeQuery.bind( std::move( handler ) ); }
         /** @brief 확인 없이 종료 플래그를 켭니다. */
-        void requestClose();
+        void forceClose();
         /** @brief 닫기 쿼리를 거쳐 종료를 시도합니다. 허용되면 true 입니다. */
         [[nodiscard]] bool tryBeginClose();
 

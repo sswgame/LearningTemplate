@@ -232,7 +232,7 @@ namespace sw
     {
         // 명령 · 입력 콜백이 이 안에서 불린다(같은 스레드) — 모인 입력은 바탕이 처리기로 넘긴다.
         if ( AndroidWindowInternal::pollLooper( 0 ) == false )
-            requestClose();
+            forceClose();
         if ( _gamepadScanCountdown == 0 )
         {
             syncGamepadDevices();
@@ -245,7 +245,7 @@ namespace sw
     void AndroidWindow::waitForMessages( uint32 timeoutMilliseconds )
     {
         if ( AndroidWindowInternal::pollLooper( static_cast<int32>( timeoutMilliseconds ) ) == false )
-            requestClose();
+            forceClose();
     }
 
     optional<uint32> AndroidWindow::findOrAssignGamepadSlot( int32 deviceId )
@@ -453,7 +453,7 @@ namespace sw
             }
             case APP_CMD_DESTROY:
             {
-                pWindow->requestClose();
+                pWindow->forceClose();
                 break;
             }
             default:

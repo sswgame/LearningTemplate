@@ -74,7 +74,7 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     TLSContextDesc        tlsSettings;
     string                privateKeyPem;
     tlsSettings._role = NetPeerRole::Client;
-    SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
+    SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
     expected<unique_ptr<ITLSContext>> tlsContext = security.createTLSContext( tlsSettings );
     SW_REQUIRE_TRUE( tlsContext.has_value() );
     HTTP2Client         client{ clock };

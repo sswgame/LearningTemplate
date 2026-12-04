@@ -63,7 +63,7 @@ namespace sw
                         return false;
                     }
                     outValue |= static_cast<uint64>( chunk & 0x7Fu ) << shift;
-                    if ( ( chunk & 0x80u ) == 0 || reader.hasOverflowed() )
+                    if ( ( chunk & 0x80u ) == 0 || reader.hasFailed() )
                         return true;
                 }
                 return false; // 끝나지 않는 가변 정수
@@ -398,7 +398,7 @@ namespace sw
             return minValue;
         }
         const uint64 offset = readBits64( BitMath::computeBitsRequired( minValue, maxValue ) );
-        if ( hasOverflowed() )
+        if ( hasFailed() )
             return minValue;
         if ( offset > static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ) )
         {
@@ -411,7 +411,7 @@ namespace sw
     float32 BitReader::readFiniteFloat()
     {
         const float32 value = readFloatBits();
-        if ( hasOverflowed() )
+        if ( hasFailed() )
             return 0.0f;
         if ( MathUtil::isFinite( value ) == false )
         {
@@ -431,7 +431,7 @@ namespace sw
         const float32 step     = BitStreamInternal::computeQuantizeStep( resolution );
         const uint32  maxIndex = BitStreamInternal::computeQuantizeMaxIndex( minValue, maxValue, step );
         const uint32  index    = readBits( BitMath::computeBitsRequired( 0, maxIndex ) );
-        if ( hasOverflowed() )
+        if ( hasFailed() )
             return minValue;
         if ( index > maxIndex )
         {
@@ -448,7 +448,7 @@ namespace sw
         value._x = readQuantizedFloat( minValue._x, maxValue._x, resolution );
         value._y = readQuantizedFloat( minValue._y, maxValue._y, resolution );
         value._z = readQuantizedFloat( minValue._z, maxValue._z, resolution );
-        return hasOverflowed() ? minValue : value;
+        return hasFailed() ? minValue : value;
     }
 
     template <typename T>
@@ -464,7 +464,7 @@ namespace sw
         }
         else
         {
-            if ( hasOverflowed() )
+            if ( hasFailed() )
                 return 0;
             // 쓰는 쪽은 T 범위만 쓰므로 넘친 값은 깨진 데이터다. 자르면 다른 값 · 음수 번호가 된다.
             if ( value > static_cast<uint64>( std::numeric_limits<T>::max() ) )
@@ -492,7 +492,7 @@ namespace sw
         }
         else
         {
-            if ( hasOverflowed() )
+            if ( hasFailed() )
                 return 0;
             const bool bInRange = std::numeric_limits<T>::min() <= value && value <= std::numeric_limits<T>::max();
             if ( bInRange == false )
@@ -548,7 +548,7 @@ namespace sw
     {
         outSize                        = 0;
         const uint64 size              = readVarUint();
-        const bool   bInvalidByteBlock = hasOverflowed() || size > static_cast<uint64>( MathUtil::max( 0, maxSize ) ) || hasBytes( static_cast<int32>( size ) ) == false;
+        const bool   bInvalidByteBlock = hasFailed() || size > static_cast<uint64>( MathUtil::max( 0, maxSize ) ) || hasBytes( static_cast<int32>( size ) ) == false;
         if ( bInvalidByteBlock )
         {
             _bOverflow = SW_TRUE;
@@ -588,7 +588,7 @@ namespace sw
     uint32 BitReader::readCount( uint32 maxCount )
     {
         const uint64 count = readVarUint();
-        if ( hasOverflowed() )
+        if ( hasFailed() )
             return 0;
         if ( count > static_cast<uint64>( maxCount ) )
         {
@@ -600,13 +600,13 @@ namespace sw
 
     bool BitReader::readEnd()
     {
-        if ( hasOverflowed() )
+        if ( hasFailed() )
             return false;
         const int32 bitsRemaining = getBitsRemaining();
         const bool  bTrailing     = bitsRemaining >= 8 || ( bitsRemaining > 0 && readBits( bitsRemaining ) != 0 );
         if ( bTrailing )
             _bOverflow = SW_TRUE;
-        return hasOverflowed() == false;
+        return hasFailed() == false;
     }
 
     void BitReader::alignToByte()

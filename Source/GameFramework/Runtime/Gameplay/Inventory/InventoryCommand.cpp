@@ -225,7 +225,7 @@ namespace sw
         loaded._value._number._y = reader.readFiniteFloat();
         loaded._value._number._z = reader.readFiniteFloat();
         loaded._value._number._w = reader.readFiniteFloat();
-        if ( reader.hasOverflowed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
+        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

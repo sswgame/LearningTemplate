@@ -23,7 +23,7 @@ namespace sw
         if ( _bBudgetApplied == false )
         {
             _bBudgetApplied = SW_TRUE;
-            if ( _crashHandler.isCrashReporterRun() == false )
+            if ( _crashHandler.isCrashReporterProcess() == false )
                 MemoryBudgetMonitor::applyEngineBudget();
         }
         _monitor.onFrameEnd();

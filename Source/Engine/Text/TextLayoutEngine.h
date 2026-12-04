@@ -168,8 +168,8 @@ namespace sw
         void shapeText( string_view text, const TextLayoutStyle& style, const FontFaceChain& chain, const vector<RichTextSpan>* pListSpan );
         /** @brief 글의 한 구간(같은 스타일)을 셰이핑해 스크래치 뒤에 붙입니다. */
         void shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFaceChain& chain, const RichTextSpan* pSpan );
-        /** @brief 텍스트의 양방향 수준을 정해 글리프마다 옮깁니다(`TextBidi`). 모든 수준이 0 이면 false 이며, 줄 안 재배열을 건너뜁니다. */
-        [[nodiscard]] bool resolveGlyphLevels( string_view text, TextDirection paragraphDirection );
+        /** @brief 텍스트의 양방향 수준을 정해 글리프마다 옮깁니다(`TextBidi`). 재배열이 필요한지는 부르는 쪽이 수준을 보고 정한다. */
+        void resolveGlyphLevels( string_view text, TextDirection paragraphDirection );
 
     private:
         FontSubsystem&          _fontService;

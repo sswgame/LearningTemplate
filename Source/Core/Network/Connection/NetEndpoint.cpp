@@ -371,7 +371,7 @@ namespace sw
         if ( isEncrypted() )
         {
             slot._security = make_unique<NetSlotSecurity>();
-            if ( _settings._security._pProvider == nullptr || _settings._security._pProvider->makeX25519KeyPair( slot._security->_keyPair ) == false )
+            if ( _settings._security._pProvider == nullptr || _settings._security._pProvider->tryMakeX25519KeyPair( slot._security->_keyPair ) == false )
             {
                 SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointCannotCreateKey", "NetEndpoint: cannot create a key pair - is NetSecurityDesc::_pProvider set?" );
                 closeSlot( 0, NetDisconnectReason::Rejected, false );
@@ -551,7 +551,7 @@ namespace sw
         bool                  bRead = reader.readBytes( arrClientPublic, NetSecurityConstant::kX25519KeySize );
         if ( bTokenBound )
             bRead = bRead && reader.readBlob( listToken, NetSecurityConstant::kMaxTokenSize ) && reader.readBytes( arrProof, NetSecurityConstant::kAEADTagSize );
-        if ( bRead == false || reader.hasOverflowed() )
+        if ( bRead == false || reader.hasFailed() )
         {
             ++_rejectedPacketCount;
             return false;
@@ -1042,7 +1042,7 @@ namespace sw
         packet._valueA = NetEndpointInternal::readLowFirstUint64( reader );
         if ( type != PacketKind::Disconnect )
             packet._valueB = NetEndpointInternal::readLowFirstUint64( reader );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             ++_rejectedPacketCount;
             return;

@@ -55,7 +55,7 @@ namespace sw
         /** @brief 음악 시계 — 음악이 멈춰 있지 않던 블록만 센 렌더 프레임입니다(블록 시작 시각). */
         virtual uint64 getMusicClock() const = 0;
         /** @brief 게임 파라미터의 현재 값입니다(레이어 게인 곡선). 모르는 파라미터면 0 입니다. */
-        virtual float32 findMusicParameter( const hashed_string& name ) const = 0;
+        virtual float32 getMusicParameter( const hashed_string& name ) const = 0;
         /** @brief 보이스 하나를 잡아 클립을 기다리게 합니다. 풀이 비었으면 false 입니다. */
         [[nodiscard]] virtual bool startMusicVoice( const AudioMusicVoiceRequest& request ) = 0;
         /**

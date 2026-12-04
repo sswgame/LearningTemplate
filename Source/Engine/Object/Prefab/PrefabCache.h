@@ -181,7 +181,7 @@ namespace sw
          * @brief 캐시를 보고 없으면 이 스레드에서 읽어 넣습니다(로드 단계 본문 · 중첩 원본). 읽지 못하면 nullptr 입니다.
          * @details 읽는 사이 캐시를 버렸으면(`reload` · `clear` — 세대가 바뀜) 결과를 캐시에 넣지 않고 요청한 쪽에만 준다(옛 파일 내용이 다시 살아나지 않게).
          */
-        shared_ptr<const PrefabAsset> loadAndCache( string_view assetRelativePath );
+        shared_ptr<const PrefabAsset> acquireOnCallingThread( string_view assetRelativePath );
         /** @brief 스폰한 오브젝트에 프리팹 상태와 이름을 쓰고 중첩 인스턴스를 스폰합니다. 바로 하는 스폰과 틱 뒤로 미룬 스폰, 부품 기준 스폰이 같이 씁니다. 실패하면 false 입니다. */
         [[nodiscard]] bool applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName );
         /**

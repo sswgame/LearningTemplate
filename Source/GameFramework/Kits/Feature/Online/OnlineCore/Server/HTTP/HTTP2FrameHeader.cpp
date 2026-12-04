@@ -48,7 +48,7 @@ namespace sw
         outHeader._type         = reader.readUint8();
         outHeader._flags        = reader.readUint8();
         outHeader._streamID     = reader.readUint32<ByteOrder::Big>() & kMaxStreamID;
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 
     bool HTTP2FrameHeader::writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes )
@@ -73,14 +73,14 @@ namespace sw
         if ( size % 6 != 0 )
             return false;
         ByteReader reader( pBody, size );
-        while ( reader.getRemainingByteCount() > 0 && reader.hasOverflowed() == false )
+        while ( reader.getRemainingByteCount() > 0 && reader.hasFailed() == false )
         {
             HTTP2Setting setting;
             setting._id    = reader.readUint16<ByteOrder::Big>();
             setting._value = reader.readUint32<ByteOrder::Big>();
             outListSetting.push_back( setting );
         }
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 
     bool HTTP2FrameHeader::writeWindowUpdate( uint32 streamID, uint32 increment, SecretBuffer& outBytes )
@@ -137,6 +137,6 @@ namespace sw
         ByteReader reader( pBody, size );
         outGoAway._lastStreamID = reader.readUint32<ByteOrder::Big>() & kMaxStreamID;
         outGoAway._errorCode    = reader.readUint32<ByteOrder::Big>();
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 } // namespace sw

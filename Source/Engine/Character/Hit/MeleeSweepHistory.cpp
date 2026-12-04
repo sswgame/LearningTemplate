@@ -23,7 +23,7 @@ namespace sw
     {
         const uint64 step     = reader.readVarUint();
         const uint64 targetID = reader.readVarUint();
-        if ( reader.hasOverflowed() || step > MathUtil::kMaxUInt32 )
+        if ( reader.hasFailed() || step > MathUtil::kMaxUInt32 )
             return false;
         outClaim._step     = static_cast<uint32>( step );
         outClaim._targetID = targetID;

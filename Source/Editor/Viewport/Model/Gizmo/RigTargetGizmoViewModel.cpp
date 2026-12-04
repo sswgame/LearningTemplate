@@ -68,7 +68,7 @@ namespace sw::editor
                 const bool              bOnBone   = bone.has_value() && *bone < listModel.size();
                 const float4x4          boneWorld = bOnBone ? listModel[*bone] * unit.getWorldMatrix() : unit.getWorldMatrix();
                 const RigTargetDef&     def       = instance.getTargetDef( targetIndex );
-                outParentWorld                    = def._offset.toMatrix().invert() * combined.toMatrix() * boneWorld;
+                outParentWorld                    = def._offset.toMatrix().inverse() * combined.toMatrix() * boneWorld;
                 return true;
             }
 
@@ -139,7 +139,7 @@ namespace sw::editor
             }
             if ( command._kind == RigTargetGizmoCommandKind::Drag )
             {
-                BoneTransform moved = BoneTransform::makeFromMatrix( command._world * target._parentWorld.invert() );
+                BoneTransform moved = BoneTransform::makeFromMatrix( command._world * target._parentWorld.inverse() );
                 moved._scale        = float3{ 1.0f, 1.0f, 1.0f };
                 edit._pending       = moved;
                 edit._bPending      = SW_TRUE;

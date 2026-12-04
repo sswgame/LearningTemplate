@@ -73,7 +73,7 @@ namespace
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
-            SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
+            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
             _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePem );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
@@ -153,11 +153,11 @@ namespace
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             string                googleKey;
             NetPublicKey          publicKey;
-            SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
+            SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
             StringBuilder<constant::buffer::kMax4096> accountJSON;
             accountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( googleKey ) );
             _googleAccountJSON = string( accountJSON.view() );
-            SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
+            SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
             SW_REQUIRE_TRUE( _appleSigner.make( security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
             _appleRootFile = test::writeScratchText( "apple-root.pem", _appleSigner.getRootPem() );
             _steamEnv      = make_unique<test::ScopedEnvironmentVariable>( kSteamEnv, kSteamKey );
@@ -340,7 +340,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
     string                googleKey;
     NetPublicKey          publicKey;
-    SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
+    SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
     StringBuilder<constant::buffer::kMax4096> googleAccountJSON;
     googleAccountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( googleKey ) );
     const test::ScopedEnvironmentVariable    googleEnv{ kGoogleEnv, googleAccountJSON.view() };

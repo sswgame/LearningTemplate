@@ -53,7 +53,7 @@ namespace sw
             {
                 string_view text;
                 text = reader.readStringView();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return hashed_string{};
                 if ( text.size() > kMaxStringLength )
                 {
@@ -303,13 +303,13 @@ namespace sw
             const uint32 codecByteSize = reader.readUint32();
             const uint8* pCodecBytes   = nullptr;
             pCodecBytes                = reader.readView( codecByteSize );
-            if ( reader.hasOverflowed() == false )
+            if ( reader.hasFailed() == false )
                 staged.assignCodecBytes( pCodecBytes, codecByteSize );
             const uint32 notifyCount        = reader.readUint32();
             bool         bValidNotifyLength = true;
             if ( reader.canHold( notifyCount, sizeof( uint32 ) * 3 ) )
             {
-                for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasOverflowed() == false; ++notifyIndex )
+                for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasFailed() == false; ++notifyIndex )
                 {
                     AnimationNotifyEvent event{};
                     event._name                 = AnimationClipInternal::readName( reader );

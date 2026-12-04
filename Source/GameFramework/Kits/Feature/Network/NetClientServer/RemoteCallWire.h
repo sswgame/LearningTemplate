@@ -168,23 +168,23 @@ namespace sw
                 case ArgumentKind::Bool:
                 {
                     outValue = ReflectedValue::make( reader.readBool() );
-                    return reader.hasOverflowed() == false;
+                    return reader.hasFailed() == false;
                 }
                 case ArgumentKind::Integer:
                 case ArgumentKind::Enum:
                 {
                     outValue = ReflectedValue::make( reader.readVarInt() );
-                    return reader.hasOverflowed() == false;
+                    return reader.hasFailed() == false;
                 }
                 case ArgumentKind::Unsigned:
                 {
                     outValue = ReflectedValue::make( reader.readVarUint() );
-                    return reader.hasOverflowed() == false;
+                    return reader.hasFailed() == false;
                 }
                 case ArgumentKind::Float32:
                 {
                     outValue = ReflectedValue::make( reader.readFiniteFloat() );
-                    return reader.hasOverflowed() == false;
+                    return reader.hasFailed() == false;
                 }
                 case ArgumentKind::Float64:
                 {
@@ -193,7 +193,7 @@ namespace sw
                     float64      number = 0.0;
                     Memory::copy( &number, &bits, sizeof( number ) );
                     outValue = ReflectedValue::make( number );
-                    return reader.hasOverflowed() == false && std::isfinite( number );
+                    return reader.hasFailed() == false && std::isfinite( number );
                 }
                 case ArgumentKind::Text:
                 {
@@ -291,7 +291,7 @@ namespace sw
                 outHead._worldGeneration = static_cast<uint8>( body.readBits( 8 ) );
             outHead._functionID    = body.readUint32();
             outHead._argumentCount = body.readCount( static_cast<uint32>( NetRemoteCallMessage::kMaxArgumentCount ) );
-            if ( body.hasOverflowed() )
+            if ( body.hasFailed() )
                 return false;
             return outHead._argumentCount > 0 || body.readEnd();
         }

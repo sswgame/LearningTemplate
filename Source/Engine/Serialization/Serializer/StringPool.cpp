@@ -123,7 +123,7 @@ namespace sw
         for ( uint64 stringIndex = 0; stringIndex < dynamicCount; ++stringIndex )
         {
             string str = reader.readString();
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return false;
             inoutOffset = dataSize - reader.getRemainingByteCount();
 

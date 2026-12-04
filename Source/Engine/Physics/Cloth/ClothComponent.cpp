@@ -277,11 +277,11 @@ namespace sw
             SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNot", "Cloth pin bones are not all on the skeletal mesh - the cloth is not created" );
             return PhysicsSoftBodyDesc{}; // 빈 서술자는 `createSoftBody` 가 오류로 거절한다
         }
-        const float4x4 worldToBody = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } ).invert();
+        const float4x4 worldToBody = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } ).inverse();
         desc._listInverseBind.reserve( listBoneWorld.size() );
         for ( const float4x4& boneWorld : listBoneWorld )
         {
-            desc._listInverseBind.push_back( ( boneWorld * worldToBody ).invert() ); // 서술자 로컬 → 뼈 로컬(행-벡터: 뼈의 몸 기준 자세의 역)
+            desc._listInverseBind.push_back( ( boneWorld * worldToBody ).inverse() ); // 서술자 로컬 → 뼈 로컬(행-벡터: 뼈의 몸 기준 자세의 역)
         }
         desc._listSkinnedVertex.reserve( desc._listPinnedVertex.size() );
         for ( const uint32 vertexIndex : desc._listPinnedVertex )
@@ -486,7 +486,7 @@ namespace sw
             return;
         }
         vector<MeshVertex> listVertex;
-        if ( makeRenderVertices( _listVertex, pMesh->getWorldMatrix().invert(), listVertex ) == false )
+        if ( makeRenderVertices( _listVertex, pMesh->getWorldMatrix().inverse(), listVertex ) == false )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _listVertex.size() ), _columnCount, _rowCount );
             return;

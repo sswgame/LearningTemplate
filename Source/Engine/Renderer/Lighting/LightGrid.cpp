@@ -47,7 +47,7 @@ namespace sw
             return true;
 
         // 원근의 가까운 면 · 먼 면 클립 w. NDC (0, 0, z, 1) 를 역행렬로 되돌린 동차 좌표의 w 가 1 / 클립 w 다.
-        const float4x4 inverse   = viewProj.invert();
+        const float4x4 inverse   = viewProj.inverse();
         const float4   nearPoint = float4::transform( float4{ 0.0f, 0.0f, 0.0f, 1.0f }, inverse );
         const float4   farPoint  = float4::transform( float4{ 0.0f, 0.0f, 1.0f, 1.0f }, inverse );
         const float32  nearDepth = 1.0f / nearPoint._w;

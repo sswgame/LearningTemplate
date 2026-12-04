@@ -108,7 +108,7 @@ namespace
             StoreTestUtil::startServer( _http, SW_DELEGATE_METHOD( HTTPRequestFunction, &GoogleFixture::onRequest, this ) );
             string       serviceAccountKey; // 토큰 요청의 JWT(RS256)를 실제로 서명한다
             NetPublicKey publicKey;
-            SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
+            SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             GoogleReceiptSettings settings;
             settings._credentials._clientEmail   = "a@b";
             settings._credentials._privateKeyPem = serviceAccountKey;
@@ -224,7 +224,7 @@ namespace
             SW_EXPECT_TRUE( bMarkedChain ? _signer.make( _security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) : _signer.make( _security, {}, {} ) );
             string       apiKey; // 서버 API 의 Authorization JWT(ES256)를 실제로 서명한다
             NetPublicKey publicKey;
-            SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apiKey, publicKey ) );
+            SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apiKey, publicKey ) );
             AppleReceiptSettings settings;
             settings._issuerID             = "issuer";
             settings._keyID                = "key";

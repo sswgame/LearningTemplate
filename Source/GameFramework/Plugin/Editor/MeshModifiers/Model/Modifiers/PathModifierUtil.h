@@ -51,7 +51,7 @@ namespace sw::editor
             if ( space == PathSpace::PathLocal )
             {
                 float4x4 pathWorld{};
-                worldToSpace = pInputs->tryGetWorldMatrix( reference, pathWorld ) ? pathWorld.invert() : float4x4{};
+                worldToSpace = pInputs->tryGetWorldMatrix( reference, pathWorld ) ? pathWorld.inverse() : float4x4{};
             }
             outPosition = float3::transform( worldPosition, worldToSpace );
             outTangent  = ( float3::transformVector( worldTangent, worldToSpace ) ).normalizeOr( float3::UnitY, MathUtil::kEpsilon );

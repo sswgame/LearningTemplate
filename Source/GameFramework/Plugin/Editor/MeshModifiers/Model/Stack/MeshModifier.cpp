@@ -251,7 +251,7 @@ namespace sw::editor
 
         // 공간은 여기 한 곳에서만 다룬다 — 모디파이어 공간으로 옮겨 걸고 되돌린다. 파생은 공간을 모른다
         const float4x4 localToModifier       = computeLocalToModifier( evaluation );
-        const float4x4 modifierToLocal       = localToModifier.invert();
+        const float4x4 modifierToLocal       = localToModifier.inverse();
         const float4x4 localToModifierNormal = modifierToLocal.transpose(); // 법선은 역전치로 옮긴다
         const float4x4 modifierToLocalNormal = localToModifier.transpose();
 
@@ -260,7 +260,7 @@ namespace sw::editor
         context._axisIndex       = MathUtil::min( _gizmo._axisIndex, 2u );
         context._vertexCount     = static_cast<uint32>( inoutMesh.getVertexCount() );
         context._modifierToWorld = modifierToLocal * evaluation._meshToWorld;
-        context._worldToModifier = context._modifierToWorld.invert();
+        context._worldToModifier = context._modifierToWorld.inverse();
 
         // 변형 전 원본 위치도 같은 공간 변환으로 모디파이어 공간에 둔다(스택 입력이 없으면 이 모디파이어의 입력 위치)
         vector<float3> listOriginalPosition;
@@ -419,7 +419,7 @@ namespace sw::editor
         // 기준 공간 → 모디파이어 공간은 기즈모 행렬(기준 = 모디파이어 · G)의 역이다
         const float4x4 gizmoMatrix = MeshModifierInternal::makeMatrixFromBasis( _gizmo.toBaseDirection( float3::UnitX ), _gizmo.toBaseDirection( float3::UnitY ),
                                                                                 _gizmo.toBaseDirection( float3::UnitZ ), _gizmo._center );
-        float4x4       result      = gizmoMatrix.invert();
+        float4x4       result      = gizmoMatrix.inverse();
         if ( _bWorldSpace == false )
             return result;
 
@@ -428,7 +428,7 @@ namespace sw::editor
         const bool bHasReference = _spaceReference.empty() == false && evaluation._pInputs != nullptr &&
                                    evaluation._pInputs->tryGetWorldMatrix( _spaceReference, referenceWorld );
         if ( bHasReference )
-            localToBase = localToBase * referenceWorld.invert();
+            localToBase = localToBase * referenceWorld.inverse();
         result = localToBase * result;
         return result;
     }

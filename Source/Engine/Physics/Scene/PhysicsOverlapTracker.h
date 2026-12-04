@@ -47,7 +47,7 @@ namespace sw
         {
         }
 
-        /** @brief 바디 쌍 시작 · 끝 하나를 셉니다. 유지 알림은 무시합니다(유지는 `finishFrame` 이 오브젝트 쌍마다 만든다). 모르는 쌍의 끝은 무시합니다. */
+        /** @brief 바디 쌍 시작 · 끝 하나를 셉니다. 유지 알림은 무시합니다(유지는 `flushEvents` 이 오브젝트 쌍마다 만든다). 모르는 쌍의 끝은 무시합니다. */
         void record( const PhysicsOverlapEvent& event )
         {
             if ( event._phase == PhysicsContactPhase::Stay )
@@ -86,7 +86,7 @@ namespace sw
          * @brief 이번 프레임의 진입 · 이탈을 @p outListTransition 에(먼저 비운다), @p bWantStay 면 안에 있는 쌍의 유지를 @p outListStay 에(먼저 비운다) 냅니다.
          * @details 차례는 이탈 → 진입 → 들고 난 것(시작, 끝)이다. 다 나간 쌍은 잊는다.
          */
-        void finishFrame( vector<PhysicsOverlapEvent>& outListTransition, vector<PhysicsOverlapEvent>& outListStay, bool bWantStay )
+        void flushEvents( vector<PhysicsOverlapEvent>& outListTransition, vector<PhysicsOverlapEvent>& outListStay, bool bWantStay )
         {
             outListTransition.clear();
             outListStay.clear();
@@ -234,7 +234,7 @@ namespace sw
     private:
         PairMap                     _mapPair;
         vector<PairKey>             _listTouched; ///< 이번 프레임에 알림이 온 쌍(첫 알림 차례)
-        vector<PhysicsOverlapEvent> _listBegin;   ///< `finishFrame` 스크래치(용량 재사용)
+        vector<PhysicsOverlapEvent> _listBegin;   ///< `flushEvents` 스크래치(용량 재사용)
         vector<PhysicsOverlapEvent> _listPassed;  ///< 위와 같다
     };
 } // namespace sw

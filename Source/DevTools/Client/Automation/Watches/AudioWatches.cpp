@@ -122,7 +122,7 @@ namespace sw
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SceneAudioSubsystem>().findZoneIntensity( hashed_string{ query._key } ) ) );
+                outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string{ query._key } ) ) );
                 return true;
             }
         };

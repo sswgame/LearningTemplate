@@ -160,7 +160,7 @@ namespace sw
             [[nodiscard]] static bool readVarCount( BitReader& reader, uint32& outCount )
             {
                 const uint64 count = reader.readVarUint();
-                if ( reader.hasOverflowed() || count > kMaxCount )
+                if ( reader.hasFailed() || count > kMaxCount )
                     return false;
                 outCount = static_cast<uint32>( count );
                 return true;
@@ -268,7 +268,7 @@ namespace sw
                         case CustomizationKind::Slider:
                         {
                             value._number._x = reader.readFiniteFloat();
-                            if ( reader.hasOverflowed() )
+                            if ( reader.hasFailed() )
                                 return false;
                             break;
                         }
@@ -300,7 +300,7 @@ namespace sw
                 }
                 if ( count > 0 )
                     outValues.setSchemaVersion( schemaVersion ); // 빈 묶음에는 판을 찍지 않는다
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             }
 
             static void addFallback( AppearanceSelectionReport& outReport, const hashed_string& slot, const hashed_string& requested, const hashed_string& fallback,
@@ -801,7 +801,7 @@ namespace sw
             layer._bHidden   = reader.readBool() ? SW_TRUE : SW_FALSE;
             outSelection._listSkinLayer.push_back( layer );
         }
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 
     string AppearanceSelection::encode( const AppearanceSelection& selection, const AppearanceDatabase& database )

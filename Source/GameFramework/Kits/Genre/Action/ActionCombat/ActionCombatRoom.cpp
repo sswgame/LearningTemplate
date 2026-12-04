@@ -283,7 +283,7 @@ namespace sw
         {
             if ( combatant._bAlive == SW_FALSE )
                 continue;
-            if ( queryOverlaps( atk, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
+            if ( isOverlapping( atk, kLayerPlayerAtk, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
             // 방어 공식은 유닛 스탯과 같다(고정 방어를 빼고 최소 1을 보장한다). 같은 몬스터 정의를 두 곳이 다르게 읽지 않는다.
             const float32 defense = static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._def );
@@ -347,7 +347,7 @@ namespace sw
         {
             if ( combatant._bAlive == SW_FALSE )
                 continue;
-            if ( queryOverlaps( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
+            if ( isOverlapping( hurt, kLayerPlayer, computeCombatantBounds( combatant ), kLayerEnemy, _layers ) == false )
                 continue;
             outResult._damageToPlayer += _listMonsterDef[combatant._defIndex]._stats._atk;
             _invulnerable.start( _settings._hitInvulnerableSeconds );
@@ -355,7 +355,7 @@ namespace sw
         }
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
         {
-            if ( queryOverlaps( hurt, kLayerPlayer, computeProjectileBounds( projectile ), kLayerProjectile, _layers ) == false )
+            if ( isOverlapping( hurt, kLayerPlayer, computeProjectileBounds( projectile ), kLayerProjectile, _layers ) == false )
                 continue;
             outResult._damageToPlayer += static_cast<int32>( projectile._damage ); // 쏠 때 탄 정의의 피해다. 룸의 피해는 정수라 소수는 버린다
             projectile._bAlive = SW_FALSE;

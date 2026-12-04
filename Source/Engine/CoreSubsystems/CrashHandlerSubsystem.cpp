@@ -18,7 +18,7 @@ namespace sw
     CrashHandlerSubsystem::CrashHandlerSubsystem( const CommandLineSubsystem* pCommandLine )
         : _pCommandLine{ pCommandLine }
         , _handler{}
-        , _bCrashReporterRun{ SW_FALSE }
+        , _bCrashReporterProcess{ SW_FALSE }
     {
     }
 
@@ -29,8 +29,8 @@ namespace sw
         if ( _pCommandLine != nullptr )
         {
             string reporterFolder;
-            _bCrashReporterRun = _pCommandLine->getCommandLine().getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) && reporterFolder.empty() == false;
-            if ( _bCrashReporterRun )
+            _bCrashReporterProcess = _pCommandLine->getCommandLine().getArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) && reporterFolder.empty() == false;
+            if ( _bCrashReporterProcess )
                 return SubsystemInitResult::Succeeded;
         }
 

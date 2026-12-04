@@ -230,7 +230,7 @@ namespace sw
             return _listKey[index] == static_cast<uint32>( key ) ? &_listEntry[index] : nullptr;
         }
         const T* find( Key key ) const { return const_cast<KeyedRingBuffer*>( this )->find( key ); }
-        bool     exists( Key key ) const { return find( key ) != nullptr; }
+        bool     contains( Key key ) const { return find( key ) != nullptr; }
 
         /** @brief (단조 키) 가장 새 키 기준으로 보관할 수 있는 가장 오래된 키입니다(가장 새 키 - (크기 - 1), 0 아래로 내려가지 않습니다). 그 사이에도 빈 키는 있을 수 있습니다. */
         Key computeOldest() const

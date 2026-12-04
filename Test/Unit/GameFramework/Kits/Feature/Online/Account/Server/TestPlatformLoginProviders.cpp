@@ -63,7 +63,7 @@ namespace
             StringBuilder<constant::buffer::kMax64> baseURL;
             baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             _baseURL = string( baseURL.view() );
-            SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPem, _issuerKey ) );
+            SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPem, _issuerKey ) );
             StringBuilder<constant::buffer::kMax2048> jwks;
             jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCache::writeJwk( _issuerKey, "kid-1" ) );
             _jwksBody = string( jwks.view() );
@@ -294,7 +294,7 @@ SW_TEST_CASE( OidcLoginProviderTest, RejectsClaimsThatDoNotMatch )
     SW_EXPECT_TRUE( rig.verify( provider, expiredTicket.view() )._bRejected == SW_TRUE );
     string       otherKeyPem; // 같은 kid 를 달았지만 JWKS 의 키가 아닌 키로 서명한 토큰이다
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPem, otherKey ) );
+    SW_REQUIRE_TRUE( rig._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPem, otherKey ) );
     StringBuilder<constant::buffer::kMax2048> otherKeyTicket;
     otherKeyTicket.appendFormat( "%#|n-1", TestUtil::makeIDTokenSignedBy( rig._security, otherKeyPem, withNonce ) );
     SW_EXPECT_TRUE( rig.verify( provider, otherKeyTicket.view() )._bRejected == SW_TRUE );
@@ -510,7 +510,7 @@ namespace
 
         AppleFixture()
         {
-            SW_EXPECT_TRUE( _http._security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPem, _clientKey ) );
+            SW_EXPECT_TRUE( _http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPem, _clientKey ) );
             PlatformLoginProviderConfig& settings = _settings;
             settings                              = TestUtil::makeOidcSettings( _http );
             settings._name                        = "apple";
@@ -593,7 +593,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_REQUIRE_TRUE( claims.has_value() );
     string       otherKeyPem;
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._http._security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPem, otherKey ) );
+    SW_REQUIRE_TRUE( rig._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPem, otherKey ) );
     JWTUnverified sameToken;
     SW_REQUIRE_TRUE( sameToken.parse( secret ) );
     SW_EXPECT_FALSE( std::move( sameToken ).verify( rig._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다

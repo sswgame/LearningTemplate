@@ -267,7 +267,7 @@ namespace sw
         return it != _mapEntry.end() ? &it->second : nullptr;
     }
 
-    SourceTextEntry& SourceStringTable::getOrAddEntry( string_view key )
+    SourceTextEntry& SourceStringTable::getOrCreateEntry( string_view key )
     {
         return _mapEntry[string( key )];
     }
@@ -360,7 +360,7 @@ namespace sw
         return it != _mapEntry.end() ? &it->second : nullptr;
     }
 
-    TranslationEntry& TranslationTable::getOrAddEntry( string_view key )
+    TranslationEntry& TranslationTable::getOrCreateEntry( string_view key )
     {
         return _mapEntry[string( key )];
     }

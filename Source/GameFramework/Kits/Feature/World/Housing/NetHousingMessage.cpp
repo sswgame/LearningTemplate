@@ -172,7 +172,7 @@ namespace sw
         edit._requestID    = body.readVarUint<uint32>();
         edit._plotHash     = body.readVarUint();
         edit._op           = body.readEnum<decltype( edit._op )>( Internal::kOpBits );
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
             return NetHandleResult::Malformed;
         switch ( edit._op )
         {
@@ -754,22 +754,22 @@ namespace sw
         op._kind     = OpKind::Delta;
         op._plotHash = body.readVarUint();
         op._owner    = body.readEnum<decltype( op._owner )>( Internal::kOwnerBits );
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
             return NetHandleResult::Malformed;
         op._funds           = body.readVarInt();
         op._nextPlacementID = body.readVarUint<uint32>();
         uint32 removedCount = 0;
         removedCount        = body.readCount( Internal::kMaxDeltaEntries );
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
             return NetHandleResult::Malformed;
         op._listRemovedID.reserve( removedCount );
-        for ( uint32 index = 0; index < removedCount && body.hasOverflowed() == false; ++index )
+        for ( uint32 index = 0; index < removedCount && body.hasFailed() == false; ++index )
         {
             op._listRemovedID.push_back( body.readVarUint<uint32>() );
         }
         uint32 upsertCount = 0;
         upsertCount        = body.readCount( Internal::kMaxDeltaEntries );
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
             return NetHandleResult::Malformed;
         op._listUpsert.reserve( upsertCount );
         for ( uint32 index = 0; index < upsertCount; ++index )

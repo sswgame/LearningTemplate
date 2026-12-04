@@ -49,7 +49,7 @@ namespace sw
                 /** @brief 쓰지 않는 필드 @p count 바이트를 건너뜁니다. 모자라면 실패를 기억합니다. */
                 void skipBytes( size_t count ) { (void)_reader.skipBytes( count ); }
 
-                bool   hasFailed() const { return _reader.hasOverflowed(); }
+                bool   hasFailed() const { return _reader.hasFailed(); }
                 size_t getRemaining() const { return _reader.getRemainingByteCount(); }
 
             private:

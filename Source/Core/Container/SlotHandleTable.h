@@ -36,7 +36,7 @@ namespace sw
      *
      *          동시성 계약: `get` 은 락 없이 동시에 불러도 안전합니다(드로우마다 불리는 뜨거운 경로라 일부러 락을 두지
      *          않았습니다). 나머지(`insert` / `erase` / `take` / `clear` / `forEach*` / `size`)는 내부 뮤텍스로 서로 직렬화됩니다.
-     *          락 없는 `get` 이 성립하는 이유는 두 가지입니다. 새 청크는 슬롯을 모두 초기화한 뒤에 발행되고(`PagedArray::ensure`),
+     *          락 없는 `get` 이 성립하는 이유는 두 가지입니다. 새 청크는 슬롯을 모두 초기화한 뒤에 발행되고(`PagedArray::getOrCreate`),
      *          슬롯의 점유 여부와 세대는 원자값 하나에 함께 들어 있습니다. 다만 "쓰는 중인 슬롯의 값을 동시에 읽는 것" 까지
      *          막아 주지는 않습니다. 사용 중인 자원을 파괴하지 않을 책임(예: GPU 펜스 기반 지연 해제)은 상위 계층에 있습니다.
      *
@@ -105,7 +105,7 @@ namespace sw
             // 새 슬롯은 청크와 함께 초기화된 상태(비어 있음 · 세대 1)로 이미 발행돼 있을 수 있다. 값을 채운 뒤 점유 비트를
             // release 로 켜야, 락 없이 읽는 쪽이 채우는 중인 값을 받지 않는다.
             index       = _slotCount;
-            Slot* pSlot = _listSlot.ensure( index );
+            Slot* pSlot = _listSlot.getOrCreate( index );
             if ( pSlot == nullptr )
                 return THandle{};
             pSlot->_value = std::move( value );
@@ -502,7 +502,7 @@ namespace sw
         /** @brief @p pValue 를 키 @p key 로 넣습니다. 칸이 비었거나 같은 값이면 칸에, 다른 값이 쓰고 있으면 넘침 맵에 넣습니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         void insert( uint64 key, T* pValue )
         {
-            atomic<T*>* pSlot     = _listSlot.ensure( getSlotIndex( key ) );
+            atomic<T*>* pSlot     = _listSlot.getOrCreate( getSlotIndex( key ) );
             const T*    pOccupant = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
             if ( pSlot == nullptr || ( pOccupant != nullptr && pOccupant != pValue ) )
             {

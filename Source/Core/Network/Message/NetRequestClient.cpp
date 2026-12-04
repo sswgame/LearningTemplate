@@ -210,7 +210,7 @@ namespace sw
         BitReader              reader( pBody, bodySize );
         const uint64           requestID = reader.readVarUint();
         const NetRequestStatus status    = static_cast<NetRequestStatus>( reader.readBits( 8 ) );
-        if ( reader.hasOverflowed() || status >= NetRequestStatus::Count )
+        if ( reader.hasFailed() || status >= NetRequestStatus::Count )
             return true; // 깨진 응답 — 그 요청은 시한으로 끝난다
         Pending pending;
         {
@@ -388,7 +388,7 @@ namespace sw
     {
         BitReader    reader( pBody, bodySize );
         const uint64 requestID = reader.readVarUint();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return;
         ScopedLock<mutex> lock{ _mutex };
         const auto        found = _mapSerialByRequest.find( RequestKey{ handle.packed(), requestID } );
@@ -409,7 +409,7 @@ namespace sw
             outHeader._traceID = NetRequestInternal::readID128<LogTraceID>( reader );
         if ( outHeader._traceID.isValid() == false )
             outHeader._traceID = LogTraceID::create(); // 클라이언트가 싣지 않았으면 서버가 만든다 — 서버 쪽 줄은 늘 요청마다 갈린다
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
         // 와이어의 uint64 를 그대로 나노초로 곱하면 int64 가 감겨 기한이 바로 지나거나 오지 않는다. 범위 밖이면 깨진 머리로 본다(상한은 `acceptRequest` 가 설정으로 본다).
         if ( Duration::fromKeyUnit( timeoutMilli, constant::time::kNanosecondsPerMillisecond, outHeader._timeout ) == false )

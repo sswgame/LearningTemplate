@@ -115,7 +115,7 @@ namespace sw
                 continue;
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();
-            if ( reader.hasOverflowed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
+            if ( reader.hasFailed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
                 return Internal::refuse( label, "intent chunk has a broken pawn count", chunk._tick );
             for ( uint64 newIndex = 0; newIndex < newTrackCount; ++newIndex )
             {
@@ -125,12 +125,12 @@ namespace sw
             }
             // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
             const uint64 intentCount = reader.readVarUint();
-            if ( reader.hasOverflowed() || intentCount > static_cast<uint64>( reader.getBitsRemaining() ) )
+            if ( reader.hasFailed() || intentCount > static_cast<uint64>( reader.getBitsRemaining() ) )
                 return Internal::refuse( label, "intent chunk has a broken intent count", chunk._tick );
             for ( uint64 intentIndex = 0; intentIndex < intentCount; ++intentIndex )
             {
                 const uint64 trackIndex = reader.readVarUint();
-                if ( reader.hasOverflowed() || trackIndex >= listLoading.size() )
+                if ( reader.hasFailed() || trackIndex >= listLoading.size() )
                     return Internal::refuse( label, "intent chunk names an unknown pawn", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
                 if ( loading._listIntent.empty() || chunk._tick != loading._firstTick + static_cast<uint32>( loading._listIntent.size() ) )
@@ -142,7 +142,7 @@ namespace sw
                 if ( loading._listIntent.emplace_back().read( reader ) == false )
                     return Internal::refuse( label, "intent chunk ends inside an intent", chunk._tick );
             }
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return Internal::refuse( label, "intent chunk is cut", chunk._tick );
         }
         vector<ControlIntentTrack> listTrack;

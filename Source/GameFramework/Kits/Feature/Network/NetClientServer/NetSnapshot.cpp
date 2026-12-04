@@ -95,7 +95,7 @@ namespace sw
                     if ( reader.readBytes( inoutBuffer.data() + chunkIndex * NetSnapshot::kDeltaChunkBytes, static_cast<int32>( getChunkSize( inoutBuffer.size(), chunkIndex ) ) ) == false )
                         return false;
                 }
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             }
 
         private:
@@ -269,7 +269,7 @@ namespace sw
         SW_ASSERT( pBaseline != &outSnapshot );
         // 넘침 없이 멈춘 자리는 이을 기준이 없는 경우뿐이다. 잘림 · 상한은 `BitReader` 가 넘침으로 표시한다.
         const auto fail = [&reader]()
-        { return reader.hasOverflowed() ? ReadResult::Malformed : ReadResult::BaselineMissing; };
+        { return reader.hasFailed() ? ReadResult::Malformed : ReadResult::BaselineMissing; };
         outSnapshot._tick           = reader.readVarUint<uint32>();
         const uint32   baselineCode = reader.readVarUint<uint32>();
         NetOwnerState& ownerState   = outSnapshot._ownerState;
@@ -294,7 +294,7 @@ namespace sw
         else
             outSnapshot._listNetObject.clear();
         const uint64 removedCount = reader.readVarUint();
-        if ( reader.hasOverflowed() || removedCount > 65535 )
+        if ( reader.hasFailed() || removedCount > 65535 )
             return ReadResult::Malformed;
         // 사라진 id 를 모아 한 번에 지운다. 찾을 때는 이분 탐색을 쓴다.
         if ( removedCount > 0 )
@@ -304,7 +304,7 @@ namespace sw
             {
                 netObjectID = reader.readVarUint<uint32>();
             }
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return ReadResult::Malformed;
             VectorUtil::sort( listRemoved );
             VectorUtil::removeIf( outSnapshot._listNetObject, [&listRemoved]( const NetObjectState& netObject )
@@ -327,7 +327,7 @@ namespace sw
                 continue;
             }
             const uint32 wireTypeID = reader.readVarUint<uint32>();
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return ReadResult::Malformed;
             const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( wireTypeID );
             if ( typeID.has_value() == false )
@@ -343,7 +343,7 @@ namespace sw
             if ( reader.readBlob( pNetObject->_buffer, kMaxNetObjectBytes ) == false )
                 return ReadResult::Malformed;
         }
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return ReadResult::Malformed;
         outSnapshot.sortNetObjects();
         return ReadResult::Ok;

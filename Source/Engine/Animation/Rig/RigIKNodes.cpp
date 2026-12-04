@@ -476,7 +476,7 @@ namespace sw
             void prepare( const RigPrepareContext& context ) override
             {
                 const float3   up             = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
-                const float4x4 modelFromWorld = context._worldFromModel.invert();
+                const float4x4 modelFromWorld = context._worldFromModel.inverse();
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
                 _outputPelvisOffset = _pelvisOffset;
                 _outputFootLift     = _footLift;

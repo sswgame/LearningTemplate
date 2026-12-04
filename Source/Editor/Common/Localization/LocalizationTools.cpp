@@ -197,7 +197,7 @@ namespace sw
                         continue;
                     if ( match._bExact == false && state == TranslationState::Stale )
                         continue; // 오래된 번역은 이전 문구를 그대로 둔다. 번역가가 PO 에서 이전 원문과 함께 본다
-                    TranslationEntry& entry      = inoutTranslation.getOrAddEntry( key );
+                    TranslationEntry& entry      = inoutTranslation.getOrCreateEntry( key );
                     entry._text                  = match._text;
                     entry._sourceHash            = SourceTextEntry::computeSourceHash( pSource->_source );
                     entry._bReview               = match._bExact == false;
@@ -922,7 +922,7 @@ namespace sw
             }
             if ( poEntry._translation.empty() )
                 continue; // 번역하지 않은 항목이다. 있던 번역은 그대로 둔다
-            TranslationEntry& entry  = translation.getOrAddEntry( poEntry._context );
+            TranslationEntry& entry  = translation.getOrCreateEntry( poEntry._context );
             entry._text              = poEntry._translation;
             entry._translatorComment = poEntry._translatorComment;
             entry._sourceHash        = SourceTextEntry::computeSourceHash( poEntry._source ); // 번역가가 본 원문

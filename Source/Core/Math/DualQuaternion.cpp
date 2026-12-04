@@ -105,7 +105,7 @@ namespace sw
         return transformDirection( point ) + getTranslation();
     }
 
-    DualQuaternion DualQuaternion::dlb( const DualQuaternion& a, const DualQuaternion& b, float32 t )
+    DualQuaternion DualQuaternion::blend( const DualQuaternion& a, const DualQuaternion& b, float32 t )
     {
         const float32 dot    = a._real.dot( b._real );
         const float32 scaleB = ( dot < 0.0f ) ? -t : t;

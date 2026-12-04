@@ -55,7 +55,7 @@ namespace sw
             return false;
         BitReader    reader( reply._value.data(), static_cast<int32>( reply._value.size() ) );
         const uint64 id = reader.readVarUint();
-        if ( reader.hasOverflowed() || id == 0 )
+        if ( reader.hasFailed() || id == 0 )
             return false;
         outID = id;
         return true;

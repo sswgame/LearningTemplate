@@ -355,7 +355,7 @@ namespace sw
         const uint32  linkID          = reader.readUint32();
         vector<uint8> crowdBytes      = reader.readByteVector();
         const bool    bValid          = bHasDestination <= SW_TRUE && moveStatus <= static_cast<uint8>( NavMoveStatus::Failed ) && bOnNavMesh <= SW_TRUE && bOnOffMeshLink <= SW_TRUE;
-        if ( reader.hasOverflowed() || bValid == false )
+        if ( reader.hasFailed() || bValid == false )
             return false;
         if ( pAgent == nullptr )
             return true;

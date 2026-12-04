@@ -62,7 +62,7 @@ namespace
             NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override
             {
                 (void)body.readVarUint(); // 값은 쓰지 않는다 — 넘침은 바로 아래에서 본다
-                if ( body.hasOverflowed() )
+                if ( body.hasFailed() )
                     return NetHandleResult::Malformed;
                 ++_handledCount;
                 _lastConnectionID = context._connectionID;

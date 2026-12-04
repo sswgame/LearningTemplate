@@ -154,7 +154,7 @@ namespace sw
             /** @brief 카메라 절두체의 꼭짓점 여덟 — NDC 상자(x · y ∈ [-1, 1], z ∈ [0, 1])를 역행렬로 되돌린다. 직교 · 원근이 같은 식이다. */
             static void computeFrustumCorners( const float4x4& cameraViewProj, float3 ( &outArrCorner )[8] )
             {
-                const float4x4 invViewProj = cameraViewProj.invert();
+                const float4x4 invViewProj = cameraViewProj.inverse();
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
                 {
                     const float4  ndc{ ( cornerIndex & 1u ) != 0 ? 1.0f : -1.0f, ( cornerIndex & 2u ) != 0 ? 1.0f : -1.0f, ( cornerIndex & 4u ) != 0 ? 1.0f : 0.0f, 1.0f };

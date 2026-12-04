@@ -92,7 +92,7 @@ namespace sw
             [[nodiscard]] int32 runBot( vector<utf8*>& listBotArgument )
             {
                 if ( _launch.getEngine().isHeadless() )
-                    return _launch.getEngine().didCommandletFail() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
+                    return _launch.getEngine().hasCommandletFailed() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
                 const PFN_RunOnlineLoadBot pfnRun = reinterpret_cast<PFN_RunOnlineLoadBot>( _botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
                 if ( pfnRun == nullptr )
                 {

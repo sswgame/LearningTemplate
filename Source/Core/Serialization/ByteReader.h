@@ -3,7 +3,7 @@
  * @brief 바이트 단위 직렬화 — 리틀 엔디언 정수 · 실수를 버퍼 끝에 덧붙이는 `ByteWriter` 와, 범위를 검사하며 읽는 `ByteReader` 입니다.
  * @details 파일 형식(프로브 · 메시 · 파괴 기록)과 패킷이 같은 바이트 순서 규칙을 쓰도록 한 자리에 둡니다. 바이트 순서는 `ByteOrderCodec` 이 정하고
  *          (호스트 순서와 무관), 이 두 타입은 위치와 범위를 맡습니다. 비트 단위로 줄여 쓰는 패킷은 `BitStream.h` 입니다.
- *          읽기가 남은 바이트를 넘으면 0 을 돌려주고 `hasOverflowed` 가 참이 됩니다(`BitReader` 와 같은 규칙) — 깨진 파일을 받아도 버퍼 밖을 읽지 않으며,
+ *          읽기가 남은 바이트를 넘으면 0 을 돌려주고 `hasFailed` 가 참이 됩니다(`BitReader` 와 같은 규칙) — 깨진 파일을 받아도 버퍼 밖을 읽지 않으며,
  *          부르는 쪽은 필드를 모두 읽은 뒤 한 번 확인합니다. `read*( T& )` 꼴(가변 정수 · 길이 붙은 글 · POD)은 바로 bool 로도 답한다(넘침 표시도 함께 남긴다).
  *          파일이 적은 개수는 이 타입의 개수 읽기(`readCount`)와 목록 읽기(`readList` · `readCountedList` · `readPodList`)로만 할당한다. 남은 바이트로 먼저 거르고 곱셈 대신 나눗셈으로 재므로, 위조된 개수 하나가
  *          수십 기가 할당이나 넘친 곱셈으로 "길이가 맞아" 보이는 파일이 되지 못한다. 바이트 순서 읽기(`ByteOrderCodec::read*`)는 이 타입만 부른다(비공개 + friend). 언리얼 `FArchive::IsError` 처럼 끈적한 실패이고,
@@ -122,7 +122,7 @@ namespace sw
      * @details 오류 관례는 하나다 — 끈적한 실패(`_bFailed`). 모든 읽기(값 반환 · `bool` 반환 모두)와 `markFailed` 가 같은 깃발을 세우고, 한 번 서면 내려가지 않는다.
      *          한 값 읽기는 모두 값을 돌려준다(`[[nodiscard]]`, 실패면 0 · 빈 값) — 출력 인자 `readX( T& out )` 은 없앴다: 반환 `bool` 을 버리면 실패를 잃었고
      *          (`(void)` · 무시), 실패 때 출력 칸이 옛 값으로 남았다. 실패는 깃발 하나라 매 줄 검사하지 않아도 된다 — 형식의 끝에서 `finish()` 한 번이 모든 실패와
-     *          남은 바이트를 보고, 중간에 갈라야 하면 `hasOverflowed()` 를 본다(언리얼 `FArchive::IsError` 와 같은 자리). `finish()` 는 `[[nodiscard]]` 라 끝 검사를 잊는 모양이 컴파일 경고다.
+     *          남은 바이트를 보고, 중간에 갈라야 하면 `hasFailed()` 를 본다(언리얼 `FArchive::IsError` 와 같은 자리). `finish()` 는 `[[nodiscard]]` 라 끝 검사를 잊는 모양이 컴파일 경고다.
      */
     class SW_API ByteReader
     {
@@ -251,7 +251,7 @@ namespace sw
         [[nodiscard]] string_view readStringView()
         {
             const uint32 size = readUint32();
-            if ( hasOverflowed() || size == 0 )
+            if ( hasFailed() || size == 0 )
                 return {};
             const uint8* pBytes = consume( size );
             return pBytes != nullptr ? string_view{ reinterpret_cast<const utf8*>( pBytes ), size } : string_view{};
@@ -260,7 +260,7 @@ namespace sw
         [[nodiscard]] vector<uint8> readByteVector()
         {
             const uint32 size = readUint32();
-            if ( hasOverflowed() || size == 0 )
+            if ( hasFailed() || size == 0 )
                 return {};
             // 남은 바이트로 먼저 본다 — 깨진 길이 하나가 4 GB 할당을 일으키지 않게 한다.
             const uint8* pBytes = consume( size );
@@ -268,7 +268,7 @@ namespace sw
         }
         /**
          * @brief @p byteCount 바이트를 복사 없이 봅니다(버퍼보다 오래 쓰지 않는다). 모자라면 nullptr 이고 실패로 표시합니다.
-         * @details 0 바이트는 지금 자리를 돌려준다(빈 버퍼면 nullptr) — 실패는 반환값이 아니라 `hasOverflowed()` 로 본다.
+         * @details 0 바이트는 지금 자리를 돌려준다(빈 버퍼면 nullptr) — 실패는 반환값이 아니라 `hasFailed()` 로 본다.
          */
         [[nodiscard]] const uint8* readView( size_t byteCount ) { return byteCount == 0 ? _pData + _offset : consume( byteCount ); }
         /**
@@ -277,11 +277,11 @@ namespace sw
          */
         [[nodiscard]] bool canHold( uint64 declaredCount, size_t minElementBytes )
         {
-            return recordReadResult( hasOverflowed() == false && canHoldCount( declaredCount, minElementBytes, getRemainingByteCount() ) );
+            return recordReadResult( hasFailed() == false && canHoldCount( declaredCount, minElementBytes, getRemainingByteCount() ) );
         }
         /**
          * @brief 원소 개수(uint32)를 읽습니다. 원소 하나가 파일에서 적어도 @p minElementBytes 바이트이므로 남은 바이트로 담을 수 없는 개수면 0 이고 실패로 표시합니다.
-         * @details 파일이 적은 개수로 맵 · 글 묶음처럼 목록 읽기가 맞지 않는 자리를 채울 때의 입구다(`Archive::readCount` 와 한 계산). 할당은 `hasOverflowed()` 를 본 뒤에만 한다.
+         * @details 파일이 적은 개수로 맵 · 글 묶음처럼 목록 읽기가 맞지 않는 자리를 채울 때의 입구다(`Archive::readCount` 와 한 계산). 할당은 `hasFailed()` 를 본 뒤에만 한다.
          */
         [[nodiscard]] uint32 readCount( size_t minElementBytes )
         {
@@ -308,7 +308,7 @@ namespace sw
                     readElement( element );
                 else
                     bElementRead = readElement( element );
-                if ( bElementRead == false || hasOverflowed() )
+                if ( bElementRead == false || hasFailed() )
                 {
                     outList.clear();
                     return false;
@@ -321,7 +321,7 @@ namespace sw
         [[nodiscard]] bool readCountedList( TList& outList, size_t minElementBytes, TReadElement&& readElement )
         {
             const uint32 declaredCount = readUint32();
-            if ( hasOverflowed() )
+            if ( hasFailed() )
             {
                 outList.clear();
                 return false;
@@ -353,18 +353,18 @@ namespace sw
 
         /** @brief 값이 형식에 맞지 않으면(길이 상한을 넘은 글 등) 부르는 쪽이 실패로 표시합니다. 바이트 부족과 같은 끈적한 실패입니다. */
         void   markFailed() { _bFailed = SW_TRUE; }
-        bool   hasOverflowed() const { return _bFailed != SW_FALSE; }
+        bool   hasFailed() const { return _bFailed != SW_FALSE; }
         size_t getOffset() const { return _offset; }
         size_t getRemainingByteCount() const { return _byteCount - _offset; }
         /** @brief 실패 없이 끝까지 읽었으면 true 입니다. 형식의 끝에서 한 번 봅니다 — 남은 바이트가 있으면 길이가 틀린 파일입니다. */
-        bool isFullyRead() const { return hasOverflowed() == false && getRemainingByteCount() == 0; }
+        bool isFullyRead() const { return hasFailed() == false && getRemainingByteCount() == 0; }
         /**
          * @brief 형식의 끝에서 한 번 부르는 끝 검사입니다. 읽기 중 실패(바이트 부족 · `markFailed`)나 남은 바이트가 있으면 그 까닭을 오류로 돌려줍니다.
          * @details `isFullyRead` 와 같은 판정에 까닭(실패 / 남은 바이트 수)을 붙인다. 결과를 버리면 컴파일 경고다(`[[nodiscard]]`).
          */
         [[nodiscard]] expected<void> finish() const
         {
-            if ( hasOverflowed() )
+            if ( hasFailed() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "byte stream is malformed (read past the end or a value out of range)" } );
             if ( getRemainingByteCount() != 0 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "byte stream has trailing bytes (length does not match the format)" } );

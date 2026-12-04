@@ -39,7 +39,7 @@ namespace sw
         const bool   bShort  = reader.getRemainingByteCount() < headBytes;
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readUint32();
-        if ( bShort || reader.hasOverflowed() )
+        if ( bShort || reader.hasFailed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, kFormatHeadCut } );
         return check( tag, version );
     }
@@ -58,7 +58,7 @@ namespace sw
     {
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readVarUint<uint32>();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, kFormatHeadCut } );
         return check( tag, version );
     }
@@ -82,7 +82,7 @@ namespace sw
     bool FormatDesc::readVersion( BitReader& reader ) const
     {
         const uint32 version = reader.readVarUint<uint32>();
-        return reader.hasOverflowed() == false && version == _version;
+        return reader.hasFailed() == false && version == _version;
     }
 
     bool FormatDesc::report( const expected<void>& checked, string_view sourceName )

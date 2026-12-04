@@ -157,7 +157,7 @@ namespace sw
         backendName           = reader.readString();
         backendVersion        = reader.readPod<uint32>();
         entryCount            = reader.readPod<uint32>();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
             return false;
@@ -179,7 +179,7 @@ namespace sw
             entry._inputHash    = reader.readPod<decltype( entry._inputHash )>();
             entry._bounds       = reader.readPod<decltype( entry._bounds )>();
             tileCount           = reader.readPod<uint32>();
-            const bool bHead    = reader.hasOverflowed() == false;
+            const bool bHead    = reader.hasFailed() == false;
             // 경계는 통째로 읽었다 — 유한한지는 여기서 본다(`readFloat32` 의 규칙).
             const bool bFiniteBounds = entry._bounds._min.isFinite() && entry._bounds._max.isFinite();
             if ( bHead == false || bFiniteBounds == false )
@@ -196,7 +196,7 @@ namespace sw
                 range._offset          = reader.readPod<decltype( range._offset )>();
                 range._size            = reader.readPod<decltype( range._size )>();
                 inputHash              = reader.readPod<uint64>();
-                const bool bTile       = reader.hasOverflowed() == false;
+                const bool bTile       = reader.hasFailed() == false;
                 // 타일 바이트는 머리의 순서대로 빈틈없이 놓인다 — 그 밖의 구간(겹침 · 틈 · 내용 밖)은 깨진 파일이다.
                 if ( bTile == false || range._offset != nextContentOffset || range._size > contentSize - nextContentOffset )
                     return false;

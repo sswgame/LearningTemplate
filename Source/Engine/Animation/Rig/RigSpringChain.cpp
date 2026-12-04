@@ -233,7 +233,7 @@ namespace sw
         _lastStep         = step;
 
         // 본을 루트부터 입자 쪽으로 돌린다(부모를 돌리면 자식 위치가 바뀌므로 차례로 돌린다).
-        const float4x4 modelFromWorld = worldFromModel.invert();
+        const float4x4 modelFromWorld = worldFromModel.inverse();
         for ( uint32 index = 0; index + 1 < count; ++index )
         {
             pose.aimBoneAt( listBone[index], listBone[index + 1], float3::transform( _listPosition[index + 1], modelFromWorld ) );

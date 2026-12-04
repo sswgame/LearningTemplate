@@ -161,7 +161,7 @@ namespace sw
         return true;
     }
 
-    bool CookJob::allowDiskRead( const DiskPath& diskPath, const uint8* pData, size_t size )
+    bool CookJob::recordDiskReadInput( const DiskPath& diskPath, const uint8* pData, size_t size )
     {
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         if ( pJob == nullptr )
@@ -183,7 +183,7 @@ namespace sw
         return false;
     }
 
-    void CookJob::allowMissingRead( const AssetID& id )
+    void CookJob::recordMissingRead( const AssetID& id )
     {
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         string   inputID;
@@ -191,7 +191,7 @@ namespace sw
             CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), 0 );
     }
 
-    void CookJob::allowMissingDiskRead( const DiskPath& diskPath )
+    void CookJob::recordMissingDiskRead( const DiskPath& diskPath )
     {
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         if ( pJob != nullptr )

@@ -57,7 +57,7 @@ namespace sw
             return ReadResult::Invalid;
         // 역할 수 상한 · 등록 밖 단계 · 유한하지 않은 시각은 칸 선언이 거절한다.
         PairedAnimationSessionSnapshot snapshot{};
-        if ( ReplicatedLayout::readFull( reader, snapshot, nullptr ) != LayoutReadResult::Ok || reader.hasOverflowed() )
+        if ( ReplicatedLayout::readFull( reader, snapshot, nullptr ) != LayoutReadResult::Ok || reader.hasFailed() )
             return ReadResult::Invalid;
         outSnapshot = std::move( snapshot );
         return ReadResult::Read;

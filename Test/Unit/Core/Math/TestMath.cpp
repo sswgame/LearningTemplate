@@ -288,7 +288,7 @@ SW_TEST_CASE( MathTest, Float4x4FullTest )
     sw::float4x4       transResult = constTransM.transpose();
     SW_EXPECT_NEAR( 10.0f, transResult._14, 1e-4f );
 
-    sw::float4x4 invM          = constTransM.invert();
+    sw::float4x4 invM          = constTransM.inverse();
     sw::float4x4 identityCheck = transM * invM;
     SW_EXPECT_NEAR( 1.0f, identityCheck._11, 1e-4f );
     SW_EXPECT_NEAR( 0.0f, identityCheck._12, 1e-4f );
@@ -403,7 +403,7 @@ SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )
 
     // 4) 역행렬 검증 (M * M^-1 = Identity)
     const sw::float4x4 combined    = scale * trans;
-    const sw::float4x4 invCombined = combined.invert();
+    const sw::float4x4 invCombined = combined.inverse();
     const sw::float4x4 identity    = combined * invCombined;
 
     SW_EXPECT_NEAR( 1.0f, identity._11, 1e-3f );
@@ -479,7 +479,7 @@ SW_TEST_CASE( MathTest, VectorTransformIsADirectionTransform )
     const sw::float3   normal          = sw::float3{ 1.0f, 1.0f, 0.0f }.normalize();
     const sw::float3   tangent         = sw::float3::transformVector( sw::float3{ 1.0f, -1.0f, 0.0f }, nonUniformScale );
     const sw::float3   wrongNormal     = sw::float3::transformVector( normal, nonUniformScale ).normalize();
-    const sw::float3   rightNormal     = sw::float3::transformVector( normal, nonUniformScale.invert().transpose() ).normalize();
+    const sw::float3   rightNormal     = sw::float3::transformVector( normal, nonUniformScale.inverse().transpose() ).normalize();
     SW_EXPECT_TRUE( sw::MathUtil::abs( wrongNormal.dot( tangent.normalize() ) ) > 0.1f );
     SW_EXPECT_NEAR( 0.0f, rightNormal.dot( tangent.normalize() ), 1e-4f );
 }
@@ -551,7 +551,7 @@ SW_TEST_CASE( MathTest, SingularMatrixInvertsToIdentity )
 
     SW_EXPECT_TRUE( sw::MathUtil::abs( singular.determinant() ) < 1e-7f );
 
-    const sw::float4x4 inverted = singular.invert();
+    const sw::float4x4 inverted = singular.inverse();
     SW_EXPECT_TRUE_MSG( inverted == sw::float4x4::Identity,
                         "특이행렬의 역행렬이 Identity 가 아니다 — 문서가 약속한 값과 다르다" );
 
@@ -559,7 +559,7 @@ SW_TEST_CASE( MathTest, SingularMatrixInvertsToIdentity )
     sw::float4x4 scale              = sw::float4x4::Identity;
     scale._11                       = 2.0f;
     scale._22                       = 4.0f;
-    const sw::float4x4 scaleInverse = scale.invert();
+    const sw::float4x4 scaleInverse = scale.inverse();
     SW_EXPECT_TRUE( sw::MathUtil::abs( scaleInverse._11 - 0.5f ) < 1e-5f );
     SW_EXPECT_TRUE( sw::MathUtil::abs( scaleInverse._22 - 0.25f ) < 1e-5f );
 }
@@ -658,13 +658,13 @@ SW_TEST_CASE( MathTest, CreateTrsWithoutRotationMatchesIdentityQuaternion )
 
 /**
  * @brief [MathTest] 행렬식이 작아도 뒤집히는 행렬은 뒤집힌다. 거울 행렬의 분해 · 굴절 · nullptr 생성도 맞다.
- * @details `invert` 가 |det| 고정 임계값(1e-7 등)으로 특이를 판정하면 균일 스케일 0.001(det 1e-9)이나 높이 200 인 직교 투영(det 5.6e-8)이 항등 행렬이 된다.
+ * @details `inverse` 가 |det| 고정 임계값(1e-7 등)으로 특이를 판정하면 균일 스케일 0.001(det 1e-9)이나 높이 200 인 직교 투영(det 5.6e-8)이 항등 행렬이 된다.
  *          `decomposeLossy` 는 거울 행렬의 반사를 회전으로 보면 안 된다.
  */
 SW_TEST_CASE( MathTest, SmallDeterminantMirrorRefractAndNullConstruct )
 {
     const sw::float4x4 tinyScale = sw::float4x4::makeScale( 0.001f ) * sw::float4x4::makeTranslation( 5.f, -3.f, 2.f );
-    const sw::float4x4 roundTrip = tinyScale * tinyScale.invert();
+    const sw::float4x4 roundTrip = tinyScale * tinyScale.inverse();
     for ( uint32 row = 0; row < 4; ++row )
     {
         for ( uint32 column = 0; column < 4; ++column )
@@ -676,7 +676,7 @@ SW_TEST_CASE( MathTest, SmallDeterminantMirrorRefractAndNullConstruct )
 
     // 높이 200 · 깊이 1000 인 직교 투영
     const sw::float4x4 ortho        = sw::float4x4::makeScale( 2.f / 355.f, 2.f / 200.f, 1.f / 1000.f );
-    const sw::float4x4 orthoInverse = ortho.invert();
+    const sw::float4x4 orthoInverse = ortho.inverse();
     SW_EXPECT_NEAR( 355.f / 2.f, orthoInverse._11, 1e-2f );
     SW_EXPECT_NEAR( 100.f, orthoInverse._22, 1e-2f );
 

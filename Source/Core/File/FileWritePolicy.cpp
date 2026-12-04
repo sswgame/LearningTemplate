@@ -53,7 +53,7 @@ namespace sw
         return CheckoutRuleSuspension{ FileWritePolicyInternal::s_policySlots._checkoutRule };
     }
 
-    expected<void> FileWritePolicy::requireWriteAllowed( const AbsolutePath& path )
+    expected<void> FileWritePolicy::validateWriteAllowed( const AbsolutePath& path )
     {
         RuleSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
         if ( filter != nullptr )
@@ -67,10 +67,10 @@ namespace sw
         }
         if ( FileWritePolicyInternal::refuseNotOpenForEdit( path ) )
             return unexpected( Error{ ErrorKind::AccessDenied, "the file is read-only (not checked out)", path.str() } );
-        return requireCreateAllowed( path );
+        return validateCreateAllowed( path );
     }
 
-    expected<void> FileWritePolicy::requireCreateAllowed( const AbsolutePath& path )
+    expected<void> FileWritePolicy::validateCreateAllowed( const AbsolutePath& path )
     {
         // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
         RuleSignature* const rule = FileWritePolicyInternal::s_policySlots._createRule.get();

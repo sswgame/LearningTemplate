@@ -658,7 +658,7 @@ namespace sw
         context._passValues.setMatrix( passConstantNames().get( PassConstant::ViewProj ), raster );
         // 역행렬은 여기서만 만든다. 디퍼드 조명이 깊이에서 월드 위치를 복원하는 데 쓰는데,
         // 뷰와 따로 채우면 언젠가 한쪽만 갱신되고, 그 증상은 "빛이 한 프레임 늦게 따라온다"이다. 깊이는 지터 든 행렬로 그렸으므로 역행렬도 그것이다.
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::InvViewProj ), raster.invert() );
+        context._passValues.setMatrix( passConstantNames().get( PassConstant::InvViewProj ), raster.inverse() );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, ditherShift, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(R-15 — 배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
         context._passValues.setFloat4( passConstantNames().get( PassConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );

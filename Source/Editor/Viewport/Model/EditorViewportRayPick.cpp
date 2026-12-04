@@ -182,7 +182,7 @@ namespace sw::editor
              */
             static bool hitTestMeshTriangles( const MeshComponent& mesh, const Ray& ray, float32 maxDistance, float64 vertexAnimationClock, float32& outDistance )
             {
-                const float4x4 inverseWorld = mesh.getWorldMatrix().invert();
+                const float4x4 inverseWorld = mesh.getWorldMatrix().inverse();
                 const float3   localStep    = float3::transformVector( ray._direction, inverseWorld ); // 월드 1 m 가 메시 공간에서 이만큼이다
                 const float32  stepLength   = localStep.getLength();
                 if ( stepLength < kMinLocalStep )

@@ -68,7 +68,7 @@ namespace
     SigningKey makeKey( sw::INetSecurityProvider& provider )
     {
         SigningKey key;
-        SW_EXPECT_TRUE( provider.createSigningKeyPair( sw::NetSignatureAlgorithm::EcdsaP256Sha256, key._privateKeyPem, key._publicKey ) );
+        SW_EXPECT_TRUE( provider.tryMakeSigningKeyPair( sw::NetSignatureAlgorithm::EcdsaP256Sha256, key._privateKeyPem, key._publicKey ) );
         return key;
     }
 

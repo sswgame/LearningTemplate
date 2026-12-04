@@ -467,7 +467,7 @@ namespace sw::internal
 
         /**
          * @brief 방금 밀집 배열 끝에 붙인 노드(체인에 걸리지 않은 것)를 체인에 겁니다. 같은 키가 이미 있으면 붙인 노드를 떼고 있던 인덱스와 false 를 돌려줍니다.
-         * @details `emplace` 의 길입니다 — 키를 알려면 일단 만들어야 한다(표준 emplace 도 제자리에서 생성한다). 붙이기 전에 `check_expand()` 를 불러 둡니다.
+         * @details `emplace` 의 길입니다 — 키를 알려면 일단 만들어야 한다(표준 emplace 도 제자리에서 생성한다). 붙이기 전에 `reserveForInsert()` 를 불러 둡니다.
          */
         pair<uint32, bool> linkAppendedNode()
         {
@@ -475,7 +475,7 @@ namespace sw::internal
             const Key&   key              = _listDenseData[newIndex].getKey();
             const uint32 tag              = makeTag( get_hasher()( key ) );
             _listDenseData[newIndex]._tag = tag;
-            // 붙인 노드는 아직 체인에 없어 자기와 견주지 않는다. 버킷은 check_expand 가 잡아 두었다.
+            // 붙인 노드는 아직 체인에 없어 자기와 견주지 않는다. 버킷은 reserveForInsert 가 잡아 두었다.
             const uint32 foundIndex = _index.findOrLink( _listDenseData, tag, newIndex, [this, &key]( const Node& node, uint32 )
             { return get_equal()( node.getKey(), key ); } );
             if ( foundIndex != newIndex )
@@ -501,7 +501,7 @@ namespace sw::internal
         }
 
         /** @brief 노드 하나를 더 넣을 만큼 색인을 키웁니다(`emplace` 가 노드를 붙이기 전에 부른다). */
-        void check_expand()
+        void reserveForInsert()
         {
             bumpIteratorGeneration(); // 곧 밀집 배열 끝에 붙인다. 키가 이미 있어 떼더라도 붙일 때 버퍼가 옮겨질 수 있다
             _index.reserveForInsert( _listDenseData );

@@ -151,7 +151,7 @@ namespace sw::editor
             {
                 // 누른 순간의 그룹 기준 상대 행렬 — 끄는 동안 대상의 월드 행렬은 이것 × 그룹 행렬이다.
                 _listDragTarget.clear();
-                const float4x4 invGroup = groupWorld.invert();
+                const float4x4 invGroup = groupWorld.inverse();
                 for ( const EditorGizmoTarget& target : state._listTarget )
                 {
                     _listDragTarget.push_back( EditorGizmoTarget{ target._object, target._world * invGroup } );

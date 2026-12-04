@@ -847,7 +847,7 @@ namespace sw
         // 순서를 지키며 뺀다(swap-remove 금지). 목록 순서에는 의미가 있다. primary 는 "살아 있는 첫 SceneComponent", `getComponent<T>` 는
         // 첫 일치, id 를 적지 않은 컴포넌트의 지역 id(`ComponentStableKey`)는 같은 이름 안의 순번에서 정한다. 살아 있는 동안은 primary 캐시가 가려 주지만 저장했다 다시 읽으면
         // 바뀐 순서가 그대로 굳는다. 목록은 대개 네 개 이하다.
-        if ( VectorUtil::removeFirst( _listComponent, pComp ) == 0 )
+        if ( VectorUtil::removeSingle( _listComponent, pComp ) == 0 )
         {
             SW_LOG_ERROR_ID( "GameObject.FailedRemoveComponentActor", "Failed to remove component '%#' from actor list.", pComp->getComponentName().c_str() );
             return false;

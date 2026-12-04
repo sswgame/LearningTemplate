@@ -121,7 +121,7 @@ namespace sw::editor
     bool EditorViewportPicker::findObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit )
     {
         Ray          pickRay{};
-        const bool   bRay  = EditorViewportProjectionUtil::makeMouseRay( input._viewProj.invert(), input._canvasPosition, input._canvasSize, pickRay );
+        const bool   bRay  = EditorViewportProjectionUtil::makeMouseRay( input._viewProj.inverse(), input._canvasPosition, input._canvasSize, pickRay );
         const ImVec2 mouse = ImGui::GetMousePos();
         return EditorViewportPickViewModel::findUnderMouse( input, float2{ mouse.x, mouse.y }, bRay ? &pickRay : nullptr, outHit );
     }

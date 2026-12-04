@@ -97,7 +97,7 @@ namespace sw
     {
         VectorUtil::removeIf( pService->_listRegisteredClient, [this]( const OnlineServiceClient* pClient )
         { return pClient == this; } );
-        if ( VectorUtil::removeFirst( _listService, pService ) == 0 )
+        if ( VectorUtil::removeSingle( _listService, pService ) == 0 )
             return;
         cancelRequests( pService->_registeredRange ); // 기반 소멸자에서 불리므로 getMethodRange(가상)는 부르지 않는다
     }
@@ -456,7 +456,7 @@ namespace sw
             BitReader reader( response._pBody, response._bodySize );
             _remoteConfigHash = reader.readVarUint();
             _serverTime       = UnixMilliseconds{ reader.readVarInt() };
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "OnlineClient.HelloMalformed", "Online service Hello answer is malformed - the handshake failed" );
                 stopAfterHello( OnlineClientState::HandshakeFailed, OnlineError::kInvalidRequest );

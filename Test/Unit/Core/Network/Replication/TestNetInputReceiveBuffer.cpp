@@ -42,7 +42,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
         const uint8 value = static_cast<uint8>( tick );
-        SW_REQUIRE_TRUE( window.push( tick, &value, 1 ) );
+        SW_REQUIRE_TRUE( window.tryAppend( tick, &value, 1 ) );
     }
     window.acknowledge( 6 );
     SW_EXPECT_EQUAL( 6u, window.getFirstPendingTick() );
@@ -66,11 +66,11 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     SW_EXPECT_EQUAL( 0, window.getPendingCount() );
 
     const uint8 other = 99;
-    SW_EXPECT_FALSE( window.push( 9, &other, 1 ) ); // 이미 있다
+    SW_EXPECT_FALSE( window.tryAppend( 9, &other, 1 ) ); // 이미 있다
     const uint8        tooLong[2] = { 1, 2 };
     NetInputSendWindow buttons;
     buttons.initialize( 8, NetInputWindowTestInternal::kButtonFormat );
-    SW_EXPECT_FALSE( buttons.push( 0, tooLong, 2 ) ); // 고정 길이와 다르다
+    SW_EXPECT_FALSE( buttons.tryAppend( 0, tooLong, 2 ) ); // 고정 길이와 다르다
 }
 
 /**
@@ -83,13 +83,13 @@ SW_TEST_CASE( NetInputWindowTest, TickGapRestartsAndTickDropResets )
     const uint8 value = 1;
     for ( uint32 tick = 0; tick < 5; ++tick )
     {
-        SW_REQUIRE_TRUE( window.push( tick, &value, 1 ) );
+        SW_REQUIRE_TRUE( window.tryAppend( tick, &value, 1 ) );
     }
     window.acknowledge( 3 );
-    SW_REQUIRE_TRUE( window.push( 10, &value, 1 ) );
+    SW_REQUIRE_TRUE( window.tryAppend( 10, &value, 1 ) );
     SW_EXPECT_EQUAL( 10u, window.getFirstPendingTick() );
     SW_EXPECT_EQUAL( 1, window.getPendingCount() );
-    SW_REQUIRE_TRUE( window.push( 2, &value, 1 ) );
+    SW_REQUIRE_TRUE( window.tryAppend( 2, &value, 1 ) );
     SW_EXPECT_EQUAL( 2u, window.getFirstPendingTick() );
     SW_EXPECT_EQUAL( 1, window.getPendingCount() );
 }
@@ -108,7 +108,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
     for ( uint32 tick = 0; tick < 100; ++tick )
     {
         const uint8 arrValue[2] = { static_cast<uint8>( tick ), static_cast<uint8>( tick >> 8 ) };
-        SW_REQUIRE_TRUE( window.push( tick, arrValue, 2 ) );
+        SW_REQUIRE_TRUE( window.tryAppend( tick, arrValue, 2 ) );
         window.acknowledge( ackInFlight );
         const bool bLost = 20u <= tick && tick < 45u;
         if ( bLost == false )
@@ -135,7 +135,7 @@ SW_TEST_CASE( NetInputWindowTest, ByteBudgetSendsTheOldestFirst )
     const vector<uint8> big( 200, 3 );
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
-        SW_REQUIRE_TRUE( window.push( tick, big.data(), static_cast<int32>( big.size() ) ) );
+        SW_REQUIRE_TRUE( window.tryAppend( tick, big.data(), static_cast<int32>( big.size() ) ) );
     }
 
     BitWriter     writer;
@@ -251,7 +251,7 @@ SW_TEST_CASE( NetInputWindowTest, FixedEntriesMatchTheHandWrittenRollbackLayout 
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
         const uint8 input = static_cast<uint8>( frame * 3 + 1 );
-        SW_REQUIRE_TRUE( window.push( frame, &input, 1 ) );
+        SW_REQUIRE_TRUE( window.tryAppend( frame, &input, 1 ) );
     }
     // 롤백 메시지는 앞에 홀수 비트가 오지 않지만, 비트 경계가 어긋난 자리에서도 같아야 한다.
     for ( int32 leadingBits = 0; leadingBits < 8; leadingBits += 3 )

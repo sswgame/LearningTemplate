@@ -27,7 +27,7 @@ SW_TEST_CASE( KeyedRingBufferTest, OverwrittenKeysAreForgotten )
     SW_EXPECT_NULL( buffer.find( 1 ) ); // 5 가 덮었다
     SW_REQUIRE_NOT_NULL( buffer.find( 5 ) );
     SW_EXPECT_EQUAL( 50, *buffer.find( 5 ) );
-    SW_EXPECT_FALSE( buffer.exists( 9 ) ); // 5 와 같은 칸이지만 다른 키
+    SW_EXPECT_FALSE( buffer.contains( 9 ) ); // 5 와 같은 칸이지만 다른 키
     SW_EXPECT_EQUAL( 4, buffer.getCount() );
     SW_EXPECT_EQUAL( 5u, buffer.getNewest() );
     SW_EXPECT_EQUAL( 2u, buffer.computeOldest() );
@@ -51,9 +51,9 @@ SW_TEST_CASE( KeyedRingBufferTest, RemoveAndResetForgetKeysButKeepSlotValues )
     buffer.initialize( 2 );
     buffer.acquire( 7 ).push_back( 1 );
     buffer.remove( 9 ); // 같은 칸, 다른 키라 그대로
-    SW_EXPECT_TRUE( buffer.exists( 7 ) );
+    SW_EXPECT_TRUE( buffer.contains( 7 ) );
     buffer.remove( 7 );
-    SW_EXPECT_FALSE( buffer.exists( 7 ) );
+    SW_EXPECT_FALSE( buffer.contains( 7 ) );
     SW_EXPECT_EQUAL( 0, buffer.getCount() );
     SW_EXPECT_EQUAL( 7u, buffer.getNewest() ); // 지워도 가장 새 키는 그대로
 

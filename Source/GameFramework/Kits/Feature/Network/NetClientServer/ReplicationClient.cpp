@@ -93,7 +93,7 @@ namespace sw
         BitReader    peek         = body;
         const uint32 tick         = peek.readVarUint<uint32>();
         const uint32 baselineCode = peek.readVarUint<uint32>();
-        if ( peek.hasOverflowed() )
+        if ( peek.hasFailed() )
             return NetHandleResult::Malformed;
         if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
@@ -207,7 +207,7 @@ namespace sw
             return false;
         }
         // 틱이 건너뛰면 그 틱부터 다시 쌓고, 틱이 줄면(새 게임 판) 확인까지 비우고 다시 쌓는다. 같은 틱이면 처음 값이 남고 지금 창만 다시 보낸다.
-        (void)_inputWindow.push( tick, listInput.data(), static_cast<int32>( listInput.size() ) );
+        (void)_inputWindow.tryAppend( tick, listInput.data(), static_cast<int32>( listInput.size() ) );
         if ( _pHost == nullptr )
             return true;
         BitWriter& writer = _messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Input>();

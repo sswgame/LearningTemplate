@@ -84,7 +84,7 @@ namespace sw
                 outBounds._arrMin[1] = reader.readFloat32();
                 outBounds._arrMax[0] = reader.readFloat32();
                 outBounds._arrMax[1] = reader.readFloat32();
-                return reader.hasOverflowed() == false && outBounds._arrMin[0] <= outBounds._arrMax[0] && outBounds._arrMin[1] <= outBounds._arrMax[1];
+                return reader.hasFailed() == false && outBounds._arrMin[0] <= outBounds._arrMax[0] && outBounds._arrMin[1] <= outBounds._arrMax[1];
             }
 
             /** @brief UV 한 성분을 경계 안의 [0, 1] 로 옮겨 `unorm16` 으로 담습니다. 경계 폭이 0 이면 0 입니다. */
@@ -192,7 +192,7 @@ namespace sw
                 {
                     read( level._listVertex );
                 }
-                if ( chunk.hasOverflowed() || chunk.isFullyRead() == false )
+                if ( chunk.hasFailed() || chunk.isFullyRead() == false )
                     return false;
                 ioData._colorEncoding = MeshVertexColorEncoding::Float32;
                 return true;
@@ -222,7 +222,7 @@ namespace sw
                 impostor._center._y       = chunk.readFloat32();
                 impostor._center._z       = chunk.readFloat32();
                 impostor._radius          = chunk.readFloat32();
-                if ( chunk.hasOverflowed() || chunk.isFullyRead() == false || impostor.isValid() == false )
+                if ( chunk.hasFailed() || chunk.isFullyRead() == false || impostor.isValid() == false )
                     return false;
                 outImpostor = impostor;
                 return true;
@@ -360,12 +360,12 @@ namespace sw
             [[nodiscard]] static bool readLODSkinChunk( ByteReader& chunk, uint32 skinBoneCount, vector<MeshLODLevel>& ioListLevel )
             {
                 const uint32 levelCount = chunk.readUint32();
-                if ( chunk.hasOverflowed() || skinBoneCount == 0 || levelCount != ioListLevel.size() )
+                if ( chunk.hasFailed() || skinBoneCount == 0 || levelCount != ioListLevel.size() )
                     return false;
                 for ( MeshLODLevel& level : ioListLevel )
                 {
                     const uint32 vertexCount = chunk.readUint32();
-                    if ( chunk.hasOverflowed() || vertexCount != level._listVertex.size() )
+                    if ( chunk.hasFailed() || vertexCount != level._listVertex.size() )
                         return false;
                     if ( readSkinVertices( chunk, vertexCount, skinBoneCount, level._listSkinVertex ) == false )
                         return false;
@@ -450,7 +450,7 @@ namespace sw
                     string_view node;
                     material = chunk.readStringView();
                     node     = chunk.readStringView();
-                    if ( chunk.hasOverflowed() )
+                    if ( chunk.hasFailed() )
                         return false;
                     section._sourceMaterial = hashed_string( string( material ) );
                     section._sourceNode     = hashed_string( string( node ) );
@@ -465,7 +465,7 @@ namespace sw
                 {
                     string_view name;
                     name = chunk.readStringView();
-                    if ( chunk.hasOverflowed() )
+                    if ( chunk.hasFailed() )
                         return false;
                     section._name              = hashed_string( string( name ) );
                     section._firstIndex        = chunk.readUint32();
@@ -597,7 +597,7 @@ namespace sw
                 {
                     string_view name;
                     name = chunk.readStringView();
-                    if ( chunk.hasOverflowed() )
+                    if ( chunk.hasFailed() )
                         return false;
                     target._name = hashed_string( string( name ) );
                     return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphDelta& delta ) -> bool
@@ -622,7 +622,7 @@ namespace sw
                 {
                     const uint8* pChunkName = nullptr;
                     pChunkName              = reader.readView( sizeof( kArrMorphChunk ) );
-                    if ( reader.hasOverflowed() || reader.getRemainingByteCount() < sizeof( uint32 ) )
+                    if ( reader.hasFailed() || reader.getRemainingByteCount() < sizeof( uint32 ) )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetTruncatedChunk", "Mesh asset has a truncated chunk header" );
                         return false;
@@ -637,7 +637,7 @@ namespace sw
                     const uint32 chunkLength = reader.readUint32();
                     const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin || bImpostor || bDataColor;
                     const uint8* pChunk      = bKnownChunk ? reader.readView( chunkLength ) : nullptr;
-                    if ( bKnownChunk == false || reader.hasOverflowed() )
+                    if ( bKnownChunk == false || reader.hasFailed() )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetUnknownTruncated", "Mesh asset has an unknown or truncated chunk" );
                         return false;
@@ -829,7 +829,7 @@ namespace sw
             return false;
         }
         // 머리 길이는 위에서 봤다 — 여기까지의 실패는 유한하지 않은 경계 반지름이다.
-        if ( reader.hasOverflowed() || boundingRadius < 0.0f )
+        if ( reader.hasFailed() || boundingRadius < 0.0f )
         {
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetInvalidBounding", "Mesh asset has an invalid bounding radius" );
             return false;
@@ -852,7 +852,7 @@ namespace sw
             bRead = false;
         }
         // 길이는 머리에서 맞췄다 — 여기까지의 넘침은 정점 · 스킨의 유한하지 않은 값이다(모르는 플래그 · 뼈 번호는 넘침이 아니고 위에서 이미 알렸다).
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetNonFinite", "Mesh asset holds a non-finite value - re-import the model" );
         bRead = bRead && Internal::readOptionalChunks( reader, vertexCount, indexCount, uvBounds, outData );
         if ( bRead == false )

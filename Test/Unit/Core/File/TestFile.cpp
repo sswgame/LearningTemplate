@@ -662,7 +662,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_EXPECT_FALSE( sw::FileUtil::removeFolder( controlled ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::renamePath( locked, controlled.join( "moved.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::copyFile( loose, locked ).has_value() );
-    const sw::expected<void> lockedWrite = sw::FileWritePolicy::requireWriteAllowed( locked ); // 경로를 스스로 여는 서드파티 저장(DDS · SQLite)이 쓰기 전에 묻는 입구다
+    const sw::expected<void> lockedWrite = sw::FileWritePolicy::validateWriteAllowed( locked ); // 경로를 스스로 여는 서드파티 저장(DDS · SQLite)이 쓰기 전에 묻는 입구다
     SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().kind() == sw::ErrorKind::AccessDenied );
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( loose ).has_value() ); // 규칙 밖의 읽기 전용(속성이 따라온 사본)은 정리가 지운다
     rule.reset();                                                    // 떼어 둔 호스트 규칙은 범위가 끝날 때 빈 칸에 돌아온다
@@ -796,7 +796,7 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
 
 /**
  * @brief [FileTest] 쓰기 게이트가 거절하면 덧붙이기 · 휴지통 · 쓰기 · 지우기가 모두 `AccessDenied` 이고 원본은 그대로다
- * @details 파일을 바꾸는 입구가 모두 `requireWriteAllowed` 를 지나고 결과가 `AccessDenied` 인지 본다. 휴지통은 거절하는 쪽만 본다(통과하면 실제로 휴지통에 간다).
+ * @details 파일을 바꾸는 입구가 모두 `validateWriteAllowed` 를 지나고 결과가 `AccessDenied` 인지 본다. 휴지통은 거절하는 쪽만 본다(통과하면 실제로 휴지통에 간다).
  *          게이트는 프로세스 전역이라 단언이 중간에 끝내지 않도록 결과를 모은 뒤 걷고 판정한다.
  */
 SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )

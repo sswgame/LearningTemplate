@@ -632,7 +632,7 @@ namespace sw
         return size <= 0 || RAND_bytes( pOut, size ) == 1;
     }
 
-    bool OpenSSLNetSecurityProvider::makeX25519KeyPair( NetX25519KeyPair& outKeyPair )
+    bool OpenSSLNetSecurityProvider::tryMakeX25519KeyPair( NetX25519KeyPair& outKeyPair )
     {
         EVP_PKEY* pKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "X25519" );
         if ( pKey == nullptr )
@@ -791,7 +791,7 @@ namespace sw
         return unique_ptr<ITLSContext>{ sw::make_unique<OpenSSLContext>( pContext, settings ) };
     }
 
-    bool OpenSSLNetSecurityProvider::createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem )
+    bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem )
     {
         using Internal         = OpenSSLNetSecurityInternal;
         utf8      arrCurve[]   = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다
@@ -904,7 +904,7 @@ namespace sw
         return bVerified;
     }
 
-    bool OpenSSLNetSecurityProvider::createSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey )
+    bool OpenSSLNetSecurityProvider::tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey )
     {
         using Internal          = OpenSSLNetSecurityInternal;
         outPublicKey            = NetPublicKey{};
@@ -1042,7 +1042,7 @@ namespace sw
         return bVerified;
     }
 
-    bool OpenSSLNetSecurityProvider::createTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
+    bool OpenSSLNetSecurityProvider::tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
     {
         using Internal = OpenSSLNetSecurityInternal;
         outListChainPem.clear();

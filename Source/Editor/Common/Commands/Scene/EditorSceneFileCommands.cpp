@@ -94,7 +94,7 @@ namespace sw::editor
                     // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 종료 요청도 할 일이 없다.
                     GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                     if ( pWindow != nullptr )
-                        pWindow->requestClose();
+                        pWindow->forceClose();
                 }
             }
         };

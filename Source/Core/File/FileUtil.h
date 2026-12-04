@@ -86,7 +86,7 @@ namespace sw
      * @brief 바꿔 끼우는 쓰기가 실패를 오류 로그로 남길지입니다(`FileWriteParams` · `AtomicFileWriter::commit` 의 인자, 기본은 `Log`).
      * @details 결과(`Error` 의 종류)는 어느 쪽이든 같다. 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC · 에셋 훑기 캐시)만 `Quiet` 를 쓴다.
      *          교체에 진 것(`ErrorKind::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
-     *          쓰기 게이트의 거절은 `FileWritePolicy::requireWriteAllowed` 가 늘 남긴다.
+     *          쓰기 게이트의 거절은 `FileWritePolicy::validateWriteAllowed` 가 늘 남긴다.
      */
     enum class FileFailureLog : uint8
     {

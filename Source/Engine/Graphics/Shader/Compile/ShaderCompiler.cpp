@@ -241,7 +241,7 @@ namespace sw
                     return false;
                 ByteReader   reader{ bytes.data(), bytes.size() };
                 const uint64 bytecodeHash = reader.readUint64();
-                return reader.hasOverflowed() == false && reader.isFullyRead() && findBytecode( cache, bytecodeHash, outBytecode );
+                return reader.hasFailed() == false && reader.isFullyRead() && findBytecode( cache, bytecodeHash, outBytecode );
             }
 
             /** @brief 글 키의 항목과 바이트코드를 DDC 에 씁니다. 글이 없는 동작(디버그 코드젠)은 바이트코드만 쓴다. */

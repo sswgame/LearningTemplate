@@ -162,7 +162,7 @@ namespace sw
         {
             if ( _listEntry[index]._entryID != entryID )
                 continue;
-            const bool bWaited = VectorUtil::removeFirst( _listPending[index]._listConnection, context._connectionID );
+            const bool bWaited = VectorUtil::removeSingle( _listPending[index]._listConnection, context._connectionID );
             if ( bWaited && bLoaded == false )
                 SW_LOG_WARNING_ID( "MinigameReplication.ClientNotLoaded", "Connection %# could not add minigame '%#' - it plays on without it", context._connectionID, _listEntry[index]._name );
             break;
@@ -185,7 +185,7 @@ namespace sw
         _joining.onPeerLeftWorld( connectionID );
         for ( Pending& pending : _listPending )
         {
-            (void)VectorUtil::removeFirst( pending._listConnection, connectionID );
+            (void)VectorUtil::removeSingle( pending._listConnection, connectionID );
         }
     }
 } // namespace sw

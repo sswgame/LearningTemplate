@@ -111,7 +111,7 @@ namespace sw
     optional<NetMessageKindID> NetMessageChannel::readKind( const NetMessageKindSet& kinds, BitReader& inoutReader )
     {
         const uint32 wireKind = inoutReader.readBits( 8 );
-        if ( inoutReader.hasOverflowed() )
+        if ( inoutReader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindTruncated", "a received message has no kind byte - the message is dropped" );
             return nullopt;

@@ -137,7 +137,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     const bool bDualQuaternion = loadFrameValue( morph.x ) > 0.5f * ( SW_SKIN_METHOD_LINEAR + SW_SKIN_METHOD_DUAL_QUATERNION );
     if ( bDualQuaternion )
     {
-        // 본 행 = 실수부 · 허수부 · 스케일. 실수부의 부호를 첫 본에 맞춰(대척점) 최단 경로로 섞는다 — DualQuaternion::dlb 와 같은 규칙.
+        // 본 행 = 실수부 · 허수부 · 스케일. 실수부의 부호를 첫 본에 맞춰(대척점) 최단 경로로 섞는다 — DualQuaternion::blend 와 같은 규칙.
         const uint   firstBone = min( paletteBase + (uint)joints[0], g_Skin._skinBoneCount - 1u );
         const float4 pivot     = g_SkinPalette[firstBone * SW_SKIN_FLOAT4_PER_BONE];
         float4       real      = float4( 0.0f, 0.0f, 0.0f, 0.0f );

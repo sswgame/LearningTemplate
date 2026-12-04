@@ -255,7 +255,7 @@ namespace sw
 
     void RigInstance::traceContacts( const RigPrepareContext& context )
     {
-        const float4x4 modelFromWorld = context._worldFromModel.invert();
+        const float4x4 modelFromWorld = context._worldFromModel.inverse();
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
             const RigTargetDef& def = _listTargetDef[targetIndex];
@@ -439,7 +439,7 @@ namespace sw
         context._pPose          = &_pose;
         context._pInstance      = this;
         context._worldFromModel = worldFromModel;
-        context._modelFromWorld = worldFromModel.invert();
+        context._modelFromWorld = worldFromModel.inverse();
         context._pSpace         = &_space;
         context._deltaSeconds   = _pendingDeltaSeconds;
         context._worldGravity   = _worldGravity;

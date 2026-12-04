@@ -611,9 +611,9 @@ namespace sw
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INFO, depth._width, depth._height, historyIndex, 0u );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_EYE, BitUtil::floatToBits( depth._eye._x ), BitUtil::floatToBits( depth._eye._y ), BitUtil::floatToBits( depth._eye._z ), 0u );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_WORLD, world );
-        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_INVERSE_WORLD, world.invert() );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_INVERSE_WORLD, world.inverse() );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_VIEW_PROJ, depth._viewProj );
-        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INVERSE_VIEW_PROJ, depth._viewProj.invert() );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INVERSE_VIEW_PROJ, depth._viewProj.inverse() );
         // 파티클 라이트 — 구간의 첫 라이트 번호(절대) · 슬롯 수 · 반경(방출기 배율을 곱한 월드 반경) · 세기. 슬롯 수 0 이면 셰이더가 쓰지 않는다(행은 0 으로 남는다).
         if ( lightRange._count > 0 )
         {

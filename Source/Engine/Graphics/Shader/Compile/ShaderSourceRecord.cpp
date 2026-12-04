@@ -29,7 +29,7 @@ namespace sw
                 outInput._source      = reader.readString();
                 outInput._extension   = reader.readString();
                 outInput._contentHash = reader.readUint64();
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             }
         };
     } // namespace

@@ -92,7 +92,7 @@ namespace sw
         referencePose.computeModelSpace( _listParentIndex, outListInverseBind );
         for ( float4x4& model : outListInverseBind )
         {
-            model = model.invert();
+            model = model.inverse();
         }
     }
 

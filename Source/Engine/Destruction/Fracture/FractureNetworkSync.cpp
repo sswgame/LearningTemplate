@@ -78,7 +78,7 @@ namespace sw
             return ReadResult::Invalid;
         }
         const uint64 poseCount = reader.readVarUint();
-        for ( uint64 index = 0; index < poseCount && reader.hasOverflowed() == false; ++index )
+        for ( uint64 index = 0; index < poseCount && reader.hasFailed() == false; ++index )
         {
             FractureGroupPose pose;
             pose._groupID = reader.readVarUint<uint32>();
@@ -93,7 +93,7 @@ namespace sw
                 pose._rotation._y  = reader.readFiniteFloat();
                 pose._rotation._z  = reader.readFiniteFloat();
                 pose._rotation._w  = reader.readFiniteFloat();
-                const bool bFinite = reader.hasOverflowed() == false;
+                const bool bFinite = reader.hasFailed() == false;
                 if ( bFinite == false )
                     break;
                 if ( pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
@@ -104,7 +104,7 @@ namespace sw
             }
             outListPose.push_back( pose );
         }
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             outListPose.clear();
             return ReadResult::Invalid;

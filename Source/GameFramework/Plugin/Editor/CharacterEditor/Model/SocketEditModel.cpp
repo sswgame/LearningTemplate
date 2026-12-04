@@ -236,7 +236,7 @@ namespace sw::editor
         float3     translation;
         quaternion rotation;
         float3     scale;
-        if ( ( unitTransform * parentUnitTransform.invert() ).decomposeLossy( scale, rotation, translation ) == false )
+        if ( ( unitTransform * parentUnitTransform.inverse() ).decomposeLossy( scale, rotation, translation ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Socket got a transform with no scale to take apart", name.view() } );
         const SocketDef* pSocket = _sockets.findSocket( name );
         if ( pSocket == nullptr )

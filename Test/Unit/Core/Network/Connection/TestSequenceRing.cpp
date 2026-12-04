@@ -75,12 +75,12 @@ SW_TEST_CASE( SequenceRingTest, SequencesWrapAndStaleEntriesAreForgotten )
     *buffer.insert( 65534 ) = 1;
     *buffer.insert( 3 )     = 2; // 감겨서 앞섰다. 사이(65535 · 0 · 1 · 2)는 비운다
     SW_EXPECT_TRUE( buffer.find( 65534 ) != nullptr && *buffer.find( 65534 ) == 1 );
-    SW_EXPECT_TRUE( buffer.exists( 0 ) == false );
+    SW_EXPECT_TRUE( buffer.contains( 0 ) == false );
     SW_EXPECT_EQUAL( 2, buffer.getCount() );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.getNewest() ) );
     SW_EXPECT_NULL( buffer.insert( 65000 ) ); // 너무 낡았다
     *buffer.insert( 20 ) = 3;
-    SW_EXPECT_FALSE( buffer.exists( 65534 ) ); // 크기만큼 지나 덮였다
+    SW_EXPECT_FALSE( buffer.contains( 65534 ) ); // 크기만큼 지나 덮였다
     SW_EXPECT_EQUAL( 1, buffer.getCount() );
 
     SequenceRing<int32, 8> wrapping;
@@ -119,7 +119,7 @@ SW_TEST_CASE( SequenceRingTest, AssignResetsEntry )
     SequenceRing<AssignEntry, 4> buffer;
     buffer.insert( 1 )->_value = 9;
     SW_EXPECT_EQUAL( 0, buffer.insert( 5 )->_value );
-    SW_EXPECT_FALSE( buffer.exists( 1 ) );
+    SW_EXPECT_FALSE( buffer.contains( 1 ) );
 }
 
 /**

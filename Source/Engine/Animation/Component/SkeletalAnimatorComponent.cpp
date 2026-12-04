@@ -1763,7 +1763,7 @@ namespace sw
             if ( bMaskRoot == false || parentIndex < 0 )
                 continue;
             // 행벡터 규약(모델 = 로컬 × 부모 모델) — 레이어의 메시 공간 방향을 기준 포즈의 부모 아래에 놓는 로컬이다. 회전만 바꾼다(뼈 길이 · 스케일은 레이어 그대로).
-            const float4x4 local = _listLayerModelScratch[boneIndex] * _listBaseModelScratch[static_cast<uint32>( parentIndex )].invert();
+            const float4x4 local = _listLayerModelScratch[boneIndex] * _listBaseModelScratch[static_cast<uint32>( parentIndex )].inverse();
             float3         scale;
             quaternion     rotation;
             float3         translation;

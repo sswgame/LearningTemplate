@@ -180,11 +180,11 @@ namespace sw
             const bool bRead = reader.readCountedList( staged._listCluster, sizeof( NavCluster ), [&reader]( NavCluster& cluster ) -> bool
             {
                 cluster = reader.readPod<NavCluster>();
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             } ) && reader.readCountedList( staged._listEdge, sizeof( NavClusterEdge ), [&reader]( NavClusterEdge& edge ) -> bool
             {
                 edge = reader.readPod<NavClusterEdge>();
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             } );
             return bRead && staged.isWellFormed();
         } );

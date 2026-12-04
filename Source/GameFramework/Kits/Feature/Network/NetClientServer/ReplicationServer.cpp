@@ -388,7 +388,7 @@ namespace sw
             return false;
         }
         const uint32          claimCount = reader.readVarUint<uint32>();
-        bool                  bClaimsOk  = reader.hasOverflowed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
+        bool                  bClaimsOk  = reader.hasFailed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
         vector<MeleeHitClaim> listClaim;
         for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
         {
@@ -398,7 +398,7 @@ namespace sw
                 listClaim.push_back( claim );
         }
         const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
-        bClaimsOk                    = bClaimsOk && reader.hasOverflowed() == false;
+        bClaimsOk                    = bClaimsOk && reader.hasFailed() == false;
         if ( bClaimsOk == false )
         {
             SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );

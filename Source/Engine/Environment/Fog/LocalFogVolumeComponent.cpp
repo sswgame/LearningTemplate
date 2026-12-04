@@ -10,7 +10,7 @@ namespace sw
     void LocalFogVolumeComponent::writeDrawData( LocalFogVolumeDrawData& outData ) const
     {
         outData._world         = getWorldMatrix();
-        outData._worldToLocal  = outData._world.invert();
+        outData._worldToLocal  = outData._world.inverse();
         outData._color         = _color.toLinearRGB();
         outData._density       = MathUtil::max( _density, 0.0f );
         outData._heightFalloff = MathUtil::max( _heightFalloff, 0.0f );

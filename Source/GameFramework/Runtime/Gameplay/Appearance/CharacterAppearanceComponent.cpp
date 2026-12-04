@@ -105,7 +105,7 @@ namespace sw
                 const SceneComponent* pUnit    = findUnitScene( holder );
                 if ( pPrimary == nullptr || pUnit == nullptr || pUnit == pPrimary )
                     return inUnit;
-                return inUnit * pUnit->getWorldMatrix() * pPrimary->getWorldMatrix().invert();
+                return inUnit * pUnit->getWorldMatrix() * pPrimary->getWorldMatrix().inverse();
             }
 
             static bool isSamePart( const ResolvedPart& part, const hashed_string& owner, const hashed_string& partName, const hashed_string& asset, const hashed_string& material )

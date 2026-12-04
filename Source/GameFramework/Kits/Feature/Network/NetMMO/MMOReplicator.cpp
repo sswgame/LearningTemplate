@@ -80,7 +80,7 @@ namespace sw
                 netObject._netObjectID = header._header._netObjectID;
                 netObject._position    = AbsolutePosition{ header._header._position };
                 netObject._staticID    = header._staticID;
-                if ( reader.readBlob( netObject._listState, NetMMOMessage::kMaxStateBytes ) == false || reader.hasOverflowed() )
+                if ( reader.readBlob( netObject._listState, NetMMOMessage::kMaxStateBytes ) == false || reader.hasFailed() )
                     return nullopt;
                 return std::move( netObject );
             }
@@ -89,7 +89,7 @@ namespace sw
             {
                 if ( ReplicatedLayout::readFull( reader, outUpdate._header, nullptr ) != LayoutReadResult::Ok )
                     return false;
-                return reader.readBlob( outUpdate._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasOverflowed() == false;
+                return reader.readBlob( outUpdate._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasFailed() == false;
             }
 
             /**
@@ -765,7 +765,7 @@ namespace sw
         BitReader&           reader = body;
         const uint32         tick   = reader.readVarUint<uint32>();
         vector<MMONetObject> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
-        while ( reader.hasOverflowed() == false && reader.readBool() )
+        while ( reader.hasFailed() == false && reader.readBool() )
         {
             optional<MMONetObject> netObject = MMOReplicatorInternal::readEnter( reader, _acceptedTypes );
             if ( netObject.has_value() == false )
@@ -817,11 +817,11 @@ namespace sw
         uint32     count  = 0;
         // 보내는 쪽은 조각나지 않는 크기(`kMaxSingleMessageSize`)로 쪼개고 id 하나가 적어도 1 바이트다 — 그보다 큰 수는 깨진 것이다.
         count = reader.readCount( static_cast<uint32>( NetConnection::kMaxSingleMessageSize ) );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return NetHandleResult::Malformed;
         vector<uint32> listLeft;
         listLeft.reserve( count );
-        for ( uint32 index = 0; index < count && reader.hasOverflowed() == false; ++index )
+        for ( uint32 index = 0; index < count && reader.hasFailed() == false; ++index )
         {
             listLeft.push_back( reader.readVarUint<uint32>() );
         }
@@ -854,10 +854,10 @@ namespace sw
         (void)context;
         BitReader&   reader = body;
         const uint32 tick   = reader.readVarUint<uint32>();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return NetHandleResult::Malformed;
         vector<MMOReplicatorInternal::ReceivedUpdate> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
-        while ( reader.hasOverflowed() == false && reader.readBool() )
+        while ( reader.hasFailed() == false && reader.readBool() )
         {
             MMOReplicatorInternal::ReceivedUpdate update;
             if ( MMOReplicatorInternal::readUpdate( reader, update ) == false )

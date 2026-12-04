@@ -92,7 +92,7 @@ namespace sw::test
             for ( const string& key : entries.getRoot().getMemberNames() )
             {
                 const JSONValue  value = entries.getRoot().get( key );
-                SourceTextEntry& entry = table.getOrAddEntry( key );
+                SourceTextEntry& entry = table.getOrCreateEntry( key );
                 entry._source          = value.get( "source" ).asString();
                 entry._context         = value.get( "context" ).asString();
                 entry._comment         = value.get( "comment" ).asString();
@@ -122,7 +122,7 @@ namespace sw::test
             for ( const string& key : entries.getRoot().getMemberNames() )
             {
                 const JSONValue   value  = entries.getRoot().get( key );
-                TranslationEntry& entry  = table.getOrAddEntry( key );
+                TranslationEntry& entry  = table.getOrCreateEntry( key );
                 entry._text              = value.get( "text" ).asString();
                 entry._translatorComment = value.get( "translatorComment" ).asString();
                 (void)value.readMember( "review", Requirement::Optional, entry._bReview ); // 없으면 검토 표시 없음이다

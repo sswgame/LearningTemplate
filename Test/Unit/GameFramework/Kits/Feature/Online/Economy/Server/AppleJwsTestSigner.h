@@ -22,7 +22,7 @@ namespace sw::test
         /** @brief 유효 기간 하루짜리 사슬을 만듭니다. OID 가 비어 있지 않으면 리프 · 중간 인증서에 그 표지 확장을 넣는다. */
         [[nodiscard]] bool make( INetSecurityProvider& security, string_view leafOid, string_view issuerOid )
         {
-            if ( security.createTestCertificateChain( 1, leafOid, issuerOid, _listChainPem, _signingKeyPem ) == false || _listChainPem.size() != 3 )
+            if ( security.tryMakeTestCertificateChain( 1, leafOid, issuerOid, _listChainPem, _signingKeyPem ) == false || _listChainPem.size() != 3 )
                 return false;
             _listX5cPem = _listChainPem;
             return true;

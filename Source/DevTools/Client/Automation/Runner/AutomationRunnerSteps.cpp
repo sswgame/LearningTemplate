@@ -552,7 +552,7 @@ namespace sw
             if ( pWindow == nullptr )
                 runner.recordFailure( step, "there is no window to close" );
             else
-                pWindow->requestClose();
+                pWindow->forceClose();
             return true;
         }
 

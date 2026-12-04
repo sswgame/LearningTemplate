@@ -4,7 +4,7 @@
  * @details 처리기(`CrashHandler`)를 이 서브시스템이 들고 설치한다 — 문맥 값 · 빵부스러기를 남기는 쪽은 `getHandler` 로 받는다. 보고 폴더는 로그 폴더다
  *          (사용자가 폴더 하나만 보내면 되도록 — 로거가 크래시 모듈을 부르지 않고 이 서브시스템이 로거에 묻는다).
  *          로거 다음에 서므로 이후 어디서 죽든 콜 스택이 남는다. 크래시 보고 프로세스(`-crash-reporter=<폴더>`)면 핸들러를 세우지 않고 그 사실만 적는다.
- *          핸들러를 세우면 그 프로세스가 죽을 때 보고 프로세스를 또 띄운다(재귀). 호스트는 이 범위가 선 뒤 `isCrashReporterRun` 을 보고 엔진을 세우지 않는다.
+ *          핸들러를 세우면 그 프로세스가 죽을 때 보고 프로세스를 또 띄운다(재귀). 호스트는 이 범위가 선 뒤 `isCrashReporterProcess` 을 보고 엔진을 세우지 않는다.
  *          명령줄이 없는 실행 파일(도구 — 자기 인자를 스스로 읽는다)은 판정 없이 설치만 한다. 핸들러는 소멸자에서 뗀다(범위의 마지막 해제까지 콜 스택을 남긴다).
  *          콘텐츠 루트 · 게임 선택은 엔진을 세우는 호스트의 일이라 `ContentRootSubsystem` 이 따로 한다.
  */
@@ -39,7 +39,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
 
         /** @brief 명령줄이 크래시 보고 프로세스(`-crash-reporter=<폴더>`)였으면 true 입니다 — 핸들러를 세우지 않았다. */
-        bool isCrashReporterRun() const { return _bCrashReporterRun; }
+        bool isCrashReporterProcess() const { return _bCrashReporterProcess; }
         /** @brief 이 범위의 크래시 처리기입니다(크래시 보고 프로세스면 설치되지 않은 채다). */
         CrashHandler& getHandler() { return _handler; }
         /**
@@ -52,6 +52,6 @@ namespace sw
     private:
         const CommandLineSubsystem* _pCommandLine;
         CrashHandler                _handler;
-        uint8                       _bCrashReporterRun : 1; ///< 명령줄이 크래시 보고 프로세스였다
+        uint8                       _bCrashReporterProcess : 1; ///< 명령줄이 크래시 보고 프로세스였다
     };
 } // namespace sw

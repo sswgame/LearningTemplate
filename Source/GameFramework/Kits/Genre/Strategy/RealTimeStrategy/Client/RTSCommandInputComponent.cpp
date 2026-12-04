@@ -623,7 +623,7 @@ namespace sw
         if ( bMerge )
         {
             const bool bRemoving = mode == SelectionMode::Remove || mode == SelectionMode::Toggle;
-            const bool bRemoved  = bRemoving && VectorUtil::removeFirst( _listSelected, unitID ) != 0;
+            const bool bRemoved  = bRemoving && VectorUtil::removeSingle( _listSelected, unitID ) != 0;
             if ( bRemoved == false && mode != SelectionMode::Remove )
                 addUnit( unitID );
             return;

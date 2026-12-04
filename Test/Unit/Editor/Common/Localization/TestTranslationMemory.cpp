@@ -62,7 +62,7 @@ SW_TEST_CASE( TranslationMemoryTest, SavingKeepsTheAssetIdentityHeader )
 
     sw::SourceStringTable table;
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToString(), guid ) ).has_value() );
-    table.getOrAddEntry( "Door.Open" )._source = "Open the door";
+    table.getOrCreateEntry( "Door.Open" )._source = "Open the door";
     SW_REQUIRE_TRUE( table.saveToFile( tablePath ) );
 
     for ( const sw::AbsolutePath* pPath : { &memoryPath, &tablePath } )

@@ -95,7 +95,7 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
 {
     using Util                        = WorldWidgetPickTestUtil;
     const sw::float4x4 viewProjection = Util::makeViewProjection();
-    const sw::float4x4 inverse        = viewProjection.invert();
+    const sw::float4x4 inverse        = viewProjection.inverse();
     const sw::float2   viewport{ Util::kWidth, Util::kHeight };
 
     sw::Ray center{};

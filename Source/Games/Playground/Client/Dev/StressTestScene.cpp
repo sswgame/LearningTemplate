@@ -1048,7 +1048,7 @@ namespace sw
             if ( pRagdoll->getState() == RagdollState::Animated )
                 pRagdoll->startRagdoll( float3{}, nullopt ); // 충격량 없이 쓰러진다
             else if ( pRagdoll->getState() == RagdollState::Ragdoll )
-                (void)pRagdoll->getUp();
+                (void)pRagdoll->startGetUp();
         }
     }
 

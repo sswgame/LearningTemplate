@@ -362,8 +362,8 @@ namespace sw
         /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
         bool isActionToggled( const hashed_string& action ) const;
 
-        void setSuppressBaseActionOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
-        bool isSuppressBaseActionOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
+        void setBaseActionSuppressedOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
+        bool isBaseActionSuppressedOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
 
         // ------------------------------------------------------------------------------
         // 6) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다

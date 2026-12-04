@@ -202,7 +202,7 @@ namespace sw
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 magic   = reader.readUint32();
         const uint32 version = reader.readUint32();
-        if ( reader.hasOverflowed() || magic != kCacheFormat._tag )
+        if ( reader.hasFailed() || magic != kCacheFormat._tag )
             return unexpected( Error{ ErrorKind::InvalidArgument, "content hash cache is not a cache file", cachePath.str() } );
         if ( version != kCacheFormat._version )
             return {}; // 다른 판 — 빈 캐시로 시작하고 다음 save 가 이 판으로 덮는다
@@ -215,7 +215,7 @@ namespace sw
         const auto          readEntry = [&reader]( LoadedEntry& outLoaded )
         {
             outLoaded._key                        = reader.readString();
-            const bool bKey                       = reader.hasOverflowed() == false;
+            const bool bKey                       = reader.hasFailed() == false;
             outLoaded._entry._fileStat._sizeBytes = reader.readUint64();
             outLoaded._entry._fileStat._writeTime = reader.readUint64();
             outLoaded._entry._hash                = reader.readUint64();

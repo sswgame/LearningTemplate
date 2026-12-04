@@ -38,7 +38,7 @@ namespace sw
         float64 getServerTick( float64 presentTick ) const { return isPresent() ? presentTick : static_cast<float64>( _value ) / static_cast<float64>( kUnitsPerTick ); }
 
         void write( BitWriter& writer ) const;
-        /** @brief 넘침이면 읽는 쪽이 `BitReader::hasOverflowed` 로 압니다. */
+        /** @brief 넘침이면 읽는 쪽이 `BitReader::hasFailed` 로 압니다. */
         static ControlViewTick read( BitReader& reader );
 
         bool operator==( const ControlViewTick& other ) const { return _value == other._value; }

@@ -973,7 +973,7 @@ namespace sw::editor
             return;
         }
         Ray ray{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProjection.invert(), position, size, ray ) )
+        if ( EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), position, size, ray ) )
             pickBodySurface( ray );
     }
 

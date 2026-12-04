@@ -68,7 +68,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
 
     string       privateKeyPem;
     NetPublicKey publicKey;
-    SW_REQUIRE_TRUE( pProvider->createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, publicKey ) );
+    SW_REQUIRE_TRUE( pProvider->tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, publicKey ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPem ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyXFileName ), HexUtil::encodeBytes( publicKey._x.data(), publicKey._x.size() ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyYFileName ), HexUtil::encodeBytes( publicKey._y.data(), publicKey._y.size() ) ).has_value() );

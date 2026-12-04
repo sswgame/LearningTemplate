@@ -523,7 +523,7 @@ namespace sw
             loose.setCulture( code );
             for ( const auto& [key, entry] : table.getEntries() )
             {
-                loose.getOrAddEntry( key ) = entry;
+                loose.getOrCreateEntry( key ) = entry;
             }
             oldLanguage = _currentLanguage;
             if ( _currentLanguage.empty() )
@@ -539,7 +539,7 @@ namespace sw
     void LocalizationSubsystem::setString( string_view languageCode, const hashed_string& key, string_view value )
     {
         TranslationTable incoming;
-        incoming.getOrAddEntry( key.view() );
+        incoming.getOrCreateEntry( key.view() );
         const ScopedDeferredLog deferredLog;
         bool                    bLanguageChosen = false;
         {
@@ -555,7 +555,7 @@ namespace sw
             const string      code  = normalizeLanguageCode( languageCode );
             TranslationTable& loose = _mapLooseTable[code];
             loose.setCulture( code );
-            TranslationEntry& entry = loose.getOrAddEntry( key.c_str() );
+            TranslationEntry& entry = loose.getOrCreateEntry( key.c_str() );
             entry._text             = string( value );
             getOrCreateTableLocked( code ).setStringByHash( LocalizationKeyIndex::computeHash( key.view() ), value );
             if ( _currentLanguage.empty() )

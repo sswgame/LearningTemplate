@@ -189,7 +189,7 @@ namespace sw
 
         const CacheStatsHandle&  stats = getMaterialCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        Impl::EntryTable::Slot&  entry    = _impl->_entryTable.findOrAdd( key );
+        Impl::EntryTable::Slot&  entry    = _impl->_entryTable.getOrCreate( key );
         const bool               bCreated = entry._material == nullptr;
         if ( bCreated )
         {

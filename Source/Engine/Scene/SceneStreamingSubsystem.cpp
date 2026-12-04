@@ -285,7 +285,7 @@ namespace sw
         }
     }
 
-    uint32 SceneStreamingSubsystem::findOrAddSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
+    uint32 SceneStreamingSubsystem::getOrCreateSlot( const StreamingCellCoord& cell, const vector<string>& listDataLayer )
     {
         const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         if ( indexIt != _mapCellIndex.end() )
@@ -790,7 +790,7 @@ namespace sw
             }
         }
 
-        const uint32 toIndex  = findOrAddSlot( cell, listDataLayer );
+        const uint32 toIndex  = getOrCreateSlot( cell, listDataLayer );
         CellSlot&    to       = getSlot( toIndex );
         const bool   bInRange = isWithinSources( to._bounds, _settings._unloadMargin ) && isEverySlotLayerActive( to );
         // 반경 안의 빈 조각(옮겨 온 것을 받으려 만든 것) — 올라 있는 조각으로 두고 오브젝트를 살려 받는다(사라졌다 나타나지 않게).
@@ -1120,7 +1120,7 @@ namespace sw
         }
         for ( SavedCell& saved : state._listCell )
         {
-            const uint32 slotIndex = findOrAddSlot( saved._cell, saved._listDataLayer );
+            const uint32 slotIndex = getOrCreateSlot( saved._cell, saved._listDataLayer );
             CellSlot&    slot      = getSlot( slotIndex );
             _pScene->recordHeldFileIDs( saved._listNode );
             _pScene->recordHeldFileIDs( saved._listArrivedNode );

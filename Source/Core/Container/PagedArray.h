@@ -16,7 +16,7 @@
 namespace sw
 {
     /**
-     * @brief 고정 크기 청크 표 정책입니다. 원소는 번호로 바로 쓰고(`ensure`), 읽기는 락이 없습니다.
+     * @brief 고정 크기 청크 표 정책입니다. 원소는 번호로 바로 쓰고(`getOrCreate`), 읽기는 락이 없습니다.
      * @tparam kElementPerChunkValue 청크 하나의 원소 수. 2의 거듭제곱이면 번호 계산이 시프트와 마스크가 됩니다.
      * @tparam kMaxChunkValue        청크 표의 칸 수. 둘을 곱한 값이 다룰 수 있는 번호 범위입니다.
      */
@@ -43,7 +43,7 @@ namespace sw
      *          돌려주는 표가 그 위에 있으면, 한 스레드가 원소를 더하는 순간 다른 스레드가 들고 있던 주소가 해제된
      *          메모리를 가리킵니다. 이 배열은 청크를 따로 할당하고 청크 테이블 자체는 고정 크기라서 그런 무효화가 없습니다.
      *
-     *          원소는 인덱스로 바로 씁니다(`ensure`). 청크는 처음 닿을 때 sw 할당자로(`makeFixedCountArray`, 그때의 메모리 태그로 세입니다) 만들어지며, 모든 원소를 값 초기화한 뒤에
+     *          원소는 인덱스로 바로 씁니다(`getOrCreate`). 청크는 처음 닿을 때 sw 할당자로(`makeFixedCountArray`, 그때의 메모리 태그로 세입니다) 만들어지며, 모든 원소를 값 초기화한 뒤에
      *          청크 포인터를 release 로 발행합니다. 그래서 읽는 쪽(`find`)은 청크 포인터 하나만 acquire 로 읽으면 되고,
      *          아직 없는 청크면 nullptr 을 받습니다.
      *
@@ -52,7 +52,7 @@ namespace sw
      *
      *          동시성 계약
      *          - `find` 는 락이 없고, 쓰기와 동시에 불러도 안전합니다.
-     *          - `ensure` · `forEachElement` · `releaseChunks` 는 서로 직렬화되지 않습니다. 쓰는 스레드가 여럿이면
+     *          - `getOrCreate` · `forEachElement` · `releaseChunks` 는 서로 직렬화되지 않습니다. 쓰는 스레드가 여럿이면
      *            소유자가 뮤텍스로 감싸야 합니다(두 사용처 모두 그렇게 씁니다).
      *          - `releaseChunks` 는 청크를 해제하므로 읽는 스레드가 없을 때만 부릅니다.
      *          - 원소 내용을 읽는 것과 다른 스레드가 그 원소를 고치는 것 사이의 동기화는 이 배열이 맡지 않습니다.
@@ -104,7 +104,7 @@ namespace sw
          * @details 새 청크는 원소를 전부 값 초기화한 뒤에 release 로 발행합니다. 그래서 `find` 로 청크를 본 스레드는
          *          초기화가 끝난 원소만 봅니다. 쓰는 쪽끼리는 직렬화하지 않습니다.
          */
-        T* ensure( uint64 index )
+        T* getOrCreate( uint64 index )
         {
             if ( isInRange( index ) == false )
                 return nullptr;

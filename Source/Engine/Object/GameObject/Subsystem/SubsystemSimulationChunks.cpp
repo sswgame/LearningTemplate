@@ -49,7 +49,7 @@ namespace sw
         const uint32     chunkCount = reader.readCount( kMinChunkBytes );
         vector<Chunk>    listChunk;
         listChunk.reserve( chunkCount );
-        for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasOverflowed() == false; ++chunkIndex )
+        for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasFailed() == false; ++chunkIndex )
         {
             Chunk chunk{};
             chunk._name               = reader.readStringView();

@@ -77,7 +77,7 @@ namespace sw::editor
                     if ( record._bModified == false || inoutListTable.empty() )
                         continue;
                     const uint32     tableIndex = record._tableIndex < inoutListTable.size() ? record._tableIndex : 0u;
-                    SourceTextEntry& source     = inoutListTable[tableIndex].getOrAddEntry( record._key );
+                    SourceTextEntry& source     = inoutListTable[tableIndex].getOrCreateEntry( record._key );
                     source._source              = record._source;
                     source._context             = record._context;
                     source._comment             = record._comment;
@@ -97,7 +97,7 @@ namespace sw::editor
                         const TranslationEntry* pExisting  = translation.findEntry( record._key );
                         if ( pExisting != nullptr && pExisting->_text == text && bConfirmed == false )
                             continue; // 번역은 그대로 둔다. 원문만 고쳤으면 이 번역은 낡은 것이 된다
-                        TranslationEntry& entry = translation.getOrAddEntry( record._key );
+                        TranslationEntry& entry = translation.getOrCreateEntry( record._key );
                         entry._text             = text;
                         entry._sourceHash       = sourceHash;
                         entry._bReview          = false;

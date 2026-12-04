@@ -196,7 +196,7 @@ namespace sw
             if ( _freeSlot.tryPop( index ) == false )
             {
                 index = _slotCount.load( std::memory_order_relaxed );
-                if ( _listSlot.ensure( index ) == nullptr )
+                if ( _listSlot.getOrCreate( index ) == nullptr )
                     return nullptr;
                 _slotCount.store( index + 1, std::memory_order_release ); // 청크를 발행한 뒤에 늘린다. 잠금 없이 훑는 쪽은 늘어난 수까지 청크를 본다
             }
@@ -227,7 +227,7 @@ namespace sw
         }
 
     private:
-        mutable SlotArray                    _listSlot{};       ///< 찾기는 잠금 없이, 청크 발행(`ensure`)은 `_mutex` 아래에서
+        mutable SlotArray                    _listSlot{};       ///< 찾기는 잠금 없이, 청크 발행(`getOrCreate`)은 `_mutex` 아래에서
         mutex                                _mutex{};          ///< 빈 칸 목록과 청크 발행만 지킨다(패킷 길은 잡지 않는다)
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot{};       ///< `_mutex` 아래
         unordered_map<uint64, int32>         _mapRemoteCount{}; ///< 주소 키(`NetAddress::makeLimitKey`) → 센 연결 수. `_mutex` 아래

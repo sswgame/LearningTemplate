@@ -284,7 +284,7 @@ namespace sw
         vector<float4x4> listSkinMatrix( bindBones.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < bindBones.getBoneCount(); ++boneIndex )
         {
-            listSkinMatrix[boneIndex] = bindBones._listModel[boneIndex].invert() * poseBones._listModel[boneIndex];
+            listSkinMatrix[boneIndex] = bindBones._listModel[boneIndex].inverse() * poseBones._listModel[boneIndex];
         }
         const bool bHasNormal = _listNormal.size() == _listPosition.size();
         for ( uint32 vertex = 0; vertex < getVertexCount(); ++vertex )

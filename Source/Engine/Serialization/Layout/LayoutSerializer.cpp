@@ -245,7 +245,7 @@ namespace sw
         }
         // 글자 필드의 입구이다. 잘린 읽기는 뒤의 넘침 검사가 Truncated 로 돌려주므로 여기서 내용을 판정하지 않는다.
         // 받은 글은 저장되어 다른 사람의 화면 · 로그로 나간다. 깨진 UTF-8 · NUL 을 키트마다 막지 않고 여기서 한 번 막는다(바이너리는 `vector<uint8>` 로 나른다).
-        const bool bTextOk = reader.hasOverflowed() || ( StringUtil::isValidUTF8( string_view( outValue ) ) && outValue.find( '\0' ) == string::npos );
+        const bool bTextOk = reader.hasFailed() || ( StringUtil::isValidUTF8( string_view( outValue ) ) && outValue.find( '\0' ) == string::npos );
         return bTextOk ? LayoutReadResult::Ok : LayoutReadResult::InvalidText;
     }
 
@@ -891,7 +891,7 @@ namespace sw
     LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
     {
         const uint64 schemaHash = reader.readBits64( 64 );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return LayoutReadResult::Truncated;
         if ( schemaHash != getSchemaHash( schema ) )
         {
@@ -900,7 +900,7 @@ namespace sw
             if ( pMigration == nullptr )
                 return LayoutReadResult::SchemaMismatch;
             const LayoutReadResult result = pMigration->_pFunction( reader, pObject );
-            if ( result == LayoutReadResult::Ok && reader.hasOverflowed() )
+            if ( result == LayoutReadResult::Ok && reader.hasFailed() )
                 return LayoutReadResult::Truncated;
             return result;
         }
@@ -941,7 +941,7 @@ namespace sw
     {
         const LayoutReadResult result = LayoutInterpreter::readObject( schema, reader, pObject );
         // 모자란 스트림은 0 을 읽으므로 그 전에 범위 · 열거자 검사가 먼저 걸릴 수 있습니다. 원인은 잘림입니다.
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return LayoutReadResult::Truncated;
         return result;
     }
