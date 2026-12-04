@@ -94,12 +94,7 @@ namespace sw
         {
             if ( _unitViewPool.has_value() )
                 _unitViewPool->destroyAll( *pManager );
-            for ( const GameObjectHandle handle : _listCliff )
-            {
-                GameObject* const pCliff = pManager->resolveGameObject( handle );
-                if ( pCliff != nullptr )
-                    pManager->destroyGameObject( pCliff );
-            }
+            destroyViewObjects( *pManager, _listCliff );
         }
         _unitViewPool.reset();
         _unitViews.clear();

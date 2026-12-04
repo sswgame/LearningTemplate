@@ -21,6 +21,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkGuestComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -86,14 +87,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const GameObjectHandle& handle : _listViewObject )
-            {
-                GameObject* const pObject = pManager->resolveGameObject( handle );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
-            }
-        }
+            destroyViewObjects( *pManager, _listViewObject );
         _listViewObject.clear();
         _listRideShown.clear();
         _shownRevision = 0;
