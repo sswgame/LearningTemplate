@@ -7,7 +7,7 @@
  *          감싸는 자유 함수도 두지 않습니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"

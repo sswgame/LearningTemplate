@@ -3,9 +3,8 @@
  * @brief 이름 붙은 .tpl 골격을 로드하고 $VAR / ${VAR} 자리 표시자를 확장합니다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

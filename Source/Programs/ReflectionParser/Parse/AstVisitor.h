@@ -5,8 +5,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"

@@ -42,6 +42,7 @@ Asset = 2
 Text = 2
 Localization = 2
 Presentation = 2                     # 게임 코드가 UI 없이 아는 표현의 낱말: 뷰모델(필드 통지) · 화면 레이어 · 위젯 보임 — 전용 서버도 짓는다(UI 폴더는 짓지 않는다)
+InputCore = 2                        # 키 · 패드 버튼 열거와 플랫폼 키 코드 표. 창(3)이 엔진 키인지 묻고 입력(3)이 옮긴다(언리얼 InputCore 가 ApplicationCore 아래에 있는 자리)
 # 3 — 플랫폼: 창 · 입력
 Window = 3
 Input = 3
@@ -105,8 +106,4 @@ Module = 11
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
-"0" = "EngineMinimal.h ↔ Base(1/1) — 묶음 헤더끼리. EngineSharedPch.h 가 EngineMinimal.h 를 묶는 쪽 하나로 정하면 끊긴다"
-"1" = "Reflection · Serialization · Config · Content · Profiling · Behavior 가 서로 읽는다(Reflection↔Serialization 21/48, Config↔Serialization 17/2, Config↔Content 10/5 …) — 기반 층을 리플렉션 → 직렬화 → 콘텐츠 → 설정 단으로 가르는 일이 남았다"
-"2" = "Localization ↔ Text(1/5) — 현지화 테스트가 리치 텍스트 파서를 읽는다. 테스트를 Text 로 옮기면 끊긴다"
-"3" = "Input ↔ Window(17/1) — 창 테스트(TestWindowTextInput)가 입력 매니저를 읽는다. 테스트를 Input 으로 옮기면 끊긴다"
-"5" = "Object ↔ Scene(1/54) — 오브젝트 테스트(TestSceneStateHash)가 씬 해시를 읽는다. 테스트를 Scene 으로 옮기면 끊긴다"
+"1" = "Serialization · Config · Content · Behavior 가 서로 읽는다(Content↔Serialization 13/39, Config↔Serialization 21/1, Config↔Content 13/8, Behavior↔Serialization 2/2). 기반 층을 직렬화 → 콘텐츠 → 설정 단으로 나누면 끊긴다"

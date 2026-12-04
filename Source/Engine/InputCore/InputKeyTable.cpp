@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Input/Map/InputKeyTable.h"
+#include "Engine/InputCore/InputKeyTable.h"
 
 #include "Core/Container/map.h"
 
-#include "Engine/Input/Map/AndroidKeyCode.h"
+#include "Engine/InputCore/AndroidKeyCode.h"
 
 namespace sw
 {

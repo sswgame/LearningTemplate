@@ -5,9 +5,8 @@
  *          해석(응답 파일 · `--key <값>` · 되풀이 값)은 Core `CommandLine` 하나가 한다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

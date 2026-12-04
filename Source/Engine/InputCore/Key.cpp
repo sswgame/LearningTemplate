@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Key.h"
+#include "Engine/InputCore/Key.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 

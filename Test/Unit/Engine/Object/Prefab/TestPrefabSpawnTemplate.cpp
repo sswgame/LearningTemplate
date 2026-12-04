@@ -5,8 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Object/Component/ComponentStableKey.h"

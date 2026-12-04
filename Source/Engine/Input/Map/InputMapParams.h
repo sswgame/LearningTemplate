@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Input/GamepadButton.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/ActionBinding.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

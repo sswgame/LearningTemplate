@@ -8,11 +8,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"

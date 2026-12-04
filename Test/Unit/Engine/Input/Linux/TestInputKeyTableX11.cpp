@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Map/InputKeyTable.h"
+#include "Engine/InputCore/InputKeyTable.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -6,9 +6,8 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

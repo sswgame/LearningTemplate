@@ -19,11 +19,11 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/InputGlyphStyle.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 

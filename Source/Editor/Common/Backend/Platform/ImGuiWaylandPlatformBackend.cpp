@@ -11,7 +11,7 @@
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
 
-    #include "Engine/Input/Map/InputKeyTable.h"
+    #include "Engine/InputCore/InputKeyTable.h"
     #include "Engine/Window/CursorShape.h"
     #include "Engine/Window/GenericWindow.h"
     #include "Engine/Window/Linux/Wayland/WaylandInputEvent.h"

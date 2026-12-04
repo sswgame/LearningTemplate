@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
-#include "Engine/Input/GamepadButton.h"
+#include "Engine/InputCore/GamepadButton.h"
 
 namespace sw
 {

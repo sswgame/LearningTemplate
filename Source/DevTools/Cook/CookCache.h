@@ -19,8 +19,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/CookJob.h"
 
 namespace sw

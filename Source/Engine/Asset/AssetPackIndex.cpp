@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

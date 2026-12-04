@@ -8,7 +8,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Input/GamepadButton.h"
+#include "Engine/InputCore/GamepadButton.h"
 
 namespace sw
 {

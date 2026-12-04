@@ -2,10 +2,10 @@
 
 #include "Engine/Input/Map/InputGlyphResolver.h"
 
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 
 /**
  * @file InputGlyphResolver.cpp

@@ -18,8 +18,8 @@
 
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
+#include "Engine/InputCore/Key.h"
 
 namespace sw::editor
 {

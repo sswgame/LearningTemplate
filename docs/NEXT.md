@@ -8,7 +8,7 @@
 
 나. 이름 겹침 풀기와 Foundation 층
 - Foundation 으로 간 열거(CompressionCodecKind · Net 3 · AsyncIO 2)를 `ENUM()` 으로 바꾸고 손 switch · `CoreEnumReflectionInternal` 손 등록을 지운다. ShutdownSignal 구현 구역을 떼어 옮기고 ShutdownCause 도 바꾼다.
-- Engine 층 안 순환 5 곳과 파일 단위 층 예외 25 개를 끊고, 파서가 여는 Engine 헤더 허용 23 개를 지운다.
+- Engine 층 1 안 순환(Serialization · Config · Content · Behavior 네 쌍)과 파일 단위 층 예외 24 개를 끊는다.
 
 다. 최상위 이동(폴더별 병렬)
 - GameFramework · Games → `Game`, EngineDev · DevTools · GF/Developer → `Dev`, App · Server · ModuleManager · ModuleAPI → `Host` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다. `TargetLayers.toml` 의 `devtools` 가드(GameFramework · Games 를 막는다)는 Dev 가 Game 을 링크하게 바꿀 때 Dev 칸 규칙으로 함께 바꾼다.

@@ -11,8 +11,8 @@
 
 #include "Engine/Input/Feedback/HapticPlayback.h"
 #include "Engine/Input/Feedback/IInputFeedbackDevice.h"
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/IInputDevice.h"
+#include "Engine/InputCore/GamepadButton.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

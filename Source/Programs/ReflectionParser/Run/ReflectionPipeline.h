@@ -5,9 +5,8 @@
  *          따로 있어 어느 하나만 다시 쓸 수 있습니다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Engine/EngineMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"

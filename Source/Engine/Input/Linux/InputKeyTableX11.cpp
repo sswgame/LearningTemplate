@@ -3,7 +3,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
 
-#include "Engine/Input/Map/InputKeyTable.h"
+#include "Engine/InputCore/InputKeyTable.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"

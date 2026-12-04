@@ -17,10 +17,10 @@
 #include "DevTools/Cook/ShippedRenderLayer.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Sky/SkyComponent.h"

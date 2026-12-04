@@ -283,7 +283,7 @@
     "Source/Engine/Animation/Scene/AnimationCrowd.h": {"integer": 1},
     "Source/Engine/Animation/Scene/AnimationLODState.cpp": {"integer": 1},
     "Source/Engine/Animation/Scene/AnimationSubsystem.cpp": {"minus-one": 1, "integer": 1},
-    "Source/Engine/Asset/AssetCookPath.cpp": {"integer": 1},
+    "Source/Engine/Content/AssetCookPath.cpp": {"integer": 1},
     "Source/Engine/Asset/Cook/CookRecord.cpp": {"integer": 5},
     "Source/Engine/Asset/Image/DDSLoader.cpp": {"integer": 1},
     "Source/Engine/Asset/Image/ImageFileWriter.cpp": {"integer": 3},

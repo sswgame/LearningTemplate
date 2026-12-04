@@ -6,7 +6,7 @@
  *          CodeGeneratorProperty.cpp, 에디터 메타데이터는 CodeGeneratorEditorMetadata.cpp 가 만든다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"

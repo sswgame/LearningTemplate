@@ -4,11 +4,11 @@
 #include "Core/Base/StdHeaders.h"
 
 #include "Engine/Content/AssetReadOrigin.h"
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
+#include "Engine/InputCore/GamepadButton.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 

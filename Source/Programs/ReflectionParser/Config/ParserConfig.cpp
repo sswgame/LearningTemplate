@@ -12,8 +12,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSharedPch.h"
-
 #include <nlohmann/json.hpp>
 
 namespace sw

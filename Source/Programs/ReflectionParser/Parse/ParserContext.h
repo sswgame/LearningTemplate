@@ -3,7 +3,7 @@
  * @brief libclang 번역 단위 하나의 수명과 파싱입니다(CXIndex · CXTranslationUnit). clang 인자는 `ParserConfig` 가 만듭니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include <clang-c/Index.h>
 

@@ -5,13 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
 #include "Engine/Input/Virtual/VirtualJoystick.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 
 /**
  * @file InputMap.cpp

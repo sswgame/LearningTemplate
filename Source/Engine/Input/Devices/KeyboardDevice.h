@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/Key.h"
+#include "Engine/InputCore/Key.h"
 
 namespace sw
 {
