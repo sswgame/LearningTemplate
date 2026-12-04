@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 using namespace sw;
 using test::FakeNetPeers;

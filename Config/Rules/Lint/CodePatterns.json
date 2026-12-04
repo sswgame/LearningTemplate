@@ -1,7 +1,8 @@
 {
     "_comment": "code-patterns 규칙(Scripts/lint/rules/code_patterns.py)의 예외 — 칸은 갈래마다(손으로 적은 모양 · 결과 형식 · 가변 정적 · 스레드 주인 · 플랫폼 사슬), 줄마다 까닭을 적는다. [handWritten] Scripts/lint/code_patterns/hand_written_patterns.py 의 예외. 규칙마다 '자리' → 까닭이다. [resultTypes] 결과 형식 린트(Scripts/lint/code_patterns/result_types.py)의 예외 — `경로|종류` → 까닭. 모든 파일이 0 이어야 한다(기준선 래칫은 0 에 닿아 은퇴). [mutableStatics] Scripts/lint/code_patterns/mutable_statics.py 의 예외입니다. 주인 객체의 멤버로 둘 수 없는 가변 정적 저장소(정적 등록 틀과 서비스 표의 뿌리 · OS 와 외부 라이브러리 콜백이 문맥 없이 부르는 프로세스 바닥)와 그 까닭입니다. 키는 `경로|변수 이름`, 값은 까닭(필수)입니다. [threadOwners] 표준 · OS 함수(std::thread · std::async · CreateThread · pthread_create)로 스레드를 바로 만드는 파일과 그 까닭(Scripts/lint/code_patterns/thread_owners.py). _owners 의 키는 확장자 없는 경로(.h · .cpp 둘 다). 엔진 스레드(sw::thread · DedicatedWorker)의 주인은 형식이 막는다 — Core/Concurrency/thread.h 의 ThreadCreationKey 친구 목록. [platformChains] 플랫폼 #if 사슬 린트(Scripts/lint/code_patterns/platform_chains.py)의 예외. 예외가 아닌 곳은 빠진 플랫폼을 컴파일 오류로 낸다.",
     "_enumNameSwitch": {
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다"
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다",
+        "Source/Foundation/Network/Transport/StreamTransportDesc.cpp|StreamCloseReason": "Core 에서 옮겨 왔고 Foundation 에는 아직 ENUM() 생성 단계가 없다. 열거를 ENUM() 으로 바꿀 때 지운다(NEXT 0 절 나.)"
     },
     "_firstComponent": {
         "Source/EngineDev/Automation/AutomationComponentWatch.h": "기반 자신이다"
@@ -197,7 +198,7 @@
         "Source/Core/Memory/Memory.cpp|s_allocationObserverSlot": "할당 바닥 — operator new · 할당기 훅은 문맥 인자 없이 모든 할당에서 불린다(언리얼 GMalloc 자리). 기록기 · 관찰자 칸과 기록기 번호는 할당 경로가 읽는 프로세스 칸이다.",
         "Source/Core/Memory/Memory.cpp|s_allocationTrackerSlot": "할당 바닥 — operator new · 할당기 훅은 문맥 인자 없이 모든 할당에서 불린다(언리얼 GMalloc 자리). 기록기 · 관찰자 칸과 기록기 번호는 할당 경로가 읽는 프로세스 칸이다.",
         "Source/Core/Diagnostics/ProfilerTimeline.cpp|s_recordingTimelineCount": "흐름 기록 여부 — 네트워크 흐름 링(NetFlowLog::record)이 메시지마다 문맥 없이 읽는 프로세스 칸이다. 원자 하나라 상수 초기화된다.",
-        "Source/Core/Network/Connection/NetFlowLog.cpp|s_ring": "연결 흐름 링 — NetConnection 이 보낼 때마다 잠금 없이 기록하는 핫 경로라 서비스 범위를 찾지 않는다(Core 아래 층). 원자 칸뿐이라 상수 초기화된다.",
+        "Source/Foundation/Network/Connection/NetFlowLog.cpp|s_ring": "연결 흐름 링 — NetConnection 이 보낼 때마다 잠금 없이 기록하는 핫 경로라 서비스 범위를 찾지 않는다(Core 아래 층). 원자 칸뿐이라 상수 초기화된다.",
         "Source/Core/Process/Posix/PosixProcess.cpp|s_arrPreviousAction": "시그널 처리기 — 문맥 인자 없이 불리고 이전 처리기를 되돌려야 한다. 프로세스에 하나다.",
         "Source/Core/Process/Posix/PosixProcess.cpp|s_bInstalled": "시그널 처리기 — 문맥 인자 없이 불리고 이전 처리기를 되돌려야 한다. 프로세스에 하나다.",
         "Source/Core/Process/Posix/PosixProcess.cpp|s_interruptCount": "시그널 처리기 — 문맥 인자 없이 불리고 이전 처리기를 되돌려야 한다. 프로세스에 하나다.",
@@ -298,7 +299,7 @@
         "Source/GameFramework/Runtime/Online/Bus/ServerBus.cpp|s_context": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Core/File/ProcessRoots.cpp|s_roots": "프로세스 뿌리 — 실행 파일 위치로 한 번 정하는 경로 묶음 자체다. 정적 초기화 · 도구 · 테스트가 엔진보다 먼저 묻는다(언리얼 FPaths 의 기반 디렉터리 자리).",
         "Source/Core/Module/DynamicLibrary.cpp|s_bAdded": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
-        "Source/Core/Network/Transport/PlatformSocketUtil.cpp|kbInitialized": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
+        "Source/Foundation/Network/Transport/PlatformSocketUtil.cpp|kbInitialized": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Core/Process/Process.cpp|s_session": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Core/Process/Windows/WindowsProcess.cpp|s_hComplete": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Core/Time/MonotonicClock.cpp|s_countsPerSecond": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",

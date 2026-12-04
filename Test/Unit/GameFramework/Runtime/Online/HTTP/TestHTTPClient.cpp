@@ -2,7 +2,6 @@
 // 시계는 가짜(`ManualClock`)이고 전송은 루프백 망이다. 깨우지 못하는 결함이면 긴 대기가 케이스 시한에 걸린다.
 #include "pch.h"
 
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
@@ -10,8 +9,9 @@
 
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 using namespace sw;
 

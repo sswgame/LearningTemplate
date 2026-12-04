@@ -4,7 +4,6 @@
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -18,6 +17,7 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 namespace sw::editor
 {

@@ -2,8 +2,6 @@
 
 #include "GameFramework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 
-#include "Core/Network/Replication/NetClock.h"
-
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -12,6 +10,8 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
+
+#include "Foundation/Network/Replication/NetClock.h"
 
 namespace sw
 {

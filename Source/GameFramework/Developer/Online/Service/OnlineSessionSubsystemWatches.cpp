@@ -5,9 +5,6 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/WallClock.h"
 
@@ -23,6 +20,9 @@
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw
 {

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Foundation/CMakeLists.txt
-# @brief Core 바로 위 공용 기반(압축, 다음은 네트워크 · 비동기 입출력 · 반사 몸통)을 짓는 OBJECT 묶음
+# @brief Core 바로 위 공용 기반(압축 · 네트워크, 다음은 비동기 입출력 · 반사 몸통)을 짓는 OBJECT 묶음
 # @details
 # 언리얼 Core → CoreUObject → Engine 의 CoreUObject 자리다. Core 층 부분처럼 한 번만 컴파일해 Engine 이 오브젝트를 가져가 Engine.dll(SW_API)로 내보낸다.
 # ReflectionParser 는 링크하지 않는다(파서는 Core STATIC 만 링크한다). 그래서 반사 몸통이 Core 대신 여기에 선다.
@@ -14,7 +14,7 @@ if(NOT list_foundation_source)
 	message(FATAL_ERROR "[Foundation] Source/Foundation 에 짓는 .cpp 가 없다")
 endif()
 
-# shortcut: 층 부분 하나로 짓는다(Core 처럼 층마다 나누지 않는다). 폴더 사이 층이 생기면(Network 가 Compression 을 쓴다) 층 표를 두고 Core 처럼 가른다.
+# shortcut: 층 부분 하나로 짓는다(Core 처럼 층마다 나누지 않는다). Network 가 Compression 을 쓰는 방향은 아직 가드가 없다. 거꾸로 include 가 생기면 층 표를 두고 Core 처럼 가른다.
 add_library(Foundation_objects OBJECT ${list_foundation_source})
 set_target_properties(Foundation_objects PROPERTIES
 	POSITION_INDEPENDENT_CODE ON

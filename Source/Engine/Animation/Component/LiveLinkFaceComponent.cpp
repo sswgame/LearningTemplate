@@ -7,7 +7,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Transport/UDPNetTransport.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
@@ -16,6 +15,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Network/Transport/UDPNetTransport.h"
 
 namespace sw
 {

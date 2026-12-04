@@ -22,12 +22,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/NetMessageWriter.h"
 
 #include "Engine/Network/NetTableID.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
 
 namespace sw
 {

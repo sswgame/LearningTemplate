@@ -11,7 +11,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Network/NetProtocol.h"
+
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

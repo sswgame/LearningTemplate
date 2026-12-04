@@ -3,7 +3,6 @@
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -13,6 +12,8 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

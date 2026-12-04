@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogContext.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
@@ -14,6 +13,8 @@
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
+
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

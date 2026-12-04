@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
 #include <type_traits>

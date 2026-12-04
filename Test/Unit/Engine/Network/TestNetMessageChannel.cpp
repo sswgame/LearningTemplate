@@ -1,13 +1,13 @@
 // NetMessageChannelTest — 복제 타입 등록(`registerReplicatedType`)이 와이어 버전을 가르고, 확인한 채널 안에서만 복제 상태를 주고받는다. 번호 표(`NetTableID.h`)의 판정도 본다.
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"

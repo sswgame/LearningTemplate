@@ -4,13 +4,13 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Connection/NetSecurityDesc.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 

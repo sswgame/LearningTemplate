@@ -6,8 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -24,6 +22,9 @@
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 #include <algorithm>
 

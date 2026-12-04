@@ -2,8 +2,6 @@
 // APNs 는 HTTP/2 전용이라 가짜 서버가 없어 요청 만들기와 응답 분류를 정적 함수로 본다. 결과에 따른 재시도 · 기기 지우기는 PushDispatcherTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPServer.h"
@@ -16,8 +14,10 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 using namespace sw;
 

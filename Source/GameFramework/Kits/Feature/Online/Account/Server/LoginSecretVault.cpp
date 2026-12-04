@@ -3,8 +3,9 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/ByteReader.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

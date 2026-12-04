@@ -4,9 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 namespace sw
 {

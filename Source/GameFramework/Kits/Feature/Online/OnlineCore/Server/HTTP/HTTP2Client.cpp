@@ -2,9 +2,10 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Client.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

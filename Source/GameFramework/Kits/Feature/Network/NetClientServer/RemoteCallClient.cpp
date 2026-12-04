@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,6 +15,8 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallWire.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include <cmath>
 #include <limits>

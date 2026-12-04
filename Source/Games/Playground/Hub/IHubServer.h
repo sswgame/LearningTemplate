@@ -17,7 +17,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -29,6 +28,8 @@
 
 #include "Games/Playground/Hub/HubSimulation.h"
 #include "Games/Playground/PlaygroundNetIDs.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

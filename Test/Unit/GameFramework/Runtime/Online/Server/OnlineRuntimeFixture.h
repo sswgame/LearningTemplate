@@ -13,7 +13,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
 
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 namespace sw::test

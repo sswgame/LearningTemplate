@@ -3,10 +3,6 @@
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/DelayedStreamTransport.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
@@ -19,6 +15,11 @@
 #include "GameFramework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/DelayedStreamTransport.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw
 {

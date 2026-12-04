@@ -11,10 +11,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Security/NetSecurity.h"
 
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Network/Security/NetSecurity.h"
 
 namespace sw
 {

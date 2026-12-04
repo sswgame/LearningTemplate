@@ -16,10 +16,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/Network/Connection/NetConnection.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/DevToolsAPI.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
 
 #if !defined( SW_SHIPPING )
 

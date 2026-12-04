@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -36,6 +35,8 @@
 #include "GameFramework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Games/Playground/Hub/HubSimulationComponent.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include <utility>
 

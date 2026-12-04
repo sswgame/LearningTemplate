@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/Network/Connection/NetConnection.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Foundation/Network/Connection/NetConnection.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <thread>

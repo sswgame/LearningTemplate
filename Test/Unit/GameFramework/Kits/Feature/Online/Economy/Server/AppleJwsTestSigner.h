@@ -7,9 +7,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw::test
 {

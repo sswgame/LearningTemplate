@@ -7,7 +7,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -24,6 +23,7 @@
 
 #include "EngineDev/Automation/AutomationStepParams.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 namespace sw
 {

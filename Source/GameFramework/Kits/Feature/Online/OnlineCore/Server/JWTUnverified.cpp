@@ -5,10 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/JSONWriter.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

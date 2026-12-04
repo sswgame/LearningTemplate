@@ -6,7 +6,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/DevOnlineExtension.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
@@ -15,6 +14,8 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountDevExtension.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {

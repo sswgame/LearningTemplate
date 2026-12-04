@@ -9,10 +9,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/Task/DedicatedWorker.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

@@ -3,8 +3,6 @@
 // 애플 주소 · 폼 이름은 애플 문서(Sign in with Apple REST API — Generate and validate tokens, Revoke tokens, 2026-11-07 대조)와 같게 비교한다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -18,8 +16,10 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 using namespace sw;
 

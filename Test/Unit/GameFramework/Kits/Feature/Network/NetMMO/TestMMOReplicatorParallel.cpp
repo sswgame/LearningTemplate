@@ -1,15 +1,15 @@
 #include "pch.h"
 
 #include "Core/Hash/Hash.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
 // MMO 관심 영역의 관찰자별 계산을 작업 스레드에 나눠도 결과가 같은가 — 결정적인 루프백 망에서 한 스레드 · 여러 스레드로 같은 판을 돌려

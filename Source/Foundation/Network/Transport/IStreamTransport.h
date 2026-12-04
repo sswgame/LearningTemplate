@@ -1,0 +1,187 @@
+/**
+ * @file IStreamTransport.h
+ * @brief 스트림(TCP) 전송의 이벤트 루프 인터페이스 — 수락 · 연결 · 읽기 · 쓰기 완료를 처리기에 알립니다. 구현은 Windows IOCP · 리눅스 epoll · 루프백(테스트).
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Memory/Memory.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
+
+namespace sw
+{
+    /**
+     * @class IStreamHandler
+     * @brief 전송이 부르는 콜백입니다. I/O 스레드(또는 `pollIO` 를 부른 스레드)에서 불립니다.
+     * @details 약속: 한 연결의 `onStreamReceived` 는 받은 순서대로 하나씩 온다. `onStreamWritable` 은 다른 I/O 스레드에서 겹칠 수 있다.
+     *          `onStreamClosed` 는 그 연결의 마지막 콜백이고 정확히 한 번이다(열린 적 없는 연결, 곧 연결 실패도 한 번). 콜백 안에서 `send` · `close` ·
+     *          `setReceivePaused` 를 불러도 된다. 콜백은 오래 막지 않는다 — 무거운 일은 게임 스레드 큐로 넘긴다(`StreamMessageEndpoint`).
+     */
+    class SW_API IStreamHandler
+    {
+    public:
+        IStreamHandler()          = default;
+        virtual ~IStreamHandler() = default;
+
+        IStreamHandler( const IStreamHandler& )            = default;
+        IStreamHandler& operator=( const IStreamHandler& ) = default;
+
+        /** @brief 연결이 열렸습니다. @p origin 은 리슨으로 받은 연결인지, 이쪽이 `connect` 한 것인지입니다. */
+        virtual void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) = 0;
+        /** @brief 받은 바이트입니다. @p pData 는 콜백 동안만 유효합니다. */
+        virtual void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) = 0;
+        /** @brief 높은 물금을 넘었던 보낼 줄이 낮은 물금 아래로 내려갔습니다. */
+        virtual void onStreamWritable( StreamConnectionHandle handle ) { (void)handle; }
+        /** @brief 연결이 닫혔습니다 — 이 핸들의 마지막 콜백입니다. */
+        virtual void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) = 0;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class IStreamTransport
+     * @brief 스트림 전송 하나 — 리슨 하나와 여러 연결(받은 것 · 건 것)을 한 이벤트 루프(들)에서 돕니다.
+     * @details `send` · `close` · `setReceivePaused` · `connect` 는 아무 스레드에서나. `initialize` · `listen` · `shutdown` 은 한 스레드(소유자)에서.
+     *          `shutdown` 이 돌아오면 콜백은 더 오지 않는다(열린 연결은 모두 `Shutdown` 으로 닫히며 `onStreamClosed` 를 받는다).
+     */
+    class SW_API IStreamTransport
+    {
+    public:
+        IStreamTransport()          = default;
+        virtual ~IStreamTransport() = default;
+
+        IStreamTransport( const IStreamTransport& )            = delete;
+        IStreamTransport& operator=( const IStreamTransport& ) = delete;
+
+        /** @brief 처리기와 설정을 정하고 I/O 스레드를 띄웁니다. */
+        [[nodiscard]] virtual bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) = 0;
+        /** @brief 모든 연결을 끊고(Shutdown) I/O 스레드를 합류합니다. 두 번 불러도 됩니다. */
+        virtual void shutdown() = 0;
+
+        /**
+         * @brief @p bindAddress 에서 받기 시작합니다. 포트 0 = 아무 포트(`getListenPort` 로 읽는다).
+         * @details 주소가 묶을 인터페이스다 — `NetAddress::makeLoopback( port )` 은 이 기계에서만(운영 서버의 기본),
+         *          `NetAddress::makeAnyInterface( port )` 는 모든 인터페이스(게임 · 서비스 서버). 루프백 망은 포트만 본다.
+         */
+        [[nodiscard]] virtual bool listen( const NetAddress& bindAddress ) = 0;
+        virtual uint16             getListenPort() const                   = 0;
+        /** @brief 연결을 겁니다. 시작도 못 하면 무효 핸들, 아니면 결과는 `onStreamOpened` 또는 `onStreamClosed( ConnectFailed )` 입니다. */
+        virtual StreamConnectionHandle connect( const NetAddress& remote ) = 0;
+
+        /** @brief 바이트를 보낼 줄에 쌓습니다(복사). 순서는 부른 순서 — 같은 연결을 두 스레드가 동시에 보내면 두 덩어리가 섞이지는 않지만 순서는 정해지지 않는다. */
+        virtual StreamSendResult send( StreamConnectionHandle handle, const uint8* pData, int32 size ) = 0;
+        virtual void             close( StreamConnectionHandle handle, StreamCloseMode mode )          = 0;
+        /** @brief 읽기를 멈추고 · 다시 합니다(위 층의 받은 줄이 찼을 때 — 커널 버퍼가 차면 TCP 창이 닫혀 상대가 멈춘다). */
+        virtual void setReceivePaused( StreamConnectionHandle handle, bool bPaused ) = 0;
+
+        /**
+         * @brief 위 층이 받은 연결의 핸드셰이크를 끝냈음을 알립니다. 이 뒤로는 `_handshakeTimeoutSeconds` 로 닫지 않는다. 아무 스레드에서나.
+         * @details 핸드셰이크를 모두 끝낸 맨 위 층(앱 Hello 를 받은 서버)이 부른다. 장식자는 넘기기만 한다 — 기한은 수락부터 이 호출까지 한 번 잰다.
+         */
+        virtual void markHandshakeComplete( StreamConnectionHandle handle ) = 0;
+        /**
+         * @brief 받은 연결의 원래 주소를 알립니다(PROXY 머리를 푼 장식자). 이 뒤로 `getRemoteAddress` 는 이 주소이고, 주소당 상한(`_maxConnectionsPerRemote`)도 이 주소로 센다.
+         * @return 상한을 넘었거나 살아 있는 연결이 아니면 false 다. 부르는 쪽이 닫는다.
+         */
+        [[nodiscard]] virtual bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) = 0;
+
+        /**
+         * @brief `_ioThreadCount == 0` 일 때 부르는 쪽이 이벤트 루프를 한 번 돕니다(@p timeoutMilli 까지 기다림, 0 = 기다리지 않음). 처리한 완료 수입니다.
+         *        I/O 스레드가 있으면 아무것도 하지 않고 0 입니다.
+         */
+        virtual int32 pollIO( int32 timeoutMilli ) = 0;
+
+        virtual NetAddress           getRemoteAddress( StreamConnectionHandle handle ) const = 0;
+        virtual StreamTransportStats getStats() const                                        = 0;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 이 플랫폼의 실제 스트림 전송(Windows IOCP · 리눅스 · Android epoll · 웹 WebSocket)을 만듭니다.
+     * @details 정의는 플랫폼 폴더의 전송 .cpp 끝에 하나씩 있다(`Windows/` · `LinuxKernel/` · `Web/` — 그 플랫폼에서만 지어진다). 구현이 없는 플랫폼은 링크에서 멈춘다.
+     */
+    struct SW_API StreamTransportFactory
+    {
+        static unique_ptr<IStreamTransport> createPlatformTransport();
+    };
+} // namespace sw
+
+/*
+ * StreamTransportDecorator: 스트림 전송 하나를 감싸는 장식자의 공통 기반입니다 — 호출을 안쪽 전송에 그대로 넘기고, 장식자는 자기가 바꾸는 함수만 덮어씁니다.
+ * @details 예전에는 장식자마다(`ProxyProtocolAcceptTransport` · `WebSocketAcceptTransport` · `DelayedStreamTransport`) 같은 통과 함수 여섯~아홉 줄을 따로 적어,
+ *          `IStreamTransport` 에 함수가 늘면 세 곳을 함께 고쳐야 했다. `initialize` 는 넘기지 않는다 — 장식자마다 처리기를 끼우는 법이 달라 각자 구현한다.
+ *          안쪽 전송은 맨 먼저 만들어지고 맨 나중에 사라진다(기반의 멤버) — 장식자의 소멸자가 안쪽을 내린 뒤 자기 멤버를 지우는 순서가 그대로다.
+ */
+namespace sw
+{
+    class SW_API StreamTransportDecorator : public IStreamTransport
+    {
+    public:
+        void                   shutdown() override { _pInner->shutdown(); }
+        [[nodiscard]] bool     listen( const NetAddress& bindAddress ) override { return _pInner->listen( bindAddress ); }
+        uint16                 getListenPort() const override { return _pInner->getListenPort(); }
+        StreamConnectionHandle connect( const NetAddress& remote ) override { return _pInner->connect( remote ); }
+        StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { return _pInner->send( handle, pData, size ); }
+        void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override { _pInner->close( handle, mode ); }
+        void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override { _pInner->setReceivePaused( handle, bPaused ); }
+        void                   markHandshakeComplete( StreamConnectionHandle handle ) override { _pInner->markHandshakeComplete( handle ); }
+        [[nodiscard]] bool     setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override { return _pInner->setRemoteAddress( handle, remote ); }
+        int32                  pollIO( int32 timeoutMilli ) override { return _pInner->pollIO( timeoutMilli ); }
+        NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override { return _pInner->getRemoteAddress( handle ); }
+        StreamTransportStats   getStats() const override { return _pInner->getStats(); }
+
+    protected:
+        /** @param pInner 감쌀 전송(소유권을 받는다). */
+        explicit StreamTransportDecorator( unique_ptr<IStreamTransport> pInner )
+            : _pInner{ std::move( pInner ) }
+        {
+        }
+
+    protected:
+        unique_ptr<IStreamTransport> _pInner;
+    };
+} // namespace sw
+
+/*
+ * StreamReceiveHold: 읽기를 멈출 수 없는 전송(브라우저 WebSocket)의 받는 쪽 배압 — 멈춘 동안 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다.
+ * @details OS 소켓은 읽기를 멈추면 TCP 윈도우가 닫혀 상대가 멈추지만, 브라우저 WebSocket 에는 흐름 제어가 없다(WebSocketStream 은 Chromium 전용이다).
+ *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
+ *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
+ */
+namespace sw
+{
+    /** @brief `StreamReceiveHold::accept` 의 결과입니다. */
+    enum class StreamReceiveHoldResult : uint8
+    {
+        Deliver = 0, ///< 멈추지 않았고 든 것이 없다 — 받은 바이트를 바로 위 층에 넘긴다
+        Held,        ///< 들었다(멈췄거나, 먼저 든 것이 아직 넘어가지 않아 순서를 지킨다)
+        Overflow     ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
+    };
+
+    class SW_API StreamReceiveHold
+    {
+    public:
+        StreamReceiveHold();
+
+        void setPaused( bool bPaused ) { _bPaused = bPaused ? SW_TRUE : SW_FALSE; }
+        bool isPaused() const { return _bPaused == SW_TRUE; }
+
+        /** @brief 받은 바이트를 판정합니다. 들 때는 복사합니다. @p maxHeldBytes 를 넘게 되면 `Overflow` 입니다. */
+        [[nodiscard]] StreamReceiveHoldResult accept( const uint8* pData, int32 size, int32 maxHeldBytes );
+        /** @brief 멈추지 않았고 든 것이 있으면 그것을 꺼내 돌려줍니다(받은 순서 그대로 이어 붙인 바이트). 아니면 빈 버퍼입니다. */
+        [[nodiscard]] SecretBuffer takeReleasable();
+        void                       clear();
+
+        int32 getHeldBytes() const { return static_cast<int32>( _heldBytes.size() ); }
+
+    private:
+        SecretBuffer _heldBytes; ///< 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실린다 — 늘고 비우고 사라질 때 지운다
+        uint8        _bPaused;
+    };
+} // namespace sw

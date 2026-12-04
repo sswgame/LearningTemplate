@@ -33,11 +33,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectMetadataBox.h"
@@ -47,6 +42,12 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "GameFramework/Runtime/Online/RateLimit/TokenBucket.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
 
 namespace sw
 {

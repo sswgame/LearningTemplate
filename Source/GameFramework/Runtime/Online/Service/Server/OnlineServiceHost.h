@@ -31,9 +31,6 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetRequestClient.h"
-#include "Core/Network/Message/StreamMessageEndpoint.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
 
@@ -43,6 +40,10 @@
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
 #include "GameFramework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

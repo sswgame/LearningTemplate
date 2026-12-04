@@ -13,7 +13,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -23,6 +22,7 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>
 

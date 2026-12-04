@@ -2,7 +2,6 @@
 // 환불 보고의 거름 · 중복 · 조회 구간, 종료. 실제 HTTP 클라이언트가 루프백 망의 가짜 스팀(`HTTPServer`)과 말한다 — 바깥 서비스는 없다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -11,8 +10,9 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 using namespace sw;
 

@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Log/DebugReplyLine.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
 // DebugReplyLine — 한 줄 답의 바이트 상한 · 잘림 표시와 UTF-8 글자 경계 자르기.

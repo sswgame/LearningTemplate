@@ -2,10 +2,11 @@
 
 #include "Games/Playground/Hub/IHubServer.h"
 
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 namespace sw
 {

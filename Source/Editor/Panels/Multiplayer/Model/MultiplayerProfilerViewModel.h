@@ -10,9 +10,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetStatsReport.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h"
+
+#include "Foundation/Network/Message/NetStatsReport.h"
 
 namespace sw::editor
 {

@@ -6,8 +6,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetSendBudget.h"
 #include "Core/Serialization/BitWriter.h"
+
+#include "Foundation/Network/Message/NetSendBudget.h"
 
 #include <algorithm>
 

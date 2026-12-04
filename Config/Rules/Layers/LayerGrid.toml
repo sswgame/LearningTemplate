@@ -14,7 +14,6 @@ kinds = ["Runtime", "Dev", "Editor"]
 
 "Foundation" = ["Foundation", "Runtime"]
 # 아직 Foundation 폴더로 옮기지 않은 Foundation 칸은 지금 자리 그대로 분류한다(NEXT 0 절 나.).
-"Core/Network" = ["Foundation", "Runtime"]
 "Core/File/AsyncFileIOSubsystem.h" = ["Foundation", "Runtime"]
 "Core/File/AsyncFileIOSubsystem.cpp" = ["Foundation", "Runtime"]
 "Core/File/IAsyncFileIOBackend.h" = ["Foundation", "Runtime"]

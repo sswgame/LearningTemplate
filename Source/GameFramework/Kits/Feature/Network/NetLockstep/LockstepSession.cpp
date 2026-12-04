@@ -4,11 +4,12 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {

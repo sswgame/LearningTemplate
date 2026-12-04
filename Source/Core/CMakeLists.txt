@@ -48,8 +48,8 @@ endif()
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------
 include("${CMAKE_BINARY_DIR}/generated/sw/config/CoreLayers.cmake")
-if(NOT DEFINED SW_CORE_FOLDER_LAYER_Network OR NOT DEFINED SW_CORE_FOLDER_LAYER_Log)
-	message(FATAL_ERROR "[Core] CoreLayers.cmake 에 Network · Log 의 층이 없다 — 소켓 링크(ws2_32)와 로그 정의를 걸 부분을 가를 수 없다(Config/Rules/Layers/CoreLayers.toml 의 [layer])")
+if(NOT DEFINED SW_CORE_FOLDER_LAYER_Log)
+	message(FATAL_ERROR "[Core] CoreLayers.cmake 에 Log 의 층이 없다 — 로그 정의를 걸 부분을 가를 수 없다(Config/Rules/Layers/CoreLayers.toml 의 [layer])")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -152,10 +152,6 @@ foreach(layer IN LISTS list_core_layer)
 	endif()
 	if(WIN32)
 		target_link_libraries(${part_name} PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization)
-		# 소켓은 맨 위 층 Network 만 쓴다 — 다른 부분이 Winsock 을 물려받지 않는다(Core STATIC · Engine 은 아래에서 그대로 링크한다).
-		if(layer EQUAL SW_CORE_FOLDER_LAYER_Network)
-			target_link_libraries(${part_name} PUBLIC ws2_32)
-		endif()
 	endif()
 	# `SW_LOG_TAG` · 등록자의 모듈 이름(`SW_REGISTRAR_MODULE` — Core 오브젝트가 들어가는 이미지 이름, Engine 과 같다)은 로그가 있는 층만 정의한다.
 	# 부분마다 pch 를 따로 지으므로(clang 은 pch 와 `-D` 가 다르면 거부) 정의가 달라도 된다.
@@ -187,7 +183,7 @@ target_link_libraries(Core PUBLIC sw_public_source_includes)
 target_link_libraries(Core PUBLIC sw_third_party_includes)
 
 if(WIN32)
-	target_link_libraries(Core PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization ws2_32)
+	target_link_libraries(Core PUBLIC bcrypt comdlg32 ole32 shell32 dbghelp synchronization)
 endif()
 
 # Engine 이 $<TARGET_OBJECTS:...> 를 가져갈 수 있도록 의존성을 드러낸다

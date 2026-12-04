@@ -6,7 +6,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <cstring>
 

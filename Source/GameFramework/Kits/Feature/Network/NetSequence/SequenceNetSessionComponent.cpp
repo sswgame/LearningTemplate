@@ -3,11 +3,12 @@
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

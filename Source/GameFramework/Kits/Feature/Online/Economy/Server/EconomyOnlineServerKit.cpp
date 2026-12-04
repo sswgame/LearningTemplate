@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/Network/DevOnlineExtension.h"
-
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
@@ -19,6 +17,8 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
 
 // 경제 키트의 서버 조립 — 화폐 · 상품 카탈로그를 읽어 경제 서비스를 만들고, 화폐 카탈로그를 원장 정책(계정 잔액 상한)으로 문맥에 내놓는다(우편함 · GM · 거래가 쓴다).
 // 설정은 `EconomyKitConfig` 이다.

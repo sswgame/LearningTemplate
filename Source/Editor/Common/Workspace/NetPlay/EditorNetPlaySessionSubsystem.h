@@ -37,8 +37,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetStatsReport.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -49,6 +47,9 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
+
+#include "Foundation/Network/Message/NetStatsReport.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 #include <chrono>
 #include <thread>

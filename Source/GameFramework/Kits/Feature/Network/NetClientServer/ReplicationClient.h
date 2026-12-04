@@ -11,11 +11,6 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/InterpolationBuffer.h"
-#include "Core/Network/Replication/NetClock.h"
-#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetTableID.h"
@@ -26,6 +21,12 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Replication/InterpolationBuffer.h"
+#include "Foundation/Network/Replication/NetClock.h"
+#include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 
 namespace sw
 {

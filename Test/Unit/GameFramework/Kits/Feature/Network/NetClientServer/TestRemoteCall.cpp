@@ -5,7 +5,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -15,8 +14,9 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 
 #include <limits>
 

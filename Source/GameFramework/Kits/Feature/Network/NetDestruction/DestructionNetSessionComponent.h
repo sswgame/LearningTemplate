@@ -29,7 +29,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -38,6 +37,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 #include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

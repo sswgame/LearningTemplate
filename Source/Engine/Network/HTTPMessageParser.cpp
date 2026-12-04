@@ -7,12 +7,13 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
 #include "Engine/Network/HTTPStatus.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

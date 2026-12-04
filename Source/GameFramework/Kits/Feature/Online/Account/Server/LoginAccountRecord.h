@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Network/Security/NetSecurity.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -13,6 +12,8 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Network/Security/NetSecurity.h"
 
 namespace sw
 {

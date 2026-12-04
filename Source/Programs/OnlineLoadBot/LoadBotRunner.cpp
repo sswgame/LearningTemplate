@@ -4,11 +4,12 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
+
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 #include <algorithm>
 

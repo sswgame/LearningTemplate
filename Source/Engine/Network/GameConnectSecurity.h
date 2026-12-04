@@ -15,7 +15,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Network/Connection/NetSecurityDesc.h"
+
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 
 namespace sw
 {

@@ -4,8 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/IClock.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>
 

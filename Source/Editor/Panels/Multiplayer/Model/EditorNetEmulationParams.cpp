@@ -3,9 +3,10 @@
 #include "Editor/Panels/Multiplayer/Model/EditorNetEmulationParams.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 namespace sw::editor
 {

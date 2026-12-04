@@ -17,13 +17,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Network/Message/NetLiveItemList.h"
-#include "Core/Network/Replication/NetInterestGrid.h"
 
 #include "Engine/Base/WorldOrigin.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+
+#include "Foundation/Network/Message/NetLiveItemList.h"
+#include "Foundation/Network/Replication/NetInterestGrid.h"
 
 namespace sw
 {

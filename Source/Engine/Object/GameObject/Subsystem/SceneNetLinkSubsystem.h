@@ -10,9 +10,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Network/NetConnectionState.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
+
+#include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {

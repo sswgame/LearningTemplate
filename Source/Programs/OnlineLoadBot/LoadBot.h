@@ -14,12 +14,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/StreamFrameDecoder.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/NetConnectionState.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
-#include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
@@ -38,6 +32,13 @@
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/StreamFrameDecoder.h"
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/UDPNetTransport.h"
 
 namespace sw
 {

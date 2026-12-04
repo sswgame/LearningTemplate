@@ -2,11 +2,11 @@
 
 #include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
-
 #include "Engine/Config/GameSelection.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

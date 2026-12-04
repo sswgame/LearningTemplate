@@ -4,15 +4,16 @@
 
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Replication/NetClock.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Replication/NetClock.h"
 
 namespace sw
 {

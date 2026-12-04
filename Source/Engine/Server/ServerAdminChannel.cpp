@@ -3,8 +3,6 @@
 #include "Engine/Server/ServerAdminChannel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/StringUtil.h"
 
@@ -12,6 +10,9 @@
 #include "Engine/Observability/DebugChannel.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

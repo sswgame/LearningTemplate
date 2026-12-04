@@ -34,12 +34,8 @@ namespace sw
     class ThreadPoolAsyncFileIOBackend; // 위치 지정 읽기가 OS 에서 막힌다(io_uring 없는 리눅스 · 기타). 수는 동시 요청 수다
     class IocpAsyncFileIOBackend;       // IOCP 완료 대기
     class IOUringAsyncFileIOBackend;    // io_uring 완료 대기
-    class IocpStreamTransport;          // 소켓 IOCP 완료 대기
-    class EpollStreamTransport;         // 소켓 epoll 대기
-    class DelayedStreamTransport;       // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
-    class NetEndpointThread;            // 연결 하나의 소켓 대기 루프
     // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
-    // (`Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
+    // (`Foundation/Base/FoundationThreadAccess.h` · `Engine/Base/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
      * @class ThreadCreationKey
@@ -58,10 +54,6 @@ namespace sw
         friend class ThreadPoolAsyncFileIOBackend;
         friend class IocpAsyncFileIOBackend;
         friend class IOUringAsyncFileIOBackend;
-        friend class IocpStreamTransport;
-        friend class EpollStreamTransport;
-        friend class DelayedStreamTransport;
-        friend class NetEndpointThread;
         friend class KeyIssuer<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
         ThreadCreationKey() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };

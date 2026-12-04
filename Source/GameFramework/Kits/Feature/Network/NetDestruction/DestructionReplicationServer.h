@@ -32,13 +32,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetProtocol.h"
-#include "Core/Network/Replication/InterpolationBuffer.h"
-#include "Core/Network/Replication/NetClock.h"
 
 #include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/NetObjectID.h"
@@ -49,6 +42,14 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Network/Replication/InterpolationBuffer.h"
+#include "Foundation/Network/Replication/NetClock.h"
 
 namespace sw
 {

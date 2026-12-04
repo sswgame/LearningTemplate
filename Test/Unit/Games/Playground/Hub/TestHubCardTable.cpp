@@ -2,10 +2,6 @@
 //                    자리의 모습에는 자기 손패와 상대 장수만 있고, 두 월드를 이은 판은 탁자를 레지스트리로 찾아(개발 명령 hub.cards 의 길) 둔다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -14,8 +10,11 @@
 #include "Games/Playground/Hub/HubCardHUDViewModel.h"
 #include "Games/Playground/Hub/HubCardTableComponent.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 using namespace sw;
 using test::FakeNetPeers;

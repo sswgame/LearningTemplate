@@ -6,13 +6,14 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/NetProtocol.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

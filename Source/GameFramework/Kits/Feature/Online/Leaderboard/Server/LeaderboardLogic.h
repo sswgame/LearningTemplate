@@ -27,7 +27,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -41,6 +40,8 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {

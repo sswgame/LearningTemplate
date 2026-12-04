@@ -5,13 +5,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/DevOnlineExtension.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetPaths.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

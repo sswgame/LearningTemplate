@@ -16,8 +16,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/NetConnectionState.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
@@ -33,6 +31,9 @@
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "GameFramework/Runtime/Foundation/Minigame/IMinigameMatchmaking.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolClient.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {

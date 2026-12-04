@@ -10,14 +10,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

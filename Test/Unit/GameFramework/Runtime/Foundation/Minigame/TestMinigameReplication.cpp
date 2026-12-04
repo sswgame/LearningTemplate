@@ -8,7 +8,7 @@
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationServer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 using namespace sw;
 

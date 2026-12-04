@@ -5,9 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/WallClock.h"
 
@@ -42,6 +39,10 @@
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
 #include "ModuleAPI/Service/IServerKitLocator.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 #include <algorithm>
 

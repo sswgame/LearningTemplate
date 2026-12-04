@@ -16,13 +16,14 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/ServiceClientCallTable.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 #include <tuple>
 

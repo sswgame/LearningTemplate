@@ -16,11 +16,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

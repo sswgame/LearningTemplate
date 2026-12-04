@@ -38,7 +38,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -48,6 +47,8 @@
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {

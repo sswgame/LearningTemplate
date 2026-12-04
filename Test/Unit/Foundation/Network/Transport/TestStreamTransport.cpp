@@ -1,0 +1,601 @@
+#include "pch.h"
+
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
+
+#include "Foundation/Network/Transport/DelayedStreamTransport.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
+#include "Foundation/Network/Transport/StreamConnectionState.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+
+// 스트림 전송의 계약 — 열기 · 순서대로 받기 · 우아한 종료(양쪽 닫힘 까닭) · 끊기(Reset) · 연결 실패 · 낡은 핸들 · 보낼 줄 물금 · 상한 · 읽기 멈춤 뒤 다시 받기.
+// 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)은 읽기 예산 · 핸드셰이크 기한 · 주소당 상한(PROXY 뒤)을 실제 루프백 소켓으로 본다(역시 I/O 스레드 없이 pollIO).
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 받은 사건을 모으는 처리기 — I/O 스레드가 부르므로 잠금. */
+    class StreamRecorder final : public IStreamHandler
+    {
+    public:
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            (void)remote;
+            (void)origin;
+            _listOpened.push_back( handle );
+        }
+        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            (void)handle;
+            _receivedBytes.insert( _receivedBytes.end(), pData, pData + size );
+        }
+        void onStreamWritable( StreamConnectionHandle handle ) override
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            (void)handle;
+            ++_writableCount;
+        }
+        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            (void)handle;
+            _listClosedReason.push_back( reason );
+        }
+
+        int32 getOpenedCount() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return static_cast<int32>( _listOpened.size() );
+        }
+        StreamConnectionHandle getOpened( int32 index ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _listOpened[static_cast<size_t>( index )];
+        }
+        int32 getReceivedCount() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return static_cast<int32>( _receivedBytes.size() );
+        }
+        vector<uint8> copyReceived() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _receivedBytes;
+        }
+        int32 getClosedCount() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return static_cast<int32>( _listClosedReason.size() );
+        }
+        StreamCloseReason getClosedReason( int32 index ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _listClosedReason[static_cast<size_t>( index )];
+        }
+        int32 getWritableCount() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _writableCount;
+        }
+
+    private:
+        mutable mutex                  _mutex;
+        vector<StreamConnectionHandle> _listOpened;
+        vector<StreamCloseReason>      _listClosedReason;
+        vector<uint8>                  _receivedBytes;
+        int32                          _writableCount{ 0 };
+    };
+
+    /** @brief 서버 · 클라이언트 전송 한 쌍과 "조건이 설 때까지 돌리기" 입니다. */
+    struct StreamFixture
+    {
+        StreamRecorder                    _serverRecorder{}; ///< 전송보다 먼저 선언 — 전송이 먼저 죽으며 닫힘을 알린다
+        StreamRecorder                    _clientRecorder{};
+        unique_ptr<LoopbackStreamNetwork> _network{};
+        unique_ptr<IStreamTransport>      _server{};
+        unique_ptr<IStreamTransport>      _client{};
+
+        static bool makeLoopback( StreamFixture& outRig, const StreamTransportDesc& baseSettings, const LoopbackStreamConditions& conditions )
+        {
+            outRig._network = make_unique<LoopbackStreamNetwork>( 7u );
+            outRig._network->setConditions( conditions );
+            outRig._server               = outRig._network->createTransport();
+            outRig._client               = outRig._network->createTransport();
+            StreamTransportDesc settings = baseSettings;
+            settings._ioThreadCount      = 0;
+            return outRig._server->initialize( &outRig._serverRecorder, settings ) && outRig._client->initialize( &outRig._clientRecorder, settings );
+        }
+
+        /** @brief @p predicate 가 설 때까지(최대 @p timeoutMilli) 두 전송을 돕니다. 시한은 멈춘 실행을 잡는 그물이라 느린 구성 · 동시 실행에도 넉넉하게 둔다. */
+        template <typename TPredicate>
+        bool runUntil( TPredicate&& predicate, int64 timeoutMilli = 10000 )
+        {
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilli ) );
+            while ( predicate() == false )
+            {
+                if ( deadline.isExpired() )
+                    return false;
+                (void)_server->pollIO( 0 );
+                (void)_client->pollIO( 0 );
+            }
+            return true;
+        }
+
+        void shutdown() const
+        {
+            _client->shutdown();
+            _server->shutdown();
+        }
+    };
+
+    vector<uint8> makePattern( int32 size, uint32 seed )
+    {
+        vector<uint8> bytes( static_cast<size_t>( size ) );
+        for ( int32 index = 0; index < size; ++index )
+        {
+            seed                                = seed * 1664525u + 1013904223u;
+            bytes[static_cast<size_t>( index )] = static_cast<uint8>( seed >> 24 );
+        }
+        return bytes;
+    }
+
+    // ---- 계약 본문 ----
+
+    void runOpenSendGracefulClose( StreamFixture& rig )
+    {
+        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( clientHandle.isValid() );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+
+        // 세 덩어리(작은 것 · 64 KB 경계를 넘는 것 · 중간)가 순서 그대로 한 줄로 온다.
+        const vector<uint8> payload = makePattern( 150000, 3u );
+        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 10 ) != StreamSendResult::Closed );
+        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data() + 10, 100000 ) != StreamSendResult::Closed );
+        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data() + 100010, 49990 ) != StreamSendResult::Closed );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getReceivedCount() == 150000; } ) );
+        SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+
+        // 서버의 답과 클라이언트의 우아한 종료 — 답은 닫힘 전에 다 닿는다.
+        const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+        SW_EXPECT_TRUE( rig._server->send( serverHandle, payload.data(), 5000 ) != StreamSendResult::Closed );
+        rig._client->close( clientHandle, StreamCloseMode::Graceful );
+        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed ); // 닫는 중에는 더 쌓지 않는다
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_EQUAL( 5000, rig._clientRecorder.getReceivedCount() );
+        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
+        SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::RemoteClose );
+
+        // 낡은 핸들은 아무것도 가리키지 않는다.
+        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed );
+        rig.shutdown();
+    }
+
+    void runAbortResetsPeer( StreamFixture& rig )
+    {
+        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+        rig._client->close( clientHandle, StreamCloseMode::Abort );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
+        SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::Reset );
+        rig.shutdown();
+    }
+
+    void runConnectToClosedPortFails( StreamFixture& rig )
+    {
+        // 리슨을 내린 서버의 포트 — 루프백 레지스트리에 없다.
+        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const uint16 port = rig._server->getListenPort();
+        rig._server->shutdown();
+        const StreamConnectionHandle handle = rig._client->connect( NetAddress::makeLoopback( port ) );
+        SW_REQUIRE_TRUE( handle.isValid() );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._clientRecorder.getClosedCount() == 1; }, 12000 ) );
+        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::ConnectFailed );
+        SW_EXPECT_EQUAL( 0, rig._clientRecorder.getOpenedCount() );
+        rig._client->shutdown();
+    }
+
+    /** @brief 받는 쪽이 읽기를 멈추면 보낸 쪽 줄이 높은 물금 → 상한(QueueFull)까지 차고, 다시 읽으면 낮은 물금 아래에서 `onStreamWritable` 이 온다. */
+    void runBackpressure( StreamFixture& rig )
+    {
+        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+        const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+        rig._server->setReceivePaused( serverHandle, true );
+
+        // 상한까지 쌓을 때까지 보내며 돈다.
+        const vector<uint8> chunk     = makePattern( 32 * 1024, 9u );
+        int32               sentBytes = 0;
+        bool                bSawHigh  = false;
+        bool                bSawFull  = false;
+        const Deadline      deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
+        while ( bSawFull == false && deadline.isExpired() == false )
+        {
+            const StreamSendResult result = rig._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );
+            if ( result == StreamSendResult::QueueFull )
+            {
+                bSawFull = true;
+                break;
+            }
+            sentBytes += static_cast<int32>( chunk.size() );
+            bSawHigh = bSawHigh || result == StreamSendResult::QueuedAboveHighWatermark;
+            (void)rig.runUntil( []()
+            { return false; }, 1 ); // 한 바퀴
+        }
+        SW_EXPECT_TRUE( bSawHigh );
+        SW_REQUIRE_TRUE( bSawFull );
+
+        rig._server->setReceivePaused( serverHandle, false );
+        SW_REQUIRE_TRUE( rig.runUntil( [&]()
+        { return rig._serverRecorder.getReceivedCount() == sentBytes; }, 20000 ) );
+        SW_EXPECT_TRUE( rig._clientRecorder.getWritableCount() >= 1 );
+        rig.shutdown();
+    }
+} // namespace
+
+SW_TEST_CASE( StreamTransportTest, LoopbackOpensSendsInOrderAndClosesGracefully )
+{
+    StreamFixture rig;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{ 777, 0 } ) ); // 1..777 조각으로 쪼개 받는다
+    runOpenSendGracefulClose( rig );
+}
+
+SW_TEST_CASE( StreamTransportTest, LoopbackAbortResetsPeer )
+{
+    StreamFixture rig;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
+    runAbortResetsPeer( rig );
+}
+
+SW_TEST_CASE( StreamTransportTest, LoopbackConnectToClosedPortFails )
+{
+    StreamFixture rig;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
+    runConnectToClosedPortFails( rig );
+}
+
+// 한쪽 전송을 먼저 내리고 없앤 뒤 다른 쪽을 내려도 없앤 전송을 건드리지 않는다(링크가 그 주소를 들고 있으면 안 된다 — Debug 경합 검출기 · ASAN 이 잡는다).
+SW_TEST_CASE( StreamTransportTest, LoopbackShutsDownAfterThePeerTransportIsDestroyed )
+{
+    LoopbackStreamNetwork        network{ 21u };
+    StreamRecorder               serverRecorder;
+    StreamRecorder               clientRecorder;
+    StreamTransportDesc          settings;
+    unique_ptr<IStreamTransport> server = network.createTransport();
+    settings._ioThreadCount             = 0;
+    SW_REQUIRE_TRUE( server->initialize( &serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( server->listen( NetAddress::makeLoopback( 0 ) ) );
+    {
+        unique_ptr<IStreamTransport> client = network.createTransport();
+        SW_REQUIRE_TRUE( client->initialize( &clientRecorder, settings ) );
+        SW_REQUIRE_TRUE( client->connect( NetAddress::makeLoopback( server->getListenPort() ) ).isValid() );
+        (void)server->pollIO( 0 );
+        (void)client->pollIO( 0 );
+        SW_REQUIRE_EQUAL( 1, serverRecorder.getOpenedCount() );
+        client->shutdown();
+    }
+    server->shutdown();
+    SW_EXPECT_EQUAL( 1, serverRecorder.getClosedCount() );
+}
+
+SW_TEST_CASE( StreamTransportTest, LoopbackBackpressureFillsThenDrains )
+{
+    StreamTransportDesc settings;
+    settings._sendHighWatermarkBytes = 64 * 1024;
+    settings._sendLowWatermarkBytes  = 16 * 1024;
+    settings._maxQueuedSendBytes     = 256 * 1024;
+    StreamFixture rig;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, settings, LoopbackStreamConditions{ 0, 8 * 1024 } ) );
+    runBackpressure( rig );
+}
+
+/**
+ * @brief [StreamTransportTest] 플랫폼 전송의 읽기 예산 — 한 `pollIO` 차례에 한 연결에서 `_maxReadBytesPerEvent` 를 넘게 넘기지 않고, 남은 바이트는 새 데이터 없이도 다음 차례들이 마저 읽는다.
+ * @details epoll 은 에지 트리거라 예산에서 멈춘 연결을 준비 목록에 올리지 않으면 남은 바이트가 다음 에지까지 묶인다(이 테스트는 시한에 걸린다). IOCP 는 완료 하나가 읽기 한 번이다.
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
+{
+    StreamTransportDesc settings;
+    settings._ioThreadCount        = 0;
+    settings._receiveChunkBytes    = 1024;
+    settings._maxReadsPerEvent     = 2;
+    settings._maxReadBytesPerEvent = 2048;
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+
+    const int32         totalBytes = 64 * 1024;
+    const vector<uint8> payload    = makePattern( totalBytes, 11u );
+    SW_REQUIRE_TRUE( rig._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
+    int32          maxRoundBytes = 0;
+    const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
+    while ( rig._serverRecorder.getReceivedCount() < totalBytes && deadline.isExpired() == false )
+    {
+        (void)rig._client->pollIO( 0 );
+        const int32 before = rig._serverRecorder.getReceivedCount();
+        (void)rig._server->pollIO( 0 );
+        const int32 roundBytes = rig._serverRecorder.getReceivedCount() - before;
+        maxRoundBytes          = roundBytes > maxRoundBytes ? roundBytes : maxRoundBytes;
+    }
+    SW_REQUIRE_EQUAL( totalBytes, rig._serverRecorder.getReceivedCount() );
+    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+    SW_EXPECT_TRUE( maxRoundBytes <= settings._maxReadBytesPerEvent );
+    rig.shutdown();
+}
+
+/** @brief [StreamTransportTest] 읽기 예산이 읽기 단위보다 작거나 횟수가 0 이면 플랫폼 전송이 열리지 않는다(고쳐 쓰지 않는다). */
+SW_TEST_CASE( StreamTransportTest, PlatformRejectsAReadBudgetBelowOneChunk )
+{
+    SW_EXPECT_LOG( "StreamTransportDesc.InvalidReadBudget" );
+    StreamRecorder      recorder;
+    StreamTransportDesc settings;
+    settings._ioThreadCount                = 0;
+    settings._maxReadBytesPerEvent         = settings._receiveChunkBytes - 1;
+    unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
+    SW_EXPECT_FALSE( transport->initialize( &recorder, settings ) );
+    settings._maxReadBytesPerEvent = settings._receiveChunkBytes;
+    settings._maxReadsPerEvent     = 0;
+    SW_EXPECT_FALSE( transport->initialize( &recorder, settings ) );
+}
+
+/**
+ * @brief [StreamTransportTest] 받은 연결이 핸드셰이크 기한 안에 `markHandshakeComplete` 를 받지 못하면 플랫폼 전송이 `HandshakeTimeout` 으로 끊는다. 받은 연결은 기한을 넘겨도 산다.
+ * @details 끝낸 연결을 먼저 열어, 반쯤 연 연결이 끊길 때는 끝낸 연결의 기한도 이미 지났다(같은 시한 점검이 두 슬롯을 본다).
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnection )
+{
+    StreamTransportDesc settings;
+    settings._ioThreadCount           = 0;
+    settings._handshakeTimeoutSeconds = Duration::fromMilliseconds( 200 );
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress             serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    const StreamConnectionHandle completed     = rig._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
+    rig._server->markHandshakeComplete( rig._serverRecorder.getOpened( 0 ) );
+
+    (void)rig._client->connect( serverAddress ); // 바이트를 보내지 않는 반쯤 연 연결
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::HandshakeTimeout );
+
+    const uint8 arrByte[3]{ 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._client->send( completed, arrByte, 3 ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getReceivedCount() == 3; } ) );
+    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] PROXY 장식자 뒤에서는 주소당 상한을 머리가 알려 준 원래 주소로 센다 — 같은 원래 주소의 둘째 연결은 위로 알리지 않고 닫고, 다른 원래 주소는 연다.
+ * @details 세 연결 모두 같은 프록시 주소(127.0.0.1)에서 오므로 상한 1 을 프록시 주소로 셌다면 둘째부터 막혔다.
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemote )
+{
+    SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.RemoteLimit" );
+    constexpr NetAddress kClient      = NetAddress::make( 203, 0, 113, 7, 40000 );
+    constexpr NetAddress kOtherClient = NetAddress::make( 198, 51, 100, 9, 40000 );
+    StreamTransportDesc  settings;
+    settings._ioThreadCount           = 0;
+    settings._maxConnectionsPerRemote = 1;
+    StreamFixture rig;
+    rig._server = make_unique<ProxyProtocolAcceptTransport>( StreamTransportFactory::createPlatformTransport(), vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } );
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    auto             connectAs     = [&]( const NetAddress& client )
+    {
+        vector<uint8> header;
+        ProxyHeader::appendIpv4( header, client, serverAddress );
+        const StreamConnectionHandle handle = rig._client->connect( serverAddress );
+        (void)rig._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
+    };
+
+    connectAs( kClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
+    connectAs( kClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getOpenedCount() );
+    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
+    connectAs( kOtherClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 2; } ) );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] 보낼 줄 — 64 KB 덩어리 경계를 넘는 쌓기 · 구간 꺼내기 · 물금 판정(넘을 때 · 내려올 때 한 번) · 상한
+ */
+SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
+{
+    StreamSendQueue queue;
+    queue.configure( 100000, 20000, 200000 );
+    const vector<uint8> bytes = makePattern( 70000, 1u );
+    SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::Queued );
+    SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueuedAboveHighWatermark );
+    SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueueFull ); // 210 000 > 200 000 — 쌓지 않는다
+    SW_EXPECT_EQUAL( 140000, queue.getQueuedBytes() );
+
+    StreamSendSpan arrSpan[4];
+    const int32    spanCount = queue.collectSpans( arrSpan, 4, 1 << 30 );
+    int32          total     = 0;
+    for ( int32 index = 0; index < spanCount; ++index )
+    {
+        total += arrSpan[index]._size;
+    }
+    SW_EXPECT_EQUAL( 140000, total );
+    SW_EXPECT_TRUE( arrSpan[0]._pData[0] == bytes[0] && arrSpan[1]._pData[0] == bytes[static_cast<size_t>( StreamSendQueue::kChunkBytes )] );
+
+    SW_EXPECT_FALSE( queue.consume( 100000 ) ); // 40 000 — 아직 낮은 물금 위
+    SW_EXPECT_TRUE( queue.consume( 25000 ) );   // 15 000 — 내려왔다(한 번)
+    SW_EXPECT_FALSE( queue.consume( 15000 ) );
+    SW_EXPECT_TRUE( queue.isEmpty() );
+
+    // 다 보낸 덩이는 지운 채 돌려놓았다가 다시 쓴다 — 새로 쌓은 바이트가 그대로 나온다
+    const vector<uint8> again = makePattern( 70000, 2u );
+    SW_EXPECT_TRUE( queue.append( again.data(), 70000 ) == StreamSendResult::Queued );
+    SW_REQUIRE_EQUAL( 2, queue.collectSpans( arrSpan, 4, 1 << 30 ) );
+    const int32 tailBytes = 70000 - StreamSendQueue::kChunkBytes;
+    SW_REQUIRE_EQUAL( StreamSendQueue::kChunkBytes, arrSpan[0]._size );
+    SW_REQUIRE_EQUAL( tailBytes, arrSpan[1]._size );
+    SW_EXPECT_TRUE( Memory::compare( arrSpan[0]._pData, again.data(), static_cast<size_t>( StreamSendQueue::kChunkBytes ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( arrSpan[1]._pData, again.data() + StreamSendQueue::kChunkBytes, static_cast<size_t>( tailBytes ) ) == 0 );
+}
+
+/**
+ * @brief [StreamTransportBenchTest] 보낼 줄에 덩이(64 KB) 하나를 쌓고 다 보내기(`append` · `consume`)를 1 만 번 하는 비용입니다. 다 보낸 덩이를 지워 돌려놓는 값이 들어간다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=StreamTransportBenchTest.*` 5 번, 중앙값. 값은 덩이 하나의 ns 다(`StreamTransportBenchTest.SendQueueChunkCost`).
+ */
+SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr int32 kRoundCount = 10000;
+    const vector<uint8>    chunk       = makePattern( StreamSendQueue::kChunkBytes, 5u );
+    StreamSendQueue        queue;
+    uint64                 checksum = 0;
+    const Stopwatch        watch;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        (void)queue.append( chunk.data(), StreamSendQueue::kChunkBytes );
+        checksum += static_cast<uint64>( queue.getQueuedBytes() );
+        (void)queue.consume( StreamSendQueue::kChunkBytes );
+    }
+    SW_LOG_INFO_ID( "StreamTransportBenchTest.SendQueueChunkCost", "Stream send queue: append + consume of one %# B chunk %# ns (checksum %#)", StreamSendQueue::kChunkBytes,
+                    watch.getElapsed().toNanoseconds() / kRoundCount, checksum );
+    SW_EXPECT_EQUAL( checksum, static_cast<uint64>( kRoundCount ) * static_cast<uint64>( StreamSendQueue::kChunkBytes ) );
+    SW_EXPECT_TRUE( queue.isEmpty() );
+}
+
+namespace
+{
+    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
+    StreamConnectionHandle openDelayedLink( StreamFixture& rig, const IClock& clock, Duration clientDelay, Duration serverDelay )
+    {
+        rig._network = make_unique<LoopbackStreamNetwork>( 7u );
+        rig._server  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), serverDelay, clock );
+        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), clientDelay, clock );
+        StreamTransportDesc settings;
+        settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
+        if ( rig._server->initialize( &rig._serverRecorder, settings ) == false || rig._client->initialize( &rig._clientRecorder, settings ) == false )
+            return StreamConnectionHandle{};
+        if ( rig._server->listen( NetAddress::makeLoopback( 0 ) ) == false )
+            return StreamConnectionHandle{};
+        const StreamConnectionHandle handle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+        const bool                   bOpen  = rig.runUntil( [&]()
+        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } );
+        return bOpen ? handle : StreamConnectionHandle{};
+    }
+} // namespace
+
+/** @brief [StreamTransportTest] 지연 장식자는 지연이 지나기 전에는 바이트도 닫기도 안쪽에 넘기지 않는다(시계를 밀지 않는다). */
+SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
+{
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
+    StreamFixture                rig;
+    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::fromMilliseconds( 50 ), Duration::zero() );
+    SW_REQUIRE_TRUE( handle.isValid() );
+    const vector<uint8> payload = makePattern( 300, 5u );
+    SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 300 ) == StreamSendResult::Queued );
+    rig._client->close( handle, StreamCloseMode::Graceful );
+    for ( int32 round = 0; round < 50; ++round )
+    {
+        (void)rig._server->pollIO( 0 );
+        (void)rig._client->pollIO( 0 );
+    }
+    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getReceivedCount() );
+    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() );
+    rig.shutdown(); // 지연 중인 보내기는 버린다
+}
+
+/** @brief [StreamTransportTest] 지연 0 이면 다음 `pollIO` 에 보낸 순서대로 넘기고, 닫기는 앞서 보낸 바이트를 앞지르지 않는다. */
+SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
+{
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
+    StreamFixture                rig;
+    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::zero(), Duration::zero() );
+    SW_REQUIRE_TRUE( handle.isValid() );
+    const vector<uint8> payload = makePattern( 5000, 9u );
+    SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 1000 ) == StreamSendResult::Queued );
+    SW_EXPECT_TRUE( rig._client->send( handle, payload.data() + 1000, 4000 ) == StreamSendResult::Queued );
+    rig._client->close( handle, StreamCloseMode::Graceful );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] 양쪽에 지연 D 를 건 링크의 왕복(보내기 → 상대가 되돌려 보내기 → 받기)은 2D 다(서버 링크 지연 `ServerCacheEntry::_linkDelayMs` 의 계약).
+ * @details 가짜 시계를 틱마다 밀고 그 틱 안에서 두 전송을 몇 번 돌린다. 틱 크기만큼의 오차까지 받는다.
+ */
+SW_TEST_CASE( StreamTransportTest, DelayedLinkRoundTripIsTwiceTheDelay )
+{
+    const Duration               delay = Duration::fromMilliseconds( 40 );
+    const Duration               tick  = Duration::fromMilliseconds( 5 );
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
+    StreamFixture                rig;
+    const StreamConnectionHandle clientHandle = openDelayedLink( rig, clock, delay, delay );
+    SW_REQUIRE_TRUE( clientHandle.isValid() );
+    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+
+    const vector<uint8>        ping   = makePattern( 64, 3u );
+    const MonotonicNanoseconds sentAt = clock.now();
+    SW_REQUIRE_TRUE( rig._client->send( clientHandle, ping.data(), 64 ) == StreamSendResult::Queued );
+    bool                 bReplied = false;
+    MonotonicNanoseconds receivedAt{};
+    for ( int32 tickIndex = 0; tickIndex < 200 && rig._clientRecorder.getReceivedCount() < 64; ++tickIndex )
+    {
+        clock.advance( tick );
+        for ( int32 round = 0; round < 8; ++round )
+        {
+            (void)rig._server->pollIO( 0 );
+            (void)rig._client->pollIO( 0 );
+            if ( bReplied == false && rig._serverRecorder.getReceivedCount() == 64 )
+            {
+                const vector<uint8> received = rig._serverRecorder.copyReceived();
+                bReplied                     = rig._server->send( serverHandle, received.data(), 64 ) == StreamSendResult::Queued;
+            }
+        }
+        receivedAt = clock.now();
+    }
+    SW_REQUIRE_TRUE( rig._clientRecorder.copyReceived() == ping );
+    const Duration roundTrip = receivedAt - sentAt;
+    SW_EXPECT_TRUE( roundTrip >= delay + delay );
+    SW_EXPECT_TRUE( roundTrip <= delay + delay + tick );
+    rig.shutdown();
+}

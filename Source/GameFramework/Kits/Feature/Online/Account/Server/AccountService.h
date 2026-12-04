@@ -17,7 +17,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -30,6 +29,8 @@
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 
 namespace sw
 {

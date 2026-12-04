@@ -5,11 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
+
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 #include <algorithm>
 

@@ -15,15 +15,16 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetLiveItemList.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/NetProtocol.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetLiveItemList.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

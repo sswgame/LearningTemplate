@@ -14,7 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
@@ -22,6 +21,8 @@
 #include "GameFramework/Runtime/Online/Audit/ServiceAuditEntry.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {

@@ -2,7 +2,6 @@
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
-#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -31,6 +30,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 
 namespace sw
 {

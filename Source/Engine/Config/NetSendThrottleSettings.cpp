@@ -3,7 +3,6 @@
 #include "Engine/Config/NetSendThrottleSettings.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
@@ -11,6 +10,8 @@
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 namespace sw
 {

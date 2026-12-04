@@ -14,9 +14,10 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

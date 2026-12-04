@@ -12,8 +12,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/NetRequestClient.h"
-#include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
@@ -27,8 +25,10 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
+#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 #include <initializer_list>
 
