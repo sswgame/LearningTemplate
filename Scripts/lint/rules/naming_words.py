@@ -36,7 +36,7 @@ Scripts/lint/rules/naming_words.py
 - exception — 예외를 잇는 파이썬 클래스(기반이 `…Error` · `…Exception`)는 이름이 `Error` 로 끝난다(PEP 8). 멈춤 신호(`RunStop`)는 `_keep`.
 - cmake-verb — CMake 함수 `sw_<동사>_…` 의 본문 모양(`_cmakeVerbs`): `require` 는 FATAL_ERROR 로 멈추고, `check` 는 PARENT_SCOPE 로 결과를 돌려주고 멈추지 않는다
   (find_package(REQUIRED) · CheckXXX). 이름이 하는 일을 말해야 부르는 쪽이 결과를 받을지 정한다.
-- timing — 배포에 컴파일되는 헤더(`Source/Core` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
+- timing — 배포에 컴파일되는 헤더(`Source/Core` · `Foundation` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
   꼴 접근자를 선언하면 실패한다 — 감시 값 재료로 프레임마다 시계를 읽어 칸에 쌓고 공개 접근자로 읽는 모양이 배포에 남았다(2026-11-21 `GameModeComponent::getLastStepMicroseconds`).
   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
 - 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
@@ -144,7 +144,7 @@ REFLECT_INTERFACE_TYPE = re.compile(r"\bREFLECT\(\s*Interface\b[^)]*\)\s*(?:clas
 TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microseconds|Milliseconds))\s*\(")   # 선언 자리만 — `x.get…(` · `p->get…(` · `A::get…(` 부르기는 뺀다
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
 CMAKE_FUNCTION_BODY = re.compile(r"^[ \t]*function\s*\(\s*(sw_[a-z0-9_]+)(.*?)^[ \t]*endfunction\s*\(", re.M | re.S | re.I)
-SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Engine/", "Source/GameFramework/")
+SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Foundation/", "Source/Engine/", "Source/GameFramework/")
 SHIPPING_HEADER_SKIP_PARTS = ("/DevTools/", "/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
 COMPONENT_SUFFIX = "Component"
 

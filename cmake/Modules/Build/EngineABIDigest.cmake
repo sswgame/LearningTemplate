@@ -26,6 +26,8 @@ function(sw_define_engine_abi_digest)
 		"${CMAKE_SOURCE_DIR}/Source/Engine/*.hpp"
 		"${CMAKE_SOURCE_DIR}/Source/Engine/*.inl"
 		"${CMAKE_SOURCE_DIR}/Source/Core/*.xxx"
+		"${CMAKE_SOURCE_DIR}/Source/Foundation/*.h"
+		"${CMAKE_SOURCE_DIR}/Source/Foundation/*.xxx"
 		"${CMAKE_SOURCE_DIR}/Source/Engine/*.xxx"
 		"${CMAKE_SOURCE_DIR}/Source/ModuleAPI/*.h"
 		"${CMAKE_SOURCE_DIR}/Source/ModuleAPI/*.xxx"
