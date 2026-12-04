@@ -18,6 +18,7 @@
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/NativeSocketAddress.h"
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
 
@@ -27,7 +28,6 @@
 #include <fcntl.h>
 #include <mutex>
 #include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
@@ -80,19 +80,6 @@ namespace sw
             static constexpr uint64 kListenTag     = ~0ull;      ///< epoll 데이터. 리슨 소켓이다(연결은 핸들 packed 값이며, 세대가 0xFFFFFFFF 에 닿기 전에는 겹치지 않는다).
             static constexpr uint64 kWakeTag       = ~0ull - 1u; ///< epoll 데이터. eventfd 이다.
 
-            static void setNoDelay( int32 fd, bool bTCPNoDelay )
-            {
-                const int32 value = bTCPNoDelay ? 1 : 0;
-                (void)setsockopt( fd, IPPROTO_TCP, TCP_NODELAY, &value, sizeof( value ) );
-            }
-            static void closeAbortive( int32 fd )
-            {
-                linger value{};
-                value.l_onoff  = 1;
-                value.l_linger = 0;
-                (void)setsockopt( fd, SOL_SOCKET, SO_LINGER, &value, sizeof( value ) );
-                ::close( fd );
-            }
             /** @brief accept4 가 fd · 메모리 한도에 닿았는가입니다. 백로그는 그대로 남고, 에지 트리거라 다음 연결이 오기 전에는 다시 알리지 않는다. */
             static bool isAcceptLimitError( int32 error ) { return error == EMFILE || error == ENFILE || error == ENOBUFS || error == ENOMEM; }
             static bool isWouldBlock( int32 error ) { return error == EAGAIN || error == EWOULDBLOCK; }
@@ -189,7 +176,7 @@ namespace sw
                 if ( _releaseFd < 0 )
                     return;
                 if ( _bAbortiveRelease == SW_TRUE )
-                    EpollStreamTransportInternal::closeAbortive( _releaseFd ); // close 가 epoll 등록도 지운다(dup 하지 않았다).
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( _releaseFd ) ); // close 가 epoll 등록도 지운다(dup 하지 않았다).
                 else
                     ::close( _releaseFd );
                 _releaseFd = -1;
@@ -313,7 +300,7 @@ namespace sw
                     closeFdLocked( StreamCloseReason::ConnectFailed, true );
                     return false;
                 }
-                EpollStreamTransportInternal::setNoDelay( _fd, bTCPNoDelay );
+                PlatformSocketUtil::setNoDelay( static_cast<uint64>( _fd ), bTCPNoDelay );
                 (void)markConnectedLocked(); // 위에서 연결 중임을 봤다
                 outHandle = makeHandle( index );
                 outRemote = _remote;
@@ -674,16 +661,16 @@ namespace sw
                 _bAcceptLimitWarned.store( false, std::memory_order_relaxed );
                 if ( _stop.isStopRequested() || _table.getOpenCount() >= _settings->_maxConnections )
                 {
-                    Internal::closeAbortive( fd );
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) );
                     continue;
                 }
-                Internal::setNoDelay( fd, _settings->_bTCPNoDelay == SW_TRUE );
+                PlatformSocketUtil::setNoDelay( static_cast<uint64>( fd ), _settings->_bTCPNoDelay == SW_TRUE );
                 const NetAddress       address = NativeSocketAddress::fromNative( remote );
                 StreamConnectionHandle handle{};
                 EpollConnection*       pConnection = allocateConnection( fd, address, StreamConnectionPhase::Open, handle );
                 if ( pConnection == nullptr )
                 {
-                    Internal::closeAbortive( fd ); // 슬롯 표가 가득 찼다
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 슬롯 표가 가득 찼다
                     continue;
                 }
                 _table.getCounters()._acceptedCount.fetch_add( 1, std::memory_order_relaxed );

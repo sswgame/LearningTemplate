@@ -23,13 +23,6 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 지금 리포트를 쓰는 스레드의 ID 입니다(0 이면 아무도 쓰지 않습니다).
-         * @details bool 로 두면 두 스레드가 거의 동시에 죽을 때 두 번째 스레드가 "이미 보고 중"임을 보고 곧장 필터를 빠져나가 프로세스를
-         *          끝낸다. 그러면 첫 스레드가 덤프를 쓰는 도중에 프로세스가 끝난다. 같은 스레드가 보고하다 또 죽은 경우와 다른 스레드가 죽은 경우를 가르려고 ID 를 둔다.
-         */
-        atomic<uint32> s_reportingThreadID{ 0 };
-
         // 훅을 걸기 전의 OS · CRT 처리기들 — 훅을 뗄 때 되돌린다. OS 가 프로세스에 하나씩만 두는 것이라 이 파일의 상태도 프로세스에 하나다.
         LPTOP_LEVEL_EXCEPTION_FILTER s_pPreviousFilter{ nullptr };
         _crt_signal_t                s_pPreviousAbortHandler{ SIG_DFL };
@@ -247,20 +240,9 @@ namespace sw
                 if ( s_reportThreadID != 0 && GetCurrentThreadId() == s_reportThreadID )
                     return;
 
-                const uint32 selfThreadID = static_cast<uint32>( GetCurrentThreadId() );
-                uint32       expectedID   = 0;
-                if ( s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) == false )
-                {
-                    // 같은 스레드가 보고하다 또 죽었다. 더 할 수 있는 것이 없다.
-                    if ( expectedID == selfThreadID )
-                        return;
-                    // 다른 스레드가 보고 중이다. 그 스레드가 덤프를 다 쓰고 프로세스를 끝낼 때까지 기다린다(보고가 멈춘 경우를 위해 상한을 둔다).
-                    for ( uint32 waitIndex = 0; waitIndex < 3000 && s_reportingThreadID.load() != 0; ++waitIndex )
-                    {
-                        Sleep( 10 );
-                    }
+                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []()
+                { Sleep( 10 ); } ) == false )
                     return;
-                }
 
                 PendingCrash crash{};
                 crash._pHandler         = &handler;
@@ -309,7 +291,7 @@ namespace sw
                     writeReport( crash, nullptr );
                 }
 
-                s_reportingThreadID.store( 0 );
+                CrashHandlerProcessHook::releaseReport();
             }
 
             /** @brief 예외 코드를 사람이 읽을 수 있는 이름으로 바꿉니다. */

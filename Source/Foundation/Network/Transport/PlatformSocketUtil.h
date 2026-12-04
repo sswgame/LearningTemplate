@@ -62,6 +62,10 @@ namespace sw
          */
         static uint64 openUDPSocket( uint16 port, bool bLoopbackOnly, UDPPortSharing sharing, NetAddressFamily family );
         static void   closeSocket( uint64 socketHandle );
+        /** @brief RST 로 닫습니다(`SO_LINGER` 0). 연결 끊기 · 시한 초과 · 종료에 씁니다. */
+        static void closeAbortive( uint64 socketHandle );
+        /** @brief TCP 소켓의 Nagle 묶음을 끄거나(@p bTCPNoDelay true) 켭니다(`TCP_NODELAY`). 실패해도 소켓은 그대로 쓴다. */
+        static void setNoDelay( uint64 socketHandle, bool bTCPNoDelay );
         /** @brief 실제로 묶인 포트입니다(0 으로 열었을 때). 주소군과 상관없다. */
         static uint16              getBoundPort( uint64 socketHandle );
         [[nodiscard]] static bool  sendTo( uint64 socketHandle, const NetAddress& to, const uint8* pData, int32 size );
