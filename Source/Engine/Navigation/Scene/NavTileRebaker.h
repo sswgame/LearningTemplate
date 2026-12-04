@@ -18,7 +18,7 @@
 namespace sw
 {
     struct NavConvexVolume;
-    struct NavMeshRuntime;
+    struct NavMeshState;
     struct NavMeshSettings;
 
     class GameObjectManager;
@@ -54,27 +54,27 @@ namespace sw
          * @details 다시 베이크 종류에는 옛 · 새 자리를 장애물 영역으로 알리고(다음 영역 처리가 그 종류에만 타일을 줄에 넣는다), 장애물 캐시 종류에는
          *          캐시 장애물을 빼고 새 자세로 다시 넣는다(`NavObstacleMode` — 종류마다 다를 수 있다).
          */
-        void updateObstacles( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle, float32 moveThreshold );
+        void updateObstacles( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle, float32 moveThreshold );
         /** @brief 사라지는 장애물을 내비메시에서 뺍니다(다시 베이크 종류는 그 자리를 알리고, 캐시 종류는 캐시 장애물을 뺀다). */
-        void untrackObstacle( NavMeshObstacleComponent& obstacle, const vector<unique_ptr<NavMeshRuntime>>& listRuntime );
+        void untrackObstacle( NavMeshObstacleComponent& obstacle, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /** @brief 장애물 캐시 종류마다 쌓인 장애물 요청을 처리합니다(끝난 베이크 끼우기와 같은 자리 — 질의가 없는 동안). */
-        static void updateObstacleCaches( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, float32 deltaSeconds, const NavMeshWriteAccess& access );
+        static void updateObstacleCaches( const vector<unique_ptr<NavMeshState>>& listRuntime, float32 deltaSeconds, const NavMeshWriteAccess& access );
         /** @brief 새 캐시 종류에 지금 뚫고 있는 장애물을 모두 넣습니다(런타임을 처음 만들 때). */
-        static void addCarvedObstaclesToCache( NavMeshRuntime& runtime, const vector<NavMeshObstacleComponent*>& listObstacle );
+        static void addCarvedObstaclesToCache( NavMeshState& runtime, const vector<NavMeshObstacleComponent*>& listObstacle );
         /**
          * @brief 알린 영역을 각 종류의 타일로 바꿔 재베이크 줄에 넣습니다. 장애물이 바뀌었으면 부피 목록을, 정적 기하가 바뀌었으면 기하를 새 사본으로 바꿉니다.
          * @details 베이크하는 중인 일은 옛 사본을 끝까지 읽는다(둘 다 `shared_ptr<const>`).
          *          기하를 다시 모을 때 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) 옛 기하를 그대로 두고 알린 영역 · 기하 표시를 다음 갱신으로 넘긴다.
          */
-        void processDirtyAreas( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
+        void processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
                                 GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource, NavMeshArrival arrival );
         /** @brief 끝난 일의 타일을 내비메시에 끼웁니다(질의가 없는 구간에서만 — 갱신 첫머리). */
-        void applyFinishedBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const NavMeshWriteAccess& access );
+        void applyFinishedBakes( const vector<unique_ptr<NavMeshState>>& listRuntime, const NavMeshWriteAccess& access );
 
         /** @brief 줄의 타일을 워커에 넘깁니다. 종류마다 동시에 @p maxConcurrent 개(최소 1)까지, 같은 타일은 하나씩입니다. */
-        static void launchTileBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, uint32 maxConcurrent );
+        static void launchTileBakes( const vector<unique_ptr<NavMeshState>>& listRuntime, uint32 maxConcurrent );
         /** @brief 워커에 넘긴 일이 모두 끝날 때까지 기다립니다. */
-        static void waitForAllBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime );
+        static void waitForAllBakes( const vector<unique_ptr<NavMeshState>>& listRuntime );
         /** @brief 뚫고 있는 장애물의 부피를 모읍니다(런타임을 처음 만들 때 · 장애물이 바뀌었을 때). */
         static void collectObstacleVolumes( const vector<NavMeshObstacleComponent*>& listObstacle, vector<NavConvexVolume>& outListVolume );
 

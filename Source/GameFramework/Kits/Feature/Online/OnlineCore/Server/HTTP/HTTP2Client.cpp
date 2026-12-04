@@ -275,7 +275,7 @@ namespace sw
         bool bWritten = true;
         if ( session._outBytes.empty() == false )
             bWritten = session._link->writePlain( *_transport.get(), session._outBytes.data(), session._outBytes.size() );
-        session._outBytes.wipe();
+        session._outBytes.secureZero();
         collectLocked( session );
         return bWritten;
     }
@@ -469,7 +469,7 @@ namespace sw
         if ( pSession == nullptr )
             return;
         Session& session = *pSession;
-        session._plainBytes.wipe();
+        session._plainBytes.secureZero();
         if ( session._link->readReceived( *_transport.get(), pData, size, session._plainBytes ) == false )
         {
             failSessionLocked( session, session._link->getFailureText() );
@@ -485,7 +485,7 @@ namespace sw
         if ( session._state != SessionState::Ready || session._plainBytes.empty() )
             return;
         const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), _clock.nowMilliseconds(), session._outBytes );
-        session._plainBytes.wipe();
+        session._plainBytes.secureZero();
         const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {

@@ -2,7 +2,7 @@
  * @file SecretBuffer.h
  * @brief 비밀이 지나가는 바이트 버퍼입니다(토큰을 실은 받은 줄 · 키를 실은 HTTP 요청).
  * @details `vector` · `string` 은 늘릴 때 옛 블록을 지우지 않고 놓고, 앞을 `erase` 하면 밀고 남은 꼬리를 용량 안에 그대로 둔다. 그 바이트가 힙에 남는다.
- *          이 형식은 늘리기 · 앞 덜기 · 비우기 · 사라짐을 한 곳에서 하며 그때마다 놓는 바이트를 지운다(`Memory::wipe`). 복사는 막는다(지울 책임 없는 사본이 생긴다).
+ *          이 형식은 늘리기 · 앞 덜기 · 비우기 · 사라짐을 한 곳에서 하며 그때마다 놓는 바이트를 지운다(`Memory::secureZero`). 복사는 막는다(지울 책임 없는 사본이 생긴다).
  *          값을 보는 곳은 `view` · `data` 뿐이고, 꺼낸 사본은 꺼낸 쪽이 지운다.
  */
 #pragma once
@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         SecretBuffer() = default;
-        ~SecretBuffer() { wipe(); }
+        ~SecretBuffer() { secureZero(); }
 
         SecretBuffer( const SecretBuffer& )            = delete;
         SecretBuffer& operator=( const SecretBuffer& ) = delete;
@@ -36,7 +36,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                wipe();
+                secureZero();
                 _bytes = std::move( other._bytes );
                 other._bytes.clear();
             }
@@ -55,7 +55,7 @@ namespace sw
         /** @brief 담긴 바이트를 지우고 @p pData 로 바꿉니다. */
         void assign( const void* pData, size_t size )
         {
-            wipe();
+            secureZero();
             append( pData, size );
         }
 
@@ -68,7 +68,7 @@ namespace sw
             const size_t rest = _bytes.size() - count;
             if ( rest > 0 )
                 Memory::move( _bytes.data(), _bytes.data() + count, rest );
-            Memory::wipe( _bytes.data() + rest, count );
+            Memory::secureZero( _bytes.data() + rest, count );
             _bytes.resize( rest );
         }
 
@@ -78,7 +78,7 @@ namespace sw
          */
         uint8* resetForWrite( size_t size )
         {
-            wipe();
+            secureZero();
             reserve( size );
             _bytes.resize( size );
             return _bytes.data();
@@ -90,7 +90,7 @@ namespace sw
          */
         uint8* beginWrite( size_t maxSize )
         {
-            wipe();
+            secureZero();
             reserve( maxSize );
             VectorUtil::resizeForOverwrite( _bytes, maxSize );
             return _bytes.data();
@@ -108,7 +108,7 @@ namespace sw
         }
         /**
          * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.
-         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `wipe` 로 버린다.
+         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `secureZero` 로 버린다.
          */
         void commitWrite( size_t writtenSize )
         {
@@ -126,7 +126,7 @@ namespace sw
         {
             if ( size >= _bytes.size() )
                 return;
-            Memory::wipe( _bytes.data() + size, _bytes.size() - size );
+            Memory::secureZero( _bytes.data() + size, _bytes.size() - size );
             _bytes.resize( size );
         }
 
@@ -134,10 +134,10 @@ namespace sw
         void swap( SecretBuffer& other ) noexcept { _bytes.swap( other._bytes ); }
 
         /** @brief 담긴 바이트를 지우고 비웁니다(용량은 둔다). */
-        void wipe()
+        void secureZero()
         {
             if ( _bytes.empty() == false )
-                Memory::wipe( _bytes.data(), _bytes.size() );
+                Memory::secureZero( _bytes.data(), _bytes.size() );
             _bytes.clear();
         }
 
@@ -169,7 +169,7 @@ namespace sw
             grown.reserve( capacity );
             grown.assign( bytes.begin(), bytes.end() );
             if ( bytes.empty() == false )
-                Memory::wipe( bytes.data(), bytes.size() );
+                Memory::secureZero( bytes.data(), bytes.size() );
             bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
         }
 

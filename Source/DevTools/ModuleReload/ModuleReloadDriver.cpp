@@ -150,7 +150,7 @@ namespace sw
 
     ModuleReloadDriver::~ModuleReloadDriver() = default;
 
-    bool ModuleReloadDriver::initialize( uint8 targetMask, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileWatchService& fileWatch, ModuleCatalog& outCatalog,
+    bool ModuleReloadDriver::initialize( uint8 targetMask, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch, ModuleCatalog& outCatalog,
                                          ModuleResolution& outResolution )
     {
         // 무엇을 로드할지는 모듈 매니페스트가 정한다(App 은 빌드가 담은 모든 대상, 전용 서버는 Server 대상).

@@ -102,7 +102,7 @@ namespace sw
             return 0;
         const int32 batchCount = maxCount < PlatformSocketUtil::kMaxBatch ? maxCount : PlatformSocketUtil::kMaxBatch;
         // 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다(단건 `receive` 와 같다). 걸러 내고 남으면 앞으로 모은다.
-        // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `wipe` 다.
+        // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `secureZero` 다.
         for ( int32 attempt = 0; attempt < 4; ++attempt )
         {
             SocketReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
@@ -125,7 +125,7 @@ namespace sw
                 const int32 size = arrEntry[index]._size;
                 if ( size <= 0 || size > kNetMaxPacketSize )
                 {
-                    pOut[index]._buffer.wipe(); // 잘린 데이터그램이 버퍼를 채웠을 수 있다
+                    pOut[index]._buffer.secureZero(); // 잘린 데이터그램이 버퍼를 채웠을 수 있다
                     continue;
                 }
                 if ( keptCount != index )
@@ -190,7 +190,7 @@ namespace sw
                 return true;
             }
         }
-        outBuffer.wipe(); // 마지막 시도의 잘린 · 깨진 데이터그램
+        outBuffer.secureZero(); // 마지막 시도의 잘린 · 깨진 데이터그램
         return false;
     }
 } // namespace sw

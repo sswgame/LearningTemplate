@@ -240,7 +240,7 @@ SW_TEST_CASE( WebSocketProtocolTest, AppendFrameWritesExtendedLengths )
     WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 200 );
     SW_REQUIRE_EQUAL( size_t( 4 + 200 ), frame.size() );
     SW_EXPECT_TRUE( frame.data()[0] == 0x82 && frame.data()[1] == 126 && frame.data()[2] == 0x00 && frame.data()[3] == 0xC8 );
-    frame.wipe();
+    frame.secureZero();
     WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 70000 );
     SW_REQUIRE_EQUAL( size_t( 10 + 70000 ), frame.size() );
     const uint8 arrExpectedHead[10] = { 0x82, 127, 0, 0, 0, 0, 0, 0x01, 0x11, 0x70 };
@@ -281,7 +281,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
         {
             WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
             checksum += frame.size();
-            frame.wipe();
+            frame.secureZero();
         }
     }
     const int64 reusedNanos = reusedWatch.getElapsed().toNanoseconds();

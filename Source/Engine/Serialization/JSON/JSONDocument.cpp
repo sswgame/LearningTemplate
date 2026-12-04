@@ -390,7 +390,7 @@ namespace sw
 
     bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
     {
-        outSecret.wipe();
+        outSecret.secureZero();
         const JSONImpl* pValue = JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key, _keyCase );
         if ( pValue == nullptr || pValue->is_string() == false )
             return false;
@@ -704,7 +704,7 @@ namespace sw
             _impl->root = nullptr;
     }
 
-    void JSONDocument::wipe()
+    void JSONDocument::secureZero()
     {
         if ( _impl == nullptr )
             return;
@@ -717,7 +717,7 @@ namespace sw
             if ( pValue->is_string() )
             {
                 JSONDocumentInternal::JSONString& text = pValue->get_ref<JSONDocumentInternal::JSONString&>();
-                Memory::wipe( text.data(), text.size() );
+                Memory::secureZero( text.data(), text.size() );
                 continue;
             }
             if ( pValue->is_object() )
@@ -725,7 +725,7 @@ namespace sw
                 for ( auto it = pValue->begin(); it != pValue->end(); ++it )
                 {
                     const JSONDocumentInternal::JSONString& key = it.key();
-                    Memory::wipe( const_cast<utf8*>( key.data() ), key.size() );
+                    Memory::secureZero( const_cast<utf8*>( key.data() ), key.size() );
                     listPending.push_back( &it.value() );
                 }
                 continue;

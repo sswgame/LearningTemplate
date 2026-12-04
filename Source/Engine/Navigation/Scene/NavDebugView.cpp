@@ -7,7 +7,7 @@
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -99,7 +99,7 @@ namespace sw
 
 namespace sw
 {
-    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                   const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent )
     {
         NavDebugViewInternal::AbsoluteLineRenderer absoluteRenderer{ renderer, origin };
@@ -107,7 +107,7 @@ namespace sw
             drawClusterGraph( renderer, origin, listRuntime, listAgent );
         const float4 meshColor{ 0.1f, 0.85f, 0.9f, 1.0f };
         const float4 obstacleColor{ 1.0f, 0.25f, 0.2f, 1.0f };
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             if ( ( flags & NavDebugDrawFlag::kMesh ) != 0 )
                 pRuntime->_pNavMesh->drawDebug( absoluteRenderer, meshColor );
@@ -131,7 +131,7 @@ namespace sw
         }
     }
 
-    void NavDebugView::drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+    void NavDebugView::drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                          const vector<NavMeshAgentComponent*>& listAgent )
     {
         // 클러스터는 작은 십자, 간선은 중심 사이 선이다. 색은 그 클러스터 타일의 스트리밍 단계(오름 초록 · 읽는 중 노랑 · 내려감 회색 · 실패 빨강).
@@ -139,7 +139,7 @@ namespace sw
         const float3 lift{ 0.0f, Internal::kClusterLift, 0.0f };
         const float3 markX{ Internal::kClusterMarkSize, 0.0f, 0.0f };
         const float3 markZ{ 0.0f, 0.0f, Internal::kClusterMarkSize };
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             const vector<NavCluster>&     listCluster = pRuntime->_clusterGraph.getClusterList();
             const vector<NavClusterEdge>& listEdge    = pRuntime->_clusterGraph.getEdges();
@@ -182,7 +182,7 @@ namespace sw
         }
     }
 
-    void NavDebugView::updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+    void NavDebugView::updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                         const vector<NavMeshAgentComponent*>& listAgent )
     {
         using Internal      = NavDebugViewInternal;
@@ -212,7 +212,7 @@ namespace sw
         vector<MeshVertex> listVertex;
         vector<float3>     listCorner;
         vector<uint8>      listArea;
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             pRuntime->_pNavMesh->collectDebugTriangles( listCorner, listArea );
             for ( size_t triangleIndex = 0; triangleIndex < listArea.size(); ++triangleIndex )

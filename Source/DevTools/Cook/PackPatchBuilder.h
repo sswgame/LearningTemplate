@@ -28,7 +28,7 @@ namespace sw
         INetSecurityProvider* _pProvider{ nullptr };
         string                _privateKeyPem{}; ///< ES256(P-256) PKCS#8 PEM
 
-        /** @brief 개인 키를 지웁니다(`Memory::wipe`) — 패치 만들기가 중간에 실패해 돌아가도 키가 남지 않는다. */
+        /** @brief 개인 키를 지웁니다(`Memory::secureZero`) — 패치 만들기가 중간에 실패해 돌아가도 키가 남지 않는다. */
         ~PackPatchSigner();
         PackPatchSigner()                                        = default;
         PackPatchSigner( const PackPatchSigner& )                = default;

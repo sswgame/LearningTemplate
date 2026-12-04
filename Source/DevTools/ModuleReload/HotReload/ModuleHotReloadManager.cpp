@@ -22,7 +22,7 @@
 
 #include "DevTools/AssetReload/HotReloadKind.h"
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCallGuard.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "DevTools/ModuleReload/HotReload/ModuleLibraryPatch.h"
@@ -157,7 +157,7 @@ namespace sw
 
 namespace sw
 {
-    ModuleHotReloadManager::ModuleHotReloadManager( FileWatchService& fileWatch, ModuleOpenMode openMode )
+    ModuleHotReloadManager::ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode )
         : _mapModule{}
         , _listSharedModule{}
         , _fileWatch{ fileWatch }

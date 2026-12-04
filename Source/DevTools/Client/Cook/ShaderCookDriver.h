@@ -17,7 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/Cook/IShaderCookProvider.h"
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Config/ConfigFileID.h"

@@ -160,7 +160,7 @@ namespace sw
             _readOffset = offset;
         if ( _readOffset == _buffer.size() )
         {
-            _buffer.wipe();
+            _buffer.secureZero();
             _readOffset = 0;
         }
         return result;
@@ -168,7 +168,7 @@ namespace sw
 
     void RESPParser::reset()
     {
-        _buffer.wipe();
+        _buffer.secureZero();
         _pFailureText = "";
         _readOffset   = 0;
         _bFailed      = SW_FALSE;
@@ -188,7 +188,7 @@ namespace sw
         const uint8* pLineBody = pBuffer + lineBegin + 1;
         const uint8* pLineEnd  = pBuffer + lineEnd;
         const size_t afterLine = lineEnd + 2;
-        outValue._bytes.wipe();
+        outValue._bytes.secureZero();
         outValue._listElement.clear();
         outValue._integer = 0;
         switch ( marker )

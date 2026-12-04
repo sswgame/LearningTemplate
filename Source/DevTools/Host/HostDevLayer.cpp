@@ -8,7 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 #include "DevTools/Host/DevToolsHostBinding.h"
 #include "DevTools/Host/EditorModuleHeadlessSession.h"
 #include "DevTools/IDevToolsClientPart.h"
@@ -217,7 +217,7 @@ namespace sw
             int64 getMainLoopElapsedMilliseconds() const { return ( MonotonicClock::now() - _mainLoopStart ).toMilliseconds(); }
 
         private:
-            FileWatchService    _fileWatch; ///< 프로세스의 파일 감시 창구 — 아래 둘이 빌려 써 맨 앞에 둔다(마지막에 사라진다)
+            FileChangeWatcher   _fileWatch; ///< 프로세스의 파일 감시 창구 — 아래 둘이 빌려 써 맨 앞에 둔다(마지막에 사라진다)
             DevToolsHostBinding _devTools;
 #if SW_WITH_DYNAMIC_MODULES
             ModuleReloadDriver _moduleReload;

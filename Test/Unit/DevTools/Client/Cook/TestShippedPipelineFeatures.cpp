@@ -1,11 +1,11 @@
-// SceneRenderFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookService::findMissingRenderFeatures`)로 대조한다.
+// SceneRenderFeatureTest — 배포 계열 파이프라인이 씬 컴포넌트 기능을 그리는지 렌더러 창구(`IShaderCookProvider::findMissingRenderFeatures`)로 대조한다.
 // 파이프라인을 읽는 쪽이라 렌더러를 짓는 구성(Client 폴더)에만 있다. 컴포넌트 → 기능 표와 대조 범위 테스트는 `Test/Unit/DevTools/Cook/TestSceneRenderFeatures.cpp` 에 있다.
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 
-#include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/Cook/IShaderCookProvider.h"
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
@@ -43,7 +43,7 @@ namespace
         /** @brief 렌더러 창구로 자리를 구합니다. 창구가 없으면(렌더러를 짓지 않은 구성) false 다. */
         static bool findMissingFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap )
         {
-            IShaderCookService* const pService = IShaderCookService::find();
+            IShaderCookProvider* const pService = IShaderCookProvider::find();
             return pService != nullptr && pService->findMissingRenderFeatures( listLayer, listRequired, outListGap );
         }
     };

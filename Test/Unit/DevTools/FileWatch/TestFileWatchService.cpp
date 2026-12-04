@@ -11,7 +11,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -167,12 +167,12 @@ namespace
     struct ServiceFixture
     {
         vector<FakeWatcher*> _listOpen;
-        FileWatchService     _service;
+        FileChangeWatcher    _service;
         MonotonicNanoseconds _now{};
 
         explicit ServiceFixture( uint32 quietMilliseconds = 0, uint32 maxHoldMilliseconds = 1 )
             : _listOpen{}
-            , _service{ SW_DELEGATE_LAMBDA( FileWatchService::CreateWatcherDelegate, [this]()
+            , _service{ SW_DELEGATE_LAMBDA( FileChangeWatcher::CreateWatcherDelegate, [this]()
         { return unique_ptr<FileWatcher>{ make_unique<FakeWatcher>( _listOpen ) }; } ),
                         makePolicy( quietMilliseconds, maxHoldMilliseconds ) }
         {

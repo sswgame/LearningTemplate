@@ -7,7 +7,7 @@
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/Scene/NavAgentCrowdSync.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
@@ -77,7 +77,7 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, BatchedWriteMatchesSetterWrite )
     state._position   = float3{ 3.0f, 0.5f, -2.0f };
     state._velocity   = float3{ 2.0f, 0.0f, 0.0f };
     state._bOnNavMesh = true;
-    NavMeshRuntime runtime;
+    NavMeshState runtime;
     runtime._pCrowd = make_unique<FixedStateCrowd>( state );
 
     GameObjectManager manager;
@@ -140,9 +140,9 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     NavCrowdAgentState state;
     state._position   = float3{ 3.0f, 0.0f, -2.0f };
     state._bOnNavMesh = true;
-    vector<unique_ptr<NavMeshRuntime>> listRuntime;
-    listRuntime.push_back( make_unique<NavMeshRuntime>() );
-    NavMeshRuntime& runtime                = *listRuntime.back();
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
     runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
     unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
     FixedStateCrowd* const      pCrowd     = ownedCrowd.get();

@@ -10,7 +10,7 @@ namespace sw
 {
     bool ServerSecret::read( string_view environmentName, SecretText& outSecret )
     {
-        outSecret.wipe();
+        outSecret.secureZero();
         if ( environmentName.empty() )
             return true;
         // 빈 값은 정해진 값이다(비밀번호 없는 개발 DB 처럼) — 없음과 가른다. 비었는지는 쓰는 쪽이 본다.

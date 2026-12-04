@@ -46,29 +46,29 @@ namespace sw
 
     SecretBytes::~SecretBytes()
     {
-        wipe();
+        secureZero();
     }
 
     SecretBytes& SecretBytes::operator=( const SecretBytes& other )
     {
         if ( this != &other )
         {
-            wipe(); // 짧은 값으로 덮으면 앞 값의 꼬리가 버퍼에 남는다
+            secureZero(); // 짧은 값으로 덮으면 앞 값의 꼬리가 버퍼에 남는다
             _bytes = other._bytes;
         }
         return *this;
     }
 
-    void SecretBytes::wipe()
+    void SecretBytes::secureZero()
     {
         if ( _bytes.empty() == false )
-            Memory::wipe( _bytes.data(), _bytes.size() );
+            Memory::secureZero( _bytes.data(), _bytes.size() );
         _bytes.clear();
     }
 
     Secret32::~Secret32()
     {
-        wipe();
+        secureZero();
     }
 
     bool Secret32::isEqual( const Secret32& other ) const
@@ -76,9 +76,9 @@ namespace sw
         return SecureUtil::equalsConstantTime( _arrByte, other._arrByte, sizeof( _arrByte ) );
     }
 
-    void Secret32::wipe()
+    void Secret32::secureZero()
     {
-        Memory::wipe( _arrByte, sizeof( _arrByte ) );
+        Memory::secureZero( _arrByte, sizeof( _arrByte ) );
     }
 
     SecretText::SecretText( string_view text )
@@ -98,27 +98,27 @@ namespace sw
 
     SecretText::~SecretText()
     {
-        wipe();
+        secureZero();
     }
 
     SecretText& SecretText::operator=( const SecretText& other )
     {
         if ( this != &other )
         {
-            wipe(); // 짧은 글로 덮으면 앞 글의 꼬리가 버퍼에 남는다
+            secureZero(); // 짧은 글로 덮으면 앞 글의 꼬리가 버퍼에 남는다
             _text = other._text;
         }
         return *this;
     }
 
-    void SecretText::wipe()
+    void SecretText::secureZero()
     {
         StringUtil::wipeSecret( _text );
     }
 
     bool SecretText::tryReadEnvironmentNonEmpty( string_view environmentName, SecretText& outSecret )
     {
-        outSecret.wipe();
+        outSecret.secureZero();
         string     value;
         const bool bSet = environmentName.empty() == false && Process::tryReadEnvironmentNonEmpty( environmentName, value );
         if ( bSet )

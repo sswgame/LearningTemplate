@@ -218,7 +218,7 @@ namespace sw
 {
     PackPatchSigner::~PackPatchSigner()
     {
-        Memory::wipe( _privateKeyPem.data(), _privateKeyPem.size() );
+        Memory::secureZero( _privateKeyPem.data(), _privateKeyPem.size() );
     }
 
     string PackPatchBuilder::makePatchPackFileName( string_view build )

@@ -950,7 +950,7 @@ namespace sw
             unhandled._channel      = message._channel;
             pOutUnhandled->push_back( std::move( unhandled ) );
         }
-        _inbound._bytes.wipe(); // 처리기는 바이트를 이 호출 안에서만 본다 — 평문을 다음 poll 까지 들고 있지 않는다
+        _inbound._bytes.secureZero(); // 처리기는 바이트를 이 호출 안에서만 본다 — 평문을 다음 poll 까지 들고 있지 않는다
         forEachHandler( []( INetMessageHandler& handler )
         { handler.onPollFinished(); } );
         return static_cast<int32>( _inbound._listMessage.size() );

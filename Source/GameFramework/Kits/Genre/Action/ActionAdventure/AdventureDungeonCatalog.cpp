@@ -141,7 +141,7 @@ namespace sw
         for ( size_t index = 0; index < _listRuntime.size(); ++index )
         {
             const GimmickDef& def     = catalog.getAll()[index]._circuit;
-            DungeonRuntime&   runtime = _listRuntime[index];
+            DungeonState&     runtime = _listRuntime[index];
             if ( def.getNodes().empty() )
                 continue;
             // 카탈로그를 읽을 때 같은 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 오류로 남기고 그 던전은 장치 없이 돈다.
@@ -155,7 +155,7 @@ namespace sw
         }
     }
 
-    AdventureDungeonState::DungeonRuntime* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
+    AdventureDungeonState::DungeonState* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
     {
         if ( _pCatalog == nullptr )
             return nullptr;
@@ -170,7 +170,7 @@ namespace sw
 
     bool AdventureDungeonState::addSmallKey( const hashed_string& dungeonID, int32 count )
     {
-        DungeonRuntime* pRuntime = findRuntime( dungeonID, nullptr );
+        DungeonState* pRuntime = findRuntime( dungeonID, nullptr );
         if ( pRuntime == nullptr || count <= 0 )
             return false;
         pRuntime->_progress._smallKeyCount += count;
@@ -180,7 +180,7 @@ namespace sw
     AdventureDoorResult AdventureDungeonState::openDoor( const hashed_string& dungeonID, const hashed_string& doorID, GameFlags& flags )
     {
         const AdventureDungeonDef* pDungeon = nullptr;
-        DungeonRuntime*            pRuntime = findRuntime( dungeonID, &pDungeon );
+        DungeonState*              pRuntime = findRuntime( dungeonID, &pDungeon );
         const LockDef*             pDoor    = pDungeon != nullptr ? pDungeon->findDoor( doorID ) : nullptr;
         if ( pRuntime == nullptr || pDoor == nullptr )
             return AdventureDoorResult::UnknownDoor;
@@ -215,7 +215,7 @@ namespace sw
     bool AdventureDungeonState::openTreasure( const hashed_string& dungeonID, const hashed_string& treasureID, GameFlags& flags, ItemStackList& outReward )
     {
         const AdventureDungeonDef*  pDungeon             = nullptr;
-        DungeonRuntime*             pRuntime             = findRuntime( dungeonID, &pDungeon );
+        DungeonState*               pRuntime             = findRuntime( dungeonID, &pDungeon );
         const AdventureTreasureDef* pTreasure            = pDungeon != nullptr ? pDungeon->findTreasure( treasureID ) : nullptr;
         const bool                  bTreasureUnavailable = pRuntime == nullptr || pTreasure == nullptr || flags.hasFlag( pTreasure->_flag );
         if ( bTreasureUnavailable )
@@ -265,7 +265,7 @@ namespace sw
 
     Gimmick* AdventureDungeonState::findTriggerCircuit( const hashed_string& dungeonID, const hashed_string& nodeID, int32& outNode )
     {
-        DungeonRuntime* pRuntime = findRuntime( dungeonID, nullptr );
+        DungeonState* pRuntime = findRuntime( dungeonID, nullptr );
         if ( pRuntime == nullptr )
             return nullptr;
         Gimmick&              circuit = pRuntime->_circuit;
@@ -300,9 +300,9 @@ namespace sw
             return;
         for ( size_t dungeonIndex = 0; dungeonIndex < _listRuntime.size(); ++dungeonIndex )
         {
-            DungeonRuntime& runtime   = _listRuntime[dungeonIndex];
-            Gimmick&        circuit   = runtime._circuit;
-            const int32     stepCount = circuit.consumeTime( frameTime );
+            DungeonState& runtime   = _listRuntime[dungeonIndex];
+            Gimmick&      circuit   = runtime._circuit;
+            const int32   stepCount = circuit.consumeTime( frameTime );
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
                 circuit.step();
@@ -364,7 +364,7 @@ namespace sw
         if ( io.isReading() )
         {
             // 저장되지 않은 던전은 `initialize` 직후의 새 상태로 남는다
-            for ( DungeonRuntime& runtime : _listRuntime )
+            for ( DungeonState& runtime : _listRuntime )
             {
                 runtime._progress = AdventureDungeonProgress{};
                 runtime._circuit.resetToInitial();
@@ -378,7 +378,7 @@ namespace sw
             const optional<int32> dungeonIndex = io.isReading() ? _pCatalog->findIndex( dungeonID ) : optional<int32>{ static_cast<int32>( entry ) };
             if ( io.check( dungeonIndex.has_value() && static_cast<size_t>( *dungeonIndex ) < _listRuntime.size() ) == false )
                 return;
-            DungeonRuntime&           runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
+            DungeonState&             runtime  = _listRuntime[static_cast<size_t>( *dungeonIndex )];
             AdventureDungeonProgress& progress = runtime._progress;
             io.value( progress._smallKeyCount );
             io.value( progress._smallKeyUsedCount );

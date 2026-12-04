@@ -59,7 +59,7 @@ namespace sw
                                                                                            LoginConstant::kPasswordHashSize );
         }
         _completion._bComputed = bComputed ? SW_TRUE : SW_FALSE;
-        _request._password.wipe(); // 해시가 끝난 워커에서 비밀번호를 지운다
+        _request._password.secureZero(); // 해시가 끝난 워커에서 비밀번호를 지운다
         _pOwner->markFinished( this );
     }
 
@@ -200,7 +200,7 @@ namespace sw
         (void)pollCompletions( outListCompletion );
         for ( unique_ptr<HashJob>& pWaiting : listWaiting )
         {
-            pWaiting->_request._password.wipe();
+            pWaiting->_request._password.secureZero();
             pWaiting->_completion._bCancelled = SW_TRUE;
             outListCompletion.push_back( pWaiting->_completion );
             returnSeat();

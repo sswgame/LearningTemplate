@@ -11,7 +11,7 @@
 
 #include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/CookReflectionDigest.h"
-#include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/Cook/IShaderCookProvider.h"
 #include "DevTools/Cook/LocalizationCooker.h"
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackPatchBuilder.h"
@@ -124,7 +124,7 @@ namespace sw
 
             /**
              * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outListFormat 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나, 그것도 없으면 false 입니다.
-             * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookService::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
+             * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookProvider::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
              */
             static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outListFormat )
             {
@@ -141,9 +141,9 @@ namespace sw
             }
 
             /** @brief 셰이더 쿠킹 창구입니다(렌더러). 렌더러를 짓지 않는 구성(전용 서버)에서 셰이더 작업을 청했으면 오류를 남기고 nullptr 입니다. */
-            static IShaderCookService* requireShaderCookService( const utf8* pTask )
+            static IShaderCookProvider* requireShaderCookProvider( const utf8* pTask )
             {
-                IShaderCookService* const pService = IShaderCookService::find();
+                IShaderCookProvider* const pService = IShaderCookProvider::find();
                 if ( pService == nullptr )
                     SW_LOG_ERROR_ID( "Headless.ShaderCookerNotBuilt", "%#: this build has no shader cooker (the renderer is not built - dedicated server target)", pTask );
                 return pService;
@@ -182,7 +182,7 @@ namespace sw
                                                           unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapRequestedBinary )
             {
                 // 셰이더 쿠커는 렌더러에 있다 — 렌더러를 짓지 않는 구성(전용 서버)의 팩에는 셰이더 바이너리가 없어 할 일이 없다.
-                IShaderCookService* const pService = IShaderCookService::find();
+                IShaderCookProvider* const pService = IShaderCookProvider::find();
                 if ( pService == nullptr )
                     return true;
                 if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), setReachedAsset, outMapRequestedBinary ) == false )
@@ -253,7 +253,7 @@ namespace sw
 
             static bool isCookShadersRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::COOK_SHADERS ); }
 
-            /** @brief 셰이더 쿠킹은 렌더러의 일이다(`IShaderCookService`) — 렌더러를 짓지 않는 구성은 쿠커가 없다는 오류로 멈춘다. */
+            /** @brief 셰이더 쿠킹은 렌더러의 일이다(`IShaderCookProvider`) — 렌더러를 짓지 않는 구성은 쿠커가 없다는 오류로 멈춘다. */
             static bool runCookShadersTask( CommandletContext& context )
             {
                 const CommandLine& commandLine = context._commandLine;
@@ -267,7 +267,7 @@ namespace sw
                 AbsolutePath planFile;
                 if ( commandLine.getArgument( CommandLineArgument::SHADER_PLAN, planFile ) )
                 {
-                    IShaderCookService* const pPlanService = requireShaderCookService( "--cook-shaders -shader-plan" );
+                    IShaderCookProvider* const pPlanService = requireShaderCookProvider( "--cook-shaders -shader-plan" );
                     return pPlanService != nullptr && pPlanService->writeCompilePlan( planFile );
                 }
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCookShaders", "Starting Headless (CookShaders) -> '%#'...", cookedDir.str() );
@@ -278,8 +278,8 @@ namespace sw
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
                 bool bSample = false;
                 (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
-                const ShaderCookScope     scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;
-                IShaderCookService* const pService = requireShaderCookService( "--cook-shaders" );
+                const ShaderCookScope      scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;
+                IShaderCookProvider* const pService = requireShaderCookProvider( "--cook-shaders" );
                 return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
 
@@ -312,8 +312,8 @@ namespace sw
                         listFormat.push_back( info._backend );
                     }
                 }
-                IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
-                const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );
+                IShaderCookProvider* const pService    = requireShaderCookProvider( "--verify-shaders" );
+                const bool                 bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );
                 if ( bAllCurrent )
                     SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bCommandLineBackend ? "the command-line backends" : "every backend" );
                 return bAllCurrent;

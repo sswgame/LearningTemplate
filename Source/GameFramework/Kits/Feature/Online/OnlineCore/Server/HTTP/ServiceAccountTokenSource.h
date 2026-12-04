@@ -36,7 +36,7 @@ namespace sw
         /** @brief 서비스 계정 JSON 을 읽습니다. `project_id` · `client_email` · `private_key` 가 빠졌거나 JSON 이 아니면 그 까닭입니다. 읽은 문서는 지운 뒤 놓습니다. */
         [[nodiscard]] static expected<void> read( string_view json, ServiceAccountCredentials& outCredentials );
         /** @brief 서명 키를 메모리에서 지웁니다. */
-        void wipe();
+        void secureZero();
 
         /** @brief 서명 키를 지웁니다. 만든 함수가 중간에 돌아가도, 제공자가 옮겨 가진 사본이 풀려도 비밀이 남지 않는다. */
         ~ServiceAccountCredentials();

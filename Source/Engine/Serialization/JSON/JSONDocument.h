@@ -80,7 +80,7 @@ namespace sw
         string asString() const;
         /**
          * @brief 멤버 @p key 의 글을 중간 사본 없이 @p outSecret 에 옮깁니다. 비어 있지 않은 글이면 true 입니다.
-         * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::wipe` 로 지운다.
+         * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::secureZero` 로 지운다.
          */
         [[nodiscard]] bool readSecret( string_view key, SecretText& outSecret ) const;
         /**
@@ -310,7 +310,7 @@ namespace sw
         /** @brief 문서를 null 로 비웁니다. */
         void clear();
         /** @brief 모든 키 · 글 값의 바이트를 지운 뒤 null 로 비웁니다. 비밀이 든 문서(서비스 계정 JSON)를 놓기 전에 부른다. */
-        void wipe();
+        void secureZero();
 
         // ------------------------------------------------------------------------------
         // 4) 파싱과 로드

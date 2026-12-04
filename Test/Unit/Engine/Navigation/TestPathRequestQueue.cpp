@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Engine/Navigation/PathRequestQueue.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 
 #include "Framework/TestCaseRegistration.h"

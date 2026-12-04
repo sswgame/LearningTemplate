@@ -138,7 +138,7 @@ namespace sw
     void BitWriter::wipeIfSecret()
     {
         if ( _bSecret != 0 && _buffer.empty() == false )
-            Memory::wipe( _buffer.data(), _buffer.size() );
+            Memory::secureZero( _buffer.data(), _buffer.size() );
     }
 
     void BitWriter::ensureCapacity( size_t byteCount )
@@ -314,7 +314,7 @@ namespace sw
             return;
         const size_t keptByteCount = static_cast<size_t>( ( bitCount + 7 ) >> 3 );
         if ( _bSecret != 0 && keptByteCount < _buffer.size() )
-            Memory::wipe( _buffer.data() + keptByteCount, _buffer.size() - keptByteCount ); // 용량 안에 남는 꼬리도 지운 채로 둔다
+            Memory::secureZero( _buffer.data() + keptByteCount, _buffer.size() - keptByteCount ); // 용량 안에 남는 꼬리도 지운 채로 둔다
         _buffer.resize( keptByteCount );
         const int32 remainder = bitCount & 7;
         if ( remainder != 0 )
@@ -572,7 +572,7 @@ namespace sw
 
     bool BitReader::readBlob( SecretBuffer& outBuffer, int32 maxSize )
     {
-        outBuffer.wipe();
+        outBuffer.secureZero();
         int32 size = 0;
         if ( readBlobSize( maxSize, size ) == false )
             return false;

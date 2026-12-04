@@ -11,7 +11,7 @@
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
@@ -83,14 +83,14 @@ namespace sw
             _listObstacleArea.push_back( bounds );
     }
 
-    void NavTileRebaker::untrackObstacle( NavMeshObstacleComponent& obstacle, const vector<unique_ptr<NavMeshRuntime>>& listRuntime )
+    void NavTileRebaker::untrackObstacle( NavMeshObstacleComponent& obstacle, const vector<unique_ptr<NavMeshState>>& listRuntime )
     {
         if ( obstacle._bCarved == SW_TRUE )
         {
             invalidateObstacleArea( obstacle._carvedBounds );
             _bObstacleVolumeDirty = SW_TRUE;
         }
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             if ( pRuntime->usesObstacleCache() )
                 pRuntime->removeCacheObstacle( &obstacle );
@@ -98,16 +98,16 @@ namespace sw
         obstacle._bCarved = SW_FALSE;
     }
 
-    void NavTileRebaker::updateObstacleCaches( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, float32 deltaSeconds, const NavMeshWriteAccess& /*access*/ )
+    void NavTileRebaker::updateObstacleCaches( const vector<unique_ptr<NavMeshState>>& listRuntime, float32 deltaSeconds, const NavMeshWriteAccess& /*access*/ )
     {
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             if ( pRuntime->usesObstacleCache() )
                 (void)pRuntime->_pNavMesh->updateCacheObstacles( deltaSeconds ); // 다시 지었으면 내비메시 번호가 오른다 — 경로 캐시가 그것을 본다
         }
     }
 
-    void NavTileRebaker::addCarvedObstaclesToCache( NavMeshRuntime& runtime, const vector<NavMeshObstacleComponent*>& listObstacle )
+    void NavTileRebaker::addCarvedObstaclesToCache( NavMeshState& runtime, const vector<NavMeshObstacleComponent*>& listObstacle )
     {
         for ( const NavMeshObstacleComponent* pObstacle : listObstacle )
         {
@@ -120,12 +120,12 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::updateObstacles( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle, float32 moveThreshold )
+    void NavTileRebaker::updateObstacles( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle, float32 moveThreshold )
     {
         using Internal = NavTileRebakerInternal;
         for ( NavMeshObstacleComponent* pObstacle : listObstacle )
         {
-            if ( NavMeshRuntime::isLive( *pObstacle ) == false )
+            if ( NavMeshState::isLive( *pObstacle ) == false )
             {
                 if ( pObstacle->_bCarved == SW_TRUE )
                     untrackObstacle( *pObstacle, listRuntime );
@@ -160,7 +160,7 @@ namespace sw
             // 캐시 종류 — 옛 장애물을 빼고 새 자세로 넣는다(타일은 다음 `updateObstacleCaches` 가 층에서 다시 짓는다).
             NavCacheObstacleDesc desc;
             const bool           bHasDesc = pObstacle->makeCacheObstacle( desc );
-            for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
             {
                 if ( pRuntime->usesObstacleCache() == false )
                     continue;
@@ -172,7 +172,7 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::processDirtyAreas( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
+    void NavTileRebaker::processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
                                             GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource,
                                             NavMeshArrival arrival )
     {
@@ -198,7 +198,7 @@ namespace sw
             // 덧칠 부피는 다시 베이크 종류만 든다 — 캐시 종류는 장애물을 캐시로 받고 덧칠 부피를 받지 않는다(`INavMesh::bakeTile`).
             shared_ptr<vector<NavConvexVolume>> pVolume = make_shared<vector<NavConvexVolume>>();
             collectObstacleVolumes( listObstacle, *pVolume );
-            for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
             {
                 if ( pRuntime->usesObstacleCache() == false )
                     pRuntime->_pVolume = pVolume;
@@ -211,7 +211,7 @@ namespace sw
             vector<shared_ptr<NavMeshGeometry>> listGeometry;
             listGeometry.reserve( listRuntime.size() );
             uint32 pendingMeshCount{ 0 };
-            for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
             {
                 listGeometry.push_back( make_shared<NavMeshGeometry>() );
                 pendingMeshCount += NavGeometryCollector::collectGeometry( SceneIterationKey{}, manager, pRuntime->_pSurface, settings, listSource, arrival, *listGeometry.back() );
@@ -228,13 +228,13 @@ namespace sw
             }
             for ( size_t runtimeIndex = 0; runtimeIndex < listRuntime.size(); ++runtimeIndex )
             {
-                NavMeshRuntime& runtime = *listRuntime[runtimeIndex];
+                NavMeshState& runtime = *listRuntime[runtimeIndex];
                 listGeometry[runtimeIndex]->rebuildSpatialIndex( MathUtil::max( 1.0f, runtime._pNavMesh->getTileGrid()._tileWorldSize * 0.25f ) );
                 runtime._pGeometry = std::move( listGeometry[runtimeIndex] );
             }
         }
         vector<int2> listTile;
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             const bool bObstacleAreasApply = pRuntime->usesObstacleCache() == false;
             for ( const vector<AABB>* pListArea : { &listArea, &listObstacleArea } )
@@ -253,9 +253,9 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::applyFinishedBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, const NavMeshWriteAccess& /*access*/ )
+    void NavTileRebaker::applyFinishedBakes( const vector<unique_ptr<NavMeshState>>& listRuntime, const NavMeshWriteAccess& /*access*/ )
     {
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             vector<unique_ptr<NavTileBakeJob>>& listJob = pRuntime->_listJob;
             for ( size_t jobIndex = 0; jobIndex < listJob.size(); )
@@ -278,10 +278,10 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::launchTileBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime, uint32 maxConcurrent )
+    void NavTileRebaker::launchTileBakes( const vector<unique_ptr<NavMeshState>>& listRuntime, uint32 maxConcurrent )
     {
         const uint32 jobLimit = MathUtil::max( 1u, maxConcurrent );
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             vector<int2>& listDirty = pRuntime->_listDirtyTile;
             for ( size_t dirtyIndex = 0; dirtyIndex < listDirty.size() && pRuntime->_listJob.size() < jobLimit; )
@@ -317,9 +317,9 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::waitForAllBakes( const vector<unique_ptr<NavMeshRuntime>>& listRuntime )
+    void NavTileRebaker::waitForAllBakes( const vector<unique_ptr<NavMeshState>>& listRuntime )
     {
-        for ( const unique_ptr<NavMeshRuntime>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             pRuntime->waitBakes();
         }

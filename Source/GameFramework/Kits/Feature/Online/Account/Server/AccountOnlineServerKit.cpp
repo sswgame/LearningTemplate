@@ -97,7 +97,7 @@ namespace sw
                 if ( pTaskManager == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
                 const expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, arrTicketKey );
-                Memory::wipe( arrTicketKey, sizeof( arrTicketKey ) );
+                Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 if ( loginReady.has_value() == false )
                     return loginReady;
                 // 여기부터 실패하면 세운 로그인 서비스를 스스로 내린다 — 초기화에 실패한 키트는 shutdown 을 받지 않는다.
@@ -200,7 +200,7 @@ namespace sw
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
                 _secretVault.initialize( &game::getSubsystem<INetSecurityProvider>(), arrVaultKey );
-                Memory::wipe( arrVaultKey, sizeof( arrVaultKey ) );
+                Memory::secureZero( arrVaultKey, sizeof( arrVaultKey ) );
                 _loginLogic.setSecretVault( &_secretVault );
                 return {};
             }

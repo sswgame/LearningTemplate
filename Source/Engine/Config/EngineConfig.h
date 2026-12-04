@@ -766,7 +766,7 @@ namespace sw
         }
 
         /**
-         * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookService::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
+         * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookProvider::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
          * @details 볼륨 구름은 `SkyCloudSettings::_bVolumetric`, 볼륨 안개는 `VolumetricFogSettings::_bVolumetric`, 피사계 심도 · 모션 블러는 `_bDepthOfField` · `_bMotionBlur` 가 끈다.
          *          끄는 칸이 없는 기능(DBuffer 데칼 · 깊이 프리패스 · 화면 효과)은 false 다.
          */

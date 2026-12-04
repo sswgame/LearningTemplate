@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 
 #include "DevTools/Client/Cook/ShaderCookDriver.h"
-#include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/Cook/IShaderCookProvider.h"
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
@@ -16,8 +16,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 셰이더 쿠킹 창구(`IShaderCookService`)의 렌더러 구현입니다. 상태가 없다 — 쿠커(`ShaderCookDriver`)에 넘기기만 한다. */
-        class ShaderCookService final : public IShaderCookService
+        /** @brief 셰이더 쿠킹 창구(`IShaderCookProvider`)의 렌더러 구현입니다. 상태가 없다 — 쿠커(`ShaderCookDriver`)에 넘기기만 한다. */
+        class ShaderCookProvider final : public IShaderCookProvider
         {
         public:
             bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) override
@@ -121,7 +121,7 @@ namespace sw
             }
         };
 
-        ShaderCookService                   s_shaderCookService;
-        const IShaderCookService::Registrar s_shaderCookServiceRegistrar{ s_shaderCookService };
+        ShaderCookProvider                   s_shaderCookProvider;
+        const IShaderCookProvider::Registrar s_shaderCookProviderRegistrar{ s_shaderCookProvider };
     } // namespace
 } // namespace sw

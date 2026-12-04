@@ -277,7 +277,7 @@ namespace sw
 #endif
     }
 
-    void Memory::wipe( void* pDestination, size_t size )
+    void Memory::secureZero( void* pDestination, size_t size )
     {
         if ( pDestination == nullptr || size == 0 )
             return;
@@ -292,7 +292,7 @@ namespace sw
         static void* ( *const volatile s_pSetMemory )( void*, int, size_t ) = std::memset;
         s_pSetMemory( pDestination, 0, size );
 #else
-    #error "Memory::wipe: 지우기를 보장하는 함수를 고르지 않은 플랫폼"
+    #error "Memory::secureZero: 지우기를 보장하는 함수를 고르지 않은 플랫폼"
 #endif
     }
 

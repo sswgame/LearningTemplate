@@ -74,13 +74,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 한 연결의 두 방향 키입니다. 연결이 끝나면 `wipe`. */
+    /** @brief 한 연결의 두 방향 키입니다. 연결이 끝나면 `secureZero`. */
     struct SW_API NetSessionKeys
     {
         NetDirectionKeys _clientToServer{};
         NetDirectionKeys _serverToClient{};
 
-        void wipe();
+        void secureZero();
 
         /** @brief 키 확인 태그에 쓰는 패킷 번호입니다 — 데이터 패킷은 0 부터 오르므로 겹치지 않는다. */
         static constexpr uint64 kKeyConfirmPacketNumber = ~0ull;
@@ -110,7 +110,7 @@ namespace sw
         uint8                _arrIv[NetSecurityConstant::kAEADNonceSize]{}; ///< 받는 방향 IV(nonce = IV XOR 패킷 번호).
 
         /** @brief IV 를 지우고 AEAD 를 놓고 윈도우를 처음으로 돌립니다(연결이 끝났을 때). */
-        SW_API void wipe();
+        SW_API void secureZero();
     };
 
     /**

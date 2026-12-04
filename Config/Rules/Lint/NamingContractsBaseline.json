@@ -31,7 +31,7 @@
     "Source/DevTools/Client/Cook/ShaderCookRequestCollector.cpp": {"get-or-create": 1},
     "Source/DevTools/Client/Render/RHIBackendSwitchSubsystem.h": {"try-out": 2},
     "Source/DevTools/Console/DevConsoleController.h": {"mutable-query": 1},
-    "Source/DevTools/Cook/IShaderCookService.h": {"try-out": 1},
+    "Source/DevTools/Cook/IShaderCookProvider.h": {"try-out": 1},
     "Source/DevTools/Cook/PackCooker.cpp": {"try-out": 1},
     "Source/DevTools/Cook/PackReachableSet.h": {"mutable-query": 1},
     "Source/DevTools/Cook/SceneCooker.h": {"try-out": 1},

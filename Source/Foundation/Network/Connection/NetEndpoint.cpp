@@ -604,7 +604,7 @@ namespace sw
             closeSlot( slotIndex, NetDisconnectReason::AuthenticationFailed, false );
             return false;
         }
-        security._keyPair.wipe();
+        security._keyPair.secureZero();
         security._bKeysReady = SW_TRUE;
         return true;
     }
@@ -865,7 +865,7 @@ namespace sw
                 {
                     handleOpenedPacket( now, sealed );
                 }
-                _openedBytes.wipe(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
+                _openedBytes.secureZero(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
             vector<DeferredWarning> listWarning;
             vector<NetAddress>      listHandshakeComplete;
@@ -1457,11 +1457,11 @@ namespace sw
             _listReceiveCrypt.resize( index + 1 );
         ReceiveCryptSlot&       entry   = _listReceiveCrypt[index];
         NetReceiveCryptContext& receive = slot._security->_receive;
-        entry._context.wipe(); // 아직 지우지 못한 옛 연결의 키(닫힘을 남긴 뒤 다음 update 전)
+        entry._context.secureZero(); // 아직 지우지 못한 옛 연결의 키(닫힘을 남긴 뒤 다음 update 전)
         entry._context._aead = std::move( receive._aead );
         std::memcpy( entry._context._arrIv, receive._arrIv, sizeof( entry._context._arrIv ) );
         entry._connectionToken = slot.getConnectionToken();
-        receive.wipe(); // 슬롯에는 보내는 쪽만 남는다 — 다른 스레드가 슬롯을 닫아도 받는 키는 건드리지 않는다
+        receive.secureZero(); // 슬롯에는 보내는 쪽만 남는다 — 다른 스레드가 슬롯을 닫아도 받는 키는 건드리지 않는다
     }
 
     void NetEndpoint::releaseClosedReceiveCrypt()
@@ -1471,7 +1471,7 @@ namespace sw
             const size_t index = static_cast<size_t>( closed._slotIndex );
             if ( index < _listReceiveCrypt.size() && _listReceiveCrypt[index]._connectionToken == closed._connectionToken )
             {
-                _listReceiveCrypt[index]._context.wipe();
+                _listReceiveCrypt[index]._context.secureZero();
                 _listReceiveCrypt[index]._connectionToken = 0;
             }
         }
@@ -1517,8 +1517,8 @@ namespace sw
         slot._bRemoteDebugHold = SW_FALSE;
         if ( slot._security != nullptr )
         {
-            slot._security->_keys.wipe();
-            slot._security->_keyPair.wipe();
+            slot._security->_keys.secureZero();
+            slot._security->_keyPair.secureZero();
             slot._security.reset();
         }
         if ( bWasVisible )

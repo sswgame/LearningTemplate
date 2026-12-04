@@ -288,7 +288,7 @@ namespace sw
         }
         if ( session.readPlaintext( connection._plainScratch ) == false )
         {
-            connection._plainScratch.wipe();
+            connection._plainScratch.secureZero();
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             connection.deferLog( DeferredLogKind::TLSFailed, text.c_str() );
@@ -300,7 +300,7 @@ namespace sw
             _pTransport->close( connection._handle, StreamCloseMode::Graceful ); // 상대의 close_notify.
         const bool bDecoded = connection._plainScratch.empty() ||
                               decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
-        connection._plainScratch.wipe(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
+        connection._plainScratch.secureZero(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
         return bDecoded;
     }
 
@@ -336,10 +336,10 @@ namespace sw
                         closeForError( connection, StreamCloseReason::ProtocolError );
                         return false;
                     }
-                    connection._frameScratch.wipe();
+                    connection._frameScratch.secureZero();
                     if ( StreamFrameEncoder::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
                         (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
-                    connection._frameScratch.wipe();
+                    connection._frameScratch.secureZero();
                     break;
                 }
                 case StreamFrameKind::Pong:
@@ -369,7 +369,7 @@ namespace sw
                     }
                     connection._pendingBytes.fetch_add( frameBodySize, std::memory_order_relaxed );
                     pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pFrameBody, frameBodySize );
-                    connection._decompressScratch.wipe(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
+                    connection._decompressScratch.secureZero(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
                     break;
                 }
                 case StreamFrameKind::Count:
@@ -438,7 +438,7 @@ namespace sw
         { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ connection->_mutex };
-        connection->_frameScratch.wipe();
+        connection->_frameScratch.secureZero();
         // 압축한 뒤 (TLS 면) 암호화하는 순서다. 줄어들지 않으면 원문을 보낸다. 상한은 원문 크기로 판단한다(받는 쪽도 푼 크기로 판단한다).
         const uint8* pFrameBody    = pBody;
         int32        frameBodySize = bodySize;
@@ -455,12 +455,12 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
             connection->deferLog( DeferredLogKind::FrameTooLarge, text.c_str() );
-            connection->_compressScratch.wipe();
+            connection->_compressScratch.secureZero();
             return StreamSendResult::QueueFull;
         }
         const StreamSendResult result = writeOutgoingLocked( *connection, connection->_frameScratch );
-        connection->_frameScratch.wipe(); // 세션 · 전송이 바이트를 옮겼다
-        connection->_compressScratch.wipe();
+        connection->_frameScratch.secureZero(); // 세션 · 전송이 바이트를 옮겼다
+        connection->_compressScratch.secureZero();
         return result;
     }
 
@@ -507,7 +507,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _inboxMutex };
             _listPolling.clear();
-            _pollingBytes.wipe();
+            _pollingBytes.secureZero();
             _listPolling.swap( _listInbox );
             _pollingBytes.swap( _inboxBytes );
         }

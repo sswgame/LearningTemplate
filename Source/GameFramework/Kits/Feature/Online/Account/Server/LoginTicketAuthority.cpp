@@ -62,7 +62,7 @@ namespace sw
     void LoginTicketAuthority::shutdown()
     {
         _pCrypto = nullptr;
-        Memory::wipe( _arrMasterKey, kMasterKeySize );
+        Memory::secureZero( _arrMasterKey, kMasterKeySize );
     }
 
     bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const
@@ -138,7 +138,7 @@ namespace sw
         // 사본 없이 글자에서 바로 키 칸으로 옮긴다(대소문자 무관). 뒤에서 실패하면 앞 바이트가 이미 써 있으므로 반쯤 채운 키를 지운다.
         if ( CharUtil::tryParseHexBytes( StringUtil::trim( text ), outArrKey, static_cast<uint32>( kMasterKeySize ) ) )
             return true;
-        Memory::wipe( outArrKey, sizeof( outArrKey ) );
+        Memory::secureZero( outArrKey, sizeof( outArrKey ) );
         return false;
     }
 

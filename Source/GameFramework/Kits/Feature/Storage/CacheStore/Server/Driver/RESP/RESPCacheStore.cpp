@@ -631,7 +631,7 @@ namespace sw
 
     void RESPCacheStore::failOperation( Operation& operation )
     {
-        accessValue( operation._reply ).wipe();
+        accessValue( operation._reply ).secureZero();
         operation._reply._listMember.clear();
         finishOperation( operation, ServiceStoreResult::Unavailable );
         if ( _blockingRequestID == operation._reply._requestID )

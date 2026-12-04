@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    struct NavMeshRuntime;
+    struct NavMeshState;
     struct SceneTransformWrite;
 
     class ByteReader;
@@ -26,14 +26,14 @@ namespace sw
         /**
          * @brief 에이전트를 @p runtime 의 군중에 넣거나(처음) 요청 · 자리를 맞춥니다. 처음 넣을 때 @p listRuntime 에서 @p runtime 의 자리를 에이전트에 적습니다.
          */
-        static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const vector<unique_ptr<NavMeshRuntime>>& listRuntime );
+        static void syncAgentIntoCrowd( NavMeshAgentComponent& agent, NavMeshState& runtime, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /**
          * @brief 군중이 낸 자리 · 속도 · 상태를 에이전트에 쓰고, 방식에 따라 오브젝트를 옮기거나 컨트롤러에 속도를 넘깁니다.
          * @details 오브젝트의 자리(`Transform` 방식) · 몸 돌리기는 부모 없는 트랜스폼이면 @p inoutListWrite 에 한 건으로 붙인다(월드가 곧 로컬) — 부모가 있으면
          *          세터로 바로 쓴다(월드를 부모 기준으로 풀어야 한다). 목록을 적용한 뒤 `recordWrittenTransform` 을 불러야 다음 갱신이 자기 쓰기를 바깥 이동으로 보지 않는다.
          * @return 결과를 썼으면 true 입니다(군중에 에이전트 상태가 없으면 false — 그때는 쓴 번호도 적지 않는다).
          */
-        [[nodiscard]] static bool writeAgentResult( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
+        [[nodiscard]] static bool writeAgentResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
         /** @brief 쓰기를 적용 · 펼친 뒤 자기 쓰기 뒤의 월드 변경 번호를 적습니다(`Transform` 방식만 — 다음 갱신의 순간이동 판정이 본다). */
         static void recordWrittenTransform( NavMeshAgentComponent& agent );
 

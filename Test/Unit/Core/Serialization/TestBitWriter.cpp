@@ -406,7 +406,7 @@ SW_TEST_CASE( BitStreamTest, SecretWriterRefusesToReleaseIntoAPlainVector )
     BitWriter                 secret = BitWriter::makeSecret();
     secret.writeUint32( 1u );
     vector<uint8> released = secret.releaseBytes();
-    Memory::wipe( released.data(), released.size() ); // 단언이 없는 구성에서 넘어온 바이트는 여기서 지운다
+    Memory::secureZero( released.data(), released.size() ); // 단언이 없는 구성에서 넘어온 바이트는 여기서 지운다
     if ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 }

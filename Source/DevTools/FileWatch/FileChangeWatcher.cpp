@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
@@ -22,13 +22,13 @@
 namespace sw
 {
     /**
-     * @struct FileWatchService::RootScan
+     * @struct FileChangeWatcher::RootScan
      * @brief 루트 하나의 디스크 스냅숏(감시 루트 기준 상대 경로 → 크기 · 쓰기 시각)과 워커에 넘기는 일감입니다.
      * @details 스냅숏은 "받는 쪽에 알린 디스크 상태" 다. 사건을 넘길 때마다 그 파일의 지금 상태로 고치고, 알림을 잃으면 디스크를 훑어 차이(새 경로 · 사라진 경로 ·
      *          크기나 시각이 바뀐 경로)를 사건으로 낸다. 시각을 지키는 복사 · 이동(압축 풀기 · robocopy)도 새 경로라 잡힌다. 디스크 훑기와 파일 조회는 모두 워커에서 돈다.
      *          메인 스레드는 `_bDone` 이 오른 뒤에만 결과를 읽고, 잡이 없을 때만 입력을 싣는다.
      */
-    struct FileWatchService::RootScan
+    struct FileChangeWatcher::RootScan
     {
         /** @brief 스냅숏의 파일 하나입니다. */
         struct Entry
@@ -261,7 +261,7 @@ namespace sw
 
     namespace
     {
-        struct FileWatchServiceInternal
+        struct FileChangeWatcherInternal
         {
             /**
              * @brief 한 루트에 조용해지기를 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
@@ -272,7 +272,7 @@ namespace sw
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
             static AutomationReadiness readPendingChanges()
             {
-                const FileWatchService* pFileWatch = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<FileWatchService>() : nullptr;
+                const FileChangeWatcher* pFileWatch = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<FileChangeWatcher>() : nullptr;
                 if ( pFileWatch == nullptr )
                     return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
                 const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
@@ -283,9 +283,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_FINISH_BLOCKER( fileWatchPending, "FileWatchPending", &FileWatchServiceInternal::readPendingChanges );
+    SW_AUTOMATION_FINISH_BLOCKER( fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::readPendingChanges );
 
-    uint32 FileWatchService::getPendingRootCount() const
+    uint32 FileChangeWatcher::getPendingRootCount() const
     {
         uint32 pendingRootCount{ 0 };
         for ( const Root& root : _listRoot )
@@ -304,7 +304,7 @@ namespace sw
             context.addError( "FileWatchPolicy.MaxHoldShorterThanQuiet", "_maxHoldMilliseconds must not be shorter than _quietMilliseconds" );
     }
 
-    FileWatchService::FileWatchService()
+    FileChangeWatcher::FileChangeWatcher()
         : _createWatcher{ SW_DELEGATE_LAMBDA( CreateWatcherDelegate, []()
     { return FileWatcher::createNative( FileWatcherKey{} ); } ) }
         , _policy{}
@@ -315,7 +315,7 @@ namespace sw
     {
     }
 
-    FileWatchService::FileWatchService( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy )
+    FileChangeWatcher::FileChangeWatcher( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy )
         : _createWatcher{ createWatcher }
         , _policy{ policy }
         , _listRoot{}
@@ -325,7 +325,7 @@ namespace sw
     {
     }
 
-    FileWatchService::~FileWatchService()
+    FileChangeWatcher::~FileChangeWatcher()
     {
         // 감시자의 소멸자가 워커를 멈추고 합류한다. 훑기 잡은 일감을 함께 들고 있어 먼저 사라져도 되지만, 모듈이 내려가기 전에 끝내게 멈추라고 알리고 기다린다.
         for ( Root& root : _listRoot )
@@ -337,7 +337,7 @@ namespace sw
             pTaskManager->waitStage( _scanStage, "FileWatchService::~FileWatchService" );
     }
 
-    Subscription FileWatchService::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
+    Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
     {
         const DiskPath normalizedFolder = folder.join( {} );
         if ( normalizedFolder.empty() )
@@ -362,7 +362,7 @@ namespace sw
         return _subscriptions.issue( id );
     }
 
-    bool FileWatchService::ensurePolicy()
+    bool FileChangeWatcher::ensurePolicy()
     {
         if ( _policy.has_value() )
             return true;
@@ -376,7 +376,7 @@ namespace sw
         return true;
     }
 
-    optional<uint64> FileWatchService::acquireRoot( const DiskPath& folder, ScanDepth depth )
+    optional<uint64> FileChangeWatcher::acquireRoot( const DiskPath& folder, ScanDepth depth )
     {
         const ComparableDiskPath comparableFolder = PathText::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _listRoot )
@@ -417,7 +417,7 @@ namespace sw
         return id;
     }
 
-    void FileWatchService::update( MonotonicNanoseconds now )
+    void FileChangeWatcher::update( MonotonicNanoseconds now )
     {
         // 콜백이 감시를 걸고 뺄 수 있어(루트가 생기고 사라진다) 모두 꺼낸 뒤 나눠 준다.
         vector<pair<uint64, vector<FileChangeEvent>>> listBatch;
@@ -453,13 +453,13 @@ namespace sw
         }
     }
 
-    void FileWatchService::waitForScan()
+    void FileChangeWatcher::waitForScan()
     {
         if ( _scanStage.isValid() )
             engine::getSubsystem<TaskSubsystem>().waitStage( _scanStage, "FileWatchService::waitForScan" );
     }
 
-    void FileWatchService::collectEvents( Root& root, MonotonicNanoseconds now )
+    void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
     {
         if ( root._pWatcher == nullptr )
             return;
@@ -485,14 +485,14 @@ namespace sw
             else
                 root._listPending.push_back( std::move( changeEvent ) );
         }
-        if ( root._listPending.size() > FileWatchServiceInternal::kMaxPendingEventCount )
+        if ( root._listPending.size() > FileChangeWatcherInternal::kMaxPendingEventCount )
         {
             root._listPending.clear();
             root._bRescanPending = true;
         }
     }
 
-    bool FileWatchService::isReadyToScan( const Root& root, MonotonicNanoseconds now ) const
+    bool FileChangeWatcher::isReadyToScan( const Root& root, MonotonicNanoseconds now ) const
     {
         if ( root._bScanRunning || ( root._listPending.empty() && root._bRescanPending == false ) )
             return false;
@@ -501,7 +501,7 @@ namespace sw
         return now - root._lastEvent >= quiet || now - root._firstPending >= maxHold;
     }
 
-    void FileWatchService::startScan( Root& root, bool bBuildOnly )
+    void FileChangeWatcher::startScan( Root& root, bool bBuildOnly )
     {
         RootScan& scan    = *root._pScan;
         scan._listInput   = std::move( root._listPending );
@@ -521,7 +521,7 @@ namespace sw
         handle.submit();
     }
 
-    void FileWatchService::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent )
+    void FileChangeWatcher::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent )
     {
         // 감시는 폴더 접두로 찾는다 — 사건 경로의 조상 폴더마다 표를 한 번 찾으므로 비용이 감시 수가 아니라 경로 깊이에 따른다.
         unordered_map<string, vector<size_t>> mapFolderToWatchIndex;
@@ -608,7 +608,7 @@ namespace sw
         }
     }
 
-    void FileWatchService::releaseWatch( uint64 id )
+    void FileChangeWatcher::releaseWatch( uint64 id )
     {
         VectorUtil::removeIf( _listWatch, [id]( const WatchEntry& entry )
         { return entry._id == id; } );
@@ -625,7 +625,7 @@ namespace sw
         } );
     }
 
-    bool FileWatchService::isExtensionAllowed( const WatchEntry& entry, string_view filename )
+    bool FileChangeWatcher::isExtensionAllowed( const WatchEntry& entry, string_view filename )
     {
         if ( entry._listExtension.empty() )
             return true;

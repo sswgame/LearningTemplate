@@ -844,15 +844,15 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, WipeLosesShipScrapDeterministically )
 {
     sw::ScavengerExpedition twin;
     SW_REQUIRE_TRUE( open( twin, _catalog, 11 ) );
-    const auto wipe = [this]( sw::ScavengerExpedition& expedition )
+    const auto secureZero = [this]( sw::ScavengerExpedition& expedition )
     {
         (void)expedition.land();
         (void)haulEverything( expedition, 0 );
         expedition.killPlayer( 0 );
         expedition.killPlayer( 1 );
     };
-    wipe( _expedition );
-    wipe( twin );
+    secureZero( _expedition );
+    secureZero( twin );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), _expedition.getShipScrap().size() ); // 셋의 50% 를 올림해 둘을 잃는다
     SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::CrewWiped ) );

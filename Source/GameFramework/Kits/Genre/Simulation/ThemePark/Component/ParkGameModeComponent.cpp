@@ -78,7 +78,7 @@ namespace sw
             }
         }
         // 열차만 나아간다. 차 · 평지 놀이기구의 모습은 클라이언트 뷰가 이 상태를 읽어 맞춘다.
-        for ( unique_ptr<CoasterRuntime>& pCoaster : _listCoaster )
+        for ( unique_ptr<CoasterState>& pCoaster : _listCoaster )
         {
             pCoaster->_train.step( frameTime );
         }
@@ -89,7 +89,7 @@ namespace sw
         if ( coasterIndex < 0 || coasterIndex >= static_cast<int32>( _listCoaster.size() ) )
             return nullptr;
         // 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
-        const CoasterRuntime* pCoaster = _listCoaster.data()[coasterIndex].get();
+        const CoasterState* pCoaster = _listCoaster.data()[coasterIndex].get();
         return pCoaster != nullptr ? &pCoaster->_train : nullptr;
     }
 
@@ -288,8 +288,8 @@ namespace sw
             return false;
         }
 
-        ParkRide                   ride = placement._ride;
-        unique_ptr<CoasterRuntime> pCoaster;
+        ParkRide                 ride = placement._ride;
+        unique_ptr<CoasterState> pCoaster;
         if ( placement._layoutID.empty() == false )
         {
             // 코스터는 건설하고 테스트 운행으로 평가를 받는다. 못 돌면(언덕을 못 넘는다) 건설하지 않는다.
@@ -326,7 +326,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<ParkGameModeComponent::CoasterRuntime> ParkGameModeComponent::createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const
+    unique_ptr<ParkGameModeComponent::CoasterState> ParkGameModeComponent::createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const
     {
         if ( placementIndex < 0 || placementIndex >= static_cast<int32>( _listPlacement.size() ) )
             return nullptr;
@@ -337,7 +337,7 @@ namespace sw
         CoasterTrackBuilder builder;
         builder.reset( placement._position + float3{ 0.0f, pLayout->_startHeight, 0.0f }, placement._heading );
         builder.appendPieces( pLayout->_listPiece );
-        unique_ptr<CoasterRuntime> pCoaster = make_unique<CoasterRuntime>();
+        unique_ptr<CoasterState> pCoaster   = make_unique<CoasterState>();
         pCoaster->_pTrack                   = make_unique<CoasterTrack>( builder.makeTrack( true ) );
         pCoaster->_placementIndex           = placementIndex;
         const CoasterPhysicsParams& physics = _pLayoutCatalog->getPhysics(); // 규칙 자산(`coasters.xml` 의 `<Physics>` · `<Rating>`)
@@ -376,7 +376,7 @@ namespace sw
         io.count( sizeof( int32 ) + sizeof( float32 ) * 2, coasterCount );
         if ( io.isOk() == false )
             return;
-        vector<unique_ptr<CoasterRuntime>> listCoaster;
+        vector<unique_ptr<CoasterState>> listCoaster;
         for ( uint32 coasterIndex = 0; coasterIndex < coasterCount; ++coasterIndex )
         {
             int32   placementIndex = io.isWriting() ? _listCoaster[coasterIndex]->_placementIndex : -1;
@@ -387,8 +387,8 @@ namespace sw
             io.value( speed );
             if ( io.isWriting() )
                 continue;
-            CoasterRideStats           stats{};
-            unique_ptr<CoasterRuntime> pCoaster = io.isOk() ? createCoaster( placementIndex, stats ) : nullptr;
+            CoasterRideStats         stats{};
+            unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex, stats ) : nullptr;
             if ( io.check( pCoaster != nullptr ) == false )
                 return;
             pCoaster->_train.setDistance( distance );

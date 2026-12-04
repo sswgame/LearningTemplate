@@ -47,7 +47,7 @@ namespace sw
                                Internal::readText( root, "client_email", Requirement::Required, outCredentials._clientEmail ) && root.readSecret( "private_key", outCredentials._privateKeyPem ) &&
                                Internal::readText( root, "private_key_id", Requirement::Optional, outCredentials._keyID ) && // 없어도 서명은 된다
                                Internal::readText( root, "token_uri", Requirement::Optional, tokenURL );                     // 없으면 구글의 기본 주소를 쓴다
-        document.wipe();                                                                                                     // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
+        document.secureZero();                                                                                               // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
         if ( bComplete == false )
@@ -55,14 +55,14 @@ namespace sw
         return outCredentials._tokenURL.overrideFromConfig( tokenURL );
     }
 
-    void ServiceAccountCredentials::wipe()
+    void ServiceAccountCredentials::secureZero()
     {
-        _privateKeyPem.wipe();
+        _privateKeyPem.secureZero();
     }
 
     ServiceAccountCredentials::~ServiceAccountCredentials()
     {
-        wipe();
+        secureZero();
     }
 
     ServiceAccountTokenSource::ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient,
@@ -80,7 +80,7 @@ namespace sw
 
     ServiceAccountTokenSource::~ServiceAccountTokenSource()
     {
-        _credentials.wipe(); // 서명 키를 메모리에 남기지 않는다(액세스 토큰은 `SecretText` 가 지운다)
+        _credentials.secureZero(); // 서명 키를 메모리에 남기지 않는다(액세스 토큰은 `SecretText` 가 지운다)
     }
 
     bool ServiceAccountTokenSource::request( UnixMilliseconds now )
@@ -137,7 +137,7 @@ namespace sw
         int64        expiresInSec = 0;
         const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", Requirement::Required, token ) &&
                               document.getRoot().readMember( "expires_in", Requirement::Optional, expiresInSec ) && expiresInSec > 0;
-        document.wipe(); // 응답 DOM 의 액세스 토큰 사본을 지운다
+        document.secureZero(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( bGranted )
         {
             _accessToken = SecretText( token ); // 덮을 때 앞 토큰을 지운다
@@ -153,7 +153,7 @@ namespace sw
 
     void ServiceAccountTokenSource::invalidate()
     {
-        _accessToken.wipe();
+        _accessToken.secureZero();
         _expires = UnixMilliseconds{};
     }
 } // namespace sw

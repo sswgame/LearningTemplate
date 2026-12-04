@@ -75,7 +75,7 @@ namespace sw
         if ( frame.capacity() > static_cast<size_t>( kMaxRetainedSendFrameBytes ) )
             frame = SecretBuffer{};
         else
-            frame.wipe(); // 다음 보내기까지 토큰을 들고 있지 않게
+            frame.secureZero(); // 다음 보내기까지 토큰을 들고 있지 않게
         return result;
     }
 

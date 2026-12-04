@@ -20,7 +20,7 @@
 #include "DevTools/Console/DevConsoleHost.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "DevTools/Diagnostics/FileReadDiagnostics.h"
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 #include "DevTools/IDevToolsClientPart.h"
 #include "DevTools/Maintenance/SavedCleanupSubsystem.h"
 #include "DevTools/Network/NetEmulationSubsystem.h"
@@ -129,7 +129,7 @@ namespace sw
         };
     } // namespace
 
-    DevToolsHostSubsystem::DevToolsHostSubsystem( FileWatchService& fileWatch )
+    DevToolsHostSubsystem::DevToolsHostSubsystem( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
         , _pConsole{}
         , _pContentFolderWatch{ make_unique<ContentFolderWatchService>( fileWatch ) }

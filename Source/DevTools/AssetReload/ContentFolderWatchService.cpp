@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
@@ -23,7 +23,7 @@ namespace sw
         void onFileChanged( const vector<FileChangeEvent>& /*listEvent*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
     };
 
-    ContentFolderWatchService::ContentFolderWatchService( FileWatchService& fileWatch )
+    ContentFolderWatchService::ContentFolderWatchService( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
         , _listWatch{}
         , _watchIDAllocator{}

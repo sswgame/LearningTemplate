@@ -347,7 +347,7 @@ namespace sw
                 if ( bOpened == false )
                 {
                     // DecryptUpdate 는 태그를 대조하기 전에 평문을 pOut 에 쓴다 — 검증 못 한 평문을 부르는 쪽 버퍼에 남기지 않는다.
-                    Memory::wipe( pOut, static_cast<size_t>( plainSize ) );
+                    Memory::secureZero( pOut, static_cast<size_t>( plainSize ) );
                     ERR_clear_error();
                 }
                 return bOpened;
@@ -451,7 +451,7 @@ namespace sw
                         bRead = fail( OpenSSLNetSecurityInternal::takeErrorText() ); // 변조된 레코드는 여기(bad record mac)
                     break;
                 }
-                Memory::wipe( arrBuffer, static_cast<size_t>( touched ) );
+                Memory::secureZero( arrBuffer, static_cast<size_t>( touched ) );
                 return bRead;
             }
 
@@ -536,7 +536,7 @@ namespace sw
                     {
                         // 실패는 fail 이 상태(Failed)와 오류 글자로 남긴다
                         (void)writeEstablished( _pendingBytes.data(), static_cast<int32>( _pendingBytes.size() ) );
-                        _pendingBytes.wipe();
+                        _pendingBytes.secureZero();
                     }
                     return;
                 }

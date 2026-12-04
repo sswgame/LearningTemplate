@@ -696,7 +696,7 @@ namespace sw
         AssetPathsInternal::getPathStats().recordMiss();
 
         // 쿠킹 폴더를 덮는 동안의 칸은 덮는 층을 켜고 끌 때(`openCookSession` · `closeCookSession` 의 `clearPathCache`) 버려진다. 쿠킹이 새로 쓴 산출물은
-        // `FileUtil` 의 만든 횟수가 올라 "없음" 칸이 낡는다. 파일 감시(`FileWatchService`)는 콘텐츠 트리만 보지만 쿠킹 폴더는 이 프로세스가 쓰므로 감시가 필요 없다.
+        // `FileUtil` 의 만든 횟수가 올라 "없음" 칸이 낡는다. 파일 감시(`FileChangeWatcher`)는 콘텐츠 트리만 보지만 쿠킹 폴더는 이 프로세스가 쓰므로 감시가 필요 없다.
         const string lowerFile = PathText::normalizePath( assetID ).str();
         AbsolutePath found     = AssetPathsInternal::resolveLoose( state, assetID, lowerFile, true );
 

@@ -39,7 +39,7 @@ SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
 SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
 {
     SW_EXPECT_FALSE( sw::FractureBaseComponent::makeEventGroupPose( nullptr, sw::WorldOrigin{} ).has_value() );
-    sw::FractureGroupRuntime runtime;
+    sw::FractureGroupState runtime;
     runtime._groupID   = 4;
     runtime._position  = sw::float3{ 1.0f, 2.0f, 3.0f };
     runtime._bAnchored = SW_TRUE;

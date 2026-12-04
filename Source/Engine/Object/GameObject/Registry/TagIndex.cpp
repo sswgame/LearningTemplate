@@ -107,7 +107,7 @@ namespace sw
             return;
         if ( bHasRecord )
         {
-            removeFromBucketsUnlocked( recordIt->second );
+            removeFromBucketsLocked( recordIt->second );
             _mapComponentToRecord.erase( recordIt );
         }
         if ( pOwner != nullptr && _listScratchKey.empty() == false )
@@ -128,7 +128,7 @@ namespace sw
         const auto               recordIt = _mapComponentToRecord.find( &tagComponent );
         if ( recordIt == _mapComponentToRecord.end() )
             return;
-        removeFromBucketsUnlocked( recordIt->second );
+        removeFromBucketsLocked( recordIt->second );
         _mapComponentToRecord.erase( recordIt );
         _generation.fetch_add( 1, std::memory_order_release );
     }
@@ -159,7 +159,7 @@ namespace sw
         }
     }
 
-    void TagIndex::removeFromBucketsUnlocked( const Record& record )
+    void TagIndex::removeFromBucketsLocked( const Record& record )
     {
         for ( const uint64 key : record._listKey )
         {

@@ -1,7 +1,7 @@
 /**
  * @file NetSecurity.h
  * @brief 네트워크 암호 함수가 주고받는 값을 정의합니다. 크기 상수, AEAD 종류, X25519 키 쌍, 세션 비밀, 비밀번호 해시 매개변수, TLS 설정이 있습니다.
- * @details 구현(OpenSSL)을 모르는 Core 타입만 둔다. 비밀 키와 세션 키는 다 쓰면 `wipe` 로 지운다.
+ * @details 구현(OpenSSL)을 모르는 Core 타입만 둔다. 비밀 키와 세션 키는 다 쓰면 `secureZero` 로 지운다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -53,14 +53,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief X25519 키 쌍입니다. 비밀 키는 다 쓰면 `wipe` 로 지웁니다. */
+    /** @brief X25519 키 쌍입니다. 비밀 키는 다 쓰면 `secureZero` 로 지웁니다. */
     struct NetX25519KeyPair
     {
         uint8 _arrPublicKey[NetSecurityConstant::kX25519KeySize]{};
         uint8 _arrPrivateKey[NetSecurityConstant::kX25519KeySize]{};
 
         /** @brief 비밀 키를 0으로 지웁니다. 컴파일러가 쓰기를 없애지 못하게 volatile 로 씁니다. */
-        SW_API void wipe();
+        SW_API void secureZero();
     };
 } // namespace sw
 

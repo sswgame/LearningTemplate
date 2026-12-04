@@ -282,7 +282,7 @@ namespace sw
             finishLocked( call, "could not send the request" );
             _transport->close( handle, StreamCloseMode::Abort );
         }
-        call._requestBytes.wipe();
+        call._requestBytes.secureZero();
     }
 
     void HTTPClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -292,7 +292,7 @@ namespace sw
         if ( callIt == _mapCall.end() || callIt->second->_requestID == 0 )
             return;
         Call& call = *callIt->second;
-        call._plainBytes.wipe();
+        call._plainBytes.secureZero();
         if ( call._link->readReceived( *_transport.get(), pData, size, call._plainBytes ) == false )
         {
             finishLocked( call, call._link->getFailureText() );
@@ -300,7 +300,7 @@ namespace sw
             return;
         }
         const StreamParseResult state = call._parser.append( call._plainBytes.data(), call._plainBytes.size() );
-        call._plainBytes.wipe();
+        call._plainBytes.secureZero();
         if ( state == StreamParseResult::NeedMore )
             return;
         finishLocked( call, state == StreamParseResult::Failed ? call._parser.getFailureText().c_str() : nullptr );

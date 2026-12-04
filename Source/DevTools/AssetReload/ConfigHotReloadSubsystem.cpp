@@ -9,7 +9,7 @@
 
 #include "DevTools/AssetReload/HotReloadKind.h"
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    ConfigHotReloadSubsystem::ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileWatchService& fileWatch )
+    ConfigHotReloadSubsystem::ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileChangeWatcher& fileWatch )
         : _configManager{ configManager }
         , _fileWatch{ fileWatch }
         , _configWatch{}
