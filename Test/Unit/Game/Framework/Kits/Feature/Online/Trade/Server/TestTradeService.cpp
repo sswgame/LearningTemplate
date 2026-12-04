@@ -18,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 using namespace sw;
@@ -266,12 +267,7 @@ namespace
             SW_EXPECT_TRUE( Ledger::executeTransfer( _pRig->_database, request, serviceResult ) == LedgerResult::Ok );
         }
 
-        int64 getBalanceOf( AccountID accountID, string_view assetID ) const
-        {
-            LedgerBalance balance;
-            SW_EXPECT_TRUE( Ledger::readBalance( _pRig->_database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
-            return balance._amount;
-        }
+        int64 getBalanceOf( AccountID accountID, string_view assetID ) const { return test::LedgerTestUtil::readAccountBalance( _pRig->_database, accountID, assetID ); }
 
         /** @brief 맨 요청을 보내고 돌립니다. 답은 `_response` 입니다. */
         const TradeResponseSink& sendRaw( int32 slot, uint16 method, const BitWriter& body )

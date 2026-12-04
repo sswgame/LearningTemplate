@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -38,45 +39,6 @@ namespace
         }
     };
 
-    /** @brief 결정적인 가짜 암호입니다 — 같은 입력이면 같은 해시, 난수는 세는 값. 규칙(저장 · 비교)만 본다. */
-    class FakeLoginCrypto final : public ILoginCrypto
-    {
-    public:
-        uint32 _counter{ 0 };
-
-        bool fillRandom( uint8* pOut, int32 size ) override
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                pOut[index] = static_cast<uint8>( ++_counter );
-            }
-            return true;
-        }
-        bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
-        {
-            return fill( pKey, keySize, pInfo, infoSize, pOut, outSize );
-        }
-
-        static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
-        {
-            Hasher hasher;
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                for ( int32 a = 0; a < aSize; ++a )
-                {
-                    hasher.add( pA[a] );
-                }
-                for ( int32 b = 0; b < bSize; ++b )
-                {
-                    hasher.add( pB[b] );
-                }
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-    };
-
     /** @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수를 셉니다 — 저장 규칙은 해시를 하지 않고 해시를 마친 값만 받는다(감사 O-3). */
     class FakeLoginHasher final : public IPasswordHasher
     {
@@ -86,14 +48,14 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& /*params*/, uint8* pOut, int32 outSize ) override
         {
             ++_callCount;
-            return FakeLoginCrypto::fill( reinterpret_cast<const uint8*>( password.data() ), static_cast<int32>( password.size() ), pSalt, saltSize, pOut, outSize );
+            return test::FakeLoginCrypto::fill( reinterpret_cast<const uint8*>( password.data() ), static_cast<int32>( password.size() ), pSalt, saltSize, pOut, outSize );
         }
     };
 
     struct Fixture
     {
         MemoryServiceDatabase database;
-        FakeLoginCrypto       crypto;
+        test::FakeLoginCrypto       crypto;
         FakeLoginHasher       hasher;
         LoginLogicDesc        settings;
         LoginTicketAuthority  ticketAuthority;

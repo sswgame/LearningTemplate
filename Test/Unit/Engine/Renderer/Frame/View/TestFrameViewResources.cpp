@@ -24,10 +24,7 @@ using namespace sw;
 
 namespace
 {
-    bool isNear( float32 a, float32 b )
-    {
-        return MathUtil::abs( a - b ) < 1.0e-5f;
-    }
+    constexpr float32 kTolerance = 1.0e-5f;
 
     /** @brief 가짜 디바이스로 뷰 하나의 패스 고르기를 돌립니다(디퍼드 파이프라인, 64x64). */
     struct ViewSelectionFixture
@@ -107,13 +104,15 @@ SW_TEST_CASE( FrameViewResourcesTest, HistorySurvivesAutoScaleStep )
     view.updateViewRect( 0.8f ); // 단계 — 풀도 기록 플래그도 그대로다
     view.beginViewHistory();
     SW_EXPECT_TRUE( view._bHistoryReset == SW_FALSE );
-    SW_EXPECT_TRUE( isNear( view._previousRectScale._x, 1.0f ) && isNear( view._previousRectScale._y, 1.0f ) );
+    SW_EXPECT_NEAR( 1.0f, view._previousRectScale._x, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, view._previousRectScale._y, kTolerance );
     const FrameRendererUtil::ViewRectConstants constants =
         FrameRendererUtil::makeViewRectConstants( view._rect._width, view._rect._height, 1000, 500, view._previousRectScale );
-    SW_EXPECT_TRUE( isNear( constants._scale._x, 0.8f ) && isNear( constants._scale._z, 1.0f ) );
+    SW_EXPECT_NEAR( 0.8f, constants._scale._x, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, constants._scale._z, kTolerance );
 
     view.updateViewRect( 0.8f ); // 다음 프레임 — 지난 배율도 0.8
-    SW_EXPECT_TRUE( isNear( view._previousRectScale._x, 0.8f ) );
+    SW_EXPECT_NEAR( 0.8f, view._previousRectScale._x, kTolerance );
 }
 
 /** @brief [FrameViewResourcesTest] 깊이 히스토리를 읽는 쪽(가림 타일 · 컬링 가림 판정 · GPU 입자 깊이 충돌)이 받는 크기는 지난 프레임 사각형이다 — 단계 프레임에도 가림 · 충돌을 끄지 않는다. */

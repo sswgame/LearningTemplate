@@ -13,20 +13,6 @@
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // SQLMigrationRunnerTest — 마이그레이션: 목록 읽기 규칙(번호, 방언 분기, 목록에 없는 파일), 토큰 치환, 체크섬, 적용 순서와 실패 때의 되돌리기(가짜 드라이버), 실제 SQLite 의 원자성(nogpu).
 
 using namespace sw;
@@ -180,7 +166,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, EditedAppliedMigrationIsRefused )
     test::FakeSQLDriver driver;
     driver.addRows( "SELECT version, checksum", { SQLMigrationRunnerTestUtil::makeHistoryRow( 1, "the file used to say this" ) } );
     string error;
-    error = describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "changed after it was applied" ) != string::npos );
     SW_EXPECT_EQUAL( 1, driver.countSQL( "ROLLBACK" ) );
@@ -198,7 +184,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NewerBreakingDatabaseIsRefused )
                                                   SQLMigrationRunnerTestUtil::makeHistoryRow( 3, "from a newer build" ), SQLMigrationRunnerTestUtil::makeHistoryRow( 4, "also newer" ) } );
     driver.addRows( "SELECT version FROM sw_schema_breaking", { { SQLValue::makeInt64( 4 ) } } );
     string error;
-    error = describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_EQUAL( 1, driver.countSQL( "ROLLBACK" ) );
@@ -227,7 +213,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NewerDatabaseMissingAKnownMigrationIsRefus
 {
     test::FakeSQLDriver driver;
     driver.addRows( "SELECT version, checksum", { SQLMigrationRunnerTestUtil::makeHistoryRow( 1, "CREATE FIRST {{blob}}" ), SQLMigrationRunnerTestUtil::makeHistoryRow( 3, "from a newer build" ) } );
-    const string error = describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+    const string error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
     SW_EXPECT_TRUE( error.find( "diverged" ) != string::npos );
     SW_EXPECT_EQUAL( 0, driver.countSQL( "CREATE SECOND" ) );
     SW_EXPECT_EQUAL( 0, driver.countSQL( "COMMIT" ) );
@@ -307,7 +293,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailuresRollBackOnlyWhatWasOpened )
         test::FakeSQLDriver driver;
         driver.addResult( failure._pFragment, SQLResult::Error );
         string error;
-        error = describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
+        error = test::describeError( SQLMigrationRunnerTestUtil::applyTwo( driver ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE_MSG( error.empty() == false, failure._pFragment );
         SW_EXPECT_EQUAL( failure._expectedRollbackCount, driver.countSQL( "ROLLBACK" ) );
@@ -334,7 +320,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
     bad._sql                  = "THIS IS NOT SQL;";
 
     string error;
-    error = describeError( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
+    error = test::describeError( SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SQLRowSet rowSet;
@@ -428,32 +414,32 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListRejectsBadShapes )
     vector<SQLMigration> listMigration;
 
     fixture.write( SQLMigrationRunner::kListFileName, "<Other />" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList _extra=\"1\"><Migration _name=\"0000_a\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Other _name=\"0000_a\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _more=\"x\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     // 호환성은 기본값이 없다 — 빠지거나 모르는 값이면 오류다.
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_TRUE( error.find( "_compatibility" ) != string::npos );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _compatibility=\"Maybe\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.write( SQLMigrationRunner::kListFileName, "<SQLMigrationList><Migration _name=\"0000_a\" _compatibility=\"Backward\" _more=\"x\" /></SQLMigrationList>" );
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "first" } ); // 번호가 없는 이름
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     fixture.writeList( { "0000_a.alpha" } ); // 목록에는 방언을 적지 않는다
     SW_EXPECT_FALSE( fixture.load( "alpha", listMigration ) );
@@ -467,7 +453,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, NumbersMustRunWithoutGaps )
     fixture.write( "0002_c.sql", "C" );
     string               error;
     vector<SQLMigration> listMigration;
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "without gaps" ) != string::npos );
 }
@@ -481,7 +467,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FileMissingFromTheListIsRefused )
     fixture.write( "0001_forgotten.sql", "B" );
     string               error;
     vector<SQLMigration> listMigration;
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "0001_forgotten" ) != string::npos );
 }
@@ -495,7 +481,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, BadlyNamedFileIsRefused )
     fixture.write( "notes.sql", "B" );
     string               error;
     vector<SQLMigration> listMigration;
-    error = describeError( fixture.load( "alpha", listMigration ) );
+    error = test::describeError( fixture.load( "alpha", listMigration ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "notes.sql" ) != string::npos );
 }
@@ -508,7 +494,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, DriverWithoutItsFileIsRefusedAndNamesAreCo
     fixture.write( "0000_a.beta.sql", "BETA" );
     string               error;
     vector<SQLMigration> listMigration;
-    error = describeError( fixture.load( "gamma", listMigration ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
+    error = test::describeError( fixture.load( "gamma", listMigration ) ); // 공통 파일도 없다 — 다른 방언으로 대신하지 않는다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "gamma" ) != string::npos );
 

@@ -33,10 +33,7 @@ namespace
                            bottomLeft._arrUV[0], topRight._arrUV[1], topRight._arrUV[0], bottomLeft._arrUV[1] };
     }
 
-    bool isNear( float32 expected, float32 actual )
-    {
-        return sw::MathUtil::abs( expected - actual ) < 1e-5f;
-    }
+    constexpr float32 kTolerance = 1e-5f;
 } // namespace
 
 /**
@@ -55,28 +52,39 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
 
     // 행은 아래 → 위, 열은 왼 → 오른. 사각형 6 = 위 행의 왼쪽 열.
     const QuadBounds topLeft = readQuad( listVertex, 6 );
-    SW_EXPECT_TRUE( isNear( -2.0f, topLeft._left ) && isNear( -1.75f, topLeft._right ) );
-    SW_EXPECT_TRUE( isNear( 0.75f, topLeft._bottom ) && isNear( 1.0f, topLeft._top ) );
-    SW_EXPECT_TRUE( isNear( 0.0f, topLeft._uLeft ) && isNear( 0.25f, topLeft._uRight ) );
-    SW_EXPECT_TRUE( isNear( 0.0f, topLeft._vTop ) && isNear( 0.25f, topLeft._vBottom ) );
+    SW_EXPECT_NEAR( -2.0f, topLeft._left, kTolerance );
+    SW_EXPECT_NEAR( -1.75f, topLeft._right, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, topLeft._bottom, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, topLeft._top, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, topLeft._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, topLeft._uRight, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, topLeft._vTop, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, topLeft._vBottom, kTolerance );
 
     const QuadBounds center = readQuad( listVertex, 4 );
-    SW_EXPECT_TRUE( isNear( -1.75f, center._left ) && isNear( 1.75f, center._right ) );
-    SW_EXPECT_TRUE( isNear( -0.75f, center._bottom ) && isNear( 0.75f, center._top ) );
-    SW_EXPECT_TRUE( isNear( 0.25f, center._uLeft ) && isNear( 0.75f, center._uRight ) );
-    SW_EXPECT_TRUE( isNear( 0.25f, center._vTop ) && isNear( 0.75f, center._vBottom ) );
+    SW_EXPECT_NEAR( -1.75f, center._left, kTolerance );
+    SW_EXPECT_NEAR( 1.75f, center._right, kTolerance );
+    SW_EXPECT_NEAR( -0.75f, center._bottom, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, center._top, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, center._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, center._uRight, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, center._vTop, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, center._vBottom, kTolerance );
 
     const QuadBounds bottomRight = readQuad( listVertex, 2 );
-    SW_EXPECT_TRUE( isNear( 1.75f, bottomRight._left ) && isNear( 2.0f, bottomRight._right ) );
-    SW_EXPECT_TRUE( isNear( 0.75f, bottomRight._uLeft ) && isNear( 1.0f, bottomRight._uRight ) );
-    SW_EXPECT_TRUE( isNear( 0.75f, bottomRight._vTop ) && isNear( 1.0f, bottomRight._vBottom ) );
+    SW_EXPECT_NEAR( 1.75f, bottomRight._left, kTolerance );
+    SW_EXPECT_NEAR( 2.0f, bottomRight._right, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, bottomRight._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, bottomRight._uRight, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, bottomRight._vTop, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, bottomRight._vBottom, kTolerance );
 
     // 앞면은 -Z, 뒷면은 X 거울 · +Z 이고 같은 UV 다(뒤에서 봐도 뒤집히지 않는다).
-    SW_EXPECT_TRUE( isNear( -1.0f, listVertex[0]._arrNormal[2] ) );
+    SW_EXPECT_NEAR( -1.0f, listVertex[0]._arrNormal[2], kTolerance );
     const sw::MeshVertex& backFirst = listVertex[size_t{ 9 } * 6];
-    SW_EXPECT_TRUE( isNear( 1.0f, backFirst._arrNormal[2] ) );
-    SW_EXPECT_TRUE( isNear( -listVertex[0]._arrPosition[0], backFirst._arrPosition[0] ) );
-    SW_EXPECT_TRUE( isNear( listVertex[0]._arrUV[0], backFirst._arrUV[0] ) );
+    SW_EXPECT_NEAR( 1.0f, backFirst._arrNormal[2], kTolerance );
+    SW_EXPECT_NEAR( -listVertex[0]._arrPosition[0], backFirst._arrPosition[0], kTolerance );
+    SW_EXPECT_NEAR( listVertex[0]._arrUV[0], backFirst._arrUV[0], kTolerance );
 }
 
 /**
@@ -94,10 +102,14 @@ SW_TEST_CASE( SpriteMeshBuilderTest, TiledRepeatsTheMiddleAndCropsTheLastTile )
     SW_REQUIRE_EQUAL( 3u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
     const QuadBounds first = readQuad( listVertex, 0 );
     const QuadBounds last  = readQuad( listVertex, 2 );
-    SW_EXPECT_TRUE( isNear( -1.25f, first._left ) && isNear( -0.25f, first._right ) );
-    SW_EXPECT_TRUE( isNear( 0.0f, first._uLeft ) && isNear( 1.0f, first._uRight ) );
-    SW_EXPECT_TRUE( isNear( 0.75f, last._left ) && isNear( 1.25f, last._right ) );
-    SW_EXPECT_TRUE( isNear( 0.0f, last._uLeft ) && isNear( 0.5f, last._uRight ) );
+    SW_EXPECT_NEAR( -1.25f, first._left, kTolerance );
+    SW_EXPECT_NEAR( -0.25f, first._right, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, first._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, first._uRight, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, last._left, kTolerance );
+    SW_EXPECT_NEAR( 1.25f, last._right, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, last._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, last._uRight, kTolerance );
 
     // Sliced 로 같은 크기면 칸 하나가 늘어난다.
     sw::SlicedSpriteDef stretched = tiled;
@@ -112,8 +124,10 @@ SW_TEST_CASE( SpriteMeshBuilderTest, TiledRepeatsTheMiddleAndCropsTheLastTile )
     sw::SlicedSpriteDef::makeSlicedVertices( tiny, listVertex );
     SW_REQUIRE_EQUAL( 2u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
     const QuadBounds leftBorder = readQuad( listVertex, 0 );
-    SW_EXPECT_TRUE( isNear( -0.1f, leftBorder._left ) && isNear( 0.0f, leftBorder._right ) );
-    SW_EXPECT_TRUE( isNear( 0.0f, leftBorder._uLeft ) && isNear( 0.25f, leftBorder._uRight ) );
+    SW_EXPECT_NEAR( -0.1f, leftBorder._left, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, leftBorder._right, kTolerance );
+    SW_EXPECT_NEAR( 0.0f, leftBorder._uLeft, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, leftBorder._uRight, kTolerance );
 }
 
 /**

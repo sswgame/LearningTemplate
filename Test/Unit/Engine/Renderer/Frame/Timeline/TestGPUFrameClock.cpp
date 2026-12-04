@@ -25,10 +25,7 @@ namespace
         return frame;
     }
 
-    bool isNear( float32 a, float32 b )
-    {
-        return MathUtil::abs( a - b ) < 1.0e-4f;
-    }
+    constexpr float32 kTolerance = 1.0e-4f;
 } // namespace
 
 /** @brief [GPUFrameClockTest] 표본은 끝 슬롯 - 시작 슬롯(ms)이고 순번은 1 부터다. */
@@ -39,7 +36,7 @@ SW_TEST_CASE( GPUFrameClockTest, SampleIsEndMinusBegin )
     SW_EXPECT_TRUE( clock.publishFrame( makeFrame( 100.0f, 4100.0f ) ) );
     const GPUFrameSample sample = clock.getLatest();
     SW_EXPECT_EQUAL( sample._serial, 1u );
-    SW_EXPECT_TRUE( isNear( sample._gpuMs, 4.0f ) );
+    SW_EXPECT_NEAR( 4.0f, sample._gpuMs, kTolerance );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameClockState::Ready );
 }
 
@@ -97,7 +94,7 @@ SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
     provider._timestampFrame = RHITimestampFrame{}; // GPU 가 아직 끝내지 않았다
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 2u );
-    SW_EXPECT_TRUE( isNear( clock.getLatest()._gpuMs, 2.0f ) );
+    SW_EXPECT_NEAR( 2.0f, clock.getLatest()._gpuMs, kTolerance );
 
     // 프로파일러만 기록 중이어도 스위치는 켜져 있다. 둘 다 아니면 끈다.
     clock.setWanted( false );

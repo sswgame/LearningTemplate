@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 
@@ -233,12 +234,7 @@ namespace
             SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
         }
 
-        int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gold" )
-        {
-            LedgerBalance balance;
-            SW_EXPECT_TRUE( Ledger::readBalance( _database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
-            return balance._amount;
-        }
+        int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gold" ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }
     };
 } // namespace
 

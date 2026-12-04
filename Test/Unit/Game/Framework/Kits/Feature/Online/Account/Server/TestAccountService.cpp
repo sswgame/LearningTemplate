@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 using namespace sw;
@@ -27,46 +28,6 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kPassword = "password123";
-
-    /** @brief 결정적인 가짜 암호입니다. 바인딩을 보려는 테스트라 비용 없는 해시면 된다. */
-    class FakeBindingCrypto final : public ILoginCrypto
-    {
-    public:
-        bool fillRandom( uint8* pOut, int32 size ) override
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                pOut[index] = static_cast<uint8>( ++_counter );
-            }
-            return true;
-        }
-        bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
-        {
-            return fill( pKey, keySize, pInfo, infoSize, pOut, outSize );
-        }
-
-    private:
-        static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
-        {
-            Hasher hasher;
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                for ( int32 a = 0; a < aSize; ++a )
-                {
-                    hasher.add( pA[a] );
-                }
-                for ( int32 b = 0; b < bSize; ++b )
-                {
-                    hasher.add( pB[b] );
-                }
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-
-        uint32 _counter{ 0 };
-    };
 
     constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
@@ -163,7 +124,7 @@ namespace
      */
     struct AccountServiceFixture
     {
-        FakeBindingCrypto                   _crypto{};
+        test::FakeLoginCrypto                   _crypto{};
         FakeWorkerHasher                    _hasher{};
         LoginLogic                          _loginLogic{};
         AccountService                      _accountService{};

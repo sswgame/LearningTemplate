@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -57,12 +58,7 @@ namespace
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, request, result ) == LedgerResult::Ok );
     }
 
-    int64 getBalanceOf( MemoryServiceDatabase& database, string_view assetID )
-    {
-        LedgerBalance balance;
-        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( kBuyer ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
-        return balance._amount;
-    }
+    int64 getBalanceOf( MemoryServiceDatabase& database, string_view assetID ) { return test::LedgerTestUtil::readAccountBalance( database, kBuyer, assetID ); }
 
     EconomyServiceResult buy( MemoryServiceDatabase& database, const CurrencyCatalog& currencies, const OfferCatalog& offers, string_view offerID, uint64 idempotencyLow )
     {

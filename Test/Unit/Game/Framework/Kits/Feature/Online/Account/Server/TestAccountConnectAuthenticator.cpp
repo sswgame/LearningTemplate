@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 
 using namespace sw;
 
@@ -21,46 +22,6 @@ namespace
     constexpr uint64           kSession = 7;
 
     const span<const IConnectAdmission* const> kAcceptAll{}; ///< 받아들이기 정책이 없는 서버다(티켓이 맞는 계정은 모두 받는다)
-
-    /** @brief 결정적인 가짜 암호입니다. 키를 쓰는 해시는 키와 정보를 FNV 로 섞어, 키나 본문이 하나라도 다르면 값이 다르다. */
-    class FakeTicketCrypto final : public ILoginCrypto
-    {
-    public:
-        bool fillRandom( uint8* pOut, int32 size ) override
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                pOut[index] = static_cast<uint8>( ++_counter );
-            }
-            return true;
-        }
-        bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
-        {
-            return fill( pKey, keySize, pInfo, infoSize, pOut, outSize );
-        }
-
-    private:
-        static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
-        {
-            Hasher hasher;
-            for ( int32 a = 0; a < aSize; ++a )
-            {
-                hasher.add( pA[a] );
-            }
-            for ( int32 b = 0; b < bSize; ++b )
-            {
-                hasher.add( pB[b] );
-            }
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-
-        uint32 _counter{ 0 };
-    };
 
     /** @brief 계정 하나만 받아들이는 정책입니다(매칭 배정 모양). */
     class AllowOneAccount final : public IConnectAdmission
@@ -91,7 +52,7 @@ namespace
     /** @brief 로그인 서버(발급)와 게임 서버(확인)가 같은 마스터 키를 나눈 모양입니다. */
     struct TicketFixture
     {
-        FakeTicketCrypto     _crypto{};
+        test::FakeLoginCrypto     _crypto{};
         LoginTicketAuthority _authority{};
         NetGameTicket        _ticket{};
 

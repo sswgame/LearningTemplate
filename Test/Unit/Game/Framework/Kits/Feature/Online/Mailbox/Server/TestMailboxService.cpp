@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -120,12 +121,7 @@ namespace
             return mailKey;
         }
 
-        int64 getBalanceOf( AccountID accountID )
-        {
-            LedgerBalance balance;
-            SW_EXPECT_TRUE( Ledger::readBalance( _rig._database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-            return balance._amount;
-        }
+        int64 getBalanceOf( AccountID accountID ) { return test::LedgerTestUtil::readAccountBalance( _rig._database, accountID, "cur.gold" ); }
     };
 
     struct MailboxServiceTestUtil
