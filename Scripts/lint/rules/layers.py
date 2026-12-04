@@ -32,7 +32,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 from common.compile_database import QUOTED_INCLUDE
 from common.config_file import require_config, require_value
-from common.layer_table import (EDITOR_ROOT_LAYER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
+from common.layer_table import (EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
                                 read_layer_table)
 from common.paths import is_test_path, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES
@@ -115,10 +115,10 @@ def find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str
 def list_modules(project_root: Path) -> list[LayerModule]:
     editor = read_layer_table("Editor", project_root)
     return [
-        LayerModule("Core", "Core", make_core_layer(read_layer_table("Core", project_root)), frozenset()),
-        LayerModule("Engine", "Engine", make_module_layer(read_layer_table("Engine", project_root)), frozenset()),
-        LayerModule("GameFramework", "GameFramework/Runtime", make_module_layer(read_layer_table("GameFramework", project_root)), frozenset()),
-        LayerModule("Editor", "Editor", make_editor_layer(editor), frozenset(editor["prelude"])),
+        LayerModule("Core", MODULE_ROOT_FOLDER["Core"], make_core_layer(read_layer_table("Core", project_root)), frozenset()),
+        LayerModule("Engine", MODULE_ROOT_FOLDER["Engine"], make_module_layer(read_layer_table("Engine", project_root)), frozenset()),
+        LayerModule("GameFramework", MODULE_ROOT_FOLDER["GameFramework"], make_module_layer(read_layer_table("GameFramework", project_root)), frozenset()),
+        LayerModule("Editor", MODULE_ROOT_FOLDER["Editor"], make_editor_layer(editor), frozenset(editor["prelude"])),
     ]
 
 

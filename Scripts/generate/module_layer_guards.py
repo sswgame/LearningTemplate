@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Sequence
 
 from common.project_constants import CPP_LAYERED_SUFFIXES
-from common.layer_table import find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
+from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_layer_table_path, read_core_layer_map, read_layer_table
 from common.paths import list_files_under
 from common.paths import get_project_root
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
@@ -48,8 +48,8 @@ class LayerTable:
 
 
 LIST_LAYER_TABLE = (
-    LayerTable("Engine", "Engine", "SW_ENGINE_LAYER"),
-    LayerTable("GameFramework", "GameFramework/Runtime", "SW_GAMEFRAMEWORK_LAYER"),
+    LayerTable("Engine", MODULE_ROOT_FOLDER["Engine"], "SW_ENGINE_LAYER"),
+    LayerTable("GameFramework", MODULE_ROOT_FOLDER["GameFramework"], "SW_GAMEFRAMEWORK_LAYER"),
 )
 
 
@@ -218,7 +218,7 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
     data = read_layer_table("Core")
     map_layer = read_core_layer_map(data)
     source_dir = get_project_root() / "Source"
-    root_dir = source_dir / "Core"
+    root_dir = source_dir / MODULE_ROOT_FOLDER["Core"]
     map_source: dict[int, list[str]] = {}
     map_header: dict[int, list[str]] = {}
     list_unknown: list[str] = []

@@ -13,6 +13,10 @@ move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 �
   4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
   5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
   6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/TestFramework/X.h` → `Framework/X.h`, `map_include_paths`)
+  7. 층 표(`Config/Rules/Layers/*.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
+     새 자리로(`rewrite_layer_tables`). 새 자리가 표의 기준 폴더 밖이면 경고한다
+  8. 최상위 폴더를 옮기면 `.clang-format` 의 include 묶음(`'^"App/'`)을 새 최상위 이름으로. 그 이름의 묶음이 이미 있으면 경고한다
+  9. 에디터 View 허용 폴더(EditorLayers `[panelViewAllowedFolders]`)의 일부만 옮겨 새 폴더가 목록 밖이면 경고한다(목록에 더하지는 않는다)
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
-from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
+from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
 
@@ -203,6 +207,137 @@ def make_file_tag_rules(map_file: dict[str, str]) -> list[tuple[re.Pattern[str],
     return list_rule
 
 
+SOURCE_PREFIX = INCLUDE_ROOTS[0]
+TABLE_SECTION = re.compile(r"^\s*\[([^\]]+)\]")
+TABLE_KEY = re.compile(r'^(\s*)(?:"([^"]*)"|([\w.<>-]+))(?=\s*=)')
+TABLE_CODE_AND_COMMENT = re.compile(r'^((?:[^"#\n]|"[^"\n]*")*)(.*)$', re.S)
+
+
+def to_source_moves(list_pair: list[tuple[str, str]], base_prefix: str) -> list[tuple[str, str | None]]:
+    """--base 기준 (옛, 새) 쌍을 `Source/` 기준으로 바꾼다. 새 자리가 Source 밖이면 None 이다. 긴 옛 경로가 먼저 온다(안쪽 이동이 바깥 이동보다 앞서게)."""
+    list_move: list[tuple[str, str | None]] = []
+    for old, new in list_pair:
+        old_full, new_full = base_prefix + old.rstrip("/"), base_prefix + new.rstrip("/")
+        if old_full.startswith(SOURCE_PREFIX):
+            list_move.append((old_full[len(SOURCE_PREFIX):], new_full[len(SOURCE_PREFIX):] if new_full.startswith(SOURCE_PREFIX) else None))
+    return sorted(list_move, key=lambda move: -len(move[0]))
+
+
+def list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, str]]]]:
+    """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
+    기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
+    from common.layer_table import MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
+    from lint.rules.layer_grid import GRID_FILE
+    from lint.rules.layers import TARGET_LAYERS_FILE
+
+    list_spec = [(get_layer_table_path(module, root), {section: ("key", MODULE_ROOT_FOLDER[module]) for section in list_section})
+                 for module, list_section in MODULE_RELATIVE_SECTIONS.items()]
+    list_spec.append((root / TARGET_LAYERS_FILE, {section: ("value", "") for section in ("guard", "devAllow", "allow")}))   # [guardFolder] 값은 경로가 아닌 폴더 이름이다
+    list_spec.append((root / GRID_FILE, {"cell": ("key", "")}))
+    return list_spec
+
+
+def map_table_path(token: str, base: str, list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
+    """표의 경로 글 하나(@p base 기준)를 옮긴 자리로 바꾼다. 새 자리가 기준 폴더 밖이면 그대로 두고 경고를 남긴다."""
+    if not base and "/" in token:
+        return token
+    full = f"{base}/{token}" if base else token
+    for old, new in list_move:
+        if full != old and not full.startswith(old + "/"):
+            continue
+        moved = None if new is None else new + full[len(old):]
+        if moved is not None and not base:
+            return moved
+        if moved is not None and moved.startswith(base + "/"):
+            return moved[len(base) + 1:]
+        list_warning.append(f"{table}: '{token}' 이 옮긴 뒤 기준 폴더 Source/{base} 밖이라 고치지 못했다. 손으로 옮긴다")
+        return token
+    return token
+
+
+def rewrite_layer_table(text: str, spec: dict[str, tuple[str, str]], list_move: list[tuple[str, str | None]], list_warning: list[str], table: str) -> str:
+    """층 표 글 하나에서 @p spec 의 절이 적은 경로(키 또는 값 문자열)를 옮긴 자리로 바꾼다. 주석은 건드리지 않는다."""
+    list_line = []
+    section = ""
+    for line in text.splitlines(keepends=True):
+        if match := TABLE_SECTION.match(line):
+            section = match.group(1).strip()
+        slot = spec.get(section)
+        if slot is None or KEEP_OLD_NAME_MARKER in line:
+            list_line.append(line)
+            continue
+        where, base = slot
+        code, comment = TABLE_CODE_AND_COMMENT.match(line).groups()
+        key_match = TABLE_KEY.match(code)
+        if where == "key" and key_match:
+            old_key = key_match.group(2) if key_match.group(2) is not None else key_match.group(3)
+            new_key = map_table_path(old_key, base, list_move, list_warning, table)
+            if new_key != old_key:
+                quoted = new_key if key_match.group(3) is not None and re.fullmatch(r"[\w-]+", new_key) else f'"{new_key}"'
+                code = key_match.group(1) + quoted + code[key_match.end():]
+        elif where == "value":
+            head = key_match.end() if key_match else 0   # 키 없는 줄은 여러 줄 배열의 이어진 값이다
+            code = code[:head] + re.sub(r'"([^"]*)"', lambda m: f'"{map_table_path(m.group(1), base, list_move, list_warning, table)}"', code[head:])
+        list_line.append(code + comment)
+    return "".join(list_line)
+
+
+def rewrite_layer_tables(root: Path, list_move: list[tuple[str, str | None]]) -> list[str]:
+    """층 표(`Config/Rules/Layers/*.toml`)의 모듈 기준 키와 한 마디 폴더 이름을 옮긴 자리로 고친다. 경고 줄을 돌려준다."""
+    list_warning: list[str] = []
+    for path, spec in list_layer_table_rules(root):
+        text = read_text(path)
+        rewritten = rewrite_layer_table(text, spec, list_move, list_warning, path.relative_to(root).as_posix())
+        if rewritten != text:
+            write_text(path, rewritten)
+    return list_warning
+
+
+CLANG_FORMAT_TOP_FOLDER = re.compile(r"""(Regex\s*:\s*'\^")([\w-]+)/'""")
+
+
+def rewrite_clang_format(path: Path, list_folder_move: list[tuple[str, str | None]]) -> list[str]:
+    """최상위 폴더를 옮기면 `.clang-format` 의 include 묶음(`'^"App/'`)을 새 최상위 폴더 이름으로 바꾼다.
+    새 이름의 묶음이 이미 있거나 Source 밖으로 가면 묶음 차례를 사람이 정해야 해서 바꾸지 않고 경고만 남긴다."""
+    text = read_text(path)
+    set_top = {match.group(2) for match in CLANG_FORMAT_TOP_FOLDER.finditer(text)}
+    list_warning: list[str] = []
+    for old, new in list_folder_move:
+        if "/" in old or old not in set_top:
+            continue
+        new_top = None if new is None else new.partition("/")[0]
+        if new_top == old:
+            continue
+        if new_top is None or new_top in set_top:
+            list_warning.append(f".clang-format: include 묶음 '^\"{old}/' 은 옮긴 뒤 쓰이지 않는다. '{new_top}/' 묶음과 합치거나 지운다")
+            continue
+        text = re.sub(r"""(Regex\s*:\s*'\^")""" + re.escape(old) + "/'", lambda match: f"{match.group(1)}{new_top}/'", text)
+        set_top = (set_top - {old}) | {new_top}
+        write_text(path, text)
+    return list_warning
+
+
+def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | None]]) -> list[str]:
+    """에디터 View 허용 폴더(`EditorLayers.toml` `[panelViewAllowedFolders]`)의 일부 파일만 옮겼는데 새 자리가 허용 목록 밖이면 경고한다.
+    새 폴더가 값 헤더 폴더인지는 사람이 판단하므로 목록에 더하지는 않는다. 옮기기 전에 잰다(옛 폴더에 남는 파일을 본다)."""
+    from common.config_file import require_config
+    from common.layer_table import get_layer_table_path
+
+    list_folder = list(require_config(get_layer_table_path("Editor", root)).get("panelViewAllowedFolders", {}))
+    map_move = dict(list_file_move)
+    set_new_folder: set[str] = set()
+    for folder in list_folder:
+        list_moved = [old for old in map_move if old.startswith(folder)]
+        list_file = [path.relative_to(root / SOURCE_PREFIX).as_posix() for path in (root / SOURCE_PREFIX / folder).rglob("*") if path.is_file()]
+        if not list_moved or all(file in map_move for file in list_file):
+            continue
+        for old in list_moved:
+            new = map_move[old]
+            if new is not None and not any(new.startswith(allowed) for allowed in list_folder):
+                set_new_folder.add(new.rpartition("/")[0] + "/")
+    return [f"새 폴더 {folder} 가 허용 목록(EditorLayers.toml [panelViewAllowedFolders])에 없다. 값 헤더 폴더면 줄을 더한다" for folder in sorted(set_new_folder)]
+
+
 class MoveSourceCommand(Command):
     name = "move-source"
     help = "소스 파일 · 폴더를 옮기고 include · CMake · 문서 참조를 고친다(Source 기준 old=new)"
@@ -253,6 +388,10 @@ class MoveSourceCommand(Command):
             if rewritten != text:
                 list_neighbour_text[path] = rewritten
 
+        list_folder_move = to_source_moves([(old, new) for old, new in list_folder_prefix], base_prefix)
+        list_table_move = sorted([*to_source_moves(list(map_file.items()), base_prefix), *list_folder_move], key=lambda move: -len(move[0]))
+        list_warning = find_split_view_folders(root, to_source_moves(list(map_file.items()), base_prefix))   # 옛 폴더에 남는 파일은 옮기기 전에 센다
+
         for old, new in map_file.items():
             move_tracked_file(root, f"{base_prefix}{old}", f"{base_prefix}{new}")
         for new, text in map_moved_text.items():
@@ -264,6 +403,10 @@ class MoveSourceCommand(Command):
             while folder != source and folder.is_dir() and not any(folder.iterdir()):
                 folder.rmdir()
                 folder = folder.parent
+
+        # 층 표의 모듈 기준 키는 아래 경로 규칙이 보지 못한다. 경로 규칙보다 먼저 옛 글에서 한 번만 바꾼다.
+        list_warning += rewrite_layer_tables(root, list_table_move)
+        list_warning += rewrite_clang_format(root / ".clang-format", list_folder_move)
 
         # include 글(뿌리 뒤 경로)은 저장소 기준 경로보다 짧아 같은 규칙 안에서 긴 것 먼저로 겨룬다 — `Source/Core/X.h` 안의 `Core/X.h` 는 앞의 긴 경로가 먼저 받는다.
         list_rule = [make_path_rule({**map_include, **map_file}, list_folder_prefix, root_base=base_prefix == "", list_stem=list_stem)]
@@ -293,5 +436,7 @@ class MoveSourceCommand(Command):
         from lint.format_files import run_clang_format_batch
 
         run_clang_format_batch(list_changed_cpp, cwd=root)  # 경로가 바뀌면 include 순서와 정렬 칸이 어긋난다
+        for warning in list_warning:
+            print(f"[move-source] 경고: {warning}")
         print(f"[move-source] {len(map_file)} 파일을 옮기고 C++ {len(list_changed_cpp)} 파일의 참조 · include 순서를 고쳤다")
         return ExitCode.PASSED
