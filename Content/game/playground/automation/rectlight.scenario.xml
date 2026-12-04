@@ -8,7 +8,7 @@
   실행: ctest -R Scenario.game.playground.rectlight
 -->
 <Scenario name="game.playground.rectlight" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rectlight_off.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rectlight_off.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="camera.cut"/> <!-- 세 사진을 같은 조건(컷 뒤 같은 TAA 기록)으로 찍는다 -->

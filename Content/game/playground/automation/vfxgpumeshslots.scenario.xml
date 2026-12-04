@@ -11,7 +11,7 @@
   실행: ctest -R Scenario.game.playground.vfxgpumeshslots
 -->
 <Scenario name="game.playground.vfxgpumeshslots" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/vfxgpumeshslots.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/vfxgpumeshslots.scene.xml"/>
 	<!-- ① 터진 동안(1 초에 24 개, 수명 1.5 ~ 2 초) -->
 	<WaitUntil watch="VFX.GPUMeshEmitters" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="VFX.GPUMeshAlive" equals="24" timeoutFrames="150"/>

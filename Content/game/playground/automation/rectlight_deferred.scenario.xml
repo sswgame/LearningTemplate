@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.game.playground.rectlight_deferred
 -->
 <Scenario name="game.playground.rectlight_deferred" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rectlight_off.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rectlight_off.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

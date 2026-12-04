@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.playground.vehicles
 -->
 <Scenario name="game.playground.vehicles" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/vehicles.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/vehicles.scene.xml"/>
 	<!-- 물리 차: 서스펜션에 내려앉는다 -->
 	<WaitUntil watch="Vehicle.GroundedWheels" target="Car" equals="4" timeoutFrames="180"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="Car" near="0" tolerance="0.5"/>

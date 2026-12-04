@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.playground.noidlewait
 -->
 <Scenario name="game.playground.noidlewait" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rendertest3d.scene.xml"/>
 	<WaitRenderStable/> <!-- 시작 렌더가 자리 잡은 뒤의 GPU 대기 수를 기준으로 둔다 -->
 	<Store watch="RHI.GPUIdleWaits" as="beforeLoad"/>
 	<LoadScene path="guid:18182025ed2be61069d33dff8765efc9" timeoutFrames="600"/>

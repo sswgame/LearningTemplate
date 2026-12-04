@@ -9,7 +9,7 @@
   실행: App -scenario=engine/automation/render/hdrrotation.scenario.xml -unattended -dx12
 -->
 <Scenario name="engine.render.hdrrotation" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" present="true">
-	<Launch variable="gv_firstScene" value="game/playground/maps/editortest.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/editortest.scene.xml"/>
 	<Launch variable="gv_displayOutput" value="HDR10ST2084"/>
 	<Launch variable="gv_forceHDROutput" value="true"/>
 	<SkipUnless watch="RHI.ForcedHDROutput" reason="this backend does not take the development HDR output (RHI.ForcedHDROutputUnsupported) - only DX11 and DX12 make an HDR swap chain apart from the monitor"/>

@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.playground
 -->
 <Scenario name="game.playground.geometrystage" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rendertest3d.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<SkipUnless watch="RHI.GeometryStage" reason="this device has no geometry stage (Vulkan without geometryShader; WebGPU) - the renderer refuses this pipeline (FrameRenderer.PipelineNeedsCapability)"/>

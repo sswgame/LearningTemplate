@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/modsupport.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.modsupport" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/fogshowcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/fogshowcase.scene.xml"/>
 	<Launch variable="gv_modList" value="demo_lantern"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWallSeconds="10"/> <!-- 모드가 적용됐다 -->
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [demo_lantern@1.0.0#" atLeast="1"/>

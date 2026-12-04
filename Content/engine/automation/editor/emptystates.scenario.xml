@@ -36,7 +36,7 @@
 	<ExpectLog id="ObjectValidation.Issue" contains="ZeroRadiusLight" atLeast="1"/> <!-- 씬에 심은 오류 -->
 	<!-- 오류를 심은 씬을 열어 둔 채 끝내지 않는다(mapcheck 와 같은 규칙) -->
 	<EditorWaitStable/>
-	<DevCommand line="scene.open game/playground/maps/editortest.scene.xml"/>
+	<DevCommand line="scene.open game/playground/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<EditorWaitStable/>

@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/hub_portals.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.hub_portals" fixedDelta="0.0166667" timeoutFrames="21600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/hub.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/hub/maps/hub.scene.xml"/>
 	<AllowLog id="Playground.MatchNeedsLogin" reason="매치형 입구는 로그인 전에 들어가지 않는 것이 이 시나리오의 조건이다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

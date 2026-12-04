@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/animmirror.scenario.xml -unattended (체인: ctest -R Scenario.game.playground.animmirror)
 -->
 <Scenario name="game.playground.animmirror" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/animmirror.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/animmirror.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<AdvanceSimulation frames="30"/> <!-- 멈추기 전 애니메이션 시각(결정적 자세) -->

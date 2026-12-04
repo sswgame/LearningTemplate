@@ -7,7 +7,7 @@
   실행: py -3 -m Scripts web-check --scenario game/playground/automation/web/dominput.scenario.xml
 -->
 <Scenario name="game.playground.dominput" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="mixed">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rendertest3d.scene.xml"/>
 	<DispatchDOMEvent kind="PointerMove" x="0.25" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atLeast="1" timeoutFrames="60"/>
 	<DispatchDOMEvent kind="PointerMove" x="0" y="0.25"/>

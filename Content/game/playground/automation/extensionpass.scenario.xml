@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/extensionpass.scenario.xml -unattended -gv_firstScene=… -gv_renderPipeline=…(<Launch> 줄, ctest 가 붙인다)
 -->
 <Scenario name="game.playground.extensionpass" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rendertest3d.scene.xml"/>
 	<Launch variable="gv_renderPipeline" value="game/playground/pipeline/extensionpasspipeline.xml"/>
 	<Screenshot file="extensionpass.ppm"/>
 	<ExpectImage file="extensionpass.ppm" golden="extensionpass"/>

@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/spawndirector.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.spawndirector" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/spawndirector.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/spawndirector.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<LoadScene path="guid:15a7a8fcad90e335ced2ff67bfd687f5" timeoutFrames="600"/> <!-- 에셋을 기다린 프레임이 시계에 들지 않게 새로 연다 -->
 	<!-- ① 시작 예산 -->
