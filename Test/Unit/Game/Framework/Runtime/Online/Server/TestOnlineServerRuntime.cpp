@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
 #include "Game/Framework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
@@ -797,7 +798,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
     const Subscription  owner  = router.openReplyOwner();
     DirectoryIndexProbe probe;
-    router.submit( CacheRequest::makeScoreRange( ServerRecord::makeIndexKey( settings._config._serverKind ), 0, 16 ),
+    router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverKind }.view(), 0, 16 ),
                    owner, [&probe]( const CacheReply& reply )
     { probe.onReply( reply ); } );
     for ( int64 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
@@ -821,7 +822,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     CacheStoreRouter&    router = *runtime.getContext()._pRouter;
     const Subscription   owner  = router.openReplyOwner();
     DirectoryRecordProbe probe;
-    router.submit( CacheRequest::makeGet( ServerRecord::makeRecordKey( runtime.getContext()._serverID ) ),
+    router.submit( CacheRequest::makeGet( ServerRecord::RecordKey{ runtime.getContext()._serverID }.view() ),
                    owner, [&probe]( const CacheReply& reply )
     { probe.onReply( reply ); } );
     for ( int64 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )

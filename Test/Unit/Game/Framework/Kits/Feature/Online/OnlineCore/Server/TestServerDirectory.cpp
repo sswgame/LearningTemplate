@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
@@ -81,9 +82,10 @@ namespace
  */
 SW_TEST_CASE( ServerDirectoryTest, RecordKeysAndNameRule )
 {
-    SW_EXPECT_EQUAL( sw::string( "sd/srv/00000000000000ab" ), sw::ServerRecord::makeRecordKey( 0xAB ) );
-    SW_EXPECT_EQUAL( sw::string( "sd/idx/game" ), sw::ServerRecord::makeIndexKey( "game" ) );
-    SW_EXPECT_TRUE( sw::CacheRequest::isValidKey( sw::ServerRecord::makeRecordKey( ~uint64( 0 ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "sd/srv/00000000000000ab" ), sw::ServerRecord::RecordKey{ uint64( 0xAB ) }.str() );
+    SW_EXPECT_EQUAL( sw::string( "sd/seat/00000000000000ab" ), sw::ServerRecord::SeatKey{ uint64( 0xAB ) }.str() );
+    SW_EXPECT_EQUAL( sw::string( "sd/idx/game" ), sw::ServerRecord::IndexKey{ "game" }.str() );
+    SW_EXPECT_TRUE( sw::CacheRequest::isValidKey( sw::ServerRecord::RecordKey{ ~uint64( 0 ) }.view() ) );
 
     uint64 parsed = 0;
     SW_REQUIRE_TRUE( sw::ServerRecord::parseMember( sw::ServerRecord::makeMember( 0x123456789abcdef0ull ), parsed ) );
@@ -322,7 +324,7 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
 
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
     rig.pollAll();
-    (void)rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::makeRecordKey( 5 ) ) );
+    (void)rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::RecordKey{ uint64( 5 ) }.view() ) );
     sw::vector<sw::CacheReply> listReply;
     (void)rig._store.pollReplies( listReply );
     SW_REQUIRE_EQUAL( size_t( 1 ), listReply.size() );
@@ -408,8 +410,8 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
 
-    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::makeIndexKey( "game" ), sw::ServerRecord::makeMember( 2 ) ) );
-    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::makeIndexKey( "game" ), sw::ServerRecord::makeMember( 1 ) ) );
+    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 2 ) ) );
+    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 1 ) ) );
     sw::vector<sw::CacheReply> listReply;
     (void)rig._store.pollReplies( listReply );
     SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );

@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
@@ -288,9 +289,9 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
     SW_REQUIRE_TRUE( database.commit( created ) == ServiceStoreResult::Ok );
     ServiceTransaction claims; // 받은 계정의 표식 둘과, 색인보다 먼저 지운 캠페인의 옛 표식 하나
-    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 1, 100 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
-    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 1, 101 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
-    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 9, 100 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ uint64( 1 ), uint64( 100 ) }.view(), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ uint64( 1 ), uint64( 101 ) }.view(), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ uint64( 9 ), uint64( 100 ) }.view(), vector<uint8>{}, ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( claims ) == ServiceStoreResult::Ok );
 
     ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );

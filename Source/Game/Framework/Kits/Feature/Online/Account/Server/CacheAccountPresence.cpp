@@ -10,16 +10,29 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 계정 → 접속 서버 기록 `presence:<계정 16진>` 입니다. */
+        struct PresenceAccountKeyShape
+        {
+            static constexpr const utf8* kLayout = "presence:%x";
+        };
+        /** @brief 표시 이름 → 계정 기록 `presence.name:<이름 해시 16진>` 입니다. 이름은 키 규칙(`[0-9a-z_.:/-]`) 밖의 글자를 가질 수 있어 대소문자를 무시한 해시로 적고, 값에 실린 이름으로 다시 견준다. */
+        struct PresenceNameKeyShape
+        {
+            static constexpr const utf8* kLayout = "presence.name:%x";
+        };
+        using PresenceAccountKey = ServiceKey<PresenceAccountKeyShape>;
+        using PresenceNameKey    = ServiceKey<PresenceNameKeyShape>;
+
         struct CacheAccountPresenceInternal
         {
-            static constexpr const utf8* kAccountKeyPrefix = "presence:";
-            static constexpr const utf8* kNameKeyPrefix    = "presence.name:";
+            static uint64 hashDisplayName( string_view displayName ) { return static_cast<uint64>( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ); }
         };
     } // namespace
 } // namespace sw
@@ -81,7 +94,7 @@ namespace sw
         {
             // 표시 이름이 바뀌었으면(연동) 이전 이름의 기록을 지운다. 내 것일 때만 지운다.
             const AccountIdentity& previous = identityIt->second;
-            _pHost->getCacheRouter()->submit( CacheRequest::makeCompareAndErase( makeNameKey( previous._displayName ), makeNameValue( previous ) ) );
+            _pHost->getCacheRouter()->submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( previous._displayName ) }.view(), makeNameValue( previous ) ) );
         }
         _mapAccountToIdentity[identity._accountID] = identity;
         if ( _pHost != nullptr )
@@ -99,8 +112,8 @@ namespace sw
             return;
         // 내 것일 때만 지운다. 같은 계정이 다른 서버에 새로 접속했으면 그쪽 기록이 남는다.
         CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-        pRouter->submit( CacheRequest::makeCompareAndErase( makeAccountKey( accountID ), makeServerValue() ) );
-        pRouter->submit( CacheRequest::makeCompareAndErase( makeNameKey( identity._displayName ), makeNameValue( identity ) ) );
+        pRouter->submit( CacheRequest::makeCompareAndErase( PresenceAccountKey{ accountID }.view(), makeServerValue() ) );
+        pRouter->submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( identity._displayName ) }.view(), makeNameValue( identity ) ) );
     }
 
     void CacheAccountPresence::update( UnixMilliseconds now )
@@ -128,21 +141,6 @@ namespace sw
     string CacheAccountPresence::makePushTopic( uint64 serverID )
     {
         return CacheAccountPresenceBus::kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
-    }
-
-    string CacheAccountPresence::makeAccountKey( AccountID accountID )
-    {
-        StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#%#", CacheAccountPresenceInternal::kAccountKeyPrefix, ServiceKeyUtil::makeHex64( accountID ) );
-        return string( key.view() );
-    }
-
-    string CacheAccountPresence::makeNameKey( string_view displayName )
-    {
-        // 이름은 키 규칙(`[0-9a-z_.:/-]`) 밖의 글자를 가질 수 있다. 그래서 대소문자를 무시한 해시로 기록하고, 값에 포함된 이름으로 다시 비교한다.
-        StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#%#", CacheAccountPresenceInternal::kNameKeyPrefix, ServiceKeyUtil::makeHex64( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ) );
-        return string( key.view() );
     }
 
     uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, uint64 ownerID )
@@ -176,7 +174,7 @@ namespace sw
             _listDeferredLookup.push_back( lookupID );
             return lookupID;
         }
-        submitCache( CacheRequest::makeGet( makeNameKey( displayName ) ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
+        submitCache( CacheRequest::makeGet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( displayName ) }.view() ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
         { finishFindName( lookupID, nameKey, reply ); } );
         return lookupID;
     }
@@ -195,7 +193,7 @@ namespace sw
             _listDeferredLookup.push_back( lookupID );
             return lookupID;
         }
-        submitCache( CacheRequest::makeGet( makeAccountKey( accountID ) ), [this, lookupID, accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeGet( PresenceAccountKey{ accountID }.view() ), [this, lookupID, accountID]( const CacheReply& reply )
         { finishFindAccount( lookupID, accountID, reply ); } );
         return lookupID;
     }
@@ -204,7 +202,7 @@ namespace sw
     {
         if ( _pHost == nullptr )
             return false;
-        submitCache( CacheRequest::makeGet( makeAccountKey( relay._accountID ) ), [this, relay]( const CacheReply& reply )
+        submitCache( CacheRequest::makeGet( PresenceAccountKey{ relay._accountID }.view() ), [this, relay]( const CacheReply& reply )
         { finishPush( relay, reply ); } );
         return true;
     }
@@ -219,30 +217,30 @@ namespace sw
 
     void CacheAccountPresence::writeAccountEntries( const AccountIdentity& identity, bool bRefresh )
     {
-        const CacheValue serverBytes = makeServerValue();
-        const CacheValue nameBytes   = makeNameValue( identity );
-        const string     accountKey  = makeAccountKey( identity._accountID );
-        const string     nameKey     = makeNameKey( identity._displayName );
+        const CacheValue         serverBytes = makeServerValue();
+        const CacheValue         nameBytes   = makeNameValue( identity );
+        const PresenceAccountKey accountKey{ identity._accountID };
+        const PresenceNameKey    nameKey{ CacheAccountPresenceInternal::hashDisplayName( identity._displayName ) };
         if ( bRefresh == false )
         {
             // 새로 접속했으므로 다른 서버의 이전 기록을 덮는다. 새 로그인이 이긴다.
             CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-            pRouter->submit( CacheRequest::makeSet( accountKey, serverBytes, _settings._ttlMs ) );
-            pRouter->submit( CacheRequest::makeSet( nameKey, nameBytes, _settings._ttlMs ) );
+            pRouter->submit( CacheRequest::makeSet( accountKey.view(), serverBytes, _settings._ttlMs ) );
+            pRouter->submit( CacheRequest::makeSet( nameKey.view(), nameBytes, _settings._ttlMs ) );
             return;
         }
         // 비교가 어긋나면(키가 없거나 다른 서버의 값이다) "없을 때만" 다시 기록해서 다른 서버의 값은 덮지 않는다.
-        submitCache( CacheRequest::makeCompareAndSet( accountKey, serverBytes, serverBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( accountKey.view(), serverBytes, serverBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeAccountKey( pIdentity->_accountID ), makeServerValue(), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceAccountKey{ pIdentity->_accountID }.view(), makeServerValue(), _settings._ttlMs, CacheCondition::IfAbsent ) );
         } );
-        submitCache( CacheRequest::makeCompareAndSet( nameKey, nameBytes, nameBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( nameKey.view(), nameBytes, nameBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeNameKey( pIdentity->_displayName ), makeNameValue( *pIdentity ), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( pIdentity->_displayName ) }.view(), makeNameValue( *pIdentity ), _settings._ttlMs, CacheCondition::IfAbsent ) );
         } );
     }
 

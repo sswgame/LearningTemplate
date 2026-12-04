@@ -25,6 +25,11 @@ namespace sw
         /** @brief `appendHex64` 의 16자를 읽습니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseHex64( string_view text, uint64& outValue );
         static string             makeHex64( uint64 value );
+        /**
+         * @brief 16진 두 칸 키 `<16자>/<16자>`(`ServiceKey` 의 "%x/%x")를 읽습니다. 모양이 다르면 false 이고 출력은 그대로입니다.
+         * @details 저장소에서 읽은 키로 역색인 키를 만들 때 씁니다. 길이를 보지 않고 잘라 내면 깨진 레코드 하나가 범위 밖 읽기가 된다.
+         */
+        [[nodiscard]] static bool parseHexPair( string_view key, uint64& outFirst, uint64& outSecond );
 
         /** @brief 길이 + UTF-8 바이트를 씁니다. */
         static void writeString( BitWriter& outWriter, string_view text );

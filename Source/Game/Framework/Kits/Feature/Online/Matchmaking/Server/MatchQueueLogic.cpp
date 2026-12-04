@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -53,13 +54,6 @@ namespace sw
         shutdown();
     }
 
-    string MatchQueueLogic::makeLeaseKey( string_view modeID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/lease/%#", modeID );
-        return string( key.view() );
-    }
-
     string MatchQueueLogic::makeQueueTopic( string_view modeID )
     {
         return MatchQueueBus::kQueueTopic.makeTopic( modeID );
@@ -90,20 +84,6 @@ namespace sw
         return MatchQueueBus::kAssignTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
-    string MatchQueueLogic::makeMatchRecordKey( uint64 serverID, string_view recordName )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/match/%#/%#", ServiceKeyUtil::makeHex64( serverID ), recordName );
-        return string( key.view() );
-    }
-
-    string MatchQueueLogic::makeMatchListKey( uint64 serverID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/matches/%#", ServiceKeyUtil::makeHex64( serverID ) );
-        return string( key.view() );
-    }
-
     void MatchQueueLogic::storeMatchRecord( PendingPlacement placement )
     {
         const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
@@ -116,7 +96,7 @@ namespace sw
         }
         const Duration ttl       = pMode->_matchTimeLimitMs;
         placement._expires       = placement._match._placed + ttl;
-        const CacheRequest write = CacheRequest::makeSet( makeMatchRecordKey( placement._serverID, placement._recordName ), std::move( value ), ttl );
+        const CacheRequest write = CacheRequest::makeSet( MatchRecordKey{ placement._serverID, placement._recordName }.view(), std::move( value ), ttl );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply ) mutable
         {
             if ( reply._result == ServiceStoreResult::Ok )
@@ -129,7 +109,7 @@ namespace sw
     void MatchQueueLogic::listMatchRecord( PendingPlacement placement )
     {
         // 목록에 올라야 게임 서버가 기록을 찾는다. 목록 쓰기의 답까지 본 뒤에 Found 를 낸다
-        const CacheRequest write = CacheRequest::makeScoreSet( makeMatchListKey( placement._serverID ), placement._recordName, placement._expires.count() );
+        const CacheRequest write = CacheRequest::makeScoreSet( MatchListKey{ placement._serverID }.view(), placement._recordName, placement._expires.count() );
         _dependencies._pRouter->submit( write, _replyOwner, [this, placement = std::move( placement )]( const CacheReply& reply )
         {
             if ( reply._result == ServiceStoreResult::Ok )
@@ -143,7 +123,7 @@ namespace sw
     {
         const MatchModeDef* pMode = _modeCatalog.find( placement._match._modeID );
         if ( pMode != nullptr )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( makeMatchListKey( placement._serverID ), pMode->_matchTimeLimitMs ) );       // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimitMs ) );    // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
         if ( _dependencies._pBus != nullptr )                                                                                                      // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
             (void)MatchQueueBus::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match ); // 실패는 발행이 로그에 남겼다
         for ( const PendingDelivery& delivery : placement._listDelivery )
@@ -339,8 +319,8 @@ namespace sw
         const Duration     leaseTTL  = _dependencies._policy._leaseTTLMs;
         const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
         const CacheRequest request   = state._bAuthority != SW_FALSE
-                                         ? CacheRequest::makeCompareAndSet( makeLeaseKey( modeID ), selfValue, selfValue, leaseTTL )
-                                         : CacheRequest::makeSet( makeLeaseKey( modeID ), selfValue, leaseTTL, CacheCondition::IfAbsent );
+                                         ? CacheRequest::makeCompareAndSet( LeaseKey{ modeID }.view(), selfValue, selfValue, leaseTTL )
+                                         : CacheRequest::makeSet( LeaseKey{ modeID }.view(), selfValue, leaseTTL, CacheCondition::IfAbsent );
         state._leaseAttempt          = now;
         state._bLeaseAttempted       = SW_TRUE;
         state._bLeasePending         = SW_TRUE;

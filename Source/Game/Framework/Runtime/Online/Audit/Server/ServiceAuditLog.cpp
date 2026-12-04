@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -89,17 +90,6 @@ namespace sw
         return string( instigator.view() );
     }
 
-    string ServiceAuditLog::makeKey( const ServiceAuditEntry& entry, uint64 uniqueHigh, uint64 uniqueLow )
-    {
-        string key{ entry._subject };
-        key.push_back( '/' );
-        ServiceKeyUtil::appendHex64( key, static_cast<uint64>( entry._time.count() ) );
-        key.push_back( '/' );
-        ServiceKeyUtil::appendHex64( key, uniqueHigh );
-        ServiceKeyUtil::appendHex64( key, uniqueLow );
-        return key;
-    }
-
     bool ServiceAuditLog::isValidEntry( const ServiceAuditEntry& entry )
     {
         const bool bSizes = entry._instigator.empty() == false && entry._instigator.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxInstigatorSize ) &&
@@ -122,14 +112,14 @@ namespace sw
             inoutTransaction.markMalformed(); // 트랜잭션 전체가 Invalid
             return;
         }
-        const string key      = makeKey( entry, uniqueHigh, uniqueLow );
-        const string indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time, key );
+        const EntryKey key{ entry._subject, entry._time, uniqueHigh, uniqueLow };
+        const string   indexKey = ServiceTTLRule::makeTTLIndexKey( entry._time, key.view() );
         if ( ServiceTransaction::isValidKey( indexKey ) == false )
         {
             inoutTransaction.markMalformed(); // 색인에 들지 않는 긴 대상이다 — 쓸기가 못 지우는 줄을 남기지 않는다
             return;
         }
-        inoutTransaction.put( getTable(), key, entry, ServiceRecord::kAbsentVersion );
+        inoutTransaction.put( getTable(), key.view(), entry, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( getExpiryTable(), indexKey, ServiceRecord::kAnyVersion );
     }
 

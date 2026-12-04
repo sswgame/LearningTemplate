@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -21,14 +22,22 @@ namespace sw
 {
     namespace
     {
+        /** @brief 기기 토큰의 역색인(`liveops_device_owner`) 키 `<제공자>.<토큰 해시 16진>` 입니다. 토큰은 키 규칙 밖 글자를 담을 수 있어 해시로 넣는다. */
+        struct PushDeviceOwnerKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s.%x";
+        };
+        /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 앞부분은 `makeAccountPrefix` 와 같아 계정의 기기를 접두로 읽는다. 토큰은 값에 둔다. */
+        struct PushDeviceKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s.%x";
+        };
+        using PushDeviceOwnerKey = ServiceKey<PushDeviceOwnerKeyShape>;
+        using PushDeviceKey      = ServiceKey<PushDeviceKeyShape>;
+
         struct PushNotificationDispatcherInternal
         {
-            static string makeOwnerKey( string_view providerID, string_view token )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#.%#", providerID, ServiceKeyUtil::makeHex64( Hash::compute( token.data(), token.size(), TextCase::Exact ) ) );
-                return string( key.view() );
-            }
+            static uint64 hashToken( string_view token ) { return Hash::compute( token.data(), token.size(), TextCase::Exact ); }
 
             /** @brief 역색인이 @p deviceKey 를 가리키면 지우기를 @p inoutTransaction 에 붙입니다. 다른 계정으로 옮겨 갔으면 그대로 둔다. */
             [[nodiscard]] static ServiceStoreResult stageOwnerRemoval( IServiceStoreConnection& connection, const string& ownerKey, const string& deviceKey,
@@ -153,8 +162,8 @@ namespace sw
                         {
                             PushDeviceRegistration evicted;
                             const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcher::getDeviceTable().decode( record, evicted );
-                            if ( bEvicted && Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( evicted._providerID, evicted._token ), record._key, outTransaction ) !=
-                                                 ServiceStoreResult::Ok )
+                            if ( bEvicted && Internal::stageOwnerRemoval( connection, PushDeviceOwnerKey{ evicted._providerID, Internal::hashToken( evicted._token ) }.str(), record._key,
+                                                                          outTransaction ) != ServiceStoreResult::Ok )
                                 return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                         }
                     }
@@ -284,7 +293,8 @@ namespace sw
             PushDeviceRegistration registration;
             if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                 continue;
-            const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( registration._providerID, registration._token ), record._key, transaction );
+            const PushDeviceOwnerKey ownerKey{ registration._providerID, Internal::hashToken( registration._token ) };
+            const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, ownerKey.str(), record._key, transaction );
             if ( staged != ServiceStoreResult::Ok )
                 return staged;
         }
@@ -295,14 +305,6 @@ namespace sw
                 return committed;
         }
         return ServiceCommitRunner::erasePrefix( connection, PushNotificationDispatcher::getDeviceTable(), makeAccountPrefix( accountID ) );
-    }
-
-    string PushNotificationDispatcher::makeDeviceKey( AccountID accountID, string_view providerID, string_view token )
-    {
-        // 토큰은 키 규칙 밖의 글자를 가질 수 있다. 그래서 키에는 해시만 쓰고 토큰은 값에 둔다
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "%#%#.%#", makeAccountPrefix( accountID ), providerID, ServiceKeyUtil::makeHex64( Hash::compute( token.data(), token.size(), TextCase::Exact ) ) );
-        return string( key.view() );
     }
 
     IPushNotificationProvider* PushNotificationDispatcher::findProvider( string_view providerID ) const
@@ -482,8 +484,9 @@ namespace sw
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
             return;
         }
-        submitWrite( accountID, makeDeviceKey( accountID, registration._providerID, registration._token ),
-                     PushNotificationDispatcherInternal::makeOwnerKey( registration._providerID, registration._token ), optional<PushDeviceRegistration>{ registration }, requestTag );
+        submitWrite( accountID, string( PushDeviceKey{ accountID, registration._providerID, PushNotificationDispatcherInternal::hashToken( registration._token ) }.view() ),
+                     string( PushDeviceOwnerKey{ registration._providerID, PushNotificationDispatcherInternal::hashToken( registration._token ) }.view() ),
+                     optional<PushDeviceRegistration>{ registration }, requestTag );
     }
 
     void PushNotificationDispatcher::unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag )
@@ -495,7 +498,8 @@ namespace sw
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
-        submitWrite( accountID, makeDeviceKey( accountID, providerID, token ), PushNotificationDispatcherInternal::makeOwnerKey( providerID, token ), nullopt, requestTag );
+        submitWrite( accountID, string( PushDeviceKey{ accountID, providerID, PushNotificationDispatcherInternal::hashToken( token ) }.view() ), string( PushDeviceOwnerKey{ providerID, PushNotificationDispatcherInternal::hashToken( token ) }.view() ),
+                     nullopt, requestTag );
     }
 
     void PushNotificationDispatcher::submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag )

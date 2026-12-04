@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -128,7 +129,7 @@ namespace sw
             static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy,
                                                        MailboxClaimReply& outReply )
             {
-                const string claimKey = ServiceMailCampaign::makeClaimKey( campaignID, input._accountID );
+                const ServiceMailCampaignClaimKey claimKey{ campaignID, input._accountID };
                 return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.ClaimCampaign", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
                 {
                     // 캠페인은 시도마다 읽고 그 버전을 커밋 조건으로 건다 — 읽기와 커밋 사이에 운영자가 끝내거나 첨부를 바꾼 캠페인으로 지급하지 않는다.
@@ -142,7 +143,7 @@ namespace sw
                     if ( campaign.isActive( input._now ) == false )
                         return MailboxResult::Expired;
                     LedgerTransferRequest request{ ledgerPolicy };
-                    if ( LedgerJournalKey::makeFromToken( "mail.campaign", claimKey, request._journalKey ) == false )
+                    if ( LedgerJournalKey::makeFromToken( "mail.campaign", claimKey.view(), request._journalKey ) == false )
                         return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                     request._reason         = "mail.campaign";
                     request._memo           = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
@@ -158,7 +159,7 @@ namespace sw
                         return toResult( staged );
                     if ( serviceResult._bReplayed == SW_TRUE )
                         return MailboxResult::AlreadyClaimed;
-                    transaction.put( ServiceMailCampaign::getClaimTable(), claimKey, ServiceRecord::kAbsentVersion );
+                    transaction.put( ServiceMailCampaign::getClaimTable(), claimKey.view(), ServiceRecord::kAbsentVersion );
                     const LedgerResult committed = Ledger::commitTransfer( attempt, transaction, request, serviceResult );
                     if ( committed == LedgerResult::Conflict )
                         return nullopt;
@@ -254,8 +255,8 @@ namespace sw
                     return true;
                 }
                 if ( mail._message._expires.count() > 0 )
-                    inoutTransaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, record._key ) );
-                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceMail::makeExpiryKey( mail._message._created, record._key ) ); // 알림 키는 만든 시각 + 우편 키다
+                    inoutTransaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, record._key ) );
+                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._created, record._key ) ); // 알림 키는 만든 시각 + 우편 키다
                 const bool bEscrowed = mail._state != ServiceMailState::Claimed && mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
@@ -289,7 +290,7 @@ namespace sw
                     continue;
                 ServiceRecord            claimRecord;
                 const ServiceStoreResult claimed =
-                    connection.readRecord( ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( campaign._campaignID, accountID ), claimRecord );
+                    connection.readRecord( ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ campaign._campaignID, accountID }.view(), claimRecord );
                 if ( claimed == ServiceStoreResult::Ok )
                     continue;
                 if ( claimed != ServiceStoreResult::NotFound )
@@ -405,8 +406,8 @@ namespace sw
             if ( mail._message._expires != claimedExpiry )
             {
                 if ( mail._message._expires.count() > 0 )
-                    transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
-                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( claimedExpiry, mailKey ), ServiceRecord::kAbsentVersion );
+                    transaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, mailKey ) );
+                transaction.put( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( claimedExpiry, mailKey ), ServiceRecord::kAbsentVersion );
             }
             mail._state            = ServiceMailState::Claimed;
             mail._message._expires = claimedExpiry;
@@ -500,7 +501,7 @@ namespace sw
             ServiceTransaction transaction;
             transaction.erase( ServiceMail::getMailTable(), mail._mailKey, mail._version );
             if ( mail._message._expires.count() > 0 ) // 받은 우편도 보관 기간 만료 인덱스가 있다
-                transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
+                transaction.erase( ServiceMail::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, mailKey ) );
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt;
@@ -542,7 +543,7 @@ namespace sw
         ServiceTransaction claims;
         for ( const ServiceMailCampaign& campaign : listCampaign )
         {
-            claims.erase( ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( campaign._campaignID, accountID ) );
+            claims.erase( ServiceMailCampaign::getClaimTable(), ServiceMailCampaignClaimKey{ campaign._campaignID, accountID }.view() );
             if ( claims.getWrites().size() < static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
                 continue;
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, claims );

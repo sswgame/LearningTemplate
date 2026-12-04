@@ -5,6 +5,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
@@ -58,8 +59,8 @@ namespace sw
         if ( _pRouter == nullptr )
             return;
         const ServerDescriptor& descriptor = _status._descriptor;
-        _pRouter->submit( CacheRequest::makeErase( ServerRecord::makeRecordKey( descriptor._serverID ) ) );
-        _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::makeIndexKey( descriptor._kind ), ServerRecord::makeMember( descriptor._serverID ) ) );
+        _pRouter->submit( CacheRequest::makeErase( ServerRecord::RecordKey{ descriptor._serverID }.view() ) );
+        _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ) ) );
         _pRouter = nullptr;
     }
 
@@ -84,7 +85,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || seatCount <= 0 )
             return;
-        _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( _status._descriptor._serverID ), -static_cast<int64>( seatCount ), reservationTTL ) );
+        _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::SeatKey{ _status._descriptor._serverID }.view(), -static_cast<int64>( seatCount ), reservationTTL ) );
     }
 
     void ServerRegistration::setLoad( int32 load )
@@ -109,8 +110,8 @@ namespace sw
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
         if ( ServerRecord::makeValue( _status, value ) )
-            _pRouter->submit( CacheRequest::makeSet( ServerRecord::makeRecordKey( descriptor._serverID ), std::move( value ), kRecordTTL ) );
-        _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::makeIndexKey( descriptor._kind ), ServerRecord::makeMember( descriptor._serverID ),
+            _pRouter->submit( CacheRequest::makeSet( ServerRecord::RecordKey{ descriptor._serverID }.view(), std::move( value ), kRecordTTL ) );
+        _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ),
                                                       now.toSeconds() ) );
         _lastWrittenMs = now;
         _bDirty        = SW_FALSE;

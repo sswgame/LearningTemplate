@@ -176,7 +176,6 @@ namespace sw
          */
         [[nodiscard]] static bool addAttachmentLegs( const vector<ServiceMailAttachment>& listAttachment, const LedgerHolder& from, const LedgerHolder& to,
                                                      LedgerTransferRequest& inoutRequest );
-        static string             makeExpiryKey( UnixMilliseconds expires, string_view mailKey );
         /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
         [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 우편 키 앞의 받는 계정을 구합니다. 형식이 틀리면 false 입니다. */

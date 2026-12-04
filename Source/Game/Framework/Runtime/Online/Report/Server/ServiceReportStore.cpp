@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -69,17 +70,6 @@ namespace sw
         return rule;
     }
 
-    string ServiceReportStore::makeOpenKey( int64 createdMs, AccountID reporterID, uint64 uniqueID )
-    {
-        string key{ ServiceReportInternal::kOpenPrefix };
-        ServiceKeyUtil::appendHex64( key, static_cast<uint64>( createdMs ) );
-        key.push_back( '/' );
-        ServiceKeyUtil::appendHex64( key, reporterID );
-        key.push_back( '.' );
-        ServiceKeyUtil::appendHex64( key, uniqueID );
-        return key;
-    }
-
     bool ServiceReportStore::isValidCode( string_view text, int32 maxSize )
     {
         return StringUtil::isTokenText( text, maxSize, "_." );
@@ -102,7 +92,7 @@ namespace sw
     {
         if ( isValidReport( inoutReport ) == false )
             return false;
-        inoutReport._reportKey      = makeOpenKey( inoutReport._created.count(), inoutReport._reporterID, uniqueID );
+        inoutReport._reportKey      = OpenKey{ inoutReport._created, inoutReport._reporterID, uniqueID }.str();
         inoutReport._status         = ServiceReportStatus::Open;
         inoutReport._resolverID     = kInvalidAccountID;
         inoutReport._resolved       = UnixMilliseconds{};

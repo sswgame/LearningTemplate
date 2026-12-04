@@ -73,6 +73,8 @@ namespace sw
     class PartyLobbyLogic;
     class ServerBus;
     class ServerBusMessage;
+    template <typename TShape>
+    class ServiceKey;
 } // namespace sw
 
 namespace sw
@@ -172,17 +174,31 @@ namespace sw
         int32 getLocalTicketCount() const { return static_cast<int32>( _mapLocalTicket.size() ); }
         bool  hasMode( string_view modeID ) const;
 
-        static string makeLeaseKey( string_view modeID );
+        /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
+        struct LeaseKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/lease/%s";
+        };
+        /** @brief 게임 서버 하나에 배정된 명단 기록의 키입니다. 기록 이름은 경기 id 16진이고, 백필은 뒤에 `.<티켓 id 16진>` 이 붙습니다. */
+        struct MatchRecordKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/match/%x/%s";
+        };
+        /** @brief 게임 서버 하나의 명단 기록 목록(정렬 집합, 멤버는 기록 이름, 점수는 끝나는 시각)의 키입니다. */
+        struct MatchListKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/matches/%x";
+        };
+        using LeaseKey       = ServiceKey<LeaseKeyShape>;
+        using MatchRecordKey = ServiceKey<MatchRecordKeyShape>;
+        using MatchListKey   = ServiceKey<MatchListKeyShape>;
+
         static string makeQueueTopic( string_view modeID );
         static string makeCancelTopic( string_view modeID );
         static string makeBackfillTopic( string_view modeID );
         static string makeResultTopic( uint64 serverID );
         static string makeOriginCancelTopic( uint64 serverID );
         static string makeAssignTopic( uint64 serverID );
-        /** @brief 게임 서버 하나에 배정된 명단 기록의 키입니다. @p recordName 은 경기 id 16진이고, 백필은 뒤에 `.<티켓 id 16진>` 이 붙습니다. */
-        static string makeMatchRecordKey( uint64 serverID, string_view recordName );
-        /** @brief 게임 서버 하나의 명단 기록 목록(정렬 집합, 멤버는 기록 이름, 점수는 끝나는 시각)의 키입니다. */
-        static string makeMatchListKey( uint64 serverID );
 
     private:
         struct UnplacedMatch

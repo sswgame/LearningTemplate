@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -86,7 +87,9 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
 SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryARetentionTime )
 {
     // 틀리면: 시각을 고정폭 16 진으로 쓰지 않으면 순서 단언이, 접두 검사를 빼면 열린 키 단언이, 16 진 검사를 빼면 깨진 키 단언이 진다.
-    SW_EXPECT_TRUE( ServiceReportStore::makeOpenKey( 0x0f, Util::kReporter, 1 ) < ServiceReportStore::makeOpenKey( 0x100, Util::kReporter, 0 ) );
+    SW_EXPECT_TRUE( ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str() <
+                    ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x100 }, Util::kReporter, uint64( 0 ) }.str() );
+    SW_EXPECT_EQUAL( string( "open/000000000000000f/0000000000000011.0000000000000001" ), ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str() );
 
     MemoryServiceDatabase database;
     const string          openKey = Util::open( database, UnixMilliseconds{ 0x1234 }, 7 );
@@ -189,7 +192,7 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     MemoryServiceDatabase database;
     Util::open( database, Util::kNow, 1 );
-    const string       brokenKey = ServiceReportStore::makeOpenKey( ( Util::kNow + Duration::fromMilliseconds( 1 ) ).count(), Util::kReporter, 2 );
+    const string       brokenKey = ServiceReportStore::OpenKey{ Util::kNow + Duration::fromMilliseconds( 1 ), Util::kReporter, uint64( 2 ) }.str();
     ServiceTransaction seed;
     ServiceStoreTestAccess::putBytes( seed, ServiceReportStore::getTable(), brokenKey, vector<uint8>{ 0, 0, 0, 0 } ); // 버전 머리만 있고 몸이 없다
     SW_REQUIRE_TRUE( database.commit( seed ) == ServiceStoreResult::Ok );

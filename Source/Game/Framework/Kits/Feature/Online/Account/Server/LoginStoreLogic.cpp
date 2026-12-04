@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -26,6 +27,37 @@ namespace sw
 {
     namespace
     {
+        /** @brief 외부 주체 → 계정(`login_external`) 키 `<제공자>/<주체 다이제스트 16진>` 입니다. */
+        struct LoginExternalKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%s";
+        };
+        /** @brief 계정 → 외부 주체(`login_account_external`) 키 `<계정 16진>/<제공자>` 입니다. 계정의 연동을 `<계정 16진>/` 로 열거한다. */
+        struct LoginAccountExternalKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        /** @brief 연동 비밀(`login_account_secret`) 키 `<계정 16진>/<제공자>` 입니다. 연동 줄과 같은 모양이다. */
+        struct LoginAccountSecretKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        /** @brief 철회 대기열(`login_revoke_queue`) 키 `<제공자>/<계정 16진>` 입니다. */
+        struct LoginRevokeKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%x";
+        };
+        /** @brief 탈퇴 예약(`account_deletion`) 키 `<예정 시각 16진>/<계정 16진>` 입니다. 키 순서가 예정 순서다. */
+        struct LoginDeletionKeyShape
+        {
+            static constexpr const utf8* kLayout = "%t/%x";
+        };
+        using LoginExternalKey        = ServiceKey<LoginExternalKeyShape>;
+        using LoginAccountExternalKey = ServiceKey<LoginAccountExternalKeyShape>;
+        using LoginAccountSecretKey   = ServiceKey<LoginAccountSecretKeyShape>;
+        using LoginRevokeKey          = ServiceKey<LoginRevokeKeyShape>;
+        using LoginDeletionKey        = ServiceKey<LoginDeletionKeyShape>;
+
         struct LoginStoreLogicInternal
         {
             static constexpr int32 kMaxLinkCount       = 16;
@@ -224,58 +256,27 @@ namespace sw
                 return true;
             }
 
-            static string makeExternalKey( string_view provider, string_view digestHex )
-            {
-                StringBuilder<constant::buffer::kMax256> key;
-                key.appendFormat( "%#/%#", provider, digestHex );
-                return string( key.view() );
-            }
-
-            static string makeAccountExternalKey( uint64 accountID, string_view provider )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), provider );
-                return string( key.view() );
-            }
-
-            /** @brief 철회 대기열의 키 `<제공자>/<계정 16진>` 입니다. */
-            static string makeRevokeKey( string_view provider, uint64 accountID )
-            {
-                string key{ provider };
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, accountID );
-                return key;
-            }
-
             /** @brief 외부 로그인이 준 연동 비밀(이미 암호화됨)을 계정 옆 칸에 씁니다. 비밀이 없으면 아무것도 붙이지 않습니다(같은 제공자로 다시 로그인하면 덮어쓴다). */
             static void stageLinkSecret( ServiceTransaction& inoutTransaction, uint64 accountID, string_view provider, const vector<uint8>* pSealedSecret )
             {
                 if ( pSealedSecret == nullptr || pSealedSecret->empty() )
                     return;
-                inoutTransaction.put( getAccountSecretTable(), makeAccountExternalKey( accountID, provider ), *pSealedSecret );
+                inoutTransaction.put( getAccountSecretTable(), LoginAccountSecretKey{ accountID, provider }.view(), *pSealedSecret );
             }
 
             /** @brief 계정의 연동 비밀이 있으면 칸에서 지우고 철회 대기열로 옮기는 쓰기를 붙입니다(탈퇴 · 연동 해제). 비밀이 없으면 아무것도 붙이지 않습니다. */
             static ServiceStoreResult stageSecretToRevokeQueue( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, uint64 accountID, string_view provider )
             {
-                const string             secretKey = makeAccountExternalKey( accountID, provider );
-                ServiceRecord            raw;
-                const ServiceStoreResult readResult = connection.readRecord( getAccountSecretTable(), secretKey, raw );
+                const LoginAccountSecretKey secretKey{ accountID, provider };
+                ServiceRecord               raw;
+                const ServiceStoreResult    readResult = connection.readRecord( getAccountSecretTable(), secretKey.view(), raw );
                 if ( readResult == ServiceStoreResult::NotFound )
                     return ServiceStoreResult::Ok;
                 if ( readResult != ServiceStoreResult::Ok )
                     return readResult;
-                inoutTransaction.erase( getAccountSecretTable(), secretKey, raw._version );
-                inoutTransaction.put( getRevokeTable(), makeRevokeKey( provider, accountID ), ServiceOpaqueTable::getBytes( raw ) );
+                inoutTransaction.erase( getAccountSecretTable(), secretKey.view(), raw._version );
+                inoutTransaction.put( getRevokeTable(), LoginRevokeKey{ provider, accountID }.view(), ServiceOpaqueTable::getBytes( raw ) );
                 return ServiceStoreResult::Ok;
-            }
-
-            static string makeDeletionKey( int64 dueMs, uint64 accountID )
-            {
-                string key = ServiceKeyUtil::makeHex64( static_cast<uint64>( dueMs < 0 ? 0 : dueMs ) );
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, accountID );
-                return key;
             }
 
             /** @brief 표시 이름 끝에 붙이는 계정 id 꼬리입니다. 16진 문자열의 뒤쪽 @p digitCount 글자입니다. */
@@ -624,12 +625,12 @@ namespace sw
         string digestHex;
         if ( Internal::computeSubjectDigestHex( _crypto, provider, subject, digestHex ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const string externalKey = Internal::makeExternalKey( provider, digestHex );
+        const LoginExternalKey externalKey{ provider, digestHex };
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.PlatformLogin", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             ServiceRecord            externalRaw;
-            const ServiceStoreResult externalRead = _connection.readRecord( Internal::getExternalTable(), externalKey, externalRaw );
+            const ServiceStoreResult externalRead = _connection.readRecord( Internal::getExternalTable(), externalKey.view(), externalRaw );
             if ( externalRead != ServiceStoreResult::Ok && externalRead != ServiceStoreResult::NotFound )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
@@ -642,15 +643,15 @@ namespace sw
                 if ( Internal::makeNonZeroID( _crypto, accountID ) == false )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 profile._displayName = Internal::makePlatformDisplayName( displayNameHint, accountID );
-                transaction.put( Internal::getExternalTable(), externalKey, accountID, ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getAccountExternalTable(), Internal::makeAccountExternalKey( accountID, provider ), LoginExternalSubjectRecord{ digestHex, {} },
+                transaction.put( Internal::getExternalTable(), externalKey.view(), accountID, ServiceRecord::kAbsentVersion );
+                transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, provider }.view(), LoginExternalSubjectRecord{ digestHex, {} },
                                  ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( accountID ), profile, ServiceRecord::kAbsentVersion );
                 Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
             }
             else
             {
-                if ( Internal::getExternalTable().decode( externalKey, externalRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
+                if ( Internal::getExternalTable().decode( externalKey.view(), externalRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
                 if ( sanction != LoginResult::Ok )
@@ -923,7 +924,7 @@ namespace sw
         if ( Internal::computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
             return ServiceStoreResult::Unavailable;
         ServiceRecord            raw;
-        const ServiceStoreResult read = connection.readRecord( Internal::getAccountExternalTable(), Internal::makeAccountExternalKey( accountID, provider ), raw );
+        const ServiceStoreResult read = connection.readRecord( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, provider }.view(), raw );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
@@ -957,9 +958,9 @@ namespace sw
             const uint64 profileVersion = profile._version;
             profile._bGuest             = SW_FALSE;
             ServiceTransaction transaction;
-            transaction.put( Internal::getExternalTable(), Internal::makeExternalKey( provider, digestHex ), identity._accountID,
+            transaction.put( Internal::getExternalTable(), LoginExternalKey{ provider, digestHex }.view(), identity._accountID,
                              ServiceRecord::kAbsentVersion );
-            transaction.put( Internal::getAccountExternalTable(), Internal::makeAccountExternalKey( identity._accountID, provider ),
+            transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ identity._accountID, provider }.view(),
                              LoginExternalSubjectRecord{ digestHex, {} }, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", now );
@@ -995,11 +996,11 @@ namespace sw
             vector<ServiceRecord> listLink;
             if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            const string         linkKey = Internal::makeAccountExternalKey( identity._accountID, provider );
-            const ServiceRecord* pLink   = nullptr;
+            const LoginAccountExternalKey linkKey{ identity._accountID, provider };
+            const ServiceRecord*          pLink = nullptr;
             for ( const ServiceRecord& link : listLink )
             {
-                if ( link._key == linkKey )
+                if ( link._key == linkKey.str() )
                     pLink = &link;
             }
             if ( pLink == nullptr )
@@ -1011,8 +1012,8 @@ namespace sw
             if ( Internal::decodeSubjectDigest( *pLink, digestHex ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             ServiceTransaction transaction;
-            transaction.erase( Internal::getAccountExternalTable(), linkKey, pLink->_version );
-            transaction.erase( Internal::getExternalTable(), Internal::makeExternalKey( provider, digestHex ) );
+            transaction.erase( Internal::getAccountExternalTable(), linkKey.view(), pLink->_version );
+            transaction.erase( Internal::getExternalTable(), LoginExternalKey{ provider, digestHex }.view() );
             if ( Internal::stageSecretToRevokeQueue( _connection, transaction, identity._accountID, provider ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.unlink.platform", now );
@@ -1068,7 +1069,7 @@ namespace sw
                 profile._deletionDue = now + _settings._deletionGraceMs;
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
-            transaction.put( Internal::getDeletionTable(), Internal::makeDeletionKey( profile._deletionDue.count(), identity._accountID ) );
+            transaction.put( Internal::getDeletionTable(), LoginDeletionKey{ profile._deletionDue, identity._accountID }.view() );
             uint64                   sessionID = 0;
             const LoginServiceResult staged    = stageSessionRevoke( identity._accountID, LoginRevokeReason::AccountDeleted, now, transaction, sessionID );
             if ( staged != LoginResult::Ok )
@@ -1101,12 +1102,12 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( profile._deletionDue == UnixMilliseconds{} )
                 return LoginResult::Ok;
-            const uint64 profileVersion = profile._version;
-            const int64  dueMs          = profile._deletionDue.count();
-            profile._deletionDue        = UnixMilliseconds{};
+            const uint64           profileVersion = profile._version;
+            const UnixMilliseconds due            = profile._deletionDue;
+            profile._deletionDue                  = UnixMilliseconds{};
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
-            transaction.erase( Internal::getDeletionTable(), Internal::makeDeletionKey( dueMs, identity._accountID ) );
+            transaction.erase( Internal::getDeletionTable(), LoginDeletionKey{ due, identity._accountID }.view() );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.delete.cancel", now ), identity._accountID, profileVersion );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
             if ( commitResult == ServiceStoreResult::Conflict )
@@ -1216,7 +1217,7 @@ namespace sw
             if ( Internal::decodeSubjectDigest( link, digestHex ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 외부 연결을 남긴 채 계정을 지우지 않는다
             transaction.erase( Internal::getAccountExternalTable(), link._key );
-            transaction.erase( Internal::getExternalTable(), Internal::makeExternalKey( provider, digestHex ) );
+            transaction.erase( Internal::getExternalTable(), LoginExternalKey{ provider, digestHex }.view() );
             // 연동 비밀(애플의 refresh token)은 계정과 함께 사라지기 전에 철회 대기열로 옮긴다 — 철회는 서비스가 제공자에 알린다.
             if ( Internal::stageSecretToRevokeQueue( _connection, transaction, accountID, provider ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );

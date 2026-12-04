@@ -86,7 +86,7 @@ namespace sw
     {
     public:
         static const ServiceRecordTable<PushDeviceRegistration>& getDeviceTable();      ///< "liveops_device" 이다
-        static const ServiceRecordTable<PushDeviceOwnerRecord>&  getDeviceOwnerTable(); ///< "liveops_device_owner" 이다. 토큰 → 그 토큰을 가진 기기 레코드 키의 역색인입니다. 키는 `<제공자>.<토큰 해시>`, 값은 기기 키(`makeDeviceKey`) 글이다. 한 토큰은 한 계정에만 있다(감사 O-15).
+        static const ServiceRecordTable<PushDeviceOwnerRecord>&  getDeviceOwnerTable(); ///< "liveops_device_owner" 이다. 토큰 → 그 토큰을 가진 기기 레코드 키의 역색인입니다. 키는 `<제공자>.<토큰 해시>`, 값은 기기 키(`<계정 16진>/<제공자>.<토큰 해시 16진>`) 글이다. 한 토큰은 한 계정에만 있다(감사 O-15).
         static const ServiceIndexTable&                          getTopicClaimTable();  ///< "liveops_push" 이다
 
         PushNotificationDispatcher();
@@ -127,7 +127,6 @@ namespace sw
         int32                      getPendingJobCount() const { return _store.getOpenCount(); }
         bool                       hasProvider( string_view providerID ) const { return findProvider( providerID ) != nullptr; }
 
-        static string makeDeviceKey( AccountID accountID, string_view providerID, string_view token );
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

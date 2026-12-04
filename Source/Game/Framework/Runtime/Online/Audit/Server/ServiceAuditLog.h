@@ -28,6 +28,8 @@ namespace sw
 {
     template <typename TRecord>
     class ServiceRecordTable;
+    template <typename TShape>
+    class ServiceKey;
 } // namespace sw
 
 namespace sw
@@ -42,7 +44,12 @@ namespace sw
         static string makeAccountInstigator( uint64 accountID );
         /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
         static string makeOperatorInstigator( uint64 operatorID );
-        static string makeKey( const ServiceAuditEntry& entry, uint64 uniqueHigh, uint64 uniqueLow );
+        /** @brief 감사 줄 키 `<대상>/<시각 16 진 16>/<고유 위 16 진><고유 아래 16 진>` 입니다. 시각이 음수인 줄은 `isValidEntry` 가 막는다. */
+        struct EntryKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%t/%x%x";
+        };
+        using EntryKey = ServiceKey<EntryKeyShape>;
         /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
