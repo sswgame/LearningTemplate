@@ -18,6 +18,7 @@
     #include <fcntl.h>
     #include <netdb.h>
     #include <netinet/in.h>
+    #include <netinet/tcp.h>
     #include <poll.h>
     #include <sys/socket.h>
     #include <sys/uio.h>
@@ -152,6 +153,23 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
+    }
+
+    void PlatformSocketUtil::closeAbortive( uint64 socketHandle )
+    {
+        if ( socketHandle == kInvalidSocket )
+            return;
+        linger value{};
+        value.l_onoff  = 1;
+        value.l_linger = 0;
+        (void)setsockopt( PlatformSocketUtilInternal::toNative( socketHandle ), SOL_SOCKET, SO_LINGER, reinterpret_cast<const utf8*>( &value ), sizeof( value ) );
+        closeSocket( socketHandle );
+    }
+
+    void PlatformSocketUtil::setNoDelay( uint64 socketHandle, bool bTCPNoDelay )
+    {
+        const int32 value = bTCPNoDelay ? 1 : 0; // Windows 의 BOOL 도 int 다
+        (void)setsockopt( PlatformSocketUtilInternal::toNative( socketHandle ), IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const utf8*>( &value ), sizeof( value ) );
     }
 
     uint16 PlatformSocketUtil::getBoundPort( uint64 socketHandle )

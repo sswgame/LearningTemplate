@@ -106,22 +106,6 @@ namespace sw
             {
                 return WSASocketW( NativeSocketAddress::toNativeFamily( family ), SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED );
             }
-
-            static void setNoDelay( SOCKET socket, bool bTCPNoDelay )
-            {
-                const BOOL value = bTCPNoDelay ? TRUE : FALSE;
-                (void)setsockopt( socket, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const utf8*>( &value ), sizeof( value ) );
-            }
-
-            /** @brief RST 로 닫습니다(SO_LINGER 0). 연결 끊기, 시한 초과, 종료에 씁니다. */
-            static void closeAbortive( SOCKET socket )
-            {
-                LINGER linger{};
-                linger.l_onoff  = 1;
-                linger.l_linger = 0;
-                (void)setsockopt( socket, SOL_SOCKET, SO_LINGER, reinterpret_cast<const utf8*>( &linger ), sizeof( linger ) );
-                closesocket( socket );
-            }
         };
 
         /**
@@ -199,7 +183,7 @@ namespace sw
                 if ( _socket == INVALID_SOCKET )
                     return;
                 if ( bAbortive )
-                    IocpStreamTransportInternal::closeAbortive( _socket );
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( _socket ) );
                 else
                     closesocket( _socket );
                 _socket = INVALID_SOCKET;
@@ -318,7 +302,7 @@ namespace sw
                     return false;
                 }
                 (void)setsockopt( _socket, SOL_SOCKET, SO_UPDATE_CONNECT_CONTEXT, nullptr, 0 );
-                IocpStreamTransportInternal::setNoDelay( _socket, bTCPNoDelay );
+                PlatformSocketUtil::setNoDelay( static_cast<uint64>( _socket ), bTCPNoDelay );
                 return true;
             }
 
@@ -598,11 +582,11 @@ namespace sw
                     pConnection = allocateConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 표가 가득 차면 nullptr
                 if ( pConnection == nullptr )
                 {
-                    Internal::closeAbortive( accepted );
+                    PlatformSocketUtil::closeAbortive( static_cast<uint64>( accepted ) );
                 }
                 else
                 {
-                    Internal::setNoDelay( accepted, _settings->_bTCPNoDelay == SW_TRUE );
+                    PlatformSocketUtil::setNoDelay( static_cast<uint64>( accepted ), _settings->_bTCPNoDelay == SW_TRUE );
                     _table.getCounters()._acceptedCount.fetch_add( 1, std::memory_order_relaxed );
                     _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
                     {
