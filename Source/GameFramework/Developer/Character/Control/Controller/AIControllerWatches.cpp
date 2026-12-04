@@ -65,29 +65,7 @@ namespace sw
             const AIControllerComponent* pAI = findTargetAI( query, outValue );
             if ( pAI == nullptr )
                 return false;
-            switch ( pAI->getMoveStatus() )
-            {
-                case NavMoveStatus::Idle:
-                {
-                    outValue.setText( "Idle" );
-                    break;
-                }
-                case NavMoveStatus::Moving:
-                {
-                    outValue.setText( "Moving" );
-                    break;
-                }
-                case NavMoveStatus::Arrived:
-                {
-                    outValue.setText( "Arrived" );
-                    break;
-                }
-                case NavMoveStatus::Failed:
-                {
-                    outValue.setText( "Failed" );
-                    break;
-                }
-            }
+            outValue.setEnum( pAI->getMoveStatus() );
             return true;
         }
 

@@ -198,22 +198,13 @@ namespace sw::editor
         return true;
     }
 
-    const utf8* CollisionResponseEditModel::formatResponse( CollisionResponse response )
-    {
-        return getEnumName( response );
-    }
-
     bool CollisionResponseEditModel::parseResponse( string_view text, CollisionResponse& outResponse )
     {
-        const string_view trimmed = StringUtil::trim( text );
-        for ( const CollisionResponse response : { CollisionResponse::Ignore, CollisionResponse::Overlap, CollisionResponse::Block } )
-        {
-            if ( trimmed != string_view{ formatResponse( response ) } )
-                continue;
-            outResponse = response;
-            return true;
-        }
-        return false;
+        const optional<CollisionResponse> response = tryParseEnum<CollisionResponse>( StringUtil::trim( text ) );
+        if ( response.has_value() == false )
+            return false;
+        outResponse = *response;
+        return true;
     }
 
     bool CollisionResponseEditModel::cycleResponse( uint32 profileIndex, uint32 channelIndex )

@@ -127,9 +127,6 @@ namespace sw
     /** @brief 비교 줄의 상태입니다. 정의(열거자 · 이름)는 `MemoryDiffStatus.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class MemoryDiffStatus : uint8;
 
-    /** @brief 상태 이름입니다(표 · CSV 의 글). */
-    SW_DEVTOOLS_API const utf8* getMemoryDiffStatusName( MemoryDiffStatus status );
-
     /** @brief 비교 줄 하나입니다 — 키 칸의 글과 크기 칸의 앞 · 뒤 값. 같은 키가 한 시트에 여럿이면 값을 더해 한 줄이다. */
     struct MemoryDiffRow
     {

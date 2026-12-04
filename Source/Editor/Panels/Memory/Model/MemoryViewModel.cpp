@@ -21,6 +21,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
@@ -289,7 +291,7 @@ namespace sw::editor
                 StringUtil::appendNumber( deltaText, source._delta );
             }
             row._listCell.push_back( Internal::SortCell{ std::move( deltaText ), source._delta } );
-            row._listCell.push_back( Internal::SortCell{ getMemoryDiffStatusName( source._status ), static_cast<int64>( source._status ) } );
+            row._listCell.push_back( Internal::SortCell{ getEnumName( source._status ), static_cast<int64>( source._status ) } );
             row._status = source._status;
             if ( filterKeyIndex < source._listKeyText.size() )
                 row._filterText = source._listKeyText[filterKeyIndex];

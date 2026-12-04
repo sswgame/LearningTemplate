@@ -63,24 +63,7 @@ namespace sw
             int32                     npcIndex = constant::invalid_index::kInt32;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
-            switch ( pSystem->getNPCView( npcIndex )._phase )
-            {
-                case NPCSchedulePhase::Traveling:
-                {
-                    outValue.setText( "Traveling" );
-                    break;
-                }
-                case NPCSchedulePhase::Performing:
-                {
-                    outValue.setText( "Performing" );
-                    break;
-                }
-                case NPCSchedulePhase::Interrupted:
-                {
-                    outValue.setText( "Interrupted" );
-                    break;
-                }
-            }
+            outValue.setEnum( pSystem->getNPCView( npcIndex )._phase );
             return true;
         }
 

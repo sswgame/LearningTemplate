@@ -17,9 +17,12 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 로드 한 번의 단계입니다. 단계를 나눌 수 없는 로더(파일을 읽으며 해석한다)는 `IO` 하나에 모두 적습니다. */
+    ENUM()
     enum class AssetLoadPhase : uint8
     {
         IO = 0, ///< 파일 · 팩에서 바이트를 읽는다

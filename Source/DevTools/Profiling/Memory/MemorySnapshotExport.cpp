@@ -10,8 +10,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
+
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -215,7 +218,7 @@ namespace sw
             listField.push_back( std::move( delta ) );
             if ( bBytes )
                 listField.push_back( formatSignedMegabytes( row._delta ) );
-            listField.push_back( getMemoryDiffStatusName( row._status ) );
+            listField.push_back( getEnumName( row._status ) );
         }
         return table;
     }
