@@ -6,7 +6,7 @@
   실행: App -scenario=game/playground/automation/softbody.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.softbody" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/softbody.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/softbody.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 
 	<!-- ① 매달림 -->

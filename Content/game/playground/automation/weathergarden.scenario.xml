@@ -10,7 +10,7 @@
   실행: App -scenario=game/playground/automation/weathergarden.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.weathergarden" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/weathergarden.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/weathergarden.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/> <!-- 데칼은 디퍼드(또는 프리패스 포워드)만 그린다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 

@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/pairedwarp.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.pairedwarp" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/pairedwarp.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/pairedwarp.scene.xml"/>
 	<WaitUntil watch="PairedAnimation.SessionState" target="Lead" is="Playing" timeoutFrames="120"/>
 	<Expect watch="MotionWarping.OpenWindows" equals="1"/>
 	<Expect watch="LocomotionWarping.PlayRateHeld" equals="1"/>

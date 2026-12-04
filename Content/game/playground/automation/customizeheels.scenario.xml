@@ -9,7 +9,7 @@
   대기 중 애니메이션(Idle_Combat)이 돌아 사진은 프레임마다 다르다 — 값으로 판정한다(bodydynamics 와 같다). 실행: App -scenario=game/playground/automation/customizeheels.scenario.xml -unattended
 -->
 <Scenario name="game.playground.customizeheels" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/bodycustomization.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/bodycustomization.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="exec Dancer setPreset CustomizeDancer 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Dancer" is="CustomizeDancer" timeoutFrames="10"/>

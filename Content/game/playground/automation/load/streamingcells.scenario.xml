@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/load/streamingcells.scenario.xml -unattended -cooked-content
 -->
 <Scenario name="game.playground.load.streamingcells" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/streaming_bulk.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/streaming_bulk.scene.xml"/>
 	<Load durationSeconds="20"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="move GameCamera 5 30 5"/>

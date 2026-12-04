@@ -190,6 +190,7 @@ namespace sw
         validateTexts( _listTextExtension, "_listTextExtension" );
         validateTexts( _listCMakeFile, "_listCMakeFile" );
         validateTexts( _listCMakeArgument, "_listCMakeArgument" );
+        validateTexts( _listTagAttribute, "_listTagAttribute" );
         // 공용 팩은 쿠커가 읽는 컴파일 상수다. 도메인 목록에서 빠지면 참조 검사가 그 팩의 경로를 경로로 보지 않는다.
         for ( const utf8* pShared : constant::path::kArrSharedPack )
         {
@@ -215,6 +216,7 @@ namespace sw
         _listTextExtension   = std::move( config._listTextExtension );
         _listCMakeFile       = std::move( config._listCMakeFile );
         _listCMakeArgument   = std::move( config._listCMakeArgument );
+        _listTagAttribute    = std::move( config._listTagAttribute );
         _setField.clear();
         return loadGeneratedProperties( projectRoot );
     }
@@ -265,6 +267,18 @@ namespace sw
     bool AssetReferenceFields::isField( string_view name ) const
     {
         return ContainerUtil::find( _setField, name ) != _setField.end();
+    }
+
+    bool AssetReferenceFields::isTagAttribute( string_view tag, string_view attribute ) const
+    {
+        if ( isField( attribute ) )
+            return true;
+        return std::any_of( _listTagAttribute.begin(), _listTagAttribute.end(), [tag, attribute]( const string& entry )
+        {
+            const string_view text{ entry };
+            const size_t      dot = text.find( '.' );
+            return dot != string_view::npos && text.substr( 0, dot ) == tag && text.substr( dot + 1 ) == attribute;
+        } );
     }
 
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const
@@ -434,7 +448,7 @@ namespace sw
                 const size_t valueEnd = text.find( text[quote], quote + 1 );
                 if ( valueEnd == string_view::npos || valueEnd >= tagEnd )
                     break;
-                if ( isField( attribute ) )
+                if ( isTagAttribute( name, attribute ) )
                     appendTokens( text, quote + 1, valueEnd, attribute, listLineStart, outListReference );
                 position = valueEnd + 1;
             }
@@ -565,8 +579,19 @@ namespace sw
     {
         vector<AssetImportedSource> listSource;
         _identityRules.collectImportedSources( assetID, listSource );
-        return std::any_of( listSource.begin(), listSource.end(), [&assets]( const AssetImportedSource& source )
-        { return assets.contains( source._sourceID ); } );
+        if ( std::any_of( listSource.begin(), listSource.end(), [&assets]( const AssetImportedSource& source )
+        { return assets.contains( source._sourceID ); } ) )
+            return true;
+        // 산출물 폴더 뿌리(`game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 자리의 원본 폴더(`models_raw`)가 있으면 있다.
+        return std::any_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [assetID, &assets]( const AssetImportedFolder& imported )
+        {
+            const size_t folderSize = imported._folder.size();
+            if ( assetID.size() <= folderSize + 1 || StringUtil::endsWith( assetID, imported._folder ) == false || assetID[assetID.size() - folderSize - 1] != '/' )
+                return false;
+            string sourceID{ assetID.substr( 0, assetID.size() - folderSize ) };
+            sourceID += imported._sourceFolder;
+            return assets.contains( sourceID );
+        } );
     }
 
     bool AssetReferenceFields::canResolve( string_view assetID, const AssetIDSet& assets ) const

@@ -10,7 +10,7 @@
   실행: App -scenario=game/playground/automation/cinematicplayback.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.cinematicplayback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/cinematic.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/cinematic.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutFrames="10"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 재생 시작을 다른 프레임에 둔다(프레임 경계) -->

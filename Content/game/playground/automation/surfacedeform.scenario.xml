@@ -9,7 +9,7 @@
   실행: App -scenario=game/playground/automation/surfacedeform.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.surfacedeform" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/surfaceinteraction.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/surfaceinteraction.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08" timeoutFrames="60"/> <!-- 붙잡은 도장이 깔때기를 팠다 -->
 	<Expect watch="Surface.DeformHeld" equals="1"/>

@@ -7,7 +7,7 @@
   실행: ctest -L load (항목 Scenario.playground.load.housingbulk) · App -scenario=game/playground/automation/load/housingbulk.scenario.xml -unattended
 -->
 <Scenario name="game.playground.load.housingbulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/housing_bulk.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/housing_bulk.scene.xml"/>
 	<Load durationSeconds="15"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>
 	<DevCommand line="housing.fill HousingPlot floor 0"/>

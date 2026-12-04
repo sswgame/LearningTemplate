@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.game.playground.realtimegi_extras
 -->
 <Scenario name="game.playground.realtimegi_extras" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/realtimegi_extras_off.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/realtimegi_extras_off.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Render.GIError" atMost="1" timeoutFrames="300"/> <!-- 실시간 프로브가 돌기 시작했다(그 전에는 값이 없다 — 정착 조건이 해당 없음으로 지나가지 않게) -->
 	<Screenshot file="realtimegi_extras_off.ppm" stability="Render"/>

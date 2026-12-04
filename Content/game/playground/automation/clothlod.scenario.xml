@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/clothlod.scenario.xml -unattended (체인: ctest -R Scenario.game.playground.clothlod)
 -->
 <Scenario name="game.playground.clothlod" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/clothlod.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/clothlod.scene.xml"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Cloth.IterationCount" equals="6" timeoutFrames="60"/> <!-- 천 시뮬레이션이 가까운 단계로 돈다 -->

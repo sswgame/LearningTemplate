@@ -84,6 +84,20 @@
                     "_path": "game/x/automation/a.scenario.xml"
                 }
             ]
+        },
+        {
+            "_syntax": "XML",
+            "_path": "Content/game/x/automation/a.scenario.xml",
+            "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n</Scenario>\n",
+            "_listReference": [
+                {
+                    "_line": 2,
+                    "_field": "value",
+                    "_offset": 52,
+                    "_length": 23,
+                    "_path": "game/x/maps/a.scene.xml"
+                }
+            ]
         }
     ]
 }

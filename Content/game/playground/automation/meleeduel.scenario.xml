@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/meleeduel.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.meleeduel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/meleeduel.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/meleeduel.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" equals="30"/>
 

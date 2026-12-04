@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/perception.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/guarddemo.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/guarddemo.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 
 	<!-- ① 등 뒤 · 같은 팀 -->

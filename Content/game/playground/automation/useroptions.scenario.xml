@@ -9,7 +9,7 @@
         (ctest 가 <Launch> 를 명령줄로 옮긴다)
 -->
 <Scenario name="game.playground.useroptions" fixedDelta="0.0166667" timeoutFrames="450" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/rendertest3d.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다(약한 GPU 는 low) — 잰 값의 기준 상태(높음)로 못 박는다 -->
 	<Launch variable="gv_postQuality" value="2"/>

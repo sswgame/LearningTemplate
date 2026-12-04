@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/meshlodexplain.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.meshlodexplain" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/cinematic.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/cinematic.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Mesh.LODIndex" target="BoxLeft" equals="0" timeoutFrames="10"/>
 	<!-- 단계가 하나인 메시는 single, 지금 단계는 0 -->

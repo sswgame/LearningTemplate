@@ -9,7 +9,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=game/playground/automation/sinkingsand.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.sinkingsand" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/surfaceinteraction.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/surfaceinteraction.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="object.place Walker 8 0.05 2.8"/>
 	<WaitUntil watch="Surface.GroundKind" target="Walker" is="Sand" timeoutFrames="60"/> <!-- 모래 위에 섰다 -->

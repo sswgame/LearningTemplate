@@ -6,7 +6,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=game/playground/automation/zonecontract.scenario.xml -unattended
 -->
 <Scenario name="game.playground.zonecontract" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/zoneshowcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Zone.Sources" target="Walker" is="None"/>
 

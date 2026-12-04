@@ -7,18 +7,18 @@
   실행: ctest -R Scenario.game.playground.sublevel
 -->
 <Scenario name="game.playground.sublevel" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/datalayer.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/datalayer.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Scene.SubLevelCount" equals="0"/>
 
 	<!-- ① 더하기 — 다음 프레임에 앵커 아래로 선다 -->
-	<DevCommand line="scene.sublevel add Shop game/playground/maps/datalayer_house.scene.xml 0 0 4"/>
+	<DevCommand line="scene.sublevel add Shop game/playground/testbed/maps/datalayer_house.scene.xml 0 0 4"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Object.Exists" target="Shop" equals="1"/>
 	<Expect watch="Object.X" target="Shop/Box" equals="0"/>
 	<Expect watch="Object.Z" target="Shop/Box" equals="4"/>
 	<Expect watch="Object.Exists" target="Shop/Roof" equals="1"/> <!-- 내부 파일 id 로 붙은 Roof 가 바깥 씬의 엔티티 1 이 아니라 자기 Box 에 붙어 섰다 -->
-	<DevCommand line="scene.sublevel add Yard game/playground/maps/datalayer_house.scene.xml -6 0 4 90"/>
+	<DevCommand line="scene.sublevel add Yard game/playground/testbed/maps/datalayer_house.scene.xml -6 0 4 90"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="2" timeoutFrames="60"/>
 	<Expect watch="Object.X" target="Yard/Box" equals="-6"/>
 	<Expect watch="Object.Z" target="Yard/Box" equals="4"/>

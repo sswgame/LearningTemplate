@@ -7,7 +7,7 @@
   실행: App -scenario=game/playground/automation/gameplaydebug.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.gameplaydebug" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/gimmickshowcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/testbed/maps/gimmickshowcase.scene.xml"/>
 	<AdvanceSimulation frames="30"/> <!-- 발판 · 나무통이 땅에 닿는 30 프레임 — 접촉 기록이 쌓인다(시간이 내용) -->
 	<DevCommand line="debug.target clear"/>
 	<!-- 범용 Action 추적: 켜 두고 끝에서 본다(이 무대가 동작을 부르지 않으면 "on, no call yet" — 섹션은 그래도 돈다) -->

@@ -8,7 +8,7 @@
   실행: App -scenario=game/playground/automation/hub_movingfloor.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.hub_movingfloor" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/playground/maps/hub.scene.xml"/>
+	<Launch variable="gv_firstScene" value="game/playground/hub/maps/hub.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<!-- ① 왕복 발판 — 시작 쪽에 있을 때 올라선다 -->
 	<WaitUntil watch="Object.X" target="FloorShuttle" atMost="5.3" timeoutFrames="600"/>
