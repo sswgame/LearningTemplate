@@ -22,6 +22,11 @@ EDITOR_ROOT_LAYER = "<root>"
 EDITOR_COMMON_FOLDER = "Common"
 #: 표마다 있어야 하는 절. 빈 절도 표에 적는다(쓰는 쪽이 `.get(절, {})` 로 빠진 절을 삼키지 않게).
 REQUIRED_SECTIONS = {"Core": ("layer", "sublayer"), "Editor": ("layer", "prelude")}
+#: 표마다 층을 매기는 모듈 폴더(`Source/` 기준). 린트 `layers` · 가드 생성기 · `move-source` 가 함께 쓴다.
+MODULE_ROOT_FOLDER = {"Core": "Core", "Engine": "Engine", "GameFramework": "GameFramework/Runtime", "Editor": "Editor"}
+#: 키가 모듈 폴더 기준 경로인 절. 다른 절의 경로는 `Source/` 기준이다(Engine `[folderGuard]` 의 값, Editor `[prelude]` · `[panelViewAllowed]` 의 키).
+MODULE_RELATIVE_SECTIONS = {"Core": ("layer", "sublayer"), "Engine": ("layer", "folderGuard"), "GameFramework": ("layer", "folderGuard"),
+                            "Editor": ("layer", "panelViewExempt", "modelLayer", "modelViewExempt")}
 
 
 def get_layer_table_path(module: str, project_root: Path | None = None) -> Path:
