@@ -42,7 +42,7 @@ namespace sw
      *          모두 읽은 뒤 `finishLoad` 가 알 수 없는 이름(슬롯, 세트, 아이템, 외형, 스키마, 매개변수, 항목, 변형, 부품, 부모)과 장착 조건 순환, 프리셋 부모 순환을 오류로 모은다.
      *          파일을 고쳐 다시 읽으면 `getRevision` 이 늘어나고, 외형 상태(`CharacterAppearanceState`)가 외형을 다시 해석한다.
      */
-    class SW_GF_API AppearanceDatabase
+    class SW_GAME_API AppearanceDatabase
     {
     public:
         /** @brief 프리셋 에셋 폴더(외형 폴더 아래 이름)와 파일 끝입니다. 캐릭터 편집 창이 같은 위치와 이름으로 내보냅니다. */

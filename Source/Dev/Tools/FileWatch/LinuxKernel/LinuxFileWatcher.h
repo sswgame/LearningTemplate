@@ -27,7 +27,7 @@ namespace sw
      * @class LinuxFileWatcher
      * @brief Linux 전용 FileWatcher 입니다(inotify + eventfd).
      */
-    class SW_DEVTOOLS_API LinuxFileWatcher final : public FileWatcher
+    class SW_DEV_TOOLS_API LinuxFileWatcher final : public FileWatcher
     {
     public:
         /** @brief fd 와 큐가 빈 상태로 만듭니다. */

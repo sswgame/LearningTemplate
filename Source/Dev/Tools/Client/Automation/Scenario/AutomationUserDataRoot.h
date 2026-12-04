@@ -26,7 +26,7 @@
 namespace sw
 {
     /** @struct AutomationUserDataRoot @brief 자동화 사용자 데이터 뿌리의 규칙입니다(상태 없음). */
-    struct SW_DEVTOOLS_API AutomationUserDataRoot
+    struct SW_DEV_TOOLS_API AutomationUserDataRoot
     {
         /** @brief 실행 뿌리 아래 사용자 데이터 폴더 이름입니다(`<실행 뿌리>/userdata`). */
         static constexpr string_view kRunSubfolder = "userdata";
@@ -79,7 +79,7 @@ namespace sw
      * @details 기동 범위에 서므로 호스트 서브시스템(사용자 설정 · 게임 · 로컬 저장 `LocalStoreChannel`)가 뿌리를 읽기 전이다. 이 실행의 시작 때 사람의 데이터 폴더(활성 게임)를 찍어 두고,
      *          감시 값 `UserData.PlatformFolderChanged` 가 지금과 견준다.
      */
-    class SW_DEVTOOLS_API AutomationUserDataSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API AutomationUserDataSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8* kSubsystemName = "AutomationUserDataSubsystem";

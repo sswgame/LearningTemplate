@@ -51,7 +51,7 @@ namespace sw
      *          본 기록을 세이브에 남기고 입구끼리 나누려면 바탕의 진행 플래그(`_progressFlag`), 부활 · 불러오기 자리에서 다시 틀지 않으려면 `_bIgnoreSpawnInside` 를 켠다(언리얼 `bPlayOnce` 류는 액터 상태라 세이브에 없다).
      */
     REFLECT( Category = "Cinematics", DisplayName = "Sequence Trigger", Tooltip = "Plays a sequence player's sequence when the activator enters (trigger overlap or distance)" )
-    class SW_GF_API SequenceTriggerComponent : public TriggerComponent
+    class SW_GAME_API SequenceTriggerComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

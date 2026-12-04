@@ -39,7 +39,7 @@ namespace sw
      *          `_quietMilliseconds` 동안 조용해질 때까지 모았다가 한 묶음으로 넘긴다. 쓰기가 멈추지 않아도 첫 사건 뒤 `_maxHoldMilliseconds` 가 지나면 넘긴다.
      */
     REFLECT()
-    struct SW_DEVTOOLS_API FileWatchPolicy
+    struct SW_DEV_TOOLS_API FileWatchPolicy
     {
         REFLECT_BODY();
 
@@ -58,7 +58,7 @@ namespace sw
      * @class FileChangeWatcher
      * @brief 파일 머리말 참고. 호스트 개발 계층(`HostDevLayer`)이 값으로 들고, 개발 도구가 프레임 끝에 `update` 를 한 번 부른다. 게임 스레드에서만 씁니다.
      */
-    class SW_DEVTOOLS_API FileChangeWatcher
+    class SW_DEV_TOOLS_API FileChangeWatcher
     {
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 에셋 리로드가 찾는다(`DevToolsHostBinding` 가 호스트 범위에 드러낸다)

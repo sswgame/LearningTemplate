@@ -48,7 +48,7 @@ namespace sw
      *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`ReplayRawInputTrack`)와 달리 키 바인딩과 무관하다.
      *          게임 스레드에서만 써야 한다.
      */
-    class SW_GF_API ControlIntentHistory
+    class SW_GAME_API ControlIntentHistory
     {
     public:
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다

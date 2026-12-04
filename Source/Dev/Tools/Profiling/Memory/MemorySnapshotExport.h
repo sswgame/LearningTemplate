@@ -28,7 +28,7 @@ namespace sw
      * @struct CSVTable
      * @brief CSV 표 하나입니다 — 머리말 한 줄과 줄들(칸 수는 머리말과 같다). 글은 RFC 4180 · UTF-8 BOM · CRLF 로 짓는다.
      */
-    struct SW_DEVTOOLS_API CSVTable
+    struct SW_DEV_TOOLS_API CSVTable
     {
         /** @brief UTF-8 BOM 입니다 — 엑셀이 글자 코드를 UTF-8 로 읽는다(없으면 시스템 코드 페이지로 읽어 한글이 깨진다). */
         static constexpr string_view kByteOrderMark = "\xEF\xBB\xBF";
@@ -46,7 +46,7 @@ namespace sw
 
     /** @brief `Config/Dev/DevConfig.json:_memorySnapshot` 의 칸입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
     REFLECT()
-    struct SW_DEVTOOLS_API MemorySnapshotPolicy
+    struct SW_DEV_TOOLS_API MemorySnapshotPolicy
     {
         REFLECT_BODY();
 
@@ -79,7 +79,7 @@ namespace sw
      * @struct MemorySnapshotExport
      * @brief 시트 · 비교를 CSV 표로 바꾸고, 스냅숏을 폴더에 씁니다.
      */
-    struct SW_DEVTOOLS_API MemorySnapshotExport
+    struct SW_DEV_TOOLS_API MemorySnapshotExport
     {
         /** @brief 요약 파일 이름입니다(스냅숏 전체 내보내기의 첫 파일). */
         static constexpr const utf8* kSummaryFileName = "Summary.csv";

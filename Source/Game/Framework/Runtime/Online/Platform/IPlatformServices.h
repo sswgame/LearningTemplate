@@ -28,7 +28,7 @@ namespace sw
      * @class IPlatformServices
      * @brief 스토어 플랫폼 서비스 하나입니다. 게임 스레드에서만 부릅니다.
      */
-    class SW_GF_API IPlatformServices
+    class SW_GAME_API IPlatformServices
     {
     public:
         IPlatformServices()          = default;

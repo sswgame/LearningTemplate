@@ -28,7 +28,7 @@ namespace sw
 {
     /** @brief `ai.moveTo` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIMoveToParams
+    struct SW_GAME_API AIMoveToParams
     {
         REFLECT_BODY();
 
@@ -40,7 +40,7 @@ namespace sw
 
     /** @brief `ai.moveAway` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIMoveAwayParams
+    struct SW_GAME_API AIMoveAwayParams
     {
         REFLECT_BODY();
 
@@ -54,7 +54,7 @@ namespace sw
 
     /** @brief `ai.arrive` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIArriveParams
+    struct SW_GAME_API AIArriveParams
     {
         REFLECT_BODY();
 
@@ -68,7 +68,7 @@ namespace sw
 
     /** @brief `ai.focus` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIFocusParams
+    struct SW_GAME_API AIFocusParams
     {
         REFLECT_BODY();
 
@@ -80,7 +80,7 @@ namespace sw
 
     /** @brief `ai.press` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIPressParams
+    struct SW_GAME_API AIPressParams
     {
         REFLECT_BODY();
 
@@ -90,7 +90,7 @@ namespace sw
 
     /** @brief `ai.hold` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIHoldParams
+    struct SW_GAME_API AIHoldParams
     {
         REFLECT_BODY();
 
@@ -102,7 +102,7 @@ namespace sw
 
     /** @brief `ai.state` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AIStateParams
+    struct SW_GAME_API AIStateParams
     {
         REFLECT_BODY();
 

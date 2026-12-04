@@ -68,7 +68,7 @@ namespace sw
 
     /** @brief 프레임 구간 하나의 히트박스입니다. 좌표는 기술을 쓰는 쪽 기준(x 가 앞, y 가 위)이고, 단위는 게임이 정합니다. */
     REFLECT()
-    struct SW_GF_API MoveHitbox
+    struct SW_GAME_API MoveHitbox
     {
         REFLECT_BODY();
 
@@ -93,7 +93,7 @@ namespace sw
 {
     /** @brief 캔슬 창 하나입니다. 이 프레임 구간에 이어 낼 수 있는 기술을 담습니다. */
     REFLECT()
-    struct SW_GF_API MoveCancelWindow
+    struct SW_GAME_API MoveCancelWindow
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
 {
     /** @brief 기술 하나의 프레임 데이터입니다. 프레임 수는 모두 정수, 피해는 게임이 정한 단위입니다. */
     REFLECT()
-    struct SW_GF_API MoveFrameData
+    struct SW_GAME_API MoveFrameData
     {
         REFLECT_BODY();
 
@@ -179,7 +179,7 @@ namespace sw
      *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move></MoveCatalog>
      * @endcode
      */
-    class SW_GF_API MoveCatalog : public GameCatalog<MoveFrameData, XMLCatalog<MoveCatalog>>
+    class SW_GAME_API MoveCatalog : public GameCatalog<MoveFrameData, XMLCatalog<MoveCatalog>>
     {
         friend class XMLCatalog<MoveCatalog>;
 
@@ -200,7 +200,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MoveCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, MoveCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MoveCatalog );
 } // namespace sw
 
 namespace sw
@@ -226,7 +226,7 @@ namespace sw
      *          기술 정의(`_move`)는 카탈로그의 것이라 싣지 않는다. 읽은 쪽이 기술을 찾아 `restoreState` 로 다시 붙인다.
      */
     REFLECT()
-    class SW_GF_API MoveTimeline
+    class SW_GAME_API MoveTimeline
     {
     public:
         REFLECT_BODY();

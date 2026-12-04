@@ -18,7 +18,7 @@ namespace sw
     //    App(GameModuleManager)이 GameAPI 로 만들고 initialize / update / shutdown 을 부른다
     // ------------------------------------------------------------------------------
     /** @brief SWGame 모듈이 구현하는 게임 로직 인터페이스입니다. */
-    class SW_GF_API IGame
+    class SW_GAME_API IGame
     {
     public:
         /** @brief 상태는 파생 클래스가 가집니다. */

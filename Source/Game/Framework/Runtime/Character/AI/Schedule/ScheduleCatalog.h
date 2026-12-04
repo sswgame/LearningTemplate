@@ -43,7 +43,7 @@ namespace sw
 
     /** @brief 일정이 가는 장소 하나입니다. */
     REFLECT()
-    struct SW_GF_API SchedulePlaceDef
+    struct SW_GAME_API SchedulePlaceDef
     {
         REFLECT_BODY();
 
@@ -62,7 +62,7 @@ namespace sw
 {
     /** @brief 활동 슬롯 하나입니다. 벤치나 작업대 같은 위치이며, 스마트 오브젝트가 없을 때 `ScheduleSpotLocator` 가 나눠 줍니다. */
     REFLECT()
-    struct SW_GF_API ScheduleSpotDef
+    struct SW_GAME_API ScheduleSpotDef
     {
         REFLECT_BODY();
 
@@ -83,7 +83,7 @@ namespace sw
 {
     /** @brief 끼어들기 종류(말 걸기, 전투, 경보)입니다. 우선순위가 높은 것이 위에 쌓입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleInterruptDef
+    struct SW_GAME_API ScheduleInterruptDef
     {
         REFLECT_BODY();
 
@@ -130,7 +130,7 @@ namespace sw
 {
     /** @brief 루틴입니다. 조건이 맞는 날 쓰는 일정 블록의 목록입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleRoutineDef
+    struct SW_GAME_API ScheduleRoutineDef
     {
         REFLECT_BODY();
 
@@ -147,7 +147,7 @@ namespace sw
 {
     /** @brief 아키타입입니다. 여러 NPC 가 함께 쓰는 루틴이며, 부모 아키타입의 루틴을 이어받습니다. */
     REFLECT()
-    struct SW_GF_API ScheduleArchetypeDef
+    struct SW_GAME_API ScheduleArchetypeDef
     {
         REFLECT_BODY();
 
@@ -163,7 +163,7 @@ namespace sw
 {
     /** @brief NPC 하나입니다. 읽을 때 자기 루틴과 아키타입 체인의 루틴을 모아 둡니다. 같은 id 면 자기 것이 덮어씁니다. */
     REFLECT()
-    struct SW_GF_API NPCScheduleDef
+    struct SW_GAME_API NPCScheduleDef
     {
         REFLECT_BODY();
 
@@ -189,7 +189,7 @@ namespace sw
 {
     /** @brief 축제나 행사입니다. 조건이 맞는 날 참가자의 그 시간을 덮는 블록입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleEventDef
+    struct SW_GAME_API ScheduleEventDef
     {
         REFLECT_BODY();
 
@@ -210,7 +210,7 @@ namespace sw
 {
     /** @brief 약속입니다. 두 NPC 이상의 일정이 함께 가리키는 만남(시간과 장소)이며, 참가자는 `Meet` 블록이 이 약속을 가리키는 NPC 입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleAppointmentDef
+    struct SW_GAME_API ScheduleAppointmentDef
     {
         REFLECT_BODY();
 
@@ -262,7 +262,7 @@ namespace sw
      *          - 원소 자기 칸의 오류(모르는 속성 · 원소, 요일 · 계절 · 날씨, 시각, 시작 ≥ 끝, 겹치는 블록)는 경고하고 그 항목을 뺀다. 아키타입 순환은 부모를 끊는다.
      *          `ResourceDataSchemaTest` 가 그 경고도 실패로 잡는다.
      */
-    class SW_GF_API ScheduleCatalog : public XMLCatalog<ScheduleCatalog>
+    class SW_GAME_API ScheduleCatalog : public XMLCatalog<ScheduleCatalog>
     {
         friend class XMLCatalog<ScheduleCatalog>;
 
@@ -345,5 +345,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ScheduleCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ScheduleCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ScheduleCatalog );
 } // namespace sw

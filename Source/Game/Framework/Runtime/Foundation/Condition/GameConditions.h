@@ -96,7 +96,7 @@ namespace sw
      * @brief 동작이 이름으로 읽는 수 몇 개입니다(실행기가 그 순간 계산한 값 — 지역 모듈의 식 `20 * (1 - target.FireResist)`). 고정 칸이라 할당이 없습니다.
      * @details 동작 칸은 글이라 식을 담지 못한다 — 실행기가 식을 대상마다 평가해 이름으로 넣고, 동작은 `value=damage` 처럼 이름으로 꺼낸다(언리얼 SetByCaller 의 자리).
      */
-    class SW_GF_API ActionValues
+    class SW_GAME_API ActionValues
     {
     public:
         static constexpr uint32 kCapacity = 8; ///< 모듈 하나가 내는 값은 한 자릿수다
@@ -124,7 +124,7 @@ namespace sw
 {
     /** @brief 태그 하나를 받는 조건의 칸입니다(`tag(Quest.Done)`). 주체나 세계가 그 태그(하위 태그 포함)를 가지면 참입니다. */
     REFLECT()
-    struct SW_GF_API ConditionTagArgument
+    struct SW_GAME_API ConditionTagArgument
     {
         REFLECT_BODY();
 
@@ -136,7 +136,7 @@ namespace sw
 
     /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). */
     REFLECT()
-    struct SW_GF_API GameFlagSetParams
+    struct SW_GAME_API GameFlagSetParams
     {
         REFLECT_BODY();
 
@@ -148,7 +148,7 @@ namespace sw
 
     /** @brief `flag.add` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API GameFlagAddParams
+    struct SW_GAME_API GameFlagAddParams
     {
         REFLECT_BODY();
 
@@ -160,7 +160,7 @@ namespace sw
 
     /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerOnDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
     REFLECT()
-    struct SW_GF_API GameEventParams
+    struct SW_GAME_API GameEventParams
     {
         REFLECT_BODY();
 
@@ -175,7 +175,7 @@ namespace sw
      * @struct GameConditions
      * @brief 실행기가 공통으로 쓰는 도우미입니다.
      */
-    struct SW_GF_API GameConditions
+    struct SW_GAME_API GameConditions
     {
         /** @brief 확률 조건의 씨앗을 만듭니다. 같은 두 값이면 같은 씨앗입니다. 스케줄은 (날, 키), 행동 트리 · 대화는 (진행 번호, 노드)를 넘깁니다. */
         [[nodiscard]] static uint32 makeSeed( int32 first, int32 second );

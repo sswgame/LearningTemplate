@@ -90,7 +90,7 @@ namespace sw
      * @details 노출은 게임 서버가 변형으로 갈라 동작한 순간(`recordExposure`), 사건은 비교할 결과(구매, 잔존 등, `recordEvent`)입니다. 사건 이름은 `[0-9a-z_]` 입니다.
      *          변형은 원격 설정이 정하므로 지표를 남기는 쪽은 변형 이름을 지어내지 못합니다.
      */
-    class SW_GF_API RemoteConfigExperimentMetrics
+    class SW_GAME_API RemoteConfigExperimentMetrics
     {
     public:
         /** @brief @p pRegistry 가 없으면 세지 않습니다(빌려 쓴다). */
@@ -115,7 +115,7 @@ namespace sw
      * @class RemoteConfig
      * @brief 원격 설정의 사본 하나(서버 · 클라이언트)입니다.
      */
-    class SW_GF_API RemoteConfig
+    class SW_GAME_API RemoteConfig
     {
     public:
         RemoteConfig();

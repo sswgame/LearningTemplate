@@ -19,7 +19,7 @@ namespace sw
      * @details 무거운 썰매는 `_mass` 한 칸이다 — 경사 중력과 구름 저항은 질량과 상관없고 공기 저항 · 구동력 · 브레이크만 질량으로 나뉘므로 무거울수록 내리막 끝속도가 높다.
      */
     REFLECT()
-    struct SW_GF_API InertiaSettings
+    struct SW_GAME_API InertiaSettings
     {
         REFLECT_BODY();
 

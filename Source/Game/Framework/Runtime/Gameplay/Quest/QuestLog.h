@@ -108,7 +108,7 @@ namespace sw
      *          선택지가 있는 단계는 목표를 다 한 뒤 `choose` 를 기다린다. 카탈로그는 소유하지 않고 참조만 한다.
      */
     REFLECT()
-    class SW_GF_API QuestLog
+    class SW_GAME_API QuestLog
     {
     public:
         REFLECT_BODY();

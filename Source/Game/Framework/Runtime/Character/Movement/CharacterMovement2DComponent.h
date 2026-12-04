@@ -30,7 +30,7 @@ namespace sw
      *          유니티 2D Platformer `PlayerMovement` · Godot `CharacterBody2D` 예제 스크립트의 자리다(기억에 의존한 비교). PrePhysics 틱이다.
      */
     REFLECT( Category = "Control", DisplayName = "Character Pawn Movement 2D", Tooltip = "Control intent -> 2D character controller: walk and jump" )
-    class SW_GF_API CharacterMovement2DComponent : public Component
+    class SW_GAME_API CharacterMovement2DComponent : public Component
     {
     public:
         REFLECT_BODY();

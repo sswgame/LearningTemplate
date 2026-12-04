@@ -86,7 +86,7 @@ namespace sw
      * @class HotReloadTrackerSubsystem
      * @brief 리로드 결과 집계입니다(개발 도구 서브시스템). 적기는 어느 스레드에서도 되고(잠금 하나), 읽기는 복사본을 돌려준다.
      */
-    class SW_DEVTOOLS_API HotReloadTrackerSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API HotReloadTrackerSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8*               kSubsystemName    = "HotReloadTrackerSubsystem";

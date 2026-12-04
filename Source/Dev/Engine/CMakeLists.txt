@@ -33,7 +33,7 @@ target_link_libraries(EngineDev
 		sw_global_options
 )
 target_compile_definitions(EngineDev PRIVATE "SW_LOG_TAG=\"EngineDev\"" "SW_REGISTRAR_MODULE=\"EngineDev\"" SW_TOOL_INTERNAL) # Engine 안에서 짓던 코드라 엔진 서비스 표를 직접 찾는다(DevTools 와 같다)
-sw_configure_dll_exports(EngineDev ${engine_dev_lib_type} ENGINEDEV)
+sw_configure_dll_exports(EngineDev ${engine_dev_lib_type} DEV_ENGINE)
 sw_configure_pch(EngineDev "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 sw_keep_import_library_if_unchanged(EngineDev)
 sw_set_unity_build(EngineDev)

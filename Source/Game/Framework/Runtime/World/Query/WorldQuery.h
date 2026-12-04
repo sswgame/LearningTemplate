@@ -51,7 +51,7 @@ namespace sw
      * @brief 씬의 강체 물리(3D 씬과 2D 씬)에 대한 광선 질의입니다.
      * @details 무시할 오브젝트의 바디는 모두 건너뛴다. 래그돌 뼈와 든 무기가 그 예이다. 3D 를 먼저 보고, 2D 는 XY 평면에서 본다.
      */
-    class SW_GF_API ScenePhysicsWorldQuery final : public IWorldQuery
+    class SW_GAME_API ScenePhysicsWorldQuery final : public IWorldQuery
     {
     public:
         explicit ScenePhysicsWorldQuery( const GameObjectManager& manager );
@@ -69,7 +69,7 @@ namespace sw
      * @struct WorldQuery
      * @brief 등록된 서비스(`IWorldQuery`)가 있으면 그것으로 묻고, 없으면 씬의 물리(`ScenePhysicsWorldQuery`)로 묻습니다.
      */
-    struct SW_GF_API WorldQuery
+    struct SW_GAME_API WorldQuery
     {
         /** @brief 묻을 질의입니다. 등록된 서비스가 있으면 그것, 없으면 @p sceneQuery 입니다. 질의를 객체로 넘겨야 하는 쪽(포탑 탄의 세계)이 `raycast` 와 같은 규칙으로 고릅니다. */
         static const IWorldQuery& select( const ScenePhysicsWorldQuery& sceneQuery );

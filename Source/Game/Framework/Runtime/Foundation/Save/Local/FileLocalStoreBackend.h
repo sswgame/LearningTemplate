@@ -20,7 +20,7 @@ namespace sw
      * @class FileLocalStoreBackend
      * @brief 파일 바닥입니다(`ThreadedLocalStore` 의 스레드에서만 불린다).
      */
-    class SW_GF_API FileLocalStoreBackend final : public ILocalStoreBackend
+    class SW_GAME_API FileLocalStoreBackend final : public ILocalStoreBackend
     {
     public:
         static constexpr const utf8* kSlotExtension = ".swls";

@@ -41,7 +41,7 @@ namespace sw
         static constexpr int32  kMaxNameLength = 64; ///< 미니게임 이름의 상한(바이트)
 
         /** @brief 미니게임 이름으로 받을 수 있는 글이면 true 입니다(`[a-z0-9_]`, 1 ~ `kMaxNameLength`) — 이름은 파일 경로가 된다. */
-        [[nodiscard]] static SW_GF_API bool isValidName( string_view name );
+        [[nodiscard]] static SW_GAME_API bool isValidName( string_view name );
     };
 
     /** @brief 서버가 들어간 하위 레벨 하나입니다. */
@@ -57,7 +57,7 @@ namespace sw
      * @class MinigameReplicationServer
      * @brief 서버 쪽 — 하위 레벨 목록을 보내고, 월드에 있는 연결의 준비를 모읍니다.
      */
-    class SW_GF_API MinigameReplicationServer : public NetTableHandler<MinigameReplicationServer, MinigameNetMessage::Table, MinigameNetMessage::Ready>
+    class SW_GAME_API MinigameReplicationServer : public NetTableHandler<MinigameReplicationServer, MinigameNetMessage::Table, MinigameNetMessage::Ready>
     {
     public:
         MinigameReplicationServer();

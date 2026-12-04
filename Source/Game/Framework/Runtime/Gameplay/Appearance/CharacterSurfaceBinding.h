@@ -27,7 +27,7 @@ namespace sw
     class SurfaceMask;
 
     /** @brief 표면 상태가 머티리얼에 올라갈 때 쓰는 이름 규칙입니다(전부 static). 머티리얼 에셋이 같은 이름을 선언한다. */
-    struct SW_GF_API SurfaceParameterNames
+    struct SW_GAME_API SurfaceParameterNames
     {
         /** @brief 영역 벡터 하나에 묶는 채널 수입니다(float4). */
         static constexpr uint32 kChannelsPerVector = 4;
@@ -49,7 +49,7 @@ namespace sw
      * @class CharacterSurfaceBinding
      * @brief 표면 상태를 머티리얼 인스턴스에 올리고, 마스크 CPU 텍스처를 쥐고 있다가 놓습니다. 외형 컴포넌트 하나가 하나 가집니다.
      */
-    class SW_GF_API CharacterSurfaceBinding
+    class SW_GAME_API CharacterSurfaceBinding
     {
     public:
         CharacterSurfaceBinding() = default;

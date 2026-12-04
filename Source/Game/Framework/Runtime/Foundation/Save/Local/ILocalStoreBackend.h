@@ -44,7 +44,7 @@ namespace sw
 namespace sw
 {
     /** @brief 맡은 요청 하나입니다(앞이 바닥 스레드로 넘긴다). */
-    struct SW_GF_API LocalStoreRequest
+    struct SW_GAME_API LocalStoreRequest
     {
         vector<uint8>         _bytes{};
         string                _slot{};

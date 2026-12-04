@@ -15,7 +15,7 @@ namespace sw
     class GameObjectManager;
 
     /** @brief 화면 캡처의 준비 판정입니다. 게임 스레드에서만 씁니다. */
-    struct SW_ENGINE_DEV_API AutomationCaptureUtil
+    struct SW_DEV_ENGINE_API AutomationCaptureUtil
     {
         /**
          * @brief 지금 찍으면 자리 잡은 그림인지입니다 — 캡처를 미루는 조건(로딩 화면 · 화면 페이드 · 시계 잡기, `AutomationBlockScope`)이 없고

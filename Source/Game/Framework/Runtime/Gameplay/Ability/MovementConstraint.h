@@ -19,7 +19,7 @@ namespace sw
     class GameObject;
 
     /** @struct MovementConstraint @brief 개체 하나의 지금 이동 제약입니다(읽기 — 계산은 `read`). */
-    struct SW_GF_API MovementConstraint
+    struct SW_GAME_API MovementConstraint
     {
         float32 _speedScale{ 1.0f };       ///< 이동 속도 배율(0 이상)
         uint8   _bMoveBlocked{ SW_FALSE }; ///< 스스로 움직이지 못한다(속박 · 기절). 밀림 · 중력은 그대로다

@@ -25,7 +25,7 @@ namespace sw
      * @struct BehaviorTreeNames
      * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름 읽기와 종류 분류입니다. 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
-    struct SW_GF_API BehaviorTreeNames
+    struct SW_GAME_API BehaviorTreeNames
     {
         /** @brief 이름(열거자 철자 그대로)으로 열거자를 찾습니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
         [[nodiscard]] static bool parse( string_view text, BehaviorNodeKind& outValue );
@@ -48,7 +48,7 @@ namespace sw
      * @brief 노드 원소 하나의 칸 읽기 · 쓰기입니다. 런타임 로더와 에디터 모델이 함께 쓴다(같은 형식을 두 곳이 손으로 읽지 않는다).
      * @details 종류마다 받는 칸은 스키마 구조체(`BehaviorTreeNodeData.h`)의 `PROPERTY` 가 정한다 — 모르는 속성 · 빠진 필수 · 범위 밖 값은 `XMLFields::readProperties` 가 이름과 함께 알린다.
      */
-    struct SW_GF_API BehaviorTreeXML
+    struct SW_GAME_API BehaviorTreeXML
     {
         /** @brief 종류 @p type 의 스키마 값을 기본값으로 담습니다(`_type` 도 채운다). 칸이 있던 작업 동작은 비웁니다. */
         static void resetNodeProperties( BehaviorNodeKind type, BehaviorTreeNodeData& inoutData );
@@ -89,7 +89,7 @@ namespace sw
      *          어느 노드든 `id` · `name` 을 적을 수 있다. 루트의 `_base="<에셋 id>"` 는 부모 트리에서 `id` 가 같은 노드만 고친다(`_op` · `_before` · `_after` — `docs/agents/DataInheritance.md`).
      *          모르는 원소 · 속성 · 중단 이름, 틀린 식, 등록되지 않은 `task` 는 오류이고 트리를 읽지 않는다(기본 노드로 바꾸지 않는다). 읽은 트리는 `BehaviorTree::isValid` 를 지나야 한다.
      */
-    class SW_GF_API BehaviorTreeAsset : public XMLCatalog<BehaviorTreeAsset>
+    class SW_GAME_API BehaviorTreeAsset : public XMLCatalog<BehaviorTreeAsset>
     {
         friend class XMLCatalog<BehaviorTreeAsset>;
         friend struct AssetTypeLoader;
@@ -137,5 +137,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BehaviorTreeAsset>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, BehaviorTreeAsset );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, BehaviorTreeAsset );
 } // namespace sw

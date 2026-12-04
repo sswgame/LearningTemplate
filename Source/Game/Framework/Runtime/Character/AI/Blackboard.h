@@ -33,7 +33,7 @@ namespace sw
     };
 
     /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
-    struct SW_GF_API BlackboardValue
+    struct SW_GAME_API BlackboardValue
     {
         float3              _vector{};
         uint64              _object{ 0 };
@@ -49,7 +49,7 @@ namespace sw
 
     /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */
     REFLECT()
-    struct SW_GF_API BlackboardKeyDeclaration
+    struct SW_GAME_API BlackboardKeyDeclaration
     {
         REFLECT_BODY();
 
@@ -142,7 +142,7 @@ namespace sw
      *          `BehaviorTree::validateBlackboard` 가 선언과 대조해, 없는 키와 종류가 다른 키를 로드 오류로 낸다.
      *          선언했지만 아직 두지 않은(또는 지운) 값은 읽으면 비어 있다(언리얼 `GetValueAsFloat` 처럼 0 을 돌려주지 않는다, 데이터 주도 계획 7.3).
      */
-    class SW_GF_API Blackboard
+    class SW_GAME_API Blackboard
     {
     public:
         Blackboard();

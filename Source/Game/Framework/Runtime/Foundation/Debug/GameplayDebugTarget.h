@@ -23,7 +23,7 @@
 namespace sw
 {
     /** @struct GameplayDebugTarget @brief 게임플레이 디버그 섹션의 대상 고르기와 줄 상한입니다. */
-    struct SW_GF_API GameplayDebugTarget
+    struct SW_GAME_API GameplayDebugTarget
     {
         /** @brief 섹션 하나가 쓰는 줄의 상한입니다(넘으면 `… N more` 한 줄). */
         static constexpr uint32 kMaxLines = 24;

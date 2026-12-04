@@ -7,26 +7,27 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 # ------------------------------------------------------------------------------
 # 내보내기 매크로 — 종류(KIND)마다 짝이 정해져 있다. STATIC(배포)에는 아무것도 붙이지 않는다.
 #   ENGINE : SHARED 면 SW_EXPORTS(PRIVATE) · SW_IMPORTS(INTERFACE)        — Engine.dll
-#   GF     : SHARED 면 SW_GF_EXPORTS(PRIVATE) · SW_GF_IMPORTS(INTERFACE)  — GameFramework.dll (키트는 SW_KIT_EXPORTS · SW_KIT_SERVER_EXPORTS · SW_KIT_IMPORTS, `sw_add_module_library`)
+#   GAME   : SHARED 면 SW_GAME_EXPORTS(PRIVATE) · SW_GAME_IMPORTS(INTERFACE)  — GameFramework.dll (키트는 SW_KIT_EXPORTS · SW_KIT_SERVER_EXPORTS · SW_KIT_IMPORTS, `sw_add_module_library`)
 #   MODULE : MODULE 이면 SW_MODULE_EXPORTS(PRIVATE)                       — C-ABI 진입점을 내보내는 플러그인(RHI · 게임 · 에디터)
-#   DEVTOOLS : SW_DEVTOOLS_EXPORTS(PRIVATE) · SW_DEVTOOLS_IMPORTS(INTERFACE) — DevTools.dll(동적 Dev), 정적 모듈 구성(웹 · Android 개발)에서도 같다:
+#   DEV_TOOLS : SW_DEV_TOOLS_EXPORTS(PRIVATE) · SW_DEV_TOOLS_IMPORTS(INTERFACE) — DevTools.dll(동적 Dev), 정적 모듈 구성(웹 · Android 개발)에서도 같다:
 #              DevToolsAPI.h 는 둘 중 하나가 있어야 include 를 받는다(DevTools 를 링크하지 않는 타깃을 막는 표지). 정적이면 매크로는 빈다(`SW_STATIC_MODULES`).
-#   ENGINEDEV : SW_ENGINE_DEV_EXPORTS(PRIVATE) · SW_ENGINE_DEV_IMPORTS(INTERFACE) — EngineDev.dll, 짝 규칙은 DEVTOOLS 와 같다(EngineDevAPI.h)
+#   DEV_ENGINE : SW_DEV_ENGINE_EXPORTS(PRIVATE) · SW_DEV_ENGINE_IMPORTS(INTERFACE) — EngineDev.dll, 짝 규칙은 DEV_TOOLS 와 같다(EngineDevAPI.h)
+#   매크로는 DLL 마다 하나다(언리얼 <MODULE>_API). EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
 #   MODULEMANAGER : SHARED 면 SW_MODULEMANAGER_EXPORTS(PRIVATE) · SW_MODULEMANAGER_IMPORTS(INTERFACE) — ModuleManager.dll(개발 빌드, 배포는 정적)
 # ------------------------------------------------------------------------------
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
-	if(NOT KIND MATCHES "^(ENGINE|GF|DEVTOOLS|ENGINEDEV|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
-		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GF | DEVTOOLS | ENGINEDEV | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
+		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
 
 	if(KIND STREQUAL "ENGINE" AND LIB_TYPE STREQUAL "SHARED")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_EXPORTS INTERFACE SW_IMPORTS)
-	elseif(KIND STREQUAL "GF" AND LIB_TYPE STREQUAL "SHARED")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_GF_EXPORTS SW_GAMESERVICE_EXPORTS INTERFACE SW_GF_IMPORTS SW_GAMESERVICE_IMPORTS)
-	elseif(KIND STREQUAL "DEVTOOLS")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEVTOOLS_EXPORTS INTERFACE SW_DEVTOOLS_IMPORTS)
-	elseif(KIND STREQUAL "ENGINEDEV")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_ENGINE_DEV_EXPORTS INTERFACE SW_ENGINE_DEV_IMPORTS)
+	elseif(KIND STREQUAL "GAME" AND LIB_TYPE STREQUAL "SHARED")
+		target_compile_definitions(${TARGET_NAME} PRIVATE SW_GAME_EXPORTS INTERFACE SW_GAME_IMPORTS)
+	elseif(KIND STREQUAL "DEV_TOOLS")
+		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_TOOLS_EXPORTS INTERFACE SW_DEV_TOOLS_IMPORTS)
+	elseif(KIND STREQUAL "DEV_ENGINE")
+		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_ENGINE_EXPORTS INTERFACE SW_DEV_ENGINE_IMPORTS)
 	elseif(KIND STREQUAL "MODULEMANAGER" AND LIB_TYPE STREQUAL "SHARED")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULEMANAGER_EXPORTS INTERFACE SW_MODULEMANAGER_IMPORTS)
 	elseif(KIND STREQUAL "MODULE" AND LIB_TYPE STREQUAL "MODULE")
@@ -111,7 +112,7 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	file(GENERATE OUTPUT "${owner_source}" CONTENT "// ${OWNER_NAME}: shared PCH owner (no code)\n")
 	add_library(${OWNER_NAME} OBJECT "${owner_source}")
 	target_link_libraries(${OWNER_NAME} PRIVATE ${ARG_LINK})
-	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_ENGINE_DEV_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
+	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
 	if(ARG_DEFINITIONS)
 		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS`)
 	endif()

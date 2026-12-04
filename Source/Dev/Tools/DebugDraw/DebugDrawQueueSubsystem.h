@@ -78,7 +78,7 @@ namespace sw
      *            큐가 그 자리에서 옮긴다(절대 자리는 `float3` 로 바뀌지 않으므로 원점을 빼는 것을 잊을 수 없다). 남은 도형은 원점이 옮겨질 때 함께 옮긴다(`shiftOrigin`).
      *          - 2D 는 Z 가 같은 평면의 도형입니다. 반 크기 중 0 인 축이 있는 상자는 사각형 하나(선 넷)로 펼칩니다.
      */
-    class SW_DEVTOOLS_API DebugDrawQueueSubsystem : public Subsystem
+    class SW_DEV_TOOLS_API DebugDrawQueueSubsystem : public Subsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기

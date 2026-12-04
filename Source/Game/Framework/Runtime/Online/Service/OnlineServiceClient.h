@@ -77,7 +77,7 @@ namespace sw
      * @class OnlineClientService
      * @brief 클라이언트 쪽 키트 하나(계정, 거래, 채팅 등의 클라이언트)입니다. 그 영역의 요청을 보내고 알림을 받습니다.
      */
-    class SW_GF_API OnlineClientService
+    class SW_GAME_API OnlineClientService
     {
     public:
         OnlineClientService() = default;
@@ -129,7 +129,7 @@ namespace sw
      * @details 전용 서버의 서비스 스트림은 늘 TLS 1.3 이다. 컨텍스트 칸이 선택(기본 비움)이면 새 연결기가 그것을 빠뜨려 평문으로 붙는 결함이 생긴다
      *          (`AccountTicketSubsystem` · `AdminToolConnection` 이 그랬다). 그래서 TLS · 공유 엔드포인트 · 시험용 평문 중 하나를 이름 있는 만듦 함수로만 고르게 한다.
      */
-    struct SW_GF_API OnlineClientSecurity
+    struct SW_GAME_API OnlineClientSecurity
     {
         enum class Kind : uint8
         {
@@ -165,7 +165,7 @@ namespace sw
      *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
      *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
      */
-    struct SW_GF_API OnlineRetryPolicy
+    struct SW_GAME_API OnlineRetryPolicy
     {
         int32 _maxRetryCount{ 0 }; ///< 처음 보낸 뒤 다시 보내는 최대 횟수이다. 0 이면 다시 보내지 않는다
 
@@ -200,7 +200,7 @@ namespace sw
      * @class OnlineServiceClient
      * @brief 서비스 틀 클라이언트입니다.
      */
-    class SW_GF_API OnlineServiceClient final : public IStreamEndpointListener
+    class SW_GAME_API OnlineServiceClient final : public IStreamEndpointListener
     {
     public:
         OnlineServiceClient();

@@ -54,7 +54,7 @@ namespace sw
      *          GameFramework 모듈이 내려가기 전에 그 컴포넌트가 먼저 지워지므로, 매니저에 이 타입의 객체가 남지 않는다.
      *          에디터가 씬을 멈추면 `GameObjectManager::update` 이 돌지 않으므로 이 단계도 돌지 않는다.
      */
-    class SW_GF_API ControlSystem final : public ISceneMainFrameSystem
+    class SW_GAME_API ControlSystem final : public ISceneMainFrameSystem
     {
     public:
         /** @brief 매니저의 프레임 시스템 키입니다. */

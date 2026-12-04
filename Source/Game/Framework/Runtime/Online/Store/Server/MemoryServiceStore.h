@@ -33,7 +33,7 @@ namespace sw
      * @class MemoryServiceDatabase
      * @brief 테이블마다 정렬 맵(키별 바이트와 버전)입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다). 그 자체가 동기 연결입니다.
      */
-    class SW_GF_API MemoryServiceDatabase final : public IServiceStoreConnection
+    class SW_GAME_API MemoryServiceDatabase final : public IServiceStoreConnection
     {
     public:
         MemoryServiceDatabase();
@@ -86,7 +86,7 @@ namespace sw
      * @brief 메모리 데이터의 한 시점 사본입니다. 원본의 잠금 하나 안에서 표를 복사해, 그 뒤 원본에 끼는 커밋을 보지 않습니다(스냅샷 읽기 일 — `ServiceStoreJobKind::SnapshotRead`).
      * @details 읽기만 한다 — 커밋은 `Invalid` 다. 메모리 저장소는 테스트 · 개발용이라 복사 비용을 감수한다.
      */
-    class SW_GF_API MemoryServiceSnapshot final : public IServiceStoreConnection
+    class SW_GAME_API MemoryServiceSnapshot final : public IServiceStoreConnection
     {
     public:
         explicit MemoryServiceSnapshot( const MemoryServiceDatabase& source );
@@ -107,7 +107,7 @@ namespace sw
      * @class MemoryServiceStore
      * @brief 메모리 데이터의 프런트입니다. `submit` 이 즉시 `run` 하고 완료는 `pollCompletions` 까지 쌓는다.
      */
-    class SW_GF_API MemoryServiceStore final : public ServiceStore
+    class SW_GAME_API MemoryServiceStore final : public ServiceStore
     {
     public:
         /** @brief @p pDatabase 는 빌려 쓴다(앞보다 오래 산다). */

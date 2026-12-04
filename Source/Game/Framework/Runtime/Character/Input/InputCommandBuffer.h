@@ -23,7 +23,7 @@ namespace sw
 
     /** @brief 한 틱의 입력입니다. 방향은 넘패드 표기이며 5 가 가운데, 6 이 오른쪽, 8 이 위입니다. */
     REFLECT()
-    struct SW_GF_API InputFrame
+    struct SW_GAME_API InputFrame
     {
         REFLECT_BODY();
         PROPERTY()
@@ -65,7 +65,7 @@ namespace sw
      *          줄임 표기는 qcf(d,d/f,f), qcb(d,d/b,b), dp(f,d,d/f) 이다.
      *          버튼 이름은 `setButtonNames` 로 정하며 기본값은 "1,2,3,4" 이다.
      */
-    class SW_GF_API InputCommandParser
+    class SW_GAME_API InputCommandParser
     {
     public:
         InputCommandParser();
@@ -92,7 +92,7 @@ namespace sw
      *          `clear` 는 슬롯을 중립 입력으로 되돌리므로, 쌓인 수 밖의 슬롯에 지난 입력이 남아 같은 버퍼가 다른 바이트가 되는 일이 없습니다.
      */
     REFLECT( ReadValidate = validateState )
-    class SW_GF_API InputCommandBuffer
+    class SW_GAME_API InputCommandBuffer
     {
     public:
         REFLECT_BODY();

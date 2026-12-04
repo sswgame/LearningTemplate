@@ -35,7 +35,7 @@ namespace sw
      *          세우기 · 동시에 남는 수는 씬의 반응 데칼과 한 목록이다(`SurfaceReactionSubsystem::spawnDecal`, 상한은 엔진 설정 하나). 전용 서버는 그리지 않으므로 세우지 않는다.
      */
     REFLECT( Category = "Combat", DisplayName = "Hit Decal", Tooltip = "Spawns a decal (blood) on the surface behind or below each received hit" )
-    class SW_GF_API HitDecalComponent : public Component
+    class SW_GAME_API HitDecalComponent : public Component
     {
     public:
         REFLECT_BODY();

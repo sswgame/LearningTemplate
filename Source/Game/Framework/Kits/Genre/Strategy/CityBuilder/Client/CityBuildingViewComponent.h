@@ -10,7 +10,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +28,7 @@ namespace sw
      *          집이 아니면 단계가 모습을 바꾸지 않습니다. 건물 종류가 바뀌면(허물고 다른 것을 지었다) 도시 뷰가 오브젝트를 바꿔 세웁니다.
      */
     REFLECT( Category = "CityBuilder", DisplayName = "City Building View", Tooltip = "Shows one building of the city" )
-    class SW_KIT_CLIENT_API CityBuildingViewComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API CityBuildingViewComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

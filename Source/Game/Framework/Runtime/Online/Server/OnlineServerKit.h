@@ -141,7 +141,7 @@ namespace sw
      *          - `initialize` 에 성공한 키트는 다른 키트나 호스트가 실패해도 `stop` · `shutdown` 을 받습니다. `start` 를 받지 못했거나 실패했으면 `isStarted()` 가
      *            false 이므로 `start` 에서 세운 것을 되돌리는 줄만 그것을 봅니다. `start` 가 실패하면 그 안에서 반쯤 세운 것은 `start` 가 되돌립니다.
      */
-    class SW_GF_API IOnlineServerKit
+    class SW_GAME_API IOnlineServerKit
     {
     public:
         virtual ~IOnlineServerKit() = default;
@@ -514,7 +514,7 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }
         /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
-        SW_GF_API static RegistrationList<const OnlineServerKitFactory>& getEntries();
+        SW_GAME_API static RegistrationList<const OnlineServerKitFactory>& getEntries();
     };
 } // namespace sw
 

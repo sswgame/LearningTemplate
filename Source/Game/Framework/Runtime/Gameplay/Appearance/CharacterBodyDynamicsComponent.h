@@ -36,7 +36,7 @@ namespace sw
 
     /** @class CharacterBodyDynamicsComponent @brief 파일 머리말 참고. 외형 컴포넌트와 같은 오브젝트에 둡니다. */
     REFLECT( Category = "Character", DisplayName = "Character Body Dynamics", Tooltip = "Applies the appearance body profile: heel foot lift, jiggle, wrinkles, pupil adaptation, tears and smearing" )
-    class SW_GF_API CharacterBodyDynamicsComponent : public Component
+    class SW_GAME_API CharacterBodyDynamicsComponent : public Component
     {
     public:
         REFLECT_BODY();

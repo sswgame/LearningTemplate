@@ -417,7 +417,7 @@ namespace sw
         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDeclaresServerBus", type._site,
                                 "'%#' declares '%#' (a server bus body type) but has no module export macro. "
                                 "Another module's ServerBusTopic<T> calls T::StaticType(), which then fails to link. "
-                                "Write the module's macro before the name: 'struct SW_KIT_API %#' (SW_GF_API in Base, SW_KIT_SERVER_API in a server kit).",
+                                "Write the module's macro before the name: 'struct SW_KIT_API %#' (SW_GAME_API in Base, SW_KIT_SERVER_API in a server kit).",
                                 type._fullyQualifiedName, annotation::kBusVersionMember, type._name );
         return false;
     }

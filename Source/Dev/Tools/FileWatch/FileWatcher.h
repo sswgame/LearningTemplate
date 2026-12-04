@@ -86,7 +86,7 @@ namespace sw
      * @class FileWatcher
      * @brief 디렉터리와 파일의 변경을 감시하는 크로스 플랫폼 인터페이스입니다.
      */
-    class SW_DEVTOOLS_API FileWatcher
+    class SW_DEV_TOOLS_API FileWatcher
     {
     public:
         /** @brief 이 플랫폼의 OS 감시자(Windows ReadDirectoryChangesW · 리눅스 · Android inotify)를 만듭니다. 감시는 `startWatching` 이 시작합니다. OS 감시가 없는 플랫폼(웹)은 nullptr 입니다. 파일 머리말 참고. */

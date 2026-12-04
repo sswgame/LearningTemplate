@@ -18,7 +18,7 @@ namespace sw
     enum class ScenarioFailurePolicy : uint8; // AutomationScenarioChain.h, 값으로만 들어 헤더를 끌어오지 않는다
 
     /** @struct AutomationRunTitleInput @brief 실행 정보 한 줄을 만들 재료입니다. */
-    struct SW_DEVTOOLS_API AutomationRunTitleInput
+    struct SW_DEV_TOOLS_API AutomationRunTitleInput
     {
         string_view _baseTitle{};    ///< 평소 창 제목(팩 설정의 창 제목). 비면 제목 앞부분 없이 정보만 쓴다
         string_view _scenarioName{}; ///< 시나리오 이름. 비면 시나리오가 아니라 벤치 실행이다
@@ -89,7 +89,7 @@ namespace sw
      *          정한 적이 없으면 창이 처음 가진 제목입니다. 실행 중이면 그 뒤에 `AutomationRunTitleInput::makeWindowTitle` 로 실행 정보를 붙이고, 아니면 평소 제목 그대로 겁니다.
      *          창이 없는 호스트(헤드리스 · 전용 서버)는 창 포인터가 nullptr 이라 제목 갱신만 건너뛰고 로그는 남깁니다. 게임 스레드에서만 씁니다.
      */
-    class SW_DEVTOOLS_API AutomationRunTitleTracker
+    class SW_DEV_TOOLS_API AutomationRunTitleTracker
     {
     public:
         AutomationRunTitleTracker();

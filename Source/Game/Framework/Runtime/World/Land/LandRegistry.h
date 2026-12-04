@@ -38,7 +38,7 @@ namespace sw
      *          - 얻기는 사각 전체가 비었거나 내 것일 때만 된다. 반쯤 얻는 일은 없다.
      *          - 막힌 셀(`LandClaim::Blocking`)은 다른 키트의 길찾기가 피한다. `getRevision` 이 바뀌면 다시 읽어야 한다.
      */
-    class SW_GF_API LandRegistry
+    class SW_GAME_API LandRegistry
     {
     public:
         static constexpr FormatDesc kStateFormat{ "LAND" };

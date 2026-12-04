@@ -27,7 +27,7 @@ namespace sw
      * @class PrefabViewBatch
      * @brief 프리팹 하나의 인스턴스 묶음입니다. 게임 스레드(틱 뒤)에서만 씁니다.
      */
-    class SW_GF_API PrefabViewBatch
+    class SW_GAME_API PrefabViewBatch
     {
     public:
         PrefabViewBatch();

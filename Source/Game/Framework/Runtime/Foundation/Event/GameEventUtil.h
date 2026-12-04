@@ -39,7 +39,7 @@ namespace sw
     // 2) 세이브와 로드: GameInstance
     // ------------------------------------------------------------------------------
     /** @brief 게임 상태 저장(`SaveGameSubsystem::save`)이 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. */
-    struct SW_GF_API SaveGameSavedEvent final : EventBase
+    struct SW_GAME_API SaveGameSavedEvent final : EventBase
     {
         string _slot;             ///< 쓴(쓰려 한) 로컬 저장 슬롯 이름
         bool   _bSuccess{ true }; ///< 슬롯을 끝까지 썼으면 true
@@ -50,7 +50,7 @@ namespace sw
 namespace sw
 {
     /** @brief 게임 상태 불러오기(`SaveGameSubsystem::load`)가 끝났음을 알립니다. 실패는 `LoadingScreenSubsystem` 가 대화 상자로 알린다. 되살린 상태는 컴포넌트가 복원 길로 직접 받는다. */
-    struct SW_GF_API SaveGameLoadedEvent final : EventBase
+    struct SW_GAME_API SaveGameLoadedEvent final : EventBase
     {
         string _slot;                 ///< 읽은(읽으려 한) 로컬 저장 슬롯 이름
         bool   _bSuccess{ true };     ///< 씬과 상태를 모두 복원했으면 true
@@ -65,7 +65,7 @@ namespace sw
     // 3) 레벨(씬) 로드: GameInstance
     // ------------------------------------------------------------------------------
     /** @brief 맡긴 씬 로드가 끝났음을 알립니다. 성공이면 그 씬이 이미 활성 씬입니다. 실패는 로딩 화면 컨트롤러(`LoadingScreenSubsystem`)가 대화 상자로 알린다. */
-    struct SW_GF_API SceneLoadCompletedEvent final : EventBase
+    struct SW_GAME_API SceneLoadCompletedEvent final : EventBase
     {
         string _levelName;        ///< 요청했던 씬 경로
         bool   _bSuccess{ true }; ///< 활성 씬이 되었으면 true. 읽지 못했거나 뒤 요청에 밀렸으면 false

@@ -40,7 +40,7 @@ namespace sw
 namespace sw
 {
     /** @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다. */
-    class SW_GF_API SaveGameSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API SaveGameSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 슬롯(플랫폼)

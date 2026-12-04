@@ -11,7 +11,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -26,7 +26,7 @@ namespace sw
      *          걷는 상태는 뷰의 것이라 저장하지 않는다 — 복원하면 일정상 위치에 놓인다.
      */
     REFLECT( Category = "Farming", DisplayName = "Farm Villager View", Tooltip = "Walks one villager's body after its scheduled position on the village nav grid" )
-    class SW_KIT_API FarmVillagerComponent : public GameFrameworkComponent
+    class SW_KIT_API FarmVillagerComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

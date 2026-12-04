@@ -38,7 +38,7 @@ namespace sw
      * @details PrePhysics 틱에서 운전 입력을 기록해 두면 이번 물리 프레임에 반영된다. 핸드브레이크는 폰 스키마의 버튼(`_handBrakeButton`)으로 받는다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Physics Car", Tooltip = "Control intent -> wheeled vehicle driver input: throttle, steering, brake, hand brake" )
-    class SW_GF_API WheeledVehicleDriveComponent : public Component
+    class SW_GAME_API WheeledVehicleDriveComponent : public Component
     {
     public:
         REFLECT_BODY();

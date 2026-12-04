@@ -49,7 +49,7 @@ namespace sw
      * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 의도와 쥔 조종자의 바라보는 쪽, 남은 조종 회전 요청 · 오프셋입니다.
      * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`GameObjectManager::recordDerivedSpawn`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
      */
-    struct SW_GF_API PawnControlState
+    struct SW_GAME_API PawnControlState
     {
         float32 _controlYaw{ 0.0f };
         float32 _controlPitch{ 0.0f };
@@ -86,7 +86,7 @@ namespace sw
      *          그래서 플레이어와 NPC 의 이동 코드가 하나이다.
      */
     REFLECT( Category = "Control", DisplayName = "Pawn", Tooltip = "Something a controller can possess; movement and actions read only its control intent" )
-    class SW_GF_API PawnComponent : public Component
+    class SW_GAME_API PawnComponent : public Component
     {
     public:
         REFLECT_BODY();

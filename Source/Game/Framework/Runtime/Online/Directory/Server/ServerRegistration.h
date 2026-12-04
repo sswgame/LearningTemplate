@@ -20,7 +20,7 @@ namespace sw
      * @class ServerRegistration
      * @brief 서버 하나의 등록입니다.
      */
-    class SW_GF_API ServerRegistration
+    class SW_GAME_API ServerRegistration
     {
     public:
         static constexpr Duration kHeartbeatPeriod = Duration::fromSeconds( 5 );

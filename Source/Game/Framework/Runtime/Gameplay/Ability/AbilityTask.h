@@ -29,7 +29,7 @@ namespace sw
      *          콜백(델리게이트)은 대개 어빌리티의 멤버 함수이다. 예: `SW_DELEGATE_METHOD( Delegate<void()>, &MyAbility::onDelayFinished, this )`.
      *          콜백 안에서 어빌리티를 끝내도 된다.
      */
-    class SW_GF_API AbilityTask
+    class SW_GAME_API AbilityTask
     {
         friend class Ability;
 
@@ -78,7 +78,7 @@ namespace sw
     // 2) 기본 작업 두 가지
     // ------------------------------------------------------------------------------
     /** @brief 정한 시간 뒤에 콜백을 한 번 부르고 끝납니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). 시간은 컴포넌트의 시간입니다. */
-    class SW_GF_API AbilityTaskWaitDelay final : public AbilityTask
+    class SW_GAME_API AbilityTaskWaitDelay final : public AbilityTask
     {
     public:
         AbilityTaskWaitDelay( Duration delay, const Delegate<void()>& onFinished );
@@ -102,7 +102,7 @@ namespace sw
      * @brief 주인에게 정한 태그나 그 하위 태그의 게임플레이 이벤트가 오면 콜백을 부릅니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
      * @details 작업이 붙을 때 구독을 등록하고(`AbilitySystemComponent::registerGameplayEvent`), 끝날 때 해제한다.
      */
-    class SW_GF_API AbilityTaskWaitEvent final : public AbilityTask
+    class SW_GAME_API AbilityTaskWaitEvent final : public AbilityTask
     {
     public:
         AbilityTaskWaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce );

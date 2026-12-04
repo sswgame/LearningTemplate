@@ -31,7 +31,7 @@ namespace sw
      *          예전에는 하루 길이와 계절 날 수를 조용히 1 로 올렸다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API WorldClockRules
+    struct SW_GAME_API WorldClockRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -89,7 +89,7 @@ namespace sw
      * @details 설정을 받기 전(`isInitialized` 가 false)에는 달력이 없다 — 시간을 흘리거나 시각을 옮기거나 계절 · 해를 물으면 오류를 남기고 아무것도 하지 않는다. 소유자(컴포넌트)가 값 멤버로 들고 나중에 여는 자리라 기본 생성은 남긴다.
      */
     REFLECT()
-    class SW_GF_API WorldClock
+    class SW_GAME_API WorldClock
     {
     public:
         REFLECT_BODY();

@@ -31,7 +31,7 @@ namespace sw
     class XMLNode;
 
     REFLECT()
-    struct SW_GF_API LockDef
+    struct SW_GAME_API LockDef
     {
         REFLECT_BODY();
 

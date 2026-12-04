@@ -71,7 +71,7 @@ namespace sw
      *          `unhandledLogs[]` · `allowedLogs[]` · `metrics[]` · `records[]` 를 덧붙인다. 경로가 비어 있으면 쓰지 않는다.
      *          키 이름은 `Config/Dev/AutomationReportKeys.json` 이 정본이다(C++ 은 생성 상수 `AutomationReportKey::k…`, 파이썬은 `ReportKey.…`).
      */
-    class SW_DEVTOOLS_API AutomationReportWriter
+    class SW_DEV_TOOLS_API AutomationReportWriter
     {
     public:
         AutomationReportWriter();

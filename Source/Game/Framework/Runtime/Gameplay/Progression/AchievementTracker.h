@@ -30,7 +30,7 @@ namespace sw
      * @class AchievementTracker
      * @brief 프로필 하나의 업적 상태입니다. 게임 스레드에서 씁니다.
      */
-    class SW_GF_API AchievementTracker
+    class SW_GAME_API AchievementTracker
     {
     public:
         using UnlockDelegate = Delegate<void( const AchievementDef& achievement )>;

@@ -78,7 +78,7 @@ namespace sw
          * @details `ServerBusTopic<T>` 는 `T::StaticType()` 을 부르고, 그 정의는 `T` 를 선언한 모듈의 `.gen.cpp` 에 있다. 내보내기가 없으면
          *          다른 모듈(서버 키트)의 링크에서야 미해결 기호로 드러난다. C++ 형식으로는 막을 수 없다. 내보내기 여부를 보는 타입 특성이 없고,
          *          리눅스의 visibility 는 컴파일에 드러나지 않는다. 생성기는 AST 의 속성을 보므로 여기서 막는다.
-         *          파서는 Base · 키트 매크로를 속성으로 읽는다(Windows 는 `parser_config` 가 `SW_GF_IMPORTS` · `SW_KIT_IMPORTS` 를 정의하고, 리눅스는 늘 visibility 다).
+         *          파서는 Base · 키트 매크로를 속성으로 읽는다(Windows 는 `parser_config` 가 `SW_GAME_IMPORTS` · `SW_KIT_IMPORTS` 를 정의하고, 리눅스는 늘 visibility 다).
          *          모듈 경계를 넘지 않는 타깃(`--module-local`: 실행 파일 · 게임 모듈)은 보지 않는다.
          */
         [[nodiscard]] static bool validateBusBodyExport( const ParsedTypeInfo& type, bool bBusBody, bool bExported, bool bModuleLocal );

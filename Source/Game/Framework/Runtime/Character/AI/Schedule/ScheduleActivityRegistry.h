@@ -47,7 +47,7 @@ namespace sw
      * @details 기본 종류는 `GoTo`(장소로 가서 선다), `WorkAt`(장소에서 일한다), `Attend`(축제나 행사), `StayHome` 과 `Sleep`(집),
      *          `UseObject`(스마트 오브젝트 종류), `Meet`(약속), `Wander`(장소 둘레를 돌아다닌다)이다.
      */
-    class SW_GF_API ScheduleActivityRegistry
+    class SW_GAME_API ScheduleActivityRegistry
     {
     public:
         ScheduleActivityRegistry();

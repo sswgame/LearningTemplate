@@ -23,7 +23,7 @@ namespace sw
      *          틱 중에 바뀌는 칸이 없어(겹침 목록은 게임 스레드의 겹침 사건만 바꾼다) 이동기가 병렬 틱에서 읽는다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Climb Zone", Tooltip = "Ladder, rope or climbable wall volume: overlapping characters may climb along the axis" )
-    class SW_GF_API ClimbZoneComponent : public Component
+    class SW_GAME_API ClimbZoneComponent : public Component
     {
     public:
         REFLECT_BODY();

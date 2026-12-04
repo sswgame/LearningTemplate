@@ -46,7 +46,7 @@ namespace sw
     struct XMLCatalogElement;
 
     /** @brief 표 읽기의 결과입니다. 항목 수로 답하는 루트 읽기는 `_loadedCount` 를, 틀린 원소가 있으면 파일 전체를 물리는 루트 읽기는 `isClean` 을 봅니다. */
-    struct SW_GF_API XMLCatalogReadResult
+    struct SW_GAME_API XMLCatalogReadResult
     {
         uint32 _loadedCount{ 0 }; ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
         uint32 _failedCount{ 0 }; ///< 읽지 못한 원소와 모르는 이름의 원소 수

@@ -33,7 +33,7 @@ namespace sw
 namespace sw
 {
     /** @struct CrashInjector @brief 일부러 죽는 방법들입니다. */
-    struct SW_DEVTOOLS_API CrashInjector
+    struct SW_DEV_TOOLS_API CrashInjector
     {
         /** @brief 일부러 죽습니다(`CrashInjectionKind` 설명). 돌아오지 않습니다. `None` · 모르는 값이면 아무것도 하지 않습니다. 설치된 처리기가 보고합니다. */
         static void crash( CrashInjectionKind kind );

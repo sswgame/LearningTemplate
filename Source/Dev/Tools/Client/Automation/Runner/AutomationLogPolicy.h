@@ -46,7 +46,7 @@ namespace sw
      *          다른 스레드가 가리키지 않는다). 로그는 아무 스레드에서나 오고 콘솔은 받는 순간 묻기 때문에 목록은 안에서 잠근다(`_mutex`). 단계가 바뀌면 `prepare` 가 앞 단계의 선언을 지운다.
      *          언리얼 Automation 의 `AddExpectedError` 도 기대한 오류를 로그 출력에서 따로 표시한다 — 판정과 표시가 한 선언을 읽는다.
      */
-    class SW_DEVTOOLS_API AutomationLogPolicy
+    class SW_DEV_TOOLS_API AutomationLogPolicy
     {
     public:
         /** @brief 실행기 자신의 줄 앞부분입니다(게이트가 보지 않는다). */

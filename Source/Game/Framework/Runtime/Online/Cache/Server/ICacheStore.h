@@ -41,7 +41,7 @@ namespace sw
      *        "지금 값" 은 읽은 답(`of`)에서 그대로 가져온다(옛 빌드가 쓴 바이트도 같은 바이트로 견준다).
      * @details 서비스가 바이트를 손으로 짜고 읽으면 판 · 범위 · 깨진 값 처리가 값마다 달랐다(저장소 레코드 표 `ServiceRecordTable` 과 같은 까닭).
      */
-    class SW_GF_API CacheValue
+    class SW_GAME_API CacheValue
     {
     public:
         CacheValue() = default;
@@ -116,7 +116,7 @@ namespace sw
 namespace sw
 {
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */
-    struct SW_GF_API CacheRequest
+    struct SW_GAME_API CacheRequest
     {
         string         _key{};
         string         _member{};
@@ -227,7 +227,7 @@ namespace sw
      *          서비스는 `pollReplies` 나 `pollMessages` 를 직접 부르지 않고 `host.getCacheRouter()` 를 쓴다.
      *          직접 부르면 앞 전체의 답을 꺼내므로, 소비자가 둘이면 서로의 답을 가져간다.
      */
-    class SW_GF_API ICacheStore
+    class SW_GAME_API ICacheStore
     {
     public:
         static constexpr int32 kMaxValueSize = 64 * 1024;

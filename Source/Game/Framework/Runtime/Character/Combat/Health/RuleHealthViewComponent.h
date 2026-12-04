@@ -26,7 +26,7 @@ namespace sw
      *          값은 매 틱 다시 들어오는 뷰 상태라 저장하지 않는다(`Transient`) — 복원한 규칙이 다음 틱에 다시 넣는다.
      */
     REFLECT( Category = "Combat", DisplayName = "Rule Health View", Tooltip = "Shows a kit rule's health (pushed by the director each step) to health bars and other health listeners" )
-    class SW_GF_API RuleHealthViewComponent : public Component
+    class SW_GAME_API RuleHealthViewComponent : public Component
     {
     public:
         REFLECT_BODY();

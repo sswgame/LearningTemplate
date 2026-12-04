@@ -35,7 +35,7 @@ namespace sw
      * @details 언리얼 데모 녹화가 서버 RPC 결과를 싣는 자리, 락스텝 게임의 틱에 묶은 명령 큐 자리다. 오브젝트마다 받는 쪽은 첫 포트 하나다(`GameObject::findInterface`).
      */
     REFLECT( Interface, Category = "Control", DisplayName = "Game Command Receiver", Tooltip = "Component that applies recorded game state commands (inventory, purchases) during replay" )
-    struct SW_GF_API IGameCommandReceiver
+    struct SW_GAME_API IGameCommandReceiver
     {
         REFLECT_BODY();
 

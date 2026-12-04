@@ -43,7 +43,7 @@ namespace sw
 
     /** @brief 층 종류 하나입니다(`<SkinLayer id category mask blend …/>`). */
     REFLECT()
-    struct SW_GF_API SkinLayerDef
+    struct SW_GAME_API SkinLayerDef
     {
         REFLECT_BODY();
 
@@ -91,7 +91,7 @@ namespace sw
      * @brief 플레이어가 고른 층 하나입니다(선택 · 공유 코드에 실린다). 목록 순서가 그리기 순서(뒤가 위)다.
      * @details 값은 전송 정밀도로 맞춘 뒤(`quantize`) 쓴다 — 보낸 쪽과 받은 쪽의 굽기 결과 · 해시가 같다(꾸미기 값과 같은 규칙).
      */
-    struct SW_GF_API SkinLayerValue
+    struct SW_GAME_API SkinLayerValue
     {
         SRGBColor     _color{};
         float2        _offset{ 0.5f, 0.5f }; ///< 층 가운데의 피부 UV
@@ -165,7 +165,7 @@ namespace sw
      * @details 합칠 때 층을 (UV − 이동)에서 읽고 불투명도에 (1 − 묽음)을 곱한다 — 원래 층이 옮겨지고 흐려진다(가짜 데칼이 아니다).
      *          세기에는 늘 (1 − 저항)을 곱한다. 격자는 굽기 텍스처보다 성기다(번짐은 부드럽다) — 굽기가 이웃을 보간해 읽는다.
      */
-    class SW_GF_API SkinLayerSmearState
+    class SW_GAME_API SkinLayerSmearState
     {
     public:
         SkinLayerSmearState();
@@ -226,7 +226,7 @@ namespace sw
     };
 
     /** @brief 피부 한 픽셀의 표면 값(알베도 · 거칠기 · 금속)입니다. 층 합치기의 CPU 기준 구현을 든다(`skin_layer_composite.hlsli` 와 같은 식 — 테스트 · 섬네일). */
-    struct SW_GF_API SkinSurfaceSample
+    struct SW_GAME_API SkinSurfaceSample
     {
         float3  _albedo{};
         float32 _roughness{ 0.5f };
@@ -242,7 +242,7 @@ namespace sw
 namespace sw
 {
     /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`skinlayers.xml`)를 읽습니다. */
-    class SW_GF_API SkinLayerCatalog
+    class SW_GAME_API SkinLayerCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

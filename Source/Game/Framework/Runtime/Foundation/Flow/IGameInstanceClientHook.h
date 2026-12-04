@@ -24,7 +24,7 @@ namespace sw
     struct MinigameDefinition;
 
     /** @class IGameInstanceClientHook @brief 게임 인스턴스의 클라이언트 전용 부분을 세우는 쪽입니다. */
-    class SW_GF_API IGameInstanceClientHook
+    class SW_GAME_API IGameInstanceClientHook
     {
     public:
         virtual ~IGameInstanceClientHook() = default;

@@ -22,7 +22,7 @@ namespace sw
      * @class MemoryExportSubsystem
      * @brief 메모리 스냅숏 CSV 쓰기를 워커에 내고 그 단계를 쥡니다. 게임 스레드에서 부릅니다.
      */
-    class SW_DEVTOOLS_API MemoryExportSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API MemoryExportSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8* kSubsystemName = "MemoryExportSubsystem";

@@ -22,7 +22,7 @@ namespace sw
      *          값은 부를 때마다 전역 변수에서 읽는다 — 명령줄이 풀리기 전의 읽기도 같은 길로 지나고, 실행 중에 바꿔도 다음 읽기부터 든다.
      *          언리얼은 같은 일을 개발 모듈의 `IPlatformFile` 장식 층(`FLoggedPlatformFile`)으로 끼운다 — 파일 계층은 관찰자 창구만 갖는다.
      */
-    class SW_DEVTOOLS_API FileReadDiagnostics final
+    class SW_DEV_TOOLS_API FileReadDiagnostics final
     {
     public:
         FileReadDiagnostics();

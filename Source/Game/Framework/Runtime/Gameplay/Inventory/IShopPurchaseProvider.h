@@ -31,7 +31,7 @@ namespace sw
 namespace sw
 {
     /** @brief 상점 목록의 상품 한 줄입니다. 공급자가 채우고 화면은 읽기만 합니다. */
-    struct SW_GF_API ShopOffer
+    struct SW_GAME_API ShopOffer
     {
         static constexpr int32 kUnlimitedStock = -1; ///< `_stock` 이 이 값이면 재고가 무한이다
 
@@ -142,7 +142,7 @@ namespace sw
      *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐(`InventoryCommandKind::Buy`) 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
      *          기록 중이면 구매가 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `IGameCommandReceiver` 가 같은 명령을 다시 낸다. 캐릭터가 없거나 시작 전이면 `Rejected` 다.
      */
-    class SW_GF_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
+    class SW_GAME_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
         LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,

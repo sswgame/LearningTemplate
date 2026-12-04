@@ -20,7 +20,7 @@ namespace sw
      * @brief 한 번 걸고 한 번 소비하는 프레임 지연입니다. 걸린 지연이 없으면 `consume` 은 아무것도 하지 않습니다.
      * @details 개발 도구 호스트(`DevToolsHostSubsystem`)의 멤버다 — 호스트 범위와 함께 생기고 사라진다(정적 칸이면 엔진을 다시 세워도 걸린 지연이 남는다).
      */
-    class SW_DEVTOOLS_API FrameHitchInjection
+    class SW_DEV_TOOLS_API FrameHitchInjection
     {
     public:
         FrameHitchInjection();

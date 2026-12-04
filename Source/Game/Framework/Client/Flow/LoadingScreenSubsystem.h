@@ -66,7 +66,7 @@ namespace sw
      *            같은 슬롯으로 다시 시도한다(까닭이 씬 로드 실패면 그 알림 하나만 둔다).
      *          UI 시스템이 없으면(전용 서버, 헤드리스) 아무것도 하지 않는다. 게임 스레드에서만 써야 한다.
      */
-    class SW_GF_API LoadingScreenSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API LoadingScreenSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 로딩 화면

@@ -45,7 +45,7 @@ namespace sw
      * @brief 질의 감시 값이 받는 인자입니다. 단계의 `target` · `key` 속성이 들어옵니다. 만드는 길은 `make` 하나라 대상 고르기 규칙(`AutomationTarget`)을 건너뛸 수 없습니다.
      * @details 오브젝트가 아닌 대상(일정 NPC id)은 `_target` 글로 찾고, 오브젝트 대상은 `findTargetObject` 로 받는다. 못 찾았으면 `getTargetProblem` 이 실패 줄에 실을 까닭이다.
      */
-    class SW_ENGINE_DEV_API AutomationWatchQuery
+    class SW_DEV_ENGINE_API AutomationWatchQuery
     {
     public:
         const GameObjectManager*     _pManager{ nullptr };
@@ -99,7 +99,7 @@ namespace sw
      *          - `Name_3` : 그 이름 그대로(번호까지 적었으면 그 오브젝트를 뜻한 것이다).
      *          - `Name[N]` : 밑이 `Name` 인 살아 있는 오브젝트를 만든 순서(오브젝트 id 오름차순)로 늘어놓은 N 번째(0 부터). 없으면 `Missing`.
      */
-    struct SW_ENGINE_DEV_API AutomationTarget
+    struct SW_DEV_ENGINE_API AutomationTarget
     {
         /**
          * @brief @p target 을 고릅니다. 찾으면 그 오브젝트(널 아님)입니다. 못 찾으면 그 까닭 — 종류 `NotFound` 는 없다(`Missing`),
@@ -131,8 +131,8 @@ namespace sw
     {
     public:
         /** @brief 이름이 `<group>.` 으로 시작하는 씬 감시 값(대상이 필요 없고 바깥 일을 따르지 않는 것)을 등록 순서로 모읍니다. 디버그 HUD 범주가 보인다. */
-        SW_ENGINE_DEV_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
+        SW_DEV_ENGINE_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
-        [[nodiscard]] SW_ENGINE_DEV_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+        [[nodiscard]] SW_DEV_ENGINE_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
     };
 } // namespace sw

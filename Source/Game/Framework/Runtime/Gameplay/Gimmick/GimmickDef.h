@@ -35,7 +35,7 @@ namespace sw
     class ValidationContext;
     /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()
-    struct SW_GF_API GimmickRootParams
+    struct SW_GAME_API GimmickRootParams
     {
         REFLECT_BODY();
 
@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 전선(`<Wire from="node.port" to="node.port" invert/>`)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API GimmickWireParams
+    struct SW_GAME_API GimmickWireParams
     {
         REFLECT_BODY();
 
@@ -71,7 +71,7 @@ namespace sw
 namespace sw
 {
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
-    struct SW_GF_API GimmickNodeDef
+    struct SW_GAME_API GimmickNodeDef
     {
         hashed_string           _id{};
         hashed_string           _kind{};
@@ -103,7 +103,7 @@ namespace sw
      * @class GimmickDef
      * @brief 노드와 배선의 목록입니다. 같은 입력 포트로 들어오는 배선이 여럿이면 OR 입니다.
      */
-    class SW_GF_API GimmickDef
+    class SW_GAME_API GimmickDef
     {
         friend struct AssetTypeLoader;
 
@@ -167,5 +167,5 @@ namespace sw
      * @brief 기믹 정의를 경로마다 한 벌 나눠 줍니다("GimmickDef", 인스턴스화는 `GimmickDef.cpp`). 제자리에서 다시 읽습니다.
      * @details 회로(`Gimmick::populate`)는 정의에서 노드 · 배선 상태를 지어 자기가 든다 — 같은 회로를 여러 오브젝트가 써도 정의는 한 벌이다.
      */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, GimmickDef );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, GimmickDef );
 } // namespace sw

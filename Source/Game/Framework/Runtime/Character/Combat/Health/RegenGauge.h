@@ -31,7 +31,7 @@ namespace sw
      *          탈진 문턱과 과열 복귀 수준이 `_max` 이하여야 한다는 관계도 `Max = "_max"` 로 선언한다.
      */
     REFLECT()
-    struct SW_GF_API RegenGaugeRules
+    struct SW_GAME_API RegenGaugeRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
@@ -67,7 +67,7 @@ namespace sw
      *          상태는 리플렉션 상태 칸(`StateIO::reflected`)과 손 본문의 남은 시간(`Countdown` — 리플렉션 형식이 아니다)이다.
      */
     REFLECT()
-    class SW_GF_API RegenGauge
+    class SW_GAME_API RegenGauge
     {
     public:
         REFLECT_BODY();

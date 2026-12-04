@@ -51,7 +51,7 @@ namespace sw
      * @brief 파일 머리말을 참고하세요. 같은 오브젝트의 `SkeletalMeshComponent`(스킨드 메시, 스켈레톤)를 씁니다.
      */
     REFLECT( Category = "Character", DisplayName = "Skeletal Dismemberment", Tooltip = "Severs body regions on fatal hits: hides the triangles, caps the cut and spawns a physics piece" )
-    class SW_GF_API SkeletalDismembermentComponent : public Component
+    class SW_GAME_API SkeletalDismembermentComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -31,7 +31,7 @@ namespace sw
 
     /** @brief 길 단면입니다. 가운데부터 바깥으로 포장, 갓길, 경계석 순서이고 좌우가 같습니다. */
     REFLECT()
-    struct SW_GF_API SplineRoadProfile
+    struct SW_GAME_API SplineRoadProfile
     {
         REFLECT_BODY();
 
@@ -53,7 +53,7 @@ namespace sw
 {
     /** @brief 뱅크 조절점 하나입니다. 곡선 비율 `_at` 에서 길을 진행 방향 둘레로 `_angle` 만큼 기울입니다(+ 면 오른쪽이 올라간다). 사이는 선형으로 섞습니다. */
     REFLECT()
-    struct SW_GF_API SplineRoadBankPoint
+    struct SW_GAME_API SplineRoadBankPoint
     {
         REFLECT_BODY();
 
@@ -68,7 +68,7 @@ namespace sw
 {
     /** @brief 길 구간 하나입니다. 곡선 비율 `_from`..`_to`(닫힌 곡선이면 끝을 넘어 감겨도 된다)를 머티리얼 슬롯 `_materialSlot` 으로 그립니다. 카트 표면 구간이 `_id` 로 이 범위를 읽습니다. */
     REFLECT()
-    struct SW_GF_API SplineRoadSection
+    struct SW_GAME_API SplineRoadSection
     {
         REFLECT_BODY();
 
@@ -87,7 +87,7 @@ namespace sw
 {
     /** @brief 길 하나의 모양 전부입니다. 메시 짓기와 지형 깎기가 같은 값을 읽습니다. */
     REFLECT()
-    struct SW_GF_API SplineRoadShape
+    struct SW_GAME_API SplineRoadShape
     {
         REFLECT_BODY();
 
@@ -120,7 +120,7 @@ namespace sw
      * @details 구현은 개발 전용 모듈 GameFrameworkDev(`Dev/Game/World/Spline/SplineRoadBuilder.cpp`)가 정적 등록으로 하나 건다. 배포는 그 소스를 짓지 않아 창구가 없다
      *          (`IGameSettingsOverride` 와 같은 갈림). GameFramework 는 리로드하지 않는 공유 모듈이라 등록은 이미지 수명 동안 하나다.
      */
-    class SW_GF_API ISplineRoadPreview
+    class SW_GAME_API ISplineRoadPreview
     {
     public:
         virtual ~ISplineRoadPreview() = default;
@@ -169,7 +169,7 @@ namespace sw
      * @brief 파일 머리말 참고. 같은 오브젝트에 `SplineComponent` 가 있어야 합니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Spline Road", Tooltip = "Builds a road mesh along the spline on this object: profile, banking, arc-length UVs, material spans" )
-    class SW_GF_API SplineRoadComponent : public Component
+    class SW_GAME_API SplineRoadComponent : public Component
     {
     public:
         REFLECT_BODY();

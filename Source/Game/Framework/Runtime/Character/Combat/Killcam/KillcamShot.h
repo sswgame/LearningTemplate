@@ -27,7 +27,7 @@ namespace sw
     struct ProjectileEvent;
 
     /** @brief 한 발이 맞은 것 하나입니다. 출발점에서의 거리 순으로 쌓인다. */
-    struct SW_GF_API KillcamHit
+    struct SW_GAME_API KillcamHit
     {
         GameObjectHandle       _target; ///< 맞은 오브젝트(없으면 무효 — 벽 · 바닥)
         hashed_string          _zone;   ///< 맞은 부위(히트 존, 없으면 빈 이름)
@@ -44,7 +44,7 @@ namespace sw
      * @class KillcamShot
      * @brief 판정이 끝낸 한 발의 기록입니다. 명중 수는 `kMaxHits` 에서 자른다(고정 상한 — 연출 길이와 메모리를 묶는다).
      */
-    class SW_GF_API KillcamShot
+    class SW_GAME_API KillcamShot
     {
     public:
         /** @brief 한 발에 담는 명중 수의 상한입니다. 관통 수가 이보다 많아도 연출은 앞의 명중만 보인다. */
@@ -96,7 +96,7 @@ namespace sw
 {
     /** @brief 킬캠 연출의 값입니다(데이터 — 킬캠 컴포넌트의 PROPERTY). */
     REFLECT()
-    struct SW_GF_API KillcamSettings
+    struct SW_GAME_API KillcamSettings
     {
         REFLECT_BODY();
 

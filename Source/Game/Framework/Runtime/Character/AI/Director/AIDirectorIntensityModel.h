@@ -30,7 +30,7 @@ namespace sw
      * @details 리플렉션에 추상 기반으로 등록한다 — 리플렉션 파생(`AIDirectorIntensityModel`)의 부모 사슬이 끊기지 않게(`castTo` · 상속 병합).
      */
     REFLECT( Abstract )
-    class SW_GF_API IAIDirectorIntensityModel
+    class SW_GAME_API IAIDirectorIntensityModel
     {
     public:
         REFLECT_BODY();
@@ -61,7 +61,7 @@ namespace sw
      *          정의는 빌려 쓴다.
      */
     REFLECT()
-    class SW_GF_API AIDirectorIntensityModel final : public IAIDirectorIntensityModel
+    class SW_GAME_API AIDirectorIntensityModel final : public IAIDirectorIntensityModel
     {
     public:
         REFLECT_BODY();

@@ -18,7 +18,7 @@
 namespace sw
 {
     /** @brief 절단 결과입니다. 네 형상은 모두 같은 바인드 공간입니다. */
-    struct SW_GF_API DismemberResult
+    struct SW_GAME_API DismemberResult
     {
         AppearanceGeometry _remaining{};           ///< 남은 몸(잘린 삼각형 뺌)
         AppearanceGeometry _remainingCap{};        ///< 남은 몸의 구멍을 막는 캡이다.

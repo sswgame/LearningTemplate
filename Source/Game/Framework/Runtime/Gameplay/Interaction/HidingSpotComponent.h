@@ -22,7 +22,7 @@ namespace sw
      *        AI 감각은 그 태그를 보고 대상을 보지 않습니다(`isHidden`). 상호작용(Hide)을 끝내면 들어가고, 다시 끝내면 나옵니다(완료 알림).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Hiding Spot", Tooltip = "Claims a smart object slot and tags the occupant as hidden" )
-    class SW_GF_API HidingSpotComponent : public Component
+    class SW_GAME_API HidingSpotComponent : public Component
     {
     public:
         REFLECT_BODY();

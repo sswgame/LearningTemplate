@@ -29,7 +29,7 @@ namespace sw
      * @details 슬롯 수의 범위는 `PROPERTY( Min )` 이고, 벗어나면 `InventoryComponent::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 가방이 없는 게임은 컴포넌트를 붙이지 않는다.
      */
     REFLECT()
-    struct SW_GF_API InventoryDesc
+    struct SW_GAME_API InventoryDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -43,7 +43,7 @@ namespace sw
      *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
      */
     REFLECT( Category = "Framework", DisplayName = "Inventory", Tooltip = "One player's bag, on the controller object (or the director object in a scene without a controller); accepts items from pickups, item boxes and gathering nodes" )
-    class SW_GF_API InventoryComponent : public Component
+    class SW_GAME_API InventoryComponent : public Component
     {
     public:
         REFLECT_BODY();

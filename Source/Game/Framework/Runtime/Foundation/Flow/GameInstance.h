@@ -50,7 +50,7 @@ namespace sw
      *          덮는다. 호스트는 옛 인스턴스를 내린 뒤 새 것을 세우고(리로드 · 재시작), 이미 하나가 돌 때 `initialize` 는 아무것도 걸지 않고 거절한다(언리얼 `UGameInstance` 하나와 같은 자리).
      *          여러 월드 · 병렬 게임 테스트가 실제로 필요해지면 그때 게임 컨텍스트를 호출 경계로 넘기도록 바꾼다.
      */
-    class SW_GF_API GameInstance : public IGame
+    class SW_GAME_API GameInstance : public IGame
     {
     public:
         /** @brief 세이브 찍기(`captureSnapshot( SaveGame )`)의 프로파일러 구간 이름입니다. 감시 값 `Save.CaptureMs` · `Save.CapturePeakMs`(GameFrameworkDev)가 같은 이름으로 읽는다. */

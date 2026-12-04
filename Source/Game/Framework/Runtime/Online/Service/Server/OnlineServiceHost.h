@@ -98,7 +98,7 @@ namespace sw
      * @class IOnlineServerService
      * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `tick` 스레드에서 불립니다.
      */
-    class SW_GF_API IOnlineServerService
+    class SW_GAME_API IOnlineServerService
     {
     public:
         IOnlineServerService()          = default;
@@ -200,7 +200,7 @@ namespace sw
      * @class OnlineServiceHost
      * @brief 서비스 호스트입니다.
      */
-    class SW_GF_API OnlineServiceHost final : public IStreamEndpointListener
+    class SW_GAME_API OnlineServiceHost final : public IStreamEndpointListener
     {
     public:
         OnlineServiceHost();

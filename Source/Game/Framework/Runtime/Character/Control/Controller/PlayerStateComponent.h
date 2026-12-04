@@ -31,7 +31,7 @@ namespace sw
      *          서버의 접속별 영구 저장(계정 진행)은 이 상태를 읽어 쓰는 쪽(온라인 서비스)의 몫이다.
      */
     REFLECT( Category = "Control", DisplayName = "Player State", Tooltip = "One player's state on the controller object (progress flags): kept across pawns, saved with the game state" )
-    class SW_GF_API PlayerStateComponent : public Component
+    class SW_GAME_API PlayerStateComponent : public Component
     {
     public:
         REFLECT_BODY();

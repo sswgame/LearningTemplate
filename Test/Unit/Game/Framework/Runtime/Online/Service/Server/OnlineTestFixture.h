@@ -51,7 +51,7 @@ namespace sw::test
      * @details 항목은 GameFramework.dll 한 곳(`OnlineTestFixture.cpp`)에 있다 — 헤더의 inline 변수면 이 헤더를 include 하는 DLL(키트 끝단 테스트)마다 한 벌씩 생겨
      *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolEntry::EntryList` 의 `Fatal` 정책).
      */
-    SW_GF_API const OnlineProtocolEntry& getTestLoginProtocol();
+    SW_GAME_API const OnlineProtocolEntry& getTestLoginProtocol();
 
     /**
      * @brief 테스트의 시각 둘입니다. 서버 루프는 유닉스 시각, 클라이언트는 단조 시각을 받으므로 따로 들고, 감기는 같은 길이로 둘 다 민다.

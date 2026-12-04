@@ -207,7 +207,7 @@ namespace sw
      * @details 모듈이 로드될 때 등록되고 언로드될 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
      */
-    class SW_GF_API OnlineProtocolEntry final
+    class SW_GAME_API OnlineProtocolEntry final
     {
     public:
         /** @brief 등록 표의 형식입니다. 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
@@ -282,7 +282,7 @@ namespace sw
      * @struct OnlineProtocolRegistry
      * @brief 키트 프로토콜 항목의 레지스트리입니다. GameFramework 에 하나 있고 키트 모듈이 로드될 때 항목이 오릅니다.
      */
-    struct SW_GF_API OnlineProtocolRegistry
+    struct SW_GAME_API OnlineProtocolRegistry
     {
         /**
          * @brief 올라온 항목 전부의 영역, 메서드 테이블의 이름 순서, 메시지 스키마 해시와 `OnlineProtocolConstant::kBaseVersion` 을 섞은 온라인 스키마 해시입니다.

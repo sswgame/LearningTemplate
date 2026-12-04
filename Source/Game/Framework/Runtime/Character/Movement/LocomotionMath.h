@@ -28,7 +28,7 @@ namespace sw
 namespace sw
 {
     /** @brief 이동 방향 가르기 · 보는 쪽 성분 계산입니다(전부 static, 상태 없음). */
-    struct SW_GF_API LocomotionMath
+    struct SW_GAME_API LocomotionMath
     {
         /** @brief 수평 속도를 보는 쪽(@p yaw)의 앞 성분(+) · 오른쪽 성분(+)으로 나눕니다. */
         static float2 computeLocalVelocity( const float3& velocity, float32 yaw );
@@ -52,7 +52,7 @@ namespace sw
      * @brief 이동 방향이 바뀐 것을 @p minHoldSeconds 동안 이어져야 받아들입니다(공중 · 착지는 바로). 애니메이터의 이동 상태가 임계값 근처에서
      *        깜빡이며 클립을 처음부터 다시 트는 것을 막습니다.
      */
-    class SW_GF_API LocomotionDirectionFilter
+    class SW_GAME_API LocomotionDirectionFilter
     {
     public:
         explicit LocomotionDirectionFilter( Duration minHoldSeconds = Duration::fromSeconds( 0.25f ) );

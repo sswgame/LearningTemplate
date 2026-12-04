@@ -29,7 +29,7 @@ namespace sw
     using ConfigFileReloadDelegate = Delegate<ReloadResult( string_view fullPath )>;
 
     /** @class ConfigHotReloadSubsystem @brief `Config/` 감시와 설정 파일 리로드입니다. */
-    class SW_DEVTOOLS_API ConfigHotReloadSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API ConfigHotReloadSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8*               kSubsystemName    = "ConfigReload";

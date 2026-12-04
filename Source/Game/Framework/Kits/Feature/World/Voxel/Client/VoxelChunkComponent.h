@@ -11,7 +11,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,7 +29,7 @@ namespace sw
      *          새 메시를 만들어 교체하므로 렌더러가 그리는 중인 정점 버퍼를 덮어쓰지 않습니다. 이전 메시는 컴포넌트가 해제할 때 사라집니다.
      */
     REFLECT( Category = "Voxel", DisplayName = "Voxel Chunk", Tooltip = "Procedural opaque and water meshes of one voxel chunk" )
-    class SW_KIT_CLIENT_API VoxelChunkComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API VoxelChunkComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

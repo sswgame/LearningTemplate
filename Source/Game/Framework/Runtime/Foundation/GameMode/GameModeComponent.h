@@ -82,7 +82,7 @@ namespace sw
      *          Lyra 는 게임 상태를 GameState 컴포넌트에 붙이는데, 여기서는 디렉터 하나가 그 역할을 한다.
      */
     REFLECT( Abstract, Category = "Framework", DisplayName = "Game Mode", Tooltip = "Base of the components that run a game's rules and spawn its runtime objects" )
-    class SW_GF_API GameModeComponent : public Component
+    class SW_GAME_API GameModeComponent : public Component
     {
     public:
         REFLECT_BODY();

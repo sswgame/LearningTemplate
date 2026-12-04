@@ -24,7 +24,7 @@ namespace sw
      *          이미 흐려진 스프라이트 알파를 기준으로 다시 잡으면 그 알파에서 처음부터 다시 흐려지기 때문이다.
      */
     REFLECT( Category = "VFX", DisplayName = "Fade Out Component", Tooltip = "Fades the object's sprites out over its duration, then destroys the object" )
-    class SW_GF_API FadeOutComponent : public Component
+    class SW_GAME_API FadeOutComponent : public Component
     {
     public:
         REFLECT_BODY();

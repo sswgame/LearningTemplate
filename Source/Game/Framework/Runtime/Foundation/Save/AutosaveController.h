@@ -53,7 +53,7 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_GF_API AutosaveRules
+    struct SW_GAME_API AutosaveRules
     {
         REFLECT_BODY();
 
@@ -126,7 +126,7 @@ namespace sw
      *            되돌리기 하나가 끝날 때까지(읽기 · 적용) 다음 되돌리기는 false 다.
      *          첫 프레임(`update`)에 슬롯 기록 읽기를 맡겨 순번과 다음 슬롯을 잇는다. 다 읽을 때까지(`isScanning`) 저장 요청은 기다리고 되돌리기는 false 다.
      */
-    class SW_GF_API AutosaveController
+    class SW_GAME_API AutosaveController
     {
     public:
         /** @brief 지금 상태를 바이트로 만들고 그 진행의 플레이 시간(초)을 @p outPlayTime 에 적습니다. 성공하면 true 입니다. */

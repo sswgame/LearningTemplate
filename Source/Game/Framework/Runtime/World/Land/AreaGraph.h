@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 방 하나입니다. 위치(왼쪽 아래 모서리)와 크기는 지도 그리기와 방 사각형 걷기(`AreaGraph::walk`)가 쓰고, 길 찾기는 쓰지 않습니다. */
     REFLECT()
-    struct SW_GF_API AreaDef
+    struct SW_GAME_API AreaDef
     {
         REFLECT_BODY();
 
@@ -61,7 +61,7 @@ namespace sw
 
     /** @brief 방 사이 연결 한 줄(`<Link from to kind oneWay requires/>`)의 칸입니다. 조건(`requires`)은 조건 글이라 그래프가 푼다. */
     REFLECT()
-    struct SW_GF_API AreaLinkParams
+    struct SW_GAME_API AreaLinkParams
     {
         REFLECT_BODY();
 
@@ -130,7 +130,7 @@ namespace sw
      * @details 방에 들어가면 방문과 발견이 되고, 그 방에서 나가는 연결의 반대편 방도 발견된다. 문이 잠겨 있어도 문 너머가 지도에 보인다.
      *          길 찾기는 너비 우선이라 지나는 문 수가 가장 적은 길을 찾는다. 같은 길이 여럿이면 연결을 읽은 순서로 정해지므로 늘 같은 답이 나온다.
      */
-    class SW_GF_API AreaGraph : public XMLCatalog<AreaGraph>
+    class SW_GAME_API AreaGraph : public XMLCatalog<AreaGraph>
     {
         friend class XMLCatalog<AreaGraph>;
 
@@ -229,5 +229,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AreaGraph>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, AreaGraph );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, AreaGraph );
 } // namespace sw

@@ -28,7 +28,7 @@ namespace sw
      * @details 나무는 `_fallDurationSeconds` 동안 마지막에 벤 쪽의 반대로 밑동을 축으로 쓰러진 뒤 사라지고, 복원할 때 다시 선다(오브젝트 원점 = 밑동). 쓰러지는 각은 시간의 제곱이다(무너지는 것처럼 빨라진다).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gathering Node", Tooltip = "Gives items when gathered, depletes and respawns" )
-    class SW_GF_API GatheringNodeComponent : public Component
+    class SW_GAME_API GatheringNodeComponent : public Component
     {
     public:
         REFLECT_BODY();

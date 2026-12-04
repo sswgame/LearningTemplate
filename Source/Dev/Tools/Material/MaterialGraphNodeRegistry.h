@@ -73,7 +73,7 @@ namespace sw
      * @class MaterialGraphNodeKind
      * @brief 노드 종류 하나입니다. 파일 범위 정적 객체로 두면(`SW_MATERIAL_GRAPH_NODE`) 등록표에 오르고, 사라질 때 내려갑니다.
      */
-    class SW_DEVTOOLS_API MaterialGraphNodeKind
+    class SW_DEV_TOOLS_API MaterialGraphNodeKind
     {
     public:
         static constexpr uint32 kMaxInput   = 24; ///< 출력 노드가 셰이딩 모델 12 종의 칸을 다 받는다(언리얼 머티리얼 출력 핀 수와 비슷하다)
@@ -178,17 +178,17 @@ namespace sw
         static constexpr uint32 kMaxVarying           = 7;
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다(`MaterialGraphNodes.cpp`). 생성물은 표 차례로 칸을 싣는다. */
-        [[nodiscard]] SW_DEVTOOLS_API static span<const MaterialGraphVaryingDecl> getVaryingTable();
+        [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingDecl> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
-        SW_DEVTOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
+        SW_DEV_TOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
-        SW_DEVTOOLS_API static void collectProblems( vector<string>& outListProblem );
+        SW_DEV_TOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
-        [[nodiscard]] SW_DEVTOOLS_API static bool parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin );
+        [[nodiscard]] SW_DEV_TOOLS_API static bool parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
-        [[nodiscard]] SW_DEVTOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
+        [[nodiscard]] SW_DEV_TOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
         /** @brief 형식의 HLSL 이름입니다(`float3`). */
-        [[nodiscard]] SW_DEVTOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueKind type );
+        [[nodiscard]] SW_DEV_TOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueKind type );
     };
 } // namespace sw
 

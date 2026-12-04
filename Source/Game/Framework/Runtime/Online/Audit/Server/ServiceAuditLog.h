@@ -33,7 +33,7 @@ namespace sw
 namespace sw
 {
     /** @brief 감사 줄을 쓰고 읽습니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기는 저장소 스레드(`ServiceStoreJob::run` 안)에서 합니다. */
-    struct SW_GF_API ServiceAuditLog
+    struct SW_GAME_API ServiceAuditLog
     {
         static const ServiceRecordTable<ServiceAuditEntry>& getTable(); ///< "service_audit"
         /** @brief 행위자가 시스템(예약 작업 · 주기 리로드)일 때의 이름입니다. */
@@ -125,7 +125,7 @@ namespace sw
         uint16 _errorCode{ 0 };
     };
 
-    struct SW_GF_API ServiceAuditedWrite
+    struct SW_GAME_API ServiceAuditedWrite
     {
         shared_ptr<const IServiceWriteGuard> _pGuard{}; ///< 필수. 같은 일 안에서 허락을 본다(`ServiceOperator::_pGuard`)
         ServiceAuditEntry                    _auditEntry{};

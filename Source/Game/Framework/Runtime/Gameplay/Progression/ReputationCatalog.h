@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */
     REFLECT()
-    struct SW_GF_API ReputationTier
+    struct SW_GAME_API ReputationTier
     {
         REFLECT_BODY();
 
@@ -44,7 +44,7 @@ namespace sw
 {
     /** @brief 다른 세력으로 번지는 비율입니다. */
     REFLECT()
-    struct SW_GF_API ReputationLink
+    struct SW_GAME_API ReputationLink
     {
         REFLECT_BODY();
 
@@ -59,7 +59,7 @@ namespace sw
 {
     /** @brief 세력이나 NPC 하나입니다. */
     REFLECT()
-    struct SW_GF_API FactionDef
+    struct SW_GAME_API FactionDef
     {
         REFLECT_BODY();
 
@@ -87,7 +87,7 @@ namespace sw
      * @brief `<ReputationCatalog><Faction id="town" min="-1000" max="1000" start="0" decay="0"><Tier name="Hated" min="-1000"/>
      *        <Tier name="Neutral" min="-100"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
      */
-    class SW_GF_API ReputationCatalog : public GameCatalog<FactionDef, XMLCatalog<ReputationCatalog>>
+    class SW_GAME_API ReputationCatalog : public GameCatalog<FactionDef, XMLCatalog<ReputationCatalog>>
     {
         friend class XMLCatalog<ReputationCatalog>;
 
@@ -104,7 +104,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ReputationCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ReputationCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ReputationCatalog );
 } // namespace sw
 
 namespace sw
@@ -141,7 +141,7 @@ namespace sw
      * @brief 한 플레이어의 세력별 값입니다. 카탈로그에 없는 id 도 받으며, 이때 범위는 0..1000 이고 단계는 없습니다. 이름 없는 NPC 의 호감도에 씁니다.
      */
     REFLECT()
-    class SW_GF_API ReputationState
+    class SW_GAME_API ReputationState
     {
     public:
         REFLECT_BODY();

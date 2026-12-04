@@ -22,7 +22,7 @@ namespace sw
      * @struct IntentPlayback
      * @brief 기록 재생을 시작하는 함수 모음입니다. 상태가 없습니다.
      */
-    struct SW_GF_API IntentPlayback
+    struct SW_GAME_API IntentPlayback
     {
         /** @brief 폰마다 생성하는 기록 조종자 오브젝트 이름의 접두사입니다(뒤에 폰 이름). */
         static constexpr string_view kControllerPrefix = "IntentTrack.";

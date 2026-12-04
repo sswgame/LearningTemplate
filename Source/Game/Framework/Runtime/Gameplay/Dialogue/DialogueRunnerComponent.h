@@ -37,7 +37,7 @@ namespace sw
     };
 
     REFLECT()
-    struct SW_GF_API DialogueRunnerLine
+    struct SW_GAME_API DialogueRunnerLine
     {
         REFLECT_BODY();
         PROPERTY()
@@ -53,7 +53,7 @@ namespace sw
      * @details 오브젝트는 핸들 PROPERTY 라 씬 파일에는 엔티티의 파일 id 로 적힌다 — 이름을 바꿔도 끊기지 않는다. 이름으로 찾는 폴백은 없다.
      */
     REFLECT()
-    struct SW_GF_API DialogueSpeakerSlot
+    struct SW_GAME_API DialogueSpeakerSlot
     {
         REFLECT_BODY();
 
@@ -80,7 +80,7 @@ namespace sw
     using OnDialogueFinishedDelegate = Delegate<void()>;
 
     REFLECT()
-    class SW_GF_API DialogueRunnerComponent : public Component
+    class SW_GAME_API DialogueRunnerComponent : public Component
     {
     public:
         REFLECT_BODY();

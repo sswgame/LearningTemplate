@@ -41,7 +41,7 @@ namespace sw
      *          가운데와 방향은 이 오브젝트가 아니라 지금 조종하는 폰이다 — 플레이어가 다른 폰(말 · 드론 · 탈것)에 빙의하면(`PossessionChangedEvent`) 그 폰을 따라간다. 놓으면 이 오브젝트로 돌아온다.
      */
     REFLECT( TickMode = Main, Category = "UI", DisplayName = "Minimap", Tooltip = "Places the minimap markers around this object as dots on a canvas panel of the HUD document" )
-    class SW_GF_API MinimapComponent : public Component
+    class SW_GAME_API MinimapComponent : public Component
     {
     public:
         REFLECT_BODY();

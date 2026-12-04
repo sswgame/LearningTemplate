@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 팩이 선언한 노드 종류 하나입니다. 글은 `MaterialGraphNodeKind` 생성자의 인자와 같다. */
     REFLECT()
-    struct SW_DEVTOOLS_API MaterialGraphNodeDecl
+    struct SW_DEV_TOOLS_API MaterialGraphNodeDecl
     {
         REFLECT_BODY();
 
@@ -57,7 +57,7 @@ namespace sw
 {
     /** @brief 노드 종류 선언 파일 하나입니다(`*.matnodes.xml`). */
     REFLECT()
-    struct SW_DEVTOOLS_API MaterialGraphNodeLibraryDef : public ReflectedXMLAsset<MaterialGraphNodeLibraryDef>
+    struct SW_DEV_TOOLS_API MaterialGraphNodeLibraryDef : public ReflectedXMLAsset<MaterialGraphNodeLibraryDef>
     {
         REFLECT_BODY();
         static constexpr string_view kExtension        = ".matnodes.xml";
@@ -84,7 +84,7 @@ namespace sw
      * @brief 읽은 팩 노드 종류를 가진 동안 등록표에 올려 둡니다. 사라지면 내립니다. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 그동안 하나를 든다.
      * @details 같은 파일의 같은 이름이 이미 올라 있으면(다른 소유자가 먼저 읽었다) 다시 올리지 않고 그것을 쓴다. 엔진이나 다른 파일과 겹치면 공용 겹침 오류로 거절한다(`DuplicateNamePolicy::Reject`).
      */
-    class SW_DEVTOOLS_API MaterialGraphNodeLibrary
+    class SW_DEV_TOOLS_API MaterialGraphNodeLibrary
     {
     public:
         MaterialGraphNodeLibrary();

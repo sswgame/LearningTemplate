@@ -25,7 +25,7 @@ namespace sw
      *          반경 안 다른 오브젝트에 쓰는 일(`applyRadialDamage`)은 틱 뒤 게임 스레드에서 한다 — 병렬 틱에서 남의 오브젝트(파괴 조각)에 쓰지 않는다. 같은 프레임의 물리 앞이다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Explosive Barrel", Tooltip = "Explodes after enough damage, damaging everything in a radius (chains)" )
-    class SW_GF_API ExplosiveBarrelComponent : public Component
+    class SW_GAME_API ExplosiveBarrelComponent : public Component
     {
     public:
         REFLECT_BODY();

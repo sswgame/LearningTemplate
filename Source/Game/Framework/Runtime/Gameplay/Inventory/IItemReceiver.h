@@ -30,7 +30,7 @@ namespace sw
      *          모두 넣거나 하나도 넣지 않으므로 주는 쪽은 거절이면 아이템을 소비하지 않는다(상자는 닫힌 채, 채집 횟수는 그대로).
      */
     REFLECT( Interface, Category = "Inventory", DisplayName = "Item Receiver", Tooltip = "Contract of the bag owner that accepts items from pickups, item boxes and gathering nodes" )
-    struct SW_GF_API IItemReceiver
+    struct SW_GAME_API IItemReceiver
     {
         REFLECT_BODY();
 

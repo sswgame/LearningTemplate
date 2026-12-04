@@ -13,7 +13,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,7 +29,7 @@ namespace sw
      *          화면 위쪽(월드 Y 가 큰) 캐릭터가 뒤에 그려지도록 Z = 발 Y × `_depthPerUnitY` 로 둔다(유니티 Custom Axis (0, 1, 0) 와 같은 결과).
      */
     REFLECT( Category = "Overworld", DisplayName = "Overworld Walker View", Tooltip = "Follows the overworld game mode hero and picks the walk or idle animation for its facing" )
-    class OverworldWalkerViewComponent : public GameFrameworkComponent
+    class OverworldWalkerViewComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

@@ -55,7 +55,7 @@ namespace sw
      * @brief 날아가는 탄 하나입니다. 운동 값까지 들고 있어 정의를 다시 찾지 않고 상태만으로 다시 돕니다(세이브 · 롤백 · 리플레이).
      * @details `_owner` · `_team` · `_target` · `_payload` · `_arrHitTarget` 은 쓰는 쪽의 번호다(조종사 · 차 · 편 · 슬롯). 시뮬레이션은 `_target` 을 유도 대상으로 넘기고 나머지는 사건에 실어 돌려준다.
      */
-    struct SW_GF_API ProjectileState
+    struct SW_GAME_API ProjectileState
     {
         hashed_string _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
         float3        _position;
@@ -177,7 +177,7 @@ namespace sw
      * @details 관통하면 같은 걸음의 남은 선분을 다시 `sweep` 해 한 걸음에 지나는 대상을 모두 가까운 순서로 맞힌다(사건도 그 순서다). 튕기면 방향이 바뀌므로 그 걸음은 거기서 끝나고
      *          남은 길은 다음 걸음에 간다. 다시 묻는 선분은 맞은 자리에서 시작하고 `hasHit` 이 이미 꿰뚫은 대상을 모두 건너뛰게 한다(겹친 대상도 하나씩 한 번).
      */
-    class SW_GF_API ProjectileSimulation
+    class SW_GAME_API ProjectileSimulation
     {
     public:
         /**

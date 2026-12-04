@@ -19,7 +19,7 @@ namespace sw
      *          (`HidingSpotComponent`)이, 쓰러짐은 체력 원천의 알림(`IHealthSource::notifyHealthChanged`)이 붙이고 뗀다(언리얼 Lyra 의 `Status.Death` 태그 자리).
      *          무적은 넣지 않는다 — 무적인 대상도 겨누고 맞힌다(피해만 없다).
      */
-    struct SW_GF_API TargetFilter
+    struct SW_GAME_API TargetFilter
     {
         /** @brief 숨은 오브젝트의 태그입니다. 소리는 그대로 들립니다. */
         static TagID getHiddenTag() { return "State.Hidden"_tag; }

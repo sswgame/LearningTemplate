@@ -37,7 +37,7 @@ namespace sw
      *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
      *          포인터도 같은 길이다(`findCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
-    class SW_GF_API GameModeInput final
+    class SW_GAME_API GameModeInput final
     {
     public:
         /** @brief 실제 입력 @p live 의 답을 @p outIntent 에 적으며 답합니다. @p outIntent 는 비워 넘긴다. */
@@ -179,7 +179,7 @@ namespace sw
      *          디렉터의 명령과 읽기 API 만 쓰고 규칙을 직접 고치지 않는다.
      */
     REFLECT( Abstract, Category = "Framework", DisplayName = "Game Mode View", Tooltip = "Base of the client components that show the game mode on the same object and send it input commands" )
-    class SW_GF_API GameModeViewComponent : public Component
+    class SW_GAME_API GameModeViewComponent : public Component
     {
     public:
         REFLECT_BODY();

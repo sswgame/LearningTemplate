@@ -74,7 +74,7 @@ namespace sw
      *          실패는 `addFailure` 로만 쌓이고, 결과를 정하는 것(`Passed` → `Failed` · `UnhandledLog`)은 실행기의 끝맺음이다.
      *          상용 엔진 비교: 언리얼 Automation Test 의 `FAutomationTestBase`(테스트 기록 · 오류 목록)가 실행기와 갈라진 모양과 같다. 게임 스레드에서만 쓴다.
      */
-    class SW_DEVTOOLS_API AutomationEvaluator
+    class SW_DEV_TOOLS_API AutomationEvaluator
     {
     public:
         /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSessionSubsystem` 이 든다 — 콘솔도 같은 것을 읽는다). 비면 부른 쪽의 잘못이다. */

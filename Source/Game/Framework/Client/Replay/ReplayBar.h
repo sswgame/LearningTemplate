@@ -30,7 +30,7 @@ namespace sw
      * @class ReplayBar
      * @brief 화면 하나와 리플레이 세션을 잇는 막대입니다. 세션과 UI 시스템은 막대보다 오래 살아야 합니다. 게임 스레드에서만 씁니다.
      */
-    class SW_GF_API ReplayBar
+    class SW_GAME_API ReplayBar
     {
     public:
         /** @brief 배속 단계의 상한(렌더 프레임당 기록 틱 수)입니다. */

@@ -10,7 +10,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -25,7 +25,7 @@ namespace sw
      *          탄을 게임 오브젝트로 돌리지 않으므로 탄 수가 늘어도 규칙 비용은 시뮬레이션 하나다. 모습은 상태 저장 전에 뷰가 걷는다.
      */
     REFLECT( Category = "AbilityArena", DisplayName = "Arena Projectile", Tooltip = "Shows one projectile of the arena game mode's projectile simulation" )
-    class SW_KIT_CLIENT_API ArenaProjectileComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API ArenaProjectileComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

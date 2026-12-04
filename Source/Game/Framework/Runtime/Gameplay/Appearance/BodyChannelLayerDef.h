@@ -39,7 +39,7 @@ namespace sw
      * @details 우선순위가 낮은 층부터 차례로 얹는다. 같은 우선순위는 적힌 순서(몸 프로필, 슬롯 표 순서의 장비)다 — 결과가 결정적이다.
      */
     REFLECT()
-    struct SW_GF_API BodyChannelLayerDef
+    struct SW_GAME_API BodyChannelLayerDef
     {
         REFLECT_BODY();
 

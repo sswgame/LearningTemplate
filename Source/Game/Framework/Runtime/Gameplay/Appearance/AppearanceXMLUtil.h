@@ -28,7 +28,7 @@ namespace sw
      * @struct AppearanceXMLUtil
      * @brief 외형 카탈로그들이 함께 쓰는 XML 읽기 함수입니다. 사람이 고치는 데이터이므로 알 수 없는 이름은 모두 오류입니다. 철자를 틀린 속성이 조용히 기본값으로 처리되는 것을 막기 위해서입니다.
      */
-    struct SW_GF_API AppearanceXMLUtil
+    struct SW_GAME_API AppearanceXMLUtil
     {
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 칸 구조체 하나로 읽습니다(`XMLFields::readProperties`). 오류(모르는 속성 · 필수 · 값 · 범위)는 @p context 에 쌓인다.

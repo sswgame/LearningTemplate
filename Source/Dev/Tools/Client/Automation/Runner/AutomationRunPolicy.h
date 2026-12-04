@@ -21,7 +21,7 @@ namespace sw
 {
     /** @struct AutomationRunPolicy @brief `Config/Dev/DevConfig.json:_scenarioRun` 의 실행기 칸입니다. */
     REFLECT()
-    struct SW_DEVTOOLS_API AutomationRunPolicy
+    struct SW_DEV_TOOLS_API AutomationRunPolicy
     {
         REFLECT_BODY();
 

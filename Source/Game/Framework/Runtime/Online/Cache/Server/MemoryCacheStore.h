@@ -28,7 +28,7 @@ namespace sw
      * @class MemoryCacheDatabase
      * @brief 키별 값과 만료, 정렬 집합, 채널 구독과 받은편지함입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다).
      */
-    class SW_GF_API MemoryCacheDatabase
+    class SW_GAME_API MemoryCacheDatabase
     {
     public:
         /**
@@ -100,7 +100,7 @@ namespace sw
      * @class MemoryCacheStore
      * @brief 메모리 데이터의 프런트입니다. `submit` 이 즉시 실행하고 답은 `pollReplies` 까지 쌓는다. 서비스 스레드 하나가 쓴다.
      */
-    class SW_GF_API MemoryCacheStore final : public ICacheStore
+    class SW_GAME_API MemoryCacheStore final : public ICacheStore
     {
     public:
         /** @brief @p pDatabase 는 빌려 쓴다(앞보다 오래 산다). */

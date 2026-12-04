@@ -35,7 +35,7 @@ namespace sw
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
      *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
      */
-    struct SW_GF_API ItemFragmentType
+    struct SW_GAME_API ItemFragmentType
     {
         static constexpr const utf8* kEntryKind = "ItemFragment";
         /** @brief 자식 원소 하나를 새 조각 값으로 읽습니다. 틀리면 @p context 에 오류를 적고 빈 포인터입니다. */
@@ -84,7 +84,7 @@ namespace sw
 
     /** @brief 격자 가방(`GridInventory`)에서 차지하는 칸입니다. 적지 않은 아이템은 1x1 이고, 겹침 수는 `ItemDef::_maxStack` 이다. */
     REFLECT()
-    struct SW_GF_API ItemGridShape
+    struct SW_GAME_API ItemGridShape
     {
         REFLECT_BODY();
 
@@ -99,7 +99,7 @@ namespace sw
     /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
     /** @brief 장착 조건(`<Requires …/>`)의 칸입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 본다). 몸 모양은 이름 목록이라 손으로 푼다. */
     REFLECT()
-    struct SW_GF_API EquipmentRequiresParams
+    struct SW_GAME_API EquipmentRequiresParams
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
     };
 
     REFLECT()
-    struct SW_GF_API ItemDef
+    struct SW_GAME_API ItemDef
     {
         REFLECT_BODY();
 
@@ -182,7 +182,7 @@ namespace sw
      *          `Stats` · `Requires` 밖의 자식 원소는 조각이다. 등록된 조각(`SW_ITEM_FRAGMENT`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemOpaqueFragment`).
      *          선언 표에 없는 원소(오타), 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 그 아이템을 넣지 않는 오류다.
      */
-    class SW_GF_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
+    class SW_GAME_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
     {
         friend class XMLCatalog<ItemCatalog>;
 
@@ -211,7 +211,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ItemCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ItemCatalog );
 } // namespace sw
 
 /**

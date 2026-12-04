@@ -51,7 +51,7 @@ namespace sw
      *          버린 조각은 캐릭터 앞에 월드 아이템(`PickupComponent`)으로 놓인다. 장비 컴포넌트가 먼저 사라지거나 끝나면 화면이 스스로 닫힙니다(`WeakRef`).
      */
     REFLECT( Abstract )
-    class SW_GF_API InventoryScreen : public UIScreen
+    class SW_GAME_API InventoryScreen : public UIScreen
     {
     public:
         REFLECT_BODY();

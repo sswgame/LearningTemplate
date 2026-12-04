@@ -102,7 +102,7 @@ namespace sw
     };
 
     /** @brief 읽을 때 검사 · 해석을 마친 모듈 하나입니다. 처리기는 이것만 읽습니다(글을 다시 해석하지 않는다). */
-    class SW_GF_API ZoneCompiledModule
+    class SW_GAME_API ZoneCompiledModule
     {
     public:
         hashed_string               _name{};
@@ -151,7 +151,7 @@ namespace sw
      * @class ZoneCompiledProfile
      * @brief 합친 프로필(배치 덮어쓰기까지)을 처리기 표로 검사 · 해석한 한 벌입니다. 볼륨 · 표면 입력이 시작할 때 하나씩 만든다.
      */
-    class SW_GF_API ZoneCompiledProfile
+    class SW_GAME_API ZoneCompiledProfile
     {
     public:
         /**

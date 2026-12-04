@@ -30,7 +30,7 @@ namespace sw
      *            연결 id 가 필수라 `spawnForConnection` 한 길로만 선다(언리얼도 `PlayerController` 는 레벨에 놓지 않고 접속이 세운다).
      */
     REFLECT( NotPlaceable, Category = "Control", DisplayName = "Remote Controller", Tooltip = "Drives the pawn with control intents received over the network" )
-    class SW_GF_API RemoteControllerComponent : public ControllerComponent
+    class SW_GAME_API RemoteControllerComponent : public ControllerComponent
     {
     public:
         REFLECT_BODY();

@@ -99,7 +99,7 @@ namespace sw
          *          휠 한 칸마다 줌에 `zoomStep`(확대) 또는 1/`zoomStep`(축소)을 곱한다.
          *          이동은 지금 보이는 요 기준이고, 직교 시점은 화면 높이에 비례한다. 확대할수록 느려져서 화면에서 보이는 빠르기가 같다.
          */
-        SW_GF_API static void applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState );
+        SW_GAME_API static void applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState );
 
         /**
          * @brief 프리셋을 대상과 상태로 평가해 포즈를 냅니다. 감쇠, 블렌드, 흔들림을 적용하기 전의 포즈입니다.
@@ -109,20 +109,20 @@ namespace sw
          *          줌과 그룹 맞추기, 각(프리셋과 입력과 훑기를 더하고 피치는 제약으로 자름), 피벗(모드별로 look-ahead, 팬, 직교 초점 상자),
          *          위치(피벗에서 거리만큼 뒤), 스프링 암, 프레이밍(조준), 카메라 상자 순이다.
          */
-        [[nodiscard]] SW_GF_API static CameraPose evaluate( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
-                                                            const ICameraCollisionProbe* pProbe );
+        [[nodiscard]] SW_GAME_API static CameraPose evaluate( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
+                                                              const ICameraCollisionProbe* pProbe );
 
         /**
          * @brief 머리 흔들림(`<HeadBob>`)을 대상 초점 @p focus 의 수평 이동으로 계산해 오프셋을 냅니다. 진폭이 0 이면 0 이고 상태도 건드리지 않습니다.
          * @details 위상은 간 거리로, 크기는 속도(모은 거리 ÷ @p deltaTime)로 정한다. @p deltaTime 이 0 인 평가(틱 밖에서 눈 위치를 넣은 것)는 거리만 모으고,
          *          다음에 시간이 흐른 평가가 그 거리로 빠르기를 구한다. 그래서 같은 프레임에 여러 번 불러도 위상이 겹쳐 가지 않는다.
          */
-        [[nodiscard]] SW_GF_API static CameraShakeOffset computeHeadBob( const CameraHeadBobDef& headBob, const float3& focus, float32 deltaTime, CameraModeState& inoutState );
+        [[nodiscard]] SW_GAME_API static CameraShakeOffset computeHeadBob( const CameraHeadBobDef& headBob, const float3& focus, float32 deltaTime, CameraModeState& inoutState );
 
         /** @brief 프리셋을 대상에 맞춰 새 상태로 풉니다. 입력, 암, 프레이밍 상태가 없고 시간은 0 입니다. 순수 함수입니다. */
-        [[nodiscard]] SW_GF_API static CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target );
+        [[nodiscard]] SW_GAME_API static CameraPose evaluatePreset( const CameraPresetDef& def, const CameraTarget& target );
     };
 
     /** @brief @p from 에서 @p to 를 보는 요와 피치(rad, 피치는 +가 아래)입니다. 같은 점이면 0 입니다. */
-    SW_GF_API float2 computeLookAngles( const float3& from, const float3& to );
+    SW_GAME_API float2 computeLookAngles( const float3& from, const float3& to );
 } // namespace sw

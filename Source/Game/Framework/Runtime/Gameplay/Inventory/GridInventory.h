@@ -64,7 +64,7 @@ namespace sw
      *          넣기는 같은 아이템의 덜 찬 위치를 먼저 채우고, 남는 것을 새 위치에 둔다. 빼기는 모두 있을 때만 빼며, 나중에 놓은 위치부터 뺀다.
      */
     REFLECT()
-    class SW_GF_API GridInventory
+    class SW_GAME_API GridInventory
     {
     public:
         REFLECT_BODY();

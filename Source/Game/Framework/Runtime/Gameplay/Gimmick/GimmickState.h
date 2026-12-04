@@ -25,7 +25,7 @@ namespace sw
 {
     /** @brief 노드 하나의 실행 상태입니다. 상태 슬롯은 노드마다 따로 보관하고, 종류가 정한 개수(`GimmickNodeKind::_floatStateCount`, `_intStateCount`)와 같습니다. */
     REFLECT()
-    struct SW_GF_API GimmickNodeState
+    struct SW_GAME_API GimmickNodeState
     {
         REFLECT_BODY();
 
@@ -57,7 +57,7 @@ namespace sw
 {
     /** @brief 회로 하나의 상태입니다. 노드 목록이 비어 있으면 저장된 상태가 없다는 뜻입니다(만들어진 회로는 노드가 하나 이상입니다). */
     REFLECT()
-    struct SW_GF_API GimmickState
+    struct SW_GAME_API GimmickState
     {
         REFLECT_BODY();
 

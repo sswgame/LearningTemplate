@@ -25,7 +25,7 @@ namespace sw
      * @class DecalRainWashSystem
      * @brief 매니저 하나에 하나씩 붙는 데칼 비 씻김입니다. 파일 머리말 참고.
      */
-    class SW_GF_API DecalRainWashSystem final : public ISceneMainFrameSystem
+    class SW_GAME_API DecalRainWashSystem final : public ISceneMainFrameSystem
     {
     public:
         /** @brief 매니저의 프레임 시스템 키입니다. */

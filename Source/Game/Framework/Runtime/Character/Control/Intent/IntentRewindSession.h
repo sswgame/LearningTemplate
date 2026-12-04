@@ -68,7 +68,7 @@ namespace sw
      * @class IntentRewindSession
      * @brief 키 상태 버퍼와 되감기 진행 상태를 가진 세션입니다. 게임 스레드에서만 씁니다.
      */
-    class SW_GF_API IntentRewindSession
+    class SW_GAME_API IntentRewindSession
     {
     public:
         IntentRewindSession();

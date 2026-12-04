@@ -44,7 +44,7 @@ namespace sw
 namespace sw
 {
     /** @struct MixedBuildCodec @brief 혼합 빌드 사이의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 와 레이아웃 스키마를 가진 타입입니다. */
-    struct SW_GF_API MixedBuildCodec
+    struct SW_GAME_API MixedBuildCodec
     {
         /** @brief 모르는 이름만 건너뛰는 읽기 컨텍스트입니다(`setSkipUnknownProperties( true )`, `setSkipUnreadableProperties( false )`). */
         static const SerializeContext& getReadContext();

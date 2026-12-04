@@ -27,7 +27,7 @@ namespace sw
 
 namespace sw
 {
-    struct SW_GF_API NetSecurity
+    struct SW_GAME_API NetSecurity
     {
         static constexpr const utf8* kDevCertificateFolder = "Certificates"; ///< DerivedData 아래 — 서버 · 클라이언트(다른 빌드 구성도)가 같은 인증서를 본다(`NetSecurity.cpp`)
         /**

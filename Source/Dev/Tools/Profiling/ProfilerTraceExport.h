@@ -96,7 +96,7 @@ namespace sw
      * @class ProfilerTraceExport
      * @brief 타임라인 사건 → Trace Event JSON 변환기와 저장 창구입니다(전부 static).
      */
-    class SW_DEVTOOLS_API ProfilerTraceExport
+    class SW_DEV_TOOLS_API ProfilerTraceExport
     {
     public:
         /** @brief 기본 파일 확장자입니다. */

@@ -34,7 +34,7 @@ namespace sw
     class Mesh;
 
     /** @brief 조립할 스킨드 부품 하나입니다. */
-    struct SW_GF_API AppearanceMeshPart
+    struct SW_GAME_API AppearanceMeshPart
     {
         hashed_string     _name{};              ///< 보고에 쓰는 부품 이름
         hashed_string     _owner{};             ///< 해석의 주인(슬롯 · 꾸미기 매개변수). 비어 있으면 몸이다
@@ -98,7 +98,7 @@ namespace sw
      *          항목은 원본 메시도 쥔다 — 원본이 내려가 다시 읽히면 내용 토큰(키)이 달라져 다시 지었다.
      *          표는 GameFramework 의 모듈 서브시스템이 갖는다(`AppearanceBakedMeshSubsystem` — 게임 서비스가 없는 실행에는 없어 매번 굽는다). 게임 스레드에서 부른다.
      */
-    struct SW_GF_API AppearanceBakedMeshCache
+    struct SW_GAME_API AppearanceBakedMeshCache
     {
         /** @brief 키의 항목이 있고 원본이 구울 때 그대로면 @p outListMesh 에 채우고 true 입니다(원본을 그리는 부품은 nullptr). 원본이 다시 읽혔으면 항목을 치우고 false 입니다. */
         [[nodiscard]] static bool tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh );

@@ -41,7 +41,7 @@ namespace sw
      *          모터가 낸 일(드리프트, 미니터보, 니트로, 레일 끝)은 틱마다 `getFrameEvents` 로 꺼내 볼 수 있으며, 다음 틱에 비운다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Kinematic Vehicle", Tooltip = "Control intent -> KinematicVehicleMotor: drive, slope, rolling and air resistance, handling modules, without a physics body" )
-    class SW_GF_API KinematicVehicleComponent : public Component
+    class SW_GAME_API KinematicVehicleComponent : public Component
     {
     public:
         REFLECT_BODY();

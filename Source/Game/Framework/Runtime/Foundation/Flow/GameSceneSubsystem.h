@@ -33,7 +33,7 @@ namespace sw
      *          누가 씬 로드를 요청했든(게임 · 시나리오 · 콘솔) 게임 이동이면 로딩 화면을 띄우고, 끝나면 `SceneLoadCompletedEvent` 를 낸다.
      *          프레임마다 인스턴스가 `update` 를 부른다(넷 세션 · 파생 프레임 앞). 게임 스레드에서만 쓴다.
      */
-    class SW_GF_API GameSceneSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API GameSceneSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 씬 흐름은 스냅숏 복원이 다시 세운다

@@ -40,7 +40,7 @@ namespace sw
 {
     /** @brief 원장 보유자 하나입니다. 키는 `acct/<16 진 16>`, `esc/<도메인>/<토큰>`, `sys/mint`, `sys/sink` 중 하나입니다. */
     REFLECT()
-    struct SW_GF_API LedgerHolder
+    struct SW_GAME_API LedgerHolder
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LedgerConstant::kMaxStoredTextSize )
@@ -87,7 +87,7 @@ namespace sw
      *          우편 첨부(`ServiceMailAttachment`)도 이 형식이다. 잔액(`LedgerBalance`) · 길드 창고 · 거래 잔액 · 리더보드 보상 · 감사 보고서 · 분개 레코드도 이 형식이다.
      */
     REFLECT( ReadValidate = validateRead )
-    class SW_GF_API LedgerAssetID
+    class SW_GAME_API LedgerAssetID
     {
     public:
         REFLECT_BODY();
@@ -123,7 +123,7 @@ namespace sw
 {
     /** @brief 이동 한 다리입니다. @p _from 에서 @p _to 로 @p _assetID 를 @p _amount(1 이상)만큼 옮깁니다. */
     REFLECT()
-    struct SW_GF_API LedgerPosting
+    struct SW_GAME_API LedgerPosting
     {
         REFLECT_BODY();
         PROPERTY()
@@ -245,7 +245,7 @@ namespace sw
      *          빚이 있는 동안 그 재화를 쓰는 이동은 잔액이 더 줄어들어 모두 `InsufficientFunds` 이고, 받는 이동이 빚을 먼저 갚는다.
      *          맡김은 빚을 지지 않는다.
      */
-    struct SW_GF_API LedgerTransferRequest
+    struct SW_GAME_API LedgerTransferRequest
     {
         vector<LedgerPosting> _listPosting;
         string                _journalKey;
@@ -326,7 +326,7 @@ namespace sw
 namespace sw
 {
     /** @brief 분개 키를 만듭니다. 형식은 `<범위>/<꼬리>` 이며, 범위는 `[0-9a-z_.]` 32 자 이하입니다. */
-    struct SW_GF_API LedgerJournalKey
+    struct SW_GAME_API LedgerJournalKey
     {
         /** @brief 클라이언트 멱등 키(128 비트)로 `<범위>/<16 진 32>` 키를 만듭니다. */
         static string makeFromIdempotency( string_view scope, uint64 keyHigh, uint64 keyLow );

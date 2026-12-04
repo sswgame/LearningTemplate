@@ -142,7 +142,7 @@ namespace sw
      *          G 제네레이션의 코스트제). 배틀로얄은 `_bRespawn = false` 와 `_bLastTeamStandingWins` 로 설정하고, 팀이 탈락할 때마다 남은 팀 수 + 1 을 순위로 받는다.
      */
     REFLECT()
-    class SW_GF_API MatchState
+    class SW_GAME_API MatchState
     {
     public:
         REFLECT_BODY();

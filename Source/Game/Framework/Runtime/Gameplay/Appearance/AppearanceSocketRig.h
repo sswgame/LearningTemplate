@@ -53,7 +53,7 @@ namespace sw
      * @details 에셋 매니저가 파일을 고치면 공유 캐시가 제자리에서 다시 읽고 다시 읽은 횟수를 올린다(`isStale`). 쥔 쪽은 그때 `clear` 하고 다시 조립한다 —
      *          그래서 외형이 읽는 소켓과 소켓 편집 창 · 소켓 컴포넌트가 읽는 소켓이 한 객체다. 읽지 못한 경로는 기억해 두고 다시 읽지 않으므로 오류 로그는 한 번이다.
      */
-    class SW_GF_API AppearanceSocketSetCache final : public IAppearanceSocketSource
+    class SW_GAME_API AppearanceSocketSetCache final : public IAppearanceSocketSource
     {
     public:
         AppearanceSocketSetCache();
@@ -79,7 +79,7 @@ namespace sw
      * @class AppearanceSocketRig
      * @brief 해석된 외형 하나의 소켓 테이블과 유닛 본 배열입니다. `rebuild` 가 테이블을 다시 만들고, `computePlacement` 가 부품의 위치를 계산합니다.
      */
-    class SW_GF_API AppearanceSocketRig
+    class SW_GAME_API AppearanceSocketRig
     {
     public:
         /** @brief 몸 유닛의 번호입니다. */

@@ -40,7 +40,7 @@ namespace sw
 
     /** @brief 정책 하나와 그 정책의 횟수 · 비용 · 범위입니다. `<Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6"/>`. */
     REFLECT()
-    struct SW_GF_API RespawnPolicyEntry
+    struct SW_GAME_API RespawnPolicyEntry
     {
         REFLECT_BODY();
 
@@ -65,7 +65,7 @@ namespace sw
      * @details 벌칙 통화는 부활 때 잔액 × 비율 + 고정 값(잔액까지)을 빼고, 경험치 · 내구도 비율은 그 체계를 가진 게임이 결과(`RespawnSpawn`)를 보고 적용한다.
      */
     REFLECT()
-    struct SW_GF_API RespawnRules
+    struct SW_GAME_API RespawnRules
     {
         REFLECT_BODY();
 

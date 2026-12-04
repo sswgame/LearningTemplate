@@ -24,7 +24,7 @@ namespace sw
     class INetSecurityProvider;
 
     /** @brief 봉투를 만들고 열 때 쓰는 인터페이스들입니다(모두 빌려 쓴다). 봉인하지 않는 슬롯만 쓰면 암호 인터페이스와 키는 비워도 됩니다. */
-    struct SW_GF_API LocalSealContext
+    struct SW_GAME_API LocalSealContext
     {
         INetSecurityProvider*              _pSecurityProvider{ nullptr };
         ILocalStoreKeyProvider*            _pKeyProvider{ nullptr };

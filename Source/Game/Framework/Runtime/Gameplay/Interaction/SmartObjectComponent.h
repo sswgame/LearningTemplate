@@ -30,7 +30,7 @@ namespace sw
      * @class SmartObjectSlots
      * @brief 슬롯마다 차지한 쪽(오브젝트 id, 0 이면 빔)을 담습니다. 씬 없이 테스트할 수 있습니다.
      */
-    class SW_GF_API SmartObjectSlots
+    class SW_GAME_API SmartObjectSlots
     {
     public:
         /** @brief 정의의 슬롯 수만큼 비웁니다. */
@@ -68,7 +68,7 @@ namespace sw
      * @details 차지한 쪽의 핸들 목록(`_listClaimant`, 슬롯 순서)은 PROPERTY 이므로 세이브와 핫 리로드를 거쳐도 유지된다. 차지한 쪽이 사라지면 다음 찾기에서 비운다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Smart Object", Tooltip = "Claimable slots (bench, cover, workbench) shared by players and AI" )
-    class SW_GF_API SmartObjectComponent : public Component
+    class SW_GAME_API SmartObjectComponent : public Component
     {
     public:
         REFLECT_BODY();

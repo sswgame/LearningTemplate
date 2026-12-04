@@ -23,7 +23,7 @@ namespace sw
      *          날씨의 전환(`WeatherState::computeValue` 의 섞기)이 그대로 진폭의 전환이 된다. 언리얼 Water 의 파도 에셋을 날씨가 바꾸는 자리다.
      */
     REFLECT( Category = "Environment", DisplayName = "Weather Waves", Tooltip = "Weather value scales the wave amplitude of the water body on this object (storms grow the waves)" )
-    class SW_GF_API WeatherWaveComponent : public Component
+    class SW_GAME_API WeatherWaveComponent : public Component
     {
     public:
         REFLECT_BODY();

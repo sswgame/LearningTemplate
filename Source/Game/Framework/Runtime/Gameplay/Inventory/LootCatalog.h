@@ -115,7 +115,7 @@ namespace sw
      *          테이블 안의 테이블은 8 단계까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
      *          난수는 부르는 쪽이 넘긴다. 시드가 같으면 같은 전리품이 나오므로 리플레이와 테스트에 쓸 수 있다.
      */
-    class SW_GF_API LootCatalog : public GameCatalog<LootTableDef, XMLCatalog<LootCatalog>>
+    class SW_GAME_API LootCatalog : public GameCatalog<LootTableDef, XMLCatalog<LootCatalog>>
     {
         friend class XMLCatalog<LootCatalog>;
 
@@ -153,5 +153,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<LootCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, LootCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, LootCatalog );
 } // namespace sw

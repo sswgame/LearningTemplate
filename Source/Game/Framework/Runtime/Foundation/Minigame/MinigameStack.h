@@ -55,7 +55,7 @@ namespace sw
     struct MinigameResultValue;
 
     /** @brief 스택 칸 하나입니다. */
-    struct SW_GF_API MinigameFrame
+    struct SW_GAME_API MinigameFrame
     {
         /** @brief 칸이 쥐는 저장 막기의 까닭입니다. */
         static constexpr const utf8* kSaveBlockReason = "minigame";
@@ -122,7 +122,7 @@ namespace sw
      * @details 결과는 받을 곳(나간 미니게임의 바탕 씬)이 설 때까지 여기 남아 한 번만 꺼내진다 — 돌아가던 로드가 밀려나도 · 칸을 비워도(`clear`) 남고, 스택을 통째로
      *          바꾸면(세이브의 미니게임) 함께 바뀐다. 진행이 갈리면(세이브를 되살림 · 게임이 끝남) 버린다 — 결과는 진행이라 세이브에 실려, 되살린 세이브의 것으로 바뀐다(`setResults`).
      */
-    class SW_GF_API MinigameStack
+    class SW_GAME_API MinigameStack
     {
     public:
         // 칸은 돌아올 씬의 소유를 들고 있어 복사할 수 없다 — 내보낸 클래스가 복사를 만들지 않게 막는다.

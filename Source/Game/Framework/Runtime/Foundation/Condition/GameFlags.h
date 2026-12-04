@@ -29,7 +29,7 @@ namespace sw
 {
     /** @brief 세이브용 플래그 하나입니다. 세이브 타입이 `vector<GameFlagEntry>` PROPERTY 로 싣고, `GameFlags::fillEntries` 가 이름 순으로 채웁니다. */
     REFLECT()
-    struct SW_GF_API GameFlagEntry
+    struct SW_GAME_API GameFlagEntry
     {
         REFLECT_BODY();
 
@@ -48,7 +48,7 @@ namespace sw
      * @details 조건식은 `ConditionExpr` 이다. 그냥 이름이 플래그 값을 읽으므로(`flag` 조건) `hasKey && count>=3` 이 플래그 식이다. 읽을 때 컴파일하므로 여기는 글을 받지 않는다.
      *          리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
      */
-    class SW_GF_API GameFlags
+    class SW_GAME_API GameFlags
     {
     public:
         static constexpr FormatDesc kStateFormat{ "FLAG" };

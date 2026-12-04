@@ -41,7 +41,7 @@ namespace sw
      *          게임은 뷰 컴포넌트(`RuleHealthViewComponent`)가 이 인터페이스를 내보내 스냅샷을 읽습니다.
      */
     REFLECT( Interface, Category = "Combat", DisplayName = "Health Source", Tooltip = "Contract of the components that own their object's health (unit stats, ability system)" )
-    struct SW_GF_API IHealthSource
+    struct SW_GAME_API IHealthSource
     {
         REFLECT_BODY();
 

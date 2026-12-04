@@ -32,7 +32,7 @@ namespace sw
 namespace sw
 {
     /** @brief 고르는 쪽(눈)입니다. */
-    struct SW_GF_API InteractionView
+    struct SW_GAME_API InteractionView
     {
         float3           _position{};
         float3           _forward{ 0.0f, 0.0f, 1.0f }; ///< 시선. 정규화하지 않아도 된다
@@ -82,7 +82,7 @@ namespace sw
 namespace sw
 {
     /** @brief 월드 질의로 시야를 판정합니다. `WorldQuery` 를 씁니다(등록된 서비스, 없으면 씬의 물리). */
-    class SW_GF_API WorldLineOfSightQuery final : public ILineOfSightQuery
+    class SW_GAME_API WorldLineOfSightQuery final : public ILineOfSightQuery
     {
     public:
         explicit WorldLineOfSightQuery( const GameObjectManager& manager );

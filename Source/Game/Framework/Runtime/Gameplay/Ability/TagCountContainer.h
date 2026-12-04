@@ -20,7 +20,7 @@ namespace sw
      * @class TagCountContainer
      * @brief 태그마다 개수를 세고, 개수 1 이상인 태그의 목록(`getTags`)을 함께 듭니다.
      */
-    class SW_GF_API TagCountContainer
+    class SW_GAME_API TagCountContainer
     {
     public:
         using TagChangedDelegate = Delegate<void( TagID, int32 )>;

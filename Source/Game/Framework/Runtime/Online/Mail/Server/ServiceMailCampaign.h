@@ -28,7 +28,7 @@ namespace sw
 
     /** @brief 캠페인 하나입니다. 캠페인 표(`mail_campaign`)의 레코드 형식이기도 하다. */
     REFLECT()
-    struct SW_GF_API ServiceMailCampaign
+    struct SW_GAME_API ServiceMailCampaign
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )

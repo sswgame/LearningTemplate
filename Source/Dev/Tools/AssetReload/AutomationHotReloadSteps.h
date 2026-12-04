@@ -25,7 +25,7 @@ namespace sw
     class ValidationContext;
     /** @struct ModuleRebuildVariant @brief 모듈 다시 짓기 판 하나입니다 — 빌드 트리의 판 머리(`generated/` 아래 상대 경로)에 쓸 글. */
     REFLECT()
-    struct SW_DEVTOOLS_API ModuleRebuildVariant
+    struct SW_DEV_TOOLS_API ModuleRebuildVariant
     {
         REFLECT_BODY();
 
@@ -37,7 +37,7 @@ namespace sw
 
     /** @struct ModuleRebuildVariantTable @brief 판 표입니다 — `{ "_baseline": { "_header": "sw/dev/…h", "_text": "…" }, "_mapVariant": { "<판>": { "_header": …, "_text": … } } }`. */
     REFLECT()
-    struct SW_DEVTOOLS_API ModuleRebuildVariantTable
+    struct SW_DEV_TOOLS_API ModuleRebuildVariantTable
     {
         REFLECT_BODY();
 
@@ -63,7 +63,7 @@ namespace sw
      * @brief 리로드 단계의 순수 판정입니다(파일 · 실행 없이 단위 테스트가 부른다). `OverwriteConfig` · `RestoreOverwrites` 는 이 .cpp 가, `RebuildModule` 은
      *        `ModuleReload/ModuleRebuildStep.cpp` 가 등록한다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 모듈 리로드 폴더를 짓지 않아 그 단계가 없다.
      */
-    struct SW_DEVTOOLS_API AutomationHotReloadSteps
+    struct SW_DEV_TOOLS_API AutomationHotReloadSteps
     {
         /** @brief 비지 않았고, 절대 경로가 아니며, `..` 마디가 없는 상대 경로면 true 입니다(글 연산 — 판 머리 · 설정 파일 경로의 공통 판정). */
         [[nodiscard]] static bool isPlainRelativePath( string_view path );

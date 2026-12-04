@@ -27,7 +27,7 @@ namespace sw
      *          - 씬 하나를 읽는 도구(감시 값 · 치트 · 디버그 HUD · 퀘스트 목표 표시): `findOpen` — 열린 것이 둘 이상이면 오류로 멈춘다(어느 플레이어인지 등록 순서로 고르지 않는다).
      *            컴포넌트는 `onRegister` 에서 레지스트리에 올라 있어야 한다.
      */
-    struct SW_GF_API PlayerComponentUtil
+    struct SW_GAME_API PlayerComponentUtil
     {
         /** @brief @p component 와 같은 오브젝트의 @p T 입니다. 없으면 nullptr 입니다. */
         template <typename T>

@@ -60,7 +60,7 @@ namespace sw
      *          방향은 요, 피치, 롤이며, 앞은 요 0, 피치 0 에서 +Z 다(`CameraMode` 의 `makeFromYawPitchRoll` 과 같은 규약). 켤 때의 롤은 이어받아
      *          둘러보기가 지우지 않고, 기울이기 입력이 바꾼다(포토 모드의 더치 앵글).
      */
-    class SW_GF_API PhotoModeCamera
+    class SW_GAME_API PhotoModeCamera
     {
     public:
         PhotoModeCamera();
@@ -108,7 +108,7 @@ namespace sw
      * @brief 자유 카메라 조작입니다. 엔진 포토 모드 입력 맵(`EngineDefaultAssets::_photoModeInputMap`)을 읽어 들고, 켠 동안 게임 입력 레이어를 막아 폰에 새지 않게 합니다.
      * @details 언리얼 `ASpectatorPawn` 의 입력 컴포넌트 자리다. 포토 모드와 리플레이 자유 시점이 같은 맵 · 같은 액션 계약(`Photo.Move` 등)을 쓴다. 게임 스레드에서만 씁니다.
      */
-    class SW_GF_API PhotoModeControls
+    class SW_GAME_API PhotoModeControls
     {
     public:
         PhotoModeControls();

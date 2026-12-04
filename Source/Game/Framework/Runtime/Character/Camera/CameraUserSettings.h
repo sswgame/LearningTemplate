@@ -21,7 +21,7 @@
 namespace sw
 {
     /** @brief 카메라가 읽는 사용자 설정 값입니다. 기본값은 사용자가 아무것도 바꾸지 않은 상태(저작한 화면 그대로)입니다. */
-    struct SW_GF_API CameraUserSettings
+    struct SW_GAME_API CameraUserSettings
     {
         float32 _fieldOfViewScale{ 1.0f }; ///< tan(사용자 시야각 / 2) ÷ tan(기본 시야각 / 2). 1인칭 · 3인칭 시야각 반각의 tan 에 곱한다
         float32 _shakeScale{ 1.0f };       ///< 흔들림(손떨림 잡음 · 충격) 오프셋에 곱한다. 0 이면 끔

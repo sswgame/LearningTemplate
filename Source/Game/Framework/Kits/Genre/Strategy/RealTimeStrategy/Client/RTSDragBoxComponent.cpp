@@ -11,7 +11,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSCommandInputComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -22,7 +22,7 @@ namespace sw
      * @brief `TickGroup::PostUpdate` 에서 디렉터 오브젝트의 명령 입력을 읽기만 하고 자기 오브젝트의 메시에만 씁니다.
      */
     REFLECT( Category = "RealTimeStrategy", DisplayName = "RTS Drag Box", Tooltip = "Shows the drag-select box of the RTS Command Input on the game mode object" )
-    class RTSDragBoxComponent : public GameFrameworkComponent
+    class RTSDragBoxComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

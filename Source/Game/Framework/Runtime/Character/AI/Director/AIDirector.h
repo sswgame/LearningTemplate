@@ -38,7 +38,7 @@ namespace sw
     class WorldClock;
 
     /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
-    struct SW_GF_API AIDirectorContext
+    struct SW_GAME_API AIDirectorContext
     {
         ScheduleConditionContext _condition{};   ///< 플래그, 플레이어 태그(`_pNPCTags`), 세계 태그, 요일, 계절, 날씨, 하루의 때
         vector<hashed_string>    _listAreaTag{}; ///< 플레이어가 있는 지역의 태그(`areas` 조건)
@@ -81,7 +81,7 @@ namespace sw
 namespace sw
 {
     /** @brief 항목을 막은 까닭의 비트입니다. `AIDirector::computeBlockMask` 와 `explain` 이 씁니다. */
-    struct SW_GF_API AIDirectorBlock
+    struct SW_GAME_API AIDirectorBlock
     {
         static constexpr uint32 kWeight    = 1u << 0; ///< 가중치 0
         static constexpr uint32 kPacing    = 1u << 1; ///< 지금 페이싱 단계가 아니다
@@ -147,7 +147,7 @@ namespace sw
     };
 
     REFLECT()
-    class SW_GF_API AIDirector
+    class SW_GAME_API AIDirector
     {
     public:
         REFLECT_BODY();

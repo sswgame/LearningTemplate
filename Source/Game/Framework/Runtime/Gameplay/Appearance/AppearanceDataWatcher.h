@@ -26,7 +26,7 @@ namespace sw
      *          팩 빌드처럼 폴더가 디스크에 없으면 감시할 것이 없다 — `initialize` 가 false 를 돌려주고 그 까닭을 정보로 남긴다(오류가 아니다).
      *          감시는 범위의 콘텐츠 폴더 감시 창구(`IContentFolderWatch` — 개발 도구가 건다)로 한다. 창구가 없으면(배포) 감시하지 않는다(`initialize` 가 false).
      */
-    class SW_GF_API AppearanceDataWatcher
+    class SW_GAME_API AppearanceDataWatcher
     {
     public:
         AppearanceDataWatcher();

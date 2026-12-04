@@ -132,7 +132,7 @@ namespace sw
      * @class ServiceTransaction
      * @brief 한 번에 적용할 쓰기와 조건의 그룹(트랜잭션)입니다.
      */
-    class SW_GF_API ServiceTransaction
+    class SW_GAME_API ServiceTransaction
     {
     public:
         /** @brief 한 트랜잭션의 쓰기(put · erase) 상한입니다. 버전 조건(`requireVersion`)은 세지 않는다 — 읽기 집합 연결(`ServiceReadSetConnection`)이 읽은 만큼 덧붙이므로, 함께 세면 쓰기를 상한까지 짠 일(정산 페이지 · 죽은 신청 지우기)이 커밋에서 Invalid 였다. */
@@ -206,7 +206,7 @@ namespace sw
 namespace sw
 {
     /** @class ServiceIndexTable @brief 값 없는 줄의 표입니다(키가 곧 내용이다). */
-    class SW_GF_API ServiceIndexTable
+    class SW_GAME_API ServiceIndexTable
     {
     public:
         /** @brief 표가 없음입니다(규칙의 고르는 칸 — `ServiceTTLRule::_ttlIndexTable`). */
@@ -225,7 +225,7 @@ namespace sw
     };
 
     /** @class ServiceLinkTable @brief 다른 레코드의 id 하나를 가리키는 표입니다(가변 정수). 서비스 id(계정 · 세션 · 거래 · 길드)는 0 을 내지 않는다 — 0 은 깨진 값이다. */
-    class SW_GF_API ServiceLinkTable
+    class SW_GAME_API ServiceLinkTable
     {
     public:
         explicit ServiceLinkTable( const utf8* pName )
@@ -251,7 +251,7 @@ namespace sw
     };
 
     /** @class ServiceOpaqueTable @brief 이 서버가 뜻을 읽지 않는 바이트의 표입니다(봉인된 비밀 · 저장해 둔 응답). 바이트를 해석하는 코드는 다른 표 형식을 쓴다. */
-    class SW_GF_API ServiceOpaqueTable
+    class SW_GAME_API ServiceOpaqueTable
     {
     public:
         explicit ServiceOpaqueTable( const utf8* pName )
@@ -290,7 +290,7 @@ namespace sw
      * @brief 저장소 스레드에서 `ServiceStoreJob::run` 이 받는 동기 연결입니다.
      * @details 그 호출 동안만 유효하므로 보관하면 안 된다.
      */
-    class SW_GF_API IServiceStoreConnection
+    class SW_GAME_API IServiceStoreConnection
     {
     public:
         static constexpr int32 kMaxRecordSize = 64 * 1024;
@@ -457,7 +457,7 @@ namespace sw
      *          저장소는 `submit` 을 부른 스레드의 로그 컨텍스트(요청 추적 id 와 주체)를 저장해 두었다가 `run` 과 `complete` 동안 다시 설정한다.
      *          그래서 저장소 스레드의 로그 줄에도 같은 요청 꼬리표가 붙는다.
      */
-    class SW_GF_API ServiceStoreJob
+    class SW_GAME_API ServiceStoreJob
     {
     public:
         ServiceStoreJob() = default;

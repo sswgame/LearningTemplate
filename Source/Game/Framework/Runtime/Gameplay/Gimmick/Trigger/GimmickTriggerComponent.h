@@ -26,7 +26,7 @@ namespace sw
      * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 트리거의 기본 무게를 씁니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gimmick Weight", Tooltip = "Weight a pressure plate measures for this object" )
-    class SW_GF_API TriggerWeightOverrideComponent : public Component
+    class SW_GAME_API TriggerWeightOverrideComponent : public Component
     {
     public:
         REFLECT_BODY();
@@ -66,7 +66,7 @@ namespace sw
      *          원자 값으로 두었고, 회로의 스텝이 소비한다(`peekDamage` · `peekUses` 로 읽고 틱 뒤에 비운다). 겹침 목록은 PROPERTY 이므로 핫 리로드와 플레이 복원을 거쳐도 유지된다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gimmick Trigger", Tooltip = "Occupants, damage, uses and a signal that gimmick triggers read" )
-    class SW_GF_API GimmickTriggerComponent : public Component
+    class SW_GAME_API GimmickTriggerComponent : public Component
     {
     public:
         REFLECT_BODY();

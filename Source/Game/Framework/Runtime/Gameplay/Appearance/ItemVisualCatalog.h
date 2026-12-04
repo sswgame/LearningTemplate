@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 아이템 외형 하나입니다. */
     REFLECT()
-    struct SW_GF_API ItemVisualDef
+    struct SW_GAME_API ItemVisualDef
     {
         REFLECT_BODY();
 
@@ -81,7 +81,7 @@ namespace sw
      * @brief `<ItemVisualCatalog><ItemVisual id="rifle_m4" occupancy="TwoHanded" customization="Rifle" tags="Weapon.Rifle" defaultState="Drawn">` 아래
      *        `<Part>`, `<State>`, `<DamageStage>` 를 읽습니다.
      */
-    class SW_GF_API ItemVisualCatalog
+    class SW_GAME_API ItemVisualCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

@@ -27,7 +27,7 @@ namespace sw
 
     /** @brief 속성 하나가 거는 상태이상 하나의 확률입니다. */
     REFLECT()
-    struct SW_GF_API ElementStatusChance
+    struct SW_GAME_API ElementStatusChance
     {
         REFLECT_BODY();
 
@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 속성 선언(`<Element id/>`)입니다. */
     REFLECT()
-    struct SW_GF_API ElementDeclParams
+    struct SW_GAME_API ElementDeclParams
     {
         REFLECT_BODY();
 
@@ -51,7 +51,7 @@ namespace sw
 
     /** @brief 상성 규칙(`<Rule attack defend multiplier/>`)입니다. 규칙 줄은 배율을 적으려고 있는 것이다 — 빠진 배율을 1 로 두지 않는다. */
     REFLECT()
-    struct SW_GF_API ElementRuleParams
+    struct SW_GAME_API ElementRuleParams
     {
         REFLECT_BODY();
 
@@ -71,7 +71,7 @@ namespace sw
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
      *        를 읽습니다. 규칙이 없는 쌍은 1 배입니다. 선언하지 않은 속성을 쓰는 규칙 · 상태이상은 경고하고 버립니다(오타를 잡는다).
      */
-    class SW_GF_API ElementChart : public XMLCatalog<ElementChart>
+    class SW_GAME_API ElementChart : public XMLCatalog<ElementChart>
     {
         friend class XMLCatalog<ElementChart>;
 
@@ -123,5 +123,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ElementChart>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ElementChart );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ElementChart );
 } // namespace sw

@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 이모트 하나입니다. */
     REFLECT()
-    struct SW_GF_API EmoteDef
+    struct SW_GAME_API EmoteDef
     {
         REFLECT_BODY();
 
@@ -43,7 +43,7 @@ namespace sw
      *          다른 동작(상호작용 몽타주 · 페어드 애니메이션)이 애니메이터 상태를 바꾸면 이모트는 손을 뗀다(되돌리지 않는다).
      */
     REFLECT( Category = "Control", DisplayName = "Emote", Tooltip = "Pawn intent buttons play emotes on the animator; moving stops them" )
-    class SW_GF_API EmoteComponent : public Component
+    class SW_GAME_API EmoteComponent : public Component
     {
     public:
         REFLECT_BODY();

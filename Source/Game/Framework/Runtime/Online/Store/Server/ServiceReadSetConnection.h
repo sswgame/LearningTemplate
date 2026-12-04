@@ -30,7 +30,7 @@ namespace sw
      * @class ServiceReadSetConnection
      * @brief 읽은 레코드를 다음 커밋의 조건으로 붙이는 연결입니다. 저장소 스레드의 시도 하나 동안 스택에 두고 안쪽 연결보다 먼저 사라집니다.
      */
-    class SW_GF_API ServiceReadSetConnection final : public IServiceStoreConnection
+    class SW_GAME_API ServiceReadSetConnection final : public IServiceStoreConnection
     {
     public:
         /** @brief @p pStats 가 있으면 커밋 · 충돌을 거기에 센다. 일의 입구(`ServiceStoreJob::execute`)만 넘긴다(겹쳐 둔 포장은 null, 한 커밋을 두 번 세지 않는다). */

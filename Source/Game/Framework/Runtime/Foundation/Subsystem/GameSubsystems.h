@@ -17,19 +17,19 @@ namespace sw
         namespace internal
         {
             /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`linkGameSubsystems`). 묶이지 않았으면 엔진 범위를 `HostOnly` 칸을 거른 창구로 보이고, 엔진도 없으면 nullptr 입니다. */
-            SW_GAMESERVICE_API const ISubsystemLocator* findHostSubsystems();
+            SW_GAME_API const ISubsystemLocator* findHostSubsystems();
         } // namespace internal
 
         // linkGameSubsystems · unlinkGameSubsystems 는 Host/ModuleAPI/Service/GameSubsystemBinding.h 가 선언한다(진입점 매크로가 ModuleAPI 안에서 부른다).
 
         /** @brief 지금 게임 범위입니다. 게임 인스턴스가 서기 전이나 내려간 뒤에는 nullptr 입니다. */
-        SW_GAMESERVICE_API SubsystemCollection* findGameScope();
+        SW_GAME_API SubsystemCollection* findGameScope();
         /**
          * @brief 지금 게임 범위를 겁니다(nullptr 이면 풉니다). 게임 인스턴스가 기동 · 종료에서 부른다.
          * @details 지금 범위는 프로세스에 하나이고 게임 인스턴스도 프로세스당 하나다(`GameInstance` — 호스트는 옛 인스턴스를 내린 뒤 새 것을 세운다). 그 위에 테스트 범위
          *          (`ScopedGameScope`)가 잠시 이어질 수 있으므로, 해제하는 쪽은 자기 범위가 설정돼 있을 때만 해제한다. 조회는 게임 스레드에서만 한다.
          */
-        SW_GAMESERVICE_API void setGameScope( SubsystemCollection* pScope );
+        SW_GAME_API void setGameScope( SubsystemCollection* pScope );
 
         /** @brief 게임 수명의 찾기입니다. 지금 게임 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 표를 본다(`SubsystemLookup`). */
         struct GameSubsystemLookup : SubsystemLookup<GameSubsystemLookup>

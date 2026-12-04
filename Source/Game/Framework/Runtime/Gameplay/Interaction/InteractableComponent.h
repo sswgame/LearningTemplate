@@ -54,7 +54,7 @@ namespace sw
      *          `InteractionCompletedEvent` 를 내고, 권한 훅에 알린다. 게임 스레드에서 부르며, 하는 쪽이 호출을 틱 뒤로 미룬다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Interactable", Tooltip = "Something an interactor can use: data-defined kind, alignment point, cooldown, highlight" )
-    class SW_GF_API InteractableComponent : public Component
+    class SW_GAME_API InteractableComponent : public Component
     {
     public:
         REFLECT_BODY();

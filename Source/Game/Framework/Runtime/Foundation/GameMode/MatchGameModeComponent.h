@@ -24,7 +24,7 @@ namespace sw
      *          끝내기(`finishMinigame`)는 이 클래스 안에만 있다 — 파생이 유지 시간을 건너뛰거나 두 번 끝낼 수 없다.
      */
     REFLECT( Abstract, Category = "Framework", DisplayName = "Match Game Mode", Tooltip = "Base of the game modes whose match ends with a result and finishes the minigame" )
-    class SW_GF_API MatchGameModeComponent : public GameModeComponent
+    class SW_GAME_API MatchGameModeComponent : public GameModeComponent
     {
     public:
         REFLECT_BODY();

@@ -11,7 +11,7 @@
         ],
         "platform": {
             "windows": [
-                "-DSW_GF_IMPORTS",
+                "-DSW_GAME_IMPORTS",
                 "-DSW_KIT_IMPORTS"
             ],
             "linux": [],

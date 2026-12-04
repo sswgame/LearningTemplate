@@ -25,7 +25,7 @@ namespace sw
      * @struct AutomationHangPayload
      * @brief 행 보고를 쓰는 데 필요한 값을 담은 고정 크기 평범한 자료입니다(복사 가능, 할당 없음). 글은 끝에 0 이 붙는 고정 배열입니다.
      */
-    struct SW_DEVTOOLS_API AutomationHangPayload
+    struct SW_DEV_TOOLS_API AutomationHangPayload
     {
         static constexpr uint32 kScenarioBytes   = 96;
         static constexpr uint32 kBackendBytes    = 24;
@@ -72,7 +72,7 @@ namespace sw
      * @details 행 처리는 할당 · 잠금 없이 한다 — 스냅샷을 읽어 보고를 OS 원시 호출로 쓰고, 크래시 컨텍스트 · 빵부스러기 파일(`CrashHandler::reportHang`)을 남기고, stderr 에 한 줄 적은 뒤
      *          종료 함수(기본은 `Process::exitImmediately`)를 부른다. 로거를 거치지 않는다 — 비동기 로거는 크래시 직전 줄을 잃고 락을 쥔 게임 스레드와 얽힐 수 있다.
      */
-    class SW_DEVTOOLS_API AutomationHangWatchdog
+    class SW_DEV_TOOLS_API AutomationHangWatchdog
     {
     public:
         /** @brief 프로세스를 끝내는 함수 모양입니다. 기본은 `Process::exitImmediately`(테스트가 기록만 하는 함수로 바꾼다). */

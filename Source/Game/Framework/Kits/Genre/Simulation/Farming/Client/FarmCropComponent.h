@@ -11,7 +11,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -25,7 +25,7 @@ namespace sw
      *          다 자라면 제 모델(무 · 당근 · 호박 · 옥수수)이고, 제 모델이 없는 작물은 잎에 작물 색을 입힙니다. 모델은 밭 뷰가 미리 쥐고 있어 바꿀 때 읽지 않습니다.
      */
     REFLECT( Category = "Farming", DisplayName = "Farm Crop View", Tooltip = "Shows the crop of one field tile of the farm game mode" )
-    class SW_KIT_CLIENT_API FarmCropComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API FarmCropComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

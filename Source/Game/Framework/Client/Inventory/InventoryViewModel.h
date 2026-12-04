@@ -15,7 +15,7 @@ namespace sw
 {
     /** @class InventoryViewModel @brief 인벤토리 문서가 `{bind:_details}` · `_stats` · `_weight` · `_status` 로 읽는 값입니다. */
     REFLECT()
-    class SW_GF_API InventoryViewModel : public UIViewModel
+    class SW_GAME_API InventoryViewModel : public UIViewModel
     {
     public:
         REFLECT_BODY();

@@ -29,7 +29,7 @@ namespace sw
      *          언리얼 Mass Representation 의 "엔티티 → 시각 설명" 표, 유니티 Addressables 키 표와 같은 자리다.
      */
     REFLECT()
-    struct SW_GF_API RuleViewDef
+    struct SW_GAME_API RuleViewDef
     {
         REFLECT_BODY();
 
@@ -49,7 +49,7 @@ namespace sw
      * @brief `<RuleViewCatalog><View id="marine" mesh="game/playground/starskirmish/models/craft_speeder_a.mesh" width="2.1"/></RuleViewCatalog>` 를 읽습니다(`*.views.xml`).
      * @details 줄이 없는 규칙 id 를 어떻게 그릴지(그리지 않음 · 색 상자)는 쓰는 게임이 정한다. 모든 규칙이 줄을 가져야 하는 게임은 시작할 때 맞춰 본다.
      */
-    class SW_GF_API RuleViewCatalog : public GameCatalog<RuleViewDef, XMLCatalog<RuleViewCatalog>>
+    class SW_GAME_API RuleViewCatalog : public GameCatalog<RuleViewDef, XMLCatalog<RuleViewCatalog>>
     {
         friend class XMLCatalog<RuleViewCatalog>;
 
@@ -72,5 +72,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RuleViewCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, RuleViewCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RuleViewCatalog );
 } // namespace sw

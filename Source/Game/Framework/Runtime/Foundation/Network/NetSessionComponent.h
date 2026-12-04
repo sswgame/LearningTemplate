@@ -24,7 +24,7 @@ namespace sw
      * @brief 넷 링크가 있는 월드에서 플레이를 시작할 때 파생의 `onNetSessionBegin` 을 한 번 부릅니다. 자세한 계약은 파일 머리말을 보세요.
      */
     REFLECT( Abstract, Category = "Network", DisplayName = "Net Session", Tooltip = "Base of the components that start replication when the scene has a network link" )
-    class SW_GF_API NetSessionComponent : public Component
+    class SW_GAME_API NetSessionComponent : public Component
     {
     public:
         REFLECT_BODY();

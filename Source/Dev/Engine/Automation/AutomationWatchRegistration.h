@@ -79,7 +79,7 @@ namespace sw
          * @brief 등록 목록입니다(등록 순서 · 이름은 대소문자를 가린다). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
          *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드와 정적 초기화에서만 만진다.
          */
-        SW_ENGINE_DEV_API static RegistrationList<const AutomationWatchRegistration>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationWatchRegistration>& getEntries();
     };
 
     /** @brief `SW_AUTOMATION_WATCH` 가 두는 정적 등록자입니다. 등록이 거절됐으면 내릴 때 빼지 않습니다(앞 등록을 지우지 않게). */

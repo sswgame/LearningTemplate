@@ -21,7 +21,7 @@ namespace sw
      * @class HostNameResolver
      * @brief 맡긴 이름을 받은 순서대로 하나씩 풉니다. 처음 이름을 받을 때 스레드를 띄우고, 주인이 `stop` 을 부릅니다.
      */
-    class SW_GF_API HostNameResolver
+    class SW_GAME_API HostNameResolver
     {
     public:
         /** @brief 해석 결과입니다(해석 스레드). @p bResolved 가 거짓이면 @p address 는 맡긴 포트의 빈 주소입니다. */

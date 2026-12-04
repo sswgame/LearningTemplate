@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 상태 태그 하나가 지글 동작 배율을 정합니다(`<ActionScale tag scale/>`). 맞는 태그가 여럿이면 가장 큰 배율, 없으면 1 입니다. */
     REFLECT()
-    struct SW_GF_API BodyActionScaleDef
+    struct SW_GAME_API BodyActionScaleDef
     {
         REFLECT_BODY();
 
@@ -65,7 +65,7 @@ namespace sw
      *          머티리얼 매개변수 `parameter` 에 0..1 로 쓴다(눈 셰이딩 기능이 같은 이름을 읽는다).
      */
     REFLECT()
-    struct SW_GF_API BodyPupilDef
+    struct SW_GAME_API BodyPupilDef
     {
         REFLECT_BODY();
 
@@ -106,7 +106,7 @@ namespace sw
      *          언리얼에서는 나이아가라 시스템을 소켓에 붙여 애님 노티파이로 켜는 자리다 — 여기서는 표면 흐름과 같은 상태(줄기 · 방아쇠 세기)가 켜고 끈다.
      */
     REFLECT()
-    struct SW_GF_API BodyFluidDef
+    struct SW_GAME_API BodyFluidDef
     {
         REFLECT_BODY();
 
@@ -153,7 +153,7 @@ namespace sw
 {
     /** @brief 몸 프로필 하나입니다. 상속(`_base`)은 읽기 전에 합쳐져 있다. `id` 와 자식 원소는 카탈로그가 읽는다. */
     REFLECT()
-    struct SW_GF_API CharacterBodyProfileDef
+    struct SW_GAME_API CharacterBodyProfileDef
     {
         REFLECT_BODY();
 
@@ -176,7 +176,7 @@ namespace sw
 namespace sw
 {
     /** @class CharacterBodyProfileCatalog @brief `<BodyProfileCatalog>` 를 읽습니다. 형식은 파일 머리말에 있습니다. */
-    class SW_GF_API CharacterBodyProfileCatalog
+    class SW_GAME_API CharacterBodyProfileCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

@@ -50,7 +50,7 @@ namespace sw
      *          ③ 전역 변수 이름으로 시작하면 값 하나는 읽기, 그 뒤가 있으면 쓰기(`gv_timeScale 0.5`). 쓰기는 `setValueFromString` 이라
      *          변경 콜백이 불린다(패널 · 명령줄과 같은 길). 답은 출력 줄에 쌓고 로그(`DevConsole`)에도 남긴다 — 에디터 Output Log 에 보인다.
      */
-    class SW_DEVTOOLS_API DevConsole
+    class SW_DEV_TOOLS_API DevConsole
     {
     public:
         static constexpr uint32 kMaxHistoryCount = 64;

@@ -22,7 +22,7 @@ namespace sw
      *          나갔다 다시 들어와야 돌아간다. 도착 자리가 그 볼륨 밖이면(겹침이 생기지 않으면) 물리가 한 걸음 돈 뒤 기다림을 버린다. 안에 선 채 저장 · 복원해도 되돌아가지 않는다. 동작의 순간이동은 `object.teleport`(`ObjectActions`)이다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Teleport Trigger", Tooltip = "Moves what enters to the destination object (portal, floor door); paired portals do not bounce" )
-    class SW_GF_API TeleportTriggerComponent : public TriggerComponent
+    class SW_GAME_API TeleportTriggerComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

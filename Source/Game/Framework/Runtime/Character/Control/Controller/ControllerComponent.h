@@ -65,7 +65,7 @@ namespace sw
      *          남이 쥔 폰을 쥐면 그 조종자는 놓는다. 폰 하나에 조종자 하나이다.
      */
     REFLECT( Abstract, Category = "Control", DisplayName = "Controller", Tooltip = "Possesses a pawn and produces its control intent each tick" )
-    class SW_GF_API ControllerComponent : public Component
+    class SW_GAME_API ControllerComponent : public Component
     {
     public:
         REFLECT_BODY();

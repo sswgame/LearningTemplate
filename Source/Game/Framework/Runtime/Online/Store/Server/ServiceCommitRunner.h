@@ -31,7 +31,7 @@ namespace sw
      * @class ServiceCommitAttempt
      * @brief 시도 하나의 연결입니다. 읽기는 그 시도의 커밋 조건이 되고, 커밋할 수 있다. `ServiceCommitRunner` 만 만든다.
      */
-    class SW_GF_API ServiceCommitAttempt final : public IServiceStoreConnection
+    class SW_GAME_API ServiceCommitAttempt final : public IServiceStoreConnection
     {
     public:
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _readSet.readRecord( table, key, outRecord ); }
@@ -68,7 +68,7 @@ namespace sw
     };
 
     /** @brief 커밋 실행기입니다(전부 static, 저장소 스레드에서 부른다). */
-    struct SW_GF_API ServiceCommitRunner
+    struct SW_GAME_API ServiceCommitRunner
     {
         /**
          * @brief @p attemptFunction( `ServiceCommitAttempt&` ) 을 값을 돌려줄 때까지(상한 `OnlineLimit::kMaxConflictRetry`) 부릅니다.

@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 체크포인트 정의 하나입니다(장르 카탈로그 · 씬 데이터가 준다). */
     REFLECT()
-    struct SW_GF_API CheckpointDef
+    struct SW_GAME_API CheckpointDef
     {
         REFLECT_BODY();
 
@@ -39,7 +39,7 @@ namespace sw
 
     /** @brief 켠 체크포인트 하나입니다. */
     REFLECT()
-    struct SW_GF_API CheckpointRecord
+    struct SW_GAME_API CheckpointRecord
     {
         REFLECT_BODY();
 
@@ -69,7 +69,7 @@ namespace sw
      * @brief 켠 체크포인트 목록과 지금 부활 지점입니다.
      */
     REFLECT()
-    class SW_GF_API CheckpointState
+    class SW_GAME_API CheckpointState
     {
     public:
         REFLECT_BODY();

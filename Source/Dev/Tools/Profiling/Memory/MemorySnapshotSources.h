@@ -28,7 +28,7 @@ namespace sw
      * @brief 스냅숏 하나를 모을 원천과, 그 원천에서 스냅숏을 짓는 함수들입니다. 없는 원천(nullptr · 빈 목록)의 시트는 빈다. 포인터는 `collect` 가 도는 동안만 쓴다.
      * @details 시트마다 함수 하나다(시트를 더하면 함수 하나가 는다).
      */
-    struct SW_DEVTOOLS_API MemorySnapshotSources
+    struct SW_DEV_TOOLS_API MemorySnapshotSources
     {
         const MemoryProfiler*            _pProfiler{ nullptr };     ///< 태그 · 할당 사이트
         uint32                           _allocationSiteLimit{ 0 }; ///< 할당 사이트 줄 상한(`Config/Dev/DevConfig.json:_memorySnapshot`)
@@ -66,7 +66,7 @@ namespace sw
      * @brief 구성마다 있고 없는 원천 하나의 등록입니다(`SW_MEMORY_SNAPSHOT_SOURCE`) — 클라이언트의 GPU 자원처럼 전용 서버가 짓지 않는 원천을 그 구성의 파일이 스스로 등록한다.
      * @details 공용 수집은 등록된 원천만 돈다 — 서버 구성이 렌더 이음매를 알 일이 없다(언리얼 memreport 가 모듈마다 등록된 명령을 도는 것과 같은 자리).
      */
-    struct SW_DEVTOOLS_API MemorySnapshotSourceRegistration
+    struct SW_DEV_TOOLS_API MemorySnapshotSourceRegistration
     {
         static constexpr const utf8* kEntryKind = "Memory snapshot source";
 

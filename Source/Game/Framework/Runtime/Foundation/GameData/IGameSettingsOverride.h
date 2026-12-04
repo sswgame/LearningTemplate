@@ -17,7 +17,7 @@ namespace sw
     struct GameSettings;
 
     /** @class IGameSettingsOverride @brief 읽은 gamesettings 를 고치는 쪽입니다. 게임 스레드에서 부릅니다. */
-    class SW_GF_API IGameSettingsOverride
+    class SW_GAME_API IGameSettingsOverride
     {
     public:
         virtual ~IGameSettingsOverride() = default;

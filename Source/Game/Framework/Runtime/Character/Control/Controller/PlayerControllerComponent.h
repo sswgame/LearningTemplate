@@ -48,7 +48,7 @@ namespace sw
      *          활성 화면이 커서를 바라면(`needsCursor`) 마우스 잠금을 쉬고 시선을 쌓지 않는다. 화면이 닫히면 요청해 둔 잠금으로 돌아간다.
      */
     REFLECT( Category = "Control", DisplayName = "Player Controller", Tooltip = "Local player: InputMap actions -> control intent; moves the view target and input layer with possession" )
-    class SW_GF_API PlayerControllerComponent : public ControllerComponent
+    class SW_GAME_API PlayerControllerComponent : public ControllerComponent
     {
     public:
         REFLECT_BODY();

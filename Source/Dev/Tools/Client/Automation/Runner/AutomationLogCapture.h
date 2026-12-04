@@ -41,7 +41,7 @@ namespace sw
      *          실행기 자신의 줄(`[Scenario]`)도 모아 id 로 센다(`Automation.HeldClockFrame`). 로그 게이트는 그 줄을 보지 않는다(`AutomationLogPolicy::isExemptMessage`).
      *          리스너가 `this` 를 가리키므로 복사 · 이동하지 않는다.
      */
-    class SW_DEVTOOLS_API AutomationLogCapture final : public IAutomationLogCounter
+    class SW_DEV_TOOLS_API AutomationLogCapture final : public IAutomationLogCounter
     {
     public:
         AutomationLogCapture();

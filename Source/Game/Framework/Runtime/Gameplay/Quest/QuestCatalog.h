@@ -136,7 +136,7 @@ namespace sw
 {
     /** @brief 퀘스트 하나입니다. 첫 단계에서 시작합니다. */
     REFLECT()
-    struct SW_GF_API QuestDef
+    struct SW_GAME_API QuestDef
     {
         REFLECT_BODY();
 
@@ -175,7 +175,7 @@ namespace sw
      *     </QuestCatalog>
      * @endcode
      */
-    class SW_GF_API QuestCatalog : public GameCatalog<QuestDef, XMLCatalog<QuestCatalog>>
+    class SW_GAME_API QuestCatalog : public GameCatalog<QuestDef, XMLCatalog<QuestCatalog>>
     {
         friend class XMLCatalog<QuestCatalog>;
 
@@ -192,5 +192,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<QuestCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, QuestCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, QuestCatalog );
 } // namespace sw

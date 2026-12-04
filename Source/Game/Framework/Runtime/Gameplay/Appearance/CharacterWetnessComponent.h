@@ -30,7 +30,7 @@ namespace sw
      * @brief 비와 물이 몸 표면(젖음 · 씻김)을 바꾸는 규칙입니다(파일 머리말 참고). 외형 컴포넌트와 같은 오브젝트에 둡니다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Wetness", Tooltip = "Rain and water change the body surface: wetness rises, water washes dirt and blood" )
-    class SW_GF_API CharacterWetnessComponent : public Component
+    class SW_GAME_API CharacterWetnessComponent : public Component
     {
     public:
         REFLECT_BODY();

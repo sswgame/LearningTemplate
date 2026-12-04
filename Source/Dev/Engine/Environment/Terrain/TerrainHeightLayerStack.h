@@ -29,7 +29,7 @@ namespace sw
      * @details 레이어 값은 낸 쪽(`SplineRoadComponent` 같은 정의 컴포넌트)이 자기 저장된 정의(스플라인 · 단면)에서 다시 짓는다.
      *          지형은 원본만 저장하므로 저장 · 다시 열기 · 정의 이동에서 원래 땅이 남는다.
      */
-    struct SW_ENGINE_DEV_API TerrainHeightLayer
+    struct SW_DEV_ENGINE_API TerrainHeightLayer
     {
         const void*        _pSource{ nullptr }; ///< 레이어를 낸 쪽입니다. 레이어는 저장하지 않는 일시 값이라 주소가 열쇠다
         int32              _order{ 0 };         ///< 작은 것부터 덮는다(같으면 넣은 순서)
@@ -46,7 +46,7 @@ namespace sw
      * @class TerrainHeightLayerStack
      * @brief 지형 하나의 높이 레이어들(덮는 순서)입니다. 지형이 덮개로 들고(`TerrainComponent::setHeightOverlay`), 정적 함수가 지형을 받아 고친다.
      */
-    class SW_ENGINE_DEV_API TerrainHeightLayerStack final : public TerrainHeightOverlay
+    class SW_DEV_ENGINE_API TerrainHeightLayerStack final : public TerrainHeightOverlay
     {
     public:
         TerrainHeightLayerStack();

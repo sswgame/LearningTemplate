@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief `ability.applyEffect` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AbilityEffectActionParams
+    struct SW_GAME_API AbilityEffectActionParams
     {
         REFLECT_BODY();
 
@@ -38,7 +38,7 @@ namespace sw
 
     /** @brief `ability.removeEffect` 의 칸입니다. 이펙트가 비면 이 길(출처)이 건 이펙트를 모두 지웁니다. */
     REFLECT()
-    struct SW_GF_API AbilityEffectRemoveParams
+    struct SW_GAME_API AbilityEffectRemoveParams
     {
         REFLECT_BODY();
 
@@ -48,7 +48,7 @@ namespace sw
 
     /** @brief `ability.removeStacks` 의 칸입니다(점프 탈출이 가라앉음 스택을 줄인다). */
     REFLECT()
-    struct SW_GF_API AbilityStackRemoveParams
+    struct SW_GAME_API AbilityStackRemoveParams
     {
         REFLECT_BODY();
 
@@ -60,7 +60,7 @@ namespace sw
 
     /** @brief `ability.grant` · `ability.activate` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AbilityGrantParams
+    struct SW_GAME_API AbilityGrantParams
     {
         REFLECT_BODY();
 
@@ -70,7 +70,7 @@ namespace sw
 
     /** @brief `health.kill` 의 칸입니다. 기본은 무적을 존중합니다. */
     REFLECT()
-    struct SW_GF_API HealthKillParams
+    struct SW_GAME_API HealthKillParams
     {
         REFLECT_BODY();
 
@@ -85,7 +85,7 @@ namespace sw
      * @struct AbilityActions
      * @brief 동작 칸이 가리키는 카탈로그 id 를 읽을 때 봅니다(지역 프로필 로드 — 모르는 이펙트 · 어빌리티면 로드 실패).
      */
-    struct SW_GF_API AbilityActions
+    struct SW_GAME_API AbilityActions
     {
         /**
          * @brief 호출 @p call 이 이 파일의 동작이면 카탈로그에 있는 id 인지 봅니다. 다른 동작은 true 입니다. 틀리면 까닭을 오류 로그로 남깁니다.

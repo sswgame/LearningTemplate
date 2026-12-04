@@ -68,7 +68,7 @@ namespace sw
     };
 
     /** @class AutomationPerBackend @brief 백엔드마다 실행입니다. 게임 스레드가 아닌 헤드리스 작업에서 부릅니다. */
-    class SW_DEVTOOLS_API AutomationPerBackend
+    class SW_DEV_TOOLS_API AutomationPerBackend
     {
     public:
         /**

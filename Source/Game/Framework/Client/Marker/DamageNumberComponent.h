@@ -28,7 +28,7 @@ namespace sw
      *          피해를 내는 곳은 `spawnNumber` 하나만 쓴다. 마커와 숫자 컴포넌트를 함께 붙여 준다.
      */
     REFLECT( Category = "UI", DisplayName = "Damage Number Component", Tooltip = "Floating damage number drawn by the object's screen-marker WidgetComponent" )
-    class SW_GF_API DamageNumberComponent : public Component
+    class SW_GAME_API DamageNumberComponent : public Component
     {
     public:
         REFLECT_BODY();

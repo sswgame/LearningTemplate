@@ -32,7 +32,7 @@ namespace sw
      * @class ReplayPlayer
      * @brief 파일 하나를 세계 하나에 트는 재생기입니다.
      */
-    class SW_GF_API ReplayPlayer
+    class SW_GAME_API ReplayPlayer
     {
     public:
         ReplayPlayer();

@@ -56,7 +56,7 @@ namespace sw
      * @class MinigameSubsystem
      * @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<MinigameSubsystem>()`). 게임 스레드에서만 부릅니다.
      */
-    class SW_GF_API MinigameSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API MinigameSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다

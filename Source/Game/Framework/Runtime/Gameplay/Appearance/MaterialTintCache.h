@@ -27,7 +27,7 @@ namespace sw
      *          기록과 겹친다. 인스턴스는 `"_color"` 벡터 매개변수 하나를 바꿉니다. 게임 스레드에서만 씁니다.
      *          캐시는 선형 색 하나로 인스턴스를 찾고 `setLinearColorParameter` 로 싣는다(언리얼 MID 의 `FLinearColor` 벡터 파라미터). 적은 sRGB 색은 `toLinear` 로 푼 뒤 같은 길을 간다.
      */
-    class SW_GF_API MaterialTintCache
+    class SW_GAME_API MaterialTintCache
     {
     public:
         MaterialTintCache();

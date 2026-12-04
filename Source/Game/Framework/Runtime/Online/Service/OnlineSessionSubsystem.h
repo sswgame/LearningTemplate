@@ -39,7 +39,7 @@ namespace sw
      * @class OnlineSessionSubsystem
      * @brief 게임의 온라인 세션입니다. 게임 스레드에서 씁니다.
      */
-    class SW_GF_API OnlineSessionSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API OnlineSessionSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)

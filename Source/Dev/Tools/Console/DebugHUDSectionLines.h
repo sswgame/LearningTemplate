@@ -13,7 +13,7 @@ namespace sw
     struct DebugHUDSectionRegistration;
 
     /** @struct DebugHUDSectionLines @brief 파일 머리말 참고. */
-    struct SW_DEVTOOLS_API DebugHUDSectionLines
+    struct SW_DEV_TOOLS_API DebugHUDSectionLines
     {
         /** @brief @p section 의 줄 본문을 부르고 감시 값 묶음을 뒤에 적습니다(@p writer 는 부르는 쪽이 비운다). 게임 스레드에서 부릅니다. */
         static void write( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );

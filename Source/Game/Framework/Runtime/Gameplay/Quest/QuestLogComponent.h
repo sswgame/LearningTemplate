@@ -37,7 +37,7 @@ namespace sw
      *            지역 클리어)은 디렉터가 직접 `notify` 한다.
      */
     REFLECT( Category = "Framework", DisplayName = "Quest Log", Tooltip = "One player's quest log, on the controller object (or the director object in a scene without a controller)" )
-    class SW_GF_API QuestLogComponent : public Component
+    class SW_GAME_API QuestLogComponent : public Component
     {
     public:
         REFLECT_BODY();

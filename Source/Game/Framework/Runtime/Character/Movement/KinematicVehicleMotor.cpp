@@ -47,7 +47,7 @@ namespace sw
     }
 
     /** @brief `KinematicVehicleSettings` 의 데이터 파일 종류입니다(`AssetRef<KinematicVehicleSettings>` 가 접미사로 가른다). */
-    SW_MODULE_SHARED_ASSET_CACHE( KinematicVehicleTuning, KinematicVehicleSettings, SW_GF_API, KinematicVehicleSettings::kAssetType.withLoader( AssetTypeLoader::of<KinematicVehicleSettings>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( KinematicVehicleTuning, KinematicVehicleSettings, SW_GAME_API, KinematicVehicleSettings::kAssetType.withLoader( AssetTypeLoader::of<KinematicVehicleSettings>( MemoryTag::Game ) ) );
 } // namespace sw
 
 namespace sw

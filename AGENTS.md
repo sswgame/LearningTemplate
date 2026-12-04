@@ -38,15 +38,15 @@
 | --- | --- | --- |
 | `SW_API` | `Engine.dll` | `SW_EXPORTS` |
 | `SW_MODULE_API` | 동적으로 읽는 모든 모듈의 C-ABI 진입점 | `SW_MODULE_EXPORTS` |
-| `SW_GF_API` | `GameFramework.dll`(Base) | `SW_GF_EXPORTS` |
+| `SW_GAME_API` | `GameFramework.dll`(Base, ModuleAPI 의 게임 서비스 연결 함수 포함) | `SW_GAME_EXPORTS` |
 | `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | `SW_KIT_EXPORTS` / `SW_KIT_IMPORTS` |
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `GF_Server_<X>` / `GF_Client_<X>` | `SW_KIT_SERVER_EXPORTS` / `SW_KIT_CLIENT_EXPORTS` |
 | `SW_ONLINE_CORE_SERVER_API` | `GF_Server_OnlineCore`(다른 서버 키트가 링크) | `SW_ONLINE_CORE_SERVER_EXPORTS` |
 | `SW_EDITOR_API` | `EditorModule.dll` | `SW_EDITOR_EXPORTS` |
-| `SW_DEVTOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | `SW_DEVTOOLS_EXPORTS` |
-| `SW_GAMESERVICE_API` | ModuleAPI 의 GameService 로케이터(클래스 매크로가 아니다) | — |
+| `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | `SW_DEV_TOOLS_EXPORTS` |
+| `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | `SW_DEV_ENGINE_EXPORTS` |
 
-- 키트 헤더에서 `SW_GF_API` 를 쓰지 않는다 — 키트 TU 는 `SW_GF_EXPORTS` 를 정의하지 않아 클래스가 import 로 잡힌다.
+- 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다 — 키트 TU 는 `SW_GAME_EXPORTS` 를 정의하지 않아 클래스가 import 로 잡힌다.
 - 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.
 - 서버 TU 는 `SW_KIT_EXPORTS` 를 정의하지 않는다. 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다.
 

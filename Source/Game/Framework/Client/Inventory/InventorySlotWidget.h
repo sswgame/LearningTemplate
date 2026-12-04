@@ -22,7 +22,7 @@ namespace sw
      *          길게 누르기는 화면이 누른 시간을 세어 동작 메뉴를 연다(터치 — 입력 맵의 hold 문턱).
      */
     REFLECT( Abstract )
-    class SW_GF_API InventorySlotWidget : public ButtonWidget
+    class SW_GAME_API InventorySlotWidget : public ButtonWidget
     {
     public:
         REFLECT_BODY();

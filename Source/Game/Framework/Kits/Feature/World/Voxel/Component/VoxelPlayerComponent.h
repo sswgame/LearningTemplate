@@ -23,7 +23,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -50,7 +50,7 @@ namespace sw
      *          디렉터가 월드를 바꿉니다. 몸의 위치와 핫바는 이 타입을 정의한 .cpp 가 모든 게임의 상태 스냅샷에 올립니다(`StatefulComponentRegistrar`). 블록 카탈로그는 게임 서비스(`VoxelBlockCatalog`)로 읽습니다.
      */
     REFLECT( Category = "Voxel", DisplayName = "Voxel Player", Tooltip = "First-person voxel body, block breaking and placing, and the hotbar" )
-    class SW_KIT_API VoxelPlayerComponent : public GameFrameworkComponent
+    class SW_KIT_API VoxelPlayerComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

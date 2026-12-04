@@ -24,7 +24,7 @@ namespace sw
      *          가장자리에 붙었으면 막대를 `WidgetMarkerPlacement::_edgeAngle` 로 돌려 보입니다(화면 안이면 숨긴다).
      */
     REFLECT( Category = "UI", DisplayName = "Objective Marker", Tooltip = "Screen marker with a name, the distance and an edge arrow when the objective is off screen" )
-    class SW_GF_API ObjectiveMarkerComponent : public WidgetComponent
+    class SW_GAME_API ObjectiveMarkerComponent : public WidgetComponent
     {
     public:
         REFLECT_BODY();

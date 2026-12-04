@@ -21,7 +21,7 @@ namespace sw
      * @brief 결정적 난수입니다. 장르를 가리지 않아서 슈터의 탄 퍼짐, 테마파크의 손님 성향, 농장의 날씨가 같은 것을 씁니다.
      * @details 수열(`nextUint` · `nextFloat` · `nextRange` · `nextInt` · `nextChance`) · 가중치 고르기(`pickWeightedIndex`) · 섞기(`shuffle`)는 모두 `DeterministicRandom32` 이다.
      */
-    class SW_GF_API GameRandom : public DeterministicRandom32
+    class SW_GAME_API GameRandom : public DeterministicRandom32
     {
     public:
         using DeterministicRandom32::DeterministicRandom32;
@@ -38,7 +38,7 @@ namespace sw
      *          - `makeForWorld`: 서버 권위 게임. 넷 링크가 서버인 월드는 운영체제 난수, 혼자 하는 판과 클라이언트(예측한 모습)는 정해진 값이라 되풀이할 수 있다.
      *          - `makeFixed`: 같은 입력이면 같은 결과여야 하는 시뮬레이션(락스텝 · 롤백 · 테스트). 모든 참가자가 같은 씨앗을 나눈다 — 이런 게임은 씨앗을 숨길 수 없다.
      */
-    class SW_GF_API WorldSeed
+    class SW_GAME_API WorldSeed
     {
     public:
         /** @brief @p component 가 사는 월드의 씨앗입니다(서버면 운영체제 난수, 아니면 @p fixedSeed). */

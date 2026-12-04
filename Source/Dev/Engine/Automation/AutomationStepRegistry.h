@@ -142,7 +142,7 @@ namespace sw
         /** @brief 실행 · 준비 함수 가운데 하나는 있습니다. */
         bool isEntryValid() const { return _pRun != nullptr || _pPrepare != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
-        SW_ENGINE_DEV_API static RegistrationList<const AutomationStepRegistration>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationStepRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -196,25 +196,25 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pReadiness != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
-        SW_ENGINE_DEV_API static RegistrationList<const AutomationBlocker>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationBlocker>& getEntries();
 
         /** @brief 시작을 미루는 조건(`Start` · `Clock`) 중 하나라도 진행 중이면 true 입니다. */
-        SW_ENGINE_DEV_API static bool isStartBlocked();
+        SW_DEV_ENGINE_API static bool isStartBlocked();
         /** @brief 지금 화면 캡처를 미루는 조건(`Capture` · `Start` · `Clock`)의 첫 진행 중인 것입니다. */
-        SW_ENGINE_DEV_API static AutomationWaitingCondition findCaptureBlocker();
+        SW_DEV_ENGINE_API static AutomationWaitingCondition findCaptureBlocker();
         /** @brief 지금 시계를 잡고 있는 조건(`Clock`)의 첫 진행 중인 것입니다. */
-        SW_ENGINE_DEV_API static AutomationWaitingCondition findClockHolder();
+        SW_DEV_ENGINE_API static AutomationWaitingCondition findClockHolder();
         /** @brief 지금 시나리오 끝(`<Pass/>`)을 미루는 조건(`Finish` 만)의 첫 진행 중인 것입니다. */
-        SW_ENGINE_DEV_API static AutomationWaitingCondition findFinishBlocker();
+        SW_DEV_ENGINE_API static AutomationWaitingCondition findFinishBlocker();
         /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
-        SW_ENGINE_DEV_API static AutomationWaitingCondition findStabilityCondition();
+        SW_DEV_ENGINE_API static AutomationWaitingCondition findStabilityCondition();
         /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
-        SW_ENGINE_DEV_API static string describeActiveBlockers();
+        SW_DEV_ENGINE_API static string describeActiveBlockers();
         /**
          * @brief 문턱을 받는 조건마다 @p mapThreshold(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)에서 제 이름의 값을 넘깁니다. 값이 없거나 조건이 거절하면 그 오류입니다(첫 오류에서 멈춘다).
          * @details 시나리오를 시작할 때마다 부른다(`AutomationRunPolicy::load`). 뒤에 올라온 모듈의 조건도 문턱을 받는다.
          */
-        [[nodiscard]] SW_ENGINE_DEV_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
+        [[nodiscard]] SW_DEV_ENGINE_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
     };
 } // namespace sw
 

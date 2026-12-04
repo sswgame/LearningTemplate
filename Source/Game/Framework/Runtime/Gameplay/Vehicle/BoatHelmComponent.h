@@ -25,7 +25,7 @@ namespace sw
      *          의도가 0 이라 배는 키를 가운데로 두고 노를 멈춘다(돛은 접힌다).
      */
     REFLECT( Category = "Vehicle", DisplayName = "Boat Helm", Tooltip = "Control intent -> boat helm input: throttle (oars, engine, sail) and rudder" )
-    class SW_GF_API BoatHelmComponent : public Component
+    class SW_GAME_API BoatHelmComponent : public Component
     {
     public:
         REFLECT_BODY();

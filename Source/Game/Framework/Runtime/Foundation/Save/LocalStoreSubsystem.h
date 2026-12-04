@@ -24,7 +24,7 @@ namespace sw
      * @details 프레임마다 인스턴스가 `update` 를 불러 끝난 요청의 콜백을 요청 순서대로 부른다. 종료 전 단계(`stopSubsystem`)는 맡긴 일과 완료 콜백이 잇는 일을 끝까지 마치고 완료를 넘긴다
      *          (끝낼 때 쓴 세이브를 잃지 않는다 - 남은 읽기는 IOError 다).
      */
-    class SW_GF_API LocalStoreSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API LocalStoreSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 저장소(플랫폼)

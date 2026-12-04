@@ -30,7 +30,7 @@ namespace sw
      *          오브젝트 이름은 `MinigamePortal_<미니게임>` 이다. 게임 인스턴스(흐름)가 없는 월드(에디터 편집 씬)에서는 아무것도 세우지 않는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Minigame Portal Spawner", Tooltip = "Spawns one entrance per minigame definition that names a portal slot" )
-    class SW_GF_API MinigamePortalSpawnerComponent : public SceneComponent
+    class SW_GAME_API MinigamePortalSpawnerComponent : public SceneComponent
     {
     public:
         REFLECT_BODY();

@@ -15,7 +15,7 @@ namespace sw
     class BitWriter;
 
     /** @brief 서비스 저장소 키 · 레코드 도우미입니다. */
-    struct SW_GF_API ServiceKeyUtil
+    struct SW_GAME_API ServiceKeyUtil
     {
         /** @brief `appendHex64` 이 쓰는 자릿수입니다(uint64 는 16 진수 16자). 키에서 수 부분을 잘라 낼 때 씁니다. */
         static constexpr int32 kHexWidth = 16;

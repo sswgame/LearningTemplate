@@ -108,7 +108,7 @@ namespace sw
      * @struct ServerRecord
      * @brief 키 · 형식입니다.
      */
-    struct SW_GF_API ServerRecord
+    struct SW_GAME_API ServerRecord
     {
         static constexpr int32 kMaxNameSize    = 16;
         static constexpr int32 kMaxAddressSize = 128;

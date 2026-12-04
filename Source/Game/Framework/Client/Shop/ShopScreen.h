@@ -31,7 +31,7 @@ namespace sw
      *          - 공급자는 화면보다 오래 살아야 합니다(빌려 쓴다).
      */
     REFLECT( Abstract )
-    class SW_GF_API ShopScreen : public UIScreen
+    class SW_GAME_API ShopScreen : public UIScreen
     {
     public:
         REFLECT_BODY();

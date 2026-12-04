@@ -38,7 +38,7 @@ namespace sw
 {
     /** @brief 신고 문맥 한 줄입니다. 채팅이면 메시지 하나이며 상한은 채팅 메시지(`ChatMessage`)와 같습니다. */
     REFLECT()
-    struct SW_GF_API ServiceReportLine
+    struct SW_GAME_API ServiceReportLine
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
@@ -59,7 +59,7 @@ namespace sw
      * @details `_listLine` 의 마지막 줄이 신고한 대상입니다. 상한 값은 `ServiceReportConstant` 와 같습니다.
      */
     REFLECT()
-    struct SW_GF_API ServiceReport
+    struct SW_GAME_API ServiceReport
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceReportConstant::kMaxLineCount )

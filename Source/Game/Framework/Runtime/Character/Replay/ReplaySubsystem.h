@@ -46,7 +46,7 @@ namespace sw
      * @class ReplaySubsystem
      * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`game::findSubsystem<ReplaySubsystem>()`).
      */
-    class SW_GF_API ReplaySubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API ReplaySubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구

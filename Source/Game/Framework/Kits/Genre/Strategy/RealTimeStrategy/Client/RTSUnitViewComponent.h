@@ -13,7 +13,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -27,7 +27,7 @@ namespace sw
      *          유닛이 죽거나 안개에 가려지면 전장 뷰가 풀로 돌려줍니다.
      */
     REFLECT( Category = "RealTimeStrategy", DisplayName = "RTS Unit View", Tooltip = "Follows one unit of the RTS game mode world" )
-    class SW_KIT_CLIENT_API RTSUnitViewComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API RTSUnitViewComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

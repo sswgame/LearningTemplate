@@ -29,7 +29,7 @@ namespace sw
      * @brief 태그를 가진 동안 따라가는 카메라의 화면을 바꾸는 반응입니다(파일 머리말 참고).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Screen Reaction", Tooltip = "While the object has a tag (poisoned, blinded), cameras following it blend in a post-process look" )
-    class SW_GF_API TagPostProcessComponent : public Component
+    class SW_GAME_API TagPostProcessComponent : public Component
     {
     public:
         REFLECT_BODY();

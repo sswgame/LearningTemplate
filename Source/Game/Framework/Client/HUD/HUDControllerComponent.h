@@ -39,7 +39,7 @@ namespace sw
      *          게임 스레드에서만 써야 하며, 틱 안이면 틱 뒤 큐에서 쓴다.
      */
     REFLECT( Category = "UI", DisplayName = "HUD Controller", Tooltip = "Opens a HUD document on the HUD layer while this object plays" )
-    class SW_GF_API HUDControllerComponent : public Component
+    class SW_GAME_API HUDControllerComponent : public Component
     {
     public:
         REFLECT_BODY();

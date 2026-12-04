@@ -150,8 +150,8 @@ namespace sw
         const BlackboardKeyParam* _pKeyParams;
         uint32                    _keyParamCount;
 
-        const utf8*                                                          getEntryName() const { return _pAction; }
-        SW_GF_API static LockedRegistrationList<const BlackboardActionKeys>& getEntries();
+        const utf8*                                                            getEntryName() const { return _pAction; }
+        SW_GAME_API static LockedRegistrationList<const BlackboardActionKeys>& getEntries();
     };
 
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( BlackboardActionKeysRegistrar, BlackboardActionKeys );
@@ -182,7 +182,7 @@ namespace sw
      *     (void)tree.addAction( root, "Wander", &wander );
      * @endcode
      */
-    class SW_GF_API BehaviorTree
+    class SW_GAME_API BehaviorTree
     {
     public:
         BehaviorTree();
@@ -258,7 +258,7 @@ namespace sw
      * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·
      *          확률 씨앗(`_tickCount`)까지 있어야 한다. 이동 목적지는 실행기 쪽 로컬 자리 그대로이고, 원점은 싣는 쪽(`AIControllerComponent`)이 옮긴다.
      */
-    struct SW_GF_API BehaviorTreeRunnerState
+    struct SW_GAME_API BehaviorTreeRunnerState
     {
         vector<int32>   _listCursor{};
         vector<float32> _listTimer{};
@@ -282,7 +282,7 @@ namespace sw
      * @details 루트가 끝나면(성공이든 실패든) 다음 틱에 처음부터 다시 돈다.
      *          `getActiveLeafName` 은 디버그 표시와 자동화 감시 값에 쓴다. 언리얼 BT 디버거에서 깜빡이는 노드와 같다.
      */
-    class SW_GF_API BehaviorTreeRunner
+    class SW_GAME_API BehaviorTreeRunner
     {
     public:
         BehaviorTreeRunner();

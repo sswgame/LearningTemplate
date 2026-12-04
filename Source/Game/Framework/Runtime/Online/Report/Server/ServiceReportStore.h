@@ -22,7 +22,7 @@ namespace sw
 namespace sw
 {
     /** @brief 신고 쓰기와 읽기입니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기와 처리는 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. */
-    struct SW_GF_API ServiceReportStore
+    struct SW_GAME_API ServiceReportStore
     {
         static const ServiceRecordTable<ServiceReport>& getTable(); ///< "service_report"
         /** @brief 닫힌 신고(`closed/<만든 시각 16 진>/…`)의 만든 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 열린 신고와 틀린 키는 false 입니다. */

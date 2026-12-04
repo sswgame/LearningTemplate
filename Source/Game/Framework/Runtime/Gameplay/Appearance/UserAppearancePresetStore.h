@@ -27,7 +27,7 @@ namespace sw
      *          외형 데이터)이 다른 프리셋을 저장하는 순간 사라진다.
      */
     REFLECT()
-    struct SW_GF_API UserAppearancePresetRecord
+    struct SW_GAME_API UserAppearancePresetRecord
     {
         REFLECT_BODY();
 
@@ -49,7 +49,7 @@ namespace sw
 {
     /** @brief 외형 프리셋 세이브 본문(JSON)입니다. 판(`_formatVersion`)이 `UserAppearancePresetStore::kFormat` 의 판이 아니면 읽지 않습니다. */
     REFLECT()
-    struct SW_GF_API UserAppearancePresetFile
+    struct SW_GAME_API UserAppearancePresetFile
     {
         REFLECT_BODY();
 
@@ -69,7 +69,7 @@ namespace sw
      *        세이브와 공유가 같은 코드이고 콘텐츠가 바뀌어도 읽힙니다. 펼칠 때 `AppearanceSelection::applySelection` 이 지워진 것을 보고합니다.
      * @details 현재 판이 아닌 파일은 읽지 않는다. 이 콘텐츠가 풀지 못하는 코드도 목록에 남고 그대로 다시 써진다(`decodePreset` 만 까닭과 함께 실패한다).
      */
-    class SW_GF_API UserAppearancePresetStore : public SaveGame
+    class SW_GAME_API UserAppearancePresetStore : public SaveGame
     {
     public:
         static constexpr FormatDesc kFormat{ "UAPP" };

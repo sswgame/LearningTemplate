@@ -149,7 +149,7 @@ namespace sw
 {
     /** @brief 풀의 항목 하나(`<Encounter>`)입니다. 조우, 이벤트, 보상 중 하나이며 id 의 뜻은 게임이 압니다. 일정 조건 속성은 손으로 읽습니다. */
     REFLECT()
-    struct SW_GF_API AIDirectorEncounterDef
+    struct SW_GAME_API AIDirectorEncounterDef
     {
         REFLECT_BODY();
 
@@ -261,7 +261,7 @@ namespace sw
      *     </AIDirector>
      * @endcode
      */
-    class SW_GF_API AIDirectorProfile
+    class SW_GAME_API AIDirectorProfile
     {
         friend struct AssetTypeLoader;
 
@@ -309,5 +309,5 @@ namespace sw
      *          쥔 쪽은 다시 읽은 횟수가 바뀌면 새 객체를 받아 감독이 번호를 이어 옮긴다(`AIDirector::rebindProfile` — 구조가 같은 변경만, 구조가 바뀌면 그 판은 옛 객체로 돈다).
      *          언리얼 AI 감독 데이터 에셋 한 벌과 같은 자리다(기억에 의존).
      */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, AIDirectorProfile );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, AIDirectorProfile );
 } // namespace sw
