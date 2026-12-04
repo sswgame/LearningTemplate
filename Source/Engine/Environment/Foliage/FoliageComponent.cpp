@@ -2,8 +2,7 @@
 
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_map.h"
+#include "Core/Container/map.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Color.h"
@@ -203,36 +202,35 @@ namespace sw
                 return pMaterial;
             }
 
-            /** @brief 인스턴스를 메시마다 셀마다 묶습니다. 키는 메시 번호 × 2^48 + 셀 (x, z) 입니다. 메시를 얻지 못한 인스턴스는 뺀다. */
-            static unordered_map<uint64, vector<uint32>> groupByCell( const vector<PlacementInstance>& listInstance, const vector<shared_ptr<Mesh>>& listMesh, float32 cellSize )
+            /** @brief 셀 단위 좌표(내림한 값)를 셀 번호로 바꿉니다. int32 밖이거나 NaN 이면 셀이 없다(범위 밖 float → int32 변환은 정의되지 않은 동작이다). */
+            static optional<int32> toCellIndex( float32 cellUnits )
             {
-                unordered_map<uint64, vector<uint32>> mapCellToInstance;
+                constexpr float32 kLimit = 2147483648.0f; // 2^31 — float32 로 정확히 나타난다
+                if ( ( -kLimit <= cellUnits && cellUnits < kLimit ) == false )
+                    return nullopt;
+                return static_cast<int32>( cellUnits );
+            }
+
+            /**
+             * @brief 인스턴스를 메시마다 셀마다 묶습니다. 메시를 얻지 못한 인스턴스는 뺀다.
+             * @details 키 순서로 돌므로 새 셀을 등록하는 차례가 결정적이다. 셀 번호가 int32 를 넘는 자리면 오류다.
+             */
+            static expected<map<FoliageCellKey, vector<uint32>>> groupByCell( const vector<PlacementInstance>& listInstance, const vector<shared_ptr<Mesh>>& listMesh, float32 cellSize )
+            {
+                map<FoliageCellKey, vector<uint32>> mapCellToInstance;
                 for ( uint32 instanceIndex = 0; instanceIndex < listInstance.size(); ++instanceIndex )
                 {
                     const PlacementInstance& instance            = listInstance[instanceIndex];
                     const bool               bMissingFoliageMesh = instance._entryIndex < 0 || static_cast<size_t>( instance._entryIndex ) >= listMesh.size() || listMesh[static_cast<size_t>( instance._entryIndex )] == nullptr;
                     if ( bMissingFoliageMesh )
                         continue;
-                    const int32  cellX = static_cast<int32>( MathUtil::floor( instance._planePosition._x / cellSize ) );
-                    const int32  cellZ = static_cast<int32>( MathUtil::floor( instance._planePosition._y / cellSize ) );
-                    const uint64 key   = ( static_cast<uint64>( instance._entryIndex ) << 48 ) ^ ( static_cast<uint64>( static_cast<uint16>( cellX ) ) << 16 ) ^
-                                       static_cast<uint64>( static_cast<uint16>( cellZ ) );
-                    mapCellToInstance[key].push_back( instanceIndex );
+                    const optional<int32> cellX = toCellIndex( MathUtil::floor( instance._planePosition._x / cellSize ) );
+                    const optional<int32> cellZ = toCellIndex( MathUtil::floor( instance._planePosition._y / cellSize ) );
+                    if ( cellX.has_value() == false || cellZ.has_value() == false )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "an instance lies outside the int32 cell range" } );
+                    mapCellToInstance[FoliageCellKey{ static_cast<uint32>( instance._entryIndex ), *cellX, *cellZ }].push_back( instanceIndex );
                 }
                 return mapCellToInstance;
-            }
-
-            /** @brief 셀 키를 오름차순으로 냅니다. 새 셀을 이 순서로 등록해 등록 순서를 결정적으로 만든다(해시 맵 순회 순서는 실행마다 같다는 보장이 없다). */
-            static vector<uint64> sortedKeys( const unordered_map<uint64, vector<uint32>>& mapCellToInstance )
-            {
-                vector<uint64> listKey;
-                listKey.reserve( mapCellToInstance.size() );
-                for ( const auto& [key, listIndex] : mapCellToInstance )
-                {
-                    listKey.push_back( key );
-                }
-                VectorUtil::sort( listKey );
-                return listKey;
             }
 
             /** @brief 셀 하나의 인스턴스들(@p listIndex 순서)의 내용 해시입니다. 같으면 셀 배치를 다시 만들지 않는다. */
@@ -795,10 +793,16 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::makeImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        const unordered_map<uint64, vector<uint32>> mapCellToInstance = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );
+        const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );
+        if ( cells.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), cells.error().message() );
+            return;
+        }
+        const map<FoliageCellKey, vector<uint32>>& mapCellToInstance = *cells;
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
-        unordered_map<uint64, uint32> mapKeyToCell;
+        map<FoliageCellKey, uint32> mapKeyToCell;
         for ( uint32 cellIndex = 0; cellIndex < _listCell.size(); ++cellIndex )
         {
             if ( _listCell[cellIndex]._layerIndex == layerIndex )
@@ -807,19 +811,17 @@ namespace sw
         vector<uint8> listKeep( _listCell.size(), SW_FALSE );
 
         vector<Cell> listAddedCell;
-        for ( const uint64 key : Internal::sortedKeys( mapCellToInstance ) )
+        for ( const auto& [key, listIndex] : mapCellToInstance )
         {
-            const vector<uint32>& listIndex   = mapCellToInstance.find( key )->second;
-            const uint64          contentHash = Internal::computeCellHash( listInstance, listIndex );
-            const auto            iter        = mapKeyToCell.find( key );
-            const bool            bUnchanged  = iter != mapKeyToCell.end() && _listCell[iter->second]._contentHash == contentHash;
+            const uint64 contentHash = Internal::computeCellHash( listInstance, listIndex );
+            const auto   iter        = mapKeyToCell.find( key );
+            const bool   bUnchanged  = iter != mapKeyToCell.end() && _listCell[iter->second]._contentHash == contentHash;
             if ( bUnchanged )
             {
                 listKeep[iter->second] = SW_TRUE;
                 continue;
             }
-            const uint32 meshIndex = static_cast<uint32>( listInstance[listIndex.front()]._entryIndex );
-            listAddedCell.push_back( makeCell( layerIndex, meshIndex, key, contentHash, listInstance, listIndex, listMesh[meshIndex], listMeshRadius[meshIndex] ) );
+            listAddedCell.push_back( makeCell( layerIndex, key, contentHash, listInstance, listIndex, listMesh[key._meshIndex], listMeshRadius[key._meshIndex] ) );
         }
 
         releaseLayerCells( layerIndex, listKeep );
@@ -967,9 +969,10 @@ namespace sw
         countCutInstances();
     }
 
-    FoliageComponent::Cell FoliageComponent::makeCell( uint32 layerIndex, uint32 meshIndex, uint64 key, uint64 contentHash, const vector<PlacementInstance>& listInstance,
+    FoliageComponent::Cell FoliageComponent::makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance,
                                                        const vector<uint32>& listIndex, const shared_ptr<Mesh>& mesh, float32 meshRadius )
     {
+        const uint32        meshIndex   = key._meshIndex;
         const FoliageLayer& layer       = _listLayer[layerIndex];
         const FoliageMesh&  foliageMesh = layer._listMesh[meshIndex];
         LayerMaterials&     materials   = _listLayerMaterial[layerIndex];

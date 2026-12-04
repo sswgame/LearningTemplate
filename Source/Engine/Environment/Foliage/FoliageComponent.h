@@ -34,6 +34,22 @@ namespace sw
     class PrimitiveRegistry;
     class TerrainComponent;
 
+    /** @brief 식생 레이어 안에서 셀 하나를 가리키는 (메시 번호, 셀 x, 셀 z)입니다. 칸마다 제 폭이라 셀이 멀어도 키가 겹치지 않는다. */
+    struct FoliageCellKey
+    {
+        uint32 _meshIndex{ 0 };
+        int32  _cellX{ 0 };
+        int32  _cellZ{ 0 };
+
+        bool operator==( const FoliageCellKey& other ) const { return _meshIndex == other._meshIndex && _cellX == other._cellX && _cellZ == other._cellZ; }
+        bool operator<( const FoliageCellKey& other ) const
+        {
+            if ( _meshIndex != other._meshIndex )
+                return _meshIndex < other._meshIndex;
+            return _cellX != other._cellX ? _cellX < other._cellX : _cellZ < other._cellZ;
+        }
+    };
+
     /** @brief 식생 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다). */
     REFLECT()
     struct SW_API FoliageSection
@@ -240,7 +256,7 @@ namespace sw
             vector<unique_ptr<MeshInstanceBatch>> _listBatch;
             float3                                _center{};
             float32                               _radius{ 0.0f };
-            uint64                                _key{ 0 };         ///< (메시 번호, 셀 x, 셀 z) 키 — 레이어 안에서 하나
+            FoliageCellKey                        _key{};            ///< 레이어 안에서 하나
             uint64                                _contentHash{ 0 }; ///< 셀 인스턴스들의 내용 해시 — 같으면 다시 만들지 않는다
             uint32                                _layerIndex{ 0 };
             uint32                                _instanceCount{ 0 };
@@ -314,10 +330,10 @@ namespace sw
         /** @brief 레이어 @p layerIndex 의 배치를 셀로 나눠, 내용이 바뀐 셀만 배치를 새로 만들고 없어진 셀은 놓습니다. */
         void applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& listInstance );
         /**
-         * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 @p meshIndex)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
+         * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
          *        바운드는 인스턴스 위치 상자에 메시 반지름 × 최대 크기를 더한 구입니다.
          */
-        Cell makeCell( uint32 layerIndex, uint32 meshIndex, uint64 key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
+        Cell makeCell( uint32 layerIndex, const FoliageCellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
                        const shared_ptr<Mesh>& mesh, float32 meshRadius );
         /** @brief 레이어 @p layerIndex 의 셀 중 @p listKeep 이 참이 아닌 것을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
         void releaseLayerCells( uint32 layerIndex, const vector<uint8>& listKeep );

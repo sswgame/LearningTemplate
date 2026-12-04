@@ -67,7 +67,7 @@ namespace sw
 
         /** @brief 쉬는 인스턴스를 켜서, 없으면 새로 만들어 돌려줍니다. 프리팹을 읽지 못하면 nullptr 입니다(`PrefabCache` 가 이유를 남긴다). */
         GameObject* acquire( GameObjectManager& manager, const utf8* pInstanceName );
-        /** @brief `acquire` 와 같되 꺼낸 수가 @p maxBusyCount 면 가장 오래 꺼낸 인스턴스를 그대로 다시 내줍니다(끄고 켜지 않는다 — 쓰는 쪽이 자리 · 상태를 다시 정한다). */
+        /** @brief `acquire` 와 같되 꺼낸 수가 @p maxBusyCount 면 가장 오래 꺼낸 인스턴스를 스폰 상태로 되돌려 다시 내줍니다(끄고 켜지 않는다. 자리 · 시작 호출은 쓰는 쪽이 정한다). */
         GameObject* acquireRecycling( GameObjectManager& manager, uint32 maxBusyCount, const utf8* pInstanceName );
         /** @brief 인스턴스를 스폰 상태로 되돌려 끄고 쉬는 목록에 넣습니다. 쉬는 수가 상한이면 되돌린 뒤 지웁니다(외형 부품은 부품 풀로 간다). 이미 지워진 핸들이면 아무것도 하지 않습니다. */
         void release( GameObjectManager& manager, GameObjectHandle handle );
@@ -111,6 +111,8 @@ namespace sw
         GameObject* spawnInstance( GameObjectManager& manager, const utf8* pInstanceName );
         /** @brief 계층의 컴포넌트를 모두 스폰 상태로 되돌립니다. 되돌리기를 모르는 컴포넌트가 있으면 그것(멈춘 자리)을, 아니면 nullptr 를 반환합니다. */
         [[nodiscard]] static const Component* resetHierarchy( GameObject& object );
+        /** @brief 다시 내주기 전에 계층을 스폰 상태로 되돌립니다(돌려받기 · 다시 내주기가 함께 쓴다). 되돌리지 못하면 오류를 남기고 지운 뒤 false 입니다. */
+        [[nodiscard]] bool resetForReuse( GameObjectManager& manager, GameObject& object ) const;
         /** @brief 살아 있는 오브젝트입니다. 지워졌거나 지워지는 중이면 nullptr 입니다. */
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
 

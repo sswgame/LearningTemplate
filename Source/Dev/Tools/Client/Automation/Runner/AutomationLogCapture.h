@@ -44,7 +44,11 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationLogCapture final : public IAutomationLogCounter
     {
     public:
-        AutomationLogCapture();
+        /** @brief 시나리오 동안 모으는 로그 줄 상한입니다. 넘친 줄은 수만 세고, 그 수가 있으면 로그 게이트가 진다. */
+        static constexpr size_t kMaxLogLine = 20000;
+
+        /** @param maxLogLine 모을 줄 상한입니다(테스트가 넘침을 작은 수로 본다). */
+        explicit AutomationLogCapture( size_t maxLogLine = kMaxLogLine );
         /** @brief 아직 등록돼 있으면 리스너를 해제합니다. */
         ~AutomationLogCapture() override;
 
@@ -65,8 +69,8 @@ namespace sw
         uint32 countLinesWithID( const string& id, const string& contains, uint32 sinceFrame ) const;
         /** @brief 감시 값 `Log.Count` 의 창구입니다 — 시작부터 종류 id 가 @p id 인 줄 수(`countLinesWithID` 와 같은 셈). */
         [[nodiscard]] uint32 countLogLinesWithID( string_view id ) const override { return countLinesWithID( string( id ), string{}, 0 ); }
-        /** @brief 모은 줄을 모두 @p policy 로 판정해 처리하지 않은 줄 · 허용 항목이 맞은 id 를 돌려줍니다. */
-        AutomationLogCheckResult evaluateLines( const AutomationLogPolicy& policy ) const;
+        /** @brief 모은 줄을 모두 @p policy 로 판정해 처리하지 않은 줄 · 허용 항목이 맞은 id 를 돌려줍니다. 상한을 넘어 버린 줄이 있으면 그 수를 처리하지 않은 줄 하나로 더합니다. */
+        [[nodiscard]] AutomationLogCheckResult evaluateLines( const AutomationLogPolicy& policy ) const;
         /** @brief 모은 줄 가운데 @p needle 을 담은 줄이 있으면 true 입니다(프레임 무관). */
         bool containsLine( string_view needle ) const;
         /** @brief 지금까지 모은 Warning · Error 줄 수입니다(허용 판정 전 — 진행 표시용, 판정은 `evaluateLines`). 아무 스레드에서나 읽는다. */
@@ -86,9 +90,11 @@ namespace sw
 
     private:
         mutable mutex                          _mutex;
-        vector<AutomationLogLine> _listLogLine SW_GUARDED_BY( _mutex ); ///< 시나리오 동안 남은 로그(상한 `kMaxLogLine`) — 로그를 쓴 스레드가 넣는다
+        vector<AutomationLogLine> _listLogLine SW_GUARDED_BY( _mutex ); ///< 시나리오 동안 남은 로그(상한 `_maxLogLine`) — 로그를 쓴 스레드가 넣는다
         Subscription                           _listenerSubscription;   ///< 전역 로그 리스너 구독(`start` ~ `stop`). 비어 있으면 듣지 않는다
         vector<FrameStart> _listFrameStart     SW_GUARDED_BY( _mutex ); ///< 프레임이 바뀔 때마다 하나(순번 순서) — 늦게 온 줄도 남긴 프레임을 찾는다
-        atomic<uint32>                         _warningErrorCount;      ///< 모은 Warning · Error 줄 수(로그를 쓴 스레드가 올린다, 상한 없이 센다)
+        uint32 _droppedLineCount               SW_GUARDED_BY( _mutex ); ///< 상한에 막혀 버린 줄 수(0 이 아니면 로그 게이트가 진다)
+        size_t                                 _maxLogLine;
+        atomic<uint32>                         _warningErrorCount; ///< 모은 Warning · Error 줄 수(로그를 쓴 스레드가 올린다, 상한 없이 센다)
     };
 } // namespace sw

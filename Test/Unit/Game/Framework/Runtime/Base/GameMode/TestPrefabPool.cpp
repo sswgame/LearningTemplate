@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/TagComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -88,6 +90,18 @@ SW_TEST_CASE( PrefabPoolTest, RecyclingHandsBackTheOldestWhenFull )
     SW_EXPECT_TRUE( pool.acquireRecycling( manager, 2, "Shot" ) == pOther );
     SW_EXPECT_EQUAL( uint64{ 2 }, pool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( 2u, pool.getBusyCount() );
+}
+
+/** @brief [PrefabPoolTest] 결함: 다시 내주기가 되돌리기를 건너뛰어 앞 생에 붙은 태그(쓰러짐 표시)가 다음 생에 남았다 */
+SW_TEST_CASE( PrefabPoolTest, RecycledInstanceStartsFromItsSpawnState )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<TagComponent>::makePool( 1 );
+    GameObject*       pObject = pool.acquireRecycling( manager, 1, "Shot" );
+    SW_REQUIRE_TRUE( pObject != nullptr );
+    pObject->addTag( TagID::request( "State.Test" ) );
+    SW_REQUIRE_TRUE( pool.acquireRecycling( manager, 1, "Shot" ) == pObject );
+    SW_EXPECT_FALSE( pObject->hasTag( TagID::request( "State.Test" ) ) );
 }
 
 /** @brief [PrefabPoolTest] 결함: 풀이 돌려받은 오브젝트는 id 가 같아 앞 생을 겨누던 핸들(잠금 조준 · 포탑 · 킬캠)이 다시 꺼낸 생을 가리켰다 — 돌려받기 · 다시 내주기가 핸들을 끊는다 */
