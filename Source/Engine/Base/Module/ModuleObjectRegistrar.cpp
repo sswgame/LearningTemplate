@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 namespace sw
 {

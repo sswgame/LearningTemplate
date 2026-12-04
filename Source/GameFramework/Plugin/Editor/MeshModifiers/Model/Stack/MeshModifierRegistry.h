@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 

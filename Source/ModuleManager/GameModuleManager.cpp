@@ -9,12 +9,12 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Presentation/IEngineUIDriver.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"

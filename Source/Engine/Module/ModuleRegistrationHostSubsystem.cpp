@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"

@@ -6,9 +6,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
