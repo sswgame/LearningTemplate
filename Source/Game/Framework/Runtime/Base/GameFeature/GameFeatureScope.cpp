@@ -6,7 +6,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMap.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -272,18 +271,12 @@ namespace sw
 
     bool GameFeatureScope::preferMinigameCatalog( const hashed_string& kind, string& inoutPath ) const
     {
-        // 미니게임 하나만 쓰는 카탈로그는 그 미니게임 폴더(`<팩>/<미니게임>/data/…`)에 둔다 — 언리얼 Game Features 플러그인이 제 콘텐츠를 제 폴더에 두는 것과 같다.
-        string minigamePath;
-        if ( GamePackDataUtil::tryMakeKindPath( _gamePack.resolve( _name.view() ), kind.view(), minigamePath ).has_value() == false || AssetIO::hasAsset( AssetID{ minigamePath } ) == false )
-            return true; // 미니게임 폴더에 없으면 팩 공용 데이터다
-        if ( AssetIO::hasAsset( AssetID{ inoutPath } ) )
-        {
-            SW_LOG_ERROR_ID( "GameFeatureScope.CatalogInTwoPlaces", "Game feature scope '%#': catalog '%#' is both in the minigame folder (%#) and in the pack data (%#) - keep one", _name.c_str(),
-                             kind.c_str(), minigamePath.c_str(), inoutPath.c_str() );
-            return false;
-        }
-        inoutPath = std::move( minigamePath );
-        return true;
+        // 미니게임 하나만 쓰는 카탈로그는 그 미니게임 폴더에 둔다 — 규칙은 에디터 미리보기와 한 함수다(`GamePackDataUtil::findOwnedKindPath`).
+        const expected<void> owned = GamePackDataUtil::preferOwnedKindPath( _gamePack.resolve( {} ), _name.view(), kind.view(), inoutPath );
+        if ( owned.has_value() )
+            return true;
+        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogInTwoPlaces", "Game feature scope '%#': catalog '%#': %# (%#)", _name.c_str(), kind.c_str(), owned.error().message(), owned.error().detail() );
+        return false;
     }
 
     void GameFeatureScope::reportServiceConflict( uint64 typeHash ) const

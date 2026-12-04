@@ -11,6 +11,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/IContentFolderWatch.h"
+#include "Engine/Scene/Scene.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
@@ -56,11 +57,20 @@ namespace sw::editor
 
     bool ParkLayoutPreviewSubsystem::refresh( bool bForce )
     {
-        const string&        packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+        // 미니게임 하나만 쓰는 배치는 그 미니게임 폴더에 있다 — 열린 씬이 든 팩 하위 폴더가 소유 폴더다(런타임 미니게임 범위와 같은 규칙).
+        const Scene* const   pScene      = editor::getActiveScene();
+        const string_view    ownerFolder = pScene != nullptr ? GamePackDataUtil::findOwnerFolder( packRoot, pScene->getSourcePath() ) : string_view{};
         string               coasterPath;
         const expected<void> paths = GamePackDataUtil::tryMakeKindPath( packRoot, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
         {
             return GamePackDataUtil::tryMakeKindPath( packRoot, CoasterLayoutCatalog::kDataKind, coasterPath );
+        } ).and_then( [&]
+        {
+            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, ParkLayout::kDataKind, _layoutPath );
+        } ).and_then( [&]
+        {
+            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, CoasterLayoutCatalog::kDataKind, coasterPath );
         } );
         if ( paths.has_value() == false )
         {

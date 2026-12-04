@@ -5,10 +5,39 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw
 {
+    expected<void> GamePackDataUtil::preferOwnedKindPath( string_view packRoot, string_view ownerFolder, string_view kindLabel, string& inoutPath )
+    {
+        if ( ownerFolder.empty() )
+            return {};
+        string       ownerPath;
+        const string ownerRoot = PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), ownerFolder );
+        if ( tryMakeKindPath( ownerRoot, kindLabel, ownerPath ).has_value() == false || AssetIO::hasAsset( AssetID{ ownerPath } ) == false )
+            return {}; // 소유 폴더에 없으면 팩 공용 데이터다
+        if ( AssetIO::hasAsset( AssetID{ inoutPath } ) )
+        {
+            StringBuilder<constant::buffer::kMax512> both;
+            both.appendFormat( "%# | %#", ownerPath, inoutPath );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind is both in the owner folder and in the pack data - keep one", both.view() } );
+        }
+        inoutPath = std::move( ownerPath );
+        return {};
+    }
+
+    string_view GamePackDataUtil::findOwnerFolder( string_view packRoot, string_view assetID )
+    {
+        const string root{ PathText::trimTrailingSlashes( packRoot ) };
+        if ( root.empty() || assetID.size() <= root.size() + 1 || StringUtil::startsWith( assetID, root ) == false || assetID[root.size()] != '/' )
+            return {};
+        const string_view rest  = assetID.substr( root.size() + 1 );
+        const size_t      slash = rest.find( '/' );
+        return slash == string_view::npos ? string_view{} : rest.substr( 0, slash );
+    }
+
     expected<void> GamePackDataUtil::tryMakeKindPath( string_view packRoot, string_view kindLabel, string& outPath )
     {
         outPath.clear();

@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
@@ -35,6 +36,19 @@ namespace
     };
     using Util = ParkLayoutTestUtil;
 } // namespace
+
+/**
+ * @brief [ParkLayoutTest] 에디터 미리보기가 배치를 찾는 소유 폴더는 열린 씬이 든 팩 바로 아래 폴더다 — 팩 밖 · 팩 바로 아래 파일 · 접두만 같은 형제 팩은 소유 폴더가 없다
+ * @details 미니게임 하나만 쓰는 배치(`themepark/data/rides.xml`)를 에디터가 팩 공용 자리에서만 찾아 공원 배치 창이 비었다(시나리오 themepark_parklayout).
+ */
+SW_TEST_CASE( ParkLayoutTest, OwnerFolderIsThePackChildHoldingTheScene )
+{
+    SW_EXPECT_EQUAL( string_view{ "themepark" }, GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground/themepark/maps/park.scene.xml" ) );
+    SW_EXPECT_EQUAL( string_view{ "themepark" }, GamePackDataUtil::findOwnerFolder( "game/playground/", "game/playground/themepark/maps/park.scene.xml" ) );
+    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground/start.scene.xml" ).empty() );
+    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground2/themepark/a.scene.xml" ).empty() );
+    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "common/maps/a.scene.xml" ).empty() );
+}
 
 /**
  * @brief [ParkLayoutTest] 같은 경로는 공유 캐시의 같은 객체이고, 로더가 같은 팩(배치 종류의 접미를 뗀 곳)의 코스터 레이아웃을 공유 캐시의 한 벌로 쥐며, 다시 읽기는 쥔 객체를 바꾸지 않고 다시 받은 쪽이 새 값을 보는지 검증

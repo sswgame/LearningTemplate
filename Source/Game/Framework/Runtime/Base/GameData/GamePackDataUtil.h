@@ -33,5 +33,13 @@ namespace sw
          * @return 종류가 없거나, 두 종류가 팩 안 파일 종류(`/…` 접미)가 아니거나, 접두가 다르거나, @p assetID 가 @p fromKind 의 접미로 끝나지 않으면 그 이유입니다.
          */
         [[nodiscard]] static expected<void> tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath );
+        /**
+         * @brief 이미 만든 팩 공용 경로 @p inoutPath 를, 소유 폴더(`<packRoot>/<ownerFolder>/…` — 그 미니게임 하나만 쓰는 데이터)에 그 종류 파일이 있으면 그 경로로 바꿉니다.
+         * @details 언리얼 Game Features 플러그인이 제 콘텐츠를 제 폴더에 두는 것과 같다. 소유 폴더가 비었거나 그곳에 없으면 @p inoutPath 를 그대로 둔다.
+         * @return 같은 종류가 소유 폴더와 @p inoutPath 두 곳에 다 있으면 모호하다는 오류입니다(하나만 둔다).
+         */
+        [[nodiscard]] static expected<void> preferOwnedKindPath( string_view packRoot, string_view ownerFolder, string_view kindLabel, string& inoutPath );
+        /** @brief 팩 @p packRoot 안의 에셋 @p assetID 가 든 팩 바로 아래 폴더 이름입니다(`game/playground/themepark/maps/park.scene.xml` → `themepark`). 팩 밖이거나 팩 바로 아래 파일이면 빈 글입니다. */
+        [[nodiscard]] static string_view findOwnerFolder( string_view packRoot, string_view assetID );
     };
 } // namespace sw
