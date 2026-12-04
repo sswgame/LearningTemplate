@@ -9,7 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -18,6 +17,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

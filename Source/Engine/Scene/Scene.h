@@ -8,11 +8,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Scene/SceneDataLayerState.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubLevelCapture.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

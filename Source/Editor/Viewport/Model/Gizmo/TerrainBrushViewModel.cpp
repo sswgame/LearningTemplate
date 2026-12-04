@@ -14,7 +14,6 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
@@ -30,6 +29,7 @@
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 #include <cmath>
 

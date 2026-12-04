@@ -38,7 +38,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/DestructionProfile.h"
@@ -50,6 +49,8 @@
 #include "Engine/Physics/Scene/DebrisBudget.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

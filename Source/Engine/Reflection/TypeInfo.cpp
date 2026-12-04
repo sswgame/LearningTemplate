@@ -15,7 +15,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -434,7 +433,7 @@ namespace sw
 
     void TypeInfo::computeDerivedFlags()
     {
-        const TypeResolver resolver{ &engine::getSubsystem<TypeRegistry>(), []( const void* pContext, const hashed_string& name )
+        const TypeResolver resolver{ &TypeRegistry::getBound(), []( const void* pContext, const hashed_string& name )
         { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
         computeDerivedFlags( resolver );
     }
@@ -560,7 +559,7 @@ namespace sw
         if ( _derived._parentMissGeneration.load( std::memory_order_acquire ) == generation )
             return nullptr;
 
-        pParent = engine::getSubsystem<TypeRegistry>().findType( _parentFQN );
+        pParent = TypeRegistry::getBound().findType( _parentFQN );
         if ( pParent == this )
             pParent = nullptr;
         if ( pParent != nullptr )

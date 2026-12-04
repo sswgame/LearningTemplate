@@ -8,11 +8,11 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionFwd.h"
 #include "Engine/Reflection/TypeFqn.h"
 
@@ -126,6 +126,14 @@ namespace sw
          *          `TypeInfo::isAlive()` 가 알려 준다. 레지스트리보다 오래 사는 캐시는 세대를 담은 칸(`TypeCacheSlot`)에 둔다.
          */
         static uint32 getGeneration();
+        /**
+         * @brief 엔진이 묶은 타입 표입니다. 묶이기 전이면 멈춥니다.
+         * @details 이 형식의 서브시스템 칸(`engine::getSubsystem<TypeRegistry>()` 가 읽는 칸)을 읽는다. 반사 몸통은 Engine 아래 층이라 엔진 창구를 include 하지 못해
+         *          이것으로 찾는다. 칸의 정의와 바인딩은 엔진의 등록 줄(`ReflectionSubsystem.cpp`)이 한다.
+         */
+        static TypeRegistry& getBound();
+        /** @brief `getBound` 와 같은 칸입니다. 묶이기 전(엔진 없는 도구 · 테스트)이면 nullptr 입니다. */
+        static TypeRegistry* findBound();
         /**
          * @brief 이름, FQN, 별칭으로 EnumInfo 를 찾습니다. 어느 이름으로 찾든 같은 객체이고, 다른 enum 이 더 등록돼도 주소는 바뀌지 않습니다.
          * @details 모듈이 언로드되면 nullptr 를 반환하지만 객체는 남는다(묘비). 같은 FQN 이 다시 등록되면 새 객체가 서고 옛 것은 내용 그대로 남는다(세대가 오른다).

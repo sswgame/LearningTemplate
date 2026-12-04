@@ -25,10 +25,10 @@
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Base/GameObjectHandle.h"
-
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

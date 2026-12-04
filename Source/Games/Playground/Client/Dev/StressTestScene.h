@@ -13,10 +13,11 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 
 #include "Games/Playground/Client/Dev/StressTestSceneSettings.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 #include <cstring>
 #include <type_traits>

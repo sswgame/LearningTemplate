@@ -15,7 +15,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -26,6 +25,8 @@
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

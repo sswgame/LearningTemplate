@@ -12,7 +12,6 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -20,6 +19,8 @@
 #include "GameFramework/Client/View/GameModeViewComponent.h"
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

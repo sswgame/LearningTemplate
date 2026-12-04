@@ -17,7 +17,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -32,6 +31,8 @@
 #include "GameFramework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

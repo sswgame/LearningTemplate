@@ -13,7 +13,6 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Environment/Placement/PlacementRule.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -21,6 +20,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

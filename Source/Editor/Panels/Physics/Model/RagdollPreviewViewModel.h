@@ -17,8 +17,9 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Physics/PhysicsBodyType.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

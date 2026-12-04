@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

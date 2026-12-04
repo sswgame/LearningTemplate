@@ -11,10 +11,11 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -14,10 +14,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -177,6 +176,25 @@ namespace sw
     uint32 TypeRegistry::getGeneration()
     {
         return s_typeTableGeneration.load( std::memory_order_acquire );
+    }
+
+    TypeRegistry* TypeRegistry::findBound()
+    {
+        const SubsystemSlot& slot = s_subsystemSlot;
+#if defined( SW_DO_CHECKS )
+        // 엔진 창구(`engine::recordSubsystemSlotLookup`)와 같은 초기화 중 의존 검사다. 리플렉션을 의존으로 적지 않은 서브시스템의 초기화가 여기서 잡힌다.
+        if ( slot._pOwner != nullptr )
+            SubsystemCollection::recordInitializeLookup( *slot._pOwner );
+#endif
+        return static_cast<TypeRegistry*>( slot._pBound );
+    }
+
+    TypeRegistry& TypeRegistry::getBound()
+    {
+        TypeRegistry* const pRegistry = findBound();
+        if ( pRegistry == nullptr )
+            ::sw::internal::reportMissingRequiredSubsystem( kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
+        return *pRegistry;
     }
 
     void TypeRegistry::markAllModuleTypesRegistered()
@@ -489,7 +507,7 @@ namespace sw
 
     void TypeRegistry::registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead )
     {
-        SW_PROFILE_SCOPE( "Reflection.registerPendingTypes" );
+        // 프로파일 구간은 부르는 쪽(`engine::registerModuleTypes` 의 `Reflection.registerModuleTypes`)이 연다. 프로파일러는 Engine 이라 반사 몸통이 열지 못한다.
         // 감시 값: 배치 하나의 등록 시간과 수(서술자 표에서 리플렉션 정보를 짓는 몫).
         Stopwatch batchTimer;
         uint32    classCount = 0;
@@ -814,7 +832,6 @@ namespace sw
 
     void TypeRegistry::populateLookupCaches() const
     {
-        SW_PROFILE_SCOPE( "Reflection.populateLookupCaches" );
         vector<TypeInfo*> listType;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
@@ -1085,12 +1102,13 @@ namespace sw
     const TypeInfo* TypeLookupCache::findSlow( const hashed_string& fqn ) const
     {
         // 레지스트리가 아직 없으면 칸을 건드리지 않고 nullptr 를 반환한다(다음 호출이 다시 본다).
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        const TypeRegistry* const pRegistry = TypeRegistry::findBound();
+        if ( pRegistry == nullptr )
             return nullptr;
         // 세대는 찾기 전에 읽는다. 찾는 사이 등록이 끼면 옛 세대가 남아 다음 호출이 다시 찾는다(그 반대는 없다).
         _pGenerationCounter.store( &s_typeTableGeneration, std::memory_order_release );
         const uint32    generation = s_typeTableGeneration.load( std::memory_order_acquire );
-        const TypeInfo* pFound     = engine::getSubsystem<TypeRegistry>().findType( fqn );
+        const TypeInfo* pFound     = pRegistry->findType( fqn );
         // 해제된 타입(묘비)은 "없음" 으로 적는다 — 적중 경로(`tryGetCached`)가 `isAlive` 를 보지 않는다. 되살림은 세대를 올려 다시 찾게 한다.
         const TypeInfo* pType = pFound != nullptr && pFound->isAlive() ? pFound : nullptr;
         _slot.set( generation, pType );

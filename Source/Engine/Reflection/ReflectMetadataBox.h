@@ -5,9 +5,8 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/CoreMinimal.h"
 #include "Core/String/StringUtil.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

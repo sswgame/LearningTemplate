@@ -16,7 +16,6 @@
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -27,6 +26,8 @@
 #include "GameFramework/Runtime/Foundation/Presentation/RuleViewCatalog.h"
 #include "GameFramework/Runtime/Foundation/Presentation/SimulationViewSync.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

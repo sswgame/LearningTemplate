@@ -13,11 +13,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Content/AssetID.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

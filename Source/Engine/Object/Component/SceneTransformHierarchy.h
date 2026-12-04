@@ -12,8 +12,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

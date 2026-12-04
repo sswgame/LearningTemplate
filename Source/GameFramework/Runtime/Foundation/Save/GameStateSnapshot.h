@@ -14,13 +14,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

@@ -20,12 +20,13 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

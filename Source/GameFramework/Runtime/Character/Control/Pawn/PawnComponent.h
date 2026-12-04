@@ -14,7 +14,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -22,6 +21,8 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 #include <utility>
 

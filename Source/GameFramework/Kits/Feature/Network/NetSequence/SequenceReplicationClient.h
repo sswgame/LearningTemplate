@@ -8,8 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/NetObjectID.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -23,6 +21,8 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

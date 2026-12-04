@@ -14,12 +14,12 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 #include "GameFramework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

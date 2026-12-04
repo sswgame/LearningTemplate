@@ -19,8 +19,9 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

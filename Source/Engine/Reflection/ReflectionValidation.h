@@ -11,10 +11,9 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/String/Name/hashed_string.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

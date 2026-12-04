@@ -9,7 +9,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -18,6 +17,8 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

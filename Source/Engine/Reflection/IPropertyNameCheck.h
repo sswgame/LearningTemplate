@@ -6,9 +6,8 @@
  *          등록 판정(`computeHasValidator`)은 창구가 걸렸는지 보지 않고 구성만 본다. 타입 등록이 EngineDev 가 올라오기 전에 돌 수 있어서다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Registry/RegistrationList.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

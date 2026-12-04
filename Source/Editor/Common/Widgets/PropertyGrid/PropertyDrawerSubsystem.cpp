@@ -33,8 +33,6 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -47,6 +45,8 @@
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "EngineDev/Reflection/PropertyNameSource.h"
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

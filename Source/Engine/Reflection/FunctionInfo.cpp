@@ -13,7 +13,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"

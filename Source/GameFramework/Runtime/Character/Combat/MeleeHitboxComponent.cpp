@@ -5,7 +5,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
@@ -15,6 +14,8 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

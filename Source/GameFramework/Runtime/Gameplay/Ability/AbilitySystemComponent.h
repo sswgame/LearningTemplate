@@ -17,7 +17,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
@@ -33,6 +32,8 @@
 #include "GameFramework/Runtime/Gameplay/Ability/AttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

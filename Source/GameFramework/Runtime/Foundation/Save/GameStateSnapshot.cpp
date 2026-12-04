@@ -8,7 +8,6 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -30,6 +29,8 @@
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 #include <algorithm>
 

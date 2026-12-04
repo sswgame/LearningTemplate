@@ -8,13 +8,14 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

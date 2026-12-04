@@ -26,7 +26,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -34,6 +33,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

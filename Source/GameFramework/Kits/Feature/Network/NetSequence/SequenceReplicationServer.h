@@ -26,8 +26,6 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/NetObjectID.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
@@ -42,6 +40,8 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

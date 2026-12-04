@@ -13,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -22,6 +21,8 @@
 #include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
 #include "GameFramework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 #include "GameFramework/Runtime/Gameplay/Ability/ScalableFloat.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

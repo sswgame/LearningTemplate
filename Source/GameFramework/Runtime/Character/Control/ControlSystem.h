@@ -9,8 +9,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -18,6 +16,9 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -5,10 +5,10 @@
  *          글 "35" 를 `int32` 인자에, `int32` 를 `float32` 인자에 넘길 수 있습니다. 빠진 뒤쪽 인자는 기본 인자로 채웁니다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionFwd.h"
 #include "Engine/Reflection/ReflectionMacros.h"

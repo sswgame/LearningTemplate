@@ -8,9 +8,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Memory/MemoryBlock.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

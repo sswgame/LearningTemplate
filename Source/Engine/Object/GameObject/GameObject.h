@@ -14,11 +14,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

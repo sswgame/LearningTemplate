@@ -15,12 +15,12 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/ReflectBuiltinClass.h"
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 #include <cstddef>
 
@@ -646,7 +646,7 @@ namespace sw
                     parseTextAsNumber();
                 return _bText || _bNumber;
             }
-            const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( in._typeName );
+            const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( in._typeName );
             if ( pEnumInfo == nullptr || in._value.getStoredSize() != pEnumInfo->_size )
                 return false;
             const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPointer() );
@@ -729,7 +729,7 @@ namespace sw
                 return static_cast<ReflectBuiltinIndex>( index );
         }
         // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
-        const hashed_string canonical = engine::getSubsystem<TypeRegistry>().canonicalTypeName( typeName );
+        const hashed_string canonical = TypeRegistry::getBound().canonicalTypeName( typeName );
         if ( canonical == typeName )
             return ReflectBuiltinIndex::kNone;
         for ( size_t index = 0; index < listName.size(); ++index )
@@ -753,13 +753,13 @@ namespace sw
 
     bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
-        const EnumInfo* pTarget = engine::getSubsystem<TypeRegistry>().findEnum( enumTypeName );
+        const EnumInfo* pTarget = TypeRegistry::getBound().findEnum( enumTypeName );
         if ( pTarget == nullptr )
             return false;
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
         if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
-            const EnumInfo* pSource = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
+            const EnumInfo* pSource = TypeRegistry::getBound().findEnum( _typeName );
             if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
                 return false;
             outValue = pTarget->readValueFromMemory( _value.getRawPointer() );
@@ -776,7 +776,7 @@ namespace sw
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
             return pRow->_pFormat( _value.getRawPointer() );
-        const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
+        const EnumInfo* pEnumInfo = TypeRegistry::getBound().findEnum( _typeName );
         if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
         {
             const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );

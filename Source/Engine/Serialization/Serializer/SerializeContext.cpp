@@ -17,9 +17,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectedAny.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -27,6 +25,9 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 #include <cmath>
 

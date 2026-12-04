@@ -7,11 +7,11 @@
  */
 #pragma once
 #include "Core/Base/expected.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Time/TimePointFwd.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectBuiltinTraits.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Reflection/TypeFqn.h"

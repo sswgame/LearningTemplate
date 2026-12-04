@@ -20,8 +20,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

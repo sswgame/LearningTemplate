@@ -8,7 +8,8 @@
  *       참조하는 순환이 됩니다(이유는 그 파일의 머리말 참고).
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
+
 #include "Engine/Reflection/HasStaticType.h"
 
 namespace sw

@@ -6,12 +6,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 #include <type_traits>
 

@@ -3,7 +3,7 @@
  * @brief 직렬화 함수에 넘기는 메모리 주소에 "객체 주소인가, 값 주소인가"를 형식으로 붙입니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 namespace sw
 {

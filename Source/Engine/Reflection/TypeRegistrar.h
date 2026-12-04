@@ -5,9 +5,8 @@
  *          다시 컴파일되지 않는다(언리얼 생성 코드가 `FRegisterCompiledInInfo` 만 보는 자리).
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Registry/RegistrationChain.h"
-
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

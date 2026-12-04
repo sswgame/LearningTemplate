@@ -9,7 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -19,6 +18,8 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "GameFramework/Runtime/Character/Camera/CameraShakeOffset.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

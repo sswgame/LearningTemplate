@@ -30,10 +30,11 @@
 
 #include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -16,7 +16,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetID.h"
@@ -37,6 +36,8 @@
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

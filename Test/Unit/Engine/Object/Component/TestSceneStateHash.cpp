@@ -10,7 +10,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -22,6 +21,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"

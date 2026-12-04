@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
@@ -31,6 +30,8 @@
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

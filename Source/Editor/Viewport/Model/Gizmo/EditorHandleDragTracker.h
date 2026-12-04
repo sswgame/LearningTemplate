@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Base/GameObjectHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

@@ -13,6 +13,15 @@
 
 namespace sw
 {
+    /** @struct ComponentHandleCastAccess @brief 타입 핸들 열쇠(`ComponentHandleCastKey`, Foundation)를 `GameObjectManager` 에만 냅니다(`EngineThreadAccess` 와 같은 꼴). */
+    struct ComponentHandleCastAccess : private KeyIssuer<ComponentHandleCastKey>
+    {
+    private:
+        friend class GameObjectManager;
+
+        static ComponentHandleCastKey getKey() { return issueKey(); }
+    };
+
     template <typename TComponent, typename TFunc>
     void GameObjectManager::executeOrDeferPostTickOnComponent( const TComponent& self, TFunc func ) const
     {
@@ -90,7 +99,7 @@ namespace sw
         static_assert( HasOwnReflectBody_v<T>, "T must declare its own REFLECT_BODY() (cannot slice to a base class StaticType)" );
         const TypedHandleResult result = resolveTypedHandleResult( handle, findStaticType<T>() );
         if ( result == TypedHandleResult::Success )
-            outHandle = TComponentHandle<T>( ComponentHandleCastKey{}, handle );
+            outHandle = TComponentHandle<T>( ComponentHandleCastAccess::getKey(), handle );
         return result;
     }
 } // namespace sw

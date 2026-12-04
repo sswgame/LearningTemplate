@@ -40,7 +40,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshSettings.h"
@@ -51,6 +50,8 @@
 #include "Engine/Navigation/Scene/NavTileRebaker.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

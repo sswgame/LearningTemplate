@@ -17,8 +17,9 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Animation/Scene/AnimationDebugState.h"
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/WorldOrigin.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {
