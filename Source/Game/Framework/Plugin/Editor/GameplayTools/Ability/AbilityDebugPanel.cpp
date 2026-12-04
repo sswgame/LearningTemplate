@@ -16,7 +16,7 @@
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
@@ -63,49 +63,6 @@ namespace sw::editor
         AbilityDebugViewState         _state;         ///< 이번 프레임 값(`_viewModel.gather`) — 멤버라 벡터 자리를 다시 쓴다
         vector<AbilityDebugCandidate> _listCandidate; ///< 대상 고르기 목록(펼친 프레임에만 채운다)
     };
-
-    namespace
-    {
-        struct AbilityDebugPanelInternal
-        {
-            /** @brief 열린 어빌리티 디버거가 지난 그리기에서 모은 상태입니다. 창이 닫혔거나 모으지 않았으면 nullptr 입니다. */
-            [[nodiscard]] static const AbilityDebugSnapshot* findOpenSnapshot()
-            {
-                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
-                if ( pPanels == nullptr )
-                    return nullptr;
-                const AbilityDebugPanel* pPanel = pPanels->findPanel<AbilityDebugPanel>();
-                return pPanel != nullptr && pPanel->isOpen() ? pPanel->findSnapshot() : nullptr;
-            }
-
-            [[nodiscard]] static bool readAttributeCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AbilityDebugSnapshot* pSnapshot = findOpenSnapshot();
-                if ( pSnapshot == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSnapshot->_listAttribute.size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readLogCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AbilityDebugSnapshot* pSnapshot = findOpenSnapshot();
-                if ( pSnapshot == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSnapshot->_listLog.size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readAbilityCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AbilityDebugSnapshot* pSnapshot = findOpenSnapshot();
-                if ( pSnapshot == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pSnapshot->_listAbility.size() );
-                return true;
-            }
-        };
-    } // namespace
 
     void AbilityDebugPanel::drawTargetPicker()
     {
@@ -284,12 +241,12 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, 9310 );
-    SW_AUTOMATION_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
-                         "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
-                         &AbilityDebugPanelInternal::readAttributeCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAbilityDebugLogCount, "Editor.AbilityDebugLogCount",
-                         "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
-                         &AbilityDebugPanelInternal::readLogCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
-                         &AbilityDebugPanelInternal::readAbilityCount, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
+                                     "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
+                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAttribute, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugLogCount, "Editor.AbilityDebugLogCount",
+                                     "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
+                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listLog, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
+                                     AbilityDebugPanel, &AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAbility, Simulation );
 } // namespace sw::editor

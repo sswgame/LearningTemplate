@@ -14,7 +14,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -142,17 +142,6 @@ namespace sw::editor
             /** @brief 본 목록 칸의 안내입니다. */
             static constexpr const utf8* kBoneListHint = "root to end: a, b, c";
 
-            /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
-            [[nodiscard]] static bool readPublished( uint32 RetargetPanel::Published::* pField, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
-                const RetargetPanel*                pPanel   = pManager != nullptr ? pManager->findPanel<RetargetPanel>() : nullptr;
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPublished().*pField );
-                return true;
-            }
-
             /**
              * @brief 접을 수 있는 구역 머리글입니다(처음에는 열려 있다). 열렸으면 true 입니다. @p pLabel 은 지금 언어의 제목, @p pStableID 는 영어 이름(창 안 ID · 테스트 표지)이다.
              * @details 머리글마다 표식 `retarget.section.<제목>` 을 남긴다 — 구역이 쌓여 창 아래 위젯이 보이는 영역 밖으로 밀리면 시나리오가 위 구역을 눌러 접고 닿게 한다.
@@ -164,23 +153,6 @@ namespace sw::editor
                 if ( EditorAutomationMarks::isEnabled() )
                     EditorAutomationMarks::recordFormat( "retarget.section.%#", pStableID );
                 return bOpen;
-            }
-
-            [[nodiscard]] static bool readTargetPoseCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &RetargetPanel::Published::_targetPoseCount, outValue );
-            }
-            [[nodiscard]] static bool readPreviewSegmentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &RetargetPanel::Published::_previewSegmentCount, outValue );
-            }
-            [[nodiscard]] static bool readChainCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &RetargetPanel::Published::_chainCount, outValue );
-            }
-            [[nodiscard]] static bool readPoseTurnDegrees( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &RetargetPanel::Published::_poseTurnDegrees, outValue );
             }
 
             /** @brief 리타깃 포즈 돌림 크기의 합(도)을 반올림합니다. */
@@ -214,13 +186,14 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, 9040 );
 
-    SW_AUTOMATION_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
-                         &RetargetPanelInternal::readTargetPoseCount, Simulation );
-    SW_AUTOMATION_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
-                         &RetargetPanelInternal::readPreviewSegmentCount, Render );
-    SW_AUTOMATION_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open", &RetargetPanelInternal::readChainCount, Simulation );
-    SW_AUTOMATION_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
-                         &RetargetPanelInternal::readPoseTurnDegrees, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_targetPoseCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_previewSegmentCount, Render );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open",
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_chainCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
+                                         RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_poseTurnDegrees, Simulation );
 
     RetargetPanel::RetargetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, RetargetPanelInternal::kInitialSize }

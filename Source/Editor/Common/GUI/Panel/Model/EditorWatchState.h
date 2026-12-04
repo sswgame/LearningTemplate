@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Editor/Common/EditorExports.h"
+
 namespace sw
 {
     struct float3;
@@ -32,11 +34,14 @@ namespace sw::editor
 
     /**
      * @brief 감시 값이 에디터 서비스를 읽어도 되면(셸이 돈다, `editor::isEditorShellActive`) true 입니다. 감시 값은 에디터가 도는 동안만 불리므로 false 면 버그입니다.
-     * @details 감시 값은 float 값만 돌려 사유를 줄 수 없어 이유를 로그로 남기고 false 를 돌려줍니다. true 면 `editor::getSubsystem<T>()` 로 받는다. @p pWatch 는 `__func__` 입니다.
+     * @details 감시 값은 float 값만 돌려 사유를 줄 수 없어 이유를 로그로 남기고 false 를 돌려줍니다. true 면 `editor::getSubsystem<T>()` 로 받는다. @p pWatch 는 `__func__` 나 패널 id 입니다.
      */
-    [[nodiscard]] bool isWatchEditorActive( const utf8* pWatch );
-    /** @brief 감시 값이 패널을 찾을 패널 관리자입니다. 셸이 없으면 `isWatchEditorActive` 와 같이 이유를 로그로 남기고 nullptr 입니다. 패널 View 의 감시 값이 작업 공간 헤더를 보지 않게 한다. */
-    [[nodiscard]] EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch );
+    [[nodiscard]] SW_EDITOR_API bool isWatchEditorActive( const utf8* pWatch );
+    /**
+     * @brief 감시 값이 패널을 찾을 패널 관리자입니다. 셸이 없으면 `isWatchEditorActive` 와 같이 이유를 로그로 남기고 nullptr 입니다. 패널 View 의 감시 값이 작업 공간 헤더를 보지 않게 한다.
+     * @details 패널 감시 매크로(`EditorPanelWatch.h`)도 이 길로 찾는다. 게임 플러그인의 에디터 패널도 그 매크로를 쓰므로 내보낸다.
+     */
+    [[nodiscard]] SW_EDITOR_API EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch );
 
     /** @brief 활성 씬에서 `gv_editorWatchObject` 이름의 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
     [[nodiscard]] const GameObject* findWatchedObject();

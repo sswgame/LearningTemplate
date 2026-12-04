@@ -16,7 +16,7 @@
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
@@ -66,26 +66,6 @@ namespace sw::editor
         struct ScheduleDebugPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
-            [[nodiscard]] static bool readPublished( uint32 ScheduleDebugPublished::* pField, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
-                const ScheduleDebugPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<ScheduleDebugPanel>() : nullptr;
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPublished().*pField );
-                return true;
-            }
-
-            [[nodiscard]] static bool readNPCCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &ScheduleDebugPublished::_npcCount, outValue );
-            }
-            [[nodiscard]] static bool readTimelineRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &ScheduleDebugPublished::_timelineRowCount, outValue );
-            }
-
             /** @brief 시계 눈금 걸음(분)입니다. 60 진수라 1 · 2 · 5 × 10^n 대신 이것을 쓴다. */
             static constexpr float64 kArrClockTickStep[] = { 1.0, 5.0, 15.0, 30.0, 60.0, 120.0, 180.0, 360.0, 720.0 };
             static constexpr float32 kPlanRowLines       = 1.5f; ///< 계획 트랙 행 높이(글자 줄)
@@ -273,8 +253,8 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( ScheduleDebugPanel, ScheduleDebugPanel::kPanelID, EditorPanelCategory::Custom, 9310 );
 
-    SW_AUTOMATION_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
-                         &ScheduleDebugPanelInternal::readNPCCount, Simulation );
-    SW_AUTOMATION_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
-                         &ScheduleDebugPanelInternal::readTimelineRowCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorNPCScheduleCount, "Editor.NPCScheduleCount", "NPCs of the schedule system the NPC Schedule window shows",
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugPublished::_npcCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorScheduleTimelineRowCount, "Editor.ScheduleTimelineRowCount", "Rows of today's timeline for the NPC picked in the NPC Schedule window",
+                                         ScheduleDebugPanel, &ScheduleDebugPanel::getPublished, &ScheduleDebugPublished::_timelineRowCount, Simulation );
 } // namespace sw::editor
