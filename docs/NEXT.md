@@ -7,7 +7,6 @@
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
 
 가. 규칙 먼저
-- 규칙 줄을 새 방향으로 고친다: CppStyle.md:181(반사를 Core 로 내리지 않는다) · CppStyle.md:22(에디터 쪽 개발 코드를 Dev 모듈로 나누지 않는다) · TargetLayers.toml 의 devtools 가드, NamingCpp 에 층 낱말 · 잠금 접미 · 알림 수신 꼬리 · RAII 이름 · `…Util` 정본 · `…Runtime` 금지 · `Service` 줄을 더한다.
 - 층 격자 데이터(Config/Rules/Layers 에 새 LayerGrid.toml, 경로 접두 → 높이 · 종류)와 lint `layer-grid` 를 세우고 지금 어긋남을 기준선으로 둔다.
 - lint `dev-macros`: Dev · Editor 밖의 `#if SW_SHIPPING`(157 줄) · `kShipping` · `SW_DEV_ONLY_FUNCTION`(68) 을 파일별 기준선으로 두고 늘면 진다.
 - 배포 링크 검사: Shipping 링크 폐쇄에 Dev · Editor 종류 타깃이 있으면 configure 를 멈추고, `shipping_check.py` 가 Dev 등록 이름을 바이너리에서 훑는다.
@@ -21,7 +20,7 @@
 - Engine 층 안 순환 5 곳과 파일 단위 층 예외 25 개를 끊고, 파서가 여는 Engine 헤더 허용 23 개를 지운다.
 
 다. 최상위 이동(폴더별 병렬)
-- GameFramework · Games → `Game`, EngineDev · DevTools · GF/Developer → `Dev`, App · Server · ModuleManager · ModuleAPI → `Host` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다.
+- GameFramework · Games → `Game`, EngineDev · DevTools · GF/Developer → `Dev`, App · Server · ModuleManager · ModuleAPI → `Host` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다. `TargetLayers.toml` 의 `devtools` 가드(GameFramework · Games 를 막는다)는 Dev 가 Game 을 링크하게 바꿀 때 Dev 칸 규칙으로 함께 바꾼다.
 - 내보내기 매크로를 층 낱말로 맞춘다: `SW_GF_API`(744) → Game, `SW_ENGINE_DEV_API` · `SW_DEVTOOLS_API` · `SW_HOST_DEV_API` 를 하나로, `SW_GAMESERVICE_API` 를 바로잡는다. 모듈 id `GF_*`(660) · 문자열 `"GameFramework"`(120) · `GameFrameworkComponent`(파생 62) · Engine/Network 의 `GameNet*`(499) 이름을 고친다.
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
 
@@ -40,7 +39,7 @@
 - 손 열거 이름 switch(14 파일) · `NamedValue` 표(6) · 손 이름 함수 `to*String`(67 파일)을 `ENUM()` · `getEnumName` 으로 바꾼다.
 - 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로 바꾼다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
-- 이름 정리 남은 몫: `Memory::wipe` → `secureZero`(187), `…Unlocked` 9 를 `…Locked` 계약과 맞춘다, `FileWatchService` · `ShaderCookService` 개명, `…Runtime` 9 형식 → `…State`.
+- 이름 정리 남은 몫: `Memory::wipe` → `secureZero`(187), `…Unlocked` 9 를 `…Locked` 계약과 맞춘다, `FileWatchService` · `ShaderCookService` 개명, `…Runtime` 9 형식 → `…State`, `requires*` 10 함수 → `needs*` 로 바꾸고 `NamingWords.json` `_banned` 에 `requires` 를 올린다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 

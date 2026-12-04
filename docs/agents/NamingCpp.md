@@ -64,12 +64,14 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Registry` | 등록으로 채우는 조회 표. 수명 정책은 없다 |
 | `…System` | 같은 논리로 매 프레임 많은 객체를 도는 것 |
 | `…Subsystem` | `SubsystemCollection` 이 수명을 소유하는 단위(`initializeSubsystem` · `shutdownSubsystem`). 엔진 · 호스트 · 씬 · 에디터 · 게임 인스턴스 범위에서 형식으로 찾는다(언리얼 `USubsystem`) |
-| `…Service` | 온라인 · 서버 네트워크 서비스만(요청 끝점이나 그 클라이언트: `IOnlineServerService`, `OnlineClientService`). 엔진이 소유하는 단위는 `…Subsystem`. `Server` 는 프로세스 전체를 가리킨다(`OnlineServerRuntime` · `ServerRecord`) |
+| `…Service` | 온라인 · 서버 네트워크 서비스만(요청 끝점이나 그 클라이언트: `IOnlineServerService`, `OnlineClientService`). 엔진이 소유하는 단위는 `…Subsystem`, 프로세스 안 일(파일 감시 · 쿡)은 `…Watcher` · `…Cooker` 다. `Server` 는 프로세스 전체를 가리킨다(`OnlineServerRuntime` · `ServerRecord`) |
 | `…Logic` | 전송을 모르는 온라인 키트 업무 규칙. 키트의 `…Service` 가 부른다(`ChatLogic`) |
 | `…Controller` | 흐름 · 상태 기계 하나(`ScreenTransitionSubsystem`). `…Manager` 가 아니다 |
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
 | `…Registrar` | 만들 때 등록을 더하고 파괴될 때 지우는 정적 객체(`StaticRegistrar`) |
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
+| `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock` — 언리얼 `FScopeLock`, std `scoped_lock`). 꼬리 `…Scope` 는 적용 범위 개념(`LifetimeScope` · `PackRuleScope`)만, `…Guard` 는 검증 보초만 |
+| `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |
 | `…Backend` | 인터페이스의 플랫폼 · 라이브러리 구현 |
 | `…API` | C 함수 표 |
 
@@ -117,6 +119,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 순서 있는 열 끝에 잇기 | `append` | 글에 `add` |
 
 - `tick` 은 틱 시스템과 행동 트리 노드 틱만 가리킨다. 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
+- 꼬리 `…Locked` 는 호출자가 잠금을 쥔 채 부르는 함수이고 선언에 `SW_REQUIRES_LOCK` 를 단다. 같은 계약에 `…Unlocked` 는 쓰지 않는다(Chromium · LLVM `…Locked`).
 
 #### Acronyms
 
@@ -154,7 +157,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 #### Predicates, callbacks, results
 
-- 술어는 질문으로 읽힌다: `is` / `has` / `was` / `can` / `should` 나 3 인칭 동사(`supportsX` · `usesX`). `check*` 는 술어가 아니다(`bool` 이면 `is*`, 단언하는 `void` 면 `assert*`). `setX()` 와 짝인 getter 는 `getX()` / `isX()`.
+- 술어는 질문으로 읽힌다: `is` / `has` / `was` / `can` / `should` 나 3 인칭 동사(`supportsX` · `usesX`). `check*` 는 술어가 아니다(`bool` 이면 `is*`, 단언하는 `void` 면 `assert*`). `setX()` 와 짝인 getter 는 `getX()` / `isX()`. `requires*` 는 쓰지 않고 `needs*` 로 쓴다(`require` 는 멈춤 동사다).
 - `on*` 은 알림 처리기이고 등록하는 호출이 아니다.
 - 낱말은 풀어 쓴다(저장소 형식이 줄인 경우 예외: `XMLNode::attribute()`).
 - 실패할 수 있는 동사(`load` · `save` · `read` · `write` · `parse` · `apply` · `remove` · `spawn` · `attach` …)가 돌려주는 `bool` 은 `[[nodiscard]]`. 버릴 때는 `(void)call(); // 이유`.
@@ -174,9 +177,11 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | Pack(`.pack`) · Watch(자동화 감시 값 — Probe 는 라이트 · 리플렉션 프로브, 카메라 충돌 프로브, 운영 상태 프로브만. 확인용 컴포넌트는 `…TestComponent`, 자체 테스트 상태는 `…TestState`) · Scene(씬 컨테이너 — World 는 월드 공간 뜻만) |
 | Module 은 동적으로 올리는 코드 단위만(모듈 문맥의 Image → Library). 렌더러 확장점은 `RenderExtension` (언리얼 SceneViewExtension) |
 | Host = 엔진을 돌리는 프로세스와 그 쪽(`HostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` |
-| Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`). 모듈 C-ABI 계약은 `Source/ModuleAPI` (언리얼 모듈 형식) |
+| Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`, [FolderLayout](FolderLayout.md) "층 격자" 의 종류). 정의 하나의 실행 중 상태에는 꼬리 `…Runtime` 대신 `…State` 를 쓴다. 모듈 C-ABI 계약은 `Source/ModuleAPI` (언리얼 모듈 형식) |
+| 층 낱말: 층 이름(Core · Foundation · Engine · Game · Editor · Dev · Host)은 최상위 폴더 이름과 같다. 층을 내보내는 매크로는 `SW_<층>_API` 이고 줄이지 않는다(`SW_GF_API` 꼴 금지). 형식이 놓인 층과 다른 층 이름을 접두로 붙이지 않는다(Engine 의 `GameNet…`, Core 의 `Dev…`). `GameObject` · `GameMode` · `GameInstance` 같은 업계 합성어는 층 낱말이 아니다 (언리얼 `CORE_API` · `ENGINE_API`) |
+| `Foundation` 은 최상위 층 이름으로만 쓴다. 층 안 폴더 이름이나 주석의 "바닥 층" 뜻으로 쓰지 않는다 |
 | Automation = 시나리오 자동 테스트(`Engine/Automation`, 실행기 `DevTools/Client/Automation`). "UI Automation" 은 Windows UIA 만 (언리얼 Automation System) |
-| 대상을 인자로 받는 상태 없는 정적 함수 묶음은 도메인 이름 그대로 (언리얼 FPaths) |
+| 대상을 인자로 받는 상태 없는 정적 함수 묶음의 이름은 [CppStyle](CppStyle.md) "Helpers" 2(`XxxUtil`) |
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 (언리얼 FPlatformFileManager) |
 | 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 (언리얼 플러그인 <X>Editor) |
 | 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` |

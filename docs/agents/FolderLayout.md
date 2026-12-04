@@ -2,6 +2,26 @@
 
 이름 낱말(Util · Registry · Component)이나 처음 쓰는 쪽이 아니라 **하는 일**로 자리를 정한다. 두 자리가 다 맞으면 낮은 층에 둔다. 층 규칙은 빌드가 막고([CppStyle](CppStyle.md) "Includes and layers"), 표에 없는 폴더는 configure 가 멈추므로 새 폴더는 층을 정하고 들어온다(층 표 `Config/Rules/Layers/*.toml`). 옮기기는 `py -3 -m Scripts move-source --base . <옛>=<새>`(`git mv` 는 훅이 막는다 — `.claude/hooks/ToolPolicyRules.json`).
 
+## 0 층 격자(목표)
+
+개편 뒤 최상위 폴더의 자리다. 지금은 옮기기 전이고 차례는 `docs/NEXT.md` 0 절에 있다. 칸은 높이와 종류 두 축으로 정하고, 한 칸은 높이 · 종류가 모두 같거나 낮은 칸만 include 한다. 배포에는 Runtime 종류만 든다(언리얼 모듈 종류 Runtime · Developer · Editor, 층 Core → CoreUObject → Engine).
+
+| 축 | 낮음 → 높음 |
+| --- | --- |
+| 높이 | Core → Foundation → Engine → Game → Host |
+| 종류 | Runtime → Dev → Editor |
+
+| 최상위 폴더 | 담는 것 |
+| --- | --- |
+| `Core` | 반사 없는 기반(반사 코드 생성기가 링크한다) |
+| `Foundation` | 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들 |
+| `Engine` | 런타임 엔진 기능 |
+| `Game` | GameFramework + Games |
+| `Editor` | 에디터 |
+| `Dev` | EngineDev + DevTools + GameFramework/Developer |
+| `Host` | App · Server · ModuleManager · ModuleAPI |
+| `Programs` | 따로 빌드하는 도구 실행 파일 |
+
 ## 1 타깃
 
 | 타깃 | 두는 것 | 두지 않는 것 |
