@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
@@ -217,7 +218,7 @@ namespace sw
         }
         _nextListRead = _now + _policy._recordRefreshMs;
         _bListPending = SW_TRUE;
-        _pRouter->submit( CacheRequest::makeScoreRange( MatchQueueLogic::makeMatchListKey( _serverID ), 0, _policy._maxRecordCount ), _replyOwner, [this]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeScoreRange( MatchQueueLogic::MatchListKey{ _serverID }.view(), 0, _policy._maxRecordCount ), _replyOwner, [this]( const CacheReply& reply )
         { onListReply( reply ); } );
     }
 
@@ -226,18 +227,18 @@ namespace sw
         _bListPending = SW_FALSE;
         if ( reply._result != ServiceStoreResult::Ok )
             return; // 목록이 없거나(배정이 없다) 캐시에 닿지 못했다. 다음 주기에 다시 읽는다
-        const string listKey = MatchQueueLogic::makeMatchListKey( _serverID );
+        const MatchQueueLogic::MatchListKey listKey{ _serverID };
         for ( const CacheScoredMember& member : reply._listMember )
         {
             if ( member._score <= _now.count() )
             {
-                _pRouter->submit( CacheRequest::makeScoreRemove( listKey, member._member ) ); // 끝난 경기이다. 기록은 수명으로 이미 사라졌다
+                _pRouter->submit( CacheRequest::makeScoreRemove( listKey.view(), member._member ) ); // 끝난 경기이다. 기록은 수명으로 이미 사라졌다
                 continue;
             }
             if ( _mapRecordToExpires.count( member._member ) != 0 )
                 continue;
             _mapRecordToExpires[member._member] = UnixMilliseconds{ member._score };
-            _pRouter->submit( CacheRequest::makeGet( MatchQueueLogic::makeMatchRecordKey( _serverID, member._member ) ), _replyOwner, [this, recordName = member._member]( const CacheReply& recordReply )
+            _pRouter->submit( CacheRequest::makeGet( MatchQueueLogic::MatchRecordKey{ _serverID, member._member }.view() ), _replyOwner, [this, recordName = member._member]( const CacheReply& recordReply )
             { onRecordReply( recordName, recordReply ); } );
         }
     }

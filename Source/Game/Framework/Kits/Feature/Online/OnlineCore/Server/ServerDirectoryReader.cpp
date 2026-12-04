@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
@@ -73,7 +74,7 @@ namespace sw
         _listBuilding.clear();
         _mapServerToReserved.clear();
         _outstandingCount = 1;
-        _pRouter->submit( CacheRequest::makeScoreRange( ServerRecord::makeIndexKey( _kind ), 0, kMaxServerCount ), _replyOwner, [this]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ _kind }.view(), 0, kMaxServerCount ), _replyOwner, [this]( const CacheReply& reply )
         { onIndexReply( reply ); } );
     }
 
@@ -98,9 +99,9 @@ namespace sw
         _outstandingCount += static_cast<int32>( listServerID.size() ) * 2; // 먼저 다 세 둔다 — 맡기지 못한 요청은 그 자리에서 끝난다
         for ( const uint64 serverID : listServerID )
         {
-            _pRouter->submit( CacheRequest::makeGet( ServerRecord::makeRecordKey( serverID ) ), _replyOwner, [this, serverID]( const CacheReply& recordReply )
+            _pRouter->submit( CacheRequest::makeGet( ServerRecord::RecordKey{ serverID }.view() ), _replyOwner, [this, serverID]( const CacheReply& recordReply )
             { onRecordReply( serverID, recordReply ); } );
-            _pRouter->submit( CacheRequest::makeGet( ServerRecord::makeSeatKey( serverID ) ), _replyOwner, [this, serverID]( const CacheReply& seatReply )
+            _pRouter->submit( CacheRequest::makeGet( ServerRecord::SeatKey{ serverID }.view() ), _replyOwner, [this, serverID]( const CacheReply& seatReply )
             { onSeatReply( serverID, seatReply ); } );
         }
         if ( listServerID.empty() )
@@ -120,7 +121,7 @@ namespace sw
         else if ( bServerRecordExpired )
         {
             // 기록이 시한으로 사라졌다 — 서버가 죽었다. 색인의 낡은 멤버를 지운다(어느 읽는 쪽이 지워도 같다).
-            _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::makeIndexKey( _kind ), ServerRecord::makeMember( serverID ) ) );
+            _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ _kind }.view(), ServerRecord::makeMember( serverID ) ) );
         }
         if ( _outstandingCount == 0 )
             finishRefresh();
@@ -159,7 +160,7 @@ namespace sw
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;
         if ( _pRouter != nullptr && query._seatCount > 0 ) // 다른 배정 서버가 다음 읽기에서 본다
-            _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( picked._descriptor._serverID ), query._seatCount, _seatReservationTTL ) );
+            _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::SeatKey{ picked._descriptor._serverID }.view(), query._seatCount, _seatReservationTTL ) );
         outStatus = picked;
         return true;
     }

@@ -17,6 +17,8 @@ namespace sw
 {
     template <typename TRecord>
     class ServiceRecordTable;
+    template <typename TShape>
+    class ServiceKey;
 } // namespace sw
 
 namespace sw
@@ -30,8 +32,15 @@ namespace sw
         static const ServiceIndexTable& getExpiryTable(); ///< "service_report_expiry" — 닫힌 신고의 TTL 색인(`<만든 시각>/<닫힌 키>`)
         /** @brief 닫힌 신고의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 닫힌 신고의 백필, 백필은 `closed/` 아래만). 열린 신고는 지우지 않는다. */
         static ServiceTTLRule makeClosedTTLRule( Duration expireAfter );
-        /** @brief 열린 신고의 키를 만듭니다. @p uniqueID 는 같은 신고자가 같은 밀리초에 낸 신고를 가릅니다. */
-        static string makeOpenKey( int64 createdMs, AccountID reporterID, uint64 uniqueID );
+        /**
+         * @brief 열린 신고의 키 `open/<만든 시각 16 진>/<신고자 16 진>.<고유 16 진>` 입니다. 고유 값은 같은 신고자가 같은 밀리초에 낸 신고를 가릅니다.
+         * @details 처리하면 앞 `open/` 만 `closed/` 로 바꾼 키로 옮긴다(`stageResolve`). 시각이 음수인 신고는 `isValidReport` 가 막는다.
+         */
+        struct OpenKeyShape
+        {
+            static constexpr const utf8* kLayout = "open/%t/%x.%x";
+        };
+        using OpenKey = ServiceKey<OpenKeyShape>;
         /** @brief 비어 있지 않고 @p maxSize 바이트 이하이며 `[0-9a-z_.]` 만 있으면 true 입니다. 종류와 사유 코드의 규칙입니다. */
         static bool isValidCode( string_view text, int32 maxSize );
         /** @brief 종류, 사유, 문맥, 줄 수, 신고자가 규칙에 맞으면 true 입니다. */

@@ -240,8 +240,7 @@ namespace sw
          */
         Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
         /** @brief 캐시 점수를 구합니다. 오름차순 보드는 부호를 뒤집으며 두 번 부르면 원래 값이 됩니다. */
-        static int64  toCacheScore( LeaderboardOrder order, int64 score ) { return order == LeaderboardOrder::Ascending ? -score : score; }
-        static string makeRankKey( string_view boardID, uint64 periodID );
+        static int64 toCacheScore( LeaderboardOrder order, int64 score ) { return order == LeaderboardOrder::Ascending ? -score : score; }
 
     private:
         /** @brief 저장소 일의 완료입니다. */

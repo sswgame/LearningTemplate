@@ -193,12 +193,6 @@ namespace sw
 
         int32 getPendingCount() const;
 
-        static string makePartyKey( uint64 partyID );
-        static string makeAccountPartyKey( AccountID accountID );
-        static string makeInviteKey( AccountID accountID, uint64 partyID );
-        static string makeLobbyKey( uint64 lobbyID );
-        static string makeLobbyListKey( string_view modeID );
-
         /** @brief 바꾸기 객체가 부릅니다. 키트 안에서만 씁니다. */
         void  finishParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party, AccountID removedID, uint64 brokenTicketID );
         void  finishLobby( const Request& request, MatchmakingServiceResult result, const LobbySnapshot& lobby, AccountID removedID, bool bErased );

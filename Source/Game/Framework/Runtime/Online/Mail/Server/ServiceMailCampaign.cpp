@@ -149,14 +149,6 @@ namespace sw
         }
     }
 
-    string ServiceMailCampaign::makeClaimKey( uint64 campaignID, uint64 accountID )
-    {
-        string key = ServiceKeyUtil::makeHex64( campaignID );
-        key.push_back( '/' );
-        ServiceKeyUtil::appendHex64( key, accountID );
-        return key;
-    }
-
     bool ServiceMailCampaign::decode( const ServiceRecord& raw, ServiceMailCampaign& outCampaign )
     {
         return getCampaignTable().decode( raw, outCampaign );

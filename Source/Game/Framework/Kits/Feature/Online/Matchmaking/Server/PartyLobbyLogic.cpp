@@ -8,12 +8,44 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 파티 기록 `mm/party/<파티 16진>` 입니다. */
+        struct PartyKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/party/%x";
+        };
+        /** @brief 계정 → 파티 색인 `mm/acct/<계정 16진>` 입니다. */
+        struct PartyAccountKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/acct/%x";
+        };
+        /** @brief 파티 초대 `mm/pinv/<받는 계정 16진>/<파티 16진>` 입니다. */
+        struct PartyInviteKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/pinv/%x/%x";
+        };
+        /** @brief 로비 기록 `mm/lobby/<로비 16진>` 입니다. */
+        struct LobbyKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/lobby/%x";
+        };
+        /** @brief 모드별 로비 목록(정렬 집합) `mm/lobbies/<모드>` 입니다. */
+        struct LobbyListKeyShape
+        {
+            static constexpr const utf8* kLayout = "mm/lobbies/%s";
+        };
+        using PartyKey        = ServiceKey<PartyKeyShape>;
+        using PartyAccountKey = ServiceKey<PartyAccountKeyShape>;
+        using PartyInviteKey  = ServiceKey<PartyInviteKeyShape>;
+        using LobbyKey        = ServiceKey<LobbyKeyShape>;
+        using LobbyListKey    = ServiceKey<LobbyListKeyShape>;
+
         struct PartyLobbyLogicInternal
         {
             /**
@@ -366,41 +398,6 @@ namespace sw
         return _updater.getPendingCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
     }
 
-    string PartyLobbyLogic::makePartyKey( uint64 partyID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/party/%#", ServiceKeyUtil::makeHex64( partyID ) );
-        return string( key.view() );
-    }
-
-    string PartyLobbyLogic::makeAccountPartyKey( AccountID accountID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/acct/%#", ServiceKeyUtil::makeHex64( accountID ) );
-        return string( key.view() );
-    }
-
-    string PartyLobbyLogic::makeInviteKey( AccountID accountID, uint64 partyID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/pinv/%#/%#", ServiceKeyUtil::makeHex64( accountID ), ServiceKeyUtil::makeHex64( partyID ) );
-        return string( key.view() );
-    }
-
-    string PartyLobbyLogic::makeLobbyKey( uint64 lobbyID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/lobby/%#", ServiceKeyUtil::makeHex64( lobbyID ) );
-        return string( key.view() );
-    }
-
-    string PartyLobbyLogic::makeLobbyListKey( string_view modeID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "mm/lobbies/%#", modeID );
-        return string( key.view() );
-    }
-
     void PartyLobbyLogic::submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID, int32 slot )
     {
         if ( _pRouter == nullptr )
@@ -427,7 +424,7 @@ namespace sw
         request._instigatorID = accountID;
         request._partyID      = allocateID();
         request._requestTag   = requestTag;
-        submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValue::makeID( request._partyID ), _policy._partyTTLMs,
+        submitStep( CacheRequest::makeSet( PartyAccountKey{ accountID }.view(), CacheValue::makeID( request._partyID ), _policy._partyTTLMs,
                                            CacheCondition::IfAbsent ),
                     StepKind::IndexReserve, request );
     }
@@ -444,7 +441,7 @@ namespace sw
             completeParty( request, MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ), PartySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeGet( makeAccountPartyKey( leaderID ) ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepKind::IndexRead, request );
     }
 
     void PartyLobbyLogic::acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag )
@@ -454,7 +451,7 @@ namespace sw
         request._instigatorID = accountID;
         request._partyID      = partyID;
         request._requestTag   = requestTag;
-        submitStep( CacheRequest::makeGet( makeInviteKey( accountID, partyID ) ), StepKind::InviteRead, request );
+        submitStep( CacheRequest::makeGet( PartyInviteKey{ accountID, partyID }.view() ), StepKind::InviteRead, request );
     }
 
     void PartyLobbyLogic::leaveParty( AccountID accountID, uint64 requestTag )
@@ -463,7 +460,7 @@ namespace sw
         request._operation    = PartyLobbyOperation::PartyLeave;
         request._instigatorID = accountID;
         request._requestTag   = requestTag;
-        submitStep( CacheRequest::makeGet( makeAccountPartyKey( accountID ) ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepKind::IndexRead, request );
     }
 
     void PartyLobbyLogic::kickFromParty( AccountID leaderID, AccountID targetID, uint64 requestTag )
@@ -473,7 +470,7 @@ namespace sw
         request._instigatorID = leaderID;
         request._targetID     = targetID;
         request._requestTag   = requestTag;
-        submitStep( CacheRequest::makeGet( makeAccountPartyKey( leaderID ) ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepKind::IndexRead, request );
     }
 
     void PartyLobbyLogic::reservePartyTicket( uint64 partyID, uint64 ticketID, const vector<AccountID>& listMember, const PartyFoundDelegate& onReserved )
@@ -509,7 +506,7 @@ namespace sw
                 onFound( lookupTag, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeGet( makeAccountPartyKey( accountID ) ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepKind::IndexRead, request );
     }
 
     void PartyLobbyLogic::createLobby( AccountID accountID, const LobbySnapshot& lobbyRequest, UnixMilliseconds now, uint64 requestTag )
@@ -541,7 +538,7 @@ namespace sw
             completeLobby( request, MatchmakingResult::UnknownMode, LobbySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeScoreRange( makeLobbyListKey( modeID ), 0, PartyLobbyLimit::kMaxLobbyList ), StepKind::ListRange, request );
+        submitStep( CacheRequest::makeScoreRange( LobbyListKey{ modeID }.view(), 0, PartyLobbyLimit::kMaxLobbyList ), StepKind::ListRange, request );
     }
 
     void PartyLobbyLogic::joinLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag )
@@ -603,12 +600,12 @@ namespace sw
 
     void PartyLobbyLogic::startPartyMutation( const Request& request )
     {
-        _updater.update( makePartyKey( request._partyID ), _policy._partyTTLMs, make_unique<PartyMutation>( this, request ) );
+        _updater.update( PartyKey{ request._partyID }.view(), _policy._partyTTLMs, make_unique<PartyMutation>( this, request ) );
     }
 
     void PartyLobbyLogic::startLobbyMutation( const Request& request )
     {
-        _updater.update( makeLobbyKey( request._lobbyID ), _policy._lobbyTTLMs, make_unique<LobbyMutation>( this, request ) );
+        _updater.update( LobbyKey{ request._lobbyID }.view(), _policy._lobbyTTLMs, make_unique<LobbyMutation>( this, request ) );
     }
 
     void PartyLobbyLogic::onStepReply( const PendingStep& step, const CacheReply& reply )
@@ -643,7 +640,7 @@ namespace sw
                     completeParty( step._request, MatchmakingResult::InviteMissing, PartySnapshot{} );
                     break;
                 }
-                submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._instigatorID ), CacheValue::makeID( step._request._partyID ),
+                submitStep( CacheRequest::makeSet( PartyAccountKey{ step._request._instigatorID }.view(), CacheValue::makeID( step._request._partyID ),
                                                    _policy._partyTTLMs, CacheCondition::IfAbsent ),
                             StepKind::IndexReserve, step._request );
                 break;
@@ -702,7 +699,7 @@ namespace sw
                 {
                     Request getRequest  = step._request;
                     getRequest._lobbyID = listLobbyID[index];
-                    submitStep( CacheRequest::makeGet( makeLobbyKey( getRequest._lobbyID ) ), StepKind::ListGet, getRequest, listID, static_cast<int32>( index ) );
+                    submitStep( CacheRequest::makeGet( LobbyKey{ getRequest._lobbyID }.view() ), StepKind::ListGet, getRequest, listID, static_cast<int32>( index ) );
                 }
                 break;
             }
@@ -742,7 +739,7 @@ namespace sw
         next._partyID = partyID;
         if ( bFind )
         {
-            submitStep( CacheRequest::makeGet( makePartyKey( partyID ) ), StepKind::PartyRead, next );
+            submitStep( CacheRequest::makeGet( PartyKey{ partyID }.view() ), StepKind::PartyRead, next );
             return;
         }
         startPartyMutation( next );
@@ -764,7 +761,7 @@ namespace sw
         }
         else if ( reply._result == ServiceStoreResult::NotFound )
         {
-            submitFireAndForget( CacheRequest::makeScoreRemove( makeLobbyListKey( list._modeID ), ServiceKeyUtil::makeHex64( lobbyID ) ) ); // 만료로 사라진 로비이다
+            submitFireAndForget( CacheRequest::makeScoreRemove( LobbyListKey{ list._modeID }.view(), ServiceKeyUtil::makeHex64( lobbyID ) ) ); // 만료로 사라진 로비이다
         }
         if ( --list._remainingCount > 0 )
             return;
@@ -793,11 +790,11 @@ namespace sw
             {
                 if ( result != MatchmakingResult::Ok )
                 {
-                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._instigatorID ), indexValue ) ); // 잡아 둔 인덱스를 되돌린다
+                    submitFireAndForget( CacheRequest::makeCompareAndErase( PartyAccountKey{ request._instigatorID }.view(), indexValue ) ); // 잡아 둔 인덱스를 되돌린다
                     break;
                 }
                 if ( request._operation == PartyLobbyOperation::PartyAccept )
-                    submitFireAndForget( CacheRequest::makeErase( makeInviteKey( request._instigatorID, request._partyID ) ) );
+                    submitFireAndForget( CacheRequest::makeErase( PartyInviteKey{ request._instigatorID, request._partyID }.view() ) );
                 notifyParty( party, kInvalidAccountID ); // 만든 사람에게도 보낸다. 클라이언트의 "내 파티" 는 알림이 원본이기 때문이다
                 break;
             }
@@ -805,7 +802,7 @@ namespace sw
             {
                 if ( result != MatchmakingResult::Ok )
                     break;
-                submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValue::makeID( request._instigatorID ),
+                submitFireAndForget( CacheRequest::makeSet( PartyInviteKey{ request._targetID, request._partyID }.view(), CacheValue::makeID( request._instigatorID ),
                                                             _policy._inviteTTLMs ) );
                 PartyLobbyNotification notification;
                 notification._recipientID       = request._targetID;
@@ -822,13 +819,13 @@ namespace sw
                 if ( bStaleLeaveIndex )
                 {
                     // 인덱스만 남았다. 파티 기록이 만료된 것이며 인덱스를 지우면 떠난 것과 같다
-                    submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( request._instigatorID ), indexValue ) );
+                    submitFireAndForget( CacheRequest::makeCompareAndErase( PartyAccountKey{ request._instigatorID }.view(), indexValue ) );
                     result = MatchmakingResult::Ok;
                     break;
                 }
                 if ( result != MatchmakingResult::Ok )
                     break;
-                submitFireAndForget( CacheRequest::makeCompareAndErase( makeAccountPartyKey( removedID ), indexValue ) );
+                submitFireAndForget( CacheRequest::makeCompareAndErase( PartyAccountKey{ removedID }.view(), indexValue ) );
                 if ( brokenTicketID != 0 )
                     _brokenTicketBuffer.push( brokenTicketID );
                 notifyParty( party, removedID );
@@ -858,8 +855,8 @@ namespace sw
             {
                 case PartyLobbyOperation::LobbyCreate:
                 {
-                    const string listKey = makeLobbyListKey( lobby._modeID );
-                    submitFireAndForget( CacheRequest::makeScoreSet( listKey, ServiceKeyUtil::makeHex64( lobby._lobbyID ), lobby._created.count() ) );
+                    const LobbyListKey listKey{ lobby._modeID };
+                    submitFireAndForget( CacheRequest::makeScoreSet( listKey.view(), ServiceKeyUtil::makeHex64( lobby._lobbyID ), lobby._created.count() ) );
                     moveAccountToLobby( request._instigatorID, lobby._lobbyID );
                     break;
                 }
@@ -875,7 +872,7 @@ namespace sw
                     if ( lobbyIt != _mapAccountToLobby.end() && lobbyIt->second == request._lobbyID )
                         _mapAccountToLobby.erase( lobbyIt );
                     if ( bErased )
-                        submitFireAndForget( CacheRequest::makeScoreRemove( makeLobbyListKey( lobby._modeID ), ServiceKeyUtil::makeHex64( request._lobbyID ) ) );
+                        submitFireAndForget( CacheRequest::makeScoreRemove( LobbyListKey{ lobby._modeID }.view(), ServiceKeyUtil::makeHex64( request._lobbyID ) ) );
                     notifyLobby( lobby, removedID );
                     break;
                 }
@@ -892,7 +889,7 @@ namespace sw
                 }
             }
             if ( bErased == false ) // 목록도 살아 있는 로비만큼만 유지한다
-                submitFireAndForget( CacheRequest::makeExpire( makeLobbyListKey( lobby._modeID ), _policy._lobbyTTLMs ) );
+                submitFireAndForget( CacheRequest::makeExpire( LobbyListKey{ lobby._modeID }.view(), _policy._lobbyTTLMs ) );
         }
         if ( request._operation == PartyLobbyOperation::LobbyReopen )
             return; // 완료는 없다
@@ -912,7 +909,7 @@ namespace sw
     {
         for ( const AccountID memberID : party._listMemberID )
         {
-            submitFireAndForget( CacheRequest::makeExpire( makeAccountPartyKey( memberID ), _policy._partyTTLMs ) ); // 파티 기록과 함께 연장한다
+            submitFireAndForget( CacheRequest::makeExpire( PartyAccountKey{ memberID }.view(), _policy._partyTTLMs ) ); // 파티 기록과 함께 연장한다
         }
     }
 

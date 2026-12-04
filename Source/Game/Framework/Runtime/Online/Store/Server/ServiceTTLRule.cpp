@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -18,6 +19,12 @@ namespace sw
 {
     namespace
     {
+        /** @brief TTL 색인 키 `<시각 16진>/<대상 키>` 입니다. 시각이 앞이라 기간이 지난 줄을 범위로 읽는다. */
+        struct ServiceTTLIndexKeyShape
+        {
+            static constexpr const utf8* kLayout = "%t/%s";
+        };
+
         struct ServiceTTLRuleInternal
         {
             using BackfillProgress = ServiceTTLBackfillRecord;
@@ -224,10 +231,7 @@ namespace sw
 
     string ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds time, string_view target )
     {
-        StringBuilder<constant::buffer::kMax128> key; // 시각은 `ServiceKeyUtil::appendHex64` 와 같은 소문자 16 진 16자다
-        const int64                              timeMs = time.count();
-        key.appendFormat( "%016llx/%#", static_cast<unsigned long long>( timeMs < 0 ? 0 : timeMs ), target );
-        return string( key.view() );
+        return ServiceKey<ServiceTTLIndexKeyShape>{ time, target }.str();
     }
 
     bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )

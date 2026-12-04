@@ -25,7 +25,6 @@ namespace sw
     struct SW_ONLINE_CORE_SERVER_API ServiceIdempotency
     {
         static const ServiceOpaqueTable& getTable();
-        static string                    makeKey( string_view scope, uint64 keyHigh, uint64 keyLow );
         /** @brief 이미 처리한 요청이면 Ok 와 그때의 응답, 처음이면 NotFound 입니다. */
         [[nodiscard]] static ServiceStoreResult findReply( IServiceStoreConnection& connection, string_view scope, uint64 keyHigh, uint64 keyLow, vector<uint8>& outReplyBytes );
         /**

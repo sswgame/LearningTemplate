@@ -201,8 +201,8 @@ namespace sw
         pending.put( getSentTable(), sentKey.view(), ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
         pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey.view() ), ServiceRecord::kAnyVersion );
         if ( message._expires.count() > 0 )
-            pending.put( getExpiryTable(), makeExpiryKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
-        pending.put( getNotificationTable(), makeExpiryKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
+            pending.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
+        pending.put( getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
                      ServiceMailNotificationRecord{ message._titleKey, {} }, ServiceRecord::kAbsentVersion );
 
         const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
@@ -256,11 +256,6 @@ namespace sw
     LedgerHolder ServiceMail::makeEscrowHolder( string_view mailKey )
     {
         return LedgerHolder::makeEscrow( "mail", ServiceMailInternal::makeMailToken( mailKey ) );
-    }
-
-    string ServiceMail::makeExpiryKey( UnixMilliseconds expires, string_view mailKey )
-    {
-        return ServiceTTLRule::makeTTLIndexKey( expires, mailKey ); // TTL 규칙의 TTL 색인과 같은 모양이다
     }
 
     bool ServiceMail::parseRecipient( string_view mailKey, uint64& outAccountID )

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -70,7 +71,8 @@ SW_TEST_CASE( ServiceAuditLogTest, ExpiresByTTLIndexAndBackfillsLegacyLines )
     SW_EXPECT_EQUAL( 1, database.countRecords( ServiceAuditLog::getExpiryTable() ) );
 
     ServiceTransaction legacy; // 색인보다 먼저 쓴 줄이다
-    legacy.put( ServiceAuditLog::getTable(), ServiceAuditLog::makeKey( makeEntry( "acct.02", 500 ), 0, 2 ), makeEntry( "acct.02", 500 ), ServiceRecord::kAbsentVersion );
+    const ServiceAuditEntry legacyEntry = makeEntry( "acct.02", 500 );
+    legacy.put( ServiceAuditLog::getTable(), ServiceAuditLog::EntryKey{ legacyEntry._subject, legacyEntry._time, uint64( 0 ), uint64( 2 ) }.view(), legacyEntry, ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( legacy ) == ServiceStoreResult::Ok );
     ServiceTransaction fresh;
     ServiceAuditLog::stageEntry( fresh, makeEntry( "acct.03", 5000 ), 0, 3 );
@@ -163,7 +165,8 @@ SW_TEST_CASE( ServiceAuditLogTest, ReadTimeFromKeyRejectsAMalformedKey )
 {
     const ServiceAuditEntry entry = makeEntry( "acct.01", 0x1234 );
     ServiceRecord           record;
-    record._key = ServiceAuditLog::makeKey( entry, 0, 7 );
+    record._key = ServiceAuditLog::EntryKey{ entry._subject, entry._time, uint64( 0 ), uint64( 7 ) }.str();
+    SW_EXPECT_EQUAL( string( "acct.01/0000000000001234/00000000000000000000000000000007" ), record._key );
     UnixMilliseconds time{};
     SW_REQUIRE_TRUE( ServiceAuditLog::readTimeMs( record, time ) );
     SW_EXPECT_EQUAL( int64( 0x1234 ), time.count() );

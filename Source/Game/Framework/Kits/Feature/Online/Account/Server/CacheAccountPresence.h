@@ -97,8 +97,6 @@ namespace sw
 
         /** @brief 서버 @p serverID 의 알림 주제를 반환합니다. */
         static string makePushTopic( uint64 serverID );
-        static string makeAccountKey( AccountID accountID );
-        static string makeNameKey( string_view displayName );
 
         // AccountPresence
         uint64 submitFindByDisplayName( string_view displayName, const AccountPresenceDelegate& onFound, const Subscription& owner ) override;

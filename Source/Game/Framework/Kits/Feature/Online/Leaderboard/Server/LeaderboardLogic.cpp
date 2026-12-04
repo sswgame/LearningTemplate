@@ -88,9 +88,15 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%s/ready";
         };
+        /** @brief 캐시 순위(정렬 집합) 키 `lb/<보드>/<기간 16진>` 입니다. */
+        struct LeaderboardRankKeyShape
+        {
+            static constexpr const utf8* kLayout = "lb/%s/%x";
+        };
         using LeaderboardSeasonResultKey = ServiceKey<LeaderboardSeasonResultKeyShape>;
         using LeaderboardNameKey         = ServiceKey<LeaderboardNameKeyShape>;
         using LeaderboardReadyKey        = ServiceKey<LeaderboardReadyKeyShape>;
+        using LeaderboardRankKey         = ServiceKey<LeaderboardRankKeyShape>;
 
         struct LeaderboardLogicInternal
         {
@@ -1042,13 +1048,6 @@ namespace sw
         }
     }
 
-    string LeaderboardLogic::makeRankKey( string_view boardID, uint64 periodID )
-    {
-        StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "lb/%#/%#", boardID, ServiceKeyUtil::makeHex64( periodID ) );
-        return string( key.view() );
-    }
-
     void LeaderboardLogic::submitScore( string_view boardID, AccountID accountID, string_view displayName, int64 score, const NetIdempotencyKey& idempotencyKey,
                                         UnixMilliseconds now, uint64 requestTag )
     {
@@ -1195,7 +1194,7 @@ namespace sw
         const LeaderboardDef* pBoard = findBoard( boardID );
         if ( pBoard == nullptr || _dependencies._pRouter == nullptr )
             return;
-        const string rankKey = makeRankKey( boardID, periodID );
+        const string rankKey = LeaderboardRankKey{ boardID, periodID }.str();
         submitCacheScore( rankKey, accountID, toCacheScore( pBoard->_order, finalScore ) );
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
         const Duration expireAfter = computeRankRetention( *pBoard, periodID, now );
@@ -1296,7 +1295,7 @@ namespace sw
 
     void LeaderboardLogic::startRead( const PendingRead& read )
     {
-        const string rankKey = makeRankKey( read._boardID, read._periodID );
+        const string rankKey = LeaderboardRankKey{ read._boardID, read._periodID }.str();
         const auto   waitIt  = _mapRankKeyToWaitingRead.find( rankKey );
         if ( waitIt != _mapRankKeyToWaitingRead.end() )
         {
@@ -1314,7 +1313,7 @@ namespace sw
             completeRead( read, LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             return;
         }
-        const string rankKey = makeRankKey( read._boardID, read._periodID );
+        const string rankKey = LeaderboardRankKey{ read._boardID, read._periodID }.str();
         if ( reply._result == ServiceStoreResult::NotFound ) // 캐시를 잃었거나 처음이므로 영속 저장소에서 다시 채운다
         {
             vector<PendingRead>& listWaiting = _mapRankKeyToWaitingRead[rankKey];
@@ -1408,7 +1407,7 @@ namespace sw
         const int32 offset  = MathUtil::max( 0, myIndex - radius );
         const int32 count   = myIndex + radius + 1 - offset;
         query._read._offset = offset;
-        _dependencies._pRouter->submit( CacheRequest::makeScoreRange( makeRankKey( query._read._boardID, query._read._periodID ), offset, count ), _replyOwner, [this, queryID]( const CacheReply& rangeReply )
+        _dependencies._pRouter->submit( CacheRequest::makeScoreRange( LeaderboardRankKey{ query._read._boardID, query._read._periodID }.view(), offset, count ), _replyOwner, [this, queryID]( const CacheReply& rangeReply )
         { onRangeReply( queryID, rangeReply ); } );
     }
 

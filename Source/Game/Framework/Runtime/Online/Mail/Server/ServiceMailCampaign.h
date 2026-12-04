@@ -25,6 +25,15 @@ namespace sw
 {
     template <typename TRecord>
     class ServiceRecordTable;
+    template <typename TShape>
+    class ServiceKey;
+
+    /** @brief 캠페인 수령 표식(`mail_campaign_claim`) 키 `<캠페인 16진>/<계정 16진>` 입니다. 앞부분 `<캠페인>/` 이 수령 표식 묶음 TTL 색인의 접두어다. */
+    struct ServiceMailCampaignClaimKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%x";
+    };
+    using ServiceMailCampaignClaimKey = ServiceKey<ServiceMailCampaignClaimKeyShape>;
 
     /** @brief 캠페인 하나입니다. 캠페인 표(`mail_campaign`)의 레코드 형식이기도 하다. */
     REFLECT()
@@ -70,7 +79,6 @@ namespace sw
         [[nodiscard]] static bool stageCreate( const ServiceMailCampaign& campaign, ServiceTransaction& inoutTransaction );
         /** @brief 모든 캠페인(id 순)을 @p outListCampaign 뒤에 붙입니다. 서비스가 주기마다 읽어 둡니다. 읽지 못한 레코드는 오류 로그와 함께 건너뛴다. */
         [[nodiscard]] static ServiceStoreResult listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outListCampaign );
-        static string                           makeClaimKey( uint64 campaignID, uint64 accountID );
         /** @brief 받은 캠페인 레코드를 읽습니다. 깨졌으면(표가 오류 로그를 남긴다) false 입니다. */
         [[nodiscard]] static bool decode( const ServiceRecord& raw, ServiceMailCampaign& outCampaign );
     };
