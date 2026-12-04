@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Game/Samples/Playground/Client/InventoryShopDemoComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "EngineDev/Automation/AutomationWatchComponent.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Game/Samples/Playground/Client/InventoryShopDemoComponent.h"
 
 namespace sw
 {

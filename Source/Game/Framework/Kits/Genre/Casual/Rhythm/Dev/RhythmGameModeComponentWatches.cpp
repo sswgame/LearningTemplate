@@ -6,15 +6,15 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

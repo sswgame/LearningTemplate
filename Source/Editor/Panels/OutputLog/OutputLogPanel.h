@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
-#include "DevTools/Console/DevConsole.h"
+#include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"

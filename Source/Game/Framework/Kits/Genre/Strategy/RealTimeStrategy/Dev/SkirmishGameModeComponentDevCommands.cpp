@@ -10,6 +10,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -23,9 +26,6 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

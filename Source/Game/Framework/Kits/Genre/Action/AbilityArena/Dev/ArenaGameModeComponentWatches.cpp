@@ -7,6 +7,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -28,9 +31,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

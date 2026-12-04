@@ -44,9 +44,9 @@ def write(path: Path, text: str = "") -> Path:
 
 class MaterialGraphRebakeTest(unittest.TestCase):
     def test_compiler_change_without_outputs_reports_rebake(self) -> None:
-        compiler = "Source/DevTools/Material/MaterialGraphCompileResult.cpp"
+        compiler = "Source/Dev/Tools/Material/MaterialGraphCompileResult.cpp"
         graph = "Content/game/playground/materials/matgraph/rim_glow.matgraph.xml"
-        self.assertEqual([compiler, graph], find_material_graph_rebake([compiler, "Test/Unit/DevTools/Material/TestX.cpp", graph, "Source/Engine/A.cpp"]))
+        self.assertEqual([compiler, graph], find_material_graph_rebake([compiler, "Test/Unit/Dev/Tools/Material/TestX.cpp", graph, "Source/Engine/A.cpp"]))
         self.assertEqual([], find_material_graph_rebake([compiler, "Content/game/playground/shaders/matgraph/rim_glow_00000000.hlsl"]))
         self.assertEqual([], find_material_graph_rebake([compiler, "Content/game/playground/materials/matgraph/rim_glow.gen.material"]))
         self.assertEqual([], find_material_graph_rebake(["Source/Engine/A.cpp"]))

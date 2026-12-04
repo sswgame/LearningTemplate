@@ -6,6 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
@@ -24,8 +26,6 @@
 #include "Engine/Localization/TextFormatter.h"
 
 #include "sw/config/ConfigConstants.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

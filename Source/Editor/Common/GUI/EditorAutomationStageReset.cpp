@@ -8,6 +8,8 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationStageResetRegistry.h"
+
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
@@ -16,8 +18,6 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "imgui_internal.h"
-
-#include "EngineDev/Automation/AutomationStageResetRegistry.h"
 
 namespace sw::editor
 {

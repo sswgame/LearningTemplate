@@ -2,8 +2,8 @@
 
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
-#include "DevTools/Console/DebugHUDSectionLines.h"
+#include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
+#include "Dev/Tools/Console/DebugHUDSectionLines.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

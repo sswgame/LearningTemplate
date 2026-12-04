@@ -232,9 +232,10 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
     if list_stale:
         raise GeneratorError(RULE_FILE, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
     set_dev_folder_guard = {guard_name for guard_name, list_name in map_folder.items() if DEV_FOLDER_NAME in list_name}
+    # 첫 마디는 보지 않는다. 최상위 `Source/Dev/`(EngineDev · DevTools · GameFrameworkDev)는 모듈 안 `Dev/` 가 아니라 따로 짓는 위 타깃이라 런타임의 `Dev/` 소스에도 열지 않는다.
     return {guard_name: [header for header in map_guard[guard_name][0]
                          if any(is_under_prefix(header, prefix) for prefix in map_dev_allow.get(guard_name, []))
-                         or (guard_name in set_dev_folder_guard and is_under_folder_name(header, {DEV_FOLDER_NAME}))]
+                         or (guard_name in set_dev_folder_guard and is_under_folder_name(header.partition("/")[2], {DEV_FOLDER_NAME}))]
             for guard_name in sorted(set(map_dev_allow) | set_dev_folder_guard)}
 
 

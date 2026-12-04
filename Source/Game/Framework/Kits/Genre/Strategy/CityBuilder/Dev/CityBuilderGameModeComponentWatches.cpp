@@ -4,13 +4,13 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

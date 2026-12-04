@@ -6,12 +6,13 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Panels/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Panels/Preferences/PreferencesPanel.h"
 #include "Editor/Panels/Preferences/ShortcutsPanel.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor

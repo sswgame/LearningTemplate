@@ -1,0 +1,318 @@
+#include "pch.h"
+
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Dev/Tools/Cook/PackCooker.h"
+
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/PackConfig.h"
+#include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Localization/LocalizationBinaryTable.h"
+#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+// PackCookerTest — 팩 쿠커가 무엇을 담을지: 도메인의 팩 파일 이름, 원본 파일의 제외(전역 폴더 · 패턴, 규칙의 최상위 · 재귀 폴더 · 마디 패턴,
+// 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는 종류), 스테이징 산출물의 제외. 파일을 읽지 않는다(nogpu).
+
+namespace
+{
+    constexpr string_view kShaderFolder = "dx12";
+
+    PackConfig makeConfig()
+    {
+        PackConfig config;
+        config._bExcludeRawShaderSource = true;
+        config._listGlobalExcludeFolder.push_back( "temp" );
+        config._listGlobalExcludePattern.push_back( "*.psd" );
+
+        PackExcludeRule& topRule = config._listRule.emplace_back();
+        topRule._name            = "editor";
+        topRule._listExcludeFolder.push_back( "editor" );
+        topRule._bRecursive = SW_FALSE;
+
+        PackExcludeRule& deepRule = config._listRule.emplace_back();
+        deepRule._name            = "sources";
+        deepRule._listExcludeFolder.push_back( "source" );
+        deepRule._listExcludePattern.push_back( "docs/*.md" );
+        deepRule._bRecursive = SW_TRUE;
+        return config;
+    }
+
+    bool includes( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
+    {
+        return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, kShaderFolder, buildTarget );
+    }
+
+    bool includesStaged( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
+    {
+        return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Staged, config, kShaderFolder, buildTarget );
+    }
+} // namespace
+
+/**
+ * @brief [PackCookerTest] 팩 파일 이름은 정규화(소문자)한 도메인의 `/` 를 `_` 로 바꾸고 `.pack` 을 붙인다(끝 `/` 는 뗀다)
+ */
+SW_TEST_CASE( PackCookerTest, PackFileNameFlattensTheDomain )
+{
+    SW_EXPECT_EQUAL( string( "engine.pack" ), PackCooker::makePackFileName( "engine" ) );
+    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "game/playground" ) );
+    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "Game\\Playground/" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 팩 쿠킹 기록 id 는 스테이징 폴더(`--cooked-dir`)마다 다르다 — 프리셋이 나눠 쓰는 기록 자리에서 다른 프리셋의 스테이징을 입력으로 적은 기록을 되살리지 않는다
+ * @details 같은 폴더는 표기(구분자 · 대소문자)가 달라도 같은 id 다. 타깃 · 팩 이름도 id 를 가른다.
+ */
+SW_TEST_CASE( PackCookerTest, RecordIDSeparatesStagingFolders )
+{
+    const string release  = PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" );
+    const string shipping = PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Shipping/Cooked", "engine.pack" );
+    SW_EXPECT_NOT_EQUAL( release, shipping );
+    SW_EXPECT_EQUAL( release, PackCooker::makeRecordID( "Client-dx12", "D:\\Repo\\build\\Ninja-Release\\Cooked", "engine.pack" ) );
+    SW_EXPECT_NOT_EQUAL( release, PackCooker::makeRecordID( "Server-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" ) );
+    SW_EXPECT_NOT_EQUAL( release, PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "common.pack" ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( release, "packs" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( release, "engine.pack" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 버린 셰이더 바이너리는 출처 묶음 하나의 에셋이 모두 닿았을 때만(빈 묶음은 늘) 필요한 것이다 — 닿지 않은 개발 파이프라인이 요청한 것은 경고가 아니다
+ */
+SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
+{
+    // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
+    const auto makeGroup = []( vector<string> listAsset )
+    { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
+    const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" } );
+    const ShaderCookRequest::OriginAssets                                pEmptyGroup  = makeGroup( {} );
+    const unordered_map<string, vector<ShaderCookRequest::OriginAssets>> mapRequested = {
+        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) }},
+        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                  { pLitGroup }},
+        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                  { pLitGroup }},
+        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                                { pEmptyGroup }}
+    };
+    const unordered_set<string> setIncluded = { "engine/pipeline/forward.xml" };
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
+    SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
+    const unordered_set<string> setBoth = { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" };
+    SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+
+    // 스트리핑: 요청에 든 변형만, 출처 묶음이 하나도 다 닿지 않았을 때 뺀다. 요청 밖 바이너리는 원본 규칙에 맡긴다.
+    // 음성 대조: `isStrippedShaderVariant` 가 요청 밖(unknown)까지 빼면 넷째 단언이, 닿은 출처를 보지 않으면 셋째 · 다섯째 단언이 진다.
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    // 같은 묶음을 든 다른 바이너리(lit_vs)도 같은 판정이다.
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 임포트하는 원본 폴더는 팩 설정이 적지 않아도 어느 깊이에서든 빠지고, 팩 포함 폴더(`_bSourcePacked`)는 원본 파일만 담긴다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
+ */
+SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
+{
+    const PackConfig config;
+    for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
+    {
+        StringBuilder<constant::buffer::kMax128> path;
+        path.appendFormat( "shooter3d/%#/rock%#", imported._sourceFolder, imported._listSourceExtension[0] );
+        SW_EXPECT_EQUAL( imported._bSourcePacked, includes( config, path.view() ) ); // 팩 포함 폴더(음성)는 원본 확장자 파일을 담는다
+        path.clear();
+        path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._listOutputSuffix[0] );
+        SW_EXPECT_TRUE( includes( config, path.view() ) );
+    }
+}
+
+/**
+ * @brief [PackCookerTest] 전역 제외 폴더는 어느 깊이든, 전역 패턴은 파일 이름에, 비재귀 규칙은 도메인 바로 아래 폴더만, 재귀 규칙은 어느 깊이든 뺀다
+ */
+SW_TEST_CASE( PackCookerTest, ExcludeRulesFollowDepthAndPatterns )
+{
+    const PackConfig config = makeConfig();
+    SW_EXPECT_TRUE( includes( config, "textures/rock.dds" ) );
+    SW_EXPECT_FALSE( includes( config, "levels/temp/autosave.txt" ) );
+    SW_EXPECT_FALSE( includes( config, "art/Concept.PSD" ) ); // 대소문자 무시
+    SW_EXPECT_FALSE( includes( config, "editor/icons.txt" ) );
+    SW_EXPECT_TRUE( includes( config, "ui/editor/icons.txt" ) ); // 비재귀 규칙은 최상위만
+    SW_EXPECT_FALSE( includes( config, "models/hero/source/hero.blend" ) );
+    SW_EXPECT_FALSE( includes( config, "docs/readme.md" ) );
+    SW_EXPECT_TRUE( includes( config, "docs/guide/readme.md" ) ); // 마디 `*` 는 폴더를 넘지 않는다
+}
+
+/**
+ * @brief [PackCookerTest] 셰이더 원본(`.hlsl` · `.hlsli`)은 설정이 빼라면 빼고, 셰이더 바이너리는 담을 백엔드 폴더 것만 담는다
+ */
+SW_TEST_CASE( PackCookerTest, ShaderSourcesAndOtherBackendsAreExcluded )
+{
+    PackConfig config = makeConfig();
+    SW_EXPECT_FALSE( includes( config, "shaders/lit.hlsl" ) );
+    SW_EXPECT_FALSE( includes( config, "shaders/common.HLSLI" ) );
+    SW_EXPECT_TRUE( includes( config, "shaders/bin/dx12/lit.cso" ) );
+    SW_EXPECT_FALSE( includes( config, "shaders/bin/vulkan/lit.spv" ) );
+    SW_EXPECT_FALSE( includes( config, "shaders/bin/dx11/lit.cso" ) );
+
+    config._bExcludeRawShaderSource = false;
+    SW_EXPECT_TRUE( includes( config, "shaders/lit.hlsl" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 빌드 타깃이 빼는 종류(전용 서버의 `Texture`)는 원본 · 스테이징 모두 빼고, 다른 타깃 · 빈 타깃은 담는다
+ */
+SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetKinds )
+{
+    const PackConfig config = makeConfig();
+    SW_EXPECT_FALSE( includes( config, "textures/rock.dds", "Server" ) );
+    SW_EXPECT_TRUE( includes( config, "textures/rock.dds", "Game" ) );
+    SW_EXPECT_FALSE( includesStaged( config, "textures/rock.dds", "Server" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "textures/rock.dds" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 스테이징 산출물은 설정의 제외를 보지 않고 다른 백엔드의 셰이더 바이너리만 뺀다
+ */
+SW_TEST_CASE( PackCookerTest, StagedFilesOnlyDropOtherBackendShaders )
+{
+    const PackConfig config = makeConfig();
+    SW_EXPECT_TRUE( includesStaged( config, "scenes/main.scene" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "editor/temp/x.txt" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "shaders/bin/dx12/lit.cso" ) );
+    SW_EXPECT_FALSE( includesStaged( config, "shaders/bin/opengl/lit.spv" ) );
+}
+
+/**
+ * @brief [PackCookerTest] 도메인 팩 나누기는 결정적이고 한도 안이다 — 청크 규칙이 항목을 이름 붙은 팩으로 보내고, 청크마다 경로 해시 순으로 한도를 넘기 전에 다음 번호로 넘긴다
+ * @details 입력 순서가 달라도 같은 몫이고, 모든 항목이 정확히 한 몫에 든다. 한도보다 큰 항목 하나는 그 항목만 든 몫이 된다. 기본 청크 0 번은 빈 도메인에도 있다.
+ */
+SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
+{
+    PackSplitSettings split;
+    split._maxPackBytes = uint64{ 64 } * 1024;
+    PackChunkRule& rule = split._listChunkRule.emplace_back();
+    rule._name          = "music";
+    rule._listPattern.push_back( "audio/music/**" );
+
+    vector<PackSplitEntry> listEntry;
+    for ( uint32 index = 0; index < 40; ++index )
+    {
+        string path = "data/item";
+        path.push_back( static_cast<utf8>( '0' + index / 10 ) );
+        path.push_back( static_cast<utf8>( '0' + index % 10 ) );
+        path += ".xml";
+        listEntry.push_back( PackSplitEntry{ path, 3000 + uint64{ index } * 7 } ); // 섹터로 올리면 4 KiB 남짓 — 몫마다 열몇 개
+    }
+    listEntry.push_back( PackSplitEntry{ "audio/music/a.ogg", 40000 } );
+    listEntry.push_back( PackSplitEntry{ "audio/music/b.ogg", 40000 } );
+    listEntry.push_back( PackSplitEntry{ "textures/huge.dds", 200000 } );
+
+    const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( listEntry, split, {} );
+    SW_REQUIRE_TRUE( parts.has_value() );
+    vector<PackSplitEntry>           listReversed( listEntry.rbegin(), listEntry.rend() );
+    const expected<vector<PackPart>> reversedParts = PackCooker::splitIntoParts( listReversed, split, {} );
+    SW_REQUIRE_TRUE( reversedParts.has_value() );
+    SW_REQUIRE_EQUAL( parts->size(), reversedParts->size() );
+    for ( size_t index = 0; index < parts->size(); ++index )
+    {
+        SW_EXPECT_TRUE( ( *parts )[index]._chunk == ( *reversedParts )[index]._chunk );
+        SW_EXPECT_EQUAL( ( *parts )[index]._number, ( *reversedParts )[index]._number );
+        SW_EXPECT_TRUE( ( *parts )[index]._listPathHash == ( *reversedParts )[index]._listPathHash );
+    }
+
+    SW_REQUIRE_TRUE( parts->empty() == false );
+    SW_EXPECT_TRUE( parts->front().isFirstPack() );
+    unordered_map<uint64, string> mapHashToChunk;
+    uint32                        musicPartCount = 0;
+    for ( const PackPart& part : *parts )
+    {
+        SW_EXPECT_TRUE( part._packBytes + PackCooker::estimateFixedPackBytes() <= split._maxPackBytes || part._listPathHash.size() == 1 ); // 한도 안이거나 큰 항목 하나
+        musicPartCount += part._chunk == "music" ? 1u : 0u;
+        for ( const uint64 pathHash : part._listPathHash )
+        {
+            SW_EXPECT_TRUE( mapHashToChunk.emplace( pathHash, part._chunk ).second ); // 한 몫에만
+        }
+    }
+    SW_EXPECT_EQUAL( listEntry.size(), mapHashToChunk.size() );
+    SW_EXPECT_EQUAL( 2u, musicPartCount ); // 둘을 합친 어림은 한도를 넘는다
+    SW_EXPECT_TRUE( parts->size() > 4 );   // 기본 청크도 여러 몫으로 나뉜다
+    SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "audio/music/a.ogg" )] == "music" );
+    SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "data/item07.xml" )].empty() );
+
+    // 빈 도메인도 첫 팩이 있고, 파일 이름에 쓸 수 없는 청크 이름은 오류다.
+    const expected<vector<PackPart>> emptyParts = PackCooker::splitIntoParts( vector<PackSplitEntry>{}, split, {} );
+    SW_REQUIRE_TRUE( emptyParts.has_value() && emptyParts->size() == 1 );
+    SW_EXPECT_TRUE( emptyParts->front().isFirstPack() );
+    PackSplitSettings badName            = split;
+    badName._listChunkRule.front()._name = "music.hd";
+    SW_EXPECT_FALSE( PackCooker::splitIntoParts( listEntry, badName, {} ).has_value() );
+
+    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "game/playground" ) );
+    SW_EXPECT_EQUAL( string( "game_playground.2.pack" ), PackCooker::makePackFileName( "game/playground", "", 2 ) );
+    SW_EXPECT_EQUAL( string( "game_playground.music.0.pack" ), PackCooker::makePackFileName( "game/playground", "music", 0 ) );
+}
+
+/**
+ * @brief [PackCookerTest] 저장소의 실제 팩 규칙(`Config/Engine/PackConfig.json`)은 저작 번역 XML(원문 `*.strings.xml` · 번역 `*.translation.xml`)을 팩 색인에 넣지 않는다 — 어느 빌드 타깃이든
+ * @details 쿠킹본 구성은 프로젝트 파일과 `.locres` 만 읽는다(`LocalizationSubsystem::readCookedProject`). 고르기와 팩 쓰기가 모두 이 판정(`shouldIncludeFile`)을 지난다(감사 A-16).
+ */
+SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
+{
+    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+    SW_REQUIRE_TRUE( loadedConfig.has_value() );
+    const PackConfig&                       config = *loadedConfig;
+    fixed_string<constant::buffer::kMax128> stringTable;
+    formatstring( stringTable.data(), stringTable.capacity(), "localization/engine%#", SourceStringTable::kExtension );
+    fixed_string<constant::buffer::kMax128> translationTable;
+    formatstring( translationTable.data(), translationTable.capacity(), "localization/ko%#", TranslationTable::kExtension );
+    fixed_string<constant::buffer::kMax128> project;
+    formatstring( project.data(), project.capacity(), "localization/engine%#", LocalizationProject::kExtension );
+    fixed_string<constant::buffer::kMax128> cookedTable;
+    formatstring( cookedTable.data(), cookedTable.capacity(), "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
+    for ( const utf8* pBuildTarget : { "Game", "Client", "Server" } )
+    {
+        fixed_string<constant::buffer::kMax64> label;
+        formatstring( label.data(), label.capacity(), "build target %#", pBuildTarget );
+        SW_EXPECT_FALSE_MSG( includes( config, stringTable, pBuildTarget ), label );
+        SW_EXPECT_FALSE_MSG( includes( config, translationTable, pBuildTarget ), label );
+        SW_EXPECT_TRUE_MSG( includes( config, project, pBuildTarget ), label );
+        SW_EXPECT_TRUE_MSG( includesStaged( config, cookedTable, pBuildTarget ), label );
+    }
+}
+
+/** @brief [PackCookerTest] 콘텐츠에서 사라진 도메인의 장부 팩과 청크 목록은 지우고, 살아 있는 다른 게임 팩과 장부에 없는 파일은 남긴다 */
+SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
+{
+    const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
+    const AbsolutePath content    = root.join( "Content" );
+    const AbsolutePath packFolder = root.join( "Packs" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureFolderExists( packFolder ).has_value() );
+    for ( const utf8* pName : { "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
+    }
+    unordered_set<string> setLedger{ "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
+    SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( content, packFolder, setLedger ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, setLedger.size() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_playground.pack" ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.pack" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.scene_empty_a.0.pack" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_playground.pack" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}

@@ -13,6 +13,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -42,7 +44,6 @@
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>

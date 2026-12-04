@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "DevTools/Client/Capture/BugReport.h"
+#include "Dev/Tools/Client/Capture/BugReport.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"

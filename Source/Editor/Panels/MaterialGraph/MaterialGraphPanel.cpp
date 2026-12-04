@@ -5,8 +5,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "DevTools/Material/MaterialGraphDef.h"
-#include "DevTools/Material/MaterialGraphNodeRegistry.h"
+#include "Dev/Tools/Material/MaterialGraphDef.h"
+#include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"

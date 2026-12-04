@@ -147,7 +147,7 @@ NOT_LINKED_PATTERN = re.compile(r"\b(?:inline|constexpr|consteval|\w*FORCEINLINE
 DIFF_RANGE_PATTERN = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 #: 머티리얼 그래프 생성물(`App --cook-shaders` 가 쓴다)의 입력 · 출력 자리. 생성 셰이더 이름에 HLSL 해시가 들어가는데 그 해시는 C++ 컴파일러를 돌려야 나와
 #: 빌드 없는 단계는 낡았는지 판정하지 못한다. 그래서 "입력이 바뀌었는데 생성물은 그대로" 만 알린다(판정은 MaterialGraphCompilerTest.SampleGeneratedAssetsAreCurrent).
-MATERIAL_GRAPH_INPUT_FOLDER = "Source/DevTools/Material/"
+MATERIAL_GRAPH_INPUT_FOLDER = "Source/Dev/Tools/Material/"
 MATERIAL_GRAPH_INPUT_SUFFIXES = (".matgraph.xml", ".matnodes.xml")
 MATERIAL_GRAPH_OUTPUT_FOLDER = "/shaders/matgraph/"
 MATERIAL_GRAPH_OUTPUT_SUFFIX = ".gen.material"

@@ -6,6 +6,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,8 +20,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSCommandInputComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/RTSGameModeComponent.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

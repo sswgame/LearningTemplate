@@ -11,7 +11,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -32,7 +33,6 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>

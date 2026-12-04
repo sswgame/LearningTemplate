@@ -10,6 +10,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -26,8 +29,6 @@
 #include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
-#include "EngineDev/Automation/AutomationWatchComponent.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"

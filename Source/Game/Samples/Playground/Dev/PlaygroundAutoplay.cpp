@@ -8,7 +8,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "EngineDev/Config/GameAutoplay.h"
+#include "Dev/Engine/Config/GameAutoplay.h"
 
 namespace sw
 {

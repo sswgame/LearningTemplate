@@ -29,7 +29,7 @@ SW_DEV_COMMANDS_TABLE( x, "not.a.registration" );
 """
 
 
-DEV_FOLDERS = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Game/Samples/": "x"}, "_devModuleRoots": {"Source/DevTools/": "x"},
+DEV_FOLDERS = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Game/Samples/": "x"}, "_devModuleRoots": {"Source/Dev/Tools/": "x"},
                "_editorFolderAllowed": {"Source/Game/Samples/": "x"}}
 
 
@@ -39,13 +39,13 @@ class CollectAbsentNamesTest(unittest.TestCase):
             root = Path(folder)
             (root / CONFIG_RELATIVE).parent.mkdir(parents=True)
             (root / CONFIG_RELATIVE).write_text(json.dumps(DEV_FOLDERS), encoding="utf-8")
-            for relative, text in {"Source/DevTools/Keep.cpp": "", "Source/Game/Samples/Playground/Editor/Keep.cpp": "", **files}.items():
+            for relative, text in {"Source/Dev/Tools/Keep.cpp": "", "Source/Game/Samples/Playground/Editor/Keep.cpp": "", **files}.items():
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_text(text, encoding="utf-8")
             return collect_absent_names(root)
 
     def test_dev_names_come_from_registration_macros(self) -> None:
-        names = self.collect({"Source/DevTools/DevThings.cpp": SOURCE})
+        names = self.collect({"Source/Dev/Tools/DevThings.cpp": SOURCE})
         # 이어 붙인 이름 · 정의 줄 · 다른 매크로는 빠진다.
         self.assertEqual(names.dev_registrations, ["Net", "Player.Health", "RHI.Backend", "dev.clearScene", "dev.spawnCrate"])
 

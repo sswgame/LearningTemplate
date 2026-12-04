@@ -5,7 +5,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
+#include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
 #include "Editor/Common/Backend/ImGuiCursorShape.h"
 #include "Editor/Common/Backend/ImGuiKeyForward.h"

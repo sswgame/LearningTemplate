@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "DevTools/Console/DevConsole.h"
+#include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"

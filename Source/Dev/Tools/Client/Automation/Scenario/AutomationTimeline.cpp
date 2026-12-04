@@ -1,0 +1,125 @@
+#include "pch.h"
+
+#include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
+
+#include <algorithm>
+
+namespace sw
+{
+    AutomationTimeline::AutomationTimeline()
+        : _arrSlice{}
+        , _listSlowestWait{}
+        , _listStepKindCost{}
+        , _pendingWaitFrameCount{ 0 }
+        , _pendingWait{}
+    {
+    }
+
+    void AutomationTimeline::recordFrame( AutomationFrameKind kind, Duration frameTime )
+    {
+        AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( kind )];
+        ++slice._frameCount;
+        slice._time += frameTime;
+        const bool bWaiting = kind == AutomationFrameKind::ScheduledWait || kind == AutomationFrameKind::ConditionHold || kind == AutomationFrameKind::SimulationOnly;
+        if ( bWaiting )
+        {
+            ++_pendingWaitFrameCount;
+            _pendingWait += frameTime;
+        }
+    }
+
+    void AutomationTimeline::closeWait( const string& stepKind, uint32 stepNumber, uint32 frameIndex )
+    {
+        if ( _pendingWaitFrameCount == 0 )
+            return;
+        const uint32   waitedFrameCount = _pendingWaitFrameCount;
+        const Duration waited           = _pendingWait;
+        _pendingWaitFrameCount          = 0;
+        _pendingWait                    = Duration::zero();
+        // 목록은 긴 순으로 유지한다 — 가득 찼을 때 맨 끝(가장 짧은 것)보다 길지 않으면 이 대기는 버린다(단계 이름 복사도 아낀다).
+        const bool bFull = _listSlowestWait.size() >= kSlowestWaitKeep;
+        if ( bFull && waited <= _listSlowestWait.back()._waited )
+            return;
+        AutomationSlowWait wait;
+        wait._stepKind         = stepKind;
+        wait._stepNumber       = stepNumber;
+        wait._frameIndex       = frameIndex;
+        wait._waitedFrameCount = waitedFrameCount;
+        wait._waited           = waited;
+        size_t insertIndex     = _listSlowestWait.size();
+        while ( insertIndex > 0 && _listSlowestWait[insertIndex - 1]._waited < waited )
+        {
+            --insertIndex;
+        }
+        _listSlowestWait.insert( _listSlowestWait.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( wait ) );
+        if ( _listSlowestWait.size() > kSlowestWaitKeep )
+            _listSlowestWait.pop_back();
+    }
+
+    void AutomationTimeline::recordStepFrame( const string& stepKind, Duration frameTime )
+    {
+        for ( AutomationStepKindCost& cost : _listStepKindCost )
+        {
+            if ( cost._stepKind == stepKind )
+            {
+                ++cost._frameCount;
+                cost._time += frameTime;
+                return;
+            }
+        }
+        _listStepKindCost.push_back( AutomationStepKindCost{ stepKind, 1, frameTime } );
+    }
+
+    string AutomationTimeline::describe() const
+    {
+        static constexpr size_t   kStepKindKeep    = 4;
+        static constexpr Duration kHalfMillisecond = Duration::fromMicroseconds( 500 ); // 가장 가까운 ms 로 반올림한다
+        const auto                toMilliseconds   = []( Duration time )
+        { return static_cast<uint32>( ( time + kHalfMillisecond ).toMilliseconds() ); };
+        StringBuilder<constant::buffer::kMax512> line;
+        for ( uint32 kindIndex = 0; kindIndex < kFrameKindCount; ++kindIndex )
+        {
+            const AutomationTimelineSlice& slice = _arrSlice[kindIndex];
+            line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getKindKey( static_cast<AutomationFrameKind>( kindIndex ) ), toMilliseconds( slice._time ),
+                               slice._frameCount );
+        }
+        vector<AutomationStepKindCost> listCost = _listStepKindCost;
+        VectorUtil::sort( listCost, []( const AutomationStepKindCost& left, const AutomationStepKindCost& right )
+        { return left._time > right._time; } );
+        line.append( "; steps" );
+        for ( size_t index = 0; index < listCost.size() && index < kStepKindKeep; ++index )
+        {
+            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepKind, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
+        }
+        if ( _listSlowestWait.empty() == false )
+        {
+            const AutomationSlowWait& wait = _listSlowestWait.front();
+            line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
+        }
+        return string( line.view() );
+    }
+
+    const utf8* AutomationTimeline::getKindKey( AutomationFrameKind kind )
+    {
+        switch ( kind )
+        {
+            case AutomationFrameKind::Start:
+                return "start";
+            case AutomationFrameKind::BackgroundHold:
+                return "backgroundHold";
+            case AutomationFrameKind::ConditionHold:
+                return "held";
+            case AutomationFrameKind::StepRan:
+                return "step";
+            case AutomationFrameKind::ScheduledWait:
+                return "scheduledWait";
+            case AutomationFrameKind::SimulationOnly:
+                return "simulationOnly";
+        }
+        return "";
+    }
+} // namespace sw

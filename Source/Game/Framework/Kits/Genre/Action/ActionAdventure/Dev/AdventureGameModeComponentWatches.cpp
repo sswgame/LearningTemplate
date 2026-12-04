@@ -7,6 +7,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -19,9 +22,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

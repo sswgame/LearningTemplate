@@ -13,6 +13,8 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Dev/Engine/Reflection/PropertyNameSource.h"
+
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -41,7 +43,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
-#include "EngineDev/Reflection/PropertyNameSource.h"
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"

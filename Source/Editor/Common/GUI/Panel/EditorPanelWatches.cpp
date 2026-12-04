@@ -5,12 +5,12 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

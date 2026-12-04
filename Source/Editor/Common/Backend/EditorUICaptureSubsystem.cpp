@@ -8,7 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Client/Capture/StartupCaptureSubsystem.h"
+#include "Dev/Engine/Automation/AutomationDeferredValue.h"
+#include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
@@ -20,8 +21,6 @@
 #include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
-
-#include "EngineDev/Automation/AutomationDeferredValue.h"
 
 #include <imgui.h>
 #include <cstring>

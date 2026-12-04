@@ -6,6 +6,8 @@
 
 #include "Core/Event/EventDispatcherSubsystem.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -22,8 +24,6 @@
 #include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
 
 namespace sw
 {

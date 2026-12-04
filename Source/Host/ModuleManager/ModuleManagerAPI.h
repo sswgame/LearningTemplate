@@ -6,7 +6,7 @@
  *          배포는 정적이라 매크로가 비고(`SW_MODULEMANAGER_EXPORTS` · `SW_MODULEMANAGER_IMPORTS` 둘 다 없음), CMake 가 정의를 준다(`sw_configure_dll_exports( … MODULEMANAGER )`).
  *
  *          `SW_HOST_DEV_API` 는 ModuleManager 헤더에 선언하고 DevTools.dll 이 정의하는 만드는 함수 `makeHostDevLayer` 에 붙는다(개발 계층의 다른 객체는 그 계층이 만든다).
- *          배포 호스트는 버려지는 `if constexpr` 갈래에서만 이름을 보고 DevTools 를 링크하지 않으므로, `DevTools/DevToolsAPI.h`(링크하지 않은 타깃이면 멈춘다)를 쓸 수 없다.
+ *          배포 호스트는 버려지는 `if constexpr` 갈래에서만 이름을 보고 DevTools 를 링크하지 않으므로, `Dev/Tools/DevToolsAPI.h`(링크하지 않은 타깃이면 멈춘다)를 쓸 수 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

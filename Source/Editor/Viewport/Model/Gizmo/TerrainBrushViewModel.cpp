@@ -8,6 +8,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Environment/Terrain/TerrainHeightLayerStack.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -26,8 +29,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
-#include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 

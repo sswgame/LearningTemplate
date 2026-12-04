@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
+#include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

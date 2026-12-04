@@ -6,6 +6,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -24,8 +26,6 @@
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Localization/LocalizedText.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

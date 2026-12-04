@@ -10,6 +10,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
@@ -24,7 +26,6 @@
 #include "Engine/Scene/SceneObjectReference.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

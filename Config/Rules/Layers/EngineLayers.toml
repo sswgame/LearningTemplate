@@ -86,7 +86,7 @@ Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
 Module = 11
 # `Automation` 뿌리는 포괄 키가 없다 — 기능의 감시 값 · 차단 조건은 주인 폴더에서 등록한다(뿌리 파일이 모든 층을 include 할 수 있어 렌더 감시 값이 쌓여 전용 서버 빌드가 깨졌다).
-# 뿌리에 새 파일을 더하면 표에 없는 파일이라 configure 가 멈춘다. 실행기 창구 헤더는 개발 전용이라 `EngineDev/Automation/` 에 있다.
+# 뿌리에 새 파일을 더하면 표에 없는 파일이라 configure 가 멈춘다. 실행기 창구 헤더는 개발 전용이라 `Dev/Engine/Automation/` 에 있다.
 "Engine.h" = 11
 "Engine.cpp" = 11
 "HeadlessSubsystem.h" = 11

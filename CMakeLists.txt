@@ -88,15 +88,14 @@ include(cmake/Modules/Build/CookTargets.cmake)
 # 모듈 매니페스트를 먼저 해석한다 — 모듈을 만드는 함수가 "켜져 있는가" 를 묻는다(`cmake/Modules/Build/ModuleManifest.cmake`).
 sw_resolve_module_manifests()
 
-# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → ModuleAPI → Editor → ModuleManager → App · Server → Game(Framework · Samples).
+# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → Dev → ModuleAPI → Editor → ModuleManager → App · Server → Game(Framework · Samples).
 add_subdirectory(Source/Core)
 if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)
 endif()
 add_subdirectory(Source/Foundation) # Engine.dll 에 드는 OBJECT 묶음(파서는 링크하지 않는다)
 add_subdirectory(Source/Engine)
-add_subdirectory(Source/EngineDev) # Engine 개발 전용(DevTools · GameFrameworkDev · 키트 · 게임 모듈이 링크한다)
-add_subdirectory(Source/DevTools)
+add_subdirectory(Source/Dev) # 개발 전용 모듈(EngineDev · DevTools · GameFrameworkDev). 키트 · 게임 모듈이 EngineDev 를 링크하므로 Game 보다 앞이다
 add_subdirectory(Source/Host/ModuleAPI)
 add_subdirectory(Source/Editor)
 add_subdirectory(Source/Host/ModuleManager)

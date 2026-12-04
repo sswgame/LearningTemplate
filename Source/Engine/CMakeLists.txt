@@ -45,9 +45,9 @@ foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	endif()
 endforeach()
 
-# 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `DevTools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
+# 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `Dev/Tools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
 # 엔진에 남는 것은 배포 런타임이 쓰는 것이다: 감시 값 형식(`Watch/AutomationWatchValue.h` — 배포 키트 NetSim 과 게임 NetSim 세션이 값을 낸다)과 `AutomationReadiness`(렌더러가 낸다).
-# 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `EngineDev/` 에 있다.
+# 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Engine/` 에 있다.
 # 키트 · 게임은 `Dev/` 소스만 EngineDev 를 본다(TargetLayers `[devallow]`). 배포는 EngineDev 를 짓지 않아 등록 헤더를 include 한 배포 TU 는 컴파일되지 않는다.
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
@@ -128,10 +128,10 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.h" # 반사 몸통 · 압축이 Foundation 에 있다
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.xxx"
-	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
-	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.cpp"
-	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
-	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.cpp"
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Engine/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Engine/*.cpp"
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
+	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.cpp"
 )
 set(cook_code_header "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.gen.h")
 # 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
@@ -226,7 +226,7 @@ endif()
 # Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 둘 다 DLL 이고(x64-windows) Bin 에는 vcpkg applocal 이 옮긴다.
 target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
-# Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/DevTools/CMakeLists.txt).
+# Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/Dev/Tools/CMakeLists.txt).
 
 # 내비메시 백엔드 — Recast & Detour(정적 라이브러리, 굽기 · 질의 · 군중). 헤더는 Navigation/Recast 에서만 include 한다(INavMesh · INavCrowd 뒤).
 target_link_libraries(Engine PRIVATE recastnavigation)

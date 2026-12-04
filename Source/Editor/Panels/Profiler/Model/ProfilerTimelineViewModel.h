@@ -15,7 +15,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimePoint.h"
 
-#include "DevTools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerCallNode.h"
 

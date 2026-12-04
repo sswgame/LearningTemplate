@@ -145,7 +145,7 @@ TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microsecon
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
 CMAKE_FUNCTION_BODY = re.compile(r"^[ \t]*function\s*\(\s*(sw_[a-z0-9_]+)(.*?)^[ \t]*endfunction\s*\(", re.M | re.S | re.I)
 SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Foundation/", "Source/Engine/", "Source/Game/Framework/")
-SHIPPING_HEADER_SKIP_PARTS = ("/DevTools/", "/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
+SHIPPING_HEADER_SKIP_PARTS = ("/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
 COMPONENT_SUFFIX = "Component"
 
 
@@ -628,7 +628,7 @@ class NamingWordsRule(LintRule):
         timing_table = dict(table, _timingAccessorKeep={"getElapsedMicroseconds": "시계 형식"})
         timing_code = ("int64 getLastStepMicroseconds() const { return watch.getElapsedMicroseconds(); } int64 getElapsedMicroseconds() const; uint64 Foo::getPeakNanoseconds();")
         assert find_code_problems(timing_code, timing_table, "Source/Game/Framework/a.h")["timing"] == {"getLastStepMicroseconds"}   # 양성: 배포 헤더의 선언. 음성: 부르기 · 예외 표 · `A::` 정의
-        for path in ("Source/Editor/a.h", "Test/Unit/Engine/a.h", "Source/DevTools/a.h", "Source/Engine/a.cpp"):
+        for path in ("Source/Editor/a.h", "Test/Unit/Engine/a.h", "Source/Dev/Tools/a.h", "Source/Engine/a.cpp"):
             assert find_code_problems(timing_code, timing_table, path)["timing"] == set(), path   # 음성: 배포에 없는 모듈 · 테스트 · .cpp
         assert find_first_base("public sw::Map<Key, Value>, private Other") == "Map" and find_first_base(None) == ""
         name_problems = list_problems(NameTable(table).classify_code("a.h", strip_comments_and_strings(bad)))

@@ -6,11 +6,11 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <cstdlib>
 

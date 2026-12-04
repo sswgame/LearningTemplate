@@ -293,13 +293,13 @@ class ShippingLinkCheckTest(unittest.TestCase):
     def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
         graph = dict(self.RUNTIME)
         graph["GameFramework"] = ("Source/Game/Framework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
-        graph["EngineDev"] = ("Source/EngineDev/", ["Engine"])
+        graph["EngineDev"] = ("Source/Dev/Engine/", ["Engine"])
         graph["GF_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "GF_EditorPlugin_Housing"])
         graph["GF_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
         self.assertEqual(sorted(dev_kind_links(graph, ["App"])), [
             "App -> EditorModule (Source/Editor/)",
-            "App -> EngineDev (Source/EngineDev/)",
+            "App -> EngineDev (Source/Dev/Engine/)",
             "App -> GF_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
         ])
 
@@ -307,8 +307,8 @@ class ShippingLinkCheckTest(unittest.TestCase):
     def test_targets_inside_any_generator_expression_are_followed(self) -> None:
         for link in ("$<LINK_LIBRARY:WHOLE_ARCHIVE,DevTools>", "$<$<CONFIG:Release>:$<LINK_ONLY:DevTools>>"):
             with self.subTest(link=link):
-                graph = {"App": ("Source/Host/App/", [link]), "DevTools": ("Source/DevTools/", [])}
-                self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/DevTools/)"])
+                graph = {"App": ("Source/Host/App/", [link]), "DevTools": ("Source/Dev/Tools/", [])}
+                self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
 
     def test_dev_folder_targets_are_dev_kind(self) -> None:
         graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}

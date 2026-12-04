@@ -3,7 +3,7 @@
  * @brief 전용 서버의 개발 조종 — 개발 콘솔(표준 입력의 개발 명령 · gv_*), 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행 S3), 일시정지 · 한 걸음(`pause` · `resume` · `step [N]`), 틱 상한 종료.
  * @details `ServerApp` 이 호스트 서브시스템 `DevConsole` · `DebugChannel` 로 세우고 내리는 협력 객체다(관리 채널 `ServerAdminChannel` 과 같은 자리 — 언리얼 전용 서버의
  *          `-pause` · 원격 콘솔과 같은 쓰임). 지금 틱 번호는 세울 때 받은 델리게이트로 묻는다 — 서버 루프를 모른다.
- *          창구는 배포도 보는 여기에, 구현(`DevTools/Host/ServerDebugControl.cpp` — 개발 콘솔을 쓴다)은 DevTools.dll 에만 있다. 만드는 것은 호스트 개발 계층이다
+ *          창구는 배포도 보는 여기에, 구현(`Dev/Tools/Host/ServerDebugControl.cpp` — 개발 콘솔을 쓴다)은 DevTools.dll 에만 있다. 만드는 것은 호스트 개발 계층이다
  *          (`IHostDevLayer::makeServerDebugControl` — DevTools 가 내보내는 함수는 `makeHostDevLayer` 하나다). 배포 서버는 개발 계층이 없어 객체도 없다.
  *          창구를 DevTools 헤더에 두면 배포 서버가 include 부터 막힌다(`DevToolsAPI.h`). 빈 구현 파일을 두지 않는다.
  */

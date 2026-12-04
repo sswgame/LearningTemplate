@@ -7,7 +7,7 @@
  *          비동기 읽기의 받기는 `AsyncFileIOSubsystem` 백엔드 스레드가 하고, 같은 파일은 한 스레드만 받는다(언리얼 `FNetworkPlatformFile::EnsureFileIsLocal` 과 같은 자리).
  *          파일은 1 MiB 이하 구간으로 나눠 받아(`/file?offset=&size=` — 장치 HTTP 클라이언트의 본문 상한) 임시 파일 + 원자 교체로 쓴다. 걸린 폴더 밖 경로는 없는 파일이다.
  *          서버 응답은 믿지 않는다: 목록 이름에 구분자 · `..` 가 있으면 그 목록을 거절하고(거울 밖에 쓰지 않는다), 숫자 칸이 틀리면 없는 파일로 본다.
- *          전송은 엔진의 `IHTTPClient` 계약이다(장치는 개발 전용 평문 클라이언트 `EngineDev/Network/PlainHTTPClient`, 테스트는 가짜). 기동(`AndroidMain`)이 `-fileserve=<주소>` 일 때만 창구 `IFileServeMount` 로 건다(배포 구성에는 없다).
+ *          전송은 엔진의 `IHTTPClient` 계약이다(장치는 개발 전용 평문 클라이언트 `Dev/Engine/Network/PlainHTTPClient`, 테스트는 가짜). 기동(`AndroidMain`)이 `-fileserve=<주소>` 일 때만 창구 `IFileServeMount` 로 건다(배포 구성에는 없다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

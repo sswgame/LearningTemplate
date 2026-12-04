@@ -1,0 +1,84 @@
+#include "pch.h"
+
+#include "Core/Encoding/HexUtil.h"
+#include "Core/File/FileUtil.h"
+
+#include "Dev/Tools/Client/Capture/BugReport.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+// 다른 프로세스의 보관 개수 정리가 목록을 읽는 사이에 폴더를 지울 수 있다. 사라진 리포트는 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
+SW_TEST_CASE( BugReportTest, ReportThatVanishedIsNotAnError )
+{
+    BugReport report;
+    SW_EXPECT_FALSE( BugReport::readInfo( test::makeScratchPath( "SwNoSuchBugReport" ), report ) );
+}
+
+/** @brief [BugReportTest] 재현 환경(플랫폼 · 타깃 · 씬 · 설정 해시)과 입력 기록 길이가 info.txt 를 돌아 그대로 온다 */
+SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
+{
+    const AbsolutePath folder = test::makeScratchPath( "SwBugReportEnvironment" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    BugReport written;
+    written._note            = "env";
+    written._platform        = "Windows";
+    written._target          = "App";
+    written._sceneHash       = HexUtil::encodeUint64( 0x0123456789abcdefull );
+    written._configHash      = HexUtil::encodeUint64( 42 );
+    written._inputFrameCount = 120;
+    written._inputSeconds    = 2.0f;
+    SW_REQUIRE_TRUE( written.writeInfo( folder ) );
+
+    BugReport read;
+    SW_REQUIRE_TRUE( BugReport::readInfo( folder, read ) );
+    SW_EXPECT_EQUAL( string( "Windows" ), read._platform );
+    SW_EXPECT_EQUAL( string( "App" ), read._target );
+    SW_EXPECT_EQUAL( string( "0123456789abcdef" ), read._sceneHash );
+    SW_EXPECT_EQUAL( string( "000000000000002a" ), read._configHash );
+    SW_EXPECT_EQUAL( uint32( 120 ), read._inputFrameCount );
+    SW_EXPECT_NEAR( 2.0f, read._inputSeconds, 1.0e-3f );
+}
+
+/** @brief [BugReportTest] 환경 대조는 다른 칸만 `칸: 기록 -> 지금` 으로 낸다. 기록하지 못한 빈 칸은 대조하지 않는다 */
+SW_TEST_CASE( BugReportTest, EnvironmentMismatchListsOnlyDifferingProperties )
+{
+    BugReport recorded;
+    recorded._platform   = "Windows";
+    recorded._sceneHash  = "aaaa";
+    recorded._configHash = ""; // 기록하지 못했다
+    BugReport current    = recorded;
+    SW_EXPECT_TRUE( BugReport::findEnvironmentMismatches( recorded, current ).empty() );
+
+    current._sceneHash            = "bbbb";
+    current._configHash           = "cccc";
+    const vector<string> listLine = BugReport::findEnvironmentMismatches( recorded, current );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listLine.size() );
+    SW_EXPECT_EQUAL( string( "scene_hash: aaaa -> bbbb" ), listLine[0] );
+}
+
+/** @brief [BugReportTest] 폴더 해시는 바이트와 상대 경로를 모두 접고, 같은 내용이면 같다(열거 순서와 무관) */
+SW_TEST_CASE( BugReportTest, FolderHashFollowsBytesAndNames )
+{
+    const AbsolutePath folder = test::makeScratchPath( "SwBugReportFolderHash" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "a.json" ), "{}" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[1]" ).has_value() );
+    uint64 first = 0;
+    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, first ) );
+    uint64 again = 0;
+    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, again ) );
+    SW_EXPECT_EQUAL( first, again );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[2]" ).has_value() );
+    uint64 changedBytes = 0;
+    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, changedBytes ) );
+    SW_EXPECT_TRUE( changedBytes != first );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.json" ), "[1]" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::renamePath( folder.join( "b.json" ), folder.join( "c.json" ) ).has_value() );
+    uint64 renamed = 0;
+    SW_REQUIRE_TRUE( BugReport::computeFolderHash( folder, renamed ) );
+    SW_EXPECT_TRUE( renamed != first );
+}

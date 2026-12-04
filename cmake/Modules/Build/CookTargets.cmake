@@ -17,7 +17,7 @@ set(pack_output_dir "${CMAKE_BINARY_DIR}/Bin/Packs")
 # 통째로 비고, 그 사실이 실행해 보기 전까지 드러나지 않는다. 그래서 팩을 구울 때 셰이더를 함께 굽고 판정하며, 어긋나면 패킹하지 않고 빌드를 세운다.
 # 프리팹·씬 쿠킹 산출물은 소스 트리(Content/)가 아니라 빌드 폴더에 스테이징한다 — 소스 옆에 두면
 # 낡은 .bin 이 남아 Dev 런타임이 그것으로 물러나 실패를 가린다. 팩 안 경로는 같다(cookPack 이 병합).
-# 씬 쿠킹은 리플렉션이 필요해 엔진 실행 파일(App · Server 의 DevTools/Cook)이 한다 — 전용 서버 타깃에는 App 이 없어 Server 가 쿠킹한다(같은 Headless 단계).
+# 씬 쿠킹은 리플렉션이 필요해 엔진 실행 파일(App · Server 의 Dev/Tools/Cook)이 한다 — 전용 서버 타깃에는 App 이 없어 Server 가 쿠킹한다(같은 Headless 단계).
 # 서버는 셰이더를 쿠킹 · 검증하지 않는다(DXC 가 없고, 그릴 것이 없다).
 # 누가 굽는가: 개발 구성은 그 빌드의 실행 파일, 교차 빌드와 배포 빌드는 호스트 개발 빌드의 실행 파일이다 — 쿠커(DevTools)는 배포 구성에 없다(언리얼도 에디터 빌드가 배포본을 굽는다).
 if(SW_TARGET_TYPE STREQUAL "Server")
@@ -25,7 +25,7 @@ if(SW_TARGET_TYPE STREQUAL "Server")
 else()
 	set(cook_host_name App)
 endif()
-# 쿠킹은 DevTools/Cook 한 곳이다(`App --cook-all`: 씬 · 프리팹 · 레지스트리 · VAT · 내비메시를 스테이징하고 팩을 굽는다 — `PackCooker`).
+# 쿠킹은 Dev/Tools/Cook 한 곳이다(`App --cook-all`: 씬 · 프리팹 · 레지스트리 · VAT · 내비메시를 스테이징하고 팩을 굽는다 — `PackCooker`).
 # 빌드 타깃이 빼는 에셋 종류(Config/Engine/CookContract.json 의 target_excluded_asset_kinds — 서버: 텍스처 · 셰이더 바이너리 · 오디오)는
 # 쿠킹하는 호스트가 정한다(Server 가 구우면 서버 팩이다). 팩 설정은 Config/Engine/PackConfig.json 이다.
 # 셰이더도 같은 스테이징에 굽고(바뀐 것만) 소스와 맞는지 본 뒤 팩에 담는다(`cookShadersForPack`) — 따로 주는 인자가 없다.

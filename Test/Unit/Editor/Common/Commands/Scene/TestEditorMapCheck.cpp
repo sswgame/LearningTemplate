@@ -1,12 +1,13 @@
 // EditorMapCheckTest — 맵 검사 등록점: 등록된 검사의 결과가 검사 id 출처로 표에 남고, 다시 돌리면 그 검사의 결과만 바뀌며, 오브젝트 결과와 섞이지 않는다.
 #include "pch.h"
 
+#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
-#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

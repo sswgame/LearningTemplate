@@ -10,9 +10,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "DevTools/Material/MaterialGraphCompileResult.h"
-#include "DevTools/Material/MaterialGraphDef.h"
-#include "DevTools/Material/MaterialGraphNodeLibrary.h"
+#include "Dev/Tools/Material/MaterialGraphCompileResult.h"
+#include "Dev/Tools/Material/MaterialGraphDef.h"
+#include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"

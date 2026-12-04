@@ -7,6 +7,8 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
@@ -15,8 +17,6 @@
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Playground/Online/PlaygroundOnlineFlow.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

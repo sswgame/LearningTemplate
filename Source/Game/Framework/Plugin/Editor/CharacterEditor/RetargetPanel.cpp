@@ -11,6 +11,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
@@ -32,8 +34,6 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

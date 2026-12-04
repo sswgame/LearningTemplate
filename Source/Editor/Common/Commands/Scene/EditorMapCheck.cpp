@@ -7,6 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -15,8 +17,6 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-
-#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 namespace sw::editor
 {

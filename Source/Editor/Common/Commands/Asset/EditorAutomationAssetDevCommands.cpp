@@ -17,7 +17,10 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationScratch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
@@ -46,9 +49,6 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
-#include "EngineDev/Automation/AutomationScenario.h"
-#include "EngineDev/Automation/AutomationScratch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor

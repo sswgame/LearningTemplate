@@ -10,7 +10,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/Client/Automation/Scenario/ScenarioRecorder.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -24,8 +25,6 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
-
-#include "EngineDev/Automation/AutomationScenario.h"
 
 namespace sw::editor
 {

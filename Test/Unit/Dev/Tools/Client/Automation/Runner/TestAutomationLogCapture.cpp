@@ -1,0 +1,63 @@
+#include "pch.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
+
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+// `Log.Count` 를 기다리는 `<WaitUntil>` 은 그리며 기다린다. 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있어(`RHIContractCheck.Done`), 그리지 않는 프레임으로 기다리면 오지 않는다.
+SW_TEST_CASE( AutomationLogCaptureTest, LogCountWatchFollowsRenderedFrames )
+{
+    const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( "Log.Count" );
+    SW_REQUIRE_NOT_NULL( pRegistration );
+    SW_EXPECT_TRUE( pRegistration->_source == AutomationReadSource::Render );
+}
+
+// 그리지 않는 프레임만으로 시한에 닿은 `<WaitUntil>` 은 한 프레임을 그려 다시 읽는다. 그린 뒤에야 바뀐 값은 등록 오류, 그대로인 값은 시한 실패다.
+// shortcut: 실행기를 프레임 단위로 돌리는 테스트 틀이 없어 판정(`AutomationStepTimeline`)만 본다. 틀이 생기면 가짜 감시 값을 등록해 `shouldHoldForCondition` 까지 돌린다.
+SW_TEST_CASE( AutomationLogCaptureTest, DrawnProbeTellsRenderWrittenWatchFromTimeout )
+{
+    AutomationStepTimeline timeline;
+    timeline._bSimulationOnlyWait = SW_TRUE;
+
+    // 렌더 스레드가 쓰는 줄 수처럼 그린 프레임에서만 오르는 값이다.
+    timeline.startDrawnProbe( "3", 120 );
+    SW_EXPECT_FALSE( timeline._bSimulationOnlyWait != 0 ); // 다음 프레임은 그린다
+    SW_EXPECT_TRUE( timeline._bDrawnProbe != 0 );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "4" ) == AutomationFailureKind::WatchSourceMismatch );
+    SW_EXPECT_FALSE( timeline._bDrawnProbe != 0 );
+
+    // 그린 프레임에서 조건이 맞은 값도 같다(글이 같아도 `increaseFrom` 같은 기억 값 비교가 맞을 수 있다).
+    timeline.startDrawnProbe( "3", 120 );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( true, "3" ) == AutomationFailureKind::WatchSourceMismatch );
+
+    // 정말 바뀌지 않는 값은 지금처럼 시한 실패다.
+    timeline.startDrawnProbe( "3", 120 );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "3" ) == AutomationFailureKind::WaitTimeout );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::WatchSourceMismatch, "x", {} ).getResult() == AutomationResult::Failed );
+}
+
+// 줄의 프레임은 받은 순간이 아니라 남긴 순간의 것이다 — 미룬 줄이 다음 프레임의 `<ExpectLog>` 를 맞추지 않는다.
+SW_TEST_CASE( AutomationLogCaptureTest, DeferredLineCountsForTheFrameItWasLoggedIn )
+{
+    AutomationLogCapture capture;
+    capture.start();
+    capture.setFrameIndex( 1 );
+    {
+        const ScopedDeferredLog deferredLog;
+        SW_LOG_INFO_ID( "Test.AutomationDeferredFrame", "deferred" );
+        capture.setFrameIndex( 2 );
+    }
+    SW_LOG_INFO_ID( "Test.AutomationDeferredFrame", "direct" );
+    capture.stop();
+
+    SW_EXPECT_EQUAL( 2u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "", 1 ) );
+    SW_EXPECT_EQUAL( 1u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "", 2 ) );
+    SW_EXPECT_EQUAL( 1u, capture.countLinesWithID( "Test.AutomationDeferredFrame", "direct", 2 ) );
+}

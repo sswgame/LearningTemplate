@@ -3,8 +3,8 @@
  * @brief 게임 모듈의 수명 주기를 관리합니다. 게임 API 바인딩, 게임 인스턴스, 게임 업데이트, 장치 교체를 맡으며 App 과 Server 가 함께 씁니다.
  *
  * @note 호스트와 모듈 사이 계약(ModuleAPI)의 수명 주기를 실행 파일 쪽에서 맡습니다. 이 클래스는 정적 링크 구성(배포 · 웹 · Android 개발)의 관리자이고,
- *       동적 모듈 구성의 라이브러리 올리기 · 핫 리로드는 개발 전용 파생 `DynamicGameModuleManager`(DevTools/ModuleReload), 에디터 인스턴스 · 에디터 리로드 · 에디터 UI 는
- *       그 파생 `EditorGameModuleManager`(DevTools/Host/Client)가 구현합니다. 의존은 그쪽에서 여기로 한 방향이고 어느 형식을 만들지는 개발 계층(`IHostDevLayer::makeModuleManager`)이 정합니다.
+ *       동적 모듈 구성의 라이브러리 올리기 · 핫 리로드는 개발 전용 파생 `DynamicGameModuleManager`(Dev/Tools/ModuleReload), 에디터 인스턴스 · 에디터 리로드 · 에디터 UI 는
+ *       그 파생 `EditorGameModuleManager`(Dev/Tools/Host/Client)가 구현합니다. 의존은 그쪽에서 여기로 한 방향이고 어느 형식을 만들지는 개발 계층(`IHostDevLayer::makeModuleManager`)이 정합니다.
  *       동적 쪽이 끼어드는 자리는 아래 가상 함수(`loadModuleLibraries` · `startGameInstance` · `getLoadedModuleHandle` · `registerModuleTypes` · `unregisterModuleTypes` · `markReloadGraphBroken` · `getModuleCompiler` · `shutdown`)입니다.
  * @note 한쪽 구성에만 있는 함수를 부르는 `exportGameAPITable` 만 `SW_WITH_DYNAMIC_MODULES` 로 가른다.
  */

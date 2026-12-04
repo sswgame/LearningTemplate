@@ -7,6 +7,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -17,8 +19,6 @@
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

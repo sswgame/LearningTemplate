@@ -11,6 +11,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
@@ -54,9 +58,6 @@
 #include "Game/Samples/Playground/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterPlayerComponent.h"
 
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchComponent.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

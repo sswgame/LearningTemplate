@@ -9,7 +9,7 @@
 #include "Engine/Config/GameSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/DevTools/Client/Automation/ScenarioFileCheck.h"
+#include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
 using namespace sw;
 

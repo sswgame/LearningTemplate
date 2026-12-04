@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -17,8 +19,6 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Localization/LocalizedText.h"
-
-#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 #include <imgui.h>
 

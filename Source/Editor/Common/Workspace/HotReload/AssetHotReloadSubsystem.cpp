@@ -15,9 +15,11 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/AssetReload/HotReloadKind.h"
-#include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
-#include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/AssetReload/HotReloadKind.h"
+#include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
+#include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
@@ -47,8 +49,6 @@
 
 #include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
-#include "EngineDev/Automation/AutomationStepRegistry.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 

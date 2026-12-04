@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
+#include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
 
 #include "Editor/Panels/Memory/Model/MemoryViewModel.h"
 

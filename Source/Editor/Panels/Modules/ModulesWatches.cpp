@@ -5,9 +5,9 @@
  */
 #include "pch.h"
 
-#include "Editor/Panels/Modules/ModulesPanel.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Editor/Panels/Modules/ModulesPanel.h"
 
 namespace sw::editor
 {

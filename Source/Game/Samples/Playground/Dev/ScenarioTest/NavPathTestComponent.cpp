@@ -4,6 +4,9 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -13,8 +16,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
-#include "EngineDev/Automation/AutomationWatchComponent.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

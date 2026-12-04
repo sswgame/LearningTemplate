@@ -8,6 +8,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
@@ -31,7 +33,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
-#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 

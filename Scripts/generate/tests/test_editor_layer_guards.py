@@ -34,7 +34,7 @@ class EditorLayerGuardsDefaultGuardTest(unittest.TestCase):
             read_panel_view_default_guard(data, get_project_root())
 
     def test_folder_outside_default_guard_stops(self) -> None:
-        data = {"panelViewGuard": {"defaultGuard": ["^DevTools/"]}, "panelViewAllowedFolders": {"Engine/Audio/": "까닭"}}
+        data = {"panelViewGuard": {"defaultGuard": ["^Dev/"]}, "panelViewAllowedFolders": {"Engine/Audio/": "까닭"}}
         with self.assertRaises(GeneratorError):
             read_panel_view_default_guard(data, get_project_root())
 

@@ -7,6 +7,9 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/CommonInputActions.h"
@@ -31,8 +34,6 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw

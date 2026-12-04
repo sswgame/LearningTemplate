@@ -6,11 +6,12 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Engine/Config/GameAutoplay.h"
+
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorPlayToolbar.h"
 
-#include "EngineDev/Config/GameAutoplay.h"
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 
 namespace sw::editor

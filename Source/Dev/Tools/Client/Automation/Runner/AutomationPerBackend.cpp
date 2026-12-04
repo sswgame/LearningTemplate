@@ -1,0 +1,853 @@
+#include "pch.h"
+
+#include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
+
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Concurrency/thread.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/File/UserDataPath.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Process/Process.h"
+#include "Core/Serialization/JSONWriter.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/WallClock.h"
+
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
+#include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/DevToolsThreadAccess.h"
+
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIInitResult.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "sw/config/AutomationReportKeys.gen.h"
+#include "sw/config/CookContract.gen.h"
+
+#include "Framework/TestReportWriter.h"
+#include "Framework/TestResultLine.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct AutomationPerBackendInternal
+        {
+            static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
+            static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `Process::requestDump`)
+            /** @brief 쿠킹 표의 명령줄 이름(표 순서) — 부모가 받는 백엔드 이름은 이것뿐이다(`-vk` 와 같은 철자). */
+            static constexpr const utf8* kArrBackendName[] = {
+#define SW_MATRIX_BACKEND_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName,
+                SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_NAME_ROW )
+#undef SW_MATRIX_BACKEND_NAME_ROW
+            };
+            /** @brief 같은 표의 백엔드 열거자(`kArrBackendName` 과 같은 순서) — `all` 이 이 플랫폼에서 만들 수 있는 것만 고를 때 읽는다. */
+            static constexpr RHIBackend kArrBackend[] = {
+#define SW_MATRIX_BACKEND_ENUM_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) RHIBackend::Backend,
+                SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_ENUM_ROW )
+#undef SW_MATRIX_BACKEND_ENUM_ROW
+            };
+
+            /**
+             * @brief 판정이 백엔드에 달린 단계(종류 · 그 판정을 켜는 속성, 비면 늘) — 이것이 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
+             *        그린 화소를 보는 단계와, GPU 수명 결함을 백엔드 검증 레이어(Vulkan)의 로그로만 드러내는 에디터 자체 테스트(`EditorSelfTest`)와,
+             *        백엔드 사이에 같아야 하는 값을 남기는 `Record`(부모가 자식 보고의 `records[]` 를 견준다 — `findRecordMismatches`, 한 백엔드에서만 돌면 견줄 것이 없다)다.
+             */
+            struct BackendEvaluationStep
+            {
+                string_view _kind;
+                string_view _attribute;
+            };
+            // `CaptureEditorUI` 는 그림이 렌더러에서 나온다고 적은 것(`everyBackend`)만이다 — 마젠타는 문턱을 적지 않아도 늘 0 으로 보고, 패널 · 글자 화면은 백엔드 하나에서 보면 된다
+            // (UI 렌더러는 백엔드가 같이 쓰는 하나이고 `uicapture` 가 모든 백엔드에서 본다). 예전에는 마젠타 문턱을 적은 캡처가 이 뜻을 겸해, 기본값과 같은 "0" 을 베껴 적은 화면 40 개가 네 번씩 돌았다.
+            static constexpr BackendEvaluationStep kArrBackendEvaluationStep[] = {
+                {       "ExpectImage",             {}},
+                {"ExpectImagesDiffer",             {}},
+                {   "CaptureEditorUI", "everyBackend"},
+                {    "EditorSelfTest",             {}},
+                {            "Record",             {}}
+            };
+            /**
+             * @brief 값이 렌더러 · 백엔드에서 나오는 감시 값의 이름 묶음입니다(`<묶음>.<값>`) — 그 값을 보는 단계(`Expect` · `WaitUntil` · `SkipUnless` …)가 있는 시나리오도 백엔드마다 다를 수 있다.
+             *        렌더 품질 단(`RenderQuality.*`)은 설정 파일에서 온 값이라 들지 않는다.
+             *        게임 · 물리 · UI 값은 CPU 에서만 정해지므로 백엔드 하나에서 보면 된다(같아야 하는 값은 `Record` 로 남긴다).
+             */
+            static constexpr string_view kArrBackendWatchGroup[] = { "RHI", "GPU", "Render", "RenderView", "VFX", "Texture", "Display", "Shader", "Window" };
+
+            static bool isEvaluatedPerBackend( const AutomationStep& step )
+            {
+                if ( std::any_of( std::begin( kArrBackendEvaluationStep ), std::end( kArrBackendEvaluationStep ), [&step]( const BackendEvaluationStep& evaluation )
+                { return step._kind == evaluation._kind && ( evaluation._attribute.empty() || step.findAttribute( evaluation._attribute ) != nullptr ); } ) )
+                    return true;
+                const string* pWatch = step.findAttribute( "watch" );
+                if ( pWatch == nullptr )
+                    return false;
+                const string_view watch{ *pWatch };
+                return std::find( std::begin( kArrBackendWatchGroup ), std::end( kArrBackendWatchGroup ), watch.substr( 0, watch.find( '.' ) ) ) != std::end( kArrBackendWatchGroup );
+            }
+
+            /** @brief 자식 하나의 상태입니다. 출력 파이프는 스레드 하나가 끝까지 비운다 — 비우지 않으면 파이프가 찬 자식이 멈춘다. */
+            struct Child
+            {
+                string          _backend{};
+                AbsolutePath    _logPath{};
+                AbsolutePath    _reportPath{};
+                AbsolutePath    _runRoot{}; ///< 자식의 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`) — 죽이기 전 덤프도 여기 쓴다
+                ProcessCommand  _command{}; ///< 띄울 명령(슬롯이 비면 띄운다)
+                ProcessParams   _params{};  ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
+                Process         _process{};
+                thread          _flushThread{};
+                Deadline        _killDeadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
+                Deadline        _stallDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
+                uint64          _observedLogBytes{ 0 };                                                                           ///< 정지 감시가 마지막으로 본 자식 로그 크기
+                optional<int32> _exitCode{};                                                                                      ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                int64           _startedAtUnixMs{ 0 };                                                                            ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
+                int64           _finishedAtUnixMs{ 0 };                                                                           ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
+                bool            _bLaunched{ false };
+                bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
+            };
+
+            /** @brief 자식 로그가 자랐으면 정지 시한을 다시 정합니다 — 일하는 자식(빈 셰이더 캐시의 컴파일)은 죽이지 않고, 아무것도 남기지 않는 자식만 멈춘 것으로 본다. */
+            static void observeProgress( Child& inoutChild )
+            {
+                FileStat logStat{};
+                if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
+                    return;
+                inoutChild._observedLogBytes = logStat._sizeBytes;
+                inoutChild._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+            }
+
+            /** @brief 자식 종료 코드의 결과 이름입니다(보고 · 요약 줄). */
+            static const utf8* describeExitCode( int32 exitCode )
+            {
+                const utf8* const pLabel = findProcessExitCodeLabel( exitCode );
+                return pLabel != nullptr ? pLabel : "crashed"; // 표(ProcessExitCodes.json)에 없는 코드는 프로세스가 죽은 것이다
+            }
+
+            static bool isSkip( int32 exitCode ) { return exitCode == getAutomationExitStatus( AutomationResult::Skipped ) || exitCode == kRHIUnusableHereExitCode; }
+
+            /** @brief 기록 줄(`frame 300 Nile.Month = 3`)의 이름 · 값 경계(마지막 ` = `)입니다. 없으면 npos — 줄 전체가 이름이다. */
+            static size_t      findRecordValueSeparator( string_view line ) { return line.rfind( " = " ); }
+            static string_view getRecordLabel( string_view line ) { return line.substr( 0, findRecordValueSeparator( line ) ); }
+            static string_view getRecordValue( string_view line )
+            {
+                const size_t separator = findRecordValueSeparator( line );
+                return separator == string_view::npos ? line : line.substr( separator + 3 );
+            }
+            /** @brief 측정 감시 값의 기록 줄(이름 끝에 `kMeasuredRecordTag`)인지입니다. */
+            static bool isMeasuredRecord( string_view line ) { return StringUtil::endsWith( getRecordLabel( line ), AutomationWatchRegistration::kMeasuredRecordTag ); }
+
+            /** @brief 단계 보고 하나(테스트 보고 공통 형식, 종류 Scenario)의 판정 · 기록입니다(`readStageReport`). */
+            struct StageReportResult
+            {
+                string         _name{};
+                string         _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
+                string         _reason{};
+                vector<string> _listRecordLine{}; ///< 항목의 `records[]`(적은 순서)
+                int32          _exitCode{ 0 };
+            };
+
+            /**
+             * @brief 자식이 쓴 단계 보고 하나를 읽습니다 — `run.exitCode` 와 항목 하나의 `name` · `failureKind` · `reason` · `records[]`. 파일이 없거나 형식이 다르면 그 까닭입니다.
+             * @details 종류(`kind`)가 Scenario 가 아니거나 항목이 하나가 아니면 옛 앱이 쓴 보고다. 읽은 척하지 않고 다시 돌리라고 알린다.
+             */
+            [[nodiscard]] static expected<StageReportResult> readStageReport( const AbsolutePath& reportPath )
+            {
+                string text;
+                if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "could not read the stage report", reportPath.str() } );
+                JSONDocument document;
+                if ( document.parse( text, reportPath.str() ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
+                const JSONValue root  = document.getRoot();
+                const JSONValue items = root.get( AutomationReportKey::kItems );
+                if ( root.get( AutomationReportKey::kKind ).asString() != TestReportWriter::getKindName( TestReportKind::Scenario ) || items.isArray() == false || items.size() != 1 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
+                int32           exitCode = 0;
+                const bool      bExit    = root.get( AutomationReportKey::kRun ).readMember( AutomationReportKey::kExitCode, Requirement::Required, exitCode );
+                const JSONValue item     = items.at( 0 );
+                const JSONValue records  = item.get( AutomationReportKey::kRecords );
+                if ( bExit == false || records.isArray() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no run.exitCode or records[]", reportPath.str() } );
+                StageReportResult runResult;
+                runResult._exitCode = exitCode;
+                runResult._name     = item.get( AutomationReportKey::kName ).asString();
+                runResult._kind     = item.get( AutomationReportKey::kFailureKind ).asString();
+                runResult._reason   = item.get( AutomationReportKey::kReason ).asString();
+                for ( size_t i = 0; i < records.size(); ++i )
+                {
+                    runResult._listRecordLine.push_back( records.at( i ).asString() );
+                }
+                return runResult;
+            }
+
+            /** @brief 부모 요약의 재료입니다 — 진 단계 판정과 단계 수(돌아야 했던 · 진 · 보고가 없는). */
+            struct FailureSummary
+            {
+                vector<AutomationStageFailure> _listStageFailure{};
+                uint32                         _stageCount{ 0 };
+                uint32                         _failedCount{ 0 };
+                uint32                         _notRunCount{ 0 };
+            };
+
+            /**
+             * @brief 자식마다 맡은 체인(@p listScenarioList, 자식 순서)의 단계 보고에서 진 단계의 판정을 모읍니다.
+             * @details 보고가 없는 단계는 돌지 않은 것이다(앞 단계에서 멈춘 체인 · 크래시). 보고 없이 진 자식(크래시 · 죽임)은 그 종료 코드를 처음 돌지 못한 단계의 판정으로 적는다 —
+             *          진 실행이 요약에서 빠지지 않게.
+             */
+            static FailureSummary collectStageFailures( const vector<string>& listScenarioList, const vector<unique_ptr<Child>>& listChild )
+            {
+                FailureSummary summary;
+                for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
+                {
+                    const Child& child = *listChild[childIndex];
+                    if ( child._reportPath.empty() )
+                        continue; // 맡은 시나리오가 없다
+                    const vector<string> listPath         = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
+                    bool                 bReportedFailure = false;
+                    size_t               firstMissing     = listPath.size();
+                    for ( size_t stage = 0; stage < listPath.size(); ++stage )
+                    {
+                        ++summary._stageCount;
+                        const expected<StageReportResult> runResult = readStageReport( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() ) );
+                        if ( runResult.has_value() == false )
+                        {
+                            ++summary._notRunCount;
+                            firstMissing = MathUtil::min( firstMissing, stage );
+                            continue;
+                        }
+                        if ( runResult->_exitCode == 0 || isSkip( runResult->_exitCode ) )
+                            continue;
+                        ++summary._failedCount;
+                        bReportedFailure = true;
+                        summary._listStageFailure.push_back( AutomationStageFailure{ runResult->_name.empty() ? listPath[stage] : runResult->_name, child._backend,
+                                                                                     runResult->_kind.empty() ? string( describeExitCode( runResult->_exitCode ) ) : runResult->_kind, runResult->_reason } );
+                    }
+                    const bool bFailedWithoutReport = bReportedFailure == false && child._exitCode.has_value() && *child._exitCode != 0 && isSkip( *child._exitCode ) == false;
+                    if ( bFailedWithoutReport )
+                    {
+                        ++summary._failedCount;
+                        summary._listStageFailure.push_back( AutomationStageFailure{ firstMissing < listPath.size() ? listPath[firstMissing] : string( "(child)" ), child._backend,
+                                                                                     describeExitCode( *child._exitCode ), "no stage report - the child log has the cause" } );
+                    }
+                }
+                return summary;
+            }
+
+            /**
+             * @brief 자식마다 맡은 체인(@p listScenarioList, 자식 순서)의 단계 보고를 읽어, 둘 이상의 백엔드에서 통과한 시나리오의 기록을 견줍니다. 문제마다 한 줄입니다.
+             * @details 통과하지 않은 단계는 견주지 않는다(그 실패가 이미 실행을 진다). 통과한 자식(종료 0)의 보고를 읽지 못하면 그것도 문제다 — 견주지 못한 채 통과하지 않는다.
+             */
+            static vector<string> compareChildRecords( const vector<string>& listScenarioList, const vector<unique_ptr<Child>>& listChild )
+            {
+                vector<std::pair<string, vector<AutomationBackendRecords>>> listScenarioRecords; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
+                vector<string>                                              listProblem;
+                for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
+                {
+                    const Child& child = *listChild[childIndex];
+                    // 맡은 시나리오가 있는 자식을 모두 센다. `_bLaunched` 는 거둘 때(`finishChild`) 꺼지므로 그것으로 고르면 모든 자식이 빠진다
+                    if ( child._reportPath.empty() )
+                        continue;
+                    const vector<string> listPath = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
+                    for ( size_t stage = 0; stage < listPath.size(); ++stage )
+                    {
+                        const AbsolutePath          stageReportPath = AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() );
+                        expected<StageReportResult> stageReport     = readStageReport( stageReportPath );
+                        if ( stageReport.has_value() == false )
+                        {
+                            if ( child._exitCode == 0 )
+                            {
+                                StringBuilder<constant::buffer::kMax512> textBuilder;
+                                textBuilder.appendFormat( "%#: %# report unreadable - %#: %#", listPath[stage], child._backend, stageReport.error().message(), stageReport.error().detail() );
+                                listProblem.push_back( string( textBuilder.view() ) );
+                            }
+                            continue;
+                        }
+                        if ( stageReport->_exitCode != 0 )
+                            continue;
+                        AutomationBackendRecords records{ child._backend, std::move( stageReport->_listRecordLine ) };
+                        auto                     it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
+                                            { return entry.first == listPath[stage]; } );
+                        if ( it == listScenarioRecords.end() )
+                            it = listScenarioRecords.emplace( listScenarioRecords.end(), listPath[stage], vector<AutomationBackendRecords>{} );
+                        it->second.push_back( std::move( records ) );
+                    }
+                }
+                for ( const auto& [path, listRecords] : listScenarioRecords )
+                {
+                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( listRecords ) )
+                    {
+                        StringBuilder<constant::buffer::kMax256> problem;
+                        problem.appendFormat( "%#: %#", path, mismatch );
+                        listProblem.emplace_back( problem.view() );
+                    }
+                }
+                return listProblem;
+            }
+
+            /**
+             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
+             * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
+             */
+            static void writeReport( const AutomationPerBackendParams& params, const AbsolutePath& reportPath, const vector<string>& listScenarioList,
+                                     const vector<std::pair<string, string>>& listStageName, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch,
+                                     const vector<string>& listFailureLine, int32 exitCode )
+            {
+                string           json;
+                JSONWriter       writer{ json, 2 };
+                TestReportWriter report{ writer, TestReportKind::ScenarioParent };
+                writer.key( AutomationReportKey::kScenario );
+                writer.valueString( params._scenarioPath );
+                writer.key( AutomationReportKey::kExitCode );
+                writer.valueInt( exitCode );
+                writer.key( AutomationReportKey::kRecordMismatches ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
+                writer.beginArray();
+                for ( const string& mismatch : listRecordMismatch )
+                {
+                    writer.valueString( mismatch );
+                }
+                writer.endArray();
+                writer.key( AutomationReportKey::kStageFailures ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
+                writer.beginArray();
+                for ( const string& line : listFailureLine )
+                {
+                    writer.valueString( line );
+                }
+                writer.endArray();
+                // 항목은 백엔드 자식 하나다 — 이름은 백엔드, 결과는 종료 코드의 이름(아직 돌면 unfinished), 시간은 띄운 때부터 거둔 때까지.
+                report.beginItems();
+                for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
+                {
+                    const unique_ptr<Child>& pChild = listChild[childIndex];
+                    report.beginItem( TestReportItem{ pChild->_backend, pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished", {}, {}, pChild->_finishedAtUnixMs > pChild->_startedAtUnixMs ? static_cast<uint64>( pChild->_finishedAtUnixMs - pChild->_startedAtUnixMs ) : 0u, nullptr } );
+                    writer.key( AutomationReportKey::kStartedAtUnixMs );
+                    writer.valueInt( pChild->_startedAtUnixMs );
+                    writer.key( AutomationReportKey::kStages );
+                    writer.beginArray();
+                    for ( const string& path : AutomationScenarioChain::splitList( listScenarioList[childIndex] ) )
+                    {
+                        const auto it = std::find_if( listStageName.begin(), listStageName.end(), [&path]( const std::pair<string, string>& entry )
+                        { return entry.first == path; } );
+                        writer.beginObject();
+                        writer.key( AutomationReportKey::kPath );
+                        writer.valueString( path );
+                        writer.key( AutomationReportKey::kName );
+                        writer.valueString( it != listStageName.end() && it->second.empty() == false ? it->second : path );
+                        writer.endObject();
+                    }
+                    writer.endArray();
+                    writer.key( AutomationReportKey::kExitCode );
+                    if ( pChild->_exitCode.has_value() )
+                        writer.valueInt( *pChild->_exitCode );
+                    else
+                        writer.valueNull();
+                    writer.key( AutomationReportKey::kLog );
+                    writer.valueString( pChild->_logPath.str() );
+                    writer.key( AutomationReportKey::kReport );
+                    writer.valueString( pChild->_reportPath.str() );
+                    report.endItem();
+                }
+                report.finish();
+                SW_ASSERT( writer.isComplete() );
+                json += '\n';
+                if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
+                    SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", reportPath.c_str() );
+            }
+        };
+    } // namespace
+
+    expected<vector<string>> AutomationPerBackend::parseBackendList( string_view text )
+    {
+        using Internal = AutomationPerBackendInternal;
+        vector<string>            listBackend;
+        const vector<string_view> listName = StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } );
+        // 표 순서로 모은다 — 적은 순서와 무관하게 보고 · 종료 코드의 "첫 실패" 가 늘 같다.
+        // `all` 은 이 플랫폼의 검증 백엔드다(`RHIAvailability::getScenarioBackends`, 쿠킹 표 `scenario_backends`, 리눅스는 vk · gl). 이름을 적은 백엔드는 그대로 띄우고, 못 돌면 자식이 건너뜀(77)으로 끝난다.
+        const bool bAll = listName.size() == 1 && listName[0] == "all";
+        for ( size_t index = 0; index < SW_COUNT_OF( Internal::kArrBackendName ); ++index )
+        {
+            const utf8* const            pName        = Internal::kArrBackendName[index];
+            const span<const RHIBackend> listScenario = RHIAvailability::getScenarioBackends();
+            const bool                   bSelected    = bAll ? std::find( listScenario.begin(), listScenario.end(), Internal::kArrBackend[index] ) != listScenario.end()
+                                                             : std::find( listName.begin(), listName.end(), string_view{ pName } ) != listName.end();
+            if ( bSelected )
+                listBackend.emplace_back( pName );
+        }
+        for ( const string_view name : listName )
+        {
+            const bool bKnown = name == "all" ? listName.size() == 1
+                                              : std::find( std::begin( Internal::kArrBackendName ), std::end( Internal::kArrBackendName ), name ) != std::end( Internal::kArrBackendName );
+            if ( bKnown == false || std::count( listName.begin(), listName.end(), name ) > 1 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backends takes all | dx11,dx12,vk,gl (each once; all alone)", name } );
+        }
+        if ( listBackend.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backends: no backend given (all | dx11,dx12,vk,gl)" } );
+        return listBackend;
+    }
+
+    expected<AutomationBackendSplit> AutomationPerBackend::parseBackendSplit( string_view text )
+    {
+        if ( text == "independent" )
+            return AutomationBackendSplit::Independent;
+        if ( text == "all" )
+            return AutomationBackendSplit::All;
+        return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backend-split takes independent | all", text } );
+    }
+
+    vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
+    {
+        using Internal                                   = AutomationPerBackendInternal;
+        static constexpr CommandLineArgument kArrOwned[] = { CommandLineArgument::SCENARIO, CommandLineArgument::SCENARIO_BACKENDS, CommandLineArgument::SCENARIO_BACKEND_SPLIT, CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, CommandLineArgument::SCENARIO_BACKEND_SLOTS, CommandLineArgument::SCENARIO_REPORT,
+                                                             CommandLineArgument::LOG_FILE, CommandLineArgument::SHADER_REQUEST_LOG };
+        vector<string>                       listArgument;
+        for ( const string& argument : listOriginalArgument )
+        {
+            const string_view key    = CommandLine::getArgumentName( argument );
+            const bool        bOwned = std::any_of( std::begin( kArrOwned ), std::end( kArrOwned ),
+                                                    [key]( CommandLineArgument owned )
+                   { return key == CommandLine::getArgumentSpelling( owned ); } ) ||
+                                std::find( std::begin( Internal::kArrBackendName ), std::end( Internal::kArrBackendName ), key ) != std::end( Internal::kArrBackendName );
+            if ( bOwned == false )
+                listArgument.push_back( argument );
+        }
+        return listArgument;
+    }
+
+    vector<string> AutomationPerBackend::makeLaunchArguments( string_view scenarioList, const vector<string>& listGivenArgument )
+    {
+        vector<string>       listArgument;
+        const vector<string> listPath = AutomationScenarioChain::splitList( scenarioList );
+        AutomationScenario   scenario;
+        if ( listPath.empty() || scenario.loadFromPath( AssetID{ listPath.front() } ).has_value() == false )
+            return listArgument; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다
+        for ( const AutomationAttribute& variable : scenario.getTestParams()._listLaunchVariable )
+        {
+            if ( std::any_of( listGivenArgument.begin(), listGivenArgument.end(), [&variable]( const string& given )
+            { return CommandLine::getArgumentName( given ) == string_view{ variable._name }; } ) )
+                continue;
+            StringBuilder<constant::buffer::kMax256> argument;
+            argument.appendFormat( "-%#=%#", variable._name, variable._value );
+            listArgument.push_back( string( argument.view() ) );
+        }
+        return listArgument;
+    }
+
+    vector<string> AutomationPerBackend::assignScenarios( const AutomationPerBackendParams& params )
+    {
+        using Internal = AutomationPerBackendInternal;
+        vector<string> listScenarioList( params._listBackend.size() );
+        size_t         nextBackend = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
+        for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
+        {
+            AutomationScenario scenario;
+            const bool         bLoaded     = scenario.loadFromPath( AssetID{ path } ).has_value();
+            const bool         bPerBackend = params._split == AutomationBackendSplit::Independent &&
+                                     std::any_of( scenario.getSteps().begin(), scenario.getSteps().end(), &Internal::isEvaluatedPerBackend );
+            const bool bSplit = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
+            for ( size_t i = 0; i < listScenarioList.size(); ++i )
+            {
+                if ( bSplit == false || i == nextBackend % listScenarioList.size() )
+                {
+                    if ( listScenarioList[i].empty() == false )
+                        listScenarioList[i] += ',';
+                    listScenarioList[i] += path;
+                }
+            }
+            if ( bSplit )
+                ++nextBackend;
+        }
+        return listScenarioList;
+    }
+
+    vector<string> AutomationPerBackend::foldFailures( const vector<AutomationStageFailure>& listStageFailure )
+    {
+        struct FoldedFailure
+        {
+            const AutomationStageFailure* _pFirst;
+            string                        _backends;
+        };
+        vector<FoldedFailure> listFolded;
+        for ( const AutomationStageFailure& runResult : listStageFailure )
+        {
+            auto it = std::find_if( listFolded.begin(), listFolded.end(), [&runResult]( const FoldedFailure& folded )
+            { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_kind == runResult._kind && folded._pFirst->_reason == runResult._reason; } );
+            if ( it == listFolded.end() )
+            {
+                listFolded.push_back( FoldedFailure{ &runResult, runResult._backend } );
+            }
+            else
+            {
+                it->_backends += ',';
+                it->_backends += runResult._backend;
+            }
+        }
+        vector<string> listLine;
+        for ( const FoldedFailure& folded : listFolded )
+        {
+            StringBuilder<constant::buffer::kMax256> line;
+            line.appendFormat( "%#: %# %# - %#", folded._pFirst->_stage, folded._pFirst->_kind, folded._backends, folded._pFirst->_reason );
+            listLine.emplace_back( line.view() );
+        }
+        return listLine;
+    }
+
+    string AutomationPerBackend::makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount )
+    {
+        using Internal          = AutomationPerBackendInternal;
+        const utf8* const pName = exitCode == 0                                                      ? "PASSED"
+                                : Internal::isSkip( exitCode )                                       ? "SKIPPED"
+                                : exitCode == getAutomationExitStatus( AutomationResult::TimedOut )  ? "TIMEOUT"
+                                : exitCode == getAutomationExitStatus( AutomationResult::LoadError ) ? "LOAD_ERROR"
+                                                                                                     : "FAILED";
+
+        utf8 arrBuffer[constant::buffer::kMax256];
+        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultKind::Scenario, pName, {
+                                                                                                                       {"stages",  stageCount},
+                                                                                                                       {"failed", failedCount},
+                                                                                                                       {"notRun", notRunCount}
+        } );
+        return string( arrBuffer );
+    }
+
+    AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )
+    {
+        StringBuilder<constant::buffer::kMax128> suffixBuilder;
+        suffixBuilder.appendFormat( ".%#%#", backend, PathText::getExtension( path.str() ) );
+        return path.removeExtension().appendSuffix( suffixBuilder.view() );
+    }
+
+    vector<string> AutomationPerBackend::findRecordMismatches( const vector<AutomationBackendRecords>& listRecords )
+    {
+        using Internal = AutomationPerBackendInternal;
+        vector<string> listMismatch;
+        if ( listRecords.size() < 2 )
+            return listMismatch;
+        size_t lineCount = 0;
+        for ( const AutomationBackendRecords& records : listRecords )
+        {
+            lineCount = MathUtil::max( lineCount, records._listRecordLine.size() );
+        }
+        for ( size_t lineIndex = 0; lineIndex < lineCount; ++lineIndex )
+        {
+            const auto lineAt = [lineIndex]( const AutomationBackendRecords& records ) -> optional<string_view>
+            {
+                return lineIndex < records._listRecordLine.size() ? optional<string_view>{ records._listRecordLine[lineIndex] } : nullopt;
+            };
+            const optional<string_view> firstLine = lineAt( listRecords.front() );
+            if ( std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
+            { return lineAt( records ) == firstLine; } ) )
+                continue;
+            // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
+            if ( firstLine.has_value() && Internal::isMeasuredRecord( *firstLine ) &&
+                 std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
+            {
+                const optional<string_view> line = lineAt( records );
+                return line.has_value() && Internal::getRecordLabel( *line ) == Internal::getRecordLabel( *firstLine );
+            } ) )
+                continue;
+            // 이름은 그 순번이 있는 첫 백엔드의 것이다 — 다른 백엔드의 값은 이름이 같을 때만 값으로 적는다.
+            string_view label{};
+            for ( const AutomationBackendRecords& records : listRecords )
+            {
+                const optional<string_view> line = lineAt( records );
+                if ( line.has_value() )
+                {
+                    label = Internal::getRecordLabel( *line );
+                    break;
+                }
+            }
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( "record #%# '%#':", static_cast<uint64>( lineIndex + 1 ), label );
+            for ( const AutomationBackendRecords& records : listRecords )
+            {
+                const optional<string_view> line = lineAt( records );
+                message.appendFormat( " %#=", records._backend );
+                if ( line.has_value() == false )
+                    message.append( "(none)" );
+                else if ( Internal::getRecordLabel( *line ) == label )
+                    message.append( Internal::getRecordValue( *line ) );
+                else
+                    message.appendFormat( "'%#'", *line );
+            }
+            listMismatch.emplace_back( message.view() );
+        }
+        return listMismatch;
+    }
+
+    int32 AutomationPerBackend::run( const AutomationPerBackendParams& params )
+    {
+        using Internal            = AutomationPerBackendInternal;
+        const string scenarioStem = getAutomationScenarioStem( params._scenarioPath ); // x.scenario.xml → x(스크립트의 `ScenarioDeclaration.stem` 과 같은 규칙)
+        // 실행마다 새 폴더다(`reserveUniquePath`) - 프로세스 id 는 Windows 가 다시 쓴다.
+        StringBuilder<constant::buffer::kMax64> folderName;
+        folderName.appendFormat( "per-backend-%#", Process::getCurrentProcessID() );
+        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
+
+        // 넘겨받은 인자가 창 위치를 정했으면(손으로 돌린 실행) 그것을 따른다. 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 스스로 정한다(`GenericWindow::createMainWindow`).
+        const bool bTileWindows = std::none_of( params._listPassThroughArgument.begin(), params._listPassThroughArgument.end(), []( const string& argument )
+        {
+            const string_view key = CommandLine::getArgumentName( argument );
+            return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE );
+        } );
+        // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
+        AutomationPerBackendParams assignParams = params;
+        if ( params._split != AutomationBackendSplit::None && assignParams._splitOffset < 0 )
+            assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
+        if ( params._split != AutomationBackendSplit::None )
+            SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
+        const vector<string>                listScenarioList = assignScenarios( assignParams );
+        vector<unique_ptr<Internal::Child>> listChild;
+        for ( const string& backend : params._listBackend )
+        {
+            unique_ptr<Internal::Child> pChild = make_unique<Internal::Child>();
+            pChild->_backend                   = backend;
+            const string& scenarioList         = listScenarioList[listChild.size()];
+            if ( scenarioList.empty() )
+            {
+                pChild->_exitCode = getAutomationExitStatus( AutomationResult::Skipped ); // 나눈 목록이 백엔드 수보다 짧다 — 맡은 시나리오가 없다
+                listChild.push_back( std::move( pChild ) );
+                continue;
+            }
+            if ( params._logFilePath.empty() )
+                pChild->_logPath = defaultFolder.join( backend ).appendSuffix( ".log" );
+            else
+                pChild->_logPath = insertBackendSuffix( params._logFilePath, backend );
+            // 보고는 늘 받는다 — 부모가 단계 보고의 `records[]` 를 백엔드 사이에 견준다(`compareChildRecords`).
+            if ( params._reportPath.empty() )
+                pChild->_reportPath = defaultFolder.join( backend ).appendSuffix( ".json" );
+            else
+                pChild->_reportPath = insertBackendSuffix( params._reportPath, backend );
+            // 앞 실행이 같은 경로에 남긴 단계 보고를 지운다 — 이번에 돌지 않은 단계의 낡은 기록을 견주지 않게. 없으면 지울 것이 없다(결과는 보지 않는다).
+            const size_t stageCountOfChild = AutomationScenarioChain::splitList( scenarioList ).size();
+            for ( size_t stage = 0; stage < stageCountOfChild; ++stage )
+            {
+                (void)FileUtil::removeFile( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
+            }
+
+            vector<string>                            listArgument;
+            StringBuilder<constant::buffer::kMax1024> argument;
+            argument.appendFormat( "-scenario=%#", scenarioList );
+            listArgument.emplace_back( argument.view() );
+            argument.clear();
+            argument.appendFormat( "-%#", backend );
+            listArgument.emplace_back( argument.view() );
+            argument.clear();
+            argument.appendFormat( "-log-file=%#", pChild->_logPath.str() );
+            listArgument.emplace_back( argument.view() );
+            argument.clear();
+            argument.appendFormat( "-scenario-report=%#", pChild->_reportPath.str() );
+            listArgument.emplace_back( argument.view() );
+            if ( bTileWindows )
+            {
+                StringBuilder<constant::buffer::kMax256> textBuilder2;
+                textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), listChild.size() );
+                listArgument.push_back( string( textBuilder2.view() ) );
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), Internal::kTileColumnCount );
+                listArgument.push_back( string( textBuilder.view() ) );
+            }
+            if ( params._shaderRequestLogPath.empty() == false )
+            {
+                StringBuilder<constant::buffer::kMax256> requestLogArgument;
+                requestLogArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::SHADER_REQUEST_LOG ), insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
+                listArgument.push_back( string( requestLogArgument.view() ) );
+            }
+            listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
+            for ( string& launchArgument : makeLaunchArguments( scenarioList, params._listPassThroughArgument ) )
+            {
+                listArgument.push_back( std::move( launchArgument ) );
+            }
+
+            pChild->_command = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
+            // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
+            // (한 폴더를 나눠 쓰면 한 자식이 다른 자식의 쓰는 중인 세이브 임시 파일을 잔재로 지운다). 그 폴더의 주인은 이 부모라 띄우기 전에 비운다.
+            const AbsolutePath childRunRoot = ProcessRoots::get()._run.join( backend );
+            (void)FileUtil::removeFolder( childRunRoot ); // 못 지우면 FileUtil 이 경고를 남긴다
+            pChild->_runRoot = childRunRoot;
+            pChild->_params._listEnvironment.push_back( ProcessEnvironmentEntry{ kRunRootVariable, childRunRoot.str() } );
+            // 이 부모가 건 사용자 데이터 뿌리는 환경으로 물려 가므로 자식마다 덮는다. 비면(사람이 OS 폴더를 고름) 환경을 그대로 물려준다.
+            if ( params._userDataRoot.empty() == false )
+                pChild->_params._listEnvironment.push_back( ProcessEnvironmentEntry{ kUserDataRootVariable, AutomationUserDataRoot::makeRunUserDataRoot( childRunRoot ).str() } );
+            pChild->_bPending = true;
+            listChild.push_back( std::move( pChild ) );
+        }
+
+        // 프로세스 시한 — 자식 안의 감시(행 보고)가 먼저 닿고, 그래도 끝나지 않은 자식만 여기서 죽인다. 부모가 기다리기만 하면 멈춘 자식 하나에 CTest 시한이
+        // 부모만 죽이고 자식은 고아로 남는다(Windows 는 부모가 죽어도 자식을 거두지 않는다).
+        // 시한은 단계마다이고 자식을 띄운 때부터 센다 — 체인(`-scenario=a,b,c`)은 단계의 합이고, 슬롯을 기다린 시간은 넣지 않는다. 단계의 몫은 자식의 실행기와 같은
+        // 벽시계 상한(`AutomationRunner::computeWallLimit` — 백엔드 교체 · 사진 정착이 늘린다)에서 잰다: 상한이 기본보다 긴 만큼 이 시한도 길어 자식의 감시가 늘 먼저 닿는다.
+        Duration                          killTimeout{};
+        vector<std::pair<string, string>> listStageName; // 경로 · 시나리오 이름(부모 보고의 `stages[]`)
+        for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
+        {
+            AutomationScenario scenario; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
+            const bool         bLoaded = scenario.loadFromPath( AssetID{ path } ).has_value();
+            const Duration     limit   = bLoaded ? AutomationRunner::computeWallLimit( scenario ) : Duration::zero();
+            listStageName.emplace_back( path, bLoaded ? scenario.getName() : string{} );
+            const Duration extra = limit > AutomationTimeLimits::kDefaultWallTimeout ? limit - AutomationTimeLimits::kDefaultWallTimeout : Duration::zero();
+            killTimeout += Duration::fromSeconds( AutomationTimeLimits::kProcessKillSeconds ) + extra;
+        }
+        const size_t slotCount   = params._slotCount > 0 ? static_cast<size_t>( params._slotCount ) : listChild.size();
+        const auto   launchChild = [&]( Internal::Child& child )
+        {
+            child._bPending         = false;
+            child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), killTimeout );
+            child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+            child._observedLogBytes = 0;
+            child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
+            child._bLaunched        = child._process.launch( child._command, child._params );
+            if ( child._bLaunched == false )
+            {
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot2", "[Scenario] per-backend: could not launch %#", child._command.toCommandLine().c_str() );
+                child._exitCode = getAutomationExitStatus( AutomationResult::Failed ); // 띄우지 못한 자식은 결과가 실패다(숫자 -1 로 남겨 뒤에서 다시 바꾸지 않는다)
+                return;
+            }
+            SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendStartedLog", "[Scenario] per-backend: %# started (log %#)", child._backend.c_str(), child._logPath.c_str() );
+            Process* pProcess  = &child._process;
+            child._flushThread = thread( DevToolsThreadAccess::getKey(), [pProcess]()
+            {
+                string line;
+                while ( pProcess->readOutputLine( line ) )
+                {
+                } // 자식의 로그는 제 파일에 있다 — 콘솔 줄은 버린다
+            } );
+        };
+        const auto finishChild = [&]( Internal::Child& child )
+        {
+            // 시한에 걸린 자식은 죽이기 전에 모든 스레드의 스택을 남긴다 — 멈춘 까닭(기동 중 교착 · 드라이버 대기)을 다음 실행이 아니라 이 덤프가 가른다.
+            const bool bOverdue = child._process.isRunning();
+            if ( bOverdue )
+            {
+                string where;
+                if ( FileUtil::ensureFolderExists( child._runRoot ).has_value() == false )
+                {
+                    StringBuilder<constant::buffer::kMax1024> text;
+                    text.appendFormat( "could not create the run root %#", child._runRoot.str() );
+                    where = string( text.view() );
+                }
+                else
+                {
+                    const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() );
+                    if ( dump.has_value() )
+                    {
+                        where = *dump;
+                    }
+                    else
+                    {
+                        StringBuilder<constant::buffer::kMax1024> text;
+                        text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
+                        where = string( text.view() );
+                    }
+                }
+                // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
+                const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendDidNot", "[Scenario] per-backend: %# %# - %# (dump: %#)", child._backend.c_str(),
+                                 child._killDeadline.isExpired() ? "did not finish within the process limit" : "logged nothing for the stall limit (stopped)",
+                                 bTaken ? "killed" : "could not be killed", where.c_str() );
+            }
+            const expected<int32> waited = child._process.waitForExit();
+            if ( waited.has_value() )
+            {
+                child._exitCode = *waited;
+            }
+            else
+            {
+                // 기다리지 못한 자식은 결과를 모른다 — 통과로 세지 않고 실패로 적는다(까닭은 이 줄).
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendWaitFailed", "[Scenario] per-backend: %# could not be waited for: %# %#", child._backend.c_str(), string( waited.error().message() ),
+                                 string( waited.error().detail() ) );
+                child._exitCode = getAutomationExitStatus( AutomationResult::Failed );
+            }
+            if ( bOverdue )
+                child._exitCode = getAutomationExitStatus( AutomationResult::TimedOut ); // POSIX 는 종료 코드를 줄 수 없다(128 + SIGKILL) — 결과는 시간 초과다
+            child._finishedAtUnixMs = WallClock::nowUnixMilliseconds().count();
+            child._flushThread.join();
+            child._bLaunched = false;
+        };
+        // 슬롯 안에서 띄우고, 끝나거나 시한이 지난 자식을 거두며 다음을 띄운다(쿠킹 표 순서).
+        while ( true )
+        {
+            size_t runningCount = 0;
+            for ( unique_ptr<Internal::Child>& pChild : listChild )
+            {
+                if ( pChild->_bLaunched )
+                    Internal::observeProgress( *pChild );
+                if ( pChild->_bLaunched && ( pChild->_process.isRunning() == false || pChild->_killDeadline.isExpired() || pChild->_stallDeadline.isExpired() ) )
+                    finishChild( *pChild );
+                runningCount += pChild->_bLaunched ? 1 : 0;
+            }
+            for ( unique_ptr<Internal::Child>& pChild : listChild )
+            {
+                if ( pChild->_bPending && runningCount < slotCount )
+                {
+                    launchChild( *pChild );
+                    runningCount += pChild->_bLaunched ? 1 : 0;
+                }
+            }
+            const bool bAnyPending = std::any_of( listChild.begin(), listChild.end(), []( const unique_ptr<Internal::Child>& pChild )
+            { return pChild->_bPending; } );
+            if ( runningCount == 0 && bAnyPending == false )
+                break;
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 50 ) );
+        }
+
+        int32 firstFailure = 0;
+        bool  bAnyPassed   = false;
+        for ( unique_ptr<Internal::Child>& pChild : listChild )
+        {
+            SW_ASSERT( pChild->_exitCode.has_value() ); // 위 고리는 모든 자식을 띄우고 거둔 뒤에야 끝난다 — 결과가 없는 자식이 남지 않는다
+            const int32 childExitCode = *pChild->_exitCode;
+            const bool  bSkipped      = Internal::isSkip( childExitCode );
+            bAnyPassed                = bAnyPassed || childExitCode == 0;
+            if ( childExitCode != 0 && bSkipped == false && firstFailure == 0 )
+                firstFailure = childExitCode;
+            const LogLevel level = childExitCode == 0 || bSkipped ? LogLevel::Info : LogLevel::Error;
+            if ( level == LogLevel::Error )
+            {
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendExit", "[Scenario] per-backend: %# %# (exit %#) - %#", pChild->_backend.c_str(), Internal::describeExitCode( childExitCode ), childExitCode,
+                                 pChild->_logPath.c_str() );
+            }
+            else
+            {
+                SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendExit", "[Scenario] per-backend: %# %# (exit %#) - %#", pChild->_backend.c_str(), Internal::describeExitCode( childExitCode ), childExitCode,
+                                pChild->_logPath.c_str() );
+            }
+        }
+
+        // 백엔드 사이의 기록 대조 — 게임 상태는 CPU 에서만 정해지므로 같은 시나리오의 `<Record>` 는 모든 백엔드에서 같아야 한다.
+        const vector<string> listRecordMismatch = Internal::compareChildRecords( listScenarioList, listChild );
+        for ( const string& mismatch : listRecordMismatch )
+        {
+            SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendRecordMismatch", "[Scenario] per-backend: record mismatch - %#", mismatch.c_str() );
+        }
+        if ( listRecordMismatch.empty() == false && firstFailure == 0 )
+            firstFailure = getAutomationExitStatus( AutomationResult::Failed );
+
+        const int32 exitCode = firstFailure != 0 ? firstFailure : bAnyPassed ? 0
+                                                                             : getAutomationExitStatus( AutomationResult::Skipped );
+        // 부모 요약 — 진 단계를 (단계 · 종류 · 까닭)으로 접어 백엔드를 붙인다. 자식의 판정 값(보고의 `failure`)을 읽을 뿐 로그 문구를 읽지 않는다.
+        const Internal::FailureSummary summary         = Internal::collectStageFailures( listScenarioList, listChild );
+        const vector<string>           listFailureLine = foldFailures( summary._listStageFailure );
+        for ( const string& line : listFailureLine )
+        {
+            SW_LOG_INFO_ID( "ScenarioPerBackend.StageFailure", "[Scenario] per-backend failure: %#", line.c_str() );
+        }
+        // 보고 인자가 없어도 기본 폴더에 쓴다. 이력 쌓기 · 진 단계 다시 돌기가 띄운 실행을 이 보고에서 읽는다(자식 보고가 생긴 폴더로 세면 죽은 자식이 빠진다).
+        const AbsolutePath parentReportPath = params._reportPath.empty() ? defaultFolder.join( "parent" ).appendSuffix( ".json" ) : params._reportPath;
+        Internal::writeReport( params, parentReportPath, listScenarioList, listStageName, listChild, listRecordMismatch, listFailureLine, exitCode );
+        // 기록 대조만 진 실행은 진 단계가 없다 — 끝 줄의 실패 수가 0 이어도 결과 이름(종료 코드)이 실패를 말한다.
+        const string resultLine = makeResultLine( exitCode, summary._stageCount, summary._failedCount, summary._notRunCount );
+        SW_LOG_INFO_ID( "ScenarioPerBackend.Result", "[Scenario] %#", resultLine.c_str() );
+        StringBuilder<constant::buffer::kMax256> resultOutput;
+        resultOutput.appendFormat( "%#\n", resultLine );
+        (void)Process::writeStandardOutput( resultOutput.view() ); // 표준 출력의 마지막 줄 — 출력을 잘라 본 쪽도 결과를 읽는다(못 쓰면 로그 줄이 남는다)
+        return exitCode;
+    }
+} // namespace sw

@@ -8,6 +8,8 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -18,8 +20,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

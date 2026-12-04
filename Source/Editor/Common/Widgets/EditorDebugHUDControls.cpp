@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
+#include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"

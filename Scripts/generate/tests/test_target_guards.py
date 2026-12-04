@@ -64,6 +64,9 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
             self.assertIn(DEV_HEADER, map_guard[guard_name][0])
             self.assertIn(DEV_HEADER, map_allow_dev[guard_name])
             self.assertNotIn("Engine/Scene/SceneSubsystem.h", map_allow_dev[guard_name])
+            # 최상위 `Dev/` 의 위 타깃(DevTools)은 이름이 `Dev` 로 시작해도 런타임의 `Dev/` 소스에 열지 않는다
+            self.assertIn("Dev/Tools/DevToolsAPI.h", map_guard[guard_name][0])
+            self.assertNotIn("Dev/Tools/DevToolsAPI.h", map_allow_dev[guard_name])
         for guard_name in ("devtools", "editor", "gameframeworkdev"):
             self.assertNotIn(DEV_HEADER, map_guard[guard_name][0])
 
