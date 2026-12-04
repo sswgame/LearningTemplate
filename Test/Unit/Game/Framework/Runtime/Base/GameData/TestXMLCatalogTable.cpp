@@ -192,8 +192,8 @@ SW_TEST_CASE( XMLCatalogTableTest, ChildrenReportUnknownAndRepeatedElements )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLElementReadResult result = XMLCatalogReadResult::readChildren( catalog, root.findChild( "Def" ), context, XMLCatalogTableTestUtil::kArrOnce );
-    const XMLElementReadResult empty  = XMLCatalogReadResult::readChildren( catalog, root.findChild( "Empty" ), context, XMLCatalogTableTestUtil::kArrOnce );
+    const XMLElementReadResult result = XMLCatalogReadResult::readChildren( catalog, root.findChild( "Def" ), context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{} );
+    const XMLElementReadResult empty  = XMLCatalogReadResult::readChildren( catalog, root.findChild( "Empty" ), context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{} );
     SW_EXPECT_EQUAL( 1u, context.countWithLogID( "Xml.RepeatedElement" ) );
     SW_EXPECT_EQUAL( 0u, context.countWithLogID( "XMLCatalog.NoEntries" ) );
     (void)context.report();

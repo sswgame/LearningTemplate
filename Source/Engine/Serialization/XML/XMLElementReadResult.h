@@ -10,7 +10,7 @@
  *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
  *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
  *     };
- *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean();
+ *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText::of( document ) ).isClean();
  * @endcode
  */
 #pragma once
@@ -77,7 +77,8 @@ namespace sw
         /**
          * @brief 원소 @p parent 의 자식을 적힌 순서대로 읽습니다. 이름은 `XMLNode::isSameName` 으로 비교합니다.
          * @details 표에 없는 이름은 `Xml.UnknownElement`, `once` 줄을 두 번 적으면 `Xml.RepeatedElement` 이고 모두 실패로 셉니다.
-         *          @p source 를 주면 이름 오류를 그 원소의 `경로:줄:` 로 적는다(원문이 없으면 경로만). 한 문맥에 여러 파일을 모으는 읽기(외형)는 파일 이름만 넘긴다.
+         *          이름 오류는 @p source 로 그 원소의 `경로:줄:` 을 단다(원문이 없으면 경로만). 기본값이 없어 원문을 빠뜨리려면 `XMLSourceText{}` 를 적어야 한다.
+         *          한 문맥에 여러 파일을 모으는 읽기(외형)는 경로와 그 파일 원문을 함께 넘긴다.
          */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context,
@@ -100,7 +101,7 @@ namespace sw
         /** @brief `readChildren` 의 표 순서 버전입니다. 파일 안의 순서와 상관없이 앞 줄을 먼저 다 읽는다(뒤 줄이 앞 줄의 결과를 찾아보는 정의). */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                            const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], const XMLSourceText& source = {} )
+                                                                            const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], const XMLSourceText& source )
         {
             XMLElementReadResult result = validateNames( parent, context, arrElement, source );
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
