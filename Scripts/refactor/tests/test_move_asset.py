@@ -14,8 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
-                            list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, rewrite_absorbed_strings, rewrite_pack_strings,
-                            rewrite_scenario_name, to_asset_id)
+                            is_rewrite_only_code_file, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, rewrite_absorbed_strings,
+                            rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
 
@@ -123,6 +123,36 @@ class MoveAssetPackAbsorbTest(unittest.TestCase):
         self.assertEqual(count, 3)
         self.assertEqual(list_leftover_patterns("game/oldpack", absorb), ["game/oldpack", "game.oldpack.", "scenario.oldpack"])
         self.assertEqual(list_leftover_patterns("game/oldpack", None), ["game/oldpack"])
+
+
+class MoveAssetCodeLiteralTest(unittest.TestCase):
+    FILE_RULE = [("game/p/maps/editortest.scene.xml", "game/p/testbed/maps/editortest.scene.xml", False)]
+    FOLDER_RULE = [("game/p/models", "game/p/testbed/models", True)]
+
+    def test_only_cpp_literals_equal_to_the_moved_path_change(self) -> None:
+        code = ('read( "game/p/maps/editortest.scene.xml" ); // "game/p/maps/editortest.scene.xml"\n'
+                '/* "game/p/maps/editortest.scene.xml" */ open( "Content/game/p/maps/editortest.scene.xml" );\n'
+                'check( "game/p/maps/editortest.scene.xml.bak" ); check( "x game/p/maps/editortest.scene.xml" ); load( "common/a/horse.glb" );\n'
+                'const char c = \'"\'; auto raw = R"(game/p/maps/editortest.scene.xml)";\n')
+        rewritten, count = rewrite_code_literals("Test/Unit/A.cpp", code, self.FILE_RULE)
+        self.assertEqual(rewritten, code.replace('read( "game/p/maps', 'read( "game/p/testbed/maps').replace('open( "Content/game/p/maps', 'open( "Content/game/p/testbed/maps'))
+        self.assertEqual(count, 2)
+
+    def test_folder_moves_rewrite_python_paths_under_it_but_not_comments(self) -> None:
+        code = ('"""game/p/models/crate.mesh"""\n'
+                'a = "game/p/models/crate.mesh"  # "game/p/models/crate.mesh"\n'
+                "b = 'game/p/models' + \"game/p/modelsx/c.mesh\" + 'game/p/models.mesh'\n")
+        rewritten, count = rewrite_code_literals("Scripts/x.py", code, self.FOLDER_RULE)
+        self.assertEqual(rewritten, ('"""game/p/models/crate.mesh"""\n'
+                                     'a = "game/p/testbed/models/crate.mesh"  # "game/p/models/crate.mesh"\n'
+                                     "b = 'game/p/testbed/models' + \"game/p/modelsx/c.mesh\" + 'game/p/testbed/models.mesh'\n"))
+        self.assertEqual(count, 3)
+
+    def test_code_files_are_source_test_and_scripts(self) -> None:
+        self.assertTrue(is_rewrite_only_code_file("Source/Editor/Common/Asset/EditorAssetIndex.h"))
+        self.assertTrue(is_rewrite_only_code_file("Scripts/sessions/destruction_session.py"))
+        self.assertFalse(is_rewrite_only_code_file("Tools/x/a.cpp"))
+        self.assertFalse(is_rewrite_only_code_file("Source/Engine/a.json"))
 
 
 class MoveAssetIdTest(unittest.TestCase):

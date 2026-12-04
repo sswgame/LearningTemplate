@@ -9,6 +9,7 @@
   1. `git mv`: 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(`models_raw/x.glb`)이면 그 임포트 산출물 경로(`models/x…`)도.
+     코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
      칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
   3. 팩 이름 바꾸기(`game/<옛>` → `game/<새>`)면 팩 이름이 든 이름도 함께: 골든 파일(`<Scenario name>.<이름>.<백엔드>…` — `AutomationGoldenUtil::makeGoldenID`)의
      `game.<옛>.` 접두, 글 파일(C++ · 파이썬 · CMake · JSON · XML) 속 시나리오 이름 `game.<옛>.`, 콘텐츠 경로 문자열 `game/<옛>/`, CTest 체인 이름
@@ -46,6 +47,13 @@ LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".
 # `Tools/` 의 우리 확장(launch-args · comment-fold)은 자바스크립트다.
 PACK_STRING_SUFFIX = (".cpp", ".h", ".hpp", ".inl", ".py", ".cmake", ".json", ".xml", ".po", ".hlsl", ".hlsli", ".material", ".sh", ".js")
 PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
+# 옮기기가 문자열 리터럴을 고치는 코드 폴더. 고치기 전용이라 없는 참조 검사(lint assets · ToolCheckAssetRefs)는 이 목록을 보지 않는다(테스트의 가짜 경로가 걸린다).
+# 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
+REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
+CPP_SUFFIX = (".cpp", ".h", ".hpp", ".inl")
+# 주석 · 원시 문자열 · 문자 리터럴을 먼저 먹어 그 안의 따옴표를 리터럴로 잘못 읽지 않는다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
+CPP_LITERAL = re.compile(r"//[^\n]*|/\*.*?\*/|R\"([^(\s]{0,16})\(.*?\)\1\"|'(?:[^'\\\n]|\\.)*'|\"(?P<body>(?:[^\"\\\n]|\\.)*)\"", re.DOTALL)
+PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
 
 
 @dataclass(frozen=True)
@@ -257,6 +265,31 @@ def rewrite_references(relative_path: str, text: str, list_rule: list[tuple[str,
     return text, len(list_edit)
 
 
+def is_rewrite_only_code_file(relative_path: str) -> bool:
+    return relative_path.startswith(REWRITE_ONLY_CODE_FOLDERS) and relative_path.endswith((*CPP_SUFFIX, ".py"))
+
+
+def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]]) -> tuple[str, int]:
+    """C++ · 파이썬 문자열 리터럴 가운데 글 전체가 규칙에 맞는 경로(앞에 `Content/` 가 붙어도)인 것만 바꿉니다. 주석 · 독스트링 · 다른 경로는 그대로다."""
+    pattern = CPP_LITERAL if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
+    count = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal count
+        body = match.group("body")
+        if body is None:
+            return match.group(0)
+        prefix = CONTENT_FOLDER + "/" if body.startswith(CONTENT_FOLDER + "/") else ""
+        rewritten = rewrite_path(body[len(prefix):], list_rule)
+        if rewritten is None:
+            return match.group(0)
+        count += 1
+        start, end = match.start("body") - match.start(), match.end("body") - match.start()
+        return match.group(0)[:start] + prefix + rewritten + match.group(0)[end:]
+
+    return pattern.sub(replace, text), count
+
+
 def git_move(root: Path, old_path: str, new_path: str) -> None:
     move_tracked_file(root, old_path, new_path)
     folder = (root / old_path).parent
@@ -372,10 +405,14 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
             continue
         is_field_file = is_referrer(relative_path, config)
         is_string_file = (rename is not None or absorb is not None or scenario is not None) and is_pack_string_file(relative_path)
-        if not is_field_file and not is_string_file:
+        is_code_file = is_rewrite_only_code_file(relative_path)
+        if not is_field_file and not is_string_file and not is_code_file:
             continue
         text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
-        rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config) if is_field_file else (text, 0)
+        if is_field_file:
+            rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config)
+        else:
+            rewritten, edit_count = rewrite_code_literals(relative_path, text, list_rule) if is_code_file else (text, 0)
         if is_string_file and absorb is not None:
             rewritten, absorbed_count = rewrite_absorbed_strings(rewritten, absorb)
             if absorbed_count:
