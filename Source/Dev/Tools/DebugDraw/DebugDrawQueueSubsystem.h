@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
+#include "Core/Time/Countdown.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
@@ -33,7 +34,7 @@ namespace sw
         float3        _to{};
         float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         hashed_string _category{};
-        float32       _remainingSeconds{ 0.0f };
+        Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
 } // namespace sw
 
@@ -46,7 +47,7 @@ namespace sw
         float32       _radius{ 1.0f };
         float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         hashed_string _category{};
-        float32       _remainingSeconds{ 0.0f };
+        Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
 } // namespace sw
 
@@ -59,7 +60,7 @@ namespace sw
         float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         string        _text{};
         hashed_string _category{};
-        float32       _remainingSeconds{ 0.0f };
+        Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
     };
 } // namespace sw
 

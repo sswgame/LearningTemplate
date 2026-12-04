@@ -45,7 +45,7 @@ namespace sw
                         break;
                     StringBuilder<constant::buffer::kMax256> value;
                     if ( pEffect->_durationSeconds > Duration::zero() )
-                        value.appendFormat( "%#s", pEffect->_remainingTime );
+                        value.appendFormat( "%#s", pEffect->_remaining.getRemaining() );
                     else
                         value.append( "infinite" );
                     value.appendFormat( " x%# from %#", pEffect->_stackCount, formatSource( pEffect->_spec._context._sourceName ) );

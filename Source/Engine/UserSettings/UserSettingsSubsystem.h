@@ -18,6 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -286,9 +287,9 @@ namespace sw
         /** @brief 카테고리의 설정을 기본값으로 보류합니다(`applyPending` 으로 확정). */
         void resetCategoryToDefaults( const hashed_string& categoryID );
         /** @brief 확인 대기 중인지 반환합니다. */
-        bool isAwaitingConfirm() const { return _confirmSecondsLeft > 0.0f; }
+        bool isAwaitingConfirm() const { return _confirm.isActive(); }
         /** @brief 확인 대기의 남은 초입니다(메뉴의 "N 초 뒤 되돌립니다"). */
-        float32 getConfirmSecondsLeft() const { return _confirmSecondsLeft; }
+        float32 getConfirmSecondsLeft() const { return _confirm.getRemaining(); }
         /** @brief 확인 대기 중인 값을 받아들입니다. */
         void confirmChanges();
         /** @brief 확인 대기 카운트다운을 진행합니다. 0 이 되면 바뀐 값을 되돌려 적용하고 저장합니다. 호스트가 프레임마다 부릅니다. */
@@ -395,7 +396,7 @@ namespace sw
         UserSettingsFileContent                 _carriedFile; ///< 읽은 사용자 파일에서 이 빌드가 모르는 키 · 주인입니다. 저장이 원문 그대로 다시 쓴다.
         UserSettingEventDelegate                _onEvent;
         AbsolutePath                            _userFilePath;
-        float32                                 _confirmSecondsLeft;
+        RealCountdown                           _confirm; ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bUserFileLoaded : 1;
         uint8                                   _bStartupApplied : 1;    ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaField; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)

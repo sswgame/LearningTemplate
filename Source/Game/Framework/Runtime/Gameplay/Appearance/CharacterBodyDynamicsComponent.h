@@ -15,6 +15,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -93,7 +94,7 @@ namespace sw
         struct ManualTrigger
         {
             hashed_string _trigger{};
-            float32       _remainingSeconds{ 0.0f };
+            Countdown     _remaining{}; ///< 켜져 있을 남은 플레이 시간
             float32       _strength{ 0.0f };
         };
 

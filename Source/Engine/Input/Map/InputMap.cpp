@@ -998,9 +998,9 @@ namespace sw
         _elapsedSeconds += deltaSeconds;
         for ( BufferedActionItem& item : _listBufferedAction )
         {
-            item._remainingTime -= deltaSeconds;
+            (void)item._expiry.update( RealSeconds{ deltaSeconds } ); // 지우기는 앞에서부터라 끝남은 아래 isActive 로 본다
         }
-        while ( _listBufferedAction.empty() == false && _listBufferedAction.front()._remainingTime <= 0.0f )
+        while ( _listBufferedAction.empty() == false && _listBufferedAction.front()._expiry.isActive() == false )
         {
             _listBufferedAction.popFront();
         }
@@ -1024,8 +1024,8 @@ namespace sw
             return;
 
         BufferedActionItem item;
-        item._action        = action;
-        item._remainingTime = expiration.toSecondsFloat32();
+        item._action = action;
+        item._expiry.start( expiration );
         _listBufferedAction.push( item );
     }
 
@@ -1033,9 +1033,9 @@ namespace sw
     {
         for ( BufferedActionItem& item : _listBufferedAction )
         {
-            if ( item._action == action && item._remainingTime > 0.0f )
+            if ( item._action == action && item._expiry.isActive() )
             {
-                item._remainingTime = 0.0f;
+                item._expiry.clear();
                 return true;
             }
         }

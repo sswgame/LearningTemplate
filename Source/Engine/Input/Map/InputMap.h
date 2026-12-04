@@ -23,6 +23,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Input/IInputDevice.h"
@@ -124,7 +125,7 @@ namespace sw
         struct BufferedActionItem
         {
             hashed_string _action{};
-            float32       _remainingTime{ 0.0f };
+            RealCountdown _expiry{}; ///< 선입력이 남는 시간(입력 프레임의 실제 시간)
         };
 
         struct CommandHistoryEntry

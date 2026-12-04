@@ -19,11 +19,12 @@ namespace sw
         , _settingID{}
         , _pSettings{ nullptr }
         , _openFrame{ 0 }
-        , _escapeHeldSeconds{ 0.0f }
-        , _listenSeconds{ 0.0f }
+        , _escapeHold{}
+        , _listenTimeout{}
         , _bListening{ SW_TRUE }
         , _bEscapeHeld{ SW_FALSE }
     {
+        _listenTimeout.start( kListenTimeoutSeconds );
     }
 
     KeyRebindScreen::~KeyRebindScreen() = default;
@@ -79,8 +80,7 @@ namespace sw
         {
             if ( pKeyboard != nullptr && pKeyboard->isKeyDown( Key::Escape ) )
             {
-                _escapeHeldSeconds += deltaSeconds;
-                if ( _escapeHeldSeconds >= kEscapeHoldSeconds.toSecondsFloat32() ) // 누적기 _escapeHeldSeconds 가 float 라 견주는 자리에서 한 번 되돌린다
+                if ( _escapeHold.update( RealSeconds{ deltaSeconds } ) )
                     capture( InputSlot::fromKey( Key::Escape ) );
                 return;
             }
@@ -90,15 +90,14 @@ namespace sw
         InputSlot slot{};
         if ( pInput->findFirstPressedSlot( slot ) == false )
         {
-            _listenSeconds += deltaSeconds;
-            if ( _listenSeconds >= kListenTimeoutSeconds.toSecondsFloat32() )
+            if ( _listenTimeout.update( RealSeconds{ deltaSeconds } ) )
                 close(); // 받은 것이 없으니 보류 값은 그대로다
             return;
         }
         if ( slot == InputSlot::fromKey( Key::Escape ) )
         {
-            _bEscapeHeld       = SW_TRUE;
-            _escapeHeldSeconds = 0.0f;
+            _bEscapeHeld = SW_TRUE;
+            _escapeHold.start( kEscapeHoldSeconds );
             pUI->getInputRouter().getConsumption().consumeSlot( slot );
             return;
         }

@@ -33,8 +33,8 @@ namespace sw
                 for ( size_t index = 0; index < inoutList.size(); ++index )
                 {
                     T& item = inoutList[index];
-                    item._remainingSeconds -= deltaSeconds;
-                    if ( item._remainingSeconds <= 0.0f )
+                    (void)item._lifetime.update( GameSeconds{ deltaSeconds } ); // 지속 시간 0 인 것도 빼야 하므로 끝난 스텝이 아니라 끝난 상태를 본다
+                    if ( item._lifetime.isActive() == false )
                         continue;
                     if ( keepCount != index )
                         inoutList[keepCount] = std::move( item );
@@ -189,11 +189,11 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         DebugSphere       sphere{};
-        sphere._center           = center;
-        sphere._radius           = radius;
-        sphere._color            = color;
-        sphere._category         = registerCategoryLocked( category );
-        sphere._remainingSeconds = durationSeconds.toSecondsFloat32();
+        sphere._center   = center;
+        sphere._radius   = radius;
+        sphere._color    = color;
+        sphere._category = registerCategoryLocked( category );
+        sphere._lifetime.start( durationSeconds );
         _listSphere.push_back( sphere );
     }
 
@@ -286,11 +286,11 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         DebugText         item{};
-        item._position         = position;
-        item._color            = color;
-        item._text             = string( text );
-        item._category         = registerCategoryLocked( category );
-        item._remainingSeconds = durationSeconds.toSecondsFloat32();
+        item._position = position;
+        item._color    = color;
+        item._text     = string( text );
+        item._category = registerCategoryLocked( category );
+        item._lifetime.start( durationSeconds );
         _listText.push_back( std::move( item ) );
     }
 
@@ -385,11 +385,11 @@ namespace sw
         if ( ( to - from ).getLength() <= DebugDrawQueueSubsystemInternal::kDegenerateLength )
             return;
         DebugLine line{};
-        line._from             = from;
-        line._to               = to;
-        line._color            = color;
-        line._category         = category;
-        line._remainingSeconds = durationSeconds.toSecondsFloat32();
+        line._from     = from;
+        line._to       = to;
+        line._color    = color;
+        line._category = category;
+        line._lifetime.start( durationSeconds );
         _listLine.push_back( line );
     }
 

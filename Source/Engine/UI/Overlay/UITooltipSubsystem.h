@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -88,7 +89,7 @@ namespace sw
         UIOwnedScreen _screen;
         WidgetID      _hoverOwner;          ///< 지금 머무는 주인(설명 글을 가진 위젯)
         WidgetID      _shownOwner;          ///< 툴팁을 띄운 주인
-        float32       _hoverSeconds;        ///< `_hoverOwner` 위에 머문 시간
+        RealCountdown _hoverDelay;          ///< `_hoverOwner` 위에서 툴팁을 띄우기까지 남은 시간(`gv_uiTooltipDelay`)
         uint8         _bDocumentFailed : 1; ///< 문서를 열지 못했는지(같은 오류를 매 프레임 내지 않게)
     };
 } // namespace sw

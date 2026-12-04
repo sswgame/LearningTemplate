@@ -136,7 +136,7 @@ namespace sw
             saved._level           = spec._level;
             saved._stackCount      = activeEffect._stackCount;
             saved._durationSeconds = activeEffect._durationSeconds;
-            saved._remainingTime   = activeEffect._remainingTime;
+            saved._remainingTime   = activeEffect._remaining._remaining;
             saved._periodTimer     = activeEffect._periodTimer;
             saved._startTime       = activeEffect._startTime;
             SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
@@ -288,11 +288,11 @@ namespace sw
                     pNewEffect->_grantedTags.addTag( tag );
                 }
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
-                pNewEffect->_durationSeconds = saved._durationSeconds;
-                pNewEffect->_remainingTime   = saved._remainingTime;
-                pNewEffect->_periodTimer     = saved._periodTimer;
-                pNewEffect->_startTime       = saved._startTime;
-                pNewEffect->_stackCount      = saved._stackCount;
+                pNewEffect->_durationSeconds      = saved._durationSeconds;
+                pNewEffect->_remaining._remaining = saved._remainingTime; // 초를 Duration 으로 돌리면 ns 반올림이 생겨 저장 → 읽기 → 저장 바이트가 달라진다(상태 코덱과 같이 칸을 그대로 옮긴다)
+                pNewEffect->_periodTimer          = saved._periodTimer;
+                pNewEffect->_startTime            = saved._startTime;
+                pNewEffect->_stackCount           = saved._stackCount;
                 // 걸린 동안의 조건이 있는 이펙트는 멈춘 채 넣고 아래 `refreshOngoingTagRequirements` 가 모든 태그가 선 뒤에 붙인다.
                 pNewEffect->_bInhibited = def._ongoingRequiredTags.getTagCount() > 0 ? SW_TRUE : SW_FALSE;
 
