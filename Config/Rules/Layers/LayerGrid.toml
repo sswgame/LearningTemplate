@@ -1,0 +1,47 @@
+# 층 격자. 읽는 곳은 Scripts/lint/rules/layer_grid.py(lint `layer-grid`).
+# 두 축이다. 높이는 `heights` 차례(아래 → 위), 종류는 `kinds` 차례(Runtime → Dev → Editor)다. 한 칸은 높이와 종류가 모두 같거나 낮은 칸의 헤더만 include 하고,
+# 배포에는 Runtime 칸만 든다(언리얼 Runtime · Developer · Editor 모듈 종류와 같은 자리).
+# 격자는 상한이다. 타깃 가드(TargetLayers.toml)와 모듈 안 층 표(*Layers.toml)는 그 안에서 더 엄하게 막는다(gameframeworkdev 가 DevTools 를 막는 것처럼).
+# [cell] 의 키는 `Source/` 기준 경로 접두(폴더 또는 파일)이고 가장 긴 키가 이긴다. 키는 목표 이름이 아닌 지금 경로라 폴더를 옮기면 키도 옮긴다.
+# 런타임 모듈 안 `Dev/` 와 키트 `Editor/` 의 종류는 여기 적지 않고 개발 폴더 표(Config/Rules/Build/DevFolders.json)에서 읽는다.
+# 표에 없는 Source C++ 파일이 있으면 lint 가 진다. 지금 어긋남은 기준선 Config/Rules/Lint/LayerGridBaseline.json 에 있다.
+heights = ["Core", "Foundation", "Engine", "Game", "Host"]
+kinds = ["Runtime", "Dev", "Editor"]
+
+[cell]
+"Core" = ["Core", "Runtime"]
+"Programs/ReflectionParser" = ["Core", "Runtime"]   # Core STATIC 만 링크한다
+
+# Foundation 은 아직 폴더가 없어 지금 자리 그대로 분류한다(NEXT 0 절 나.).
+"Core/Network" = ["Foundation", "Runtime"]
+"Core/Compression" = ["Foundation", "Runtime"]
+"Core/File/AsyncFileIOSubsystem.h" = ["Foundation", "Runtime"]
+"Core/File/AsyncFileIOSubsystem.cpp" = ["Foundation", "Runtime"]
+"Core/File/IAsyncFileIOBackend.h" = ["Foundation", "Runtime"]
+"Core/File/Android/IAsyncFileIOBackendAndroid.cpp" = ["Foundation", "Runtime"]
+"Core/File/Linux/IOUringAsyncFileIOBackend.cpp" = ["Foundation", "Runtime"]
+"Core/File/Web/IAsyncFileIOBackendWeb.cpp" = ["Foundation", "Runtime"]
+"Core/File/Windows/IocpAsyncFileIOBackend.cpp" = ["Foundation", "Runtime"]
+"Engine/Reflection" = ["Foundation", "Runtime"]
+"Engine/Reflection/ReflectionSubsystem.h" = ["Engine", "Runtime"]   # 서브시스템 조회 대신 Foundation 이 가진 칸으로 찾게 한 뒤 내린다
+"Engine/Reflection/ReflectionSubsystem.cpp" = ["Engine", "Runtime"]
+"Engine/Reflection/InstancedStruct.h" = ["Engine", "Runtime"]
+"Engine/Reflection/InstancedStruct.cpp" = ["Engine", "Runtime"]
+"Engine/Foundation/ComponentHandle.h" = ["Foundation", "Runtime"]
+"Engine/Foundation/GameObjectHandle.h" = ["Foundation", "Runtime"]
+
+"Engine" = ["Engine", "Runtime"]
+"EngineDev" = ["Engine", "Dev"]
+"DevTools" = ["Engine", "Dev"]
+"Editor" = ["Engine", "Editor"]
+
+"GameFramework" = ["Game", "Runtime"]
+"Games" = ["Game", "Runtime"]
+"GameFramework/Developer" = ["Game", "Dev"]
+"GameFramework/Plugin" = ["Game", "Editor"]
+
+"ModuleManager" = ["Host", "Runtime"]
+"ModuleAPI" = ["Host", "Runtime"]
+"App" = ["Host", "Runtime"]
+"Server" = ["Host", "Runtime"]
+"Programs/OnlineLoadBot" = ["Host", "Dev"]

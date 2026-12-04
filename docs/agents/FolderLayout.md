@@ -41,6 +41,7 @@
 
 폴더별 층 번호와 하는 일의 정본은 `Config/Rules/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위이고, 표에 없는 폴더는 configure 가 멈춘다.
 
+- 층 격자(`Config/Rules/Layers/LayerGrid.toml`, 높이 Core → Foundation → Engine → Game → Host × 종류 Runtime → Dev → Editor)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layer-grid` 가 멈추고, 지금 어긋남은 기준선 `LayerGridBaseline.json` 에 있다(고치면 `--ratchet`).
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
 ## 3 CMake · 테스트 경로
