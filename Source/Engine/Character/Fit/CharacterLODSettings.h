@@ -4,7 +4,7 @@
  * @details 외형은 부품을 굽고 합쳐 실행 중에 만들어지므로(`CharacterMeshUtil::mergeMeshes`) 임포트가 만든 LOD 를 쓸 수 없다. 합친 결과에서 한 번 만들고 합친 메시와 함께 캐시한다.
  *          언리얼 스켈레탈 메시 LOD 처럼 단계마다 섹션 목록이 LOD 0 과 같고(`MeshLODSectionRange`), 구간마다 단순화해 머티리얼 경계가 섞이지 않는다.
  *          단계는 그 단계가 쓰는 정점만 가진다 — 고른 단계 하나만 스키닝하므로(`GPUMeshMorphPool`) 먼 캐릭터일수록 스키닝 · 그리기가 준다.
- *          표(단계마다 삼각형 비율 · 허용 오차)는 데이터(`engine/character/characterlod.xml`)다. 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 정한다(`MeshLODSubsystem`).
+ *          표(단계마다 삼각형 비율 · 허용 오차)는 데이터(`engine/characters/characterlod.xml`)다. 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 정한다(`MeshLODSubsystem`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -30,7 +30,7 @@ namespace sw
     class Mesh;
     class XMLNode;
 
-    /** @brief 단계 하나의 단순화 규칙입니다. 값은 늘 데이터(`engine/character/characterlod.xml`)가 정한다. 모두 필수 속성이라 기본값이 없다. */
+    /** @brief 단계 하나의 단순화 규칙입니다. 값은 늘 데이터(`engine/characters/characterlod.xml`)가 정한다. 모두 필수 속성이라 기본값이 없다. */
     REFLECT()
     struct SW_API CharacterLODLevelRule
     {
@@ -50,7 +50,7 @@ namespace sw
 
     /**
      * @struct CharacterLODSettings
-     * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/character/characterlod.xml`):
+     * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/characterlod.xml`):
      *        `<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/>…</CharacterLODSettings>`.
      */
     struct SW_API CharacterLODSettings
