@@ -41,7 +41,7 @@ namespace sw
 
     /**
      * @brief 소켓 종류 테이블입니다(부착 소켓, 접지점, 히트박스 중심, 락온 지점 등). 종류는 코드가 아니라 데이터 항목 하나입니다.
-     * @details XML 형식은 `<SocketKinds><Kind name="Attach"/><Kind name="GroundPoint"/></SocketKinds>` 이다. 엔진 기본은 `engine/character/default.socketkinds.xml` 이다.
+     * @details XML 형식은 `<SocketKinds><Kind name="Attach"/><Kind name="GroundPoint"/></SocketKinds>` 이다. 엔진 기본은 `engine/characters/default.socketkinds.xml` 이다.
      */
     class SW_API SocketKindTable
     {

@@ -223,7 +223,7 @@ namespace sw
             previousError = level._error;
             if ( listLevelIndex.empty() || listLevelIndex.size() >= inoutMesh.getIndexCount() )
             {
-                SW_LOG_ERROR_ID( "CharacterMeshLOD.LevelNotReduced", "Character LOD %# kept %# of %# indices - adjust triangle_ratio / max_error (engine/character/characterlod.xml), the mesh keeps LOD 0 only",
+                SW_LOG_ERROR_ID( "CharacterMeshLOD.LevelNotReduced", "Character LOD %# kept %# of %# indices - adjust triangle_ratio / max_error (engine/characters/characterlod.xml), the mesh keeps LOD 0 only",
                                  static_cast<uint32>( levelIndex ) + 1u, static_cast<uint32>( listLevelIndex.size() ), inoutMesh.getIndexCount() );
                 return false;
             }
@@ -257,5 +257,5 @@ namespace sw
     }
 
     /** @brief 캐릭터 LOD 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( CharacterLOD, AssetTypeDef::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/character/characterlod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
+    SW_ASSET_TYPE( CharacterLOD, AssetTypeDef::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/characters/characterlod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
 } // namespace sw

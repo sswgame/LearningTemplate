@@ -4,7 +4,7 @@
  * @details 겹, 영역, 조합을 하나 추가하는 일이 테이블 항목 하나다. 상호작용 테이블은 (안쪽 프로필 × 바깥 프로필)에서 연산 이름과 인자로 가는 매핑이고,
  *          연산은 코드의 이름 붙은 레지스트리(`FitOperatorRegistry`)에서 이름으로 고른다. 모르는 연산, 인자, 프로필은 로드 오류다.
  *
- *          XML 예(엔진 기본: `engine/character/default.fit.xml`):
+ *          XML 예(엔진 기본: `engine/characters/default.fit.xml`):
  *          @code
  *          <FitTables>
  *            <Layer name="Body" order="0"/>
