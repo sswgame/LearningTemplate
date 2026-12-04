@@ -324,7 +324,7 @@ namespace sw
     }
 
     void AssetReferenceFields::appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
-                                             vector<AssetReference>& outListReference ) const
+                                             vector<AssetReference>& outListReference, bool bFreeText ) const
     {
         size_t cursor = valueStart;
         while ( cursor < valueEnd )
@@ -345,7 +345,7 @@ namespace sw
             if ( token.empty() || bTemplate )
                 continue;
             AssetReference reference;
-            if ( AssetIndex::isReferenceText( token ) )
+            if ( bFreeText == false && AssetIndex::isReferenceText( token ) )
             {
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
                 reference._guid                 = AssetIndex::parseReferenceText( token );
@@ -452,7 +452,7 @@ namespace sw
                 if ( valueEnd == string_view::npos || valueEnd >= tagEnd )
                     break;
                 if ( isTagAttribute( name, attribute ) )
-                    appendTokens( text, quote + 1, valueEnd, attribute, listLineStart, outListReference );
+                    appendTokens( text, quote + 1, valueEnd, attribute, listLineStart, outListReference, isField( attribute ) == false );
                 position = valueEnd + 1;
             }
 

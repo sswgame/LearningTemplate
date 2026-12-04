@@ -30,7 +30,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     using Util = BuiltinAssetTypesTestUtil;
     SW_EXPECT_EQUAL( string( "Material" ), Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_EQUAL( string( "Prefab" ), Util::findID( "common/prefabs/props/bow.prefab.xml" ) );
-    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/playground/hub/maps/hub.scene.xml" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/pbr_lit.hlsl" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common.hlsli" ) );
     SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/sounds/hit.ogg" ) );
@@ -77,7 +77,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
         SW_REQUIRE_NOT_NULL( pActions );
         SW_EXPECT_TRUE( pActions->canPlaceInViewport() );
     }
-    for ( const string_view path : { string_view{ "game/playground/maps/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
+    for ( const string_view path : { string_view{ "game/playground/hub/maps/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
     {
         const IEditorAssetTypeActions* pActions = EditorAssetTypeRegistry::findActionsForPath( path );
         SW_REQUIRE_NOT_NULL( pActions );

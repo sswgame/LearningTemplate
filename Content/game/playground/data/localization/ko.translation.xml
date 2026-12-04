@@ -49,7 +49,6 @@
 		<entry key="Dark rooms" text="어두운 방" sourceHash="26d45aeeea26be71" />
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
-		<entry key="Defeated" text="쓰러짐" sourceHash="18f96a9736b84d9f" />
 		<entry key="Double K.O. - the bout is a draw"
 		       text="더블 K.O. 시합이 무승부입니다"
 		       sourceHash="2f4f1c8b2a8b8859" />
@@ -79,7 +78,6 @@
 		<entry key="Follow the lantern trail to its end"
 		       text="등불 길의 끝까지 가세요"
 		       sourceHash="0929e78693e66e6f" />
-		<entry key="Gate locked" text="문 잠김" sourceHash="6dfce6970f9d3b78" />
 		<entry key="GateCut" text="문 컷" sourceHash="14d8a97b531f1462" />
 		<entry key="Generators left" text="남은 발전기" sourceHash="91d6d40e5ad59434" />
 		<entry key="Geo" text="지오" sourceHash="eaeb8c19986395a2" />
@@ -195,7 +193,6 @@
 		<entry key="Reward" text="보상" sourceHash="f04b30586054b5da" />
 		<entry key="Rifle Ammo" text="소총 탄약" sourceHash="ed6ae1c9694f9861" />
 		<entry key="Ripplet" text="물결이" sourceHash="f309afbd4e7031f9" />
-		<entry key="Room cleared" text="방 정리 완료" sourceHash="967a739b84a2b69e" />
 		<entry key="Root Grip" text="뿌리 잡기" sourceHash="8b4d68f973cc9f2f" />
 		<entry key="Round" text="라운드" sourceHash="43f1ffa8263b3f7b" />
 		<entry key="Round Shield" text="둥근 방패" sourceHash="b63752b781a90fd4" />

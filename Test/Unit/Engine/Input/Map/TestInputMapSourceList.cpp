@@ -69,7 +69,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 {
     SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/playground/data/gamesettings.xml" ) );
-    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/playground/shooter3d/data/shooter.input.xml" ) );
+    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/playground/shooter3d/input/shooter.input.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "gamesettings.xml" ) );
 }
 

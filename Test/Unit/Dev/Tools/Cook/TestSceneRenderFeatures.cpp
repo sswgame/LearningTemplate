@@ -152,19 +152,19 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShaderLODCapsAreTheUniqueLayerValues )
  */
 SW_TEST_CASE( SceneRenderFeatureTest, CheckCoversOnlyReachedSources )
 {
-    const unordered_set<string>     setReached{ "game/playground/maps/hub.scene.xml" };
+    const unordered_set<string>     setReached{ "game/playground/hub/maps/hub.scene.xml" };
     const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &setReached };
-    SW_EXPECT_TRUE( check.shouldCheck( "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_TRUE( check.shouldCheck( "game/playground/hub/maps/hub.scene.xml" ) );
     SW_EXPECT_FALSE( check.shouldCheck( "engine/scenes/preview.scene.xml" ) );
-    SW_EXPECT_NOT_EQUAL( check.mixSettingsHash( 7u, "game/playground/maps/hub.scene.xml" ), check.mixSettingsHash( 7u, "engine/scenes/preview.scene.xml" ) );
+    SW_EXPECT_NOT_EQUAL( check.mixSettingsHash( 7u, "game/playground/hub/maps/hub.scene.xml" ), check.mixSettingsHash( 7u, "engine/scenes/preview.scene.xml" ) );
 
     SW_EXPECT_LOG( "SceneCooker.RenderFeatureNotDrawn" );
     SW_EXPECT_TRUE( check.validate( "hub.scene.xml", { RenderPipelineFeature::MotionBlur } ) );
     SW_EXPECT_FALSE( check.validate( "hub.scene.xml", { RenderPipelineFeature::DepthOfField } ) );
 
     const ShippedRenderFeatureCheck noGap{ {}, nullptr };
-    SW_EXPECT_FALSE( noGap.shouldCheck( "game/playground/maps/hub.scene.xml" ) );
-    SW_EXPECT_EQUAL( uint64{ 7 }, noGap.mixSettingsHash( 7u, "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_FALSE( noGap.shouldCheck( "game/playground/hub/maps/hub.scene.xml" ) );
+    SW_EXPECT_EQUAL( uint64{ 7 }, noGap.mixSettingsHash( 7u, "game/playground/hub/maps/hub.scene.xml" ) );
     SW_EXPECT_TRUE( noGap.validateDataSources( AbsolutePath{} ) ); // 자리가 없으면 원본을 훑지 않는다
 
     const ShippedRenderFeatureCheck allSources{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, nullptr };

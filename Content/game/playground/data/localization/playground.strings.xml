@@ -8,7 +8,7 @@
 		</entry>
 		<entry key="Actor" source="Actor" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/data/cinematic.seq.xml</item>
+				<item>game/playground/testbed/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="All sites" source="All sites" context="TextWidget._text">
@@ -43,12 +43,12 @@
 		</entry>
 		<entry key="ArrivalCutA" source="ArrivalCutA" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/wildwest/data/arrival.seq.xml</item>
+				<item>game/playground/wildwest/cinematics/arrival.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="ArrivalCutB" source="ArrivalCutB" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/wildwest/data/arrival.seq.xml</item>
+				<item>game/playground/wildwest/cinematics/arrival.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Assault Rifle" source="Assault Rifle" context="Weapon name">
@@ -75,7 +75,7 @@
 		</entry>
 		<entry key="Balm" source="Balm" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Banana" source="Banana" context="Item name">
@@ -105,13 +105,13 @@
 		</entry>
 		<entry key="Bramble Sprite" source="Bramble Sprite" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Bowl" source="Broth Bowl" context="Dish name">
 			<origins>
 				<item>common/data/items.xml</item>
-				<item>game/playground/data/restaurant.xml</item>
+				<item>game/playground/restaurantsim/data/restaurant.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Noodles" source="Broth Noodles" context="Item name">
@@ -149,7 +149,7 @@
 		<entry key="Charred Fish" source="Charred Fish" context="Dish name">
 			<origins>
 				<item>common/data/items.xml</item>
-				<item>game/playground/data/restaurant.xml</item>
+				<item>game/playground/restaurantsim/data/restaurant.xml</item>
 			</origins>
 		</entry>
 		<entry key="Choose who steps in (L)" source="Choose who steps in (L)" context="TextWidget._text">
@@ -159,7 +159,7 @@
 		</entry>
 		<entry key="Cinder Wave" source="Cinder Wave" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Clues" source="Clues" context="TextWidget._text">
@@ -195,12 +195,12 @@
 		</entry>
 		<entry key="CutA" source="CutA" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/data/cinematic.seq.xml</item>
+				<item>game/playground/testbed/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="CutB" source="CutB" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/data/cinematic.seq.xml</item>
+				<item>game/playground/testbed/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dark rooms" source="Dark rooms" context="TextWidget._text">
@@ -218,11 +218,6 @@
 				<item>game/playground/coopscavenger/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="Defeated" source="Defeated" context="TextWidget._text">
-			<origins>
-				<item>game/playground/ui/actionroom.ui.xml</item>
-			</origins>
-		</entry>
 		<entry key="Double K.O. - the bout is a draw" source="Double K.O. - the bout is a draw" context="TextWidget._text">
 			<origins>
 				<item>game/playground/fighting/ui/hud.ui.xml</item>
@@ -235,7 +230,7 @@
 		</entry>
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Duster Coat" source="Duster Coat" context="Item name">
@@ -250,7 +245,7 @@
 		</entry>
 		<entry key="Ember Sage" source="Ember Sage" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Tome" source="Ember Tome" context="Item name">
@@ -307,12 +302,12 @@
 		</entry>
 		<entry key="Fernling" source="Fernling" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fernwarden" source="Fernwarden" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Finish!" source="Finish!" context="TextWidget._text">
@@ -332,14 +327,9 @@
 				<item>game/playground/classicjrpg/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="Gate locked" source="Gate locked" context="TextWidget._text">
-			<origins>
-				<item>game/playground/ui/actionroom.ui.xml</item>
-			</origins>
-		</entry>
 		<entry key="GateCut" source="GateCut" context="SequenceBinding._name">
 			<origins>
-				<item>game/playground/data/cutscenegate.seq.xml</item>
+				<item>game/playground/testbed/cinematics/cutscenegate.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Generators left" source="Generators left" context="TextWidget._text">
@@ -364,12 +354,12 @@
 		</entry>
 		<entry key="Glintbug" source="Glintbug" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gloom" source="Gloom" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
@@ -423,7 +413,7 @@
 		</entry>
 		<entry key="Hollow Stag" source="Hollow Stag" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hour" source="Hour" context="TextWidget._text">
@@ -581,7 +571,7 @@
 		</entry>
 		<entry key="Lantern Guard" source="Lantern Guard" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lap" source="Lap" context="TextWidget._text">
@@ -601,7 +591,7 @@
 		</entry>
 		<entry key="Leaf Slap" source="Leaf Slap" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Learn (3)   Mutagen (4)" source="Learn (3)   Mutagen (4)" context="TextWidget._text">
@@ -700,7 +690,7 @@
 		</entry>
 		<entry key="Nudge" source="Nudge" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oats" source="Oats" context="Item name">
@@ -836,17 +826,12 @@
 		</entry>
 		<entry key="Ripplet" source="Ripplet" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
-			</origins>
-		</entry>
-		<entry key="Room cleared" source="Room cleared" context="TextWidget._text">
-			<origins>
-				<item>game/playground/ui/actionroom.ui.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Root Grip" source="Root Grip" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Round" source="Round" context="TextWidget._text">
@@ -971,7 +956,7 @@
 		</entry>
 		<entry key="Spark" source="Spark" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Speed (km/h)" source="Speed (km/h)" context="TextWidget._text">
@@ -981,7 +966,7 @@
 		</entry>
 		<entry key="Splash Jab" source="Splash Jab" context="Monster name">
 			<origins>
-				<item>game/playground/data/monstercollector.xml</item>
+				<item>game/playground/monstercollector/data/monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Spring" source="Spring" context="Item name">
@@ -1115,7 +1100,7 @@
 		</entry>
 		<entry key="The warrior wakes." source="The warrior wakes." context="SequenceTrackItem._text">
 			<origins>
-				<item>game/playground/data/cinematic.seq.xml</item>
+				<item>game/playground/testbed/cinematics/cinematic.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Threat in this weather (%)" source="Threat in this weather (%)" context="TextWidget._text">
@@ -1195,7 +1180,7 @@
 		</entry>
 		<entry key="Welcome to Dry Gulch." source="Welcome to Dry Gulch." context="SequenceTrackItem._text">
 			<origins>
-				<item>game/playground/wildwest/data/arrival.seq.xml</item>
+				<item>game/playground/wildwest/cinematics/arrival.seq.xml</item>
 			</origins>
 		</entry>
 		<entry key="Welcome to Pixel Town, traveller." source="Welcome to Pixel Town, traveller." context="Dialogue line">
@@ -1205,7 +1190,7 @@
 		</entry>
 		<entry key="Wick Mage" source="Wick Mage" context="JRPG name">
 			<origins>
-				<item>game/playground/data/jrpg.xml</item>
+				<item>game/playground/classicjrpg/data/jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wick Robe" source="Wick Robe" context="Item name">

@@ -166,8 +166,9 @@ namespace sw
         bool               isImportedFromSource( string_view assetID, const AssetIDSet& assets ) const;
         /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
         bool isTagAttribute( string_view tag, string_view attribute ) const;
-        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
-                           vector<AssetReference>& outListReference ) const;
+        /** @brief 값을 낱말로 갈라 참조를 더합니다. @p bFreeText 면(명령 글 · 전역 변수 값 — `_listTagAttribute`) 도메인 경로만 본다 — 그 안의 `guid:` 는 실행 중에 생기는 에셋일 수 있다(파이썬 도구와 같은 규칙). */
+        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference,
+                           bool bFreeText = false ) const;
         void extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
         void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
         void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;

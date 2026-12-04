@@ -119,7 +119,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const ScopedContentSource contentSource{ *pPacks };
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
-    const AbsolutePath insideRoot  = paths.getRootFolderPath().join( "game/playground/maps/editortest.scene.xml" );
+    const AbsolutePath insideRoot  = paths.getRootFolderPath().join( "game/playground/testbed/maps/editortest.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideRoot, "OUTSIDE" ).has_value() );
@@ -184,11 +184,11 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
-    const string       sourceID   = "game/playground/maps/editortest.scene.xml";
-    const string       cookedID   = "game/playground/maps/editortest.scene.overlaytest.bin";
+    const string       sourceID   = "game/playground/testbed/maps/editortest.scene.xml";
+    const string       cookedID   = "game/playground/testbed/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = paths.getRootFolderPath().join( sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "game/playground/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "game/playground/testbed/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( sourceID ), "COOKED" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다
@@ -205,7 +205,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_REQUIRE_TRUE( writePath.has_value() );
         SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
-        const optional<DiskPath> folder = findLoose( "game/playground/maps" );
+        const optional<DiskPath> folder = findLoose( "game/playground/testbed/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
         SW_EXPECT_TRUE( PathText::isPathUnderRoot( paths.getRootFolderPath().str(), folder->str(), RootInclusion::IncludeRoot ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
