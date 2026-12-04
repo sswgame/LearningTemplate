@@ -264,10 +264,10 @@ namespace sw
 
     private:
         void readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader );
-        /** @brief 뼈 검사(@p pBones 가 있으면)를 더하고 읽개를 끝냅니다. 글 입구와 에셋 입구의 공통 끝입니다. */
-        [[nodiscard]] bool finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones ) const;
-        void               readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader );
-        void               readVirtualBone( const XMLNode& node, CharacterDataReader& reader );
+        /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
+        void readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader );
+        void readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader );
+        void readVirtualBone( const XMLNode& node, CharacterDataReader& reader );
 
     private:
         vector<SocketDef>      _listSocket;

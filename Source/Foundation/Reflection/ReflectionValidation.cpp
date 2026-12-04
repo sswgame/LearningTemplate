@@ -230,6 +230,13 @@ namespace sw
         add( LogLevel::Warning, nullptr, message, ValidationPropertyEdit{} );
     }
 
+    void ValidationContext::addElementError( const utf8* const pLogID, const string_view elementName, const string_view message )
+    {
+        StringBuilder<constant::buffer::kMax512> text; // 원소 이름에 글(최대 256)이 붙는다
+        text.appendFormat( "<%#> %#", elementName.empty() ? string_view( "?" ) : elementName, message );
+        add( LogLevel::Error, pLogID, text.view(), ValidationPropertyEdit{} );
+    }
+
     bool ValidationContext::report() const
     {
         for ( const ValidationIssue& issue : _listIssue )

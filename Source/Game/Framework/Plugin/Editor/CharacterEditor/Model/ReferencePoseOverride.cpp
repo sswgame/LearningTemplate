@@ -18,33 +18,23 @@ namespace sw
 {
     bool ReferencePoseOverride::loadFromDetachedText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones )
     {
-        return StagedRead::into( *this, [&]( ReferencePoseOverride& staged )
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "ReferencePose", *this,
+                                                [pBones]( ReferencePoseOverride& staged, const XMLNode& root, CharacterDataReader& reader )
         {
-            CharacterDataReader reader( sourceName );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.parseRoot( document, xmlText, "ReferencePose", root ) )
-                staged.readRoot( root, reader );
-            ValidationContext boneIssues;
-            if ( pBones != nullptr && staged.validateBones( *pBones, &boneIssues ) == false )
-                reader.addIssues( boneIssues );
-            return reader.finish();
+            staged.readRoot( root, reader );
+            if ( pBones != nullptr )
+                (void)staged.validateBones( *pBones, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
         } );
     }
 
     bool ReferencePoseOverride::loadFromAsset( const AssetID& assetID, const CharacterBoneArray* pBones )
     {
-        return StagedRead::into( *this, [&]( ReferencePoseOverride& staged )
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "ReferencePose", *this,
+                                                [pBones]( ReferencePoseOverride& staged, const XMLNode& root, CharacterDataReader& reader )
         {
-            CharacterDataReader reader( assetID.view() );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.loadRoot( document, assetID, "ReferencePose", root ) )
-                staged.readRoot( root, reader );
-            ValidationContext boneIssues;
-            if ( pBones != nullptr && staged.validateBones( *pBones, &boneIssues ) == false )
-                reader.addIssues( boneIssues );
-            return reader.finish();
+            staged.readRoot( root, reader );
+            if ( pBones != nullptr )
+                (void)staged.validateBones( *pBones, &reader.getIssues() );
         } );
     }
 

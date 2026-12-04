@@ -2,7 +2,6 @@
 
 #include "Engine/Destruction/DestructionProfile.h"
 
-#include "Core/Base/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -68,30 +67,12 @@ namespace sw
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "DestructionProfile", root );
-        return StagedRead::into( *this, [&]( DestructionProfile& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "DestructionProfile", *this, &DestructionProfile::readRoot );
     }
 
     bool DestructionProfile::loadFromAsset( const AssetID& assetID )
     {
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, "DestructionProfile", root );
-        return StagedRead::into( *this, [&]( DestructionProfile& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "DestructionProfile", *this, &DestructionProfile::readRoot );
     }
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
