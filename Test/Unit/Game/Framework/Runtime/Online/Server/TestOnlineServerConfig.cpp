@@ -192,7 +192,7 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryRejectsDuplicateName )
     const sw::OnlineServerKitFactory second{ "__test_online_kit_dup", &createNothing };
 
     SW_EXPECT_TRUE( KitRegistry::registerEntry( &first ) );
-    SW_EXPECT_FALSE( KitRegistry::registerEntry( &first ) ); // 같은 항목을 다시 올리면 false 이고 거절 로그는 없다(목록은 그대로)
+    SW_EXPECT_TRUE( KitRegistry::registerEntry( &first ) ); // 같은 항목을 다시 올리면 성공이고 거절 로그는 없다(목록은 그대로) — 거짓이면 등록자가 내리지 않는다
     SW_EXPECT_FALSE( KitRegistry::registerEntry( &second ) );
     SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first );
     KitRegistry::unregisterEntry( &second );

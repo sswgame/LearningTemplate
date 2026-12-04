@@ -181,6 +181,57 @@ namespace sw
             bool operator()( const string& lhs, const string& rhs ) const noexcept { return lhs == rhs; }
             bool operator()( const string& lhs, const RegistrationNameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._textCase ); }
         };
+        /**
+         * @brief `RegistrationList` 가 소유한 항목 하나입니다. 지우는 함수를 소유를 넘겨받을 때(`keepOwned`) 정해 둔다.
+         * @details 목록 형식에 `unique_ptr<T>` 를 박으면 소유를 쓰지 않는 목록까지 T 가 완전한 객체 형식이어야 한다(불완전 형식 · `void` · 함수 형식 목록이 깨진다).
+         */
+        class RegistrationOwnedItem
+        {
+        public:
+            using DestroyFunction = void ( * )( void* );
+
+            RegistrationOwnedItem( void* pItem, DestroyFunction pDestroy )
+                : _pItem{ pItem }
+                , _pDestroy{ pDestroy }
+            {
+            }
+            RegistrationOwnedItem( RegistrationOwnedItem&& other ) noexcept
+                : _pItem{ other._pItem }
+                , _pDestroy{ other._pDestroy }
+            {
+                other._pItem = nullptr;
+            }
+            RegistrationOwnedItem& operator=( RegistrationOwnedItem&& other ) noexcept
+            {
+                if ( this != &other )
+                {
+                    destroy();
+                    _pItem       = other._pItem;
+                    _pDestroy    = other._pDestroy;
+                    other._pItem = nullptr;
+                }
+                return *this;
+            }
+            RegistrationOwnedItem( const RegistrationOwnedItem& )            = delete;
+            RegistrationOwnedItem& operator=( const RegistrationOwnedItem& ) = delete;
+            ~RegistrationOwnedItem() { destroy(); }
+
+            const void* get() const { return _pItem; }
+
+        private:
+            void destroy();
+
+        private:
+            void*           _pItem;
+            DestroyFunction _pDestroy;
+        };
+
+        inline void RegistrationOwnedItem::destroy()
+        {
+            if ( _pItem != nullptr )
+                _pDestroy( _pItem );
+            _pItem = nullptr;
+        }
     } // namespace internal
 
     /**
@@ -379,20 +430,29 @@ namespace sw
         void keepOwned( unique_ptr<T> pItem )
         {
             const ScopedMemoryTag memoryScope{ kMemoryTag };
-            _listOwned.push_back( std::move( pItem ) );
+            // 지우는 함수는 여기서 정한다 — 소유를 넘기는 자리라 T 가 완전한 객체 형식이다.
+            _listOwned.emplace_back( pItem.release(), []( void* pOwned )
+            { default_delete<T>{}( static_cast<T*>( pOwned ) ); } );
         }
 
-        /** @brief 목록이 소유한 항목이면 지웁니다. 목록에서 뺀 뒤에 부른다. */
+        /** @brief 목록이 소유한 항목이면 지웁니다. 목록에서 뺀 뒤에 부른다. 객체가 아닌 항목(함수 형식)은 소유할 수 없어 볼 것이 없다. */
         void destroyOwned( const T* pItem )
         {
-            for ( size_t index = 0; index < _listOwned.size(); ++index )
+            if constexpr ( std::is_object_v<T> )
             {
-                if ( _listOwned[index].get() != pItem )
-                    continue;
-                _listOwned.erase( _listOwned.begin() + static_cast<ptrdiff_t>( index ) );
-                if ( _listOwned.empty() )
-                    _listOwned.shrink_to_fit();
-                return;
+                for ( size_t index = 0; index < _listOwned.size(); ++index )
+                {
+                    if ( _listOwned[index].get() != static_cast<const void*>( pItem ) )
+                        continue;
+                    _listOwned.erase( _listOwned.begin() + static_cast<ptrdiff_t>( index ) );
+                    if ( _listOwned.empty() )
+                        _listOwned.shrink_to_fit();
+                    return;
+                }
+            }
+            else
+            {
+                (void)pItem;
             }
         }
 
@@ -465,7 +525,7 @@ namespace sw
         void clear()
         {
             _subscriptions.detachAll();
-            _listOwned         = vector<unique_ptr<T>>{};
+            _listOwned         = vector<internal::RegistrationOwnedItem>{};
             _listItem          = vector<T*>{};
             _listName          = vector<string>{};
             _listOrder         = vector<int32>{};
@@ -746,23 +806,23 @@ namespace sw
     private:
         using NameIndex = unordered_map<string, T*, internal::RegistrationNameHash, internal::RegistrationNameEqual>;
 
-        vector<T*>            _listItem;          ///< 항목(순서대로). 훑기가 이것만 읽는다
-        vector<string>        _listName;          ///< 항목마다 올릴 때 복사한 이름(같은 인덱스)
-        vector<int32>         _listOrder;         ///< 항목마다 정렬 값(같은 인덱스)
-        vector<T*>            _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
-        vector<string>        _listKeptName;      ///< 키우기 전 저장소의 이름
-        vector<int32>         _listKeptOrder;     ///< 키우기 전 저장소의 정렬 값
-        vector<T*>            _listShadowItem;    ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
-        vector<string>        _listShadowName;    ///< 그림자 항목의 이름
-        vector<int32>         _listShadowOrder;   ///< 그림자 항목의 정렬 값
-        NameIndex             _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
-        NameIndex             _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
-        RegistrationOrder     _order;             ///< 늘어놓는 순서
-        TextCase              _nameCase;          ///< 이름 비교가 대소문자를 보는지
-        uint32                _generation;        ///< `getGeneration`
-        atomic<uint32>        _removalGeneration; ///< `getRemovalGeneration`
-        uint8                 _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
-        vector<unique_ptr<T>> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
+        vector<T*>                              _listItem;          ///< 항목(순서대로). 훑기가 이것만 읽는다
+        vector<string>                          _listName;          ///< 항목마다 올릴 때 복사한 이름(같은 인덱스)
+        vector<int32>                           _listOrder;         ///< 항목마다 정렬 값(같은 인덱스)
+        vector<T*>                              _listKeptItem;      ///< 키우기 전 저장소(`keepStorageBeforeGrowth`). 보관 중이 아니면 비고 용량도 없다
+        vector<string>                          _listKeptName;      ///< 키우기 전 저장소의 이름
+        vector<int32>                           _listKeptOrder;     ///< 키우기 전 저장소의 정렬 값
+        vector<T*>                              _listShadowItem;    ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
+        vector<string>                          _listShadowName;    ///< 그림자 항목의 이름
+        vector<int32>                           _listShadowOrder;   ///< 그림자 항목의 정렬 값
+        NameIndex                               _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
+        NameIndex                               _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
+        RegistrationOrder                       _order;             ///< 늘어놓는 순서
+        TextCase                                _nameCase;          ///< 이름 비교가 대소문자를 보는지
+        uint32                                  _generation;        ///< `getGeneration`
+        atomic<uint32>                          _removalGeneration; ///< `getRemovalGeneration`
+        uint8                                   _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
+        vector<internal::RegistrationOwnedItem> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
         /** @brief `addSubscribed` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<T*> _subscriptions;
     };
