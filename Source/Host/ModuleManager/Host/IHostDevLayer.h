@@ -23,6 +23,7 @@
 namespace sw
 {
     struct ModuleResolution;
+    struct ProgramModule;
     class CommandLine;
     class Engine;
     class GameModuleManager;
@@ -70,10 +71,11 @@ namespace sw
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).
          * @param targetMask 이 호스트가 올릴 모듈 대상(`ModuleTarget` 비트)입니다.
+         * @param pProgram 도구 프로그램(부하 봇)의 모듈입니다. 있으면 그 모듈과 의존만 남기고(`ModuleCatalog::addProgramModule`) 원본을 그대로 엽니다(`ModuleOpenMode::Direct` — 리로드 없음). App · Server 는 nullptr 입니다.
          * @return 매니페스트를 읽지 못했으면 false 입니다(기동 실패).
          */
-        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
-                                                           ModuleResolution& outResolution ) = 0;
+        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost,
+                                                           ModuleCatalog& outCatalog, ModuleResolution& outResolution ) = 0;
         /**
          * @brief 이 구성의 모듈 관리자를 만듭니다(`initializeModuleReload` 뒤에). 동적 모듈 구성은 리로드 매니저를 쥔 `DynamicGameModuleManager`
          *        (@p hostKind 가 Editor 면 에디터 인스턴스를 드는 `EditorGameModuleManager`), 정적 구성은 공통 `GameModuleManager` 다.

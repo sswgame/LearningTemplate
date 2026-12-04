@@ -5,23 +5,21 @@
  *            봇 모듈이 읽는다(`LoadBotModuleEntry.cpp`). 종료 코드는 `LoadBotModuleEntry` 의 것이고, 엔진 · 모듈이 서지 못하면 3 이다.
  *          - 이 실행 파일은 Engine · ModuleManager · DevTools(개발 계층 — 단위 테스트 같은 헤드리스 작업의 등록자)만 링크한다. GameFramework · 키트 DLL 은 정적 초기화에서 이름 풀(`hashed_string`)을 쓰므로, 실행 파일이 직접 링크해
  *            main 전에 올라오면 DLL 초기화가 실패하고(0xC0000142) 로그 한 줄 없이 죽는다(Windows 는 오류 대화상자를 띄워 CTest 가 시간 초과까지 기다렸다).
- *            App · Server 처럼 엔진 기동 단계 `ModuleTypes` 에서 의존 순서대로 올리고, 올릴 때마다 그 모듈 이름으로 타입을 등록한다.
- *          - 프로세스 바닥은 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)이다 — 호스트 범위(개발 계층 · 모듈 라이브러리 창구) 위에 `Engine`(`DedicatedServer`)을 세운다. 서버 키트가 쓰는 엔진 서비스와
- *            타입 레지스트리(설정의 범위 검사 · 리플렉션)가 이 엔진에 있다.
+ *          - 프로세스 바닥은 전용 서버(`ServerApp`)와 같은 부팅 열(`HostLaunch`)이다. 호스트 범위(개발 계층 · 모듈 라이브러리 창구) 위에 `Engine`(`DedicatedServer`)을 세우고,
+ *            엔진 기동 단계 `ModuleTypes` 에서 `HostLaunch::loadModuleLibraries` 가 Server 대상 가운데 봇 모듈과 그 의존만 올린다. 내리기도 App · Server 와 같은 씬 뒤 훅이 한다.
  */
 #include "pch.h"
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
-#include "Engine/Module/ModuleLoaderSubsystem.h"
+#include "Engine/Module/ModuleCatalog.h"
 
+#include "Host/ModuleManager/GameModuleManager.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
-#include "Host/ModuleManager/ModuleLibrary.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
 
@@ -32,18 +30,15 @@ namespace sw
         /**
          * @brief 프로세스 바닥 — 전용 서버(`ServerApp`)와 같은 부팅 열로 호스트 범위와 `Engine`(`DedicatedServer`)을 세우고 역순으로 내립니다.
          * @details 호스트 범위(모듈 라이브러리 창구)가 엔진 범위의 부모이고, 엔진이 부트스트랩(이름 풀 · 로거 · 크래시 핸들러) · 서비스 · 기동 단계를 세운다.
-         *          엔진 기동 단계 `ModuleTypes` 가 창구의 로더(`loadModules`)를 불러 봇이 쓰는 모듈을 올리고 그 타입을 등록한다.
+         *          엔진 기동 단계 `ModuleTypes` 가 창구의 로더(`loadModules`)를 불러 봇 모듈과 의존을 올리고 그 타입을 등록한다.
          *          main 의 맨 처음에 두어 hashed_string 을 든 객체가 모두 사라진 뒤에 이름 풀이 내려가게 한다(로거는 비동기라 내리지 않으면 마지막 줄을 잃는다).
-         *          게임 모듈 · 서버 설정 · 서버 서비스는 세우지 않는다 — 봇은 서버 조립(`LoadBotLocalServer`)을 스스로 연다.
+         *          게임 모듈 · 서버 설정 · 서버 서비스는 세우지 않는다. 봇은 서버 조립(`LoadBotLocalServer`)을 스스로 연다.
          */
         class ToolHostScope
         {
         public:
             ToolHostScope()
                 : _launch{}
-                , _listModule{}
-                , _unloadSubscription{}
-                , _botModule{}
             {
             }
 
@@ -70,8 +65,6 @@ namespace sw
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the host scope did not start" );
                     return false;
                 }
-                // 엔진 종료의 모듈 내리기 자리(`ModuleUnloadStage`)에서 등록을 역순으로 거둔다 — 모듈 서브시스템(GameFramework · 키트의 캐시)이 엔진보다 먼저 내려간다.
-                _unloadSubscription             = getSubsystemFrom<ModuleLoaderSubsystem>( _launch.getHostScope() ).registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &ToolHostScope::unregisterModules, this ) );
                 const int32 engineArgumentCount = static_cast<int32>( listEngineArgument.size() );
                 listEngineArgument.push_back( nullptr );
                 // 진 헤드리스 작업도 Failed 다 — 그 결과는 `runBot` 이 종료 코드로 낸다. 엔진이 서지 못한 것만 여기서 멈춘다.
@@ -93,7 +86,9 @@ namespace sw
             {
                 if ( _launch.getEngine().isHeadless() )
                     return _launch.getEngine().hasCommandletFailed() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
-                const PFN_RunOnlineLoadBot pfnRun = reinterpret_cast<PFN_RunOnlineLoadBot>( _botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
+                const GameModuleManager* const pModuleManager = _launch.getModuleManager();
+                const DynamicLibraryView       botModule      = pModuleManager != nullptr ? pModuleManager->getLoadedModuleHandle( LoadBotModuleEntry::kModuleName ) : DynamicLibraryView{};
+                const PFN_RunOnlineLoadBot     pfnRun         = reinterpret_cast<PFN_RunOnlineLoadBot>( botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
                 if ( pfnRun == nullptr )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleDoesNot", "OnlineLoadBot: module %# does not export %#", LoadBotModuleEntry::kModuleName, LoadBotModuleEntry::kEntrySymbol );
@@ -106,54 +101,20 @@ namespace sw
 
         private:
             /**
-             * @brief 봇이 쓰는 모듈 — 의존이 먼저다(GameFramework → 키트, 런타임 키트 → 같은 기능의 서버 키트 → 봇 모듈). 목록은 CMake 가 준다(`SW_LOADBOT_MODULES`).
-             * @details 서버 키트는 `--local-server` 가 아니어도 올린다 — 인자는 봇 모듈이 엔진 기동 뒤에 읽고, 올려 두기만 한 서버 키트는 하는 일이 없다.
+             * @brief 봇 모듈이 링크하는 모듈입니다(GameFramework · 런타임 키트 · 같은 기능의 서버 키트). 목록은 CMake 가 준다(`SW_LOADBOT_DEPENDENCIES`).
+             * @details 서버 키트는 `--local-server` 가 아니어도 올린다. 인자는 봇 모듈이 엔진 기동 뒤에 읽고, 올려 두기만 한 서버 키트는 하는 일이 없다.
              */
-            static constexpr const utf8* kArrModule[] = { SW_LOADBOT_MODULES };
+            static constexpr const utf8* kArrDependency[] = { SW_LOADBOT_DEPENDENCIES };
 
-            /**
-             * @brief 모듈을 하나씩 올립니다(`ModuleLibrary::load` — ABI 대조 · 그 모듈 이름으로 타입 등록).
-             * @details 하나라도 못 올리면 false 입니다(기동 멈춤 — 이유는 올리는 쪽이 남긴다). 등록은 엔진 종료 때 `unregisterModules` 가 거둔다.
-             */
+            /** @brief 엔진의 `ModuleTypes` 단계가 부르는 로더입니다. 전용 서버와 같은 길로 Server 대상 가운데 봇 모듈과 그 의존만 올린다. */
             [[nodiscard]] bool loadModules()
             {
-                for ( const utf8* pModule : kArrModule )
-                {
-                    ModuleLibrary module = ModuleLibrary::load( pModule );
-                    if ( module.isValid() == false )
-                    {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotLoadModule", "OnlineLoadBot: cannot load the module %#", pModule );
-                        return false;
-                    }
-                    // 정적 소멸자가 그 코드를 부르므로 라이브러리는 프로세스 끝까지 둔다(`unregisterModules` 는 등록만 거둔다).
-                    module.keepLoadedForProcessLifetime();
-                    if ( string_view{ pModule } == LoadBotModuleEntry::kModuleName )
-                        _botModule = module.getView();
-                    _listModule.push_back( std::move( module ) );
-                }
-                if ( _botModule.isValid() == false )
-                {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleListNo", "OnlineLoadBot: the module list has no %#", LoadBotModuleEntry::kModuleName );
-                    return false;
-                }
-                return true;
-            }
-
-            /** @brief 올린 모듈의 등록을 역순으로 거둡니다. 라이브러리는 프로세스가 끝날 때까지 둔다(정적 소멸자가 그 코드를 부른다). */
-            void unregisterModules()
-            {
-                for ( auto moduleIt = _listModule.rbegin(); moduleIt != _listModule.rend(); ++moduleIt )
-                {
-                    moduleIt->unload();
-                }
-                _listModule.clear();
+                const ProgramModule program{ LoadBotModuleEntry::kModuleName, kArrDependency };
+                return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), HostKind::Runtime, &program );
             }
 
         private:
-            HostLaunch            _launch;
-            vector<ModuleLibrary> _listModule; ///< 올린 순서
-            Subscription          _unloadSubscription;
-            DynamicLibraryView    _botModule;
+            HostLaunch _launch;
         };
     } // namespace
 } // namespace sw

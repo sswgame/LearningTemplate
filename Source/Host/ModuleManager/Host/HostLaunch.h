@@ -81,8 +81,9 @@ namespace sw
          * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 리로드 구동기를 세우고(개발 구성만), 모듈 관리자를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
          * @details 관리자 형식은 구성이 정한다: 배포는 공통 `GameModuleManager`, 개발은 개발 계층의 `makeModuleManager`(동적 구성은 `DynamicGameModuleManager`,
          *          @p hostKind 가 Editor 면 `EditorGameModuleManager`). 호스트는 형식을 고르지 않는다.
+         *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
-        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostKind hostKind );
+        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram = nullptr );
         /**
          * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
          * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),

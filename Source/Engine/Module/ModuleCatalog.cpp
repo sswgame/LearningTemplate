@@ -569,6 +569,36 @@ namespace sw
         return {};
     }
 
+    expected<void> ModuleCatalog::addProgramModule( const ProgramModule& program, ModuleResolution& inoutResolution )
+    {
+        ModuleManifest manifest;
+        manifest._name              = program._pName;
+        manifest._sourcePath        = "(program module)";
+        manifest._kind              = ModuleKind::Kit; // 모듈 관리자가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
+        manifest._platformMask      = static_cast<uint8>( getCurrentPlatform() );
+        manifest._configurationMask = static_cast<uint8>( getCurrentConfiguration() );
+        manifest._targetMask        = static_cast<uint8>( ModuleTarget::Client ) | static_cast<uint8>( ModuleTarget::Server );
+        for ( const utf8* pDependency : program._listDependency )
+        {
+            if ( inoutResolution.isActive( pDependency ) == false )
+            {
+                const ModuleInactiveEntry* const pInactive = VectorUtil::findBy<&ModuleInactiveEntry::_name>( inoutResolution._listInactive, string_view{ pDependency } );
+                return unexpected( Error{ ErrorKind::NotFound, "a program module depends on a module that is off", pDependency }
+                                       .appendDetail( " (" )
+                                       .appendDetail( pInactive != nullptr ? string_view{ pInactive->_reason } : string_view{ "not in the module catalog" } )
+                                       .appendDetail( ")" ) );
+            }
+            manifest._listDependency.push_back( ModuleDependency{ string( pDependency ), ModuleVersion{} } );
+        }
+        expected<void> added = addManifest( std::move( manifest ) );
+        if ( added.has_value() == false )
+            return added;
+        // 이 모듈에 기대는 모듈이 없어 순서 끝에 두면 의존 순서가 지켜진다.
+        inoutResolution._listLoadOrder.push_back( string( program._pName ) );
+        inoutResolution.keepOnly( *this, program._pName );
+        return {};
+    }
+
     ModulePlatform ModuleCatalog::getCurrentPlatform()
     {
 #if defined( SW_PLATFORM_WINDOWS )

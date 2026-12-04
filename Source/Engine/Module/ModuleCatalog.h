@@ -17,6 +17,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -201,6 +202,16 @@ namespace sw
         /** @brief 이 호스트가 로드하는 대상(`ModuleTarget` 비트)입니다. App 은 `getBuildTargetMask()`, Server 실행 파일은 `ModuleTarget::Server` 입니다. */
         uint8 _targetMask{ static_cast<uint8>( ModuleTarget::Client ) | static_cast<uint8>( ModuleTarget::Server ) };
     };
+
+    /**
+     * @brief 도구 프로그램이 매니페스트 없이 제 것으로 올리는 모듈입니다(부하 봇의 `OnlineLoadBotCore`). `ModuleCatalog::addProgramModule` 이 해석 결과에 더합니다.
+     * @details 언리얼 Program 타깃이 쓸 플러그인을 제 타깃 규칙에 적는 자리다. 매니페스트로 두면 빌드 쪽 해석(`resolve_modules.py`)이 키트로 보고 App · Server 에도 싣는다.
+     */
+    struct ProgramModule
+    {
+        const utf8*             _pName;          ///< 모듈 이름(라이브러리 파일 이름 앞부분)
+        span<const utf8* const> _listDependency; ///< 먼저 올라와야 하는 모듈(GameFramework · 키트). 하나라도 꺼져 있으면 해석이 실패한다
+    };
 } // namespace sw
 
 namespace sw
@@ -274,6 +285,12 @@ namespace sw
          *          하며, 순환이 없어야 한다(있으면 그 경로를 알려 준다). 프로젝트 테이블의 모르는 이름도 오류다.
          */
         [[nodiscard]] expected<void> resolve( const ModuleResolveContext& context, ModuleResolution& outResolution ) const;
+        /**
+         * @brief `resolve` 결과 @p inoutResolution 에 도구 프로그램의 모듈 @p program 을 Kit 매니페스트로 더하고, 로드 순서를 그 모듈과 의존만 남깁니다(`ModuleResolution::keepOnly`).
+         * @details 게임 모듈과 프로그램이 쓰지 않는 키트는 빠진다. 프로젝트가 끈 의존을 빼고 넘기지 않고 오류로 멈춘다.
+         * @return 의존이 꺼졌거나 없거나 같은 이름의 모듈이 이미 있으면 그 까닭입니다.
+         */
+        [[nodiscard]] expected<void> addProgramModule( const ProgramModule& program, ModuleResolution& inoutResolution );
 
         /** @brief 지금 빌드의 플랫폼입니다. */
         static ModulePlatform getCurrentPlatform();
