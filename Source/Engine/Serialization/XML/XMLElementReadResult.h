@@ -1,0 +1,224 @@
+/**
+ * @file XMLElementReadResult.h
+ * @brief 원소 아래 자식 원소를 "원소 이름 → 읽기" 표 한 벌로 읽는 형식입니다. 읽는 쪽의 `.cpp` 만 include 합니다.
+ * @details 유니티 `[XmlElement]` · 언리얼 `UPROPERTY` 처럼 자식 이름을 칸이나 읽기 함수에 붙인다(`if ( isNamed ) … else if` 사슬을 손으로 적지 않는다).
+ *          순회 · 모르는 원소 오류(`Xml.UnknownElement`) · 되풀이 오류(`Xml.RepeatedElement`) · 읽은 수 세기는 여기 한 곳이다.
+ *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`XMLCatalogReadResult`)를 이 위에 둔다.
+ * @code
+ *     using Element = XMLElementRow<StyleReader>;
+ *     static constexpr Element kArrElement[] = {
+ *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
+ *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
+ *     };
+ *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean();
+ * @endcode
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+
+#include <type_traits>
+#include <utility>
+
+namespace sw
+{
+    /**
+     * @struct XMLElementValueRead
+     * @brief 표의 칸 줄이 값 하나를 읽는 기본 방법입니다. 스스로 읽는 값(`load( node, context )` 멤버)은 그 읽기를, 아니면 리플렉션 칸 읽기를 부릅니다.
+     * @details 다른 칸 형식(게임 카탈로그 · 목록)을 더하는 층은 이 이름의 `read` 오버로드를 가진 형식을 `XMLElementRow` 의 둘째 인자로 넘긴다.
+     */
+    struct XMLElementValueRead
+    {
+        /** @brief 스스로 읽는 값(`load` 멤버, 예: 판정 창 · 경험치 곡선)을 가립니다. 스키마만으로 읽으면 손 읽기 칸이 빈 채로 들어간다. */
+        template <typename TValue, typename = void>
+        struct HasOwnRead : std::false_type
+        {
+        };
+        template <typename TValue>
+        struct HasOwnRead<TValue, std::void_t<decltype( std::declval<TValue&>().load( std::declval<const XMLNode&>(), std::declval<ValidationContext&>() ) )>> : std::true_type
+        {
+        };
+
+        template <typename TValue>
+        [[nodiscard]] static bool read( TValue& outValue, const XMLNode& node, ValidationContext& context )
+        {
+            // 스스로 읽는 값은 틀리면 값을 그대로 두고, 파일이 정하지 않는 칸(판정 배율)도 지킨다.
+            if constexpr ( HasOwnRead<TValue>::value )
+            {
+                return outValue.load( node, context );
+            }
+            else
+            {
+                // 다시 적으면 앞의 값을 잇지 않고 바꾼다. 틀리면 앞의 값을 그대로 둔다.
+                auto [value, bRead] = XMLFields::readProperties<TValue>( node, context );
+                if ( bRead )
+                    outValue = std::move( value );
+                return bRead;
+            }
+        }
+    };
+
+    template <typename TReader, typename TValueRead>
+    struct XMLElementRow;
+
+    /** @brief 표 읽기의 결과입니다. 항목 수로 답하는 읽기는 `_loadedCount` 를, 틀린 원소가 있으면 전체를 물리는 읽기는 `isClean` 을 봅니다. */
+    struct SW_API XMLElementReadResult
+    {
+        uint32 _loadedCount{ 0 }; ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
+        uint32 _failedCount{ 0 }; ///< 읽지 못한 원소, 모르는 이름의 원소, 되풀이한 `once` 원소의 수
+
+        [[nodiscard]] bool isClean() const { return _failedCount == 0; }
+
+        /**
+         * @brief 원소 @p parent 의 자식을 표로 적힌 순서대로 읽습니다. 이름은 `XMLNode::isNamed` 로 비교합니다.
+         * @details 표에 없는 이름은 `Xml.UnknownElement`, `once` 줄을 두 번 적으면 `Xml.RepeatedElement` 이고 모두 실패로 셉니다.
+         *          @p sourceLabel 을 주면 이름 오류를 그 출처로 적는다. 한 문맥에 여러 파일을 모으는 읽기(외형)가 파일 이름을 넘긴다.
+         */
+        template <typename TReader, typename TValueRead, size_t Count>
+        [[nodiscard]] static XMLElementReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context,
+                                                                const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], string_view sourceLabel = {} )
+        {
+            XMLElementReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
+            {
+                for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+                {
+                    if ( node.isNamed( element._pName ) )
+                    {
+                        addResult( result, element, element._pRead( reader, node, context ) );
+                        break;
+                    }
+                }
+            }
+            return result;
+        }
+        /** @brief `readChildren` 의 표 순서 버전입니다. 파일 안의 순서와 상관없이 앞 줄을 먼저 다 읽는다(뒤 줄이 앞 줄의 결과를 찾아보는 정의). */
+        template <typename TReader, typename TValueRead, size_t Count>
+        [[nodiscard]] static XMLElementReadResult readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
+                                                                            const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], string_view sourceLabel = {} )
+        {
+            XMLElementReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+            {
+                for ( XMLNode node = parent.findChild( element._pName ); node; node = node.findNextSibling( element._pName ) )
+                {
+                    addResult( result, element, element._pRead( reader, node, context ) );
+                }
+            }
+            return result;
+        }
+
+    private:
+        /** @brief 표에 없는 이름의 원소와 두 번 적은 `once` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
+        template <typename TReader, typename TValueRead, size_t Count>
+        [[nodiscard]] static XMLElementReadResult validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
+                                                                 string_view sourceLabel )
+        {
+            const utf8* arrName[Count];
+            for ( size_t index = 0; index < Count; ++index )
+            {
+                arrName[index] = arrElement[index]._pName;
+            }
+            const string previousLabel = context.getSourceLabel();
+            if ( sourceLabel.empty() == false )
+                context.setSource( 0, sourceLabel );
+            vector<const utf8*>  listUnknown;
+            XMLElementReadResult result;
+            result._failedCount = parent.collectUnknownChildren( arrName, static_cast<uint32>( Count ), listUnknown );
+            if ( result._failedCount > 0 )
+                (void)parent.reportUnknownChildren( arrName, static_cast<uint32>( Count ), context );
+            for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+            {
+                const XMLNode first = element._bOnce == SW_TRUE ? parent.findChild( element._pName ) : XMLNode{};
+                if ( first && first.findNextSibling( element._pName ) )
+                {
+                    reportRepeated( context, parent.getName(), element._pName );
+                    ++result._failedCount;
+                }
+            }
+            if ( sourceLabel.empty() == false )
+                context.setSource( 0, previousLabel );
+            return result;
+        }
+        template <typename TReader, typename TValueRead>
+        static void addResult( XMLElementReadResult& inoutResult, const XMLElementRow<TReader, TValueRead>& element, bool bRead )
+        {
+            if ( bRead == false )
+                ++inoutResult._failedCount;
+            else if ( element._bCounted == SW_TRUE )
+                ++inoutResult._loadedCount;
+        }
+        /** @brief 한 번만 적는 원소를 되풀이했다고 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다. */
+        static void reportRepeated( ValidationContext& context, const utf8* pParentName, const utf8* pName );
+    };
+
+    /**
+     * @struct XMLElementRow
+     * @brief 표의 줄 하나(원소 한 종류)입니다. `of` 가 칸의 형식으로 읽기를 고릅니다.
+     * @details 칸(또는 칸 안의 칸을 따라간 경로)은 @p TValueRead 의 `read` 로 읽고, `bool ( const XMLNode&, ValidationContext& )` 멤버 함수와
+     *          `bool ( TReader&, const XMLNode&, ValidationContext& )` 함수는 손 읽기다.
+     */
+    template <typename TReader, typename TValueRead = XMLElementValueRead>
+    struct XMLElementRow
+    {
+        using ReadFunction = bool ( * )( TReader&, const XMLNode&, ValidationContext& );
+
+        const utf8*            _pName;
+        ReadFunction           _pRead;
+        uint8                  _bCounted : 1;
+        uint8                  _bOnce    : 1;
+        [[maybe_unused]] uint8 _reserved : 6;
+
+        /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
+        template <auto pFirst, auto... listRest>
+        [[nodiscard]] static constexpr XMLElementRow of( const utf8* pName )
+        {
+            return XMLElementRow{ pName, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, 0 };
+        }
+        /** @brief 표 앞에서 이미 읽은 원소의 이름입니다. 모르는 원소로 알리지 않고 세지 않습니다. */
+        [[nodiscard]] static constexpr XMLElementRow known( const utf8* pName )
+        {
+            return XMLElementRow{ pName, &readNothing, SW_FALSE, SW_FALSE, 0 };
+        }
+        /** @brief 읽어도 항목 수로 세지 않는 줄입니다(규칙 · 곡선처럼 그것만 있으면 빈 파일인 원소). */
+        [[nodiscard]] constexpr XMLElementRow uncounted() const { return XMLElementRow{ _pName, _pRead, SW_FALSE, _bOnce, 0 }; }
+        /** @brief 한 번만 적는 줄입니다(섹션 하나). 두 번 적으면 표가 오류로 알린다(`Xml.RepeatedElement`). */
+        [[nodiscard]] constexpr XMLElementRow once() const { return XMLElementRow{ _pName, _pRead, _bCounted, SW_TRUE, 0 }; }
+
+    private:
+        [[nodiscard]] static bool readNothing( TReader&, const XMLNode&, ValidationContext& ) { return true; }
+        template <auto pFirst, auto... listRest>
+        [[nodiscard]] static bool readThrough( TReader& reader, const XMLNode& node, ValidationContext& context )
+        {
+            if constexpr ( std::is_member_function_pointer_v<decltype( pFirst )> )
+            {
+                static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
+                return ( reader.*pFirst )( node, context );
+            }
+            else if constexpr ( std::is_member_object_pointer_v<decltype( pFirst )> == false )
+            {
+                static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
+                return pFirst( reader, node, context );
+            }
+            else
+            {
+                return TValueRead::read( findMember<pFirst, listRest...>( reader ), node, context );
+            }
+        }
+        template <auto pFirst, auto... listRest, typename TObject>
+        [[nodiscard]] static auto& findMember( TObject& object )
+        {
+            if constexpr ( sizeof...( listRest ) == 0 )
+                return object.*pFirst;
+            else
+                return findMember<listRest...>( object.*pFirst );
+        }
+    };
+} // namespace sw

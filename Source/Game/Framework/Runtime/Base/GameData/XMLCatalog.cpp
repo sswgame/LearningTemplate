@@ -20,11 +20,6 @@ namespace sw
         context.addWarning( "XMLCatalog.NoEntries", "<%#> has no entries", pRootName );
     }
 
-    void XMLCatalogReadResult::reportRepeated( ValidationContext& context, const utf8* pParentName, const utf8* pName )
-    {
-        context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", pParentName, pName );
-    }
-
     bool XMLCatalogLoader::loadFromAsset( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName )
     {
         XMLDocument       doc;
