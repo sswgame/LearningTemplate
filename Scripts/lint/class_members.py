@@ -69,6 +69,16 @@ def strip_template_head(text: str) -> str:
     return text
 
 
+MEMBER_CTOR_PREFIX = re.compile(r"(?:explicit\s+|constexpr\s+|inline\s+|virtual\s+)*~?")
+CALL_OPEN = re.compile(r"\s*\(")
+
+
+def is_constructor_head(text: str, class_name: str, prefix: re.Pattern[str]) -> bool:
+    """@p text 가 지정어(@p prefix) 뒤 `~?<class_name>(` 로 여는가. 클래스 이름마다 정규식을 짓지 않는다(지정어는 키워드라 이름의 앞머리가 될 수 없다)."""
+    start = prefix.match(text).end()
+    return text.startswith(class_name, start) and CALL_OPEN.match(text, start + len(class_name)) is not None
+
+
 def classify_statement(statement: str, class_name: str) -> str | None:
     """클래스 깊이 문장의 종류 — ctor · func · var · None(타입 별칭 · friend · static · 매크로 등 순서 밖)."""
     text = re.sub(r"\s+", " ", statement).strip()
@@ -96,7 +106,7 @@ def classify_statement(statement: str, class_name: str) -> str | None:
     text = re.sub(r"^alignas\s*\((?:[^()]|\([^()]*\))*\)\s*", "", text)  # `alignas( … )` 의 괄호는 함수 인자가 아니다
     if re.match(r"(static|inline\s+static|constexpr\s+static)\b", text) or re.match(r"(constexpr|inline)\s+static\b", text):
         return None  # 정적 멤버는 순서 규칙 밖(상수 · 정적 함수)
-    if re.match(r"(explicit\s+|constexpr\s+|inline\s+|virtual\s+)*~?" + re.escape(class_name) + r"\s*\(", text):
+    if is_constructor_head(text, class_name, MEMBER_CTOR_PREFIX):
         return "ctor"
     # 변수 이름 뒤에 붙는 매크로(SW_GUARDED_BY( … ))를 지운다
     text = re.sub(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)", "", text)

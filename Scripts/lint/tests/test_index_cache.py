@@ -50,8 +50,8 @@ class IndexCacheTest(unittest.TestCase):
             for shard in (root / CACHE_FOLDER / "probe").glob("*/shard-*.json"):
                 shard.unlink()   # 겹친 커밋 훅이 조각을 지웠다
             expect(map_text, sorted(map_text), "조각이 없어진")
-            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.json"):
-                manifest.write_text('{"shards": ', encoding="utf-8")   # 쓰다 멈춘 manifest
+            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.marshal"):
+                manifest.write_bytes(manifest.read_bytes()[:20])   # 쓰다 멈춘 manifest
             expect(map_text, sorted(map_text), "manifest 를 망가뜨린")
 
     def test_other_worktree_does_not_overwrite_manifest(self) -> None:
