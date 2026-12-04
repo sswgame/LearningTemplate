@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -119,42 +120,6 @@ namespace sw::editor
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 플래그 층의 `0xRRGGBB` 색을 불투명 `0xAARRGGBB` 로 만드는 알파 바이트입니다. */
             static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
-
-            [[nodiscard]] static bool readFlagCells( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->countSelectedFlagCells() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDataLayerCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getDataLayerCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDataCells( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->countDataCells() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPaintTool( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue.setEnum( pPanel->getPaintTool() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -162,12 +127,12 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, 1500 );
-    SW_AUTOMATION_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
-                         &TileMapPanelInternal::readFlagCells, Simulation );
-    SW_AUTOMATION_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", &TileMapPanelInternal::readDataLayerCount, Simulation );
-    SW_AUTOMATION_WATCH( editorTileMapDataCells, "Editor.TileMapDataCells", "Cells that differ from the layer default, summed over all data layers of the Tile Map Tool's map",
-                         &TileMapPanelInternal::readDataCells, Simulation );
-    SW_AUTOMATION_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", &TileMapPanelInternal::readPaintTool, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
+                                   TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", TileMapPanel, &TileMapPanel::getDataLayerCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataCells, "Editor.TileMapDataCells", "Cells that differ from the layer default, summed over all data layers of the Tile Map Tool's map",
+                                   TileMapPanel, &TileMapPanel::countDataCells, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", TileMapPanel, &TileMapPanel::getPaintTool, Simulation );
 
     TileMapPanel::TileMapPanel()
         : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, TileMapPanelInternal::kInitialSize }

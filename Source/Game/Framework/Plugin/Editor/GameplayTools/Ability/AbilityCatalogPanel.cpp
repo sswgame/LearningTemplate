@@ -14,6 +14,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -128,15 +129,6 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readValidation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const AbilityCatalogPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<AbilityCatalogPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue.setEnum( pPanel->getValidationState() );
-                return true;
-            }
-
             static void recordIndexedMark( const utf8* pPrefix, int32 index )
             {
                 if ( EditorAutomationMarks::isEnabled() == false )
@@ -161,8 +153,8 @@ namespace sw::editor
                          &AbilityCatalogPanelInternal::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
                          &AbilityCatalogPanelInternal::readIssueCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
-                         &AbilityCatalogPanelInternal::readValidation, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
+                                   AbilityCatalogPanel, &AbilityCatalogPanel::getValidationState, Simulation );
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ AbilityCatalogPanelInternal::kInitialSize, "abilityCatalog" } )

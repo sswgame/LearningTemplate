@@ -41,13 +41,13 @@ namespace sw::editor
         }
 
         /**
-         * @brief 열린 @p TPanel 의 const 멤버 @p TGetter 를 읽습니다. 패널이 없거나 닫혔으면 값이 없습니다.
+         * @brief @p TPanel 의 const 멤버 @p TGetter 를 읽습니다. 패널이 없으면 값이 없고, @p bOpenOnly 면 닫힌 패널도 값이 없습니다.
          * @details @p TGetter 는 인자 없는 게터(수 · bool · 열거)이거나 `bool ( TValue& ) const` 읽기 함수(`findX` · `readX`)입니다. 읽기 함수가 false 면 값이 없습니다.
          */
-        template <typename TPanel, auto TGetter>
+        template <typename TPanel, auto TGetter, bool bOpenOnly = true>
         [[nodiscard]] static bool readGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const TPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<TPanel>();
+            const TPanel* pPanel = bOpenOnly ? EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<TPanel>() : EditorPanelRegistrySubsystem::findPanelInEditorScope<TPanel>();
             if ( pPanel == nullptr )
                 return false;
             using TFound = typename FindArgument<decltype( TGetter )>::Type;
@@ -72,3 +72,8 @@ namespace sw::editor
  * @details 패널이 닫혀 있으면 값이 없다(`findOpenPanelInEditorScope`). 등록 줄의 이름 글자는 `Scripts/verify/affected_scenarios.py` · `feature_refs` 가 읽는다.
  */
 #define SW_AUTOMATION_PANEL_WATCH( id, pName, pTooltip, TPanel, pGetter, source ) SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readGetter<TPanel, pGetter>), source )
+
+/**
+ * @brief `SW_AUTOMATION_PANEL_WATCH` 와 같되 닫힌 패널도 읽습니다(`findPanelInEditorScope`). 창을 닫아도 남는 값(연 문서 · 자식 프로세스 · 에디터 전역 캐시)을 읽는 감시 값이 씁니다.
+ */
+#define SW_AUTOMATION_ANY_PANEL_WATCH( id, pName, pTooltip, TPanel, pGetter, source ) SW_AUTOMATION_WATCH( id, pName, pTooltip, (&::sw::editor::EditorPanelWatch::readGetter<TPanel, pGetter, false>), source )

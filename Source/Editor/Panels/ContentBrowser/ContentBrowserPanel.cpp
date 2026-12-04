@@ -18,6 +18,7 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
@@ -88,15 +89,6 @@ namespace sw::editor
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
             static constexpr size_t kReferenceVisibleRowCount = 12;
 
-            [[nodiscard]] static bool readGameRootCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getGameRootCount() );
-                return true;
-            }
-
             /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 범위가 없으면 값이 없다. */
             [[nodiscard]] static bool readReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -120,24 +112,6 @@ namespace sw::editor
                 return pPanel->isWaitingForReferenceIndex() ? AutomationReadiness::waiting( 0, "the reference index has not caught up with the last Content/ change" ) : AutomationReadiness::ready();
             }
 
-            [[nodiscard]] static bool readThumbnailCacheCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getThumbnailCacheCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readFallbackGlyphCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getFallbackGlyphCount() );
-                return true;
-            }
-
             /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
             [[nodiscard]] static bool readReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -146,20 +120,6 @@ namespace sw::editor
                     return false;
                 outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );
                 return true;
-            }
-
-            [[nodiscard]] static bool readReferenceResultCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getReferenceResultCount() );
-                return true;
-            }
-
-            static ContentBrowserPanel* findWritablePanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
             }
 
             /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */
@@ -171,29 +131,10 @@ namespace sw::editor
                 return ContentBrowserViewModel::findAssetFile( assetID );
             }
 
-            [[nodiscard]] static bool readSavedSearchCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getSavedSearchCount() );
-                return true;
-            }
-
-            /** @brief 펼친 컬렉션의 에셋 수입니다. 펼친 컬렉션이 없으면 -1 입니다. */
-            [[nodiscard]] static bool readCollectionItemCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getActiveCollectionItemCount() );
-                return true;
-            }
-
             /** @brief 선택 밖 항목에서 메뉴를 열면 그 항목만 고릅니다(R2). */
             static void selectOnlyAsset( uint64 assetID )
             {
-                ContentBrowserPanel* pPanel = findWritablePanel();
+                ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 const AbsolutePath   path   = findAssetDiskPath( assetID );
                 if ( pPanel != nullptr && path.empty() == false )
                     pPanel->selectAssetPath( path );
@@ -205,23 +146,24 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( ContentBrowserPanel, ContentBrowserPanel::kPanelID, EditorPanelCategory::Core, 600 );
-    SW_AUTOMATION_WATCH( editorContentGameRootCount, "Editor.ContentGameRootCount", "Game pack roots the Content Browser lists (1 = active pack only)",
-                         &ContentBrowserPanelInternal::readGameRootCount, Simulation );
+    // 콘텐츠 브라우저 감시 값은 닫힌 창도 읽는다 — 목록 · 색인 · 컬렉션은 창을 닫아도 남는다.
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorContentGameRootCount, "Editor.ContentGameRootCount", "Game pack roots the Content Browser lists (1 = active pack only)",
+                                   ContentBrowserPanel, &ContentBrowserPanel::getGameRootCount, Simulation );
     // 활동 수 없음: 역색인 스캔은 워커 잡 하나(`EditorAssetIndexScanJob`)가 다 읽은 색인을 끝에 넘긴다 — 읽은 파일 수(`getScannedFileCount`)도 그때에야 보인다.
     SW_AUTOMATION_WALL_WATCH( editorReferenceIndexReady, "Editor.ReferenceIndexReady",
                               "1 when the editor reference index reflects the last Content/ change the editor saw (built, no scan in flight)",
                               &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr, Simulation );
     SW_AUTOMATION_CLOCK_HOLDER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::readReferenceIndexReadiness );
-    SW_AUTOMATION_WATCH( editorReferenceResultCount, "Editor.ReferenceResultCount", "Rows of the last Find References or Show Dependencies query",
-                         &ContentBrowserPanelInternal::readReferenceResultCount, Simulation );
-    SW_AUTOMATION_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",
-                         &ContentBrowserPanelInternal::readThumbnailCacheCount, Render );
-    SW_AUTOMATION_WATCH( editorThumbnailFallbackGlyphCount, "Editor.ThumbnailFallbackGlyphCount",
-                         "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", &ContentBrowserPanelInternal::readFallbackGlyphCount, Render );
-    SW_AUTOMATION_WATCH( editorContentSavedSearchCount, "Editor.ContentSavedSearchCount", "Content Browser saved searches (local and shared)",
-                         &ContentBrowserPanelInternal::readSavedSearchCount, Simulation );
-    SW_AUTOMATION_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
-                         &ContentBrowserPanelInternal::readCollectionItemCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorReferenceResultCount, "Editor.ReferenceResultCount", "Rows of the last Find References or Show Dependencies query",
+                                   ContentBrowserPanel, &ContentBrowserPanel::getReferenceResultCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",
+                                   ContentBrowserPanel, &ContentBrowserPanel::getThumbnailCacheCount, Render );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailFallbackGlyphCount, "Editor.ThumbnailFallbackGlyphCount",
+                                   "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", ContentBrowserPanel, &ContentBrowserPanel::getFallbackGlyphCount, Render );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorContentSavedSearchCount, "Editor.ContentSavedSearchCount", "Content Browser saved searches (local and shared)",
+                                   ContentBrowserPanel, &ContentBrowserPanel::getSavedSearchCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
+                                   ContentBrowserPanel, &ContentBrowserPanel::getActiveCollectionItemCount, Simulation );
     SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
                          &ContentBrowserPanelInternal::readReferenceCount, Simulation );
 

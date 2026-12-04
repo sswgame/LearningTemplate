@@ -12,7 +12,7 @@
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -71,16 +71,6 @@ namespace sw::editor
                 (void)pCommands->execute( editorcommand::kAssetBrowseTo, target );
             }
 
-            /** @brief 감시 값 `Editor.MapCheckFixableRows` — 맵 검사 창이 지난 그리기에서 안전한 고침이 있다고 본 줄 수입니다. 창이 없으면 값을 내지 않는다. */
-            [[nodiscard]] static bool readFixableRows( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MapCheckPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<MapCheckPanel>();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getFixableRowCount() );
-                return true;
-            }
-
             /** @brief 감시 값 `Editor.MapCheckIssueCount` — 활성 씬 표의 결과 수(거르기 전)입니다. */
             [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -98,8 +88,8 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( MapCheckPanel, MapCheckPanel::kPanelID, EditorPanelCategory::Tool, 2040 );
     SW_EDITOR_STATUS_BAR_ITEM( MapCheck, MapCheckPanel::kPanelID, 100, &MapCheckPanelInternal::drawStatusItem );
-    SW_AUTOMATION_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
-                         &MapCheckPanelInternal::readFixableRows, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
+                                   MapCheckPanel, &MapCheckPanel::getFixableRowCount, Simulation );
     SW_AUTOMATION_WATCH( editorMapCheckIssueCount, "Editor.MapCheckIssueCount", "Validation issues of the active scene (before the Map Check filter)",
                          &MapCheckPanelInternal::readIssueCount, Simulation );
 

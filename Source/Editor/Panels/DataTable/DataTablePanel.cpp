@@ -13,6 +13,7 @@
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -51,16 +52,6 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readGameDataRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<DataTablePanel>();
-                uint32                rowCount{ 0 };
-                if ( pPanel == nullptr || pPanel->isOpen() == false || pPanel->findGameDataRowCount( rowCount ) == false )
-                    return false;
-                outValue = static_cast<float64>( rowCount );
-                return true;
-            }
-
             [[nodiscard]] static bool readVisibleRecordCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 uint32 recordCount{ 0 };
@@ -84,7 +75,7 @@ namespace sw::editor
                               &DataTablePanelInternal::readVisibleRecordCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableGameDataRowCount, "Editor.DataTableGameDataRowCount",
                               "Rows (elements under the root) of the game data table open in the Data Table window (fails while it is closed or no table is open)",
-                              &DataTablePanelInternal::readGameDataRowCount, nullptr, Simulation );
+                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::findGameDataRowCount>), nullptr, Simulation );
 
     DataTablePanel::DataTablePanel()
         : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
