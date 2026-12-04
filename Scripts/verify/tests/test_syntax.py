@@ -28,7 +28,7 @@ from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PAR
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
-from common.layer_table import read_layer_table  # noqa: E402
+from common.layer_table import MODULE_ROOT_FOLDER, read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
 from generate.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
 
@@ -105,8 +105,9 @@ class MakeUnitsTest(unittest.TestCase):
     def test_layer_table_change_reaches_the_guards(self) -> None:
         """표에서 폴더 층을 내리면 그 헤더가 아래 층 가드에서 빠진다 — 가드는 표를 읽은 그 자리에서 정해진다(본 트리 빌드에 기대지 않는다)."""
         table = read_layer_table("Engine")
-        key, layer = next((key, layer) for key, layer in table["layer"].items() if layer > 0 and (SOURCE_ROOT / "Engine" / key).is_dir())
-        header = next(f"Engine/{path.relative_to(SOURCE_ROOT / 'Engine').as_posix()}" for path in sorted((SOURCE_ROOT / "Engine" / key).rglob("*.h")))
+        engine_dir = SOURCE_ROOT / MODULE_ROOT_FOLDER["Engine"]
+        key, layer = next((key, layer) for key, layer in table["layer"].items() if layer > 0 and (engine_dir / key).is_dir())
+        header = next(path.relative_to(SOURCE_ROOT).as_posix() for path in sorted((engine_dir / key).rglob("*.h")))
         self.assertIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
         lowered = {**table, "layer": {**table["layer"], key: 0}}
         with mock.patch("generate.module_layer_guards.read_layer_table", return_value=lowered):

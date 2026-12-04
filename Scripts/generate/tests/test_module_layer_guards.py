@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from generate.generator_output import GeneratorError  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
 from generate.editor_layer_guards import generate_editor_layer_guards  # noqa: E402
-from common.layer_table import EDITOR_ROOT_LAYER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
+from common.layer_table import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
 from generate.module_layer_guards import LIST_LAYER_TABLE, assign_layers, generate_core_layer_guards, require_no_stale_keys, generate_module_layer_guards  # noqa: E402
 
 
@@ -32,7 +32,7 @@ class EngineLayerTableTest(unittest.TestCase):
 
     def _assign_existing(self, *list_relative: str) -> dict[str, int]:
         """실제 파일로 층을 매긴다. 개명 도구는 모듈 기준 경로 글을 못 고치므로, 옮긴 파일의 낡은 이름이 엉뚱한 층 대조로 지지 않고 여기서 먼저 진다."""
-        root_dir = get_project_root() / "Source" / "Engine"
+        root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]
         self.assertEqual([relative for relative in list_relative if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
         return self._assign(*list_relative)
 
@@ -48,7 +48,7 @@ class EngineLayerTableTest(unittest.TestCase):
                                  "Module/EngineABIDigest.cpp": 11})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
-        root_dir = get_project_root() / "Source" / "Engine"
+        root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]
         map_layer = dict(self._map_layer)
         map_layer["Input/NoSuchMovedFile.cpp"] = 5
         with self.assertRaises(GeneratorError) as context:
@@ -62,10 +62,10 @@ class EngineLayerTableTest(unittest.TestCase):
         map_layer = dict(read_layer_table("GameFramework")["layer"])
         key = "Foundation/Save/Local/TestLocalStore.cpp"
         self.assertEqual(map_layer.get(key), 1)
-        source_dir = project_root / "Source" / "Game" / "Framework" / "Runtime"
+        source_dir = project_root / "Source" / MODULE_ROOT_FOLDER["GameFramework"]
         with self.assertRaises(GeneratorError):
             require_no_stale_keys({key: 1}, (source_dir,), "GameFrameworkLayers.toml")
-        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / "Game" / "Framework" / "Runtime"), "GameFrameworkLayers.toml")
+        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / MODULE_ROOT_FOLDER["GameFramework"]), "GameFrameworkLayers.toml")
 
 
 class LayerLookupTest(unittest.TestCase):

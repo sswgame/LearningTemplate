@@ -21,6 +21,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
+from common.project_constants import DIR_SOURCE_GAMES  # noqa: E402
 from common.shared_file_update import update_shared_text_file  # noqa: E402
 
 
@@ -78,7 +79,7 @@ class AssetReferenceFieldListCommand(Command):
         parser.add_argument("--stamp", type=Path, required=True, help="마치면 건드리는 파일(빌드 의존)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        game_folder = context.root / "Source" / "Game" / "Samples"
+        game_folder = context.root / DIR_SOURCE_GAMES
         update_table(args.output, read_built_owners(args.inputs), {path.name for path in game_folder.iterdir() if path.is_dir()})
         args.stamp.touch()
         return ExitCode.PASSED

@@ -30,7 +30,7 @@ from common.config_file import require_config, require_value  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
-from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
+from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
 TAG = "ContentModules"
@@ -128,7 +128,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
 
     list_problem: list[str] = []
     set_every_game: set[str] | None = None
-    list_game_folder = sorted(path.parent for path in (source_root / "Game" / "Samples").glob("*/SWGame.module.json"))
+    list_game_folder = sorted(path.parent for path in (project_root / DIR_SOURCE_GAMES).glob("*/SWGame.module.json"))
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
