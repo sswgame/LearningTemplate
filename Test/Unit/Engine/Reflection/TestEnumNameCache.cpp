@@ -10,7 +10,7 @@
 using namespace sw;
 
 // EnumNameTest — 리플렉션 `ENUM()` 열거자 이름: 빈틈없는 열거형(목록 인덱스) · 빈틈 있는 열거형(맵), 범위 밖 · 등록 안 된 열거형의 대신 이름,
-// 찾기(`findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 팩 열거형과, Engine 이 손으로 등록한 Core 열거형(`CompressionCodecKind`)을 쓴다(nogpu).
+// 찾기(`findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 팩 열거형과 Foundation 열거형(`CompressionCodecKind`)을 쓴다(nogpu).
 
 /**
  * @brief [EnumNameTest] 빈틈없는 열거형은 값마다 열거자 이름이고, 범위 밖은 `Unknown` 이다

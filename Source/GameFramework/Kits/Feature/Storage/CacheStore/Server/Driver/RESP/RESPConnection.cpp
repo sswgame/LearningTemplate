@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -140,7 +141,7 @@ namespace sw
         if ( handle.isValid() == false || handle != getHandle() )
             return false;
         if ( _state != RESPConnectionState::Closed )
-            SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), toString( reason ) );
+            SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), getEnumName( reason ) );
         _state = RESPConnectionState::Closed;
         failAwaitingTags();
         holdReconnect();

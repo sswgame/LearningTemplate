@@ -18,6 +18,7 @@
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <thread>
 
@@ -705,7 +706,7 @@ namespace sw
                 backend.reset();
             if ( backend == nullptr && settings._backendKind != AsyncIOBackendKind::Auto )
             {
-                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getBackendName( settings._backendKind ) );
+                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendKind ) );
                 _queue.reset();
                 return false;
             }
@@ -729,7 +730,7 @@ namespace sw
         // 기동 직후 텍스처 로더 열다섯이 모두 그 요청을 기다리며 멈췄다(shooter3d dx11 자식, 죽이기 전 덤프). 묶은 뒤 한 번 깨워 그 사이 쌓인 것을 꺼내게 한다.
         pBackend->wake();
         _backend = std::move( backend );
-        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getBackendName( _backend->getKind() ) );
+        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getKind() ) );
         return true;
     }
 
@@ -837,46 +838,6 @@ namespace sw
         if ( pushStatus != AsyncIOStatus::Pending )
             AsyncFileIOQueue::completeDetached( pRequest, pushStatus );
         return AsyncReadHandle( pRequest );
-    }
-
-    const utf8* AsyncFileIOSubsystem::getBackendName( AsyncIOBackendKind kind )
-    {
-        // 로그 철자는 열거자 이름 그대로다. default 가 없어 빠진 열거자는 -Werror=switch 가 잡는다. 범위 밖 값은 "Unknown" 이다.
-        switch ( kind )
-        {
-            case AsyncIOBackendKind::Auto:
-                return "Auto";
-            case AsyncIOBackendKind::ThreadPool:
-                return "ThreadPool";
-            case AsyncIOBackendKind::Iocp:
-                return "Iocp";
-            case AsyncIOBackendKind::IOUring:
-                return "IOUring";
-        }
-        return "Unknown";
-    }
-
-    const utf8* AsyncFileIOSubsystem::getStatusName( AsyncIOStatus status )
-    {
-        // 로그 철자는 열거자 이름 그대로다. default 가 없어 빠진 열거자는 -Werror=switch 가 잡는다. 범위 밖 값은 "Unknown" 이다.
-        switch ( status )
-        {
-            case AsyncIOStatus::Pending:
-                return "Pending";
-            case AsyncIOStatus::Succeeded:
-                return "Succeeded";
-            case AsyncIOStatus::Canceled:
-                return "Canceled";
-            case AsyncIOStatus::FileNotFound:
-                return "FileNotFound";
-            case AsyncIOStatus::OutOfRange:
-                return "OutOfRange";
-            case AsyncIOStatus::ReadFailed:
-                return "ReadFailed";
-            case AsyncIOStatus::ShutDown:
-                return "ShutDown";
-        }
-        return "Unknown";
     }
 
     Priority AsyncFileIOSubsystem::toTaskPriority( Priority priority )

@@ -34,6 +34,8 @@
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AsyncOpenFile;
@@ -44,6 +46,7 @@ namespace sw
     class TaskSubsystem;
 
     /** @brief 읽기 요청 하나의 결과입니다. `Pending` 이 아니면 끝난 것입니다. */
+    ENUM()
     enum class AsyncIOStatus : uint8
     {
         Pending,      ///< 아직 끝나지 않았다
@@ -56,6 +59,7 @@ namespace sw
     };
 
     /** @brief 백엔드 종류입니다. */
+    ENUM()
     enum class AsyncIOBackendKind : uint8
     {
         Auto,       ///< 플랫폼 것(Windows IOCP · 리눅스 io_uring), 쓸 수 없으면 스레드 풀
@@ -254,10 +258,6 @@ namespace sw
         /** @brief 걸린 요청이 모두 끝날 때까지 기다립니다. 완료 콜백을 싣는 태스크 워커 안에서 부르지 마십시오. */
         void waitIdle() const;
 
-        /** @brief 백엔드 이름입니다(로그용). */
-        static const utf8* getBackendName( AsyncIOBackendKind kind );
-        /** @brief 결과 이름입니다(로그 · 테스트 메시지용). */
-        static const utf8* getStatusName( AsyncIOStatus status );
         /** @brief 읽기 우선순위를 실을 태스크 우선순위입니다. Normal 까지는 `Priority::Low`, High · Highest 는 `Normal`(High 큐는 렌더 · 물리 전용이라 파일 일을 싣지 않는다). 완료 콜백과 에셋 스트리밍 요청이 함께 쓴다. */
         static Priority toTaskPriority( Priority priority );
 

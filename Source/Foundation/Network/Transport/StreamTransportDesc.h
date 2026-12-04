@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandle.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 스트림 전송 · 메시지 층이 나눠 쓰는 기본 상한입니다. */
@@ -31,6 +33,7 @@ namespace sw
 namespace sw
 {
     /** @brief 스트림 연결이 닫힌 까닭입니다. */
+    ENUM()
     enum class StreamCloseReason : uint8
     {
         None,
@@ -45,8 +48,6 @@ namespace sw
         Shutdown,          ///< 전송을 내렸다
         HandshakeTimeout   ///< 받은 연결이 `_handshakeTimeoutSeconds` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
     };
-
-    SW_API const utf8* toString( StreamCloseReason reason );
 
     /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
     enum class StreamOpenOrigin : uint8
