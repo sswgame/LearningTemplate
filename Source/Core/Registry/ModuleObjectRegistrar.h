@@ -1,6 +1,7 @@
 /**
  * @file ModuleObjectRegistrar.h
- * @brief 모듈 이미지의 정적 등록자 가운데 레지스트리가 엔진 밖(편집기 · 키트)에 있는 것의 공통 바탕입니다 — 모듈을 올릴 때 붙고 내리기 전에 떨어집니다.
+ * @brief 이미지의 지연 정적 등록자의 공통 바탕입니다. 모듈을 올릴 때 붙고 내리기 전에 떨어집니다.
+ * @details 사슬이 Core 에 있어 Foundation · Engine · 편집기 · 키트의 표가 같은 길을 쓸 수 있다(언리얼 `FCompiledInDefer` 처럼 로더가 이미지의 등록을 걷는다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,12 +18,12 @@ namespace sw
      * @details 타입 등록자(`TypeRegistrar`) · 전역 변수 등록자와 같은 길이다(`engine::registerModuleTypes` · `unregisterModuleTypes`).
      *          만들 때 바로 레지스트리에 오르지 않으므로 핫 리로드가 새 이미지를 먼저 올려 두어도 옛 이미지의 같은 id 와 부딪히지 않고, 떼기는 이미지 코드가 아직
      *          살아 있고 로더 잠금 밖일 때 일어나 레지스트리가 그 등록으로 만든 인스턴스를 그 자리에서 거둔다 — 코드 주소로 고르는 일이 없다.
-     *          모듈 경로로 올라오지 않은 이미지(테스트 실행 파일)의 등록자는 붙지 않는다. 스레드: 모듈을 올리고 내리는 스레드만 부른다.
+     *          걷는 쪽은 지금 엔진 로더 하나라 엔진을 세우지 않는 실행(Core 테스트 러너 · Programs)에서는 붙지 않는다. 스레드: 모듈을 올리고 내리는 스레드만 부른다.
      */
     class SW_API ModuleObjectRegistrar
     {
     public:
-        /** @brief 아직 아무도 걷어 가지 않은 등록자들의 사슬입니다(Engine 이미지가 가집니다). 걷어 간 쪽이 비웁니다(`takeAll`). 나중에 만든 것이 앞입니다. */
+        /** @brief 아직 아무도 걷어 가지 않은 등록자들의 사슬입니다(Core 를 담은 이미지 하나가 가집니다. 개발 구성은 Engine.dll). 걷어 간 쪽이 비웁니다(`takeAll`). 나중에 만든 것이 앞입니다. */
         static RegistrationChain<ModuleObjectRegistrar>& getChain();
 
         ModuleObjectRegistrar( const ModuleObjectRegistrar& )            = delete;

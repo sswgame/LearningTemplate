@@ -15,7 +15,7 @@
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
 
 라. 정적 등록 · 서브시스템 단일화
-- 등록 장치 정본은 저장 `RegistrationList`(값 소유 `addOwnedLogged` · 덮기 그림자 `addOverride` 포함) · 형식 있는 읽기 `NamedEntryRegistry` 다. 남은 몫: 등록 시점 두 벌 `StaticRegistrar`(65 파일, Foundation 쓰는 곳 포함) · `ModuleObjectRegistrar`(Engine, 지연 attach)를 지연 한 벌로 모은다. 먼저 테스트 실행 파일 이미지도 로더가 걷게 하고, 지연 사슬을 Core 로 내린다(StaticRegistrar 를 쓰는 Foundation 표가 Engine 로더를 볼 수 없다). 그러면 `RegistrationReloadScope` 를 지운다(목록 그림자는 `addOverride` 이 계속 쓴다). 가변 정적 예외 259 줄 가운데 등록 장치 몫은 약 10(SQL 드라이버 손 등록자 둘 · `EngineSubsystemRegistration` s_list 등)이다.
+- 등록 장치 정본은 저장 `RegistrationList`(값 소유 `addOwnedLogged` · 덮기 그림자 `addOverride` 포함) · 형식 있는 읽기 `NamedEntryRegistry` 다. 지연 사슬 `ModuleObjectRegistrar` 는 `Core/Registry` 로 내렸다. 남은 몫: 즉시 등록자 `StaticRegistrar`(정의 65 파일 · 테스트 3 파일)를 그 지연 한 벌로 모은다. 쓰는 곳은 매크로 셋(`SW_DEFINE_STATIC_REGISTRAR` · `SW_STATIC_REGISTRATION` · `SW_DEFINE_NAMED_ENTRY_REGISTRAR`)을 거치므로, `StaticRegistrar` 를 `ModuleObjectRegistrar` 파생(attach 에서 올리고 자리를 기록, detach 에서 거절 안 된 것만 내림)으로 바꾸면 대부분 따라온다. 그 전에 둘을 한다. (1) 엔진을 세우지 않는 실행(Core 테스트 러너 `TestRunner::run` 의 `collectRejectedStaticRegistrations` 앞, `Programs/ReflectionParser`)도 사슬을 걷는 Core 함수를 부르게 한다. 엔진 쪽 걷기는 `engine::registerHostLibraryTypes` 다. (2) 그 표를 Reflection 기동보다 먼저 읽는 곳(명령줄 · commandlet · 로그 등)을 표마다 찾아 걷는 시점을 앞당기거나 즉시 등록으로 남길 근거를 적는다. 그 뒤 `RegistrationReloadScope` 를 지운다. 쓰는 곳은 `ModuleHotReloadManager` 1 · `TypeRegistry` 2(짧은 이름 대체) · 테스트 3 파일이고, 목록 그림자는 `addOverride` 가 계속 쓴다. 가변 정적 예외 259 줄 가운데 등록 장치 몫은 약 10(SQL 드라이버 손 등록자 둘 · `EngineSubsystemRegistration` s_list 등)이다.
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다.
 
 마. Dev 분리와 핫 리로드

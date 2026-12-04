@@ -6,9 +6,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-
-#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 namespace sw
 {

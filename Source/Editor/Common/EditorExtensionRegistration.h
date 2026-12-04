@@ -6,12 +6,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/EditorExports.h"
-
-#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 #include <type_traits>
 
