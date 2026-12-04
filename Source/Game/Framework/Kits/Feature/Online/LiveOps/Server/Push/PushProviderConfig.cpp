@@ -36,30 +36,17 @@ namespace sw
             static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond;
 
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
-            [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
+            [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
             {
-                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
-                const bool bNamed      = config._serviceAccountEnvironment.empty() == false;
-                const bool bSecretRead = bNamed && ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) && serviceAccountJSON.empty() == false;
-                if ( bSecretRead == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the FCM service account environment variable is not set", config._serviceAccountEnvironment } );
-                FCMPushSettings      settings;
-                const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
-                const expected<void> tls = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
-                                               .and_then( [&]
-                { return settings._sendBaseURL.overrideFromConfig( config._sendBaseURL ); } )
-                                               .and_then( [&]
-                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, PushProviderConfig::kTrustOption ); } )
-                                               .and_then( [&]
-                { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, PushProviderConfig::kTrustOption ); } );
-                if ( tls.has_value() == false )
-                    return unexpected( tls.error() );
+                FCMPushSettings                  settings;
+                const ServiceAccountClientDesc   desc{ config._serviceAccountEnvironment, config._tokenURL, config._sendBaseURL, trustFile, PushProviderConfig::kTrustOption };
+                const expected<OwnedHTTPClient*> started = clients.startServiceAccountClient( desc, settings._credentials, settings._sendBaseURL );
+                if ( started.has_value() == false )
+                    return unexpected( started.error() );
                 const expected<SecureURL> sendURL = FCMPushProvider::makeSendURL( settings._sendBaseURL, settings._credentials._projectID );
                 if ( sendURL.has_value() == false )
                     return unexpected( sendURL.error() ); // 서비스 계정의 프로젝트 id 가 보낼 주소의 출처를 바꾼다
-                return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
+                return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &( *started )->get() ) );
             }
 
             /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
@@ -145,10 +132,7 @@ namespace sw
     {
         using Internal = PushProviderConfigInternal;
         if ( config._kind == Internal::kKindFCM )
-        {
-            return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
-            { return Internal::createFCM( config, trustFile, *pClient ); } );
-        }
+            return Internal::createFCM( config, trustFile, clients );
         return clients.startHTTP2Client().and_then( [&]( OwnedHTTP2Client* pClient )
         { return Internal::createAPNS( config, trustFile, *pClient ); } );
     }

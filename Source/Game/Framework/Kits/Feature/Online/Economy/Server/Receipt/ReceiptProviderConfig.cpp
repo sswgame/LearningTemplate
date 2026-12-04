@@ -90,28 +90,15 @@ namespace sw
                 return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
 
-            [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, string_view trustFile, OwnedHTTPClient& httpClient )
+            [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
             {
-                SecretText serviceAccountJSON; // 키가 든 글 — 사라질 때 지워진다
-                if ( ServerSecret::read( config._serviceAccountEnvironment, serviceAccountJSON ) == false || serviceAccountJSON.empty() )
-                    return unexpected( Error{ ErrorKind::NotFound, "the google service account environment variable is not set", config._serviceAccountEnvironment } );
                 GoogleReceiptSettings settings;
-                const expected<void>  read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), settings._credentials );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
                 settings._packageName        = config._packageName;
                 settings._buyerRule          = config._buyerRule;
                 settings._voidedPollInterval = config._pollInterval;
-                const expected<void> tls     = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
-                                               .and_then( [&]
-                { return settings._baseURL.overrideFromConfig( config._baseURL ); } )
-                                               .and_then( [&]
-                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, ReceiptProviderConfig::kTrustOption ); } )
-                                               .and_then( [&]
-                { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
-                if ( tls.has_value() == false )
-                    return unexpected( tls.error() );
-                return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
+                const ServiceAccountClientDesc desc{ config._serviceAccountEnvironment, config._tokenURL, config._baseURL, trustFile, ReceiptProviderConfig::kTrustOption };
+                return clients.startServiceAccountClient( desc, settings._credentials, settings._baseURL ).and_then( [&]( OwnedHTTPClient* pClient )
+                { return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &pClient->get() ) ); } );
             }
 
             /** @brief 항목의 `sandbox`(참 · 거짓, 없으면 거짓)를 읽습니다. 참 · 거짓이 아니면 대상이 제공자 종류인 오류입니다. */
@@ -238,13 +225,13 @@ namespace sw
         using Internal = ReceiptProviderConfigInternal;
         if ( config._buyerRule._binding == ReceiptBuyerBinding::None )
             SW_LOG_WARNING_ID( "ReceiptProviderConfig.ReceiptProviderHasNoBuyerBinding", "Receipt provider '%#' does not bind receipts to buyers - the first account to submit a receipt receives it", config._kind );
+        if ( config._kind == Internal::kKindGoogle )
+            return Internal::createGoogle( config, trustFile, clients );
         return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
         {
             if ( config._kind == Internal::kKindSteam )
                 return Internal::createSteam( config, trustFile, *pClient );
-            if ( config._kind == Internal::kKindApple )
-                return Internal::createApple( config, trustFile, *pClient );
-            return Internal::createGoogle( config, trustFile, *pClient );
+            return Internal::createApple( config, trustFile, *pClient );
         } );
     }
 } // namespace sw
