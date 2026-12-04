@@ -254,9 +254,10 @@ namespace sw
         /**
          * @brief 대기(`<WaitUntil>` · 사진 정착 · `<WaitRenderStable/>` · 에디터 입력 대상 · `<EditorWaitStable/>`)가 시한 · 정지 시한에 걸렸다 — 실패를 적고 시나리오를 끝냅니다(포기는 그 시나리오의 끝이다).
          * @details 예전에는 실패를 적고 다음 단계로 가서 뒤의 대기가 모두 다시 시한까지 기다렸다(사진마다 수천 프레임).
-         * @param repeatKey 반복 실패 차단의 열쇠(`<단계 종류> <감시 값 · 조건 이름>` — `AutomationRunResult::withRepeatKey`)
+         * @param target 감시 값 · 조건 이름. 반복 실패 차단 열쇠 `<단계 종류> <target>` 의 꼬리다(`AutomationRunResult::withRepeatKey`).
          */
-        void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view reason, string_view repeatKey ) override;
+        void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason ) override;
+        void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) override;
         /** @brief 단계가 시나리오를 끝냅니다. `Pass` · `Fail` · `Skip` 을 판정 값(통과 · 단언 실패 · 건너뜀)으로 번역해 `finish` 를 부릅니다. */
         void endScenario( AutomationStepEnd end, string_view reason ) override;
         /** @brief 워커가 낼 값의 상한 판정을 `<Pass/>` 로 미룹니다(`AutomationEvaluator::deferExpectAtMost`). */

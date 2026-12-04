@@ -11,7 +11,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
@@ -46,8 +46,9 @@ namespace sw::editor
      *          노드 위치는 데이터(`_editorPosition`)에 실린다. "저장" 은 검사를 통과할 때만 쓴다(`AudioGraphDef::saveToAsset`). 엔진이 이미 읽은 그래프는 저장한 파일을
      *          에셋 핫 리로드(`AudioSubsystem::reloadDataFile` → `AudioClipCache::reloadClip`)가 다시 굳히고, 재생 중인 소리는 옛 그래프로 끝난다.
      *          "미리 듣기" 는 저장된 파일을 2D 로 한 번 낸다(`AudioEngine::playClip`, 버스 `ui`).
+     *          캔버스 여닫기는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 한다. 그래프는 ViewModel 이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
      */
-    class AudioGraphPanel final : public EditorDocumentPanel
+    class AudioGraphPanel final : public EditorGraphDocumentPanelBase
     {
     public:
         /** @brief 패널 id 입니다. */
@@ -87,7 +88,6 @@ namespace sw::editor
 
     private:
         AudioGraphViewModel _model;
-        EditorNodeGraph     _nodeGraph; ///< 캔버스
         EditorPropertyGrid  _graphGrid; ///< 그래프 설정(출력 · 길이)의 그리드
         EditorPropertyGrid  _nodeGrid;  ///< 고른 노드의 그리드
         EditorGraphRemoval  _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
@@ -111,9 +111,9 @@ namespace sw::editor
     namespace ed = ax::NodeEditor;
 
     AudioGraphPanel::AudioGraphPanel()
-        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, AudioGraphPanelInternal::kInitialSize )
+        : EditorGraphDocumentPanelBase( EditorAssetType{ AudioClipData::kAssetType }, "Move Audio Graph Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,
+                                        AudioGraphPanelInternal::kInitialSize )
         , _model{}
-        , _nodeGraph{}
         , _graphGrid{}
         , _nodeGrid{}
         , _removal{}
@@ -281,13 +281,12 @@ namespace sw::editor
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
     {
         const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
-        if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
+        if ( beginGraphCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAudioGraph", "CanvasFailed" ) );
             return;
         }
-        ed::SetCurrentEditor( _nodeGraph.getContext() );
         _model.beginCanvasFrame();
 
         // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다). 보기 막대의 주석 단추가 낸 요청이면 새 상자를 더한다.
@@ -357,8 +356,7 @@ namespace sw::editor
         if ( _nodeGraph.findSelectedNode( selectedNodeID ) )
             _model.selectNodeByID( selectedNodeID );
 
-        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
-        ed::SetCurrentEditor( nullptr );
+        finishGraphCanvas( static_cast<uint32>( graph._listNode.size() ) );
     }
 
     void AudioGraphPanel::drawInspector()

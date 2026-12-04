@@ -54,9 +54,11 @@ namespace sw::editor
          * @param kind 이 패널이 다루는 애셋 종류입니다.
          * @param pNodeMoveEditLabel 노드를 옮겼을 때 Undo 에 남길 이름입니다("Move Dialogue Nodes" 등).
          * @param bindModuleCopy 패널 모듈의 사본에 편집기를 거는 함수입니다. nullptr 이면 안 된다.
+         * @param loadPolicy · initialSize 는 `EditorDocumentPanel` 과 같습니다. 애셋 틀(`EditorGraphDocumentPanel`)을 쓰지 않고 ViewModel 이 그래프를 쥐는 패널(`AudioGraphPanel`)이 고른다.
          * @details 패널마다 다른 것은 이 이름과 사본뿐이고, 절차는 같다. 끌기 한 번은 상호작용 구간 하나라 되돌리기 한 단계다(`recordGraphEdit`).
          */
-        EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy );
+        EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
+                                      EditorDocumentLoadPolicy loadPolicy = EditorDocumentLoadPolicy::OnOpen, EditorPanelSize initialSize = EditorPanelSize{} );
 
         /**
          * @brief 캔버스를 열고 패널 모듈의 imgui-node-editor 사본에도 현재 편집기를 바인딩합니다. false 이면 `endGraphCanvas` 를 호출하지 않습니다.

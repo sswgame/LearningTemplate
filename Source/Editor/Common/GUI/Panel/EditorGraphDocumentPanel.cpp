@@ -12,8 +12,9 @@ namespace ed = ax::NodeEditor;
 
 namespace sw::editor
 {
-    EditorGraphDocumentPanelBase::EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy )
-        : EditorDocumentPanel{ kind, EditorDocumentLoadPolicy::OnOpen }
+    EditorGraphDocumentPanelBase::EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
+                                                                EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+        : EditorDocumentPanel{ kind, loadPolicy, initialSize }
         , _nodeGraph{}
         , _bindModuleCopy{ bindModuleCopy }
         , _pNodeMoveEditLabel{ pNodeMoveEditLabel }

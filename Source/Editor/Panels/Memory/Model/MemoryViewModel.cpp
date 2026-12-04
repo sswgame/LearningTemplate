@@ -11,6 +11,7 @@
 #include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
+#include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
@@ -64,9 +65,10 @@ namespace sw::editor
             {
                 vector<SortRow*> listKept;
                 listKept.reserve( inoutListRow.size() );
+                const EditorListFilter nameListFilter{ nameFilter };
                 for ( SortRow& row : inoutListRow )
                 {
-                    const bool bNameMatch   = nameFilter.empty() || StringUtil::contains( row._keyText, nameFilter, TextCase::IgnoreCase );
+                    const bool bNameMatch   = nameListFilter.matches( row._keyText );
                     const bool bFilterMatch = filterText.empty() || row._filterText == filterText;
                     if ( bNameMatch && bFilterMatch )
                         listKept.push_back( &row );

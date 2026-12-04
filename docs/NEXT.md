@@ -64,7 +64,7 @@
 - `serializeGameState` 44 곳이 `SW_CODEC_STATE` 표지와 같은 목록을 두 번 적는다 — 표지 하나에서 직렬화를 만든다.
 - 자동 플레이 조종 동기화 4 벌과 뷰 동기화 모델 셋을 하나로 모은다.
 - 개발 명령 인자 개수 검사(`invalidArguments()` 266 곳 / 93 파일)를 사용법 글에서 최소 · 최대를 구해 `DevCommandRegistrySubsystem::run` 입구에서 한 번 하게 한다.
-- 에디터 `giveUpWait` 문구 9 곳, `EditorListFilter` 를 거치지 않는 목록 필터 3 곳, 공통 문서 패널을 쓰지 않는 그래프 편집기 4 개를 모은다.
+- 그래프 문서 기반(`EditorGraphDocumentPanelBase`)을 쓰지 않는 그래프 편집기 2 개를 옮긴다: `MaterialGraphPanel`(미리보기 패널 파생이라 두 기반이 `EditorDocumentPanel` 에서 겹친다. 미리보기를 멤버로 내리거나 미리보기 기반에 그래프 캔버스를 더한다), `GimmickGraphPanel`(문서 패널이 아니다. 문서로 열 대상부터 정한다).
 - 서버 HTTP 클라이언트 4 개, `ToolHostScope` 와 `ServerApp` 부팅 중복, 상수 시간 비교 2 벌, 환경 변수 토큰 읽기 2 곳, Source 의 sleep 폴링 5 곳을 하나씩으로 모은다.
 - `GridTopology` 를 Core/Spatial 로 올리고 Engine 의 손 인덱스(`y×폭+x`, TileMapComponent · TileGridUtil · SurfaceDeformGrid)를 바꾼다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
