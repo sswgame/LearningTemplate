@@ -8,12 +8,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/ModelImport/GltfMaterialParams.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportJSON.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/VrmMtoon1Params.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
@@ -26,8 +27,6 @@ namespace sw::editor
          */
         struct VrmMaterialImporterInternal
         {
-            /** @brief 0.x 원소의 최상위 키입니다. */
-            static constexpr string_view kArrVrm0RootKey[] = { "name", "shader", "renderQueue", "floatProperties", "vectorProperties", "textureProperties", "keywordMap", "tagMap" };
             /** @brief 0.x 에서 옮기는 실수 키 하나와, 키가 없을 때의 값(UniVRM 0.x MToon 셰이더의 기본값)입니다. */
             struct Vrm0Float
             {
@@ -132,32 +131,7 @@ namespace sw::editor
                 VectorUtil::addUnique( *pOutListIgnored, name );
             }
 
-            /** @brief 객체의 키를 테이블과 대조합니다. 모르는 키가 있으면 그 이름이 대상인 오류입니다. */
-            template <size_t Count>
-            [[nodiscard]] static expected<void> validateKeys( const JSONValue& object, const string_view ( &arrKnown )[Count] )
-            {
-                for ( const string& key : object.getMemberNames() )
-                {
-                    if ( VectorUtil::contains( arrKnown, key ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown key", key } );
-                }
-                return {};
-            }
-
-            /** @brief 없어도 되는 숫자 @p key 를 읽습니다. 없으면 @p inoutValue 를 그대로 두고(정의의 초기값), 숫자가 아니면 그 키와 값이 대상인 오류입니다. */
-            [[nodiscard]] static expected<void> readFloat( const JSONValue& object, string_view key, float32& inoutValue )
-            {
-                const JSONValue value = object.get( key );
-                if ( value.isValid() == false || value.isNull() )
-                    return {};
-                const optional<float32> number = value.read<float32>();
-                if ( number.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "is not a number", key }.appendDetail( " " ).appendDetail( value.describe() ) );
-                inoutValue = *number;
-                return {};
-            }
-
-            /** @brief 색(원소 3개 또는 4개)을 읽습니다. 3개이면 알파는 1 입니다. */
+            /** @brief 0.x `vectorProperties` 의 색(원소 3개 또는 4개)을 읽습니다. 3개이면 알파는 1 입니다. 키가 유니티 프로퍼티 이름(`_Color`)이라 리플렉션 칸으로 읽지 못한다. */
             [[nodiscard]] static bool readColor( const JSONValue& value, float4& outColor )
             {
                 float32    arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
@@ -215,16 +189,43 @@ namespace sw::editor
             {
                 if ( gltfMaterial.isObject() == false )
                     return {};
-                const JSONValue pbr = gltfMaterial.get( "pbrMetallicRoughness" );
-                if ( pbr.isObject() )
+                // 적지 않은 칸은 `ToonMaterialDef` 의 초기값(glTF 명세의 기본값)이다. 금속 · 거칠기 · 차폐는 툰 머티리얼에 대응이 없어 옮기지 않는다.
+                GltfMaterialParams materialParams;
+                materialParams._alphaMode      = "OPAQUE";
+                materialParams._alphaCutoff    = inoutDesc._alphaCutoff;
+                materialParams._bDoubleSided   = inoutDesc._bTwoSided != SW_FALSE;
+                materialParams._emissiveFactor = float3{ inoutDesc._emissiveColor._x, inoutDesc._emissiveColor._y, inoutDesc._emissiveColor._z };
+                GltfPBRParams pbrParams;
+                pbrParams._baseColorFactor = inoutDesc._baseColor;
+                GltfTextureScaleParams normalParams;
+                normalParams._scale = inoutDesc._normalScale;
+                GltfEmissiveStrengthParams strengthParams;
+                strengthParams._emissiveStrength = inoutDesc._emissiveStrength;
+                // 노멀 맵(glTF normalTextureInfo) — 배율은 xy 에 곱한다(셰이더 applyNormalMap).
+                const JSONValue      pbr           = gltfMaterial.get( "pbrMetallicRoughness" );
+                const JSONValue      normalTexture = gltfMaterial.get( "normalTexture" );
+                const JSONValue      extensions    = gltfMaterial.get( "extensions" );
+                const JSONValue      strength      = extensions.isObject() ? extensions.get( "KHR_materials_emissive_strength" ) : JSONValue{};
+                const expected<void> read =
+                    ModelImportJSON::overlayExternal( gltfMaterial, "material", "glTF material", materialParams, pOutListIgnored,
+                                                      { "name", "pbrMetallicRoughness", "normalTexture", "occlusionTexture", "emissiveTexture" } )
+                        .and_then( [&]()
                 {
-                    if ( pbr.has( "baseColorFactor" ) && readColor( pbr.get( "baseColorFactor" ), inoutDesc._baseColor ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "baseColorFactor is not a color" } );
-                    const expected<void> baseTexture = readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._baseColorTexture, pOutListIgnored );
-                    if ( baseTexture.has_value() == false )
-                        return baseTexture;
-                }
-                const string alphaMode = gltfMaterial.has( "alphaMode" ) ? gltfMaterial.get( "alphaMode" ).asString() : string( "OPAQUE" );
+                    return ModelImportJSON::overlayExternal( pbr, "material.pbrMetallicRoughness", "glTF material", pbrParams, pOutListIgnored,
+                                                             { "baseColorTexture", "metallicFactor", "roughnessFactor", "metallicRoughnessTexture" } );
+                } ).and_then( [&]()
+                { return ModelImportJSON::overlayExternal( normalTexture, "material.normalTexture", "glTF material", normalParams, pOutListIgnored, { "index", "texCoord" } ); } )
+                        .and_then( [&]()
+                { return ModelImportJSON::overlayExternal( strength, "KHR_materials_emissive_strength", "glTF material", strengthParams, pOutListIgnored ); } );
+                if ( read.has_value() == false )
+                    return read;
+                inoutDesc._baseColor        = pbrParams._baseColorFactor;
+                inoutDesc._alphaCutoff      = materialParams._alphaCutoff;
+                inoutDesc._bTwoSided        = materialParams._bDoubleSided ? SW_TRUE : SW_FALSE;
+                inoutDesc._emissiveColor    = float4{ materialParams._emissiveFactor, 1.0f };
+                inoutDesc._normalScale      = normalParams._scale;
+                inoutDesc._emissiveStrength = strengthParams._emissiveStrength;
+                const string& alphaMode     = materialParams._alphaMode;
                 if ( alphaMode == "OPAQUE" )
                     inoutDesc._alphaMode = ToonAlphaMode::Opaque;
                 else if ( alphaMode == "MASK" )
@@ -233,27 +234,11 @@ namespace sw::editor
                     inoutDesc._alphaMode = ToonAlphaMode::Transparent;
                 else
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown alphaMode", alphaMode } );
-                // 적지 않은 칸은 `ToonMaterialDef` 의 초기값(glTF 명세의 기본값)이다.
-                bool                 bTwoSided = inoutDesc._bTwoSided != SW_FALSE;
-                const expected<void> cutoff    = readFloat( gltfMaterial, "alphaCutoff", inoutDesc._alphaCutoff );
-                if ( cutoff.has_value() == false )
-                    return cutoff;
-                if ( gltfMaterial.readMember( "doubleSided", Requirement::Optional, bTwoSided ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "doubleSided is not a boolean" } );
-                inoutDesc._bTwoSided = bTwoSided ? SW_TRUE : SW_FALSE;
-                if ( gltfMaterial.has( "emissiveFactor" ) && readColor( gltfMaterial.get( "emissiveFactor" ), inoutDesc._emissiveColor ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "emissiveFactor is not a color" } );
-                // 노멀 맵(glTF normalTextureInfo) — 배율은 xy 에 곱한다(셰이더 applyNormalMap).
-                const JSONValue normalTexture = gltfMaterial.get( "normalTexture" );
-                const JSONValue extensions    = gltfMaterial.get( "extensions" );
-                const JSONValue strength      = extensions.isObject() ? extensions.get( "KHR_materials_emissive_strength" ) : JSONValue{};
-                return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._emissiveTexture, pOutListIgnored )
+                return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._baseColorTexture, pOutListIgnored )
                     .and_then( [&]()
-                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._normalTexture, pOutListIgnored ); } )
+                { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._emissiveTexture, pOutListIgnored ); } )
                     .and_then( [&]()
-                { return normalTexture.isObject() ? readFloat( normalTexture, "scale", inoutDesc._normalScale ) : expected<void>{}; } )
-                    .and_then( [&]()
-                { return strength.isObject() ? readFloat( strength, "emissiveStrength", inoutDesc._emissiveStrength ) : expected<void>{}; } );
+                { return readTextureIndex( normalTexture, "normalTexture", inoutDesc._normalTexture, pOutListIgnored ); } );
             }
 
             /** @brief 그림자 없이 기본색 하나로 칠하는 평면 툰입니다. 언릿과 glTF 셰이더가 해당합니다. */
@@ -271,7 +256,7 @@ namespace sw::editor
 
             static constexpr size_t kVrm0ColorCount = sizeof( kArrVrm0Color ) / sizeof( kArrVrm0Color[0] );
 
-            /** @brief VRM 0.x `floatProperties` 를 표(`kArrVrm0Float`) 순서로 @p outFloat 에 읽습니다. 적지 않은 키는 표의 기본값이다. 무시하는 키는 중립값에서 벗어났을 때만 알립니다. */
+            /** @brief VRM 0.x `floatProperties` 를 표(`kArrVrm0Float`) 순서로 @p outFloat 에 읽습니다. 적지 않은 키는 표의 기본값이다. 옮기지 않는 키는 중립값에서 벗어났을 때만, 모르는 키는 늘 무시 목록에 올립니다. */
             [[nodiscard]] static expected<void> readVrm0Floats( const JSONValue& materialProperty, vector<string>* pOutListIgnored, float32 ( &outFloat )[Vrm0FloatCount] )
             {
                 const JSONValue floats = materialProperty.get( "floatProperties" );
@@ -294,10 +279,9 @@ namespace sw::editor
                     }
                     if ( bKnown )
                         continue;
-                    const IgnoredFloat* pIgnored = findIgnoredFloat( key );
-                    if ( pIgnored == nullptr )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown float property", key } );
-                    if ( pIgnored->_bAlwaysSilent == false && MathUtil::abs( *number - pIgnored->_neutral ) > MathUtil::kLooseEpsilon )
+                    const IgnoredFloat* pIgnored     = findIgnoredFloat( key );
+                    const bool          bReportValue = pIgnored == nullptr || ( pIgnored->_bAlwaysSilent == false && MathUtil::abs( *number - pIgnored->_neutral ) > MathUtil::kLooseEpsilon );
+                    if ( bReportValue )
                         appendIgnored( pOutListIgnored, key );
                 }
                 return {};
@@ -329,7 +313,10 @@ namespace sw::editor
                     if ( bKnown )
                         continue;
                     if ( VectorUtil::contains( kArrVrm0Texture, key ) == false && VectorUtil::contains( kArrVrm0IgnoredTexture, key ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown vector property", key } );
+                    {
+                        appendIgnored( pOutListIgnored, key );
+                        continue;
+                    }
                     // 텍스처 타일링 [x, y, 크기 x, 크기 y] 는 항상 [0, 0, 1, 1] 이어야 한다. 다르면 지원하지 않는 타일링이다.
                     float32 arrTiling[4]{ 0.0f, 0.0f, 1.0f, 1.0f };
                     if ( value.readFloats( 0, arrTiling, 4 ) == false )
@@ -368,9 +355,7 @@ namespace sw::editor
                     }
                     if ( bKnown )
                         continue;
-                    if ( VectorUtil::contains( kArrVrm0IgnoredTexture, key ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown texture property", key } );
-                    appendIgnored( pOutListIgnored, key );
+                    appendIgnored( pOutListIgnored, key ); // 알지만 옮기지 않는 텍스처(`kArrVrm0IgnoredTexture`)와 모르는 키
                 }
                 return {};
             }
@@ -488,15 +473,17 @@ namespace sw::editor
         using Internal = VrmMaterialImporterInternal;
         if ( materialProperty.isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "materialProperties element is not an object" } );
+        Vrm0MaterialPropertyParams propertyParams;
+        const expected<void>       keys = ModelImportJSON::overlayExternal( materialProperty, "VRM.materialProperties", "VRM 0.x material", propertyParams, pOutListIgnored,
+                                                                            { "renderQueue", "floatProperties", "vectorProperties", "textureProperties", "keywordMap", "tagMap" } );
+        if ( keys.has_value() == false )
+            return unexpected( keys.error() );
         ToonMaterialDef desc;
-        desc._name = materialProperty.get( "name" ).asString();
+        desc._name = propertyParams._name;
         StringBuilder<constant::buffer::kMax256> contextBuilder;
         contextBuilder.appendFormat( "VRM 0.x material '%#'", desc._name );
-        const string_view    context = contextBuilder.view();
-        const string         shader  = materialProperty.get( "shader" ).asString();
-        const expected<void> keys    = Internal::validateKeys( materialProperty, Internal::kArrVrm0RootKey );
-        if ( keys.has_value() == false )
-            return unexpected( Internal::withContext( keys.error(), context ) );
+        const string_view context = contextBuilder.view();
+        const string&     shader  = propertyParams._shader;
 
         // MToon 이 아닌 셰이더(언릿, glTF 셰이더)는 glTF 머티리얼을 평면 툰으로 옮긴다.
         if ( VectorUtil::contains( Internal::kArrVrm0FlatShader, shader ) )
@@ -544,7 +531,7 @@ namespace sw::editor
             Internal::makeFlat( desc );
             return desc;
         }
-        // 키가 없으면 `ToonMaterialDef` 의 초기값이다(그 값이 VRMC_materials_mtoon 스키마의 기본값). 모르는 키 · 틀린 값은 `JSONFields` 가 키 이름과 함께 알린다.
+        // 키가 없으면 `ToonMaterialDef` 의 초기값이다(그 값이 VRMC_materials_mtoon 스키마의 기본값). 틀린 값은 `JSONFields` 가 키 이름과 함께 알리고, 모르는 키는 무시 목록에 간다.
         VrmMtoon1Params params;
         params._shadeColorFactor               = float3{ desc._shadeColor._x, desc._shadeColor._y, desc._shadeColor._z };
         params._matcapFactor                   = float3{ desc._matcapColor._x, desc._matcapColor._y, desc._matcapColor._z };
@@ -560,14 +547,12 @@ namespace sw::editor
         params._uvAnimationScrollXSpeedFactor  = desc._uvAnimationScrollXSpeed;
         params._uvAnimationScrollYSpeedFactor  = desc._uvAnimationScrollYSpeed;
         params._uvAnimationRotationSpeedFactor = desc._uvAnimationRotationSpeed;
-        StringBuilder<constant::buffer::kMax256> mtoonContext;
-        mtoonContext.appendFormat( "%#: VRMC_materials_mtoon", context );
-        const bool bParamsRead = JSONFields::overlayProperties( mtoon, params, mtoonContext.view(),
-                                                                { "specVersion", "transparentWithZWrite", "renderQueueOffsetNumber", "giEqualizationFactor", "outlineWidthMode",
-                                                                  "shadeMultiplyTexture", "matcapTexture", "shadingShiftTexture", "rimMultiplyTexture", "outlineWidthMultiplyTexture",
-                                                                  "uvAnimationMaskTexture", "extensions", "extras" } );
-        if ( bParamsRead == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the material has an unknown key or a value that cannot be read", mtoonContext.view() } );
+        const expected<void> paramsRead =
+            ModelImportJSON::overlayExternal( mtoon, "VRMC_materials_mtoon", context, params, pOutListIgnored,
+                                              { "specVersion", "transparentWithZWrite", "renderQueueOffsetNumber", "giEqualizationFactor", "outlineWidthMode", "shadeMultiplyTexture",
+                                                "matcapTexture", "shadingShiftTexture", "rimMultiplyTexture", "outlineWidthMultiplyTexture", "uvAnimationMaskTexture" } );
+        if ( paramsRead.has_value() == false )
+            return unexpected( paramsRead.error() );
         desc._shadeColor               = float4{ params._shadeColorFactor, 1.0f };
         desc._matcapColor              = float4{ params._matcapFactor, 1.0f };
         desc._rimColor                 = float4{ params._rimColorFactor, 1.0f };
@@ -598,9 +583,13 @@ namespace sw::editor
             if ( textureRead.has_value() == false )
                 return unexpected( Internal::withContext( textureRead.error(), context ) );
         }
-        const expected<void> shiftScale = shiftTexture.isObject() ? Internal::readFloat( shiftTexture, "scale", desc._shadingShiftTextureScale ) : expected<void>{};
+        GltfTextureScaleParams shiftParams;
+        shiftParams._scale              = desc._shadingShiftTextureScale;
+        const expected<void> shiftScale = ModelImportJSON::overlayExternal( shiftTexture, "VRMC_materials_mtoon.shadingShiftTexture", context, shiftParams, pOutListIgnored,
+                                                                            { "index", "texCoord" } );
         if ( shiftScale.has_value() == false )
-            return unexpected( Internal::withContext( shiftScale.error(), context ) );
+            return unexpected( shiftScale.error() );
+        desc._shadingShiftTextureScale = shiftParams._scale;
 
         const string outlineMode = mtoon.has( "outlineWidthMode" ) ? mtoon.get( "outlineWidthMode" ).asString() : string( "none" );
         if ( outlineMode == "none" )
