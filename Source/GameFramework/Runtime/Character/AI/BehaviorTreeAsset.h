@@ -23,13 +23,11 @@ namespace sw
 
     /**
      * @struct BehaviorTreeNames
-     * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름과 종류 분류입니다. 이름은 열거형의 리플렉션(`ENUM()`)이 정본이다 — 따로 든 이름표가 없다.
+     * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름 읽기와 종류 분류입니다. 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
     struct SW_GF_API BehaviorTreeNames
     {
-        static const utf8* toString( BehaviorNodeKind type );
-        static const utf8* toString( BehaviorAbortMode mode );
-        /** @brief 이름(대소문자 무시)으로 열거자를 찾습니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
+        /** @brief 이름(열거자 철자 그대로)으로 열거자를 찾습니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
         [[nodiscard]] static bool parse( string_view text, BehaviorNodeKind& outValue );
         [[nodiscard]] static bool parse( string_view text, BehaviorAbortMode& outValue );
         /** @brief 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */

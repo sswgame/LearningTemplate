@@ -148,15 +148,11 @@ namespace sw
         Count
     };
 
-    // 열거형은 멤버를 가질 수 없어 이름 변환은 열거형 옆 자유 함수다(Godot keycode_get_string · find_keycode)
+    // 열거형은 멤버를 가질 수 없어 이름 읽기는 열거형 옆 자유 함수다(Godot find_keycode). 이름 쓰기는 getEnumName 이다.
 
-    /** @brief Key 의 안정적인 이름을 반환합니다. 엔진 서비스가 바인딩되어 있지 않으면 "Unknown" 입니다. */
-    SW_API const utf8* getKeyName( Key key );
     /** @brief 이름(열거자 철자 그대로)의 Key 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `Key::Unknown` 입니다. */
     SW_API Key findKeyByName( string_view name );
 
-    /** @brief MouseButton 의 안정적인 이름을 반환합니다. */
-    SW_API const utf8* getMouseButtonName( MouseButton button );
     /** @brief 이름의 MouseButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `MouseButton::Count` 입니다. */
     SW_API MouseButton findMouseButtonByName( string_view name );
 } // namespace sw

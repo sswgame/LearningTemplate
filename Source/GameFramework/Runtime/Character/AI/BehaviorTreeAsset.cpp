@@ -278,16 +278,6 @@ namespace sw
 
 namespace sw
 {
-    const utf8* BehaviorTreeNames::toString( BehaviorNodeKind type )
-    {
-        return getEnumName( type );
-    }
-
-    const utf8* BehaviorTreeNames::toString( BehaviorAbortMode mode )
-    {
-        return getEnumName( mode );
-    }
-
     bool BehaviorTreeNames::parse( string_view text, BehaviorNodeKind& outValue )
     {
         const optional<BehaviorNodeKind> value = tryParseEnum<BehaviorNodeKind>( text );

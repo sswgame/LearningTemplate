@@ -29,6 +29,8 @@
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 #include <cstdio>
 
@@ -507,7 +509,7 @@ namespace sw
                 continue;
             ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.TelemetryEventFieldUnknown", "Telemetry event '%#' field '%#' is unknown or not a %# - dropped", event.getID().c_str(), value._name.c_str(),
-                               pField != nullptr ? toString( pField->_type ) : "declared field" );
+                               pField != nullptr ? getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
         }
         for ( const TelemetryFieldDef& field : pDef->_listField )

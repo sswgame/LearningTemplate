@@ -5,6 +5,8 @@
 #include "Engine/Input/Devices/TouchDevice.h"
 #include "Engine/Input/IInputDevice.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -80,13 +82,13 @@ namespace sw
             case InputDeviceKind::Keyboard:
             {
                 StringBuilder<constant::buffer::kMax64> builder;
-                builder.appendFormat( "%#.%#", InputSlotInternal::kKeyPrefix, getKeyName( static_cast<Key>( slot._controlIndex ) ) );
+                builder.appendFormat( "%#.%#", InputSlotInternal::kKeyPrefix, getEnumName( static_cast<Key>( slot._controlIndex ) ) );
                 return string( builder.view() );
             }
             case InputDeviceKind::Mouse:
             {
                 StringBuilder<constant::buffer::kMax64> builder;
-                builder.appendFormat( "%#.%#", InputSlotInternal::kMousePrefix, getMouseButtonName( static_cast<MouseButton>( slot._controlIndex ) ) );
+                builder.appendFormat( "%#.%#", InputSlotInternal::kMousePrefix, getEnumName( static_cast<MouseButton>( slot._controlIndex ) ) );
                 return string( builder.view() );
             }
             case InputDeviceKind::Gamepad:
@@ -95,8 +97,7 @@ namespace sw
                 builder.append( InputSlotInternal::kGamepadPrefix );
                 if ( slot._deviceIndex != 0 )
                     builder.appendFormat( "%#", static_cast<uint32>( slot._deviceIndex ) );
-                const utf8* pName = getGamepadButtonName( static_cast<GamepadButton>( slot._controlIndex ) );
-                builder.appendFormat( ".%#", pName != nullptr ? pName : "" );
+                builder.appendFormat( ".%#", getEnumName( static_cast<GamepadButton>( slot._controlIndex ) ) );
                 return string( builder.view() );
             }
             case InputDeviceKind::Touch:
