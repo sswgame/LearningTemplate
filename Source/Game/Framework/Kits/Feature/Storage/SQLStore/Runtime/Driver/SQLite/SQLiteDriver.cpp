@@ -11,6 +11,7 @@
 #include "Core/File/FileWritePolicy.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLConnectionState.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
@@ -31,18 +32,14 @@ namespace sw
             /** @brief 연결마다 한 번 도는 설정 문장입니다(잠금 시한은 이미 걸려 있어 이 문장들의 순서와 무관하게 지켜진다). WAL 은 읽기와 쓰기가 서로 막지 않게 하고, synchronous FULL 은 거래의 커밋이 정전에도 남게 한다. */
             static constexpr const utf8* kSetupSQL = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
-            static const SQLDialect& getDialect()
-            {
-                static const SQLDialect s_dialect{ "sqlite",
-                                                   "BLOB",
-                                                   "TEXT",
-                                                   "INTEGER PRIMARY KEY AUTOINCREMENT",
-                                                   "BEGIN IMMEDIATE",
-                                                   "UPDATE sw_store_counter SET value = value + 1 WHERE name = 'commit_version' RETURNING value",
-                                                   "",
-                                                   "BEGIN DEFERRED" }; // WAL 의 읽기 트랜잭션은 첫 읽기의 시점을 끝까지 본다
-                return s_dialect;
-            }
+            static constexpr SQLDialect kDialect{ "sqlite",
+                                                  "BLOB",
+                                                  "TEXT",
+                                                  "INTEGER PRIMARY KEY AUTOINCREMENT",
+                                                  "BEGIN IMMEDIATE",
+                                                  "UPDATE sw_store_counter SET value = value + 1 WHERE name = 'commit_version' RETURNING value",
+                                                  "",
+                                                  "BEGIN DEFERRED" }; // WAL 의 읽기 트랜잭션은 첫 읽기의 시점을 끝까지 본다
 
             static SQLResult toSQLResult( int32 code )
             {
@@ -74,9 +71,8 @@ namespace sw
             public:
                 explicit SQLiteConnection( sqlite3* pDatabase )
                     : _mapStatement{}
-                    , _lastError{}
+                    , _state{}
                     , _pDatabase{ pDatabase }
-                    , _bAlive{ SW_TRUE }
                 {
                 }
 
@@ -91,27 +87,27 @@ namespace sw
 
                 SQLResult execute( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet ) override
                 {
-                    _lastError.clear();
+                    _state.beginCall();
                     if ( pOutRowSet != nullptr )
                         pOutRowSet->clear();
                     SQLResult     prepareResult = SQLResult::Ok;
                     sqlite3_stmt* pStatement    = getOrPrepare( sql, prepareResult );
                     if ( pStatement == nullptr )
-                        return fail( prepareResult );
+                        return finish( prepareResult );
                     // 자리 수가 다른 호출은 고칠 수 없는 잘못이다 - 예전에는 모자란 칸이 NULL 로, 남는 값은 버려져 다른 문장이 말없이 돌았다.
                     if ( sqlite3_bind_parameter_count( pStatement ) != paramCount )
                     {
-                        _lastError = "the statement and the parameter list differ in length";
-                        return fail( SQLResult::Error );
+                        _state.setError( "the statement and the parameter list differ in length" );
+                        return finish( SQLResult::Error );
                     }
                     for ( int32 paramIndex = 0; paramIndex < paramCount; ++paramIndex )
                     {
                         const int32 bindCode = bindValue( pStatement, paramIndex + 1, pParam[paramIndex] );
                         if ( bindCode != SQLITE_OK )
                         {
-                            _lastError = sqlite3_errstr( bindCode );
+                            _state.setError( sqlite3_errstr( bindCode ) );
                             sqlite3_clear_bindings( pStatement );
-                            return fail( toSQLResult( bindCode ) );
+                            return finish( toSQLResult( bindCode ) );
                         }
                     }
                     bool  bColumnsReadable = true;
@@ -125,12 +121,12 @@ namespace sw
                     SQLResult result = toSQLResult( code );
                     if ( result != SQLResult::Ok )
                     {
-                        _lastError = sqlite3_errmsg( _pDatabase );
+                        _state.setError( sqlite3_errmsg( _pDatabase ) ); // 아래 `sqlite3_reset` 이 글을 바꾸기 전에 복사한다
                     }
                     else if ( bColumnsReadable == false )
                     {
-                        result     = SQLResult::Error;
-                        _lastError = "a column holds a REAL value and SQLValue has no floating type";
+                        result = SQLResult::Error;
+                        _state.setError( "a column holds a REAL value and SQLValue has no floating type" );
                         pOutRowSet->clear();
                     }
                     // 읽기 문은 행을 바꾸지 않는다 - `sqlite3_changes64` 는 앞선 쓰기의 수를 그대로 돌려주어 SELECT 의 바뀐 행 수가 낡은 값이었다.
@@ -138,12 +134,12 @@ namespace sw
                         pOutRowSet->_affectedRowCount = sqlite3_stmt_readonly( pStatement ) != 0 ? 0 : sqlite3_changes64( _pDatabase );
                     sqlite3_reset( pStatement );
                     sqlite3_clear_bindings( pStatement );
-                    return result == SQLResult::Ok ? result : fail( result );
+                    return finish( result );
                 }
 
                 SQLResult executeScript( string_view sql ) override
                 {
-                    _lastError.clear();
+                    _state.beginCall();
                     if ( sql.empty() )
                         return SQLResult::Ok;
                     utf8*        pError = nullptr;
@@ -151,16 +147,15 @@ namespace sw
                     const int32  code = sqlite3_exec( _pDatabase, text.c_str(), nullptr, nullptr, &pError );
                     if ( pError != nullptr )
                     {
-                        _lastError = pError;
+                        _state.setError( pError );
                         sqlite3_free( pError );
                     }
-                    const SQLResult result = toSQLResult( code );
-                    return result == SQLResult::Ok ? result : fail( result );
+                    return finish( toSQLResult( code ) );
                 }
 
-                const SQLDialect& getDialect() const override { return SQLiteDriverInternal::getDialect(); }
-                const utf8*       getLastErrorText() const override { return _lastError.c_str(); }
-                bool              isAlive() const override { return _bAlive == SW_TRUE; }
+                const SQLDialect& getDialect() const override { return SQLiteDriverInternal::kDialect; }
+                const utf8*       getLastErrorText() const override { return _state.getLastErrorText(); }
+                bool              isAlive() const override { return _state.isAlive(); }
 
             private:
                 /** @brief 준비된 문장을 찾거나 만듭니다. 못 만들면 nullptr 과 까닭(@p outFailure)입니다 - 끊김 · 잠금을 문법 오류로 뭉개면 풀이 다시 열지 못한다. */
@@ -175,7 +170,7 @@ namespace sw
                     const int32   code       = sqlite3_prepare_v3( _pDatabase, key.c_str(), static_cast<int32>( key.size() ), SQLITE_PREPARE_PERSISTENT, &pStatement, &pTail );
                     if ( code != SQLITE_OK )
                     {
-                        _lastError = sqlite3_errmsg( _pDatabase );
+                        _state.setError( sqlite3_errmsg( _pDatabase ) );
                         outFailure = toSQLResult( code );
                         return nullptr;
                     }
@@ -184,7 +179,7 @@ namespace sw
                     if ( bSingleStatement == false )
                     {
                         sqlite3_finalize( pStatement );
-                        _lastError = "execute takes exactly one statement";
+                        _state.setError( "execute takes exactly one statement" );
                         outFailure = SQLResult::Error;
                         return nullptr;
                     }
@@ -260,20 +255,13 @@ namespace sw
                     return true;
                 }
 
-                SQLResult fail( SQLResult result )
-                {
-                    if ( _lastError.empty() )
-                        _lastError = sqlite3_errmsg( _pDatabase );
-                    if ( result == SQLResult::ConnectionLost )
-                        _bAlive = SW_FALSE;
-                    return result;
-                }
+                /** @brief 결과를 돌려줍니다. 실패의 오류 글은 앞서 적은 것이 없으면 `sqlite3_errmsg` 다. */
+                SQLResult finish( SQLResult result ) { return _state.finish( result, sqlite3_errmsg( _pDatabase ) ); }
 
             private:
                 unordered_map<string, sqlite3_stmt*> _mapStatement;
-                string                               _lastError;
+                SQLConnectionState                   _state;
                 sqlite3*                             _pDatabase;
-                uint8                                _bAlive;
             };
         };
     } // namespace

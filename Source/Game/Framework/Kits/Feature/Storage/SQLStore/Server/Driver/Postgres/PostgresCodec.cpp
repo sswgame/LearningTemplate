@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
 
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/NetAddress.h"
 
@@ -185,21 +186,15 @@ namespace sw
         const string_view targets = hostAddress.empty() ? host : hostAddress;
         if ( targets.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string needs an explicit host - without it PGHOST picks one" } );
-        bool   bAllLocal = true;
-        size_t start     = 0;
-        while ( start <= targets.size() )
+        bool bAllLocal = true;
+        for ( const string_view target : StringUtil::split( targets, "," ) ) // 빈 항목도 남겨 거절한다
         {
-            const size_t      comma  = targets.find( ',', start );
-            const string_view target = targets.substr( start, comma == string_view::npos ? string_view::npos : comma - start );
             if ( target.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string has an empty host item - libpq would fill it from the environment" } );
             const bool bSocketFolder = target.front() == '/' || ( target.size() >= 2 && target[1] == ':' ); // 유닉스 소켓 폴더(Windows 는 드라이브 경로)
             NetAddress address{};
             const bool bLoopback = target == "localhost" || target == "::1" || ( NetAddress::parse( target, 0, address ) && address.isLoopback() ); // "127.x.example" 같은 이름은 루프백이 아니다
             bAllLocal            = bAllLocal && ( bSocketFolder || bLoopback );
-            if ( comma == string_view::npos )
-                break;
-            start = comma + 1;
         }
         if ( bAllLocal || sslMode == "verify-full" )
             return {};
