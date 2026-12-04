@@ -89,7 +89,7 @@ namespace sw::editor
         /** @brief 막는 동안 씬이 바뀐 횟수입니다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`). */
         uint32 _heldSceneEditCount;
         /**
-         * @brief 마지막으로 거절 로그를 남긴 편집 이름입니다(`EditorPlaySessionSubsystem::refuseSceneEdit`). 편집이 다시 허용되면 비웁니다.
+         * @brief 마지막으로 거절 로그를 남긴 편집 이름입니다(`EditorPlaySessionSubsystem::validateSceneEdit`). 편집이 다시 허용되면 비웁니다.
          * @details 기즈모 드래그처럼 매 프레임 같은 편집을 부르는 경로가 플레이 중에 줄마다 경고를 쏟지 않게, 같은 편집과 같은 이유의 연속 거절은 한 번만 남긴다.
          */
         string _lastRefusedAction;
@@ -243,12 +243,12 @@ namespace sw::editor
         /** @brief 플레이 세션이 정지(Stop) 상태일 때만 씬 오브젝트를 편집할 수 있습니다(`EditorSessionPolicy`). 확장 모듈의 인스펙터(`PropertyGridObjectEdit` 인라인)가 부르므로 내보낸다. */
         SW_EDITOR_API static bool allowsSceneEdits();
         /**
-         * @brief 씬 편집이 막혀 있으면 거절 이유를 경고 로그(`Editor.SceneEditRefused`)로 남기고 true 를 반환합니다. 편집 명령이 맨 앞에서 묻습니다.
+         * @brief 씬 편집이 허용되면 true 입니다. 막혀 있으면 거절 이유를 경고 로그(`Editor.SceneEditRefused`)로 남기고 false 입니다. 편집 명령이 맨 앞에서 묻습니다.
          * @details 명령이 조용히 반환하면 사용자도 호출자도 왜 아무 일도 없었는지 알 수 없다 — 거절 이유를 한 자리에서 남긴다.
          *          이벤트마다 한 번 불리는 명령(버튼 · 드롭)용이다. 프레임마다 묻는 UI 잠금은 `allowsSceneEdits` 를 쓴다.
          * @param pAction 거절된 동작의 이름(로그에 들어간다)
          */
-        [[nodiscard]] static bool refuseSceneEdit( const utf8* pAction );
+        [[nodiscard]] static bool validateSceneEdit( const utf8* pAction );
         /**
          * @brief 씬 편집을 막고 그 막기를 쥔 객체를 돌려줍니다(그 객체가 놓이거나 사라질 때까지). 씬을 읽으며 여러 프레임에 걸쳐 도는 게임 스레드 작업(베이크)이 부른다.
          * @details 편집 경로는 모두 `allowsSceneEdits` 를 묻는다 — 막는 동안 그 답이 false 라 인스펙터 · 기즈모 · 붓이 잠긴다. 플레이 시작은 막지 않는다

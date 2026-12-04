@@ -97,7 +97,7 @@ namespace
             deed._id     = hashed_string( pID );
             deed._weapon = hashed_string( "rifle" );
             deed._zone   = hashed_string( "head" );
-            return _outlaw.perform( deed, listWitness );
+            return _outlaw.commitDeed( deed, listWitness );
         }
 
         static WesternWitness makeWitness( uint64 witnessID, bool bLawman )

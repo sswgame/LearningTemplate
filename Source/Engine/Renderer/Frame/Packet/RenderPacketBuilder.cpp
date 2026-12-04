@@ -70,9 +70,9 @@ namespace sw
         return _packetScratch != nullptr && _scene.isCreated();
     }
 
-    bool RenderPacketBuilder::isMergeBatchesAcrossMaterials() const
+    bool RenderPacketBuilder::shouldMergeBatchesAcrossMaterials() const
     {
-        return _scene.isMergeBatchesAcrossMaterials();
+        return _scene.shouldMergeBatchesAcrossMaterials();
     }
 
     RenderFramePacket& RenderPacketBuilder::beginPacket()

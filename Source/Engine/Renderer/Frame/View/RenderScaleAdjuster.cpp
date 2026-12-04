@@ -83,7 +83,7 @@ namespace sw
         return pLimit != nullptr ? pLimit->_maxScale : 1.0f;
     }
 
-    bool RenderScaleAdjuster::acceptClockState( GPUFrameClockState state )
+    bool RenderScaleAdjuster::applyClockState( GPUFrameClockState state )
     {
         if ( state != GPUFrameClockState::Unsupported )
             return true;

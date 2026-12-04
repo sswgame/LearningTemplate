@@ -241,7 +241,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, RefreshBonesOffscreenMatchesVisibleJu
 
 /**
  * @brief [AnimationVisibilityTickTest] 본을 갱신하지 않는 화면 밖 유닛(AlwaysTickPose)도 루트 이동 · 알림 순서는 같지만 소켓은 마지막으로 보이던 포즈에 굳는다
- * @details 그래서 소켓 · 본으로 판정하는 컴포넌트는 `requireBonesWhenNotRendered` 로 AlwaysTickPoseAndRefreshBones 를 요구한다(아래 케이스 · 처리기 쪽은 AnimationNotifyTableTest.OnlyHitWindowUsesBonesForHitDetection).
+ * @details 그래서 소켓 · 본으로 판정하는 컴포넌트는 `validateBonesWhenNotRendered` 로 AlwaysTickPoseAndRefreshBones 를 요구한다(아래 케이스 · 처리기 쪽은 AnimationNotifyTableTest.OnlyHitWindowUsesBonesForHitDetection).
  */
 SW_TEST_CASE( AnimationVisibilityTickTest, TickPoseOnlyOffscreenKeepsTimeButFreezesSockets )
 {
@@ -258,9 +258,9 @@ SW_TEST_CASE( AnimationVisibilityTickTest, HitDetectionRequiresBonesWhenNotRende
     SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_EXPECT_TRUE( pMesh->getVisibilityBasedTickOption() == VisibilityBasedAnimationTickOption::AlwaysTickPose ); // 기본은 싼 쪽이다
-    SW_EXPECT_FALSE( pMesh->requireBonesWhenNotRendered( "RagdollComponent" ) );
+    SW_EXPECT_FALSE( pMesh->validateBonesWhenNotRendered( "RagdollComponent" ) );
     pMesh->setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones );
-    SW_EXPECT_TRUE( pMesh->requireBonesWhenNotRendered( "RagdollComponent" ) );
+    SW_EXPECT_TRUE( pMesh->validateBonesWhenNotRendered( "RagdollComponent" ) );
 }
 
 /** @brief [AnimationVisibilityTickTest] 계층에서 꺼진 오브젝트의 유닛은 프레임을 시작하지 않는다 — 풀에 쉬는 적이 일하는 유닛 · 군중 수(`Animation.CrowdSoloMeshes`)에 남지 않는다. 다시 켜면 다시 일한다. */

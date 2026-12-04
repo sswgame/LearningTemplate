@@ -126,7 +126,7 @@ namespace sw
         return result;
     }
 
-    float32 MetroidvaniaDuelist::computeAttackDamage( float32 baseDamage, const MetroidvaniaDuelist& target )
+    float32 MetroidvaniaDuelist::applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target )
     {
         if ( _pCatalog == nullptr )
             return baseDamage;

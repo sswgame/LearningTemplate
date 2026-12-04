@@ -708,7 +708,7 @@ namespace sw
         }
     }
 
-    optional<int32> MechArenaSimulation::findLockTarget( int32 pilotIndex )
+    optional<int32> MechArenaSimulation::acquireLockOnTarget( int32 pilotIndex )
     {
         MechPilot& pilot = _listPilot[static_cast<size_t>( pilotIndex )];
         if ( pilot._lockOn.hasTarget() == false )
@@ -786,7 +786,7 @@ namespace sw
         WeaponState& weapon = pilot._listWeaponState[static_cast<size_t>( slotIndex )];
         if ( weapon.getDef()._id.empty() )
             return;
-        const optional<int32> lockTarget = findLockTarget( pilotIndex );
+        const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
                                              ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
@@ -814,7 +814,7 @@ namespace sw
         if ( cooldown.isActive() )
             return;
         cooldown.start( slot._cooldownSeconds );
-        const optional<int32> lockTarget = findLockTarget( pilotIndex );
+        const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
                                              ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
@@ -1388,7 +1388,7 @@ namespace sw
             const MoveFrameData*     pMove     = slot._listMoveID.empty() ? nullptr : _pMoveCatalog->find( slot._listMoveID.front() );
             if ( pMove == nullptr )
                 return;
-            (void)findLockTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
+            (void)acquireLockOnTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
             if ( pilot._melee.start( *pMove ) == false )
                 return;
             pilot._comboStage   = 0;

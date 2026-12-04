@@ -359,7 +359,7 @@ namespace sw::editor
         (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationMarks::record( "ragdoll.bodyField" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
-            _model.spawnFromField();
+            _model.commitBodyPrefabPath();
         EditorAutomationMarks::record( "ragdoll.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewSceneAlt" ) );
 

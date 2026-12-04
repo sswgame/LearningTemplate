@@ -140,7 +140,7 @@ namespace sw
         [[nodiscard]] expected<void> handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes );
         [[nodiscard]] expected<void> handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes );
         /** @brief 답할 제어 프레임(PING · SETTINGS) 하나를 셉니다. 1 초 창에서 `_maxControlRepliesPerSecond` 를 넘으면 연결 오류입니다. */
-        [[nodiscard]] expected<void> countControlReply( MonotonicMilliseconds now );
+        [[nodiscard]] expected<void> recordControlReply( MonotonicMilliseconds now );
         [[nodiscard]] expected<void> handleWindowUpdate( const HTTP2FrameHeader& header, const uint8* pBody );
         [[nodiscard]] expected<void> handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
         [[nodiscard]] expected<void> handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );

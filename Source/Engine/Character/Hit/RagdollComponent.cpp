@@ -307,7 +307,7 @@ namespace sw
         {
             _phaseTaskRegistration = _pUnit->registerAnimationPhaseTask( kPhaseTask, *this );
             // 키네마틱 바디가 히트 존이다(맞은 영역 · 머리 맞힘) — 화면 밖에서 낡은 포즈를 따르면 맞음 판정이 틀린다.
-            (void)_pUnit->requireBonesWhenNotRendered( "RagdollComponent" );
+            (void)_pUnit->validateBonesWhenNotRendered( "RagdollComponent" );
         }
         else
         {

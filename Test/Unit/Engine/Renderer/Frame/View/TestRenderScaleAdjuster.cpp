@@ -26,15 +26,15 @@ namespace
     RenderScaleAdjusterSettings makeConfig()
     {
         RenderScaleAdjusterSettings config;
-        config._budgetMs       = Duration::fromMilliseconds( 16.7 );
-        config._minScale       = 0.5f;
-        config._stepDown       = 0.1f;
-        config._stepUp         = 0.05f;
-        config._overRatio      = 1.05f;
-        config._headroomRatio  = 0.8f;
-        config._downFrames     = 3;
-        config._upFrames       = 5;
-        config._discardSamples = 0;
+        config._budgetMs         = Duration::fromMilliseconds( 16.7 );
+        config._minScale         = 0.5f;
+        config._stepDown         = 0.1f;
+        config._stepUp           = 0.05f;
+        config._overRatio        = 1.05f;
+        config._headroomRatio    = 0.8f;
+        config._downFrames       = 3;
+        config._upFrames         = 5;
+        config._discardSamples   = 0;
         config._thermalLight     = makeThermalLimit( 1.0f, 1.0f );
         config._thermalModerate  = makeThermalLimit( 0.9f, 0.85f );
         config._thermalSevere    = makeThermalLimit( 0.8f, 0.7f );
@@ -179,16 +179,16 @@ SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
     RenderScaleAdjuster adjuster;
     SampleSequence      samples;
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
-    SW_EXPECT_TRUE( adjuster.acceptClockState( GPUFrameClockState::Off ) ); // 원한다는 표시가 렌더 스레드에 닿기 전
-    SW_EXPECT_TRUE( adjuster.acceptClockState( GPUFrameClockState::WarmingUp ) );
-    SW_EXPECT_TRUE( adjuster.acceptClockState( GPUFrameClockState::Ready ) );
+    SW_EXPECT_TRUE( adjuster.applyClockState( GPUFrameClockState::Off ) ); // 원한다는 표시가 렌더 스레드에 닿기 전
+    SW_EXPECT_TRUE( adjuster.applyClockState( GPUFrameClockState::WarmingUp ) );
+    SW_EXPECT_TRUE( adjuster.applyClockState( GPUFrameClockState::Ready ) );
     samples.feed( adjuster, 40.0f, 3 );
     SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
 
     GPUFrameClock clock;
     clock.setWanted( true );
     std::ignore = clock.readBack( nullptr, false ); // 타임스탬프 능력이 없는 디바이스
-    SW_EXPECT_FALSE( adjuster.acceptClockState( clock.getState() ) );
+    SW_EXPECT_FALSE( adjuster.applyClockState( clock.getState() ) );
     SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
 }
 
@@ -202,8 +202,14 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
         ThermalStatus _status;
         float32       _maxScale;
     } arrCase[] = {
-        { ThermalStatus::Unknown, 1.0f },  { ThermalStatus::None, 1.0f },     { ThermalStatus::Light, 1.0f },     { ThermalStatus::Moderate, 0.85f },
-        { ThermalStatus::Severe, 0.7f },   { ThermalStatus::Critical, 0.5f }, { ThermalStatus::Emergency, 0.5f }, { ThermalStatus::Shutdown, 0.5f },
+        {  ThermalStatus::Unknown,  1.0f},
+        {     ThermalStatus::None,  1.0f},
+        {    ThermalStatus::Light,  1.0f},
+        { ThermalStatus::Moderate, 0.85f},
+        {   ThermalStatus::Severe,  0.7f},
+        { ThermalStatus::Critical,  0.5f},
+        {ThermalStatus::Emergency,  0.5f},
+        { ThermalStatus::Shutdown,  0.5f},
     };
     for ( const auto& testCase : arrCase )
     {
@@ -259,11 +265,11 @@ SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidThermalLimits )
     RenderScaleAdjusterSettings config = makeConfig();
     config._thermalSevere._maxScale    = 0.4f; // _minScale(0.5) 아래
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
-    config                             = makeConfig();
-    config._thermalCritical._maxScale  = 0.8f; // Severe(0.7)보다 느슨하다
+    config                            = makeConfig();
+    config._thermalCritical._maxScale = 0.8f; // Severe(0.7)보다 느슨하다
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
-    config                             = makeConfig();
-    config._thermalLight._budgetRatio  = 0.0f;
+    config                            = makeConfig();
+    config._thermalLight._budgetRatio = 0.0f;
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
 }
 

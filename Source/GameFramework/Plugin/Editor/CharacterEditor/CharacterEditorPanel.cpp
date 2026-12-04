@@ -546,7 +546,7 @@ namespace sw::editor
         BonePoseEditModel&  pose = _document.getPoseModel();
         const hashed_string bone = _document.getSelectedBone();
         BoneTransform       current;
-        if ( bone.empty() || pose.getEffectiveTransform( bone, current ) == false )
+        if ( bone.empty() || pose.tryGetEffectiveTransform( bone, current ) == false )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SelectABoneToEditItsReferencePose" ) );
             return;

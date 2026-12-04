@@ -87,7 +87,7 @@ namespace sw
         /**
          * @brief 내가 @p target 을 칠 때의 피해를 계산합니다. 패리 직후(반격 창)이거나 상대 강인도가 무너졌으면 반격 배율을 곱하고, 반격 창은 그 한 번으로 닫힙니다.
          */
-        float32 computeAttackDamage( float32 baseDamage, const MetroidvaniaDuelist& target );
+        float32 applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target );
 
         bool                      isRiposteReady() const { return _riposteWindow.isActive(); }
         bool                      isGuarding() const { return _bGuarding == SW_TRUE; }

@@ -471,7 +471,7 @@ namespace sw
                         ( recreateMicroseconds - shutdownMicroseconds ) / constant::time::kMicrosecondsPerMillisecond, rebindTiming.c_str() );
         // 교체 뒤 디바이스에 매인 설정이 새 디바이스를 따르는지 한 줄로 남긴다.
         SW_LOG_INFO_ID( "Engine.ActiveBackendNowMerge", "Active backend is now %# (merge batches across materials %#, native bindless sampling %#)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ),
-                        _pPacketBuilder->isMergeBatchesAcrossMaterials() ? 1 : 0,
+                        _pPacketBuilder->shouldMergeBatchesAcrossMaterials() ? 1 : 0,
                         _pRHI->getDevice().supportsNativeBindlessSampling() ? 1 : 0 );
         return BackendChangeResult::Applied;
     }

@@ -312,7 +312,7 @@ namespace sw
         bool                                  bAnyShared = false;
         for ( const SkeletalMeshComponent* pSkeletalMesh : listActive )
         {
-            bAnyShared = bAnyShared || pSkeletalMesh->isShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
+            bAnyShared = bAnyShared || pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
         }
         if ( bAnyShared == false && _crowd.getBuckets().empty() )
             return;
@@ -332,7 +332,7 @@ namespace sw
         // 묶음 · 사본 · VAT 를 정한다(게임 스레드 — 메시를 갈아 끼운다). 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
         for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
         {
-            if ( pSkeletalMesh->isShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own )
+            if ( pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own )
                 pSkeletalMesh->updateCrowdMembership( _crowd );
             ++_arrCrowdModeCount[static_cast<uint32>( pSkeletalMesh->getCrowdMode() )];
         }

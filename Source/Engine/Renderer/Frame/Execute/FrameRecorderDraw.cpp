@@ -1067,7 +1067,7 @@ namespace sw
                 const GPUMeshBatch& batch = inoutState._batches[headIndex + groupIndex];
                 triangleCount += static_cast<uint64>( batch._indexCount / 3u ) * batch._visibleCapacity;
             }
-            if ( pDebug->allowDraw( context._passName, batchPSO.getPacked(), headPSO._pLayout, head._indexCount, groupCount, triangleCount ) == false )
+            if ( pDebug->recordDraw( context._passName, batchPSO.getPacked(), headPSO._pLayout, head._indexCount, groupCount, triangleCount ) == false )
                 return false;
         }
 #endif

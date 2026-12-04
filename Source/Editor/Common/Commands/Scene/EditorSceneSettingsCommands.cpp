@@ -23,7 +23,7 @@ namespace sw::editor
         const string      afterXML  = writeSceneSettingsXML( sceneSettings );
         if ( beforeXML == afterXML )
             return false;
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Scene settings" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Scene settings" ) == false )
             return false;
         if ( ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
             return false;

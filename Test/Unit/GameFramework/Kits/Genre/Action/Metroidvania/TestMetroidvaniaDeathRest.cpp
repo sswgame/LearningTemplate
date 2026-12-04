@@ -70,7 +70,7 @@ namespace
             return _state.initialize( _catalog, _wallet, &_loot ) && _healthMachine.initialize( _catalog.getRules()._health );
         }
 
-        int32 kill( const sw::hashed_string& spawnID, const sw::hashed_string& enemyID ) { return _state.registerKill( spawnID, enemyID, _flags, _random, _drops ); }
+        int32 kill( const sw::hashed_string& spawnID, const sw::hashed_string& enemyID ) { return _state.recordKill( spawnID, enemyID, _flags, _random, _drops ); }
 
         int32 countEvents( sw::MetroidvaniaDeathRestEventKind type )
         {
@@ -296,7 +296,7 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, LootTablesNeedALootCatalog )
     const sw::LootCatalog empty{};
     SW_EXPECT_FALSE( unopened.initialize( bench._catalog, bench._wallet, &empty ) );
     SW_EXPECT_FALSE( unopened.rest( kBench, bench._healthMachine ) );
-    SW_EXPECT_EQUAL( -1, unopened.registerKill( kSpawnA, kHusk, bench._flags, bench._random, bench._drops ) );
+    SW_EXPECT_EQUAL( -1, unopened.recordKill( kSpawnA, kHusk, bench._flags, bench._random, bench._drops ) );
     SW_EXPECT_TRUE( unopened.die( kHall, sw::float2{}, bench._healthMachine ).empty() );
     SW_EXPECT_FALSE( unopened.drinkFlask( bench._healthMachine ) );
     SW_EXPECT_FALSE( unopened.upgradeFlaskCharges() );
@@ -397,7 +397,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, UnopenedDuelistDoesNothing )
     SW_EXPECT_FALSE( duelist.tryDodge() );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseResult::Ignored );
     const sw::MetroidvaniaDuelist other;
-    SW_EXPECT_NEAR( 7.0f, duelist.computeAttackDamage( 7.0f, other ), kDuelTolerance );
+    SW_EXPECT_NEAR( 7.0f, duelist.applyRiposteMultiplier( 7.0f, other ), kDuelTolerance );
 }
 
 /**
@@ -558,32 +558,32 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
     SW_REQUIRE_TRUE( attacker.initialize( catalog ) );
     sw::MetroidvaniaDuelist target;
     SW_REQUIRE_TRUE( target.initialize( catalog ) );
-    SW_EXPECT_NEAR( 10.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
     attacker.pressParry();
     SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseResult::Parried );
-    SW_EXPECT_NEAR( 30.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
     SW_EXPECT_FALSE( attacker.isRiposteReady() );
-    SW_EXPECT_NEAR( 10.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
     attacker.pressParry();
     SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseResult::Parried );
     attacker.update( sw::GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( attacker.isRiposteReady() );
-    SW_EXPECT_NEAR( 10.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
     const sw::MetroidvaniaDefenseOutcome staggered = target.receiveAttack( 1.0f, 30.0f );
     SW_EXPECT_TRUE( staggered._bStaggered == SW_TRUE );
-    SW_EXPECT_NEAR( 30.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
-    SW_EXPECT_NEAR( 30.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance ); // 무너진 동안은 계속이다
+    SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 무너진 동안은 계속이다
 
     attacker.pressParry();
     SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseResult::Parried );
-    SW_EXPECT_NEAR( 30.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance ); // 둘 다여도 3 배 한 번
+    SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 둘 다여도 3 배 한 번
 
     target.update( sw::GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( target.getHealthMachine().isPoiseBroken() );
-    SW_EXPECT_NEAR( 10.0f, attacker.computeAttackDamage( 10.0f, target ), kDuelTolerance );
+    SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 }
 
 /**
@@ -665,7 +665,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
         if ( stepIndex % 11 == 6 )
         {
             const sw::MetroidvaniaDuelist target;
-            (void)duelist.computeAttackDamage( 10.0f, target );
+            (void)duelist.applyRiposteMultiplier( 10.0f, target );
         }
         duelist.update( sw::GameSeconds{ 1.0f / 32.0f } );
     };

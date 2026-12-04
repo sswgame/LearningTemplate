@@ -41,11 +41,11 @@ SW_TEST_CASE( RenderDebugRegistryTest, FrameRecordsDrawsInPassOrder )
     registry.beginFrame( { prepass, gbuffer, forward } );
     SW_REQUIRE_TRUE( registry.isRecording() );
     // 병렬 기록처럼 뒤 패스가 먼저 온다 — 공개할 때 실행 순서로 다시 선다.
-    SW_EXPECT_FALSE( registry.allowDraw( forward, 7, nullptr, 30, 1, 10 ) );
-    SW_EXPECT_TRUE( registry.allowDraw( gbuffer, 5, nullptr, 30, 2, 20 ) );
-    SW_EXPECT_TRUE( registry.allowDraw( gbuffer, 5, nullptr, 30, 1, 10 ) );
-    SW_EXPECT_FALSE( registry.allowDraw( gbuffer, 5, nullptr, 30, 1, 10 ) );
-    SW_EXPECT_TRUE( registry.allowDraw( prepass, 3, nullptr, 30, 1, 10 ) );
+    SW_EXPECT_FALSE( registry.recordDraw( forward, 7, nullptr, 30, 1, 10 ) );
+    SW_EXPECT_TRUE( registry.recordDraw( gbuffer, 5, nullptr, 30, 2, 20 ) );
+    SW_EXPECT_TRUE( registry.recordDraw( gbuffer, 5, nullptr, 30, 1, 10 ) );
+    SW_EXPECT_FALSE( registry.recordDraw( gbuffer, 5, nullptr, 30, 1, 10 ) );
+    SW_EXPECT_TRUE( registry.recordDraw( prepass, 3, nullptr, 30, 1, 10 ) );
     registry.endFrame();
     SW_EXPECT_FALSE( registry.isRecording() );
 
@@ -95,7 +95,7 @@ SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )
     registry.requestStats();
     registry.beginFrame( { pass } );
     SW_REQUIRE_TRUE( registry.isRecording() );
-    SW_EXPECT_TRUE( registry.allowDraw( pass, 1, nullptr, 3, 1, 4 ) );
+    SW_EXPECT_TRUE( registry.recordDraw( pass, 1, nullptr, 3, 1, 4 ) );
     registry.endFrame();
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getStats()._serial );
     SW_EXPECT_EQUAL( uint64{ 4 }, registry.getStats()._triangleCount );

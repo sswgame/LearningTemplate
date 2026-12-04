@@ -115,11 +115,11 @@ namespace sw
     {
         closeAllStates();
         _table = SharedAssetRef<AnimationNotifyTable>{ std::move( table ) };
-        requireFootBones();
-        requireBonesForHitDetection();
+        registerFootBones();
+        validateBonesForHitDetection();
     }
 
-    void AnimationNotifyComponent::requireFootBones()
+    void AnimationNotifyComponent::registerFootBones()
     {
         _boneRequirement.reset();
         SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
@@ -133,7 +133,7 @@ namespace sw
         _boneRequirement = pUnit->requireBones( std::move( listBone ) );
     }
 
-    void AnimationNotifyComponent::requireBonesForHitDetection() const
+    void AnimationNotifyComponent::validateBonesForHitDetection() const
     {
         const SkeletalMeshComponent* pUnit = getOwner() != nullptr ? getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
         if ( pUnit == nullptr || _table == nullptr )
@@ -142,7 +142,7 @@ namespace sw
         {
             if ( entry._pHandler != nullptr && entry._pHandler->usesBonesForHitDetection() )
             {
-                (void)pUnit->requireBonesWhenNotRendered( entry._handlerName.c_str() );
+                (void)pUnit->validateBonesWhenNotRendered( entry._handlerName.c_str() );
                 return; // 한 번 알리면 된다 — 고칠 곳은 유닛의 값 하나다
             }
         }
@@ -158,8 +158,8 @@ namespace sw
         _table = SharedAssetCache<AnimationNotifyTable>::acquire( _notifyTablePath );
         if ( _table == nullptr )
             SW_LOG_ERROR_ID( "AnimationNotify.NotifyTableCouldNot", "'%#': notify table '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _notifyTablePath.c_str() );
-        requireFootBones();
-        requireBonesForHitDetection();
+        registerFootBones();
+        validateBonesForHitDetection();
     }
 
     void AnimationNotifyComponent::linkToAnimator()

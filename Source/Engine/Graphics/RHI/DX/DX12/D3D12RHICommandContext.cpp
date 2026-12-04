@@ -192,7 +192,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || _pState->_bRecording != SW_FALSE )
             return;
-        _pDevice->waitForRingSlot();
+        _pDevice->acquireRecordingSlot();
         ID3D12CommandAllocator* pAllocator = _pDevice->currentAllocator();
         if ( pAllocator == nullptr || _pCommandList == nullptr )
             return;

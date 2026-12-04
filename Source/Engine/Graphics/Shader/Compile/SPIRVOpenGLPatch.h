@@ -40,6 +40,6 @@ namespace sw
          *          그 대상에서 DX 의 `SV_Position.y`(위에서 센 행 + 0.5)와 같은 값은 왼쪽 아래 원점이다. `OriginUpperLeft` 를 남기면 규격대로인 드라이버(AMD)는 y 를 H - y 로 뒤집어
          *          픽셀 좌표 무늬(디더)가 어긋났고, 그렇지 않은 드라이버(NVIDIA)만 우연히 맞았다. 기본 프레임버퍼(클립 원점 LOWER_LEFT)에 그리는 셰이더는 `SV_Position` 을 쓰지 않는다(fsr1 은 UV).
          */
-        static void useLowerLeftFragmentOrigin( vector<uint8>& ioBytecode );
+        static void patchFragmentOriginLowerLeft( vector<uint8>& ioBytecode );
     };
 } // namespace sw

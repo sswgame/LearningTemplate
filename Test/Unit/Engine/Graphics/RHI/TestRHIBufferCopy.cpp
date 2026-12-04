@@ -238,7 +238,7 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
 
 /**
  * @brief [RHIBufferCopyTest] 장치가 만들지 않은 PSO 를 걸고 장치가 만들지 않은 버퍼로 간접 인자 · 배리어를 내면 종류를 알 수 없어 알리고 버린다
- * @details 변이: `setComputePipelineState` 가 모르는 PSO 의 셰이더 정보를 확인 없이 읽으면 죽고, `requireBufferKind` 가 모르는 핸들을 받으면 백엔드 수가 올라 진다.
+ * @details 변이: `setComputePipelineState` 가 모르는 PSO 의 셰이더 정보를 확인 없이 읽으면 죽고, `validateBufferKind` 가 모르는 핸들을 받으면 백엔드 수가 올라 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
 {

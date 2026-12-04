@@ -197,7 +197,7 @@ namespace sw
         /** @brief 본 이름 테이블입니다. */
         const vector<RetargetBonePair>& getBonePairs() const { return _listBonePair; }
         /** @brief 같은 이름의 본을 자동으로 짝지을지입니다. */
-        bool isMappingSameNames() const { return _bMapSameNames == SW_TRUE; }
+        bool shouldMapSameNames() const { return _bMapSameNames == SW_TRUE; }
         /** @brief 루트와 골반 이동 비율의 덮어쓰기입니다. 0 이면 골반 높이 비를 계산합니다. */
         float32 getHeightRatioOverride() const { return _heightRatioOverride; }
         /** @brief 사슬을 추가합니다(코드로 만드는 프로필과 테스트용). */

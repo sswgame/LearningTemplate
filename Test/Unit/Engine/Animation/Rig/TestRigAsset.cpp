@@ -128,7 +128,7 @@ SW_TEST_CASE( RigAssetTest, RetargetProfileRoundTrips )
     RetargetProfile again;
     SW_REQUIRE_TRUE( again.loadFromDetachedText( profile.toXML(), "again.retarget.xml" ) );
     SW_EXPECT_TRUE( again.getTranslationMode() == RetargetTranslationMode::Copy );
-    SW_EXPECT_TRUE( again.isMappingSameNames() );
+    SW_EXPECT_TRUE( again.shouldMapSameNames() );
     SW_EXPECT_NEAR( 1.25f, again.getHeightRatioOverride(), 1e-6f );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( again.getChains().size() ) );
     SW_EXPECT_TRUE( again.getChains()[0]._bIKGoal == SW_TRUE );

@@ -157,16 +157,21 @@ namespace sw
         _state      = NavAgentState::Idle;
     }
 
-    float3 NavAgent::computeDesiredVelocity( const NavGrid& grid )
+    void NavAgent::advanceWaypointIndex()
+    {
+        if ( _state != NavAgentState::FollowingPath )
+            return;
+        // 중간 경로점은 가까이 가면 넘긴다. 마지막 점은 넘기지 않는다(도착 감속).
+        while ( _waypointIndex + 1 < _listPathPoint.size() && NavAgentInternal::getFlatDistance( _position, _listPathPoint[_waypointIndex] ) < _settings._waypointDistance )
+        {
+            ++_waypointIndex;
+        }
+    }
+
+    float3 NavAgent::computeDesiredVelocity( const NavGrid& grid ) const
     {
         if ( _state == NavAgentState::FollowingPath )
         {
-            // 중간 경로점은 가까이 가면 넘긴다. 마지막 점은 도착 감속.
-            while ( _waypointIndex + 1 < _listPathPoint.size() &&
-                    NavAgentInternal::getFlatDistance( _position, _listPathPoint[_waypointIndex] ) < _settings._waypointDistance )
-            {
-                ++_waypointIndex;
-            }
             const float3& waypoint = _listPathPoint[_waypointIndex];
             const bool    bLast    = _waypointIndex + 1 == _listPathPoint.size();
             return bLast ? Steering::arrive( _position, waypoint, _settings._maxSpeed, _settings._slowDistance )
@@ -215,6 +220,7 @@ namespace sw
     {
         if ( deltaTime <= 0.0f )
             return;
+        advanceWaypointIndex();
         float3 desired = computeDesiredVelocity( grid );
         if ( _settings._separationWeight > 0.0f && listNeighbor.empty() == false )
             desired = desired + Steering::separate( _position, _settings._radius, listNeighbor, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );

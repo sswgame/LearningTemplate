@@ -187,7 +187,7 @@ namespace sw
         return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
     }
 
-    const GameModeInput::Slot* GameModeInput::findOrAssign( const hashed_string& action, Query query ) const
+    const GameModeInput::Slot* GameModeInput::getOrAssignSlot( const hashed_string& action, Query query ) const
     {
         for ( const Slot& slot : _listSlot )
         {
@@ -269,31 +269,31 @@ namespace sw
 
     bool GameModeInput::wasActionTriggered( const hashed_string& action ) const
     {
-        const Slot* const pSlot = findOrAssign( action, Query::Triggered );
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Triggered );
         return pSlot != nullptr && _outIntent.wasTriggered( pSlot->_index );
     }
 
     bool GameModeInput::wasActionPressed( const hashed_string& action ) const
     {
-        const Slot* const pSlot = findOrAssign( action, Query::Pressed );
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Pressed );
         return pSlot != nullptr && _outIntent.wasTriggered( pSlot->_index );
     }
 
     bool GameModeInput::isActionDown( const hashed_string& action ) const
     {
-        const Slot* const pSlot = findOrAssign( action, Query::Down );
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Down );
         return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
     }
 
     float32 GameModeInput::getAxis1D( const hashed_string& action ) const
     {
-        const Slot* const pSlot = findOrAssign( action, Query::Axis1D );
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Axis1D );
         return pSlot != nullptr ? readValueSlot( _outIntent, pSlot->_index ) : 0.0f;
     }
 
     float2 GameModeInput::getVector2D( const hashed_string& action ) const
     {
-        const Slot* const pSlot = findOrAssign( action, Query::Vector2D );
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Vector2D );
         if ( pSlot == nullptr )
             return float2{};
         if ( pSlot->_index == kMoveSlot )

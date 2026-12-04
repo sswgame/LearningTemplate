@@ -470,7 +470,7 @@ namespace sw
                         if ( bNested || FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
                         gatherer.gatherCodeText( text, relative );
-                        gatherer.countFile();
+                        gatherer.recordScannedFile();
                     }
                 }
             }
@@ -498,7 +498,7 @@ namespace sw
                         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                             continue;
                         LocalizationTools::gatherAssetFile( project, gatherer, text, editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
-                        gatherer.countFile();
+                        gatherer.recordScannedFile();
                     }
                 }
             }

@@ -281,7 +281,7 @@ namespace sw
 
         // 호스트 모듈(App 의 에디터)이 끼어드는 지점. 이 클래스만으로는(전용 서버) 모두 아무 일도 하지 않는다.
         /** @brief 이번 프레임에 게임 로직을 돌려야 하는지 반환합니다. 호스트 모듈이 없으면 항상 true 입니다. */
-        virtual bool queryGameplayActive() const { return true; }
+        virtual bool isGameplayActive() const { return true; }
         /** @brief 월드 플레이 상태를 호스트 모듈이 정하면 true 를 반환합니다(에디터의 Play, Stop). false 면 `beginFrame` 이 월드를 플레이 상태로 켭니다. */
         virtual bool canControlWorldPlay() const { return false; }
         /**

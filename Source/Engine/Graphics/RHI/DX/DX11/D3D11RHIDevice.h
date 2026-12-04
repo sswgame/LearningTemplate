@@ -196,9 +196,9 @@ namespace sw
          * @details DXGI_ERROR_DEVICE_REMOVED · DEVICE_RESET · DEVICE_HUNG 등 제거 이유가 실패인 모든 경우가 이 한 곳으로 표시된다 — 호출 결과를 보는 자리마다 따로 표시하면 빠뜨린 자리의 티켓이
          *          손실 뒤에도 `Pending` 으로 남는다. 장치가 없으면 false 입니다.
          */
-        bool isDeviceRemoved();
+        bool pollDeviceRemoved();
         /**
-         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `isDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
+         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `pollDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
          * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
          */
         bool pollDeviceLost();
@@ -443,16 +443,16 @@ namespace sw
 
         /**
          * @brief 장치 손실을 전송 시리얼에 표시합니다(`RHITransferSerials::markLost`). 처음 표시한 호출만 원인을 로그로 남긴다 — 손실 뒤의 모든 호출이 같은 줄을 되풀이하지 않게 한다.
-         * @details 실제 손실을 표시하는 자리는 이 함수 하나다(`isDeviceRemoved` · `reportQueryFailure` · Present 실패가 부른다). `debugRemoveDevice` 만 시험용이라 로그를 경고로 남기려 직접 표시한다.
+         * @details 실제 손실을 표시하는 자리는 이 함수 하나다(`pollDeviceRemoved` · `reportQueryFailure` · Present 실패가 부른다). `debugRemoveDevice` 만 시험용이라 로그를 경고로 남기려 직접 표시한다.
          */
         void markDeviceLost( const utf8* pCause, HRESULT hr );
         /**
-         * @brief `GetData` 가 실패했을 때 부릅니다. 쿼리를 읽지 못하면 GPU 가 어디까지 왔는지 볼 수 없으므로, 제거 이유를 묻고(`isDeviceRemoved`) 제거가 아니어도 손실로 표시합니다.
+         * @brief `GetData` 가 실패했을 때 부릅니다. 쿼리를 읽지 못하면 GPU 가 어디까지 왔는지 볼 수 없으므로, 제거 이유를 묻고(`pollDeviceRemoved`) 제거가 아니어도 손실로 표시합니다.
          * @details 호출 쪽은 이 쿼리를 "끝남" 으로 취급해 대기 루프를 끝낸다(손실 뒤의 대기는 GPU 를 기다리지 않는다). 표시가 없으면 폴링 쪽 티켓이 `Pending` 으로 남는다.
          */
         void reportQueryFailure( HRESULT hr, const utf8* pStage );
         /** @brief 이벤트 쿼리를 한 번 묻습니다. 아직이면 false, 끝났거나 읽지 못하면(장치 제거 · 손실 표시) true 입니다. */
-        bool isEventQueryDone( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags );
+        bool pollEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags );
         /** @brief GPU 가 이벤트 쿼리를 지날 때까지 `waitForGPU` 로 묻습니다. 지났으면 true, 읽지 못했거나 시한을 넘기면 장치 손실로 넘기고 false 입니다. */
         [[nodiscard]] bool waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, const utf8* pWhat );
 

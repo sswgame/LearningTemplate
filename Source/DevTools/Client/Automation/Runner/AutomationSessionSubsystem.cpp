@@ -400,7 +400,7 @@ namespace sw
                 string                leak;
                 const auto            onInstanceEnded = SW_DELEGATE_LAMBDA( IGameRestarter::GameInstanceEndedDelegate, [this, &leak]()
                            {
-                    leak = findStageStateLeak();
+                    leak = captureStageAndDescribeLeaks();
                 } );
                 if ( pRestarter == nullptr || pRestarter->restartGame( onInstanceEnded ) == false )
                 {
@@ -419,14 +419,14 @@ namespace sw
             }
             else
             {
-                (void)findStageStateLeak(); // 첫 단계는 기준을 찍을 뿐이다
+                (void)captureStageAndDescribeLeaks(); // 첫 단계는 기준을 찍을 뿐이다
             }
             if ( startScene.empty() == false )
                 _pRunner->requireStartScene( startScene );
         }
     }
 
-    string AutomationSessionSubsystem::findStageStateLeak()
+    string AutomationSessionSubsystem::captureStageAndDescribeLeaks()
     {
         const bool              bFirstStage = _pChain->getStageIndex() == 0;
         AutomationStageSnapshot current     = AutomationStageSnapshot::capture( bFirstStage == false && _reproduceInput._bEditor == false );

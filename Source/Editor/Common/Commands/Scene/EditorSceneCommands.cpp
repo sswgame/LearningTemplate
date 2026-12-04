@@ -82,7 +82,7 @@ namespace sw::editor
 {
     GameObject* EditorSceneCommands::create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create GameObject" ) == false )
             return nullptr;
         if ( pManager == nullptr )
             return nullptr;
@@ -102,7 +102,7 @@ namespace sw::editor
 
     GameObject* EditorSceneCommands::duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pOriginal )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Duplicate GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Duplicate GameObject" ) == false )
             return nullptr;
         if ( pManager == nullptr || pOriginal == nullptr )
             return nullptr;
@@ -181,7 +181,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Reparent GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Reparent GameObject" ) == false )
             return false;
         const bool bInvalidReparentTarget = pChild == nullptr || pNewParent == nullptr || pChild == pNewParent;
         if ( bInvalidReparentTarget )
@@ -202,7 +202,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::unparent( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unparent GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Unparent GameObject" ) == false )
             return false;
         if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
@@ -217,7 +217,7 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::destroyObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& listObject )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Destroy GameObjects" ) || pManager == nullptr )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Destroy GameObjects" ) == false || pManager == nullptr )
             return 0;
         // 고른 조상이 있으면 건너뛴다. 조상을 지우면 자식도 지워지므로, 먼저 지운 자식을 다시 지우지 않는다.
         const vector<GameObject*> listRoot = EditorSelectionSubsystem::filterTopLevel( listObject );
@@ -268,7 +268,7 @@ namespace sw::editor
         outListCreated.clear();
         // 고른 조상이 있으면 건너뛴다. 조상의 복제가 서브트리째 자식을 복제하므로, 자식을 따로 또 복제하면 사본이 둘이 된다.
         const vector<GameObject*> listRoot            = EditorSelectionSubsystem::filterTopLevel( listObject );
-        const bool                bNothingToDuplicate = EditorPlaySessionSubsystem::refuseSceneEdit( "Duplicate GameObjects" ) || pManager == nullptr || listRoot.empty();
+        const bool                bNothingToDuplicate = EditorPlaySessionSubsystem::validateSceneEdit( "Duplicate GameObjects" ) == false || pManager == nullptr || listRoot.empty();
         if ( bNothingToDuplicate )
             return;
         fixed_string<constant::buffer::kMax64> transactionLabel;
@@ -288,7 +288,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Destroy GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Destroy GameObject" ) == false )
             return false;
         if ( pManager == nullptr || pObject == nullptr )
             return false;
@@ -302,7 +302,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObject, const utf8* pNewName )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Rename GameObject" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Rename GameObject" ) == false )
             return false;
         if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
@@ -331,7 +331,7 @@ namespace sw::editor
 
     Component* EditorSceneCommands::addComponent( EditorTransaction& transaction, GameObject* pObject, const hashed_string& typeName )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Add component" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Add component" ) == false )
             return nullptr;
         const bool bInvalidComponentTarget = pObject == nullptr || pObject->getMutableManager() == nullptr || typeName.empty();
         if ( bInvalidComponentTarget )
@@ -350,7 +350,7 @@ namespace sw::editor
 
     bool EditorSceneCommands::destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject, Component* pComp )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Remove component" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Remove component" ) == false )
             return false;
         const bool bInvalidRemoveArguments = pManager == nullptr || pObject == nullptr || pComp == nullptr;
         if ( bInvalidRemoveArguments )
@@ -446,7 +446,7 @@ namespace sw::editor
     void EditorSceneCommands::applyLocalTransform( GameObject* pObject, const float3& translation, const float3& rotationRad,
                                                    const float3& scale )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply local transform" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Apply local transform" ) == false )
             return;
         if ( pObject == nullptr )
             return;
@@ -462,7 +462,7 @@ namespace sw::editor
 
     void EditorSceneCommands::applyWorldTransform( GameObject* pObject, const float4x4& worldMatrix )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply world transform" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Apply world transform" ) == false )
             return;
         if ( pObject == nullptr )
             return;
@@ -526,7 +526,7 @@ namespace sw::editor
 
     void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObject, const ObjectSnapshot& before, string_view undoLabel )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Commit modify" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Commit modify" ) == false )
             return;
         if ( pObject == nullptr || before._xml.empty() )
             return;
@@ -642,7 +642,7 @@ namespace sw::editor
     {
         outListCreated.clear();
         const vector<ObjectClipboardEntry>& listCopied      = editor::getSubsystem<ObjectClipboardSubsystem>().getEntries();
-        const bool                          bNothingToPaste = EditorPlaySessionSubsystem::refuseSceneEdit( "Paste GameObjects" ) || pManager == nullptr || listCopied.empty();
+        const bool                          bNothingToPaste = EditorPlaySessionSubsystem::validateSceneEdit( "Paste GameObjects" ) == false || pManager == nullptr || listCopied.empty();
         if ( bNothingToPaste )
             return;
         // 복제와 같은 경로다. 배치가 복사할 때의 id 로 사본끼리 연결한다. 루트는 씬의 루트로 둔다. 다른 씬에는 원래 부모가 없기 때문이다.

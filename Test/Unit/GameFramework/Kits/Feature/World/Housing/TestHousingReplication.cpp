@@ -187,15 +187,15 @@ SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
     FakeNetPeers             peers( NetPeerRole::Client );
     HousingReplicationClient client;
     client.initialize( &peers );
-    SW_EXPECT_TRUE( client.isAwaitingServer() );
+    SW_EXPECT_TRUE( client.pollAwaitingServer() );
     SW_EXPECT_FALSE( client.isServerLost() );
     peers.connect( 0 ); // 붙었지만 씬을 읽는 중이다
-    SW_EXPECT_TRUE( client.isAwaitingServer() );
+    SW_EXPECT_TRUE( client.pollAwaitingServer() );
     peers.setWorldGeneration( 1 );
-    SW_EXPECT_FALSE( client.isAwaitingServer() );
+    SW_EXPECT_FALSE( client.pollAwaitingServer() );
     SW_EXPECT_FALSE( client.isServerLost() );
     peers.setWorldGeneration( 0 );
-    SW_EXPECT_FALSE( client.isAwaitingServer() );
+    SW_EXPECT_FALSE( client.pollAwaitingServer() );
     SW_EXPECT_TRUE( client.isServerLost() );
     peers.setWorldGeneration( 1 );
     SW_EXPECT_FALSE( client.isServerLost() );

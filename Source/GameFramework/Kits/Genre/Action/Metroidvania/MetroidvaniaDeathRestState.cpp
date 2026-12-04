@@ -144,7 +144,7 @@ namespace sw
         return rules._flaskHeal + rules._flaskHealPerUpgrade * static_cast<float32>( _flaskPotencyLevel );
     }
 
-    int32 MetroidvaniaDeathRestState::registerKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops )
+    int32 MetroidvaniaDeathRestState::recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops )
     {
         if ( _pCatalog == nullptr || isSpawnAlive( spawnID ) == false )
             return constant::invalid_index::kInt32;

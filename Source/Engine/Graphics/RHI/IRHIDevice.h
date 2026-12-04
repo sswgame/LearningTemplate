@@ -679,7 +679,7 @@ namespace sw
          * @brief 버퍼 @p buffer 를 만든 입구의 종류가 @p allowed 안인지 봅니다. 아니거나 모르는(놓은) 핸들이면 `RHI.BufferKindRejected` 를 남기고 false 입니다. 어느 스레드에서든 부른다.
          * @details 복사 · 간접 인자 · 되읽기 · 정점 갱신 입구가 이 하나로 본다. 다섯 백엔드가 네이티브 객체(힙 형식 · 용도 비트 · STAGING)로 따로 가리던 것을 대신한다.
          */
-        [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const;
+        [[nodiscard]] bool validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const;
 
         /**
          * @brief 구조 · 스토리지 버퍼, 내용을 담아 만든 정점 · 인덱스 버퍼, GPU 정점 풀 버퍼의 여러 조각을 한 번에 갱신합니다.
@@ -718,7 +718,7 @@ namespace sw
          * @brief 읽기 버퍼의 앞쪽 @p sizeBytes 를 @p pDestination 에 복사합니다. 끝난 작업을 기다리지 않습니다(DX11 은 드라이버의 사용 추적을 맞추려 짧게 기다리는 Map 이다).
          * @details 복사를 기록한 프레임의 GPU 작업이 끝난 뒤에만 부른다 — `notifyFrameCompletion` 의 `Completed` 통지 안이 그 자리다. 콜백은 완료를 확인하는 스레드에서 불리므로
          *          이 함수는 어느 스레드에서 불러도 안전하다(DX11 은 즉시 컨텍스트를 잠그고 GL 은 컨텍스트를 빌린다). 끝나기 전에 부르면 결과가 정해져 있지 않다(DX11 은 GPU 가 끝나기를 기다리고, DX12 · Vulkan 은 이전 내용이거나 0, GL 은 드라이버가 암묵적으로 기다린다).
-         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`requireBufferKind`).
+         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`validateBufferKind`).
          */
         [[nodiscard]] bool readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination );
 

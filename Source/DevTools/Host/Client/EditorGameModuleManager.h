@@ -106,7 +106,7 @@ namespace sw
          * @details 에디터가 없으면 항상 돕니다. 에디터가 있으면 Play 중일 때만 돕니다. 편집 중에 게임 update 가 돌면 저장하지 않은
          *          씬을 게임 코드가 바꿔 버립니다.
          */
-        bool queryGameplayActive() const override;
+        bool isGameplayActive() const override;
         bool canControlWorldPlay() const override { return hasEditor(); }
         /**
          * @brief 무엇을 언로드하든 에디터 시뮬레이션부터 멈춥니다.
@@ -131,7 +131,7 @@ namespace sw
         /** @brief 에디터를 실제로 호출할 수 있는 상태인지 확인합니다(인스턴스가 살아 있음). */
         bool hasEditor() const { return _editor != nullptr; }
         /** @brief 에디터가 월드를 틱해야 하는지 묻습니다. Pause 이면서 Step 이 아니면 false 입니다. */
-        bool queryTickScene() const;
+        bool shouldTickScene() const;
         /** @brief 이번 프레임의 게임 뷰와 씬 뷰 RT 핸들과 크기를 에디터에서 조회해 프레임 상태에 담습니다(보이지 않는 패널의 뷰는 비어 있습니다). */
         void sampleViewTargets();
 

@@ -109,7 +109,7 @@ namespace sw
         ILocalStoreKeyProvider( const ILocalStoreKeyProvider& )            = delete;
         ILocalStoreKeyProvider& operator=( const ILocalStoreKeyProvider& ) = delete;
 
-        [[nodiscard]] virtual bool getSealKey( uint8 ( &outKey )[kKeySize] ) = 0;
+        [[nodiscard]] virtual bool tryGetSealKey( uint8 ( &outKey )[kKeySize] ) = 0;
     };
 } // namespace sw
 

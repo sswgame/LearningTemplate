@@ -286,7 +286,7 @@ namespace sw
         /** @brief 쓴 메시지를 서술자에 묶인 채널(시작에서 정했다)로 모두에게 보내고 셉니다. */
         int32 broadcastMessage();
         /** @brief 보낸 수 @p sentCount 를 통계에 더합니다. 신뢰 창이 찬 연결은 거절로 센다. */
-        int32 countBroadcast( int32 connectedCount, int32 sentCount );
+        int32 recordBroadcast( int32 connectedCount, int32 sentCount );
 
     private:
         vector<Entry>               _listEntry;

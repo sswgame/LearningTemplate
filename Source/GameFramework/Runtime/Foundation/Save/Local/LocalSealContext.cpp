@@ -58,7 +58,7 @@ namespace sw
                 if ( context._pSecurityProvider == nullptr || context._pKeyProvider == nullptr )
                     return LocalStoreResult::Invalid;
                 uint8 arrDeviceKey[ILocalStoreKeyProvider::kKeySize] = {};
-                if ( context._pKeyProvider->getSealKey( arrDeviceKey ) == false )
+                if ( context._pKeyProvider->tryGetSealKey( arrDeviceKey ) == false )
                     return LocalStoreResult::IOError;
                 uint8      arrKeyID[kKeyIDSize] = {};
                 const bool bDerived             = context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,

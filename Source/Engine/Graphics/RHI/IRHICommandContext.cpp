@@ -383,7 +383,7 @@ namespace sw
         IRHIDevice& device = getContextDevice();
         device.getContractValidator().recordConstantBufferWrite( buffer, 0, device.getDrawDiagnostics() );
         // 쓰기 칸(프레임 칸 하나)을 넘는 쓰기를 다섯 백엔드가 같이 거절한다. 백엔드마다 보면 DX12 · Vulkan 은 잘리고 DX11 은 매핑 뒤 메모리를 덮었다.
-        if ( device.requireBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
+        if ( device.validateBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
             return;
         const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, device.findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
         if ( write.isEmpty() == false )
@@ -502,9 +502,9 @@ namespace sw
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
         using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+        if ( isDrawAllowed() == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
-        if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
         const RHICheckedIndirectArgs args =
             validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), countBuffer, countBufferOffset, "drawIndirect" );
@@ -518,9 +518,9 @@ namespace sw
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
         using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( isDrawAllowed() == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
-        if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
         // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
         // 부르는 곳은 FrameRecorderDraw 의 drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
@@ -578,7 +578,7 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         // 거절할 호출이 열린 패스를 닫지 않게 검사를 먼저 한다.
-        if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+        if ( validateBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         const RHICheckedIndirectArgs args = validateIndirectArgs( argumentBuffer, argumentBufferOffset, 1, static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), nullptr, 0, "dispatchIndirect" );
         if ( args.isEmpty() )
@@ -598,9 +598,9 @@ namespace sw
         recordBufferUse( args.getCountBuffer() ); // 개수 버퍼가 없으면 0 이고 recordUse 가 거른다
     }
 
-    bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
+    bool IRHICommandContext::validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
     {
-        return getContextDevice().requireBufferKind( buffer, allowed, pOperation );
+        return getContextDevice().validateBufferKind( buffer, allowed, pOperation );
     }
 
     RHICheckedIndirectArgs IRHICommandContext::validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
@@ -739,8 +739,8 @@ namespace sw
         const RHICheckedBufferReadback copy =
             RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
         using Internal    = RHICommandContextInternal;
-        const bool bKinds = copy.isEmpty() == false && requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
-                            requireBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
+        const bool bKinds = copy.isEmpty() == false && validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
+                            validateBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
         if ( bKinds == false )
             return;
         endRenderPassBefore( "copyBufferToReadback", RHIOutOfPassCommand::Copy );
@@ -753,8 +753,8 @@ namespace sw
         const RHICheckedBufferCopy copy =
             RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
         using Internal = RHICommandContextInternal;
-        if ( copy.isEmpty() || requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false ||
-             requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+        if ( copy.isEmpty() || validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false ||
+             validateBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
             return;
         endRenderPassBefore( "copyBufferRegion", RHIOutOfPassCommand::Copy );
         recordBufferUse( destination );

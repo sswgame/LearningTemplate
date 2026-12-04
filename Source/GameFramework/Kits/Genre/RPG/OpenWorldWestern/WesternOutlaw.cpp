@@ -135,7 +135,7 @@ namespace sw
         _honor.applyDialogueFlags( *_pFlags );
     }
 
-    bool WesternOutlaw::perform( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
+    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
     {
         if ( _pCatalog == nullptr )
             return false;

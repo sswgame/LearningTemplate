@@ -172,7 +172,7 @@ namespace
         {
             LocalDeviceKeyProvider keyProvider{ keyPath, &provider };
             SW_EXPECT_LOG( "LocalDeviceKeyProvider.UnreadableKeyReplaced" );
-            SW_REQUIRE_TRUE( keyProvider.getSealKey( arrKey ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
+            SW_REQUIRE_TRUE( keyProvider.tryGetSealKey( arrKey ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
         }
         StringBuilder<constant::buffer::kMax512> setAsidePath;
         setAsidePath.appendFormat( "%#%#", keyPath.str(), LocalDeviceKeyProvider::kUnreadableKeySuffix );
@@ -182,7 +182,7 @@ namespace
 
         uint8                  arrReloadedKey[ILocalStoreKeyProvider::kKeySize]{};
         LocalDeviceKeyProvider restarted{ keyPath, &provider };
-        SW_REQUIRE_TRUE( restarted.getSealKey( arrReloadedKey ) );
+        SW_REQUIRE_TRUE( restarted.tryGetSealKey( arrReloadedKey ) );
         SW_EXPECT_TRUE( std::memcmp( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
     }
 } // namespace

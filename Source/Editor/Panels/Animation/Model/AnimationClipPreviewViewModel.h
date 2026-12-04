@@ -49,7 +49,7 @@ namespace sw::editor
         /** @brief 새 미리보기 씬에는 몸이 없다 — 놓은 몸과 재생한 클립을 잊습니다. */
         void resetForNewScene();
         /** @brief 입력란의 몸 경로를 확정하고 다음 `syncBody` 가 몸을 다시 놓게 합니다(Spawn 단추). */
-        void spawnFromField();
+        void commitBodyPrefabPath();
         /** @brief 다음 `syncBody` 가 클립을 처음부터 다시 재생하게 합니다(Restart · 반복 바꾸기). */
         void requestReplay() { _playedClipPath.clear(); }
         /**

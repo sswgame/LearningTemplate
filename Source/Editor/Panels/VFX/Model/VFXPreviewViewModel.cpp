@@ -204,7 +204,7 @@ namespace sw::editor
         return float3{ MathUtil::cos( angle ) * kTargetOrbitRadius, 0.0f, MathUtil::sin( angle ) * kTargetOrbitRadius };
     }
 
-    void VFXPreviewViewModel::spawnTargetFromField()
+    void VFXPreviewViewModel::commitTargetPrefabPath()
     {
         _activeTargetPath = _targetPrefabPath;
         _bTargetPending   = SW_TRUE; // 다음 `syncPlayback` 이 몸을 다시 놓는다(같은 경로를 다시 눌러도 새로 놓는다, 빈 경로면 치운다)

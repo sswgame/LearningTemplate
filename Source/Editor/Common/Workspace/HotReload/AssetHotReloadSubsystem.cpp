@@ -624,7 +624,8 @@ namespace sw::editor
     void AssetHotReloadSubsystem::handleChangedFile( const string& relativePath )
     {
         if ( isAlreadyApplied( relativePath ) )
-            return; // 에디터가 저장하며 이미 반영했다(`applySavedAsset`) — 같은 저장의 늦은 사건이다
+            return;                                                                    // 에디터가 저장하며 이미 반영했다(`applySavedAsset`) — 같은 저장의 늦은 사건이다
+        _mapAppliedContentHash.erase( PathText::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
         applyChangedFile( relativePath );
     }
 
@@ -671,15 +672,12 @@ namespace sw::editor
         applyChangedFile( relativePath );
     }
 
-    bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath )
+    bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath ) const
     {
         const auto itApplied = _mapAppliedContentHash.find( PathText::normalizePath( relativePath ).str() );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
-        const bool bSame = ContentHash::computeFile( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == itApplied->second;
-        if ( bSame == false )
-            _mapAppliedContentHash.erase( itApplied ); // 그 뒤에 바깥에서 또 바뀌었다 — 반영한다
-        return bSame;
+        return ContentHash::computeFile( AssetHotReloadSubsystemInternal::makeDiskPath( relativePath ) ) == itApplied->second;
     }
 
     void AssetHotReloadSubsystem::reloadDependents( const string& relativePath )

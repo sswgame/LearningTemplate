@@ -137,7 +137,7 @@ namespace sw
             _listFailedStageLine.emplace_back( line.view() );
         }
         const bool bHasNext              = _stageIndex + 1 < _listPath.size();
-        const bool bRepeatedStop         = runResult.isFailure() && countRepeat( runResult );
+        const bool bRepeatedStop         = runResult.isFailure() && recordRepeat( runResult );
         const bool bContinueAfterFailure = _failurePolicy == ScenarioFailurePolicy::KeepGoing;
         if ( bContinueAfterFailure && result == AutomationResult::Skipped )
         {
@@ -169,7 +169,7 @@ namespace sw
         return false;
     }
 
-    bool AutomationScenarioChain::countRepeat( const AutomationRunResult& runResult )
+    bool AutomationScenarioChain::recordRepeat( const AutomationRunResult& runResult )
     {
         if ( runResult.getRepeatKey().empty() )
             return false;

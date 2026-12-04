@@ -139,7 +139,7 @@ namespace sw::editor
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view prefabPath = assetID.view();
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply to prefab" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Apply to prefab" ) == false )
             return false;
         if ( pObject == nullptr || prefabPath.empty() )
             return false;
@@ -231,7 +231,7 @@ namespace sw::editor
     bool EditorInspectorCommands::revertToPrefab( GameObject* pObject, string_view prefabPath )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Revert to prefab" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Revert to prefab" ) == false )
             return false;
         if ( pObject == nullptr || prefabPath.empty() )
             return false;
@@ -253,7 +253,7 @@ namespace sw::editor
 
     bool EditorInspectorCommands::unlinkPrefab( GameObject* pObject )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unlink prefab" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Unlink prefab" ) == false )
             return false;
         if ( pObject == nullptr )
             return false;

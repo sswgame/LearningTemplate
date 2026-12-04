@@ -346,7 +346,7 @@ namespace sw
         void   collectCandidates( int32 pilot, vector<LockOnCandidate>& outListCandidate ) const;
         float3 computeCenter( const MechPilot& pilot ) const;
         /** @brief 록온 대상(없으면 앞쪽의 가장 좋은 대상을 잡는다)입니다. 맞힐 대상이 없으면 비어 있습니다. */
-        optional<int32> findLockTarget( int32 pilot );
+        optional<int32> acquireLockOnTarget( int32 pilot );
         int32           countActiveSkills( const MechPilot& pilot ) const;
         /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호)입니다. 없으면 비어 있습니다. */
         optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;

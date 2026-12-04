@@ -76,9 +76,9 @@ namespace sw
         _gpuSceneBuilder.reset();
     }
 
-    bool RenderPacketSceneCollector::isMergeBatchesAcrossMaterials() const
+    bool RenderPacketSceneCollector::shouldMergeBatchesAcrossMaterials() const
     {
-        return _gpuSceneBuilder != nullptr && _gpuSceneBuilder->isMergeBatchesAcrossMaterials();
+        return _gpuSceneBuilder != nullptr && _gpuSceneBuilder->shouldMergeBatchesAcrossMaterials();
     }
 
     RenderPacketKeyLights RenderPacketSceneCollector::writeKeyLight( RenderFramePacket& packet, Scene& scene )

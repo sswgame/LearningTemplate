@@ -32,7 +32,7 @@ namespace sw
      * @brief 화면에 보이지 않는(뷰 밖 · 숨김) 유닛이 무엇을 계속 도는지입니다. 이름은 언리얼 `EVisibilityBasedAnimTickOption` 의 같은 값을 따른다.
      * @details 두 값 모두 시간 단계(상태 머신 · 알림 · 루트 모션 · 커브)는 매 프레임 돈다 — 화면 밖 적이 다가오는 거리 · 시간과 알림은 화면 안과 같다.
      *          다른 것은 본(포즈 · 모델 공간)뿐이다. 소켓 · 본을 읽어 판정하는 컴포넌트(래그돌 히트 존 · `HitWindow` 칼날 알림)는
-     *          `AlwaysTickPoseAndRefreshBones` 를 요구하고, 아니면 로드 오류다(`SkeletalMeshComponent::requireBonesWhenNotRendered`).
+     *          `AlwaysTickPoseAndRefreshBones` 를 요구하고, 아니면 로드 오류다(`SkeletalMeshComponent::validateBonesWhenNotRendered`).
      *          언리얼의 `OnlyTickMontagesWhenNotRendered` · `OnlyTickPoseWhenRendered`(시간도 멈춤)와 유니티 `CullCompletely` 는 두지 않는다 —
      *          멈춘 시간은 루트 모션 · 알림을 화면 밖에서 틀리게 하고, 시간 단계는 포즈보다 훨씬 싸다.
      *          유니티 `Animator.cullingMode` 로는 `AlwaysAnimate` · `CullUpdateTransforms` 와 같다.

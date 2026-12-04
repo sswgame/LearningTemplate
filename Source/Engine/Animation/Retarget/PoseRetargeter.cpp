@@ -194,7 +194,7 @@ namespace sw
             inoutListSourceBone.push_back( sourceBone );
             inoutListTargetBone.push_back( targetBone );
         }
-        if ( profile.isMappingSameNames() )
+        if ( profile.shouldMapSameNames() )
         {
             for ( uint32 targetBone = 0; targetBone < targetSkeleton.getBoneCount(); ++targetBone )
             {

@@ -73,7 +73,7 @@ namespace sw::editor
         }
     }
 
-    bool BonePoseEditModel::getEffectiveTransform( const hashed_string& bone, BoneTransform& outTransform ) const
+    bool BonePoseEditModel::tryGetEffectiveTransform( const hashed_string& bone, BoneTransform& outTransform ) const
     {
         const optional<uint32> boneIndex = _skeleton.findBoneIndex( bone );
         if ( boneIndex.has_value() == false )
@@ -94,7 +94,7 @@ namespace sw::editor
     expected<BoneTransform> BonePoseEditModel::findCurrent( const hashed_string& bone ) const
     {
         BoneTransform current;
-        if ( getEffectiveTransform( bone, current ) )
+        if ( tryGetEffectiveTransform( bone, current ) )
             return current;
         return unexpected( Error{ ErrorKind::NotFound, "Bone is not in the skeleton", bone.view() } );
     }

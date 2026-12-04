@@ -433,7 +433,7 @@ namespace sw
 
 namespace sw
 {
-    void CanvasPainter::drawLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
+    void CanvasPainter::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex )
     {
         const FontFaceChain chain      = fontService.getFaceChain( FontDesc{} );
         CanvasGlyphStyle    glyphStyle = style;

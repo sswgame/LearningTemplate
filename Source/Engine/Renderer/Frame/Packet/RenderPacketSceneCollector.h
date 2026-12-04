@@ -76,7 +76,7 @@ namespace sw
         /** @brief 스냅샷 빌더가 있는지(기동 단계가 섰는지) 반환합니다. */
         bool isCreated() const { return _gpuSceneBuilder != nullptr; }
         /** @brief 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). */
-        bool isMergeBatchesAcrossMaterials() const;
+        bool shouldMergeBatchesAcrossMaterials() const;
 
         /**
          * @brief 씬의 키라이트를 패킷의 주 광원(방향 · 세기 · 색 · 앰비언트)으로 싣고 고른 방향광 둘을 돌려줍니다. 주 패킷과 미리보기 패킷이 같은 규칙으로 부릅니다.

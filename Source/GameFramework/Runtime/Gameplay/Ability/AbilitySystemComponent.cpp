@@ -387,12 +387,12 @@ namespace sw
                     if ( bShouldInhibit )
                     {
                         activeEffect._bInhibited = SW_TRUE;
-                        disengageActiveEffect( activeEffect );
+                        removeActiveEffectGrants( activeEffect );
                     }
                     else
                     {
                         activeEffect._bInhibited = SW_FALSE;
-                        engageActiveEffect( activeEffect );
+                        addActiveEffectGrants( activeEffect );
                     }
                 }
             }

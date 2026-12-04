@@ -110,7 +110,7 @@ namespace sw
         };
 
         /** @brief 진 판정 @p runResult 의 반복 열쇠를 세고, 한도에 닿았으면 true 입니다(열쇠가 없는 실패는 세지 않는다). */
-        [[nodiscard]] bool countRepeat( const AutomationRunResult& runResult );
+        [[nodiscard]] bool recordRepeat( const AutomationRunResult& runResult );
 
     private:
         vector<string>        _listPath;

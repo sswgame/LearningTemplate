@@ -34,7 +34,7 @@ namespace sw
         /**
          * @brief 시계의 상태를 봅니다. 타임스탬프가 없는 장치(`Unsupported`)면 배율을 1 로 되돌리고 false 입니다 — 부르는 쪽은 자동 배율을 끈다(벽시계로 대신하지 않는다).
          */
-        [[nodiscard]] bool acceptClockState( GPUFrameClockState state );
+        [[nodiscard]] bool applyClockState( GPUFrameClockState state );
         /** @brief GPU 프레임 표본을 넣고 현재 배율을 돌려줍니다. 순번 0(아직 없음) · 이미 센 순번은 세지 않습니다. 설정 전에 부르면 1 입니다. */
         float32 update( const GPUFrameSample& sample );
         /** @brief 배율을 상한(열 제한이 없으면 1)으로 되돌리고 센 횟수를 지웁니다(끌 때, 씬이 바뀔 때). 열 상태는 그대로 둡니다. */

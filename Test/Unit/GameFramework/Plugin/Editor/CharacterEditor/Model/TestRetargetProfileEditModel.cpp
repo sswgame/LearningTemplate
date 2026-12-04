@@ -28,7 +28,7 @@ SW_TEST_CASE( RetargetProfileEditModelTest, SetterNotifiesOnceAndReplaceDoesNot 
     model.setMapSameNames( true );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Retarget same names" );
-    SW_EXPECT_TRUE( model.getProfile().isMappingSameNames() );
+    SW_EXPECT_TRUE( model.getProfile().shouldMapSameNames() );
 }
 
 /** @brief [RetargetProfileEditModelTest] 목표 자세 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — `DocumentEditSpan`) */

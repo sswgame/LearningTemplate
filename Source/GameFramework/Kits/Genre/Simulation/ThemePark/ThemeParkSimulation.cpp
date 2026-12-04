@@ -453,6 +453,7 @@ namespace sw
                     {
                         ++lineIndex;
                     }
+                    ensureQueueRoute( ride );
                     guest._position = computeQueuePosition( ride, lineIndex );
                     break;
                 }
@@ -595,16 +596,19 @@ namespace sw
         guest._walkTimer           = walkSeconds; // 남은 시간은 걸음마다 deltaTime 을 빼는 누적이라 float 초다
     }
 
-    float3 ThemeParkSimulation::computeQueuePosition( ParkRide& inoutRide, size_t lineIndex )
+    void ThemeParkSimulation::ensureQueueRoute( ParkRide& inoutRide )
     {
-        if ( inoutRide._listQueuePoint.empty() )
-        {
-            findWalkRoute( *_pWalkGrid, _pathfinder, inoutRide._entrance, _settings._gatePosition, inoutRide._listQueuePoint );
-            inoutRide._listQueuePoint.insert( inoutRide._listQueuePoint.begin(), inoutRide._entrance );
-        }
-        const float32 length   = ISchedulePathing::computeLength( inoutRide._listQueuePoint );
+        if ( inoutRide._listQueuePoint.empty() == false )
+            return;
+        findWalkRoute( *_pWalkGrid, _pathfinder, inoutRide._entrance, _settings._gatePosition, inoutRide._listQueuePoint );
+        inoutRide._listQueuePoint.insert( inoutRide._listQueuePoint.begin(), inoutRide._entrance );
+    }
+
+    float3 ThemeParkSimulation::computeQueuePosition( const ParkRide& ride, size_t lineIndex ) const
+    {
+        const float32 length   = ISchedulePathing::computeLength( ride._listQueuePoint );
         const float32 distance = _settings._queueSpacing * static_cast<float32>( lineIndex + 1 );
-        return ISchedulePathing::computePointAlong( inoutRide._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, length ) ) );
+        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, length ) ) );
     }
 
     void ThemeParkSimulation::sendHome( ParkGuest& guest, ParkGuestThought thought )

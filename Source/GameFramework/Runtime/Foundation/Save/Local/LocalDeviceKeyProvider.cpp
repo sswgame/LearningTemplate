@@ -84,7 +84,7 @@ namespace sw
         Memory::wipe( _arrKey, sizeof( _arrKey ) );
     }
 
-    bool LocalDeviceKeyProvider::getSealKey( uint8 ( &outKey )[kKeySize] )
+    bool LocalDeviceKeyProvider::tryGetSealKey( uint8 ( &outKey )[kKeySize] )
     {
         optional<Error> failure;
         AbsolutePath    setAsidePath;

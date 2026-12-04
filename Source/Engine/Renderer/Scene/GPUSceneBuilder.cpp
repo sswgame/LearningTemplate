@@ -583,7 +583,7 @@ namespace sw
         _listCandidateToInstance.resize( candidateCount, kInvalidCandidateIndex );
         _listCandidateMaterialElement.resize( candidateCount, 0u );
         syncWriteSlotFromPublished();
-        vector<GPUInstance>& pendingJob = instanceJob();
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
         pendingJob.resize( candidateCount, GPUSceneSlotBuffer::makeHole() ); // 끝에 붙은 칸은 구멍으로 시작한다(받는 쪽은 늘어난 칸을 통째로 받는다)
         if ( freshBatchCount > 0 )
         {
@@ -1548,7 +1548,7 @@ namespace sw
                 rebuildPartitionTables();
                 sortTransparent( cameraPosition );
             }
-            instanceJob().clear();
+            acquireInstanceWriteSlot().clear();
             _snapshot.clearBatches();
             populateBatches();
         }
@@ -1599,7 +1599,7 @@ namespace sw
         // 배치마다의 강조 비트는 강조 값 · 구성원이 바뀐 빌드만 다시 센다(매 빌드 모든 인스턴스를 훑지 않는다). 비트가 바뀐 배치가 있을 때만 배치 목록을 고친다(공유 중이면 베낀다).
         if ( _bBatchHighlightStale != SW_FALSE )
         {
-            _snapshot._highlightStyleMask = computeBatchHighlightMasks( _snapshot.getOpaqueBatches(), _listInstanceSourceIndex, instanceJob(), _listScratchHighlightMask );
+            _snapshot._highlightStyleMask = computeBatchHighlightMasks( _snapshot.getOpaqueBatches(), _listInstanceSourceIndex, acquireInstanceWriteSlot(), _listScratchHighlightMask );
 
             const vector_reference<const GPUMeshBatch> listOpaque = _snapshot.getOpaqueBatches();
             bool                                       bChanged   = false;
@@ -2053,7 +2053,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.GPUScene.build.refresh.loop" );
         // 쓰기 슬롯을 잡는다. 전체 훑기는 슬롯 전부를 새로 쓰므로 낡은 내용이 상관없고, 부분 훑기는 건드리지 않을 위치가
         // 발행본과 같아야 하므로 먼저 맞춘다(슬롯이 발행된 뒤 바뀐 구간만).
-        vector<GPUInstance>& pendingJob = instanceJob();
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
         // 칸 순이라 모든 칸을 돈다. 꼬리를 다시 만들 때는 투명 칸을 건너뛴다(꼬리 재방출이 쓴다).
         const size_t slotCount = pPrevious->size();
         if ( bPartialRefresh )
@@ -2103,7 +2103,7 @@ namespace sw
         // 만지는 칸이 겹치지 않는다. 청크는 투명 칸을 건너뛰고(포인터로 쓴다), 꼬리는 투명 칸만 제자리에 쓴다(배열 크기는 그대로다).
         // 접두부 청크를 다 기다린 뒤에 꼬리를 시작하면 두 시간이 더해진다. 호출하는 스레드가 첫 블록을 집으므로
         // 꼬리는 대개 이 스레드가 돌고 워커들이 접두부를 나눠 갖는다. 워커가 먼저 집어도 결과는 같다.
-        vector<GPUInstance>& pendingJob = instanceJob();
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
         // 청크는 참여 스레드보다 넉넉히 많아야 한다(2048이면 불투명 6000개에 청크 셋이라 여섯 스레드 중 셋이 놀고,
         // 갱신 구간이 청크 하나의 길이가 된다).
         constexpr uint32 kRefreshChunkSize = 512;
@@ -2199,7 +2199,7 @@ namespace sw
     {
         // 꼬리는 병렬 구간에서 이미 다시 방출했다 — 투명 칸을 제자리에 새로 썼다. 칸 순이라 투명 칸은 흩어져 있으므로, 발행본과 다른 칸만 구간으로 모은다
         // (정렬 순서만 바뀌고 배치 번호가 그대로인 칸은 올리지 않는다).
-        const vector<GPUInstance>& pendingJob = instanceJob();
+        const vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
         for ( const uint32 slot : _listScratchTransparentIndex )
         {
             if ( ioTooManyRuns )
@@ -2221,7 +2221,7 @@ namespace sw
     bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& ioTooManyRuns, const uint8* pSkipFlag )
     {
         // 부분 훑기는 더티 목록 순서라 직렬 루프다. 회전 인스턴스 수는 증감으로 유지한다. 인스턴스 배열은 칸 순이라 후보 번호가 곧 원소 번호다.
-        vector<GPUInstance>& pendingJob    = instanceJob();
+        vector<GPUInstance>& pendingJob    = acquireInstanceWriteSlot();
         const uint32         rawCount      = static_cast<uint32>( _listScratchRaw.size() );
         size_t               lastDirtySlot = static_cast<size_t>( -1 );
         for ( const uint32 primitiveSlot : _listDirtyPrimitive )
@@ -2337,7 +2337,7 @@ namespace sw
         _snapshot._bAllInstancesDirty = SW_TRUE;
         _snapshot._listDirtyInstanceRange.clear();
         // 칸 순 배열이다 — 실리지 않은 칸은 구멍으로 남고, 배치 방출이 실린 칸을 제자리에 쓴다.
-        instanceJob().assign( _listScratchCandidate.size(), GPUSceneSlotBuffer::makeHole() );
+        acquireInstanceWriteSlot().assign( _listScratchCandidate.size(), GPUSceneSlotBuffer::makeHole() );
         _listInstanceSourceIndex.clear();
         _listInstanceSourceIndex.reserve( _listScratchCandidate.size() );
         _bInstanceOrderChanged = SW_TRUE;
@@ -2466,7 +2466,7 @@ namespace sw
         const DrawCandidate& headCandidate = _listScratchCandidate[pSourceIndex[begin]];
 
         GPUMeshBatch         batch      = makeBatchHead( headCandidate, blendMode, pGroupMaterial );
-        vector<GPUInstance>& pendingJob = instanceJob();
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
         batch._instanceBase             = static_cast<uint32>( _listInstanceSourceIndex.size() ); // 차례 — 인스턴스 배열은 칸 순이다
         batch._instanceCount            = end - begin;
         // LOD 그룹이 없는 배치의 가시 구간은 인스턴스 구간과 같은 길이다(구간 시작만 앞 배치들의 가시 구간 끝에서 이어진다).

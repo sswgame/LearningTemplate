@@ -477,12 +477,12 @@ namespace sw
         /** @brief 적용된 이펙트를 활성 목록에서 해제합니다. 태그, 집계, 큐, 알림을 함께 정리합니다. */
         void removeActiveEffectInternal( ActiveGameplayEffect& activeEffect, AbilityEffectLogKind cause );
         /**
-         * @brief 걸린 이펙트가 대상에 주는 것(부여 태그 · 부여 어빌리티 · 모디파이어 집계)을 붙입니다. `disengageActiveEffect` 와 짝입니다.
+         * @brief 걸린 이펙트가 대상에 주는 것(부여 태그 · 부여 어빌리티 · 모디파이어 집계)을 붙입니다. `removeActiveEffectGrants` 와 짝입니다.
          * @details 걸 때 · 해제할 때 · 걸린 동안의 태그 조건이 바뀔 때가 모두 이 짝 하나를 지나므로, 주는 것이 하나 늘어도 빠뜨릴 곳이 없습니다.
          */
-        void engageActiveEffect( ActiveGameplayEffect& activeEffect );
-        /** @brief `engageActiveEffect` 가 붙인 것을 뗍니다. */
-        void disengageActiveEffect( ActiveGameplayEffect& activeEffect );
+        void addActiveEffectGrants( ActiveGameplayEffect& activeEffect );
+        /** @brief `addActiveEffectGrants` 가 붙인 것을 뗍니다. */
+        void removeActiveEffectGrants( ActiveGameplayEffect& activeEffect );
         /** @brief 걸린 동안의 태그 조건(`_ongoingRequiredTags`)을 지금 태그로 다시 보고, 멈춤 · 재개가 바뀐 이펙트를 떼고 붙입니다. */
         void refreshOngoingTagRequirements();
         /** @brief 가진 태그가 생기거나 사라질 때 부릅니다(`_ownedTagCounts` 구독). 걸린 동안의 조건을 다시 보고, 생긴 태그로 발동하는 어빌리티를 발동합니다. */

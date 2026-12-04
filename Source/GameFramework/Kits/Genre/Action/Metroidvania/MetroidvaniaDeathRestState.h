@@ -138,7 +138,7 @@ namespace sw
          * @param spawnID 그 적이 놓인 위치(같은 위치는 쉬기 전까지 다시 나오지 않는다)
          * @return 얻은 통화입니다. 모르는 적이거나 이미 쓰러뜨린 위치면 −1 을 반환합니다.
          */
-        int32 registerKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops );
+        int32 recordKill( const hashed_string& spawnID, const hashed_string& enemyID, GameFlags& flags, GameRandom& random, ItemStackList& outDrops );
         /** @brief 그 위치의 적이 지금 살아 있는지(처치 기록이 없는지) 반환합니다. */
         bool isSpawnAlive( const hashed_string& spawnID ) const;
         /** @brief 쌓인 알림을 꺼내 갑니다. */

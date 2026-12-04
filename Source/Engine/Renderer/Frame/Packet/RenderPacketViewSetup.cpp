@@ -116,7 +116,7 @@ namespace sw
         if ( pFrameRenderer == nullptr )
             return _renderScaleAdjuster->getScale();
         const GPUFrameClock& clock = pFrameRenderer->getGPUFrameClock();
-        if ( _renderScaleAdjuster->acceptClockState( clock.getState() ) == false )
+        if ( _renderScaleAdjuster->applyClockState( clock.getState() ) == false )
         {
             SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
             _bAutoRenderScaleActive = SW_FALSE;

@@ -114,7 +114,9 @@ namespace sw
         const NavAgentSettings& getSettings() const { return _settings; }
 
     private:
-        float3 computeDesiredVelocity( const NavGrid& grid );
+        /** @brief 가까이 간 중간 경로점을 넘깁니다. `computeDesiredVelocity` 앞에 부릅니다. */
+        void   advanceWaypointIndex();
+        float3 computeDesiredVelocity( const NavGrid& grid ) const;
         void   moveWithCollision( const NavGrid& grid, const float3& delta );
 
     private:

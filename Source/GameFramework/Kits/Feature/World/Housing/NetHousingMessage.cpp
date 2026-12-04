@@ -625,7 +625,7 @@ namespace sw
         _bServerReached = SW_FALSE;
     }
 
-    bool HousingReplicationClient::isAwaitingServer()
+    bool HousingReplicationClient::pollAwaitingServer()
     {
         if ( _pHost != nullptr && _pHost->isInWorld( 0 ) )
             _bServerReached = SW_TRUE;

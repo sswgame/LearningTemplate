@@ -344,7 +344,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "vfx.targetField" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSpawn } ) )
-            _model.spawnTargetFromField(); // 빈 칸이면 타깃을 치운다
+            _model.commitTargetPrefabPath(); // 빈 칸이면 타깃을 치운다
         EditorAutomationMarks::record( "vfx.targetSpawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "TargetSpawnTip" ) );
 
