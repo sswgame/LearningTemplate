@@ -11,7 +11,7 @@
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
 	<!-- ② -->
-	<DevCommand line="face.speak Head game/playground/voice/testline.wav"/>
+	<DevCommand line="face.speak Head game/playground/testbed/voice/testline.wav"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="1"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" atLeast="0.2" timeoutSeconds="2"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="mouthWide" atLeast="0.05" timeoutSeconds="3"/> <!-- 다른 비즘(EE)도 온다 — 한 비즘만 여닫는 진폭 립싱크가 아니다 -->
