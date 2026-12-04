@@ -717,6 +717,60 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 }
 
 /**
+ * @brief [RTSSimulationTest] 생산 완료는 건물 참조를 쥔 채 유닛을 만든다(`completeProduction` → `spawnUnit`). 새 유닛이 저장소의 청크 경계를 넘어도
+ *        앞서 받은 건물 주소는 그대로이고, 생산이 끝난 뒤 읽은 집결지가 새 유닛의 명령에 들어간다. 저장소를 `vector` 로 되돌리면 재할당 뒤 해제된 건물을 읽는다
+ */
+SW_TEST_CASE( RTSSimulationTest, ProductionAcrossStorageGrowthKeepsHeldUnit )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSimulationTest" ) );
+    sw::RTSSimulation world;
+    SW_REQUIRE_TRUE( world.initialize( catalog, kMapSize, kMapSize ) );
+    sw::Wallet wallet;
+    wallet.add( world.getSettings()._mineralCurrency, 1000 );
+    SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
+    const sw::RTSUnitID depotID = world.spawnUnit( kDepot, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
+    SW_REQUIRE_TRUE( depotID.isValid() );
+
+    // 해병 셋 가운데 둘째가 새 청크를 연다: 주인 없는 광물로 첫 청크를 하나 남기고 채운다.
+    constexpr size_t kUnitPerChunk = sw::PagedArray<sw::RTSUnit, sw::PagedArraySequence>::kElementPerChunk;
+    for ( size_t slot = 1; slot + 1 < kUnitPerChunk; ++slot )
+    {
+        const int32 cell = static_cast<int32>( slot - 1 );
+        SW_REQUIRE_TRUE( world.spawnUnit( kMinerals, sw::RTSSimulation::kNoOwner, sw::float3{ 20.5f + static_cast<float32>( cell % 28 ), 0.0f, 20.5f + static_cast<float32>( cell / 28 ) } ).isValid() );
+    }
+
+    const sw::float3 rally{ 12.5f, 0.0f, 4.5f };
+    world.setRallyPoint( depotID, rally );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_REQUIRE_TRUE( world.train( depotID, kMarine ) == sw::RTSCommandResult::Ok );
+    }
+    const sw::RTSUnit* pDepot = world.findUnit( depotID );
+    SW_REQUIRE_NOT_NULL( pDepot );
+    for ( int32 step = 0; step < 1500 && world.countUnits( 0, kMarine, false ) < 3; ++step )
+    {
+        (void)world.update( sw::GameSeconds{ 0.05f }, 1.0f );
+    }
+    SW_REQUIRE_EQUAL( 3, world.countUnits( 0, kMarine, false ) );
+    SW_EXPECT_TRUE( pDepot == world.findUnit( depotID ) );
+    SW_EXPECT_TRUE( pDepot->_listProduction.empty() );
+    SW_EXPECT_EQUAL( 0, pDepot->_owner );
+
+    const sw::RTSUnit* pLast = nullptr; // 이번 걸음에 막 나온 해병이라 집결 명령이 아직 남아 있다
+    world.forEachUnit( [&pLast]( const sw::RTSUnit& unit )
+    {
+        if ( unit._pDef->_id == kMarine && ( pLast == nullptr || pLast->_id.index() < unit._id.index() ) )
+            pLast = &unit;
+    } );
+    SW_REQUIRE_NOT_NULL( pLast );
+    SW_EXPECT_TRUE( pLast->_id.index() >= kUnitPerChunk );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pLast->_listOrder.size() );
+    SW_EXPECT_NEAR( rally._x, pLast->_listOrder.front()._target._x, 0.001f );
+    SW_EXPECT_NEAR( rally._z, pLast->_listOrder.front()._target._z, 0.001f );
+}
+
+/**
  * @brief [RTSSimulationTest] 결정성: 같은 걸음은 같은 바이트를 내고, 쓰고 읽은 판은 끊김 없이 돈 판과 같게 이어 돈다
  * @details 경로는 싣지 않으므로(`readState` 가 다시 구한다) 저장은 앞 절반(생산만 — 움직이는 유닛이 없다) 끝에 두고, 채취 · 건설 · 무리 공격 이동 · 전투는 뒤 절반에 돈다.
  */
