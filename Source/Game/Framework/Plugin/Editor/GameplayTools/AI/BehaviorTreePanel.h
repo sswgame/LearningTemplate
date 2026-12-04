@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
@@ -30,8 +30,9 @@ namespace sw::editor
     /**
      * @class BehaviorTreePanel
      * @brief 행동 트리 데이터 파일 하나를 노드 그래프로 편집하는 창입니다.
+     * @details 캔버스 여닫기는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 한다. 트리는 모델이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
      */
-    class BehaviorTreePanel final : public EditorDocumentPanel
+    class BehaviorTreePanel final : public EditorGraphDocumentPanelBase
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelRegistrySubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -88,7 +89,6 @@ namespace sw::editor
 
     private:
         BehaviorTreeEditModel        _model;
-        EditorNodeGraph              _nodeGraph;
         vector<EditorGraphNodeIssue> _listIssue;
         vector<Placement>            _listPlacement;
         vector<uint32>               _listPreorder;

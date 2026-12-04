@@ -81,9 +81,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( BehaviorTreePanel, BehaviorTreePanel::kPanelID, EditorPanelCategory::Custom, 9320 );
 
     BehaviorTreePanel::BehaviorTreePanel()
-        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, BehaviorTreePanelInternal::kInitialSize }
+        : EditorGraphDocumentPanelBase{ EditorAssetType{ EditorAssetTypeIDs::kData }, "Move Behavior Tree Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus,
+                                        BehaviorTreePanelInternal::kInitialSize }
         , _model{}
-        , _nodeGraph{}
         , _listIssue{}
         , _listPlacement{}
         , _listPreorder{}
@@ -269,14 +269,12 @@ namespace sw::editor
         if ( liveRunnerName.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Live", TextArgumentList().addText( "liveRunnerName", liveRunnerName.c_str() ) ).c_str() );
 
-        // 확장 모듈은 imgui-node-editor 를 자기 사본으로 링크하므로, 캔버스를 연 뒤 이 사본에도 지금 편집기를 건다(`EditorGraphDocumentPanel::beginGraphCanvas` 와 같다).
-        if ( _nodeGraph.beginCanvas( BehaviorTreePanelInternal::kCanvasID, BehaviorTreePanelInternal::kCanvasSettingsFile, "behaviorTree" ) == false )
+        if ( beginGraphCanvas( BehaviorTreePanelInternal::kCanvasID, BehaviorTreePanelInternal::kCanvasSettingsFile, "behaviorTree" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
             return;
         }
-        ed::SetCurrentEditor( _nodeGraph.getContext() );
 
         for ( size_t index = 0; index < _listPreorder.size(); ++index )
         {
@@ -324,8 +322,7 @@ namespace sw::editor
         if ( _nodeGraph.findSelectedNode( _selectedID ) == false )
             _selectedID = BehaviorTreeEditModel::kNoNode;
 
-        _nodeGraph.finishCanvas( _model.getNodeCount() );
-        ed::SetCurrentEditor( nullptr );
+        finishGraphCanvas( _model.getNodeCount() );
     }
 
     void BehaviorTreePanel::drawNode( const BehaviorTreeEditNode& node, bool bActive )
