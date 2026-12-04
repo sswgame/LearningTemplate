@@ -57,6 +57,25 @@ namespace sw
 
     ServerObservability::~ServerObservability() = default;
 
+    bool ServerObservability::readOpsSettings( const ServerConfig& config, OpsHTTPEndpointDesc& outSettings )
+    {
+        if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), outSettings._bindAddress ) == false )
+        {
+            SW_LOG_ERROR_ID( "Server.ServerConfigOpsListenAddressNot", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
+            return false;
+        }
+        outSettings._bindAddress._port = static_cast<uint16>( config._opsPort ); // 포트는 `_opsPort` 가 기준이다(주소 필드에 포트를 적어도 무시한다).
+        // 토큰은 환경에서만 읽는다(관리 채널과 같다). 없으면 인증 없이 열고, 그때는 루프백 · 사설 바인드만 받는다.
+        (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, outSettings._bearerToken );
+        if ( outSettings._bearerToken.empty() && OpsHTTPEndpoint::isBindAllowedWithoutToken( outSettings._bindAddress ) == false )
+        {
+            SW_LOG_ERROR_ID( "Server.CheckOpsBindNeedsToken", "Server config opens the ops endpoint on '%#' (not loopback or private) but the token environment variable '%#' is not set",
+                             config._opsListenAddress.c_str(), config._opsTokenEnvironment.c_str() );
+            return false;
+        }
+        return true;
+    }
+
     uint32 ServerObservability::writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
     {
         // 이력 링 버퍼를 직접 읽는다 — 할당 · 잠금 없음. 실을 틱 수는 설정이 정한다(문맥 파일 버퍼 8KB 안).
@@ -86,14 +105,8 @@ namespace sw
         if ( config._opsPort == 0 )
             return true;
         OpsHTTPEndpointDesc opsSettings;
-        if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), opsSettings._bindAddress ) == false )
-        {
-            SW_LOG_ERROR_ID( "Server.ServerConfigOpsListenAddressNot", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
+        if ( readOpsSettings( config, opsSettings ) == false )
             return false;
-        }
-        opsSettings._bindAddress._port = static_cast<uint16>( config._opsPort ); // 포트는 `_opsPort` 가 기준이다(주소 필드에 포트를 적어도 무시한다).
-        // 토큰은 환경에서만 읽는다(관리 채널과 같다). 없으면 인증 없이 열고, 그때 엔드포인트가 루프백 · 사설 밖 바인드를 거절한다.
-        (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsSettings._bearerToken );
         unique_ptr<IStreamTransport> opsTransport = StreamTransportFactory::createPlatformTransport();
         if ( opsTransport == nullptr )
         {

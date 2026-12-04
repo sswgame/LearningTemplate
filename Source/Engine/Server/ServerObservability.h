@@ -14,6 +14,7 @@
 
 namespace sw
 {
+    struct OpsHTTPEndpointDesc;
     struct ServerConfig;
 
     class MetricCounter;
@@ -43,6 +44,11 @@ namespace sw
          * @param processStart 프로세스 기동 시각(단조) — 프로세스 지표의 시작 시각을 벽시계로 옮길 때 쓴다.
          */
         [[nodiscard]] bool initialize( const ServerConfig& config, MonotonicNanoseconds processStart );
+        /**
+         * @brief 운영 엔드포인트 설정(바인드 주소 · 환경 변수의 토큰)을 @p outSettings 에 읽습니다. 주소가 틀리거나, 토큰 없이 루프백 · 사설 밖에 열려 하면 오류 로그를 남기고 false 입니다.
+         * @details 설정 검사(`ServerApp` 의 검사만 모드)와 `initialize` 가 같은 규칙을 이 함수 하나로 본다. `_opsPort` 가 0 이 아닐 때만 부른다.
+         */
+        [[nodiscard]] static bool readOpsSettings( const ServerConfig& config, OpsHTTPEndpointDesc& outSettings );
         /** @brief 운영 엔드포인트를 닫고 모든 것을 지웁니다. 일부만 섰어도 됩니다. 로그를 남기므로 엔진(로거)보다 먼저 부릅니다. */
         void shutdown();
 

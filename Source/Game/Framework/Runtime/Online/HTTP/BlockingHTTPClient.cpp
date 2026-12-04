@@ -35,7 +35,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _sendMutex };
-        return _client.initialize();
+        return _client.initialize( HTTPClientDesc{} );
     }
 
     void BlockingHTTPClient::shutdown()

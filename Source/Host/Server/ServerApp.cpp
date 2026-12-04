@@ -600,24 +600,10 @@ namespace sw
 
     bool ServerApp::validateServerConfig( const ServerConfig& config )
     {
-        bool bValid = true;
-        if ( config._opsPort > 0 )
-        {
-            NetAddress opsAddress;
-            SecretText opsToken;
-            (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsToken ); // 없으면 인증 없이 — 그때는 루프백 · 사설 바인드만
-            if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), opsAddress ) == false )
-            {
-                SW_LOG_ERROR_ID( "Server.CheckOpsListenAddress", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
-                bValid = false;
-            }
-            else if ( opsToken.empty() && OpsHTTPEndpoint::isBindAllowedWithoutToken( opsAddress ) == false )
-            {
-                SW_LOG_ERROR_ID( "Server.CheckOpsBindNeedsToken", "Server config opens the ops endpoint on '%#' (not loopback or private) but the token environment variable '%#' is not set",
-                                 config._opsListenAddress.c_str(), config._opsTokenEnvironment.c_str() );
-                bValid = false;
-            }
-        }
+        bool                bValid = true;
+        OpsHTTPEndpointDesc opsSettings;
+        if ( config._opsPort > 0 && ServerObservability::readOpsSettings( config, opsSettings ) == false )
+            bValid = false;
         if ( config._adminServicePort > 0 )
         {
             NetAddress adminAddress;
@@ -628,12 +614,8 @@ namespace sw
             }
         }
         SecretText adminToken;
-        if ( config._adminChannelPort > 0 && SecretText::tryReadEnvironmentNonEmpty( config._adminChannelTokenEnvironment, adminToken ) == false )
-        {
-            SW_LOG_ERROR_ID( "Server.CheckAdminChannelToken", "Server config enables the admin channel (_adminChannelPort=%#) but the token environment variable '%#' is not set",
-                             config._adminChannelPort, config._adminChannelTokenEnvironment.c_str() );
+        if ( ServerAdminChannel::readToken( config, adminToken ) == false )
             bValid = false;
-        }
         CrashReportConsent consent = CrashReportConsent::Local;
         if ( parseCrashReportConsent( config._crashReportConsent, consent ) == false || consent == CrashReportConsent::Ask )
         {
