@@ -172,11 +172,35 @@ namespace sw
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
             const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
-            // 숫자 꼴(배열 · 축 객체)로 못 읽으면 직렬화기에 넘긴다. 객체 값을 따로 읽는 처리기 형식이 있을 수 있다.
-            const bool bNumbers = prop._bIsContainer == SW_FALSE && ( field.isArray() || field.isObject() ) && JSONFieldsInternal::readNumbers( field, prop, pInstance, context );
-            const bool bRead    = bNumbers || JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
+            // 구조체 원소의 vector · deque 는 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 바깥 문서의 새 키가 오류가 되고, 빠진 필수 키 오류 글에 원소 번호 · 키 이름이 없다.
+            const bool            bVariableLength = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false && pSequence->isOptional() == false;
+            const TypeInfo* const pElementType    = bVariableLength && prop._nestedContainer == nullptr ? ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context ) : nullptr;
             // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
             const bool bExternal = pOutListIgnoredKey != nullptr;
+            if ( pElementType != nullptr )
+            {
+                // 원소의 오류는 안에서 원소 번호와 함께 남는다.
+                bool bElementsRead = field.isArray();
+                if ( bElementsRead == false )
+                    SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' must be an array of %# objects", sourceName, key, pElementType->_name.c_str() );
+                void* const pContainer = prop.getRawPointer( pInstance );
+                pSequence->clear( pContainer );
+                for ( size_t index = 0; field.isArray() && index < field.size(); ++index )
+                {
+                    pSequence->addElementDefault( pContainer );
+                    StringBuilder<constant::buffer::kMax256> elementName;
+                    elementName.appendFormat( "%#.%#[%#]", sourceName, key, index );
+                    bElementsRead = readKeys( field.at( index ), pSequence->getElement( pContainer, index ), nullptr, *pElementType, elementName.view(), {}, pOutListIgnoredKey ) && bElementsRead;
+                }
+                if ( bElementsRead == false )
+                {
+                    bOk = false;
+                    continue;
+                }
+            }
+            // 숫자 꼴(배열 · 축 객체)로 못 읽으면 직렬화기에 넘긴다. 객체 값을 따로 읽는 처리기 형식이 있을 수 있다.
+            const bool bNumbers = pElementType == nullptr && prop._bIsContainer == SW_FALSE && ( field.isArray() || field.isObject() ) && JSONFieldsInternal::readNumbers( field, prop, pInstance, context );
+            const bool bRead    = pElementType != nullptr || bNumbers || JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
             if ( bWrongLength || bRead == false )
             {
                 if ( bExternal )

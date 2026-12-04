@@ -33,7 +33,7 @@ namespace sw
          * @details 키 이름은 `XMLFields::getAttributeName` 규칙이다(`_bGenerateMips` → `generateMips`, `PROPERTY( Name = "clips" )` → `clips`).
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 손 읽기 키는 되돌리지 않는다.
          *          `PROPERTY( Required )` 칸이 빠지면 오류이고, 모르는 키 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
-         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
+         *          리플렉션 구조체 칸은 객체를 받아 같은 규칙으로 들어간다. 구조체의 `vector` · `deque` 칸은 객체 배열을 받아 원소마다 같은 규칙으로 들어가고, 오류 글 · 무시 목록에 `<키>[<번호>]` 를 싣는다. 벡터 · 색 칸(`float3` · `float4` · `quaternion`)은 글 `"1,2,3"`, 숫자 배열 `[1, 2, 3]`, 축 객체 `{"x":1,"y":2,"z":3}` 를 모두 받는다.
          *          @p listHandRead 의 키는 부르는 쪽이 따로 읽는다.
          * @return 오류가 하나도 없으면 true 입니다. 오류가 있어도 읽을 수 있는 칸은 채웁니다.
          */

@@ -333,6 +333,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SandboxConfigMarksTheResult )
 /** @brief [SteamReceiptValidatorTest] 응답의 상태가 결과가 된다: 환불은 Refunded, 마무리 전은 Retry, 실패 · 모르는 값 · 상태 없음은 Invalid 다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, OrderStatusDecidesTheResult )
 {
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // 상태 · 수가 없는 답
     SteamFixture rig;
     rig._queryBody = SteamBodyTestUtil::makeOrder( kOrder, "Refunded" );
     SW_EXPECT_TRUE( rig.validate()._status == ReceiptStatus::Refunded );
@@ -349,6 +350,10 @@ SW_TEST_CASE( SteamReceiptValidatorTest, OrderStatusDecidesTheResult )
 /** @brief [SteamReceiptValidatorTest] 위조 · 깨진 답은 지급하지 않는다: 다른 주문의 답, 주문 번호 없음, 항목 없음 · 비었음 · 모양이 틀림, 결과가 OK 아님, 뿌리 모양이 틀림 */
 SW_TEST_CASE( SteamReceiptValidatorTest, CraftedAnswersGrantNothing )
 {
+    // 빠진 필수 키 · 객체가 아닌 뿌리와 줄 · 읽지 못한 값은 읽기가 키 이름과 함께 알린다(값은 싣지 않는다).
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     SteamFixture rig;
     for ( const utf8* pBody : {
               R"({"response":{"result":"OK","params":{"orderid":"9999","status":"Succeeded","items":[{"itemid":"100"}]}}})",
@@ -463,6 +468,8 @@ SW_TEST_CASE( SteamReceiptValidatorTest, TransportFailureIsRetry )
 /** @brief [SteamReceiptValidatorTest] 환불 보고: 환불 상태만 알리고, 시각은 응답의 것(틀리면 지금)이다. 주문 번호가 아닌 줄 · 모양이 틀린 줄은 버린다. 겹쳐 읽어도 한 번만 알린다 */
 SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
 {
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // 주문 번호가 없는 줄
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );       // 객체가 아닌 줄
     SteamFixture rig;
     rig._reportBody = R"({"response":{"result":"OK","params":{"orders":[
         {"orderid":"1","status":"Refunded","time":"2023-11-14T22:13:20Z"},
@@ -492,9 +499,10 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
 }
 
-/** @brief [SteamReceiptValidatorTest] 환불 보고의 뿌리 모양이 틀려도 멈추지 않고 알림이 없다 */
+/** @brief [SteamReceiptValidatorTest] 환불 보고에 주문 배열이 없으면 멈추지 않고 알림이 없으며 경고한다(구간은 옮기지 않는다) */
 SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportShapeIsChecked )
 {
+    SW_EXPECT_LOG( "SteamReceiptValidator.SteamRefundReportNoOrders" );
     SteamFixture rig;
     rig._reportBody = R"({"response":{"result":"OK","params":{"orders":{"orderid":"1","status":"Refunded"}}}})";
     rig.poll();

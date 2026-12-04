@@ -1163,6 +1163,28 @@ namespace sw
         OptionalFieldSubject _nested{};
     };
 
+    /** @brief 구조체 원소 벡터의 원소 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). 스토어 응답의 품목 줄 꼴이다. */
+    REFLECT()
+    struct ExternalLineSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "itemid" )
+        string _itemID{};
+        PROPERTY( Required, Min = 1, Name = "qty" )
+        int64 _quantity{ 0 };
+    };
+
+    /** @brief 구조체 원소 벡터 칸 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). */
+    REFLECT()
+    struct ExternalListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "items" )
+        vector<ExternalLineSubject> _listItem{};
+    };
+
     /** @brief 벡터 칸의 숫자 꼴(배열 · 축 객체)과 비밀 컨테이너 거절 샘플입니다(`ReflectionContainersTest.JSONVectorShapesAndSecretContainer`). */
     REFLECT()
     struct VectorShapeSubject

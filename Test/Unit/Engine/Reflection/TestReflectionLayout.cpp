@@ -1047,6 +1047,42 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadCollectsUnknownKeysAndMo
 }
 
 /**
+ * @brief [ReflectionContainersTest] 구조체 원소 벡터는 원소마다 같은 규칙으로 읽는다. 바깥 문서는 원소의 모르는 키를 `<키>[<번호>]` 경로로 모으고, 설정 읽기는 오류로 본다
+ * @details 스토어 응답의 품목 배열은 판이 오르면 키가 는다. 숫자로 온 글 칸 · 글로 온 정수 칸도 읽는다(스팀 응답이 두 꼴을 섞어 보낸다). 원소의 필수 키 · 범위 · 꼴 오류는 문서째 실패다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "items": [ { "itemid": "100", "qty": 1, "vat": 0 }, { "itemid": 200, "qty": "3" } ] })" ) );
+    sw::vector<sw::string> listIgnored;
+    auto [list, bRead] = sw::JSONFields::readExternal<sw::ExternalListSubject>( document.getRoot(), "Answer", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listItem.size() );
+    SW_EXPECT_TRUE( list._listItem[0]._itemID == "100" );
+    SW_EXPECT_EQUAL( sw::int64{ 1 }, list._listItem[0]._quantity );
+    SW_EXPECT_TRUE( list._listItem[1]._itemID == "200" );
+    SW_EXPECT_EQUAL( sw::int64{ 3 }, list._listItem[1]._quantity );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIgnored.size() );
+    SW_EXPECT_TRUE( listIgnored[0] == "Answer.items[0].vat" );
+
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalListSubject>( document.getRoot(), "Answer" )._bValid );
+
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    for ( const char* pBody : { R"({ "items": [ { "qty": 1 } ] })", R"({ "items": [ { "itemid": "1", "qty": 0 } ] })", R"({ "items": [ { "itemid": "1", "qty": 1 }, 7 ] })",
+                                R"({ "items": { "itemid": "1", "qty": 1 } })", R"({ "items": [ { "itemid": "1", "qty": "x" } ] })" } )
+    {
+        sw::JSONDocument broken;
+        SW_REQUIRE_TRUE( broken.parse( pBody ) );
+        listIgnored.clear();
+        SW_EXPECT_FALSE_MSG( sw::JSONFields::readExternal<sw::ExternalListSubject>( broken.getRoot(), "Answer", listIgnored )._bValid, pBody );
+    }
+}
+
+/**
  * @brief [ReflectionContainersTest] 벡터 칸은 글 · 숫자 배열 · 축 객체(VRM 0.x)를 받고, 축이 빠지거나 모르는 축이 있으면 거절한다. 비밀 컨테이너는 값을 로그에 싣지 않고 거절한다
  * @details 비밀 컨테이너는 글 처리기가 늘 실패해 예전에는 `ValueUnreadable` 오류 글에 배열 값(토큰)이 그대로 남았다.
  */
