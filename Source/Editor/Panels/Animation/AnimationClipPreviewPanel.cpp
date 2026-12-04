@@ -13,6 +13,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -76,28 +77,13 @@ namespace sw::editor
             /// @brief 화면에 담을 반지름(미터)입니다.
             static constexpr float32 kFrameRadius = 2.0f;
 
-            /** @brief 열린 클립 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
-            [[nodiscard]] static const AnimationClipPreviewPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<AnimationClipPreviewPanel>();
-            }
-
             [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AnimationClipPreviewPanel* pPanel = findOpenPanel();
+                const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
                 float32                          seconds{ 0.0f };
                 if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
                     return false;
                 outValue = static_cast<float64>( seconds );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPreviewSceneFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AnimationClipPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getSubmittedFrameCount() );
                 return true;
             }
         };
@@ -109,8 +95,8 @@ namespace sw::editor
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
     SW_AUTOMATION_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
                          &AnimationClipPreviewPanelInternal::readClipDuration, Simulation );
-    SW_AUTOMATION_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
-                         &AnimationClipPreviewPanelInternal::readPreviewSceneFrames, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
+                               AnimationClipPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     AnimationClipPreviewPanel::AnimationClipPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ AnimationClip::kAssetType }, EditorDocumentLoadPolicy::OnFocus }

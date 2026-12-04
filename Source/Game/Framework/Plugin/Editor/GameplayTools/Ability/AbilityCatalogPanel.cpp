@@ -14,6 +14,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -109,15 +110,10 @@ namespace sw::editor
             static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
             static constexpr string_view     kFileName    = "abilities.xml";                          ///< 런타임 카탈로그의 파일 이름(`AbilityCatalog` 의 경로 규칙 `game/<게임>/data/abilities.xml` 끝)
 
-            [[nodiscard]] static const AbilityCatalogPanel* findPanel()
-            {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
-                return pManager != nullptr ? pManager->findPanel<AbilityCatalogPanel>() : nullptr;
-            }
-
+            // 감시 값은 닫힌 창의 문서도 읽는다(`findPanel<…, false>`). 연 파일은 창을 닫아도 남는다.
             [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbilityCatalogPanel* pPanel = findPanel();
+                const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
@@ -126,19 +122,10 @@ namespace sw::editor
 
             [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbilityCatalogPanel* pPanel = findPanel();
+                const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readValidation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const AbilityCatalogPanel* pPanel = findPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue.setEnum( pPanel->getValidationState() );
                 return true;
             }
 
@@ -166,8 +153,8 @@ namespace sw::editor
                          &AbilityCatalogPanelInternal::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
                          &AbilityCatalogPanelInternal::readIssueCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
-                         &AbilityCatalogPanelInternal::readValidation, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "CatalogValidationState name of the last runtime-loader check of the Ability Catalog window",
+                                   AbilityCatalogPanel, &AbilityCatalogPanel::getValidationState, Simulation );
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ AbilityCatalogPanelInternal::kInitialSize, "abilityCatalog" } )

@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -93,34 +94,11 @@ namespace sw::editor
                 }
             }
 
-            static const PackagingPanel* findPanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
-            }
-
-            [[nodiscard]] static bool readPackagingLiveLineCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const PackagingPanel* pPanel = findPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getLiveLineCount() );
-                return true;
-            }
-
             /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
             [[nodiscard]] static uint64 readPackagingActivity( const GameObjectManager* /*pManager*/ )
             {
-                const PackagingPanel* pPanel = findPanel();
+                const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
                 return pPanel != nullptr ? pPanel->getLiveLineCount() : 0u;
-            }
-
-            [[nodiscard]] static bool readPackagingState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const PackagingPanel* pPanel = findPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue.setEnum( pPanel->getState() );
-                return true;
             }
         };
     } // namespace
@@ -129,10 +107,11 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, 2050 );
+    // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
-                              &PackagingPanelInternal::readPackagingState, &PackagingPanelInternal::readPackagingActivity, Simulation );
+                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanelInternal::readPackagingActivity, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
-                              &PackagingPanelInternal::readPackagingLiveLineCount, &PackagingPanelInternal::readPackagingActivity, Simulation );
+                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getLiveLineCount, false>), &PackagingPanelInternal::readPackagingActivity, Simulation );
 
     PackagingPanel::PackagingPanel()
         : EditorPanel( EditorPanelOpenState::Closed, PackagingPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다

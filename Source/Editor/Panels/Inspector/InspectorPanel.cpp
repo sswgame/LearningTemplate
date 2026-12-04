@@ -35,20 +35,15 @@ namespace sw::editor
         {
             static constexpr Color kMultiSelectionText{ 0.4f, 0.7f, 1.0f, 1.0f };
 
-            static InspectorPanel* findPanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>();
-            }
-
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
             {
-                return findPanel() != nullptr && InspectorViewModel::hasTargetComponent( target );
+                return EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
             }
 
             static void drawPresetsSubmenu( const EditorCommandTarget& target )
             {
-                InspectorPanel* pPanel = findPanel();
+                InspectorPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>();
                 if ( pPanel != nullptr )
                     pPanel->drawComponentPresetItems( target );
             }

@@ -15,7 +15,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -81,41 +81,6 @@ namespace sw::editor
         {
             /// @brief 메시를 읽기 전 카메라가 담을 반지름(미터)입니다 — 읽힌 뒤 메시 경계로 다시 맞춘다.
             static constexpr float32 kDefaultFrameRadius = 1.0f;
-
-            /** @brief 열린 메시 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
-            [[nodiscard]] static const MeshPreviewPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<MeshPreviewPanel>();
-            }
-
-            [[nodiscard]] static bool readVertexCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MeshPreviewPanel* pPanel = findOpenPanel();
-                uint32                  count{ 0 };
-                if ( pPanel == nullptr || pPanel->findPreviewVertexCount( count ) == false )
-                    return false;
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDrawnLOD( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MeshPreviewPanel* pPanel = findOpenPanel();
-                uint32                  lod{ 0 };
-                if ( pPanel == nullptr || pPanel->findPreviewDrawnLOD( lod ) == false )
-                    return false;
-                outValue = static_cast<float64>( lod );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPreviewSceneFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MeshPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getSubmittedFrameCount() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -123,13 +88,13 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1320 );
-    SW_AUTOMATION_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
-                         "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
-                         &MeshPreviewPanelInternal::readVertexCount, Simulation );
-    SW_AUTOMATION_WATCH( editorMeshPreviewDrawnLOD, "Editor.MeshPreviewDrawnLOD", "LOD level the Mesh Preview panel mesh draws now (fails while the mesh is not read yet)",
-                         &MeshPreviewPanelInternal::readDrawnLOD, Render );
-    SW_AUTOMATION_WATCH( editorMeshPreviewSceneFrames, "Editor.MeshPreviewSceneFrames", "Frames the Mesh Preview panel asked the renderer to draw its preview scene",
-                         &MeshPreviewPanelInternal::readPreviewSceneFrames, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
+                               "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
+                               MeshPreviewPanel, &MeshPreviewPanel::findPreviewVertexCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewDrawnLOD, "Editor.MeshPreviewDrawnLOD", "LOD level the Mesh Preview panel mesh draws now (fails while the mesh is not read yet)",
+                               MeshPreviewPanel, &MeshPreviewPanel::findPreviewDrawnLOD, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewSceneFrames, "Editor.MeshPreviewSceneFrames", "Frames the Mesh Preview panel asked the renderer to draw its preview scene",
+                               MeshPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     MeshPreviewPanel::MeshPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, EditorDocumentLoadPolicy::OnFocus }

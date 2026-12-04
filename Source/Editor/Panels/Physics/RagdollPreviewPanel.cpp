@@ -11,7 +11,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -129,61 +129,6 @@ namespace sw::editor
                 const string keyText{ key.view() };
                 EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
-
-            [[nodiscard]] static bool readShapeHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const RagdollPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getShapeHandleCount() );
-                return true;
-            }
-
-            /// @brief 겹침 선 색입니다.
-            /** @brief 열린 래그돌 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
-            [[nodiscard]] static const RagdollPreviewPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<RagdollPreviewPanel>();
-            }
-
-            [[nodiscard]] static bool readDocumentBodies( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const RagdollPreviewPanel* pPanel = findOpenPanel();
-                uint32                     count{ 0 };
-                if ( pPanel == nullptr || pPanel->findDocumentBodyCount( count ) == false )
-                    return false;
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-
-            [[nodiscard]] static bool readBuiltBodies( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const RagdollPreviewPanel* pPanel = findOpenPanel();
-                uint32                     count{ 0 };
-                if ( pPanel == nullptr || pPanel->findBuiltBodyCount( count ) == false )
-                    return false;
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRagdollState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const RagdollPreviewPanel* pPanel = findOpenPanel();
-                RagdollState               state{};
-                if ( pPanel == nullptr || pPanel->findRagdollState( state ) == false )
-                    return false;
-                outValue.setEnum( state );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPreviewSceneFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const RagdollPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getSubmittedFrameCount() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -191,18 +136,18 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( RagdollPreviewPanel, RagdollPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1340 );
-    SW_AUTOMATION_WATCH( editorRagdollPreviewDocumentBodies, "Editor.RagdollPreviewDocumentBodies",
-                         "Bodies of the physics asset open in the Ragdoll Preview panel (fails while the panel is closed or the asset was not read)",
-                         &RagdollPreviewPanelInternal::readDocumentBodies, Simulation );
-    SW_AUTOMATION_WATCH( editorRagdollPreviewBuiltBodies, "Editor.RagdollPreviewBuiltBodies",
-                         "Bodies the preview body's ragdoll built (fails while the panel is closed, there is no body or the ragdoll is not up yet)",
-                         &RagdollPreviewPanelInternal::readBuiltBodies, Simulation );
-    SW_AUTOMATION_WATCH( editorRagdollShapeHandleCount, "Editor.RagdollShapeHandleCount", "Shape size handles of the body picked in the Ragdoll Preview panel (fails while the panel is closed)",
-                         &RagdollPreviewPanelInternal::readShapeHandleCount, Simulation );
-    SW_AUTOMATION_WATCH( editorRagdollPreviewState, "Editor.RagdollPreviewState", "RagdollState name of the preview body (fails while there is no body)",
-                         &RagdollPreviewPanelInternal::readRagdollState, Simulation );
-    SW_AUTOMATION_WATCH( editorRagdollPreviewSceneFrames, "Editor.RagdollPreviewSceneFrames", "Frames the Ragdoll Preview panel asked the renderer to draw its preview scene",
-                         &RagdollPreviewPanelInternal::readPreviewSceneFrames, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewDocumentBodies, "Editor.RagdollPreviewDocumentBodies",
+                               "Bodies of the physics asset open in the Ragdoll Preview panel (fails while the panel is closed or the asset was not read)",
+                               RagdollPreviewPanel, &RagdollPreviewPanel::findDocumentBodyCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewBuiltBodies, "Editor.RagdollPreviewBuiltBodies",
+                               "Bodies the preview body's ragdoll built (fails while the panel is closed, there is no body or the ragdoll is not up yet)",
+                               RagdollPreviewPanel, &RagdollPreviewPanel::findBuiltBodyCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorRagdollShapeHandleCount, "Editor.RagdollShapeHandleCount", "Shape size handles of the body picked in the Ragdoll Preview panel (fails while the panel is closed)",
+                               RagdollPreviewPanel, &RagdollPreviewPanel::getShapeHandleCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewState, "Editor.RagdollPreviewState", "RagdollState name of the preview body (fails while there is no body)",
+                               RagdollPreviewPanel, &RagdollPreviewPanel::findRagdollState, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorRagdollPreviewSceneFrames, "Editor.RagdollPreviewSceneFrames", "Frames the Ragdoll Preview panel asked the renderer to draw its preview scene",
+                               RagdollPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     RagdollPreviewPanel::RagdollPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }

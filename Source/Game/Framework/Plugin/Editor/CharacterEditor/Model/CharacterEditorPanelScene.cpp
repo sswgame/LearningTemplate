@@ -8,7 +8,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -43,17 +43,6 @@ namespace sw::editor
         {
             static constexpr float32 kPreviewFrameRadius = 1.4f; ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
 
-            /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
-            [[nodiscard]] static bool readPublished( uint32 CharacterEditorPanel::Published::* pField, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
-                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPublished().*pField );
-                return true;
-            }
-
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()
             {
@@ -63,91 +52,10 @@ namespace sw::editor
                     return AutomationReadiness::notApplicable();
                 return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
             }
-
-            [[nodiscard]] static bool readBoneGizmoPlaced( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_boneGizmoPlaced, outValue );
-            }
-            [[nodiscard]] static bool readSocketGizmoPlaced( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_socketGizmoPlaced, outValue );
-            }
-            /** @brief 고른 소켓의 로컬 위치 x 입니다(실수라 `readPublished` 가 아니라 따로 읽는다). 패널이 없으면 false 입니다. */
-            [[nodiscard]] static bool readSelectedSocketX( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
-                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPublished()._selectedSocketX );
-                return true;
-            }
-            [[nodiscard]] static bool readPreviewPickVertexCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_previewPickVertexCount, outValue );
-            }
-            [[nodiscard]] static bool readBodyPickCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_bodyPickCount, outValue );
-            }
-            [[nodiscard]] static bool readPenetrationMarkCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_penetrationMarkCount, outValue );
-            }
-            [[nodiscard]] static bool readBodyLayerCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_bodyLayerCount, outValue );
-            }
-            [[nodiscard]] static bool readBodyHiddenSlotCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_bodyHiddenSlotCount, outValue );
-            }
-            [[nodiscard]] static bool readBodyDataDirty( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_bodyDataDirty, outValue );
-            }
-            [[nodiscard]] static bool readBodyDataSerializeMicros( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_bodyDataSerializeMicros, outValue );
-            }
-
-            [[nodiscard]] static bool readBoneCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_boneCount, outValue );
-            }
-            [[nodiscard]] static bool readSocketCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_socketCount, outValue );
-            }
-            [[nodiscard]] static bool readStatusSet( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_statusSet, outValue );
-            }
-            [[nodiscard]] static bool readEquippedSlotCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_equippedSlotCount, outValue );
-            }
-            [[nodiscard]] static bool readExportCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_exportCount, outValue );
-            }
-            [[nodiscard]] static bool readPresetCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_presetCount, outValue );
-            }
-            [[nodiscard]] static bool readPreviewAssembleCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_previewAssembleCount, outValue );
-            }
-            [[nodiscard]] static bool readClipPlaying( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return readPublished( &CharacterEditorPanel::Published::_clipPlaying, outValue );
-            }
             /** @brief 미리보기 뷰포트의 오빗 거리입니다. 미리보기 시나리오가 휠 줌(`EditorWheel`)을 단언하는 데 쓴다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPreviewOrbitDistance( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelRegistrySubsystem* pManager = editor::findSubsystem<EditorPanelRegistrySubsystem>();
-                const CharacterEditorPanel*         pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
+                const CharacterEditorPanel* pPanel = EditorPanelWatch::findPanel<CharacterEditorPanel, false>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getPreviewViewport().getOrbitDistance() );
@@ -160,39 +68,47 @@ namespace sw::editor
 
     SW_AUTOMATION_FINISH_BLOCKER( characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelSceneInternal::readThumbnailCapture );
 
-    SW_AUTOMATION_WATCH( editorCharacterEditorBodyLayerCount, "Editor.CharacterEditorBodyLayerCount", "Skin layers in the Character Editor appearance selection (published while the Body tab draws)",
-                         &CharacterEditorPanelSceneInternal::readBodyLayerCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorBodyHiddenSlots, "Editor.CharacterEditorBodyHiddenSlots", "Slots the player hid in the Character Editor selection (published while the Body tab draws)",
-                         &CharacterEditorPanelSceneInternal::readBodyHiddenSlotCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorBodyDataDirty, "Editor.CharacterEditorBodyDataDirty", "1 while the body data files (channel mapping, body profiles, sections) have unsaved edits",
-                         &CharacterEditorPanelSceneInternal::readBodyDataDirty, Simulation );
+    // 패널이 그릴 때 게시한 값이라 닫힌 패널도 읽는다(지난 그리기의 값).
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyLayerCount, "Editor.CharacterEditorBodyLayerCount", "Skin layers in the Character Editor appearance selection (published while the Body tab draws)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyLayerCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyHiddenSlots, "Editor.CharacterEditorBodyHiddenSlots", "Slots the player hid in the Character Editor selection (published while the Body tab draws)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyHiddenSlotCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyDataDirty, "Editor.CharacterEditorBodyDataDirty", "1 while the body data files (channel mapping, body profiles, sections) have unsaved edits",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyDataDirty, Simulation );
+    // shortcut: 아래 둘은 참조 0 예외(Config/Rules/Lint/FeatureRefs.json)에 올라 있어 feature-refs 정규식이 읽는 SW_AUTOMATION_WATCH 꼴로 둔다. 정규식이 패널 매크로를 읽게 되면 옮긴다.
     SW_AUTOMATION_WATCH( editorCharacterEditorBodyDataSerializeMicros, "Editor.CharacterEditorBodyDataSerializeMicros",
                          "Microseconds the last body data edit spent writing the file text again (largest of the three files, published while the Body tab draws)",
-                         &CharacterEditorPanelSceneInternal::readBodyDataSerializeMicros, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorBoneCount, "Editor.CharacterEditorBoneCount", "Bones of the skeleton the Character Editor has loaded", &CharacterEditorPanelSceneInternal::readBoneCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorStatusSet, "Editor.CharacterEditorStatusSet", "1 while the Character Editor status line holds a message (an edit error or progress)", &CharacterEditorPanelSceneInternal::readStatusSet, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorSocketCount, "Editor.CharacterEditorSocketCount", "Sockets in the socket file the Character Editor has loaded", &CharacterEditorPanelSceneInternal::readSocketCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorEquippedSlotCount, "Editor.CharacterEditorEquippedSlotCount", "Slots that hold an item in the appearance selection",
-                         &CharacterEditorPanelSceneInternal::readEquippedSlotCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorExportCount, "Editor.CharacterEditorExportCount", "Data presets the Character Editor exported in this run",
-                         &CharacterEditorPanelSceneInternal::readExportCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorPresetCount, "Editor.CharacterEditorPresetCount", "Presets in the Character Editor's preset store", &CharacterEditorPanelSceneInternal::readPresetCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorPreviewAssembleCount, "Editor.CharacterEditorPreviewAssembleCount",
-                         "Times the Character Editor preview body was assembled (published while the Preview tab draws)", &CharacterEditorPanelSceneInternal::readPreviewAssembleCount, Simulation );
+                         (&EditorPanelWatch::readField<CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyDataSerializeMicros, false>), Simulation );
     SW_AUTOMATION_WATCH( editorCharacterEditorPenetrationMarks, "Editor.CharacterEditorPenetrationMarks", "Penetration points the Character Editor preview drew last frame (red crosses on the body)",
-                         &CharacterEditorPanelSceneInternal::readPenetrationMarkCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorPreviewPickVertices, "Editor.CharacterEditorPreviewPickVertices",
-                         "Mesh vertices of the Character Editor preview body and its part objects (published while the Preview tab draws)", &CharacterEditorPanelSceneInternal::readPreviewPickVertexCount, Render );
-    SW_AUTOMATION_WATCH( editorCharacterEditorBodyPickCount, "Editor.CharacterEditorBodyPickCount", "Surface picks (skin layer placement or section) the Character Editor hit on the posed body or a part in the preview viewport",
-                         &CharacterEditorPanelSceneInternal::readBodyPickCount, Render );
-    SW_AUTOMATION_WATCH( editorCharacterEditorBoneGizmoPlaced, "Editor.CharacterEditorBoneGizmoPlaced", "1 while the Character Editor preview holds a gizmo marker on the selected bone",
-                         &CharacterEditorPanelSceneInternal::readBoneGizmoPlaced, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorSocketGizmoPlaced, "Editor.CharacterEditorSocketGizmoPlaced", "1 while the Character Editor preview holds the gizmo on the selected socket",
-                         &CharacterEditorPanelSceneInternal::readSocketGizmoPlaced, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorSelectedSocketX, "Editor.CharacterEditorSelectedSocketX", "Local translation x (m) of the socket selected in the Character Editor",
-                         &CharacterEditorPanelSceneInternal::readSelectedSocketX, Simulation );
-    SW_AUTOMATION_WATCH( editorCharacterEditorPreviewClipPlaying, "Editor.CharacterEditorPreviewClipPlaying", "1 while the Character Editor preview body plays the selected clip (published while the Preview tab draws)",
-                         &CharacterEditorPanelSceneInternal::readClipPlaying, Simulation );
+                         (&EditorPanelWatch::readField<CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_penetrationMarkCount, false>), Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBoneCount, "Editor.CharacterEditorBoneCount", "Bones of the skeleton the Character Editor has loaded",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_boneCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorStatusSet, "Editor.CharacterEditorStatusSet", "1 while the Character Editor status line holds a message (an edit error or progress)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_statusSet, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorSocketCount, "Editor.CharacterEditorSocketCount", "Sockets in the socket file the Character Editor has loaded",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_socketCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorEquippedSlotCount, "Editor.CharacterEditorEquippedSlotCount", "Slots that hold an item in the appearance selection",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_equippedSlotCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorExportCount, "Editor.CharacterEditorExportCount", "Data presets the Character Editor exported in this run",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_exportCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorPresetCount, "Editor.CharacterEditorPresetCount", "Presets in the Character Editor's preset store",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_presetCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorPreviewAssembleCount, "Editor.CharacterEditorPreviewAssembleCount",
+                                         "Times the Character Editor preview body was assembled (published while the Preview tab draws)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_previewAssembleCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorPreviewPickVertices, "Editor.CharacterEditorPreviewPickVertices",
+                                         "Mesh vertices of the Character Editor preview body and its part objects (published while the Preview tab draws)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_previewPickVertexCount, Render );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyPickCount, "Editor.CharacterEditorBodyPickCount", "Surface picks (skin layer placement or section) the Character Editor hit on the posed body or a part in the preview viewport",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyPickCount, Render );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBoneGizmoPlaced, "Editor.CharacterEditorBoneGizmoPlaced", "1 while the Character Editor preview holds a gizmo marker on the selected bone",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_boneGizmoPlaced, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorSocketGizmoPlaced, "Editor.CharacterEditorSocketGizmoPlaced", "1 while the Character Editor preview holds the gizmo on the selected socket",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_socketGizmoPlaced, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorSelectedSocketX, "Editor.CharacterEditorSelectedSocketX", "Local translation x (m) of the socket selected in the Character Editor",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_selectedSocketX, Simulation );
+    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorPreviewClipPlaying, "Editor.CharacterEditorPreviewClipPlaying", "1 while the Character Editor preview body plays the selected clip (published while the Preview tab draws)",
+                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_clipPlaying, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewViewportOrbitDistance, "Editor.PreviewViewportOrbitDistance",
                          "Orbit distance of the Character Editor preview viewport camera (wheel zoom shrinks it)", &CharacterEditorPanelSceneInternal::readPreviewOrbitDistance, Simulation );
 } // namespace sw::editor

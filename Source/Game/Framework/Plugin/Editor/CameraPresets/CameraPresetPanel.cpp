@@ -11,7 +11,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -81,33 +81,6 @@ namespace sw::editor
         {
             /// @brief 프리셋 목록의 높이(줄 수)입니다.
             static constexpr float32 kListRowCount = 6.0f;
-
-            [[nodiscard]] static const CameraPresetPanel* findOpenPanel()
-            {
-                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
-                if ( pPanels == nullptr )
-                    return nullptr;
-                const CameraPresetPanel* pPanel = pPanels->findPanel<CameraPresetPanel>();
-                return pPanel != nullptr && pPanel->isOpen() ? pPanel : nullptr;
-            }
-
-            [[nodiscard]] static bool readPresetCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const CameraPresetPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPresetCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedIndex( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const CameraPresetPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getSelectedIndex() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -115,10 +88,10 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( CameraPresetPanel, CameraPresetPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
-    SW_AUTOMATION_WATCH( editorCameraPresetCount, "Editor.CameraPresetCount", "Presets in the file the Camera Presets panel has open (fails while the panel is closed)",
-                         &CameraPresetPanelInternal::readPresetCount, Simulation );
-    SW_AUTOMATION_WATCH( editorCameraPresetSelected, "Editor.CameraPresetSelected", "Index of the preset selected in the Camera Presets panel (-1 = none, fails while the panel is closed)",
-                         &CameraPresetPanelInternal::readSelectedIndex, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorCameraPresetCount, "Editor.CameraPresetCount", "Presets in the file the Camera Presets panel has open (fails while the panel is closed)",
+                               CameraPresetPanel, &CameraPresetPanel::getPresetCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorCameraPresetSelected, "Editor.CameraPresetSelected", "Index of the preset selected in the Camera Presets panel (-1 = none, fails while the panel is closed)",
+                               CameraPresetPanel, &CameraPresetPanel::getSelectedIndex, Simulation );
 
     CameraPresetPanel::CameraPresetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }

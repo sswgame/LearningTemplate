@@ -12,6 +12,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -264,53 +265,11 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MaterialPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<MaterialPanel>();
+                const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
                 float32              value{ 0.0f };
-                const bool           bPreviewValueUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->findPreviewRedMinusBlue( value ) == false;
-                if ( bPreviewValueUnavailable )
+                if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
                     return false;
                 outValue = static_cast<float64>( value );
-                return true;
-            }
-
-            /** @brief 열린 Material 패널입니다. 닫혔으면 nullptr 입니다. */
-            [[nodiscard]] static const MaterialPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<MaterialPanel>();
-            }
-
-            /** @brief 패널이 지금 연 문서가 `gv_editorWatchAsset`(에셋 id)이면 1 입니다 — 문서 교체와 미리보기 계산을 나눠 보는 길입니다. */
-            [[nodiscard]] static bool readDocumentIsWatchAsset( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = findOpenPanel();
-                return pPanel != nullptr && pPanel->readDocumentIsWatchAsset( outValue );
-            }
-
-            [[nodiscard]] static bool readSwitchPending( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = pPanel->isWaitingForSwitchAnswer() ? 1.0 : 0.0;
-                return true;
-            }
-
-            /** @brief 기본값과 다른(되돌리기 단추가 붙는) 프로퍼티 수입니다. */
-            [[nodiscard]] static bool readModifiedPropertyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->countModifiedProperties() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPreviewSceneFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const MaterialPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getSubmittedFrameCount() );
                 return true;
             }
         };
@@ -323,19 +282,19 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                          "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
                          &MaterialPanelInternal::readPreviewRedMinusBlue, Render );
-    SW_AUTOMATION_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
-                         "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
-                         &MaterialPanelInternal::readDocumentIsWatchAsset, Simulation );
-    SW_AUTOMATION_WATCH( editorMaterialSwitchPending, "Editor.MaterialSwitchPending",
-                         "1 while the Material panel waits for the 'unsaved changes, switch anyway?' answer - the new document is not opened until then",
-                         &MaterialPanelInternal::readSwitchPending, Render );
-    SW_AUTOMATION_WATCH( editorMaterialPreviewSceneFrames, "Editor.MaterialPreviewSceneFrames",
-                         "Frames the Material panel asked the renderer to draw its preview scene (0 until the panel shows a document)",
-                         &MaterialPanelInternal::readPreviewSceneFrames, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
+                               "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
+                               MaterialPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialSwitchPending, "Editor.MaterialSwitchPending",
+                               "1 while the Material panel waits for the 'unsaved changes, switch anyway?' answer - the new document is not opened until then",
+                               MaterialPanel, &MaterialPanel::isWaitingForSwitchAnswer, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewSceneFrames, "Editor.MaterialPreviewSceneFrames",
+                               "Frames the Material panel asked the renderer to draw its preview scene (0 until the panel shows a document)",
+                               MaterialPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
-    SW_AUTOMATION_WATCH( editorMaterialModifiedPropertyCount, "Editor.MaterialModifiedPropertyCount",
-                         "Properties of the Material panel's document whose value differs from the default (each shows a reset button)",
-                         &MaterialPanelInternal::readModifiedPropertyCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialModifiedPropertyCount, "Editor.MaterialModifiedPropertyCount",
+                               "Properties of the Material panel's document whose value differs from the default (each shows a reset button)",
+                               MaterialPanel, &MaterialPanel::countModifiedProperties, Simulation );
 
     MaterialPanel::MaterialPanel()
         : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }

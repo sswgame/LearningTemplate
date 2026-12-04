@@ -9,9 +9,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
@@ -39,16 +37,6 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool tryGetHierarchyVisibleRoots( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorPanelRegistrySubsystem* pPanels    = getWatchPanelManager( __func__ );
-            const HierarchyPanel*               pHierarchy = pPanels != nullptr ? pPanels->findPanel<HierarchyPanel>() : nullptr;
-            if ( pHierarchy == nullptr )
-                return false;
-            outValue = static_cast<float64>( pHierarchy->getVisibleRootCount() );
-            return true;
-        }
-
         /** @brief `-gv_editorWatchObject` 이름의 오브젝트가 Hierarchy 행에 그리는 아이콘의 코드 포인트입니다. 그 이름의 오브젝트가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetHierarchyRowIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -60,8 +48,8 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorHierarchyVisibleRoots, "Editor.HierarchyVisibleRoots", "Root rows the Hierarchy showed in the last frame (after its filter)",
-                         &tryGetHierarchyVisibleRoots, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorHierarchyVisibleRoots, "Editor.HierarchyVisibleRoots", "Root rows the Hierarchy showed in the last frame (after its filter)",
+                                   HierarchyPanel, &HierarchyPanel::getVisibleRootCount, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowIndex, "Editor.HierarchyRowIndex",
                          "Row index (from 0) among the Hierarchy object rows (expanded, after the filter) of the object named by gv_editorWatchHierarchyObject (-1 when not listed)",
                          &tryGetHierarchyRowIndex, Simulation );

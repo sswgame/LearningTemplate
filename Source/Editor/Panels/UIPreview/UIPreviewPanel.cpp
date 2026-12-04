@@ -19,7 +19,7 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -98,6 +98,10 @@ namespace sw::editor
 
         /** @brief 마지막으로 그린 프레임의 값입니다(자동화 감시 값). */
         const UIPreviewWatchValues& getWatchValues() const { return _model.getWatchValues(); }
+        /** @brief 문서를 그린 프레임의 감시 값 묶음입니다. 문서가 없으면 nullptr 입니다. */
+        const UIPreviewWatchValues* findWatchValues() const { return getWatchValues()._bValid ? &getWatchValues() : nullptr; }
+        /** @brief `findWatchValues` 와 같되 고른 위젯이 없어도 nullptr 입니다(고른 위젯의 칸을 읽는 감시 값). */
+        const UIPreviewWatchValues* findSelectedWatchValues() const { return getWatchValues()._bValid && getWatchValues()._bSelectedValid ? &getWatchValues() : nullptr; }
 
     protected:
         /** @brief 고친 문서를 `UIDocumentWriter` 로 파일에 씁니다. 입력 흉내나 애니메이션으로 트리 값이 바뀐 상태면 `canSaveDocument` 가 막습니다. */
@@ -194,211 +198,51 @@ namespace sw::editor
                 return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) &&
                        EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
             }
-
-            /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
-            [[nodiscard]] static const UIPreviewWatchValues* findWatchValues()
-            {
-                const UIPreviewPanel* pPanel             = EditorPanelRegistrySubsystem::findPanelInEditorScope<UIPreviewPanel>();
-                const bool            bValuesUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->getWatchValues()._bValid == false;
-                if ( bValuesUnavailable )
-                    return nullptr;
-                return &pPanel->getWatchValues();
-            }
-
-            [[nodiscard]] static bool readWidgetCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_widgetCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool readFirstTextBytes( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_firstTextBytes );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRightToLeft( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bRightToLeft ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readHoveredOrdinal( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_hoveredOrdinal );
-                return true;
-            }
-
-            [[nodiscard]] static bool readHoveredFocusable( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bHoveredFocusable ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readFocusedOrdinal( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_focusedOrdinal );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedOpacity( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr || pValues->_bSelectedValid == false )
-                    return false;
-                outValue = static_cast<float64>( pValues->_selectedOpacity );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDirty( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bDirty ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readAnimationTime( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_animationTime );
-                return true;
-            }
-
-            [[nodiscard]] static bool readAnimationPlaying( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bAnimationPlaying ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readTextureReady( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bTextureReady ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readReloadedAfterSave( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = pValues->_bReloadedAfterSave ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readSlotEditable( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr || pValues->_bSelectedValid == false )
-                    return false;
-                outValue = pValues->_bSlotEditable ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedOffsetMinX( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr || pValues->_bSelectedValid == false )
-                    return false;
-                outValue = static_cast<float64>( pValues->_selectedOffsetMinX );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPaletteCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_paletteCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSlotEditCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_slotEditCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool readLanguageIndex( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const UIPreviewWatchValues* pValues = findWatchValues();
-                if ( pValues == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pValues->_languageIndex );
-                return true;
-            }
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
-                         &UIPreviewPanelInternal::readWidgetCount, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
-                         "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
-                         &UIPreviewPanelInternal::readFirstTextBytes, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
-                         &UIPreviewPanelInternal::readRightToLeft, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal",
-                         "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none", &UIPreviewPanelInternal::readHoveredOrdinal, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
-                         &UIPreviewPanelInternal::readHoveredFocusable, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal",
-                         "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none", &UIPreviewPanelInternal::readFocusedOrdinal, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
-                         &UIPreviewPanelInternal::readSelectedOpacity, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
-                         &UIPreviewPanelInternal::readDirty, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
-                         &UIPreviewPanelInternal::readAnimationTime, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
-                         &UIPreviewPanelInternal::readAnimationPlaying, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
-                         &UIPreviewPanelInternal::readTextureReady, Render );
+    // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_widgetCount, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
+                                     "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_firstTextBytes, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bRightToLeft, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal",
+                                     "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_hoveredOrdinal, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bHoveredFocusable, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal",
+                                     "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_focusedOrdinal, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_selectedOpacity, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bDirty, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_animationTime, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bAnimationPlaying, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bTextureReady, Render );
     // 활동 수 없음: 저장한 파일의 OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorUIPreviewReloadedAfterSave, "Editor.UIPreviewReloadedAfterSave",
                               "1 once the UI Preview rebuilt its tree from the file after the last Save (proves the write reached the document)",
-                              &UIPreviewPanelInternal::readReloadedAfterSave, nullptr, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
-                         "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
-                         &UIPreviewPanelInternal::readSlotEditable, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
-                         &UIPreviewPanelInternal::readSelectedOffsetMinX, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
-                         &UIPreviewPanelInternal::readPaletteCount, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
-                         "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
-                         &UIPreviewPanelInternal::readSlotEditCount, Simulation );
-    SW_AUTOMATION_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
-                         &UIPreviewPanelInternal::readLanguageIndex, Simulation );
+                              (&EditorPanelWatch::readField<UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_bReloadedAfterSave>), nullptr, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
+                                     "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_bSlotEditable, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
+                                     UIPreviewPanel, &UIPreviewPanel::findSelectedWatchValues, &UIPreviewWatchValues::_selectedOffsetMinX, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_paletteCount, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
+                                     "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_slotEditCount, Simulation );
+    SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
+                                     UIPreviewPanel, &UIPreviewPanel::findWatchValues, &UIPreviewWatchValues::_languageIndex, Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
         : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, UIPreviewPanelInternal::kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다

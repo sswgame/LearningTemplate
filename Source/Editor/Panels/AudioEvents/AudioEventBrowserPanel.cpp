@@ -16,6 +16,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -135,39 +136,6 @@ namespace sw::editor
                     { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
                 };
                 EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
-            }
-
-            /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
-            [[nodiscard]] static const AudioEventBrowserPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<AudioEventBrowserPanel>();
-            }
-
-            [[nodiscard]] static bool readEventCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AudioEventBrowserPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getEventCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelected( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AudioEventBrowserPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = pPanel->hasSelectedEvent() ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readEditCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const AudioEventBrowserPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getEditEventCount() );
-                return true;
             }
 
             /** @brief 오디오 스레드가 마지막으로 게시한 받아들인 이벤트 수입니다. 오디오 서비스가 없거나 시작하지 않았으면 값을 내지 않는다. */
@@ -522,11 +490,12 @@ namespace sw::editor
     }
 
     SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, 2101 );
-    SW_AUTOMATION_WATCH( editorAudioEventCount, "Editor.AudioEventCount", "Audio events the Audio Events window lists (fails while it is closed)",
-                         &AudioEventBrowserPanelInternal::readEventCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked", &AudioEventBrowserPanelInternal::readSelected, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioEventEditCount, "Editor.AudioEventEditCount", "Events in the library copy the Audio Events window edits (0 while not editing)",
-                         &AudioEventBrowserPanelInternal::readEditCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorAudioEventCount, "Editor.AudioEventCount", "Audio events the Audio Events window lists (fails while it is closed)",
+                               AudioEventBrowserPanel, &AudioEventBrowserPanel::getEventCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked",
+                               AudioEventBrowserPanel, &AudioEventBrowserPanel::hasSelectedEvent, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorAudioEventEditCount, "Editor.AudioEventEditCount", "Events in the library copy the Audio Events window edits (0 while not editing)",
+                               AudioEventBrowserPanel, &AudioEventBrowserPanel::getEditEventCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
                               &AudioEventBrowserPanelInternal::readPlayedCount, &AudioEventBrowserPanelInternal::readAudioActivity, Simulation );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioEventBrowserOpen, "window.audioEvents", AudioEventBrowserPanel );
