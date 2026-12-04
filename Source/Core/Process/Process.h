@@ -2,7 +2,7 @@
  * @file Process.h
  * @brief 프로세스 한 헤더입니다 — 자식 프로세스(띄우기 · 출력 스트리밍 · 제어 · 종료, 엔진 자식 명령)와 이 프로세스의 값(`Process` 의 정적 함수: 환경 변수 · 세션 ID · 표준 출력, 그리고 스레드 크래시 스택).
  * @details 언리얼 `FPlatformProcess` · Godot `OS` 처럼 프로세스의 일을 한 형식 묶음에 두고, 플랫폼 구현은 플랫폼마다 한 파일(`Windows/WindowsProcess.cpp` ·
- *          `Posix/PosixProcess.cpp` · `Web/WebProcess.cpp`)이다. 표준 입력 읽기(`StandardInputReader.h`, 읽기 스레드를 쥔다)와 종료 신호(`ShutdownSignal.h`, 서버 메인 루프)는 따로 둔다.
+ *          `Posix/PosixProcess.cpp` · `Web/WebProcess.cpp`)이다. 표준 입력 읽기(`StandardInputReader.h`, 읽기 스레드를 쥔다)는 따로 둔다. 종료 신호(`Foundation/Process/ShutdownSignal.h`, 서버 메인 루프)는 까닭 열거에 `ENUM()` 을 달려고 Foundation 에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

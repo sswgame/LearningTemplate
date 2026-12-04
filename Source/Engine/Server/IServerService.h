@@ -13,10 +13,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Process/ShutdownSignal.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Server/ServerKitDirectory.h"
+
+#include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
 {

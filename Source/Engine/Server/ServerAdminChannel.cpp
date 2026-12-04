@@ -3,7 +3,6 @@
 #include "Engine/Server/ServerAdminChannel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Process/ShutdownSignal.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ServerConfig.h"
@@ -13,6 +12,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
 {

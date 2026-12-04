@@ -2,8 +2,8 @@
 // 프로세스에 하나인 깃발을 건드리는 케이스는 격리(자식 프로세스)로 돈다 — 상태를 되돌리는 창구를 배포 코드에 두지 않는다.
 #include "pch.h"
 
-#include "Core/Process/ShutdownSignal.h"
-
+#include "Foundation/Process/ShutdownSignal.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -22,7 +22,7 @@ SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSe
     ShutdownSignal::request( ShutdownCause::Terminate );
     ShutdownSignal::request( ShutdownCause::ConsoleCommand );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );
-    SW_EXPECT_EQUAL( string( "Terminate" ), string( ShutdownSignal::getCauseName( ShutdownSignal::getRequestedCause() ) ) );
+    SW_EXPECT_EQUAL( string( "Terminate" ), string( getEnumName( ShutdownSignal::getRequestedCause() ) ) );
 }
 
 #if defined( SW_PLATFORM_WINDOWS )

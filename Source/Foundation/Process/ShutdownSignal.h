@@ -14,9 +14,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
-    /** @brief 종료를 요청한 까닭입니다. 처음 요청만 남습니다. */
+    /** @brief 종료를 요청한 까닭입니다. 처음 요청만 남습니다. 로그 이름은 `getEnumName` 이다. */
+    ENUM()
     enum class ShutdownCause : uint8
     {
         None,           ///< 요청 없음
@@ -67,8 +70,6 @@ namespace sw
         static void notifyShutdownComplete();
         /** @brief 서비스로 돈다고 알립니다(Windows) — 로그오프 이벤트를 무시합니다. POSIX 는 아무것도 하지 않습니다. */
         static void setServiceMode( bool bServiceMode );
-        /** @brief 까닭의 로그 이름입니다(플랫폼과 무관한 이름 — `"Terminate"`). */
-        static const utf8* getCauseName( ShutdownCause cause );
 
 #if defined( SW_PLATFORM_WINDOWS )
         /**

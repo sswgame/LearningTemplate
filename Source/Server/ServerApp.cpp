@@ -34,7 +34,6 @@
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
-#include "Core/Process/ShutdownSignal.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -78,6 +77,8 @@
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Process/ShutdownSignal.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -730,7 +731,7 @@ namespace sw
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),
-                            ShutdownSignal::getCauseName( cause ) );
+                            getEnumName( cause ) );
         }
     }
 
@@ -764,7 +765,7 @@ namespace sw
                     beginDrain( cause, now ); // 처음 본 순간 /readyz 를 503 으로 바꾸고 기한을 정한다
                 if ( isDrainFinished( now ) )
                 {
-                    SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", ShutdownSignal::getCauseName( cause ), _tickCount );
+                    SW_LOG_INFO_ID( "Server.DedicatedServerShutdownRequested", "Dedicated server shutdown requested (%#) after %# ticks", getEnumName( cause ), _tickCount );
                     break;
                 }
                 // 접속이 남았고 기한 전이다 — 틱을 계속 돌려 진행 중인 매치 · 거래가 끝나게 한다(아래의 일반 틱 경로).

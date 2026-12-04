@@ -5,9 +5,10 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Process/ShutdownSignal.h"
 
 #include "Server/ServerEntry.h"
+
+#include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
 {
