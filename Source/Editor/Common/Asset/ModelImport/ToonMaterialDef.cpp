@@ -9,9 +9,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
+#include "Editor/Common/Asset/ModelImport/VrmMtoon1Params.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
@@ -112,35 +114,6 @@ namespace sw::editor
             static constexpr string_view kArrVrm0FlatShader[] = { "VRM_USE_GLTFSHADER", "VRM/UnlitTexture", "VRM/UnlitCutout", "VRM/UnlitTransparent",
                                                                   "VRM/UnlitTransparentZWrite" };
 
-            /** @brief 1.0 `VRMC_materials_mtoon` 의 키입니다. 옮기는 것과 알지만 옮기지 않는 것이 있습니다. */
-            static constexpr string_view kArrMtoon1Key[] = { "specVersion",
-                                                             "transparentWithZWrite",
-                                                             "renderQueueOffsetNumber",
-                                                             "shadeColorFactor",
-                                                             "shadeMultiplyTexture",
-                                                             "shadingShiftFactor",
-                                                             "shadingToonyFactor",
-                                                             "giEqualizationFactor",
-                                                             "matcapFactor",
-                                                             "matcapTexture",
-                                                             "parametricRimColorFactor",
-                                                             "rimLightingMixFactor",
-                                                             "parametricRimFresnelPowerFactor",
-                                                             "parametricRimLiftFactor",
-                                                             "outlineWidthMode",
-                                                             "outlineWidthFactor",
-                                                             "outlineColorFactor",
-                                                             "outlineLightingMixFactor",
-                                                             "shadingShiftTexture",
-                                                             "rimMultiplyTexture",
-                                                             "outlineWidthMultiplyTexture",
-                                                             "uvAnimationMaskTexture",
-                                                             "uvAnimationScrollXSpeedFactor",
-                                                             "uvAnimationScrollYSpeedFactor",
-                                                             "uvAnimationRotationSpeedFactor",
-                                                             "extensions",
-                                                             "extras" };
-
             static const IgnoredFloat* findIgnoredFloat( string_view key )
             {
                 for ( const IgnoredFloat& entry : kArrVrm0IgnoredFloat )
@@ -171,24 +144,6 @@ namespace sw::editor
                 return {};
             }
 
-            /** @brief 숫자 @p count 개의 배열을 읽습니다. 모자란 원소는 그대로 둡니다. 배열이 아니거나 숫자가 아니면 false 입니다. */
-            [[nodiscard]] static bool readNumbers( const JSONValue& value, float32* pOutValue, uint32 count )
-            {
-                if ( value.isArray() == false || value.size() < count )
-                    return false;
-                for ( uint32 index = 0; index < count; ++index )
-                {
-                    const JSONValue element = value.at( index );
-                    if ( element.isNumber() == false )
-                        return false;
-                    const optional<float32> number = element.read<float32>();
-                    if ( number.has_value() == false )
-                        return false;
-                    pOutValue[index] = *number;
-                }
-                return true;
-            }
-
             /** @brief 없어도 되는 숫자 @p key 를 읽습니다. 없으면 @p inoutValue 를 그대로 두고(정의의 초기값), 숫자가 아니면 그 키와 값이 대상인 오류입니다. */
             [[nodiscard]] static expected<void> readFloat( const JSONValue& object, string_view key, float32& inoutValue )
             {
@@ -206,7 +161,7 @@ namespace sw::editor
             [[nodiscard]] static bool readColor( const JSONValue& value, float4& outColor )
             {
                 float32    arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
-                const bool bInvalidColorArray = value.isArray() == false || ( value.size() != 3 && value.size() != 4 ) || readNumbers( value, arrValue, static_cast<uint32>( value.size() ) ) == false;
+                const bool bInvalidColorArray = value.isArray() == false || ( value.size() != 3 && value.size() != 4 ) || value.readFloats( 0, arrValue, value.size() ) == false;
                 if ( bInvalidColorArray )
                     return false;
                 outColor = float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
@@ -377,7 +332,7 @@ namespace sw::editor
                         return unexpected( Error{ ErrorKind::InvalidArgument, "unknown vector property", key } );
                     // 텍스처 타일링 [x, y, 크기 x, 크기 y] 는 항상 [0, 0, 1, 1] 이어야 한다. 다르면 지원하지 않는 타일링이다.
                     float32 arrTiling[4]{ 0.0f, 0.0f, 1.0f, 1.0f };
-                    if ( readNumbers( value, arrTiling, 4 ) == false )
+                    if ( value.readFloats( 0, arrTiling, 4 ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the texture tiling is not four numbers", key } );
                     const bool bIdentity = arrTiling[0] == 0.0f && arrTiling[1] == 0.0f && arrTiling[2] == 1.0f && arrTiling[3] == 1.0f;
                     if ( bIdentity == false )
@@ -589,26 +544,44 @@ namespace sw::editor
             Internal::makeFlat( desc );
             return desc;
         }
-        const expected<void> keys = Internal::validateKeys( mtoon, Internal::kArrMtoon1Key );
-        if ( keys.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> mtoonContext;
-            mtoonContext.appendFormat( "%#: VRMC_materials_mtoon", context );
-            return unexpected( Internal::withContext( keys.error(), mtoonContext.view() ) );
-        }
-
-        // 키가 없으면 `ToonMaterialDef` 의 초기값이다 — 그 값이 1.0 의 기본값(VRMC_materials_mtoon 스키마)이다.
-        const pair<string_view, float4*> arrColorFactor[] = {
-            {        "shadeColorFactor",   &desc._shadeColor},
-            {            "matcapFactor",  &desc._matcapColor},
-            {"parametricRimColorFactor",     &desc._rimColor},
-            {      "outlineColorFactor", &desc._outlineColor},
-        };
-        for ( const pair<string_view, float4*>& factor : arrColorFactor )
-        {
-            if ( mtoon.has( factor.first ) && Internal::readColor( mtoon.get( factor.first ), *factor.second ) == false )
-                return unexpected( Internal::withContext( Error{ ErrorKind::InvalidArgument, "the color factor is not three or four numbers", factor.first }, context ) );
-        }
+        // 키가 없으면 `ToonMaterialDef` 의 초기값이다(그 값이 VRMC_materials_mtoon 스키마의 기본값). 모르는 키 · 틀린 값은 `JSONFields` 가 키 이름과 함께 알린다.
+        VrmMtoon1Params params;
+        params._shadeColorFactor               = float3{ desc._shadeColor._x, desc._shadeColor._y, desc._shadeColor._z };
+        params._matcapFactor                   = float3{ desc._matcapColor._x, desc._matcapColor._y, desc._matcapColor._z };
+        params._rimColorFactor                 = float3{ desc._rimColor._x, desc._rimColor._y, desc._rimColor._z };
+        params._outlineColorFactor             = float3{ desc._outlineColor._x, desc._outlineColor._y, desc._outlineColor._z };
+        params._shadingShiftFactor             = desc._shadingShift;
+        params._shadingToonyFactor             = desc._shadingToony;
+        params._rimLightingMixFactor           = desc._rimLightingMix;
+        params._rimFresnelPowerFactor          = desc._rimFresnelPower;
+        params._rimLiftFactor                  = desc._rimLift;
+        params._outlineWidthFactor             = desc._outlineWidth;
+        params._outlineLightingMixFactor       = desc._outlineLightingMix;
+        params._uvAnimationScrollXSpeedFactor  = desc._uvAnimationScrollXSpeed;
+        params._uvAnimationScrollYSpeedFactor  = desc._uvAnimationScrollYSpeed;
+        params._uvAnimationRotationSpeedFactor = desc._uvAnimationRotationSpeed;
+        StringBuilder<constant::buffer::kMax256> mtoonContext;
+        mtoonContext.appendFormat( "%#: VRMC_materials_mtoon", context );
+        const bool bParamsRead = JSONFields::overlayProperties( mtoon, params, mtoonContext.view(),
+                                                                { "specVersion", "transparentWithZWrite", "renderQueueOffsetNumber", "giEqualizationFactor", "outlineWidthMode",
+                                                                  "shadeMultiplyTexture", "matcapTexture", "shadingShiftTexture", "rimMultiplyTexture", "outlineWidthMultiplyTexture",
+                                                                  "uvAnimationMaskTexture", "extensions", "extras" } );
+        if ( bParamsRead == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the material has an unknown key or a value that cannot be read", mtoonContext.view() } );
+        desc._shadeColor               = float4{ params._shadeColorFactor, 1.0f };
+        desc._matcapColor              = float4{ params._matcapFactor, 1.0f };
+        desc._rimColor                 = float4{ params._rimColorFactor, 1.0f };
+        desc._outlineColor             = float4{ params._outlineColorFactor, 1.0f };
+        desc._shadingShift             = params._shadingShiftFactor;
+        desc._shadingToony             = params._shadingToonyFactor;
+        desc._rimLightingMix           = params._rimLightingMixFactor;
+        desc._rimFresnelPower          = params._rimFresnelPowerFactor;
+        desc._rimLift                  = params._rimLiftFactor;
+        desc._outlineWidth             = params._outlineWidthFactor;
+        desc._outlineLightingMix       = params._outlineLightingMixFactor;
+        desc._uvAnimationScrollXSpeed  = params._uvAnimationScrollXSpeedFactor;
+        desc._uvAnimationScrollYSpeed  = params._uvAnimationScrollYSpeedFactor;
+        desc._uvAnimationRotationSpeed = params._uvAnimationRotationSpeedFactor;
         // 셰이딩 시프트 텍스처는 shadingShiftTextureInfo(index · textureCoord · scale)다.
         const JSONValue                            shiftTexture = mtoon.get( "shadingShiftTexture" );
         const pair<string_view, optional<uint32>*> arrTexture[] = {
@@ -628,24 +601,6 @@ namespace sw::editor
         const expected<void> shiftScale = shiftTexture.isObject() ? Internal::readFloat( shiftTexture, "scale", desc._shadingShiftTextureScale ) : expected<void>{};
         if ( shiftScale.has_value() == false )
             return unexpected( Internal::withContext( shiftScale.error(), context ) );
-        const pair<string_view, float32*> arrFactor[] = {
-            {             "shadingShiftFactor",             &desc._shadingShift},
-            {             "shadingToonyFactor",             &desc._shadingToony},
-            {           "rimLightingMixFactor",           &desc._rimLightingMix},
-            {"parametricRimFresnelPowerFactor",          &desc._rimFresnelPower},
-            {        "parametricRimLiftFactor",                  &desc._rimLift},
-            {             "outlineWidthFactor",             &desc._outlineWidth},
-            {       "outlineLightingMixFactor",       &desc._outlineLightingMix},
-            {  "uvAnimationScrollXSpeedFactor",  &desc._uvAnimationScrollXSpeed},
-            {  "uvAnimationScrollYSpeedFactor",  &desc._uvAnimationScrollYSpeed},
-            { "uvAnimationRotationSpeedFactor", &desc._uvAnimationRotationSpeed},
-        };
-        for ( const pair<string_view, float32*>& factor : arrFactor )
-        {
-            const expected<void> factorRead = Internal::readFloat( mtoon, factor.first, *factor.second );
-            if ( factorRead.has_value() == false )
-                return unexpected( Internal::withContext( factorRead.error(), context ) );
-        }
 
         const string outlineMode = mtoon.has( "outlineWidthMode" ) ? mtoon.get( "outlineWidthMode" ).asString() : string( "none" );
         if ( outlineMode == "none" )
