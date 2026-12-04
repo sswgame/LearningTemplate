@@ -8,6 +8,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -75,7 +76,7 @@ namespace sw
         PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps" )
         Duration _stepIntervalSeconds;
 
-        SW_TRANSIENT float32 _stepTimer;
+        SW_TRANSIENT Countdown _stepTimer; ///< 다음 단계까지 남은 시간
         PROPERTY( RuntimeState, Min = 0 )
         int32                  _nextStep{ 0 };
         SW_TRANSIENT uint8     _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
@@ -85,7 +86,7 @@ namespace sw
 
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent()
         : _stepIntervalSeconds{ Duration::fromMilliseconds( 250 ) }
-        , _stepTimer{ 0.0f }
+        , _stepTimer{}
         , _bClaimSent{ SW_FALSE }
         , _bGaveUp{ SW_FALSE }
         , _reserved{ 0 }
@@ -113,7 +114,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MeadowHome.PlotMissing", "[Meadow] the home director needs a HousingPlotComponent on the same object - the house cannot be built" );
             return false;
         }
-        _stepTimer  = 0.0f;
+        _stepTimer.start( _stepIntervalSeconds ); // 첫 단계도 한 간격 뒤다
         _bClaimSent = SW_FALSE;
         _bGaveUp    = SW_FALSE;
         return true;
@@ -121,7 +122,6 @@ namespace sw
 
     void MeadowHomeGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32         deltaTime = frameTime.count();
         HousingPlotComponent* pPlot     = findPlot();
         const bool            bSkipped  = isAutoPlayOn() == false || pPlot == nullptr || pPlot->isStarted() == false || pPlot->getNetRole() == HousingNetRole::Server;
         const bool            bFinished = _bGaveUp == SW_TRUE || _nextStep >= static_cast<int32>( _listStep.size() );
@@ -143,10 +143,8 @@ namespace sw
             SW_LOG_INFO_ID( "MeadowHome.PlotTaken", "[Meadow] the plot belongs to another player (%#) - this player does not build", getEnumName( pPlot->getLastResult() ) );
             return;
         }
-        _stepTimer += deltaTime;
-        if ( _stepTimer < _stepIntervalSeconds.toSecondsFloat32() )
+        if ( _stepTimer.updateRepeat( frameTime, _stepIntervalSeconds, true ) == false )
             return;
-        _stepTimer                  = 0.0f;
         const MeadowBuildStep& step = _listStep[static_cast<size_t>( _nextStep )];
         ++_nextStep;
         HousingCandidate candidate;

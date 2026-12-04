@@ -68,15 +68,8 @@ namespace sw
             return;
 
         _simulation.update( frameTime );
-        if ( isAutoPlayOn() )
-        {
-            _autoBuildTimer += deltaTime;
-            if ( _autoBuildTimer >= _autoBuildIntervalSeconds.toSecondsFloat32() )
-            {
-                _autoBuildTimer = 0.0f;
-                (void)buildCheapestRemaining(); // 돈이 모자라면 다음 차례에 다시 본다
-            }
-        }
+        if ( isAutoPlayOn() && _autoBuildTimer.updateRepeat( frameTime, _autoBuildIntervalSeconds, true ) )
+            (void)buildCheapestRemaining(); // 돈이 모자라면 다음 차례에 다시 본다
         // 열차만 나아간다. 차 · 평지 놀이기구의 모습은 클라이언트 뷰가 이 상태를 읽어 맞춘다.
         for ( unique_ptr<CoasterState>& pCoaster : _listCoaster )
         {
@@ -269,6 +262,7 @@ namespace sw
             (void)buildPlacement( cheapestFlat );
         if ( cheapestCoaster >= 0 )
             (void)buildPlacement( cheapestCoaster );
+        _autoBuildTimer.start( _autoBuildIntervalSeconds ); // 첫 자동 건설도 한 간격 뒤다
         ++_parkRevision;
         startStatusLog( _statusLogIntervalSeconds );
         return true;

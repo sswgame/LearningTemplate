@@ -49,8 +49,8 @@ namespace sw
             return false;
         _listEvent.clear();
         _listFrameEvent.clear();
-        _statusTimer   = 0.0f;
-        _huntTimer     = 0.0f;
+        _statusTimer.start( _settings._statusIntervalSeconds ); // 첫 로그 · 첫 사냥도 한 간격 뒤다
+        _huntTimer.start( _settings._huntIntervalSeconds );
         _bReportedOver = SW_FALSE;
 
         const int32 cliffLayer = static_cast<int32>( *tileMap.findDataLayer( SkirmishMap::kCliffLayer ) ); // 있음은 validateMap 이 봤다
@@ -199,7 +199,6 @@ namespace sw
 
     void SkirmishMatch::update( GameSeconds frameTime, float32 timeScale )
     {
-        const float32 deltaTime = frameTime.count();
         // AI 는 월드가 실제로 진행한 시간으로 돈다 — 자르지 않은 델타를 받으면 배속 · 히치에서 AI 시계가 월드보다 앞선다(감사 K-6).
         const GameSeconds worldDelta{ _world.update( frameTime, timeScale ) }; // 월드가 걸음으로 진행한 게임 시간
         for ( Player& player : _listPlayer )
@@ -242,10 +241,8 @@ namespace sw
             }
             return;
         }
-        _huntTimer += deltaTime;
-        if ( _huntTimer >= _settings._huntIntervalSeconds.toSecondsFloat32() )
+        if ( _huntTimer.updateRepeat( frameTime, _settings._huntIntervalSeconds, true ) )
         {
-            _huntTimer = 0.0f;
             for ( int32 player = 0; player < getPlayerCount(); ++player )
             {
                 if ( _listPlayer[static_cast<size_t>( player )]._pAI == nullptr )
@@ -257,12 +254,8 @@ namespace sw
                 }
             }
         }
-        _statusTimer += deltaTime;
-        if ( _statusTimer >= _settings._statusIntervalSeconds.toSecondsFloat32() )
-        {
-            _statusTimer = 0.0f;
+        if ( _statusTimer.updateRepeat( frameTime, _settings._statusIntervalSeconds, true ) )
             logStatus();
-        }
     }
 
     void SkirmishMatch::pollEvents( vector<RTSEvent>& outListEvent )

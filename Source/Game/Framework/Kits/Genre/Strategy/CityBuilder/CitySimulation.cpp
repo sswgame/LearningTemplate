@@ -84,7 +84,7 @@ namespace sw
                     return false;
                 const CityBuildingDef& def         = *building._pDef;
                 const bool             bPlaceValid = topology.isRectInside( building._origin, int2{ def._size, def._size } ) && ( building.hasRoadAccess() ? topology.isInside( building._accessTile ) : building._accessTile == int2{ -1, -1 } );
-                const bool             bTimeValid  = 0.0f <= building._walkerTimer && 0.0f <= building._productionProgress && 0.0f <= building._evolveTimer && 0.0f <= building._devolveTimer && 0.0f <= building._immigrationTimer;
+                const bool             bTimeValid  = 0.0f <= building._productionProgress && 0.0f <= building._evolveTimer && 0.0f <= building._devolveTimer; // 간격 시계(Countdown)는 늦음을 음수로 싣는다
                 const bool             bJobValid   = 0.0f <= building._efficiency && building._efficiency <= 1.0f && 0 <= building._assignedWorkers && building._assignedWorkers <= def._workers && 0 <= building._activeWalkerCount;
                 const int32            levelCount  = static_cast<int32>( catalog.getHouseLevels().size() );
                 const bool             bHouseValid = building.isHouse() ? 0 <= building._level && ( building._level == 0 || building._level < levelCount ) && 0 <= building._population : building._level == 0 && building._population == 0;
@@ -355,6 +355,8 @@ namespace sw
         building               = CityBuilding{};
         building._pDef         = pDef;
         building._origin       = int2{ x, y };
+        building._walkerTimer.start( pDef->_walkerIntervalSeconds ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
+        building._immigrationTimer.start( _settings._immigrationIntervalSeconds );
         building._listServiceTime.assign( _pCatalog->getServiceRows().size(), CitySimulationInternal::kNeverServedTime );
         for ( int32 dy = 0; dy < pDef->_size; ++dy )
         {
@@ -605,13 +607,9 @@ namespace sw
                         }
                         break;
                     }
-                    building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnServiceWalker = building._walkerTimer >= def._walkerIntervalSeconds.toSecondsFloat32() && building._activeWalkerCount == 0 && building.hasRoadAccess();
-                    if ( bShouldSpawnServiceWalker )
-                    {
-                        building._walkerTimer = 0.0f;
+                    const bool bCanSendWalker = building._activeWalkerCount == 0 && building.hasRoadAccess();
+                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerIntervalSeconds, bCanSendWalker ) )
                         spawnRoamer( buildingIndex, CityWalkerKind::Service );
-                    }
                     break;
                 }
                 case CityBuildingKind::Producer:
@@ -651,14 +649,9 @@ namespace sw
                                 want -= moved;
                         }
                     }
-                    building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnTrader = building._walkerTimer >= def._walkerIntervalSeconds.toSecondsFloat32() && building._activeWalkerCount == 0 && building._stock.isEmpty() == false &&
-                                                    building.hasRoadAccess();
-                    if ( bShouldSpawnTrader )
-                    {
-                        building._walkerTimer = 0.0f;
+                    const bool bCanSendTrader = building._activeWalkerCount == 0 && building._stock.isEmpty() == false && building.hasRoadAccess();
+                    if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerIntervalSeconds, bCanSendTrader ) )
                         spawnRoamer( buildingIndex, CityWalkerKind::Trader );
-                    }
                     break;
                 }
                 case CityBuildingKind::House:
@@ -996,15 +989,8 @@ namespace sw
             if ( house._population > capacity )
                 house._population = capacity; // 내려간 집에서 사람이 떠난다
             const bool bCanImmigrate = house.hasRoadAccess() && bAttractive && house._population < capacity;
-            if ( bCanImmigrate )
-            {
-                house._immigrationTimer += deltaTime;
-                if ( house._immigrationTimer >= _settings._immigrationIntervalSeconds.toSecondsFloat32() )
-                {
-                    house._immigrationTimer = 0.0f;
-                    ++house._population;
-                }
-            }
+            if ( bCanImmigrate && house._immigrationTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._immigrationIntervalSeconds, true ) )
+                ++house._population;
             if ( house._population <= 0 )
                 continue;
 

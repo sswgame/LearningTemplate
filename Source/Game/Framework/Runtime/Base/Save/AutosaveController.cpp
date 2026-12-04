@@ -111,7 +111,7 @@ namespace sw
         , _restoringSlot{}
         , _clock{ 0.0 }
         , _lastSaveTime{ -1.0 }
-        , _intervalTimer{ 0.0f }
+        , _intervalTimer{}
         , _nextSequence{ 1 }
         , _saveCount{ 0 }
         , _scanPendingCount{ 0 }
@@ -144,12 +144,12 @@ namespace sw
         _lastCheckpointID      = hashed_string{};
         _restoringCheckpointID = hashed_string{};
         _restoringSlot.clear();
-        _clock         = 0.0;
-        _lastSaveTime  = -1.0;
-        _intervalTimer = 0.0f;
-        _saveCount     = 0;
-        _bPending      = SW_FALSE;
-        _bSaving       = SW_FALSE;
+        _clock        = 0.0;
+        _lastSaveTime = -1.0;
+        _intervalTimer.start( _settings._intervalSeconds );
+        _saveCount = 0;
+        _bPending  = SW_FALSE;
+        _bSaving   = SW_FALSE;
         // 앞 초기화가 맡긴 요청은 잊는다(구독을 놓으면 콜백이 불리지 않는다).
         _saveRequest = Subscription{};
         _infoRequest = Subscription{};
@@ -167,15 +167,8 @@ namespace sw
         if ( deltaTime > 0.0f )
         {
             _clock += static_cast<float64>( deltaTime );
-            if ( _settings._intervalSeconds > Duration::zero() )
-            {
-                _intervalTimer += deltaTime;
-                if ( _intervalTimer >= _settings._intervalSeconds.toSecondsFloat32() )
-                {
-                    _intervalTimer = 0.0f;
-                    requestSave( AutosaveTrigger::Interval );
-                }
-            }
+            if ( _settings._intervalSeconds > Duration::zero() && _intervalTimer.updateRepeat( GameSeconds{ deltaTime }, _settings._intervalSeconds, true ) )
+                requestSave( AutosaveTrigger::Interval );
         }
         // 슬롯 기록을 읽는 중이면 다음 슬롯을 모르고, 맡긴 저장이 끝나기 전이면 가장 새 슬롯이 아직 바뀌지 않았다 - 기다린다.
         // 되돌리는 중이면 지금 진행은 곧 버려진다 — 저장하면 되돌린 슬롯보다 새것으로 남는다.
@@ -287,8 +280,8 @@ namespace sw
         _lastCheckpointID = hashed_string{};
         _pendingLabel     = hashed_string{};
         _bPending         = SW_FALSE;
-        _intervalTimer    = 0.0f;
-        _lastSaveTime     = -1.0; // 최소 간격은 이 진행의 저장끼리 잰다
+        _intervalTimer.start( _settings._intervalSeconds );
+        _lastSaveTime = -1.0; // 최소 간격은 이 진행의 저장끼리 잰다
     }
 
     void AutosaveController::beginNewGame()
@@ -421,8 +414,8 @@ namespace sw
         _listSlot[static_cast<size_t>( info._slot )] = info;
         _nextSequence                                = MathUtil::max( _nextSequence, info._sequence + 1 );
         ++_saveCount;
-        _lastSaveTime  = _clock;
-        _intervalTimer = 0.0f;
+        _lastSaveTime = _clock;
+        _intervalTimer.start( _settings._intervalSeconds ); // 간격은 마지막 저장부터 다시 잰다
         SW_LOG_INFO_ID( "Autosave.Autosaved", "Autosaved (%#%#%#) to %#", getEnumName( info._trigger ), info._label.empty() ? "" : " ", info._label.c_str(), info._slotName.c_str() );
         // 플레이어에게 알린다(UI 가 없는 서버 · 테스트는 건너뛴다) — 같은 알림이 떠 있으면 센다.
         if ( IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>() )

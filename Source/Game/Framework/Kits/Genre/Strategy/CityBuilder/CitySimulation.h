@@ -12,6 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -79,12 +80,12 @@ namespace sw
         int2                   _origin{};
         int2                   _accessTile{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }; ///< 붙어 있는 도로 타일이다(없으면 -1)
         float32                _efficiency{ 0.0f };                                                             ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
-        float32                _walkerTimer{ 0.0f };
+        Countdown              _walkerTimer{};                                                                  ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
         float32                _productionProgress{ 0.0f };
         vector<float32>        _listServiceTime{}; ///< 서비스 행마다 마지막으로 받은 시각
         float32                _evolveTimer{ 0.0f };
         float32                _devolveTimer{ 0.0f };
-        float32                _immigrationTimer{ 0.0f };
+        Countdown              _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
         int32                  _assignedWorkers{ 0 };
         int32                  _activeWalkerCount{ 0 };
         int32                  _level{ 0 }; ///< 집 단계

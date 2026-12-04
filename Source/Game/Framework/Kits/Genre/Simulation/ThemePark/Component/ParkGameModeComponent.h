@@ -19,6 +19,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -153,8 +154,8 @@ namespace sw
         SW_CODEC_STATE vector<RidePlacement> _listPlacement;
         SW_CODEC_STATE vector<unique_ptr<CoasterState>> _listCoaster;
         PROPERTY( RuntimeState )
-        float32               _autoBuildTimer{ 0.0f };
-        SW_TRANSIENT float32  _parkYaw;      ///< `getParkYaw`
-        SW_CODEC_STATE uint32 _parkRevision; ///< `getParkRevision`
+        Countdown             _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
+        SW_TRANSIENT float32  _parkYaw;          ///< `getParkYaw`
+        SW_CODEC_STATE uint32 _parkRevision;     ///< `getParkRevision`
     };
 } // namespace sw
