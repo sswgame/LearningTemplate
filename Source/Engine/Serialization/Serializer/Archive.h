@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -22,6 +23,7 @@ namespace sw
     struct float3;
     struct float4;
     struct float4x4;
+    struct FormatDesc;
     struct TypeInfo;
 
     enum class SerializeFormat : uint8; // 정의는 SerializePurpose.h — 널리 포함되는 아카이브 헤더가 정의 헤더를 끌어오지 않는다
@@ -107,6 +109,16 @@ namespace sw
 
         /** @brief 현재 버퍼 내용을 파일로 저장합니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& fileName ) const;
+
+        /**
+         * @brief 형식 @p format 의 머리(표 · 판)를 씁니다.
+         * @details 형식은 엔진 바닥(층 0)에 있어 이 층의 `Archive` 를 모른다. 그래서 아카이브를 받는 머리 함수는 형식이 아니라 아카이브에 둔다(`FormatDesc.h`).
+         */
+        void writeFormatHead( const FormatDesc& format );
+        /** @brief 머리를 읽어 @p format 의 지금 판인지 봅니다(`FormatDesc::check` 와 같다). 로그는 남기지 않는다. */
+        [[nodiscard]] expected<void> validateFormatHead( const FormatDesc& format );
+        /** @brief `validateFormatHead` 하고, 아니면 @p sourceName 과 까닭을 적은 오류(`Format.HeadRefused`)를 남기고 false 입니다(`FormatDesc::read` 와 같다). */
+        [[nodiscard]] bool readFormatHead( const FormatDesc& format, string_view sourceName );
 
         /** @brief 지정된 크기만큼 바이트를 씁니다. */
         void writeBytes( const void* pBuffer, uint64 byteSize );

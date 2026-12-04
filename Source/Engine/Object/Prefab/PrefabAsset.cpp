@@ -871,7 +871,7 @@ namespace sw
             return false;
         }
 
-        if ( PrefabAssetInternal::kBinFormat.read( arch, absPath ) == false )
+        if ( arch.readFormatHead( PrefabAssetInternal::kBinFormat, absPath ) == false )
             return false;
 
         // 노드 하나는 글 여섯의 길이와 부모 번호다 — 파일 크기만큼의 노드(한 개가 수백 바이트)를 잡지 않는다.
@@ -1125,7 +1125,7 @@ namespace sw
     bool PrefabAsset::writeCookedBinary( const AbsolutePath& absPath ) const
     {
         Archive arch;
-        PrefabAssetInternal::kBinFormat.write( arch );
+        arch.writeFormatHead( PrefabAssetInternal::kBinFormat );
         arch << _name;
         arch << _stateData;
         arch << static_cast<uint32>( _listNestedInstance.size() );

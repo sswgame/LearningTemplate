@@ -7,8 +7,8 @@
  *          순수 함수 단계를 두고 대조 · 거절 로그(`Format.HeadRefused` · `FormatUpgrade.*`)를 한 곳에 둔다. XML 에셋의 판은 종류 정의(`AssetTypeDef::_formatVersion`),
  *          리플렉션 본문의 판은 타입(`REFLECT( Version )`)이고 거절 로그는 같다(`FormatUpgrade.h`).
  *          형식은 엔진 바닥(층 0)에 둔다. 콘텐츠(팩 · 캐시 머리)가 직렬화 층을 include 하지 않고 형식을 선언하게 하려는 것이다(언리얼 `FCustomVersion` 이 Core 에 있는 자리).
- *          아카이브를 받는 함수(`write( Archive& )` · `check( Archive& )` · `raise` · `runStep`)는 `Archive` 가 있는 직렬화 층에서 정의한다(`Archive.cpp` · `FormatUpgradeStep.cpp`).
- *          층 0 · 1 의 콘텐츠는 `Archive` 를 include 하지 못해 이 함수를 부를 수 없다.
+ *          아카이브를 받는 함수는 직렬화 층의 주인에 둔다. 머리 쓰기 · 읽기는 `Archive::writeFormatHead` · `validateFormatHead` · `readFormatHead`,
+ *          판 올림은 `FormatUpgradeStep::raise` 다. 이 헤더가 선언만 하고 정의를 위 층에 두면, 이 헤더만 본 아래 층 코드가 링크 오류로만 막힌다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -56,11 +56,9 @@ namespace sw
         }
 
         void write( vector<uint8>& outBytes ) const;
-        void write( Archive& outArchive ) const;
         void write( BitWriter& outWriter ) const;
         /** @brief 머리를 읽어 표와 판이 이 형식의 지금 판인지 봅니다. 아니면(다른 표 · 새 판 · 옛 판 · 잘린 바이트) 까닭입니다. 로그는 남기지 않는다. */
         [[nodiscard]] expected<void> check( ByteReader& reader, size_t headBytes = kHeadBytes ) const;
-        [[nodiscard]] expected<void> check( Archive& archive ) const;
         [[nodiscard]] expected<void> check( BitReader& reader ) const;
         /** @brief 머리에서 읽은 값으로 봅니다(머리를 다른 칸과 함께 읽는 형식). */
         [[nodiscard]] expected<void> check( uint32 tag, uint32 version ) const;
@@ -79,19 +77,14 @@ namespace sw
         void               writeVersion( BitWriter& outWriter ) const;
         [[nodiscard]] bool readVersion( BitReader& reader ) const;
 
-        /**
-         * @brief 판 @p fromVersion 의 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.
-         * @return 새 판(내리기) · 단계 없음 · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
-         */
-        [[nodiscard]] bool raise( uint32 fromVersion, vector<uint8>& inoutBody ) const;
-
         /** @brief 판 @p fromVersion 을 @p toVersion 으로 올릴 수 없다는 오류를 남깁니다(새 판이면 `NewerThanSupported`, 아니면 `StepMissing`). 사슬마다 이것을 쓴다. */
         static void reportCannotRaise( string_view kind, uint32 fromVersion, uint32 toVersion );
-        /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다. */
-        [[nodiscard]] static bool runStep( FormatStep pStep, vector<uint8>& inoutBody );
 
         /** @brief @p checked 가 오류면 `Format.HeadRefused` 를 남깁니다. 오류가 아니면 true 입니다. 로그 앞에 할 일(잠금 놓기)이 있는 읽기가 `check` 뒤에 부른다. */
         static bool report( const expected<void>& checked, string_view sourceName );
+
+        /** @brief 표의 네 글자입니다(파일 앞의 글자 순서). 거절 · 판 올림 로그가 쓴다. */
+        fixed_string<constant::buffer::kMax16> makeTagText() const;
 
     private:
         /** @brief `ByteOrderCodec::makeFourCC` 와 같은 값입니다(파일 앞의 글자 순서) — 형식을 선언하는 헤더마다 그 헤더를 끌지 않게 여기 둔다. */
@@ -100,7 +93,5 @@ namespace sw
             return static_cast<uint32>( static_cast<uint8>( tag[0] ) ) | ( static_cast<uint32>( static_cast<uint8>( tag[1] ) ) << 8 ) | ( static_cast<uint32>( static_cast<uint8>( tag[2] ) ) << 16 ) |
                    ( static_cast<uint32>( static_cast<uint8>( tag[3] ) ) << 24 );
         }
-        /** @brief 표의 네 글자입니다(파일 앞의 글자 순서). */
-        fixed_string<constant::buffer::kMax16> makeTagText() const;
     };
 } // namespace sw

@@ -25,20 +25,24 @@
 
 namespace sw
 {
-    // 형식 머리의 아카이브 쪽 함수다. 형식은 엔진 바닥(층 0)에 있고 `Archive` 는 이 층에 있어 여기서 정의한다(`FormatDesc.h`).
-    void FormatDesc::write( Archive& outArchive ) const
+    void Archive::writeFormatHead( const FormatDesc& format )
     {
-        outArchive << _tag << _version;
+        *this << format._tag << format._version;
     }
 
-    expected<void> FormatDesc::check( Archive& archive ) const
+    expected<void> Archive::validateFormatHead( const FormatDesc& format )
     {
         uint32 tag     = 0;
         uint32 version = 0;
-        archive >> tag >> version;
-        if ( archive.isError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, kHeadCutReason } );
-        return check( tag, version );
+        *this >> tag >> version;
+        if ( isError() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, FormatDesc::kHeadCutReason } );
+        return format.check( tag, version );
+    }
+
+    bool Archive::readFormatHead( const FormatDesc& format, string_view sourceName )
+    {
+        return FormatDesc::report( validateFormatHead( format ), sourceName );
     }
 
     Archive::Archive()

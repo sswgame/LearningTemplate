@@ -479,7 +479,7 @@ namespace sw
     bool AutosaveController::writeSlotInfo( const AutosaveSlotInfo& info, vector<uint8>& outBytes )
     {
         Archive archive;
-        AutosaveInternal::kInfoFormat.write( archive );
+        archive.writeFormatHead( AutosaveInternal::kInfoFormat );
         archive << info._sequence;
         archive << info._playTime;
         archive << static_cast<uint8>( info._trigger );
@@ -493,7 +493,7 @@ namespace sw
     bool AutosaveController::readSlotInfo( const vector<uint8>& bytes, AutosaveSlotInfo& outInfo )
     {
         Archive archive( bytes.data(), bytes.size() );
-        if ( AutosaveInternal::kInfoFormat.check( archive ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
+        if ( archive.validateFormatHead( AutosaveInternal::kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
             return false;
         uint8 trigger = 0;
         archive >> outInfo._sequence;

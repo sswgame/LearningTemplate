@@ -736,7 +736,7 @@ namespace sw::editor
     unique_ptr<ScenePlaySnapshot> EditorPlaySessionSubsystem::carryOut( PlaySessionData& data )
     {
         Archive archive;
-        EditorPlaySessionSubsystemInternal::kCarryFormat.write( archive );
+        archive.writeFormatHead( EditorPlaySessionSubsystemInternal::kCarryFormat );
         archive << static_cast<uint8>( data._state ) << static_cast<uint8>( data._queuedState ) << data._pendingStepCount
                 << data._heldSceneEditCount << data._startPosition << ( data._bStartQueued == SW_TRUE ) << ( data._bSimulate == SW_TRUE ) << ( data._bStartAtPosition == SW_TRUE )
                 << ( data._bStartMovePending == SW_TRUE ) << ( data._bEjected == SW_TRUE );
@@ -763,7 +763,7 @@ namespace sw::editor
         bool       bStartAtPosition{ false };
         bool       bStartMovePending{ false };
         bool       bEjected{ false };
-        const bool bHead = EditorPlaySessionSubsystemInternal::kCarryFormat.check( archive ).has_value();
+        const bool bHead = archive.validateFormatHead( EditorPlaySessionSubsystemInternal::kCarryFormat ).has_value();
         archive >> state >> queuedState >> pendingStepCount >> heldSceneEditCount >> startPosition >> bStartQueued >> bSimulate >> bStartAtPosition >> bStartMovePending >> bEjected;
         constexpr uint8 kMaxState = static_cast<uint8>( PlaySessionState::Paused );
         if ( bHead == false || archive.isOk() == false || state > kMaxState || queuedState > kMaxState )

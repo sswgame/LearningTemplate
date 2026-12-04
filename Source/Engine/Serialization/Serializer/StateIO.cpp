@@ -11,6 +11,7 @@
 #include "Core/Time/FixedStepTimer.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
 namespace sw
 {
@@ -144,7 +145,7 @@ namespace sw
     {
         if ( isWriting() )
         {
-            format.write( *_pArchive );
+            _pArchive->writeFormatHead( format );
             return;
         }
         uint32 readTag     = 0;
@@ -164,7 +165,7 @@ namespace sw
         // 옛 판 — 머리 뒤 바이트를 사슬로 올리고 그 바이트에서 이어 읽는다. 한 입구에서 두 번 올리는 일은 없다(안쪽 형식의 머리는 올린 바이트 안에서 다시 올린다).
         vector<uint8> bytes;
         readRemainingBytes( *_pArchive, bytes );
-        if ( check( format.raise( readVersion, bytes ) ) == false )
+        if ( check( FormatUpgradeStep::raise( format, readVersion, bytes ) ) == false )
             return;
         unique_ptr<Archive> pUpgraded = make_unique<Archive>();
         pUpgraded->writeBytes( bytes.data(), bytes.size() );
@@ -186,7 +187,7 @@ namespace sw
 
     void StateIO::writeSectionTableHeader( Archive& outArchive, const FormatDesc& format, uint32 sectionCount )
     {
-        format.write( outArchive );
+        outArchive.writeFormatHead( format );
         outArchive << sectionCount;
     }
 
@@ -213,7 +214,7 @@ namespace sw
         vector<uint8> bytes;
         Archive       body = inoutBody.createReadView(); // 실패하면 받은 본문을 그대로 둔다
         readRemainingBytes( body, bytes );
-        if ( format.raise( fromVersion, bytes ) == false )
+        if ( FormatUpgradeStep::raise( format, fromVersion, bytes ) == false )
             return false;
         Archive upgraded;
         upgraded.writeBytes( bytes.data(), bytes.size() );
@@ -236,7 +237,7 @@ namespace sw
 
     void StateIO::writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body )
     {
-        format.write( outArchive );
+        outArchive.writeFormatHead( format );
         outArchive.writeSection( body.getData(), static_cast<uint32>( body.getSize() ) );
     }
 

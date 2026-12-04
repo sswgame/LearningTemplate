@@ -99,14 +99,14 @@ namespace sw::editor
                     int32   processID{ 0 };
                     int64   startTicks{ 0 };
                     // 다른 프로세스의 id 는 올 수 없지만(맡김 칸은 호스트 프로세스 안) 판 · pid 가 다르면 잇지 않는다
-                    if ( kSessionFormat.check( archive ).has_value() && ( archive >> processID >> startTicks ).isOk() && processID == session._processID )
+                    if ( archive.validateFormatHead( kSessionFormat ).has_value() && ( archive >> processID >> startTicks ).isOk() && processID == session._processID )
                     {
                         session._startTicks = startTicks;
                         outResumed          = true;
                     }
                 }
                 Archive archive;
-                kSessionFormat.write( archive );
+                archive.writeFormatHead( kSessionFormat );
                 archive << session._processID << session._startTicks;
                 pStore->store( kSessionStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
                 return session;

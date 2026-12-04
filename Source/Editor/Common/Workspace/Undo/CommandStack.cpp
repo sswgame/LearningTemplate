@@ -508,7 +508,7 @@ namespace sw
 
     void CommandStack::save( Archive& outArchive ) const
     {
-        CommandStackInternal::kSaveFormat.write( outArchive );
+        outArchive.writeFormatHead( CommandStackInternal::kSaveFormat );
         CommandStackInternal::writeList( outArchive, _listCommand, _index, &CommandStack::isPersistable );
         outArchive << _bHistorySuspended;
         CommandStackInternal::writeList( outArchive, _listSuspendedCommand, _suspendedIndex, &CommandStack::isPersistable );
@@ -525,7 +525,7 @@ namespace sw
         size_t          index{ 0 };
         size_t          suspendedIndex{ 0 };
         bool            bSuspended{ false };
-        const bool      bLoaded = CommandStackInternal::kSaveFormat.check( archive ).has_value() && CommandStackInternal::readList( archive, listCommand, index ) &&
+        const bool      bLoaded = archive.validateFormatHead( CommandStackInternal::kSaveFormat ).has_value() && CommandStackInternal::readList( archive, listCommand, index ) &&
                              ( archive >> bSuspended ).isOk() && CommandStackInternal::readList( archive, listSuspendedCommand, suspendedIndex );
         if ( bLoaded == false )
             return false;
