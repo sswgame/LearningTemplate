@@ -8,8 +8,8 @@
 """
 from __future__ import annotations
 
-import concurrent.futures
-import multiprocessing
+# concurrent.futures · multiprocessing 은 풀을 띄우는 함수 안에서만 import 한다. 이 모듈을 머리에서 부르는 린트는 커밋 훅마다 풀 없이 끝나는데
+# 두 모듈 import 가 그 훅의 import 시간에서 가장 컸다(-X importtime).
 import os
 import threading
 from typing import Callable, Iterable, Iterator, Sequence, TypeVar
@@ -35,6 +35,7 @@ def map_in_threads(function: Callable[[TItem], TResult], list_item: Iterable[TIt
     """@p list_item 마다 @p function 을 스레드 @p workers 개로 돌려 결과를 입력 차례대로 내준다. 예외는 그 항목 차례에 그대로 올라온다.
 
     중간에 그만 받아도(생성기를 닫아도) 이미 넣은 항목은 끝까지 돈다. 자식 프로세스를 반만 죽이는 것보다 낫다."""
+    import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         yield from pool.map(function, list_item)
 
@@ -52,6 +53,7 @@ def _run_chunk(worker: Callable[[TItem], Iterable[TResult]],
 
 def _exit_with_parent() -> None:
     """부모가 강제로 끝나면 이 자식도 끝낸다. 풀의 자식은 부모의 죽음을 모르고 파이프를 쥔 채 남는다."""
+    import multiprocessing
     parent = multiprocessing.parent_process()
     if parent is not None:
         threading.Thread(target=lambda: (parent.join(), os._exit(1)), daemon=True).start()
@@ -79,6 +81,7 @@ def flat_map_in_processes(
     if worker_count <= 1 or len(list_item) < 2 * MIN_ITEMS_PER_PROCESS:
         return [result for item in list_item for result in (worker(item) or ())]
 
+    import concurrent.futures
     list_chunk = [[(index, list_item[index]) for index in range(start, len(list_item), worker_count)] for start in range(worker_count)]
     with concurrent.futures.ProcessPoolExecutor(max_workers=worker_count, initializer=_exit_with_parent) as pool:
         list_indexed = [pair for chunk_result in pool.map(_run_chunk, [worker] * worker_count, list_chunk) for pair in chunk_result]

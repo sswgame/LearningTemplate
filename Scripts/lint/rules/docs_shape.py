@@ -145,6 +145,8 @@ class DocsShapeRule(LintRule):
                 "shapes": find_document_shape_problems(file.path, file.text, table["_shapes"].get(file.path, {}))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        if not found:
+            return []   # 볼 문서가 없으면 저장소 목록(git ls-files)을 만들지 않는다(layers 와 같은 길)
         table = self.table
         list_repo = list_repo_files(self.root)   # git ls-files 한 번(캐시), 정렬된 목록
 

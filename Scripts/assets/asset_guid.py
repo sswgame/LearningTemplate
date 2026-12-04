@@ -27,7 +27,6 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
-from xml.sax.saxutils import quoteattr
 
 from common.config_file import require_config
 from common.git import run_git_bytes, run_git_bytes_or_raise, run_git_in_hook_repository
@@ -334,8 +333,9 @@ def split_source(source: str) -> tuple[str, str] | None:
 
 def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_source: str = "", outputs: Outputs = ()) -> str:
     """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 칸을 쓰지 않는다(`SkipIfEmpty`). `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
+    from xml.sax.saxutils import quoteattr  # 쓸 때만 — saxutils 는 urllib.request · http · email 까지 불러와 린트 assets 규칙의 import 를 키웠다
     address = split_source(old_source) if old_source else None
-    head = f"<AssetMeta _guid={quoteattr(guid)} _source={quoteattr((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
+    head =f"<AssetMeta _guid={quoteattr(guid)} _source={quoteattr((address[0] if address else '') + source_id.rsplit('/', 1)[-1])}"
     if not overrides and not outputs:
         return head + " />"
     blocks = ""

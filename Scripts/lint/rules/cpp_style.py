@@ -493,6 +493,8 @@ def get_duration_float_kind(match: re.Match[str]) -> str | None:
 def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
     """시간 길이 이름의 실수 칸 · 상수 · 인자 · 반환형을 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
     list_finding: list[Finding] = []
+    if "float" not in code and "double" not in code:
+        return list_finding   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
     for match in DURATION_FLOAT.finditer(code):
         kind = get_duration_float_kind(match)
         if kind is None or allowed_names.search(match.group("name")):
@@ -795,6 +797,8 @@ RANGE_CHECK = re.compile(r"(?:(?<=[(=,?:;{!])|(?<=&&)|(?<=\|\|)|(?<=\breturn))(?
 
 def find_range_check_problems(code: str) -> list[tuple[int, str]]:
     """범위 검사 `value >= kMin && value <= kMax` 를 짚는다(규칙 18). 읽는 차례대로 `kMin <= value && value <= kMax` 로 쓴다."""
+    if "&&" not in code:
+        return []
     return [(get_line_of(code, match.start("value")), f"범위 검사는 `{match.group('low').strip()} {'<=' if match.group('op') == '>=' else '<'} {match.group('value')} && {match.group('value')} …` 차례로 쓴다"
                                                       "(CppStyle.md Layout and branches)") for match in RANGE_CHECK.finditer(code)]
 
@@ -845,6 +849,8 @@ def find_net_message_table_problems(code: str, relative: str) -> list[tuple[int,
 
 DELEGATE_FOLDER = "Source/Core/Delegate/"   # 맨 API 의 정의 · 구현 · 그 테스트
 DELEGATE_CREATE = re.compile(r"(\w+)\s*(?:<[^;{}]*>)?\s*::\s*(?:template\s+)?create\s*[<(]")
+# DELEGATE_CREATE 의 꼬리. 이것이 없는 파일은 위 식도 맞지 않는다. 위 식은 낱말 자리마다 `<…>` 를 `;` 까지 훑어 cpp-style 의 가장 느린 판정이었다
+DELEGATE_CREATE_TAIL = re.compile(r"::\s*(?:template\s+)?create\s*[<(]")
 DELEGATE_ALIAS = re.compile(r"SW_DECLARE_DELEGATE\s*\(\s*[^,]+,\s*(\w+)|\busing\s+(\w+)\s*=\s*(?:\w+\s*::\s*)*(\w+)\s*(?:<[^;]*>)?\s*;")
 
 
@@ -863,7 +869,7 @@ def find_bare_delegate_create_problems(code: str, relative: str, names: frozense
     """델리게이트형의 맨 create 를 막는다(규칙 12). 이름 표는 맨 create 모양이 있는 파일에서만 모은다."""
     if to_source_form(relative).startswith(DELEGATE_FOLDER):   # 델리게이트 자신과 그 단위 테스트(`Test/Unit/Core/Delegate/`)
         return []
-    list_match = list(DELEGATE_CREATE.finditer(code))
+    list_match = list(DELEGATE_CREATE.finditer(code)) if DELEGATE_CREATE_TAIL.search(code) else []
     if list_match and names is None:
         names = load_delegate_names(str(Path(__file__).resolve().parents[3]))
     return [(get_line_of(code, match.start()), "델리게이트는 SW_DELEGATE_FUNCTION · SW_DELEGATE_METHOD · SW_DELEGATE_LAMBDA 로 붙인다") for match in list_match if match.group(1) in names]
