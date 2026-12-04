@@ -4,6 +4,7 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Container/SecretBuffer.h"
+#include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -69,17 +70,6 @@ namespace sw
                 }
                 Memory::secureZero( arrProofKey, sizeof( arrProofKey ) );
                 return bComputed;
-            }
-
-            /** @brief 길이가 같은 두 바이트 열을 내용과 무관한 시간에 견줍니다(태그 비교가 첫 다른 바이트에서 멈추면 시간으로 한 바이트씩 맞춰 간다). */
-            [[nodiscard]] static bool isEqualConstantTime( const uint8* pLeft, const uint8* pRight, int32 size )
-            {
-                uint8 difference = 0;
-                for ( int32 index = 0; index < size; ++index )
-                {
-                    difference = static_cast<uint8>( difference | ( pLeft[index] ^ pRight[index] ) );
-                }
-                return difference == 0;
             }
         };
     } // namespace
@@ -222,7 +212,7 @@ namespace sw
         uint8 arrExpected[NetSecurityConstant::kAEADTagSize]{};
         if ( computeProofTag( provider, algorithm, secret, clientSalt, serverSalt, pPublicKey, pToken, tokenSize, arrExpected ) == false )
             return false;
-        return NetPacketSealerInternal::isEqualConstantTime( arrExpected, pTag, NetSecurityConstant::kAEADTagSize );
+        return SecureUtil::equalsConstantTime( arrExpected, pTag, NetSecurityConstant::kAEADTagSize );
     }
 } // namespace sw
 

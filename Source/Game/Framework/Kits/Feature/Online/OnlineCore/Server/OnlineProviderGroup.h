@@ -23,8 +23,12 @@
 
 namespace sw
 {
-    class OwnedHTTP2Client;
-    class OwnedHTTPClient;
+    class HTTP2Client;
+    class HTTPClient;
+    template <typename TClient>
+    class OwnedClient;
+    using OwnedHTTPClient  = OwnedClient<HTTPClient>; // 정의는 `OwnedHTTPClient.h` · `OwnedHTTP2Client.h`. 같은 형식의 별칭이라 다시 적어도 된다
+    using OwnedHTTP2Client = OwnedClient<HTTP2Client>;
 
     /**
      * @class OnlineProviderClients

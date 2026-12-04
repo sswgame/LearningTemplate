@@ -18,6 +18,7 @@ namespace sw
 
     class DebugChannel;
     class IStreamTransport;
+    class SecretText;
     class ServiceHealthRegistry;
 
     /** @brief 관리 채널 `status` 가 보이는 서버 상태입니다. */
@@ -47,6 +48,11 @@ namespace sw
          * @return 켰는데 토큰 환경 변수가 없거나 비면, 포트가 틀리면 false 입니다(기동 실패 - 토큰 없는 채널로 뜨지 않는다).
          */
         [[nodiscard]] bool start( const ServerConfig& config, ServiceHealthRegistry& healthRegistry, const ServerAdminStatusDelegate& status );
+        /**
+         * @brief 채널이 켜졌으면(`_adminChannelPort` > 0) 토큰을 환경 변수에서 @p outToken 에 읽습니다. 켰는데 없거나 비면 오류 로그를 남기고 false 입니다. 꺼졌으면 true 입니다.
+         * @details 설정 검사(`ServerApp` 의 검사만 모드)와 `start` 가 같은 규칙을 이 함수 하나로 본다.
+         */
+        [[nodiscard]] static bool readToken( const ServerConfig& config, SecretText& outToken );
         /** @brief 채널을 닫습니다. 열지 않았어도 됩니다. */
         void stop();
         /** @brief 받은 줄을 이 스레드(게임 스레드)에서 실행합니다. 열지 않았으면 아무 일도 하지 않습니다. */

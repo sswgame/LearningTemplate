@@ -46,6 +46,9 @@ namespace sw
     class SW_GAME_API HTTPClient final : public IStreamHandler
     {
     public:
+        /** @brief TLS 컨텍스트가 협상할 ALPN 이름입니다. 비어 있어 ALPN 을 보내지 않는다(`OwnedClient` 가 HTTP/2 와 같은 자리에서 읽는다). */
+        static constexpr const utf8* kALPNProtocol = "";
+
         /** @param clock 시한을 재는 단조 시계입니다(운영 `SystemMonotonicClock`, 테스트 `ManualClock`). 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit HTTPClient( const IClock& clock );
         ~HTTPClient() override;

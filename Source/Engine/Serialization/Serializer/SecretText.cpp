@@ -116,11 +116,11 @@ namespace sw
         StringUtil::wipeSecret( _text );
     }
 
-    bool SecretText::tryReadEnvironmentNonEmpty( string_view environmentName, SecretText& outSecret )
+    bool SecretText::tryReadEnvironment( string_view environmentName, SecretText& outSecret )
     {
         outSecret.secureZero();
         string     value;
-        const bool bSet = environmentName.empty() == false && Process::tryReadEnvironmentNonEmpty( environmentName, value );
+        const bool bSet = environmentName.empty() == false && Process::tryReadEnvironment( environmentName, value );
         if ( bSet )
             outSecret = SecretText( value );
         StringUtil::wipeSecret( value );
