@@ -23,16 +23,16 @@
 #include "Engine/Input/Devices/KeyboardDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/Devices/TouchDevice.h"
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputGlyphStyle.h"
 #include "Engine/Input/InputKeyboardFocus.h"
 #include "Engine/Input/InputUserDevices.h"
 #include "Engine/Input/InputViewRect.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Input/Virtual/IVirtualInputSource.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 #include "Engine/Window/CursorShape.h"
 
 namespace sw

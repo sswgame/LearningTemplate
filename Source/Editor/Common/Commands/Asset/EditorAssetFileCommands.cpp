@@ -31,11 +31,11 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"

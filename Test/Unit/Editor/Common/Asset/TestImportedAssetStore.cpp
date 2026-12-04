@@ -10,7 +10,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/Material.h"

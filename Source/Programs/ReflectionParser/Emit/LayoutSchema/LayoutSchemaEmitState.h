@@ -5,7 +5,7 @@
  *          생성 코드는 본문 없이 칸 표(`::sw::LayoutFieldDesc`)만 낸다 — 해석은 런타임 `LayoutSerializer` 하나가 한다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 

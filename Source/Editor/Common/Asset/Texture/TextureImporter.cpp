@@ -23,10 +23,10 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"

@@ -5,7 +5,7 @@
  *          넣기 전에 돌아오므로 반쯤 찬 DTO 가 코드젠에 들어가지 않고, `hasError` 가 헤더를 실패로 만듭니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"

@@ -5,9 +5,8 @@
  *          AST 순회 로직은 AstVisitor, 코드 출력은 CodeGenerator 에 있습니다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/String/StringBuilder.h"
-
-#include "Engine/EngineMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 

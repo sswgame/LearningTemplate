@@ -4,10 +4,10 @@
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetDatabase.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

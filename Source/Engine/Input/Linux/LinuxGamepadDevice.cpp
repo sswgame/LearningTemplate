@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/GamepadButton.h"
+#include "Engine/InputCore/GamepadButton.h"
 
 namespace sw
 {

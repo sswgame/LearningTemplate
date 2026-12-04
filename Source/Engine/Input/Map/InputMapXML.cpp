@@ -4,12 +4,12 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/GamepadButton.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/Input/RawInputEvent.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 

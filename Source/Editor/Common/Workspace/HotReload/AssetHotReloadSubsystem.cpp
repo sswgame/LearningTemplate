@@ -29,9 +29,9 @@
 #include "Editor/Common/Workspace/HotReload/AssetReferenceTracker.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"

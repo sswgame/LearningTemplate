@@ -7,9 +7,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetCookPath.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"

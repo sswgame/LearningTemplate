@@ -4,7 +4,7 @@
  * @details 생성 코드나 실행 중에 드러날 잘못을 생성 단계에서 멈춥니다. 고칠 곳은 늘 선언입니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 

@@ -7,8 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSharedPch.h"
-
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"

@@ -8,7 +8,7 @@
  *          커서에서 철자를 찾는 일은 `CursorReader` 가 한다. 이 머리는 libclang 을 읽지 않는다(Emit 이 함께 읽는다).
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"

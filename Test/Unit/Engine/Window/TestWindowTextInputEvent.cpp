@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputKeyTable.h"
+#include "Engine/InputCore/InputKeyTable.h"
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/CallbackInputWindow.h"
 #include "Engine/Window/GenericWindow.h"

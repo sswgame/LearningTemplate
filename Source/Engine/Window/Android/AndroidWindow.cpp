@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/Map/InputKeyTable.h"
+#include "Engine/InputCore/InputKeyTable.h"
 #include "Engine/Window/Android/AndroidInputView.h"
 #include "Engine/Window/Android/AndroidJNIScope.h"
 #include "Engine/Window/Android/AndroidJNIString.h"

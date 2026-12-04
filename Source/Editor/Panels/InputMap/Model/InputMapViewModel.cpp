@@ -20,11 +20,11 @@
 #include "Engine/Input/Devices/GamepadDevice.h"
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Input/Map/InputRemapSerializer.h"
+#include "Engine/InputCore/Key.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 

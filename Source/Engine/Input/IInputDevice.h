@@ -7,8 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Input/GamepadButton.h"
-#include "Engine/Input/Key.h"
+#include "Engine/InputCore/GamepadButton.h"
+#include "Engine/InputCore/Key.h"
 
 namespace sw
 {

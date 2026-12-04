@@ -11,9 +11,9 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"

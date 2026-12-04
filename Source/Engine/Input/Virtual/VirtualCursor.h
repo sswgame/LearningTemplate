@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/InputViewRect.h"
 #include "Engine/Input/RawInputEvent.h"
+#include "Engine/InputCore/GamepadButton.h"
 
 namespace sw
 {

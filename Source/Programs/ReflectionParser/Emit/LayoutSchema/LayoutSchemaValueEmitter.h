@@ -4,9 +4,8 @@
  * @details 값의 종류(`LayoutValueKind`)마다 갈립니다. 스키마의 표 · 등록 줄은 `LayoutSchemaGenerator` 가 짭니다. 본문 코드는 내지 않는다 — 해석은 런타임 `LayoutSerializer` 하나다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/String/StringBuilder.h"
-
-#include "Engine/EngineMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"
 

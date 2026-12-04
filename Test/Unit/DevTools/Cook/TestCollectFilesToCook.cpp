@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Scene/VertexAnimationCookList.h"
-#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizationProject.h"
 

@@ -6,9 +6,8 @@
  *          설정 파일 이름 · CLI 플래그 · 설정 JSON 키(`parserpath` · `cli` · `jsonkey`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake · parser_config.defaults.json 과 맞춘다.
  */
 #pragma once
+#include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
-
-#include "Engine/EngineMinimal.h"
 
 #include "sw/config/ConfigConstants.h"
 

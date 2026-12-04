@@ -1,7 +1,7 @@
 """
 Scripts/assets/asset_guid.py
 
-에셋 정체성(GUID) 검사와 정리 — C++ `AssetDatabase`(Source/Engine/Asset/AssetDatabase.h)와 같은 규칙 · 같은 규칙 파일(`Config/Dev/AssetIdentity.json`)이다.
+에셋 정체성(GUID) 검사와 정리 — C++ `AssetDatabase`(Source/Engine/Content/AssetDatabase.h)와 같은 규칙 · 같은 규칙 파일(`Config/Dev/AssetIdentity.json`)이다.
 
   py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
   py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 새 자리 원본에 다시 붙이고, 복사본에 새 GUID 를 준다

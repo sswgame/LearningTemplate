@@ -15,7 +15,7 @@
  *            아니면 생성 오류다 — 전체 스키마의 "이유 등록" 과 달리 `Replicated` 는 명시한 요청이다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaEmitState.h"

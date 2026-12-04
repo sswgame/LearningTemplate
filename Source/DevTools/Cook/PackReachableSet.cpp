@@ -12,9 +12,9 @@
 
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackConfig.h"

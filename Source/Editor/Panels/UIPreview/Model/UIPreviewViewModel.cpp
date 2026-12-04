@@ -16,7 +16,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Input/Key.h"
+#include "Engine/InputCore/Key.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

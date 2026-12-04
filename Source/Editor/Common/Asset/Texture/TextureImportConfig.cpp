@@ -13,8 +13,8 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Image/DDSFormat.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"

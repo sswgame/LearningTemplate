@@ -26,8 +26,8 @@
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackChunkLoader.h"
