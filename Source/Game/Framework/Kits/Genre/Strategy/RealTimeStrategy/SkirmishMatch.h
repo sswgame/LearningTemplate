@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -217,11 +218,11 @@ namespace sw
         SW_TRANSIENT vector<RTSEvent> _listEvent;  ///< 화면이 꺼내 갈 사본
         SW_TRANSIENT vector<RTSEvent>   _listFrameEvent;
         SW_TRANSIENT SkirmishMatchRules _settings;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _statusTimer{ 0.0f };
-        PROPERTY( RuntimeState, Min = 0 )
-        float32              _huntTimer{ 0.0f };
-        SW_CODEC_STATE uint8 _humanMask; ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
+        PROPERTY( RuntimeState )
+        Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
+        PROPERTY( RuntimeState )
+        Countdown            _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
+        SW_CODEC_STATE uint8 _humanMask;   ///< 사람이 맡은 플레이어 깃발(`kHumanPlayer0` · `kHumanPlayer1`)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bReportedOver{ SW_FALSE };
     };

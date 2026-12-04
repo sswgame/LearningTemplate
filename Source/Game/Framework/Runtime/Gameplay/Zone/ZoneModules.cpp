@@ -97,7 +97,7 @@ namespace sw
 
             void onEnter( ZoneEventContext& context ) const override
             {
-                context._pMemory->_timer = 0.0f; // 체류 주기는 들어온 프레임에 한 번 하고 시작한다
+                context._pMemory->_timer.clear(); // 체류 주기는 들어온 프레임에 한 번 하고 시작한다
                 if ( readOn( context ) == ZoneActionEvent::Enter && context._bConditionTrue == SW_TRUE )
                     run( context );
             }
@@ -108,13 +108,10 @@ namespace sw
                 ZoneModuleMemory&     memory = *context._pMemory;
                 if ( on == ZoneActionEvent::Stay )
                 {
-                    memory._timer -= deltaTime;
-                    if ( memory._timer > 0.0f )
+                    const bool bPeriodEnded = memory.updatePeriod( deltaTime, [&context]()
+                    { return context._pModule->evaluateNumber( Interval, context._world ); } );
+                    if ( bPeriodEnded == false )
                         return;
-                    const float32 interval = context._pModule->evaluateNumber( Interval, context._world );
-                    memory._timer          = interval > 0.0f ? memory._timer + interval : 0.0f;
-                    if ( memory._timer < 0.0f )
-                        memory._timer = 0.0f; // 긴 프레임에 밀린 주기는 따라잡지 않는다(한 번만 한다)
                     if ( context._bConditionTrue == SW_TRUE )
                         run( context );
                     return;
@@ -443,20 +440,18 @@ namespace sw
                 return makeStamp( module, GameplayContext{} ).validate( sourceName, module._name.c_str() );
             }
 
-            void onEnter( ZoneEventContext& context ) const override { context._pMemory->_timer = 0.0f; } // 들어온 프레임에 찍고 시작한다
+            void onEnter( ZoneEventContext& context ) const override { context._pMemory->_timer.clear(); } // 들어온 프레임에 찍고 시작한다
 
             void onStay( ZoneEventContext& context, float32 deltaTime ) const override
             {
                 if ( context._bConditionTrue == SW_FALSE )
                     return;
-                ZoneModuleMemory& memory = *context._pMemory;
-                memory._timer -= deltaTime;
-                if ( memory._timer > 0.0f )
+                ZoneModuleMemory&         memory = *context._pMemory;
+                const ZoneCompiledModule& module = *context._pModule;
+                if ( memory.updatePeriod( deltaTime, [&module, &context]()
+                { return module.evaluateNumber( Interval, context._world ); } ) == false )
                     return;
-                const ZoneCompiledModule& module   = *context._pModule;
-                const float32             interval = module.evaluateNumber( Interval, context._world );
-                memory._timer                      = interval > 0.0f ? MathUtil::max( 0.0f, memory._timer + interval ) : 0.0f; // 밀린 주기는 따라잡지 않는다
-                const SurfaceStampDef stamp        = makeStamp( module, context._world );
+                const SurfaceStampDef stamp = makeStamp( module, context._world );
                 if ( memory._bRejected == SW_TRUE )
                     return; // 이번 체류에 이미 틀린 도장이었다 — 오류를 프레임마다 되풀이하지 않는다(나갔다 들어오면 다시 본다)
                 if ( needsStampTimeCheck( module ) && stamp.validate( "zone stamp", module._name.c_str() ) == false )

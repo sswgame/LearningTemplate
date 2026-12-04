@@ -197,8 +197,8 @@ namespace
             sw::ConquestSimulation    reflected;
             const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();
             *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )        = _elapsed;
-            *pType->findProperty( "_incomeTimer" )->getValuePointer<float32>( &reflected )    = _incomeTimer;
-            *pType->findProperty( "_waveTimer" )->getValuePointer<float32>( &reflected )      = _waveTimer;
+            pType->findProperty( "_incomeTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining = _incomeTimer;
+            pType->findProperty( "_waveTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining   = _waveTimer;
             *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )      = _nextUnitID;
             *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected ) = _result;
             sw::StateIO io( written );
@@ -620,7 +620,7 @@ SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
     run( 1 ); // 60 초: 2 + 2
     SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Kind::WaveSpawned ) == 4 );
     SW_REQUIRE_EQUAL( 4u, _world.getUnits().size() );
-    SW_EXPECT_NEAR( 0.0, _world.getWaveTimer(), 1.0e-4 );
+    SW_EXPECT_NEAR( 60.0, _world.getWaveRemaining(), 1.0e-4 ); // 다음 웨이브는 꼭 한 간격 뒤다
     for ( const sw::ConquestUnit& unit : _world.getUnits() )
     {
         SW_EXPECT_EQUAL( sw::kConquestEnemyTeam, unit._team );

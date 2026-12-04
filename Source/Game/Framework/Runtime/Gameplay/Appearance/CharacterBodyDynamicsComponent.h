@@ -15,6 +15,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -83,10 +84,10 @@ namespace sw
         {
             vector<float32>                _listDistance{}; ///< 흐르는 줄기마다 경로 위 거리(UV)
             hashed_string                  _name{};
-            TComponentHandle<VFXComponent> _effect{};                ///< 방울 · 가닥 효과(이 오브젝트에 붙인 것 — 처음 켤 때 만든다)
-            float32                        _emitAccumulator{ 0.0f }; ///< 새 줄기까지 쌓인 몫
-            float32                        _dripRemaining{ 0.0f };   ///< 방울이 더 떨어질 시간(초)
-            uint8                          _bEffectOn{ SW_FALSE };   ///< 효과의 방출기를 켜 두었다
+            TComponentHandle<VFXComponent> _effect{};              ///< 방울 · 가닥 효과(이 오브젝트에 붙인 것 — 처음 켤 때 만든다)
+            RateAccumulator                _emitAccumulator{};     ///< 새 줄기까지 쌓인 몫
+            float32                        _dripRemaining{ 0.0f }; ///< 방울이 더 떨어질 시간(초)
+            uint8                          _bEffectOn{ SW_FALSE }; ///< 효과의 방출기를 켜 두었다
         };
 
         /** @brief 수동 방아쇠 하나입니다(`triggerFluid`). */

@@ -117,7 +117,7 @@ namespace
                 sw::StateIO::writeInt2( written, building._origin );
                 sw::StateIO::writeInt2( written, building._accessTile );
                 written << building._efficiency;
-                written << building._walkerTimer;
+                written << building._walkerTimer._remaining;
                 written << building._productionProgress;
                 for ( size_t serviceIndex = 0; serviceIndex < _pCatalog->getServiceRows().size(); ++serviceIndex )
                 {
@@ -125,7 +125,7 @@ namespace
                 }
                 written << building._evolveTimer;
                 written << building._devolveTimer;
-                written << building._immigrationTimer;
+                written << building._immigrationTimer._remaining;
                 written << building._assignedWorkers;
                 written << building._activeWalkerCount;
                 written << building._level;
@@ -346,7 +346,7 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBuildingValuesOutOfRange )
     SW_EXPECT_FALSE( efficiencyNegative.readInto( _city ) );
 
     CityFixture timerNegative( _catalog );
-    timerNegative._listBuilding[0]._walkerTimer = -1.0f;
+    timerNegative._listBuilding[0]._evolveTimer = -1.0f; // 간격 시계(Countdown)는 늦음을 음수로 실으므로 지속 시계로 본다
     SW_EXPECT_FALSE( timerNegative.readInto( _city ) );
 
     CityFixture productionNegative( _catalog );

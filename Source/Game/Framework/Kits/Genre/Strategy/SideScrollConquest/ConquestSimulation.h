@@ -224,7 +224,7 @@ namespace sw
         const vector<ConquestUnit>&     getUnits() const { return _listUnit; }
         const ConquestCommander&        getCommander() const { return _commander; }
         float32                         getElapsed() const { return _elapsed; }
-        float32                         getWaveTimer() const { return _waveTimer; }
+        float32                         getWaveRemaining() const { return _waveTimer.getRemaining(); }
         /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
         MatchResult getResult() const { return _result; }
 
@@ -274,9 +274,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _incomeTimer{ 0.0f };
+        Countdown _incomeTimer{}; ///< 다음 수입까지 남은 시간
         PROPERTY( RuntimeState )
-        float32 _waveTimer{ 0.0f };
+        Countdown _waveTimer{}; ///< 다음 반격 웨이브까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _nextUnitID{ 1 }; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState )

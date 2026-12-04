@@ -65,12 +65,12 @@ namespace sw
         _eventBuffer.clear();
         _resource.clear();
         _elapsed                   = 0.0f;
-        _incomeTimer               = 0.0f;
-        _waveTimer                 = 0.0f;
         _nextUnitID                = 1;
         _result                    = MatchResult::Ongoing;
         const ConquestRules& rules = catalog.getRules();
-        _timer                     = FixedStepTimer( rules._fixedStep, 1.0f );
+        _incomeTimer.start( rules._incomeIntervalSeconds ); // 첫 수입 · 첫 웨이브도 한 간격 뒤다
+        _waveTimer.start( rules._waveIntervalSeconds );
+        _timer = FixedStepTimer( rules._fixedStep, 1.0f );
         _resource.merge( rules._startResources );
         for ( const ConquestSiteDef& def : catalog.getSites() )
         {
@@ -372,7 +372,7 @@ namespace sw
         const bool bCommanderHealthValid = _commander._bAlive == SW_TRUE ? ( 0.0f < _commander._health && _commander._health <= rules._commanderHealth ) : _commander._health == 0.0f;
         const bool bCommanderInputValid  = -1.0f <= _commander._moveAxis && _commander._moveAxis <= 1.0f && ( _commander._facing == 1.0f || _commander._facing == -1.0f ) &&
                                           ( _commander._bAlive == SW_TRUE ) != _commander._respawn.isDead();
-        const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer >= 0.0f && _waveTimer >= 0.0f;
+        const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer._remaining >= 0.0f && _waveTimer._remaining >= 0.0f; // 간격마다 바로 다시 걸어 걸음 사이에는 늦음이 남지 않는다
         if ( bCommanderHealthValid == false || bCommanderInputValid == false || bTimersValid == false ||
              ( _result != MatchResult::Ongoing && _result != MatchResult::Win && _result != MatchResult::Lose ) ) // 정복은 비기거나 도망치지 않는다
             return false;
@@ -759,11 +759,8 @@ namespace sw
             }
         }
 
-        _incomeTimer += deltaTime;
-        const float32 incomeInterval = rules._incomeIntervalSeconds.toSecondsFloat32();
-        if ( _incomeTimer < incomeInterval )
+        if ( _incomeTimer.updateRepeat( GameSeconds{ deltaTime }, rules._incomeIntervalSeconds, true ) == false )
             return;
-        _incomeTimer -= incomeInterval;
         int32 payingSites = 0;
         for ( const ConquestSite& site : _listSite )
         {
@@ -781,11 +778,8 @@ namespace sw
         const ConquestRules& rules = _pCatalog->getRules();
         if ( rules._waveIntervalSeconds <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
             return;
-        const float32 waveInterval = rules._waveIntervalSeconds.toSecondsFloat32();
-        _waveTimer += deltaTime;
-        if ( _waveTimer < waveInterval )
+        if ( _waveTimer.updateRepeat( GameSeconds{ deltaTime }, rules._waveIntervalSeconds, true ) == false )
             return;
-        _waveTimer -= waveInterval;
         // 웨이브는 가장 오른쪽 적 거점에서 나온다(없으면 반격할 곳이 없다).
         const ConquestSite* pSpawnSite = nullptr;
         for ( const ConquestSite& site : _listSite )
