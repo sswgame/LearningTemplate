@@ -39,18 +39,18 @@ namespace sw
             static constexpr const utf8* kDefaultTargetKey  = "id";         ///< 가리키는 원소의 id 속성(적지 않으면)
 
             /** @brief 표 줄 하나의 불리언 속성을 읽습니다. 없으면 false, 틀린 글이면 오류입니다. */
-            [[nodiscard]] static bool readFlag( const XMLNode& row, const utf8* pName, string_view sourceName, bool& outValue )
+            [[nodiscard]] static bool readFlag( const XMLNode& row, const utf8* pName, ValidationContext& issues, bool& outValue )
             {
                 outValue               = false;
                 const string_view text = row.getAttributeText( pName );
                 if ( text.empty() || StringUtil::tryParseBool( text, outValue ) )
                     return true;
-                SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> has %#=\"%#\", which is not a boolean", sourceName, kReferenceElement, pName, text );
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> has %#=\"%#\", which is not a boolean", kReferenceElement, pName, text );
                 return false;
             }
 
             /** @brief 표 줄 하나를 규칙으로 읽습니다. 겹침 줄(`<Unique>`)은 owner · attribute 만 받는다. */
-            [[nodiscard]] static bool readRule( const XMLNode& row, string_view rootName, string_view sourceName, DataCatalogReferenceRule& outRule )
+            [[nodiscard]] static bool readRule( const XMLNode& row, string_view rootName, ValidationContext& issues, DataCatalogReferenceRule& outRule )
             {
                 const bool                   bUnique           = row.isNamed( kUniqueElement );
                 static constexpr const utf8* kArrKnown[]       = { "owner", "attribute", "target", "targetKey", "named", "optional", "inEntry", "defaultAttribute", "file", "absent" };
@@ -64,7 +64,7 @@ namespace sw
                                                 : std::any_of( std::begin( kArrKnown ), std::end( kArrKnown ), matches );
                     if ( bKnown == false )
                     {
-                        SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> of <%#> has an unknown attribute '%#'", sourceName, row.getName(), rootName, attribute.getName() );
+                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> of <%#> has an unknown attribute '%#'", row.getName(), rootName, attribute.getName() );
                         bValid = false;
                     }
                 }
@@ -82,30 +82,30 @@ namespace sw
                 outRule._fileAttribute      = string( row.getAttributeText( "file" ) );
                 if ( outRule._listOwnerPath.empty() || outRule._attribute.empty() || ( bUnique == false && outRule._target.empty() ) )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: a <%#> of <%#> needs owner, attribute%#", sourceName, row.getName(), rootName, bUnique ? "" : " and target" );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> needs owner, attribute%#", row.getName(), rootName, bUnique ? "" : " and target" );
                     bValid = false;
                 }
-                bValid = readFlag( row, "named", sourceName, outRule._bNamed ) && bValid;
-                bValid = readFlag( row, "optional", sourceName, outRule._bOptional ) && bValid;
-                bValid = readFlag( row, "inEntry", sourceName, outRule._bInEntry ) && bValid;
-                bValid = readFlag( row, "absent", sourceName, outRule._bAbsent ) && bValid;
+                bValid = readFlag( row, "named", issues, outRule._bNamed ) && bValid;
+                bValid = readFlag( row, "optional", issues, outRule._bOptional ) && bValid;
+                bValid = readFlag( row, "inEntry", issues, outRule._bInEntry ) && bValid;
+                bValid = readFlag( row, "absent", issues, outRule._bAbsent ) && bValid;
                 // 지운 id 는 "없음" 을 요구한다 — 없어도 된다(optional)는 뜻을 함께 적을 자리가 없다.
                 if ( outRule._bAbsent && outRule._bOptional )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: a <%#> of <%#> has both absent and optional", sourceName, row.getName(), rootName );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has both absent and optional", row.getName(), rootName );
                     bValid = false;
                 }
                 // 다른 파일의 원소는 그 파일 루트의 자식이다 — 같은 항목 안(`inEntry`)과 함께 적을 자리가 없다.
                 if ( outRule._bInEntry && outRule._fileAttribute.empty() == false )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: a <%#> of <%#> has both inEntry and file", sourceName, row.getName(), rootName );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has both inEntry and file", row.getName(), rootName );
                     bValid = false;
                 }
                 return bValid;
             }
 
             /** @brief 표 줄 @p row(`<CatalogKey>` · `<Field>`)의 속성이 @p listRequired · @p listOptional 안에 있고 필수 속성이 모두 적혔는지 봅니다. */
-            [[nodiscard]] static bool validateKeyRowAttributes( const XMLNode& row, const vector<string_view>& listRequired, const vector<string_view>& listOptional, string_view sourceName )
+            [[nodiscard]] static bool validateKeyRowAttributes( const XMLNode& row, const vector<string_view>& listRequired, const vector<string_view>& listOptional, ValidationContext& issues )
             {
                 bool bValid = true;
                 for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
@@ -115,7 +115,7 @@ namespace sw
                     { return hashed_string::matchesWrittenName( name, known ); };
                     if ( VectorUtil::containsIf( listRequired, isNamed ) == false && VectorUtil::containsIf( listOptional, isNamed ) == false )
                     {
-                        SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> has an unknown attribute '%#'", sourceName, row.getName(), name );
+                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> has an unknown attribute '%#'", row.getName(), name );
                         bValid = false;
                     }
                 }
@@ -123,7 +123,7 @@ namespace sw
                 {
                     if ( row.getAttributeText( string( required ).c_str() ).empty() )
                     {
-                        SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> needs %#=\"...\"", sourceName, row.getName(), required );
+                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> needs %#=\"...\"", row.getName(), required );
                         bValid = false;
                     }
                 }
@@ -262,12 +262,13 @@ namespace sw
         const vector<string_view> listKeyTypeRequired{ "type", "catalog", "path" };
         const vector<string_view> listKeyDerivedRequired{ "type", "base" };
         const vector<string_view> listCookedRequired{ "root" };
+        ValidationContext         issues( sourceName );
         bool                      bValid = true;
         for ( XMLNode catalog = doc.getRoot().findChild(); catalog.isValid(); catalog = catalog.findNextSibling() )
         {
             if ( catalog.isNamed( Internal::kKeyTargetElement ) )
             {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyTargetRequired, listKeyTargetOptional, sourceName ) == false )
+                if ( Internal::validateKeyRowAttributes( catalog, listKeyTargetRequired, listKeyTargetOptional, issues ) == false )
                 {
                     bValid = false;
                     continue;
@@ -277,7 +278,7 @@ namespace sw
                                              targetKey.empty() ? string( Internal::kDefaultTargetKey ) : string( targetKey ) };
                 if ( findKeyTarget( target._tag ) != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# tag=\"%#\"> is written twice", sourceName, Internal::kKeyTargetElement, target._tag );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# tag=\"%#\"> is written twice", Internal::kKeyTargetElement, target._tag );
                     bValid = false;
                     continue;
                 }
@@ -286,7 +287,7 @@ namespace sw
             }
             if ( catalog.isNamed( Internal::kKeyFieldElement ) )
             {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyFieldRequired, listKeyFieldOptional, sourceName ) == false )
+                if ( Internal::validateKeyRowAttributes( catalog, listKeyFieldRequired, listKeyFieldOptional, issues ) == false )
                 {
                     bValid = false;
                     continue;
@@ -295,7 +296,7 @@ namespace sw
                                            string( catalog.getAttributeText( "attribute" ) ) };
                 if ( findKeyField( field._owner, field._field ) != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# owner=\"%#\" field=\"%#\"> is written twice", sourceName, Internal::kKeyFieldElement, field._owner, field._field );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyFieldElement, field._owner, field._field );
                     bValid = false;
                     continue;
                 }
@@ -304,7 +305,7 @@ namespace sw
             }
             if ( catalog.isNamed( Internal::kKeyStructElement ) )
             {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyStructRequired, {}, sourceName ) == false )
+                if ( Internal::validateKeyRowAttributes( catalog, listKeyStructRequired, {}, issues ) == false )
                 {
                     bValid = false;
                     continue;
@@ -312,7 +313,7 @@ namespace sw
                 DataCatalogKeyStruct row{ string( catalog.getAttributeText( "owner" ) ), string( catalog.getAttributeText( "field" ) ), string( catalog.getAttributeText( "type" ) ) };
                 if ( findKeyStruct( row._owner, row._field ) != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# owner=\"%#\" field=\"%#\"> is written twice", sourceName, Internal::kKeyStructElement, row._owner, row._field );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyStructElement, row._owner, row._field );
                     bValid = false;
                     continue;
                 }
@@ -321,7 +322,7 @@ namespace sw
             }
             if ( catalog.isNamed( Internal::kKeyTypeElement ) )
             {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyTypeRequired, {}, sourceName ) == false )
+                if ( Internal::validateKeyRowAttributes( catalog, listKeyTypeRequired, {}, issues ) == false )
                 {
                     bValid = false;
                     continue;
@@ -331,7 +332,7 @@ namespace sw
                            { return other._type == row._type && other._catalog == row._catalog && other._path == row._path; } ); // 한 정의가 여러 자리에 놓이면 줄도 여럿이다(메크 무기)
                 if ( bRepeated )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# type=\"%#\" path=\"%#\"> is written twice", sourceName, Internal::kKeyTypeElement, row._type, row._path );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\" path=\"%#\"> is written twice", Internal::kKeyTypeElement, row._type, row._path );
                     bValid = false;
                     continue;
                 }
@@ -341,11 +342,11 @@ namespace sw
             if ( catalog.isNamed( Internal::kCookedElement ) )
             {
                 const string_view cookedRoot = catalog.getAttributeText( "root" );
-                const bool        bRow       = Internal::validateKeyRowAttributes( catalog, listCookedRequired, {}, sourceName );
+                const bool        bRow       = Internal::validateKeyRowAttributes( catalog, listCookedRequired, {}, issues );
                 if ( bRow == false || isCookedRoot( cookedRoot ) )
                 {
                     if ( bRow )
-                        SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# root=\"%#\"> is written twice", sourceName, Internal::kCookedElement, cookedRoot );
+                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%# root=\"%#\"> is written twice", Internal::kCookedElement, cookedRoot );
                     bValid = false;
                     continue;
                 }
@@ -354,7 +355,7 @@ namespace sw
             }
             if ( catalog.isNamed( Internal::kKeyDerivedElement ) )
             {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyDerivedRequired, {}, sourceName ) == false )
+                if ( Internal::validateKeyRowAttributes( catalog, listKeyDerivedRequired, {}, issues ) == false )
                 {
                     bValid = false;
                     continue;
@@ -362,7 +363,7 @@ namespace sw
                 DataCatalogKeyDerived row{ string( catalog.getAttributeText( "type" ) ), string( catalog.getAttributeText( "base" ) ) };
                 if ( findKeyDerived( row._type ) != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# type=\"%#\"> is written twice", sourceName, Internal::kKeyDerivedElement, row._type );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\"> is written twice", Internal::kKeyDerivedElement, row._type );
                     bValid = false;
                     continue;
                 }
@@ -372,8 +373,8 @@ namespace sw
             const string_view rootName = catalog.getAttributeText( "root" );
             if ( catalog.isNamed( Internal::kCatalogElement ) == false || rootName.empty() )
             {
-                SW_LOG_ERROR_ID( "DataCatalogReferences.TableInvalid2", "%#: <%#> is not a <%# root=\"...\">, <%#>, <%#>, <%#>, <%#> or <%#> row", sourceName, catalog.getName(),
-                                 Internal::kCatalogElement, Internal::kKeyTargetElement, Internal::kKeyFieldElement, Internal::kKeyStructElement, Internal::kKeyTypeElement, Internal::kKeyDerivedElement );
+                issues.addError( "DataCatalogReferences.TableInvalid2", "<%#> is not a <%# root=\"...\">, <%#>, <%#>, <%#>, <%#> or <%#> row", catalog.getName(), Internal::kCatalogElement,
+                                 Internal::kKeyTargetElement, Internal::kKeyFieldElement, Internal::kKeyStructElement, Internal::kKeyTypeElement, Internal::kKeyDerivedElement );
                 bValid = false;
                 continue;
             }
@@ -381,13 +382,12 @@ namespace sw
             {
                 if ( row.isNamed( Internal::kReferenceElement ) == false && row.isNamed( Internal::kUniqueElement ) == false )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> of <%#> is not a <%#> or <%#> row", sourceName, row.getName(), rootName, Internal::kReferenceElement,
-                                     Internal::kUniqueElement );
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> of <%#> is not a <%#> or <%#> row", row.getName(), rootName, Internal::kReferenceElement, Internal::kUniqueElement );
                     bValid = false;
                     continue;
                 }
                 DataCatalogReferenceRule rule;
-                if ( Internal::readRule( row, rootName, sourceName, rule ) )
+                if ( Internal::readRule( row, rootName, issues, rule ) )
                     _listRule.push_back( std::move( rule ) );
                 else
                     bValid = false;
@@ -398,7 +398,7 @@ namespace sw
         {
             if ( findKeyTarget( field._tag ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# owner=\"%#\" field=\"%#\"> names tag '%#', which has no <%#> row", sourceName, Internal::kKeyFieldElement, field._owner,
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> names tag '%#', which has no <%#> row", Internal::kKeyFieldElement, field._owner,
                                  field._field, field._tag, Internal::kKeyTargetElement );
                 bValid = false;
             }
@@ -413,11 +413,11 @@ namespace sw
             }
             if ( pStep != nullptr )
             {
-                SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%# type=\"%#\"> derives from itself", sourceName, Internal::kKeyDerivedElement, row._type );
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\"> derives from itself", Internal::kKeyDerivedElement, row._type );
                 bValid = false;
             }
         }
-        return bValid; // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
+        return issues.report() && bValid; // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
     }
 
     const DataCatalogKeyStruct* DataCatalogReferenceRules::findKeyStruct( string_view owner, string_view field ) const

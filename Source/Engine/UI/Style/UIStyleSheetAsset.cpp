@@ -19,6 +19,7 @@
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -75,10 +76,11 @@ namespace sw
                     return _bFlattened ? 0u : XMLDocument::computeLineNumber( _text, node.getSourceOffset() );
                 }
 
-                /** @brief 읽기 오류입니다. 문장은 하나이고 대상이 `경로:줄: 까닭` 이다(대상 길이에서 잘린다). */
-                unexpected<Error> fail( const XMLNode& node, string_view message ) const
+                /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
+                bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( _path, findLine( node ), message ) } );
+                    XMLDocument::addSourceError( context, "UIStyleSheet.Invalid", _path, findLine( node ), message );
+                    return false;
                 }
 
                 /**
@@ -87,12 +89,12 @@ namespace sw
                  *          읽을 때 끝나므로 선택자 비교 · 위젯 쪽 코드가 변형을 모른다. 앞서 푼 변형의 복제도 다시 보므로 변형의 변형은 선언 순서대로 적는다.
                  * @return 부모 클래스를 쓰는 규칙이 없으면(철자 오류) 그 오류입니다.
                  */
-                [[nodiscard]] expected<void> expandTypeVariation( const XMLNode& element ) const
+                [[nodiscard]] bool expandTypeVariation( const XMLNode& element, ValidationContext& context ) const
                 {
                     const utf8* pName    = element.findAttribute( kNameAttribute );
                     const utf8* pExtends = element.findAttribute( kExtendsAttribute );
                     if ( StringUtil::isNullOrEmpty( pName ) || StringUtil::isNullOrEmpty( pExtends ) || StringUtil::equals( pName, pExtends ) )
-                        return fail( element, "TypeVariation needs _name and a different _extends" );
+                        return fail( context, element, "TypeVariation needs _name and a different _extends" );
                     const hashed_string variationClass( pName );
                     const hashed_string baseClass( pExtends );
                     vector<UIStyleRule> listRule;
@@ -118,14 +120,14 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
-                        return fail( element, message );
+                        return fail( context, element, message );
                     }
                     for ( UIStyleRule& rule : _pSheet->_listRule )
                     {
                         listRule.push_back( std::move( rule ) );
                     }
                     _pSheet->_listRule = std::move( listRule );
-                    return {};
+                    return true;
                 }
 
                 /** @brief 값 텍스트의 `$변수` 를 해석합니다. 모르는 변수면 false 입니다. */
@@ -149,8 +151,8 @@ namespace sw
                 }
 
                 /** @brief 필드 하나를 만들고 값이 그 타입으로 읽히는지 확인합니다(빈 스타일에 써 봅니다). */
-                [[nodiscard]] expected<void> addAssignment( const XMLNode& node, UIStyleRule& inoutRule, UIStyleField field, const PropertyInfo& property, const TypeInfo* pNestedType,
-                                                            const PropertyInfo* pNested, const utf8* pName, const utf8* pValue ) const
+                [[nodiscard]] bool addAssignment( const XMLNode& node, UIStyleRule& inoutRule, UIStyleField field, const PropertyInfo& property, const TypeInfo* pNestedType,
+                                                  const PropertyInfo* pNested, const utf8* pName, const utf8* pValue, ValidationContext& context ) const
                 {
                     UIStyleAssignment assignment{};
                     assignment._field    = field;
@@ -161,7 +163,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "Rule uses unknown variable '%#'", pValue );
-                        return fail( node, message );
+                        return fail( context, node, message );
                     }
                     WidgetStyle scratch{};
                     void*       pTarget = pNested != nullptr ? property.getRawPointer( &scratch ) : &scratch;
@@ -170,7 +172,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
-                        return fail( node, message );
+                        return fail( context, node, message );
                     }
                     if ( field == UIStyleField::Transition )
                     {
@@ -180,27 +182,38 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "Rule _transition: %# '%#'", transition.error().message(), transition.error().detail() );
-                            return fail( node, message );
+                            return fail( context, node, message );
                         }
                     }
                     inoutRule._listAssignment.push_back( std::move( assignment ) );
-                    return {};
+                    return true;
+                }
+
+                /** @brief 변수 원소 하나를 읽습니다. */
+                [[nodiscard]] bool readVariable( const XMLNode& element, ValidationContext& context )
+                {
+                    const utf8* pName  = element.findAttribute( kNameAttribute );
+                    const utf8* pValue = element.findAttribute( kValueAttribute );
+                    if ( StringUtil::isNullOrEmpty( pName ) || pValue == nullptr )
+                        return fail( context, element, "Variable needs _name and _value" );
+                    _listVariable.push_back( Variable{ string( pName ), string( pValue ) } );
+                    return true;
                 }
 
                 /** @brief 규칙 원소 하나를 읽습니다. */
-                [[nodiscard]] expected<void> parseRule( const XMLNode& element ) const
+                [[nodiscard]] bool readRule( const XMLNode& element, ValidationContext& context ) const
                 {
                     UIStyleRule rule{};
                     rule._sourceLine      = findLine( element );
                     const utf8* pSelector = element.findAttribute( kSelectorKey );
                     if ( StringUtil::isNullOrEmpty( pSelector ) )
-                        return fail( element, "Rule needs _selector" );
+                        return fail( context, element, "Rule needs _selector" );
                     const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
                     if ( selector.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "%# '%#'", selector.error().message(), selector.error().detail() );
-                        return fail( element, message );
+                        return fail( context, element, message );
                     }
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
@@ -215,11 +228,10 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "Rule has unknown style property '%#'", pName );
-                            return fail( element, message );
+                            return fail( context, element, message );
                         }
-                        expected<void> added = addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue() );
-                        if ( added.has_value() == false )
-                            return added;
+                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
+                            return false;
                     }
                     for ( XMLNode child = element.findChild(); child.isValid(); child = child.findNextSibling() )
                     {
@@ -231,7 +243,7 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "Rule has unknown style element <%#>", pName );
-                            return fail( child, message );
+                            return fail( context, child, message );
                         }
                         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                         {
@@ -240,15 +252,14 @@ namespace sw
                             {
                                 fixed_string<constant::buffer::kMax256> message;
                                 formatstring( message.data(), message.capacity(), "<%#> has unknown attribute '%#'", pName, attribute.getName() );
-                                return fail( child, message );
+                                return fail( context, child, message );
                             }
-                            expected<void> added = addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue() );
-                            if ( added.has_value() == false )
-                                return added;
+                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
+                                return false;
                         }
                     }
                     _pSheet->_listRule.push_back( std::move( rule ) );
-                    return {};
+                    return true;
                 }
             };
 
@@ -414,35 +425,33 @@ namespace sw
         const XMLNode          root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
-        bool bVersioned{ false };
+        ValidationContext issues;
+        bool              bVersioned{ false };
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
-                return context.fail( root, message );
+                context.fail( issues, root, message );
+                continue;
             }
             int32 version{ 0 };
             if ( StringUtil::parseInt( string( attribute.getValue() ), version ) == false || version != static_cast<int32>( UIStyleSheetAsset::kVersion ) )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#%#' is not supported (expected %#)", string( "_schemaVersion '" ), attribute.getValue(), UIStyleSheetAsset::kVersion );
-                return context.fail( root, textBuilder.view() );
+                context.fail( issues, root, textBuilder.view() );
             }
             bVersioned = true;
         }
         if ( bVersioned == false )
-            return context.fail( root, "UIStyleSheet needs _schemaVersion" );
+            context.fail( issues, root, "UIStyleSheet needs _schemaVersion" );
 
         // 변수는 시트 안 어디에 적든 쓸 수 있으므로 먼저 모은다.
         for ( XMLNode child = root.findChild( Internal::kVariableElement ); child.isValid(); child = child.findNextSibling( Internal::kVariableElement ) )
         {
-            const utf8* pName  = child.findAttribute( Internal::kNameAttribute );
-            const utf8* pValue = child.findAttribute( Internal::kValueAttribute );
-            if ( StringUtil::isNullOrEmpty( pName ) || pValue == nullptr )
-                return context.fail( child, "Variable needs _name and _value" );
-            context._listVariable.push_back( Internal::Variable{ string( pName ), string( pValue ) } );
+            (void)context.readVariable( child, issues );
         }
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
@@ -453,19 +462,18 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown element <%#>", pName );
-                return context.fail( child, message );
+                context.fail( issues, child, message );
+                continue;
             }
-            expected<void> parsed = context.parseRule( child );
-            if ( parsed.has_value() == false )
-                return parsed;
+            (void)context.readRule( child, issues );
         }
         // 변형은 시트의 규칙이 다 모인 뒤에 푼다 — 시트 어디에 적든 같다.
         for ( XMLNode child = root.findChild( Internal::kVariationElement ); child.isValid(); child = child.findNextSibling( Internal::kVariationElement ) )
         {
-            expected<void> expanded = context.expandTypeVariation( child );
-            if ( expanded.has_value() == false )
-                return expanded;
+            (void)context.expandTypeVariation( child, issues );
         }
+        if ( issues.hasError() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );
         return {};
     }

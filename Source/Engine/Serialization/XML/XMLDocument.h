@@ -427,6 +427,8 @@ namespace sw
         static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
         static string makeSourceError( string_view path, uint32 line, string_view message );
+        /** @brief `makeSourceError` 의 글을 id @p pLogID 의 오류로 @p context 에 적습니다. 줄 번호로 알리는 읽기도 표 읽기(`Xml.UnknownElement`)와 같은 문맥에 모아 끝에 한 번 낸다. */
+        static void addSourceError( ValidationContext& context, const utf8* pLogID, string_view path, uint32 line, string_view message );
 
         /** @brief 이진 쿠킹본(`XMLBinary`)을 읽은 문서이면 true 입니다 — 쿠커가 부모 · 조건 · 참조 규칙을 이미 풀고 본 한 벌이다. 읽기 전용이다(쓰기 함수는 아무것도 하지 않는다). */
         bool isCooked() const;

@@ -23,6 +23,7 @@
 #include "Engine/UI/Widgets/UserWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -51,10 +52,11 @@ namespace sw
                     return XMLDocument::computeLineNumber( _text, node.getSourceOffset() );
                 }
 
-                /** @brief 읽기 오류입니다. 문장은 하나이고 대상이 `경로:줄: 까닭` 이다(대상 길이에서 잘린다). */
-                unexpected<Error> fail( const XMLNode& node, string_view message ) const
+                /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
+                bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( _path, findLine( node ), message ) } );
+                    XMLDocument::addSourceError( context, "UIDocument.Invalid", _path, findLine( node ), message );
+                    return false;
                 }
 
                 /** @brief 구조체나 컨테이너 필드 요소 @p source 를 @p destinationParent 아래로 옮겨 적고, 그 안의 바인딩 속성은 분리해 @p inoutNode 에 모읍니다. */
@@ -85,7 +87,7 @@ namespace sw
                 }
 
                 /** @brief 위젯 요소 @p element 를 노드로 파싱해 문서 끝에 붙이고(자식은 그 뒤에), 그 인덱스를 @p outIndex 에 적습니다. */
-                [[nodiscard]] expected<void> parseWidget( const XMLNode& element, uint32& outIndex ) const
+                [[nodiscard]] bool parseWidget( const XMLNode& element, uint32& outIndex, ValidationContext& context ) const
                 {
                     const utf8*     pTag  = element.getName();
                     const TypeInfo* pType = findWidgetType( pTag );
@@ -93,7 +95,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "'%#' is not a widget type", pTag );
-                        return fail( element, message );
+                        return fail( context, element, message );
                     }
 
                     UIDocumentNode node{};
@@ -110,7 +112,7 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "'%#' has unknown attribute '%#'", pTag, pName );
-                            return fail( element, message );
+                            return fail( context, element, message );
                         }
                         if ( isBindingValue( attribute.getValue() ) )
                         {
@@ -133,7 +135,7 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "'%#' has unknown element <%#>", pTag, pChildName );
-                            return fail( child, message );
+                            return fail( context, child, message );
                         }
                         copyPropertyElement( child, propertyRoot, string( pChildName ), node );
                     }
@@ -144,21 +146,21 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "'%#' cannot have child widgets - its content is the _document", pTag );
-                            return fail( listChildWidget.front(), message );
+                            return fail( context, listChildWidget.front(), message );
                         }
                         const utf8* pFragment = element.findAttribute( kFragmentProperty );
                         if ( StringUtil::isNullOrEmpty( pFragment ) || isBindingValue( pFragment ) )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "'%#' needs a _document path", pTag );
-                            return fail( element, message );
+                            return fail( context, element, message );
                         }
                         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "_document '%#': %#", pFragment, target.error().message() );
-                            return fail( element, message );
+                            return fail( context, element, message );
                         }
                         node._fragment               = normalizeDocumentPath( target->_path );
                         vector<string>& listFragment = _pAsset->_listFragment;
@@ -168,7 +170,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "'%#' cannot have children - it is not a panel", pTag );
-                        return fail( listChildWidget.front(), message );
+                        return fail( context, listChildWidget.front(), message );
                     }
 
                     node._propertyXML = propertyDocument.saveToString();
@@ -176,25 +178,24 @@ namespace sw
                     _pAsset->_listNode.push_back( std::move( node ) );
                     for ( const XMLNode& child : listChildWidget )
                     {
-                        uint32         childIndex{ 0 };
-                        expected<void> parsed = parseWidget( child, childIndex );
-                        if ( parsed.has_value() == false )
-                            return parsed;
+                        uint32 childIndex{ 0 };
+                        if ( parseWidget( child, childIndex, context ) == false )
+                            return false;
                         _pAsset->_listNode[outIndex]._listChildIndex.push_back( childIndex );
                     }
-                    return {};
+                    return true;
                 }
 
                 /** @brief 화면 서술 요소를 읽습니다. 모르는 속성이나 읽지 못한 값은 오류입니다. */
-                [[nodiscard]] expected<void> parseScreenDesc( const XMLNode& element ) const
+                [[nodiscard]] bool parseScreenDesc( const XMLNode& element, ValidationContext& context ) const
                 {
                     vector<SchemaOrphanValue> listOrphan;
                     const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadParams::soft( listOrphan ) )._result;
-                    return acceptSoftRead( element, "UIScreenDef", result, listOrphan );
+                    return acceptSoftRead( element, "UIScreenDef", result, listOrphan, context );
                 }
 
                 /** @brief 스타일 시트 목록(`<item>경로</item>`)을 읽습니다. */
-                [[nodiscard]] expected<void> parseStyleSheetList( const XMLNode& element ) const
+                [[nodiscard]] bool parseStyleSheetList( const XMLNode& element, ValidationContext& context ) const
                 {
                     for ( XMLNode item = element.findChild(); item.isValid(); item = item.findNextSibling() )
                     {
@@ -202,60 +203,60 @@ namespace sw
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "_listStyleSheet has unknown element <%#>", item.getName() );
-                            return fail( item, message );
+                            return fail( context, item, message );
                         }
                         const utf8* pPath = item.getText();
                         if ( StringUtil::isNullOrEmpty( pPath ) )
-                            return fail( item, "_listStyleSheet has an empty item" );
+                            return fail( context, item, "_listStyleSheet has an empty item" );
                         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
                         if ( target.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "_listStyleSheet '%#': %#", pPath, target.error().message() );
-                            return fail( item, message );
+                            return fail( context, item, message );
                         }
                         _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
                     }
-                    return {};
+                    return true;
                 }
 
                 /** @brief 애니메이션 목록(`<UIAnimation>` 요소들)을 읽습니다. 모르는 필드, 읽지 못한 값, 이름 없음, 겹친 이름은 오류입니다. */
-                [[nodiscard]] expected<void> parseAnimationList( const XMLNode& element ) const
+                [[nodiscard]] bool parseAnimationList( const XMLNode& element, ValidationContext& context ) const
                 {
                     UIAnimationList                           list{};
                     vector<SchemaOrphanValue>                 listOrphan;
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
-                    const SerializeReadResult result   = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
-                    expected<void>            accepted = acceptSoftRead( element, "_listAnimation", result, listOrphan );
-                    if ( accepted.has_value() == false )
-                        return accepted;
+                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
+                    if ( acceptSoftRead( element, "_listAnimation", result, listOrphan, context ) == false )
+                        return false;
                     vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
                     for ( UIAnimation& animation : list._listAnimation )
                     {
                         if ( animation._name.empty() )
-                            return fail( element, "_listAnimation has an animation without _name" );
+                            return fail( context, element, "_listAnimation has an animation without _name" );
                         for ( const UIAnimation& other : listAnimation )
                         {
                             if ( other._name == animation._name )
                             {
                                 fixed_string<constant::buffer::kMax256> message;
                                 formatstring( message.data(), message.capacity(), "_listAnimation has two animations named '%#'", animation._name.c_str() );
-                                return fail( element, message );
+                                return fail( context, element, message );
                             }
                         }
                         listAnimation.push_back( std::move( animation ) );
                     }
-                    return {};
+                    return true;
                 }
 
                 /** @brief 소프트 읽기에 문제가 없는지 봅니다. 있으면 모두 적은 실패입니다(`describeSoftReadProblem`). */
-                [[nodiscard]] expected<void> acceptSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan ) const
+                [[nodiscard]] bool acceptSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan,
+                                                   ValidationContext& context ) const
                 {
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
                     if ( problem.empty() )
-                        return {};
-                    return fail( element, problem );
+                        return true;
+                    return fail( context, element, problem );
                 }
             };
 
@@ -492,26 +493,28 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
-        bool bVersioned{ false };
+        ValidationContext issues;
+        bool              bVersioned{ false };
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIDocument has unknown attribute '%#'", attribute.getName() );
-                return context.fail( root, message );
+                context.fail( issues, root, message );
+                continue;
             }
             int32 version{ 0 };
             if ( StringUtil::parseInt( string( attribute.getValue() ), version ) == false || version != static_cast<int32>( UIDocumentAsset::kVersion ) )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#%#' is not supported (expected %#)", string( "_schemaVersion '" ), attribute.getValue(), UIDocumentAsset::kVersion );
-                return context.fail( root, textBuilder.view() );
+                context.fail( issues, root, textBuilder.view() );
             }
             bVersioned = true;
         }
         if ( bVersioned == false )
-            return context.fail( root, "UIDocument needs _schemaVersion" );
+            context.fail( issues, root, "UIDocument needs _schemaVersion" );
 
         bool bScreenDesc{ false };
         bool bRootWidget{ false };
@@ -521,43 +524,44 @@ namespace sw
             if ( XMLNode::isSameName( pName, Internal::kScreenDescElement ) )
             {
                 if ( bScreenDesc )
-                    return context.fail( child, "UIDocument has more than one UIScreenDef" );
-                bScreenDesc           = true;
-                expected<void> parsed = context.parseScreenDesc( child );
-                if ( parsed.has_value() == false )
-                    return parsed;
+                {
+                    context.fail( issues, child, "UIDocument has more than one UIScreenDef" );
+                    continue;
+                }
+                bScreenDesc = true;
+                (void)context.parseScreenDesc( child, issues );
                 continue;
             }
             if ( XMLNode::isSameName( pName, Internal::kStyleSheetListElement ) )
             {
-                expected<void> parsed = context.parseStyleSheetList( child );
-                if ( parsed.has_value() == false )
-                    return parsed;
+                (void)context.parseStyleSheetList( child, issues );
                 continue;
             }
             if ( XMLNode::isSameName( pName, Internal::kAnimationListElement ) )
             {
-                expected<void> parsed = context.parseAnimationList( child );
-                if ( parsed.has_value() == false )
-                    return parsed;
+                (void)context.parseAnimationList( child, issues );
                 continue;
             }
             if ( Internal::findWidgetType( pName ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIDocument has unknown element <%#> (not a widget type)", pName );
-                return context.fail( child, message );
+                context.fail( issues, child, message );
+                continue;
             }
             if ( bRootWidget )
-                return context.fail( child, "UIDocument has more than one root widget" );
+            {
+                context.fail( issues, child, "UIDocument has more than one root widget" );
+                continue;
+            }
             bRootWidget = true;
-            uint32         rootIndex{ 0 };
-            expected<void> parseWidgetResult = context.parseWidget( child, rootIndex );
-            if ( parseWidgetResult.has_value() == false )
-                return parseWidgetResult;
+            uint32 rootIndex{ 0 };
+            (void)context.parseWidget( child, rootIndex, issues );
         }
         if ( bRootWidget == false )
-            return context.fail( root, "UIDocument has no root widget" );
+            context.fail( issues, root, "UIDocument has no root widget" );
+        if ( issues.hasError() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );
 
         outAsset = std::move( asset );
         return {};
