@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -190,29 +191,37 @@ namespace sw
                     return acceptSoftRead( element, "UIScreenDef", result, listOrphan, context );
                 }
 
+                /** @brief 루트 위젯 하나를 읽습니다. 문서의 첫 노드(0 번)가 된다. */
+                [[nodiscard]] bool parseRootWidget( const XMLNode& element, ValidationContext& context ) const
+                {
+                    uint32 rootIndex{ 0 };
+                    return parseWidget( element, rootIndex, context );
+                }
+
                 /** @brief 스타일 시트 목록(`<item>경로</item>`)을 읽습니다. */
                 [[nodiscard]] bool parseStyleSheetList( const XMLNode& element, ValidationContext& context ) const
                 {
-                    for ( XMLNode item = element.findChild(); item.isValid(); item = item.findNextSibling() )
+                    using Element                          = XMLElementRow<const ParseContext>;
+                    static constexpr Element kArrElement[] = {
+                        Element::of<&ParseContext::readStyleSheetItem>( kItemElement ),
+                    };
+                    return XMLElementReadResult::readChildren( *this, element, context, kArrElement, _source ).isClean();
+                }
+
+                /** @brief 스타일 시트 목록의 항목 하나를 읽습니다. */
+                [[nodiscard]] bool readStyleSheetItem( const XMLNode& item, ValidationContext& context ) const
+                {
+                    const utf8* pPath = item.getText();
+                    if ( StringUtil::isNullOrEmpty( pPath ) )
+                        return fail( context, item, "_listStyleSheet has an empty item" );
+                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
+                    if ( target.has_value() == false )
                     {
-                        if ( item.isNamed( kItemElement ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            formatstring( message.data(), message.capacity(), "_listStyleSheet has unknown element <%#>", item.getName() );
-                            return fail( context, item, message );
-                        }
-                        const utf8* pPath = item.getText();
-                        if ( StringUtil::isNullOrEmpty( pPath ) )
-                            return fail( context, item, "_listStyleSheet has an empty item" );
-                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
-                        if ( target.has_value() == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            formatstring( message.data(), message.capacity(), "_listStyleSheet '%#': %#", pPath, target.error().message() );
-                            return fail( context, item, message );
-                        }
-                        _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
+                        fixed_string<constant::buffer::kMax256> message;
+                        formatstring( message.data(), message.capacity(), "_listStyleSheet '%#': %#", pPath, target.error().message() );
+                        return fail( context, item, message );
                     }
+                    _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
                     return true;
                 }
 
@@ -408,6 +417,8 @@ namespace sw
                     return nullptr;
                 return pType;
             }
+            /** @brief 원소 이름 @p pName 이 위젯 형식이면 true 입니다(루트 표의 받는 함수 줄). */
+            static bool isWidgetName( const utf8* pName ) { return findWidgetType( pName ) != nullptr; }
 
             /** @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름이나 별칭인지 판정합니다(대소문자 무시이며, 직렬화의 이름 맞춤과 같습니다). */
             static bool isKnownProperty( const TypeInfo& type, const utf8* pName )
@@ -483,7 +494,7 @@ namespace sw
         XMLDocument document;
         if ( document.parse( text, path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
-        const Internal::ParseContext context{
+        Internal::ParseContext context{
             XMLSourceText{ path, bComposed ? string_view{} : sourceText },
             &asset
         };
@@ -515,49 +526,17 @@ namespace sw
         if ( bVersioned == false )
             context.fail( issues, root, "UIDocument needs _schemaVersion" );
 
-        bool bScreenDesc{ false };
-        bool bRootWidget{ false };
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            const utf8* pName = child.getName();
-            if ( XMLNode::isSameName( pName, Internal::kScreenDescElement ) )
-            {
-                if ( bScreenDesc )
-                {
-                    context.fail( issues, child, "UIDocument has more than one UIScreenDef" );
-                    continue;
-                }
-                bScreenDesc = true;
-                (void)context.parseScreenDesc( child, issues );
-                continue;
-            }
-            if ( XMLNode::isSameName( pName, Internal::kStyleSheetListElement ) )
-            {
-                (void)context.parseStyleSheetList( child, issues );
-                continue;
-            }
-            if ( XMLNode::isSameName( pName, Internal::kAnimationListElement ) )
-            {
-                (void)context.parseAnimationList( child, issues );
-                continue;
-            }
-            if ( Internal::findWidgetType( pName ) == nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "UIDocument has unknown element <%#> (not a widget type)", pName );
-                context.fail( issues, child, message );
-                continue;
-            }
-            if ( bRootWidget )
-            {
-                context.fail( issues, child, "UIDocument has more than one root widget" );
-                continue;
-            }
-            bRootWidget = true;
-            uint32 rootIndex{ 0 };
-            (void)context.parseWidget( child, rootIndex, issues );
-        }
-        if ( bRootWidget == false )
+        // 위젯 원소는 이름이 위젯 형식 이름이라 이름 대신 받는 함수 줄로 고른다. 루트 위젯은 하나다.
+        using Element                          = XMLElementRow<Internal::ParseContext>;
+        static constexpr Element kRootWidget   = Element::accepting<&Internal::ParseContext::parseRootWidget>( &Internal::isWidgetName ).once();
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::ParseContext::parseScreenDesc>( Internal::kScreenDescElement ).once(),
+            Element::of<&Internal::ParseContext::parseStyleSheetList>( Internal::kStyleSheetListElement ),
+            Element::of<&Internal::ParseContext::parseAnimationList>( Internal::kAnimationListElement ),
+            kRootWidget,
+        };
+        (void)XMLElementReadResult::readChildren( context, root, issues, kArrElement, context._source ); // 오류는 모두 issues 에 있다
+        if ( kRootWidget.findFrom( root.findChild() ).isValid() == false )
             context.fail( issues, root, "UIDocument has no root widget" );
         if ( issues.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );

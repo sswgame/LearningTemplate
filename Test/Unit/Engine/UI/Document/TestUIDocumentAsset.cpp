@@ -246,13 +246,14 @@ SW_TEST_CASE( UIDocumentTest, RefusesBadDocuments )
     expectRefused( "<UIDocument _schemaVersion=\"99\"><BoxPanel/></UIDocument>", "not supported" );
     expectRefused( "<UIDocument _schemaVersion=\"0\" odd=\"1\"><BoxPanel/></UIDocument>", "unknown attribute" );
     expectRefused( makeDocument( "" ).c_str(), "no root widget" );
-    expectRefused( makeDocument( "<BoxPanel/><BoxPanel/>" ).c_str(), "more than one root widget" );
-    expectRefused( makeDocument( "<UIScreenDef/><UIScreenDef/><BoxPanel/>" ).c_str(), "more than one UIScreenDef" );
-    expectRefused( makeDocument( "<NotAWidget/>" ).c_str(), "unknown element" );
+    expectRefused( makeDocument( "<BoxPanel/><BoxPanel/>" ).c_str(), "<UIDocument> has <BoxPanel> more than once" );
+    expectRefused( makeDocument( "<BoxPanel/><TextWidget/>" ).c_str(), "<UIDocument> has both <BoxPanel> and <TextWidget> where only one is allowed" );
+    expectRefused( makeDocument( "<UIScreenDef/><UIScreenDef/><BoxPanel/>" ).c_str(), "<UIDocument> has <UIScreenDef> more than once" );
+    expectRefused( makeDocument( "<NotAWidget/><BoxPanel/>" ).c_str(), "<UIDocument> has unknown element <NotAWidget>" );
     expectRefused( makeDocument( "<BoxPanel odd=\"1\"/>" ).c_str(), "unknown attribute 'odd'" );
     expectRefused( makeDocument( "<BoxPanel><odd/></BoxPanel>" ).c_str(), "unknown element <odd>" );
     expectRefused( makeDocument( "<TextWidget><TextWidget/></TextWidget>" ).c_str(), "not a panel" );
-    expectRefused( makeDocument( "<_listStyleSheet><odd/></_listStyleSheet><BoxPanel/>" ).c_str(), "_listStyleSheet has unknown element" );
+    expectRefused( makeDocument( "<_listStyleSheet><odd/></_listStyleSheet><BoxPanel/>" ).c_str(), "<_listStyleSheet> has unknown element <odd>" );
     expectRefused( makeDocument( "<_listStyleSheet><item/></_listStyleSheet><BoxPanel/>" ).c_str(), "empty item" );
     expectRefused( makeDocument( "<_listAnimation><UIAnimation/></_listAnimation><BoxPanel/>" ).c_str(), "without _name" );
     expectRefused( makeDocument( "<_listAnimation><UIAnimation _name=\"a\"/><UIAnimation _name=\"a\"/></_listAnimation><BoxPanel/>" ).c_str(), "two animations" );
@@ -268,6 +269,11 @@ SW_TEST_CASE( UIDocumentTest, ErrorsCarryPathAndLine )
     error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel>\n<odd/>\n</BoxPanel>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposeContext::forDocument(), asset ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:3:" ) != string::npos );
+
+    // 루트 표가 알리는 모르는 원소 · 둘째 루트 위젯도 그 원소의 줄이다.
+    error = describeFailure( UIDocumentAsset::parse( "<UIDocument _schemaVersion=\"0\">\n<BoxPanel/>\n<Odd/>\n<TextWidget/>\n</UIDocument>", "engine/ui/lines.ui.xml", AssetComposeContext::forDocument(), asset ) );
+    SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:3: <UIDocument> has unknown element <Odd>" ) != string::npos );
+    SW_EXPECT_TRUE( error.find( "engine/ui/lines.ui.xml:4: <UIDocument> has both <BoxPanel> and <TextWidget>" ) != string::npos );
 }
 
 /** @brief [UIDocumentTest] 만들기: 타입 · 이름 · 값이 들어가고, 바인딩은 만든 위젯 번호와 함께 나온다. 같은 문서로 몇 번이든 만든다 */

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -14,6 +14,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 namespace sw
 {
@@ -22,6 +23,31 @@ namespace sw
         struct AssetRedirectInternal
         {
             static constexpr const utf8* kIdentityRedirectElement = "IdentityRedirect";
+
+            /** @brief 표의 줄을 모으는 쪽입니다(원소 이름 표의 손 읽기). 틀린 줄은 `경로:줄:` 로 문맥에 적고 건너뛴다. */
+            struct RowReader
+            {
+                XMLSourceText                 _source;
+                vector<AssetIdentityRedirect> _listRow;
+
+                bool readIdentityRow( const XMLNode& node, ValidationContext& context )
+                {
+                    const optional<AssetGUID> from   = AssetGUID::tryParse( node.getAttributeText( "from" ) );
+                    const optional<AssetGUID> to     = AssetGUID::tryParse( node.getAttributeText( "to" ) );
+                    const bool                bBad   = from.has_value() == false || to.has_value() == false || *from == *to;
+                    const bool                bTwice = bBad == false && VectorUtil::containsIf( _listRow, [&from]( const AssetIdentityRedirect& row )
+                                   { return row._from == *from; } );
+                    if ( bBad || bTwice )
+                    {
+                        StringBuilder<constant::buffer::kMax256> message;
+                        message.appendFormat( "<%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", kIdentityRedirectElement, node.getAttributeText( "from" ), node.getAttributeText( "to" ) );
+                        _source.addError( context, "AssetRedirect.IdentityRowInvalid", node, message.view() );
+                        return false;
+                    }
+                    _listRow.push_back( AssetIdentityRedirect{ *from, *to } );
+                    return true;
+                }
+            };
         };
     } // namespace
 
@@ -41,30 +67,19 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetRedirect.WrongRoot", "Asset redirect table '%#' has no <%#> root", sourceName, kRootElement );
             return unexpected( malformed );
         }
-        vector<AssetIdentityRedirect> listRow;
-        for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
-        {
-            if ( StringUtil::isNullOrEmpty( node.getName() ) )
-                continue;
-            if ( node.isNamed( Internal::kIdentityRedirectElement ) == false )
-            {
-                SW_LOG_ERROR_ID( "AssetRedirect.UnknownElement", "Asset redirect table '%#': <%#> is not <%#>", sourceName, node.getName(), Internal::kIdentityRedirectElement );
-                return unexpected( malformed );
-            }
-            const optional<AssetGUID> from   = AssetGUID::tryParse( node.getAttributeText( "from" ) );
-            const optional<AssetGUID> to     = AssetGUID::tryParse( node.getAttributeText( "to" ) );
-            const bool                bBad   = from.has_value() == false || to.has_value() == false || *from == *to;
-            const bool                bTwice = bBad == false && VectorUtil::containsIf( listRow, [&from]( const AssetIdentityRedirect& row )
-                           { return row._from == *from; } );
-            if ( bBad || bTwice )
-            {
-                SW_LOG_ERROR_ID( "AssetRedirect.IdentityRowInvalid", "Asset redirect table '%#': <%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", sourceName, Internal::kIdentityRedirectElement,
-                                 node.getAttributeText( "from" ), node.getAttributeText( "to" ) );
-                return unexpected( malformed );
-            }
-            listRow.push_back( AssetIdentityRedirect{ *from, *to } );
-        }
-        return listRow;
+        using Element                          = XMLElementRow<Internal::RowReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::RowReader::readIdentityRow>( Internal::kIdentityRedirectElement ),
+        };
+        Internal::RowReader reader{
+            XMLSourceText{ sourceName, text },
+            {}
+        };
+        ValidationContext issues;
+        (void)XMLElementReadResult::readChildren( reader, root, issues, kArrElement, reader._source );
+        if ( issues.report() == false )
+            return unexpected( malformed );
+        return std::move( reader._listRow );
     }
 
     string AssetRedirect::makeTableID( string_view assetID, const vector<string>& listPackDomain )

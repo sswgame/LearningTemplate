@@ -31,7 +31,7 @@ SW_TEST_CASE( AssetRedirectTest, IdentityRowsAreParsedAndChecked )
         SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
         SW_EXPECT_FALSE( AssetRedirect::parseIdentityRows( pBad, "common/redirects.xml" ).has_value() );
     }
-    SW_EXPECT_LOG( "AssetRedirect.UnknownElement" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_FALSE( AssetRedirect::parseIdentityRows( "<Redirects><Redirect from=\"common/a.xml\" to=\"common/b.xml\"/></Redirects>", "common/redirects.xml" ).has_value() );
 }
 

@@ -13,10 +13,13 @@ namespace sw
         source.addError( context, "Xml.UnknownElement", node, message.view() );
     }
 
-    void XMLElementReadResult::reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node )
+    void XMLElementReadResult::reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& first, const XMLNode& second )
     {
         StringBuilder<constant::buffer::kMax256> message;
-        message.appendFormat( "<%#> has <%#> more than once", parent.getName(), node.getName() );
-        source.addError( context, "Xml.RepeatedElement", node, message.view() );
+        if ( XMLNode::isSameName( first.getName(), second.getName() ) )
+            message.appendFormat( "<%#> has <%#> more than once", parent.getName(), second.getName() );
+        else
+            message.appendFormat( "<%#> has both <%#> and <%#> where only one is allowed", parent.getName(), first.getName(), second.getName() );
+        source.addError( context, "Xml.RepeatedElement", second, message.view() );
     }
 } // namespace sw
