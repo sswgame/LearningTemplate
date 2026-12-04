@@ -28,7 +28,9 @@ from assets.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
 COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
-PATH_TOKEN = re.compile(r"[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_.\-]+)+")
+# 낱말 머리에서만 시작하고 첫 마디를 되물리지 않는다. 없으면 `/` 없는 긴 낱말(직렬화한 바이트 · 해시)마다 위치를 하나씩 옮겨 다시 맞춰 보아
+# 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
+PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
 OWN_GUID = re.compile(r'<\?asset guid="([0-9a-f]{32})"\?>')
 WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
