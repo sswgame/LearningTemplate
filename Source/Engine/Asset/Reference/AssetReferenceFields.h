@@ -91,6 +91,9 @@ namespace sw
         vector<string> _listCMakeFile;
         PROPERTY( Required )
         vector<string> _listCMakeArgument;
+        /** @brief `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value` — 값이 전역 변수라 형식이 없다)입니다. */
+        PROPERTY( Required )
+        vector<string> _listTagAttribute;
 
         /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
@@ -161,11 +164,13 @@ namespace sw
         /** @brief 생성 표(`kGeneratedFile`)의 칸 이름을 더합니다. 없거나 꼴이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadGeneratedProperties( const AbsolutePath& projectRoot );
         bool               isImportedFromSource( string_view assetID, const AssetIDSet& assets ) const;
-        void               appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
-                                         vector<AssetReference>& outListReference ) const;
-        void               extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void               extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
-        void               extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
+        /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
+        bool isTagAttribute( string_view tag, string_view attribute ) const;
+        void appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
+                           vector<AssetReference>& outListReference ) const;
+        void extractXML( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
+        void extractJSON( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
+        void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
 
     private:
         vector<string>        _listDomain;
@@ -175,5 +180,6 @@ namespace sw
         AssetIdentityRules    _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
         vector<string>        _listCMakeFile;
         vector<string>        _listCMakeArgument;
+        vector<string>        _listTagAttribute;
     };
 } // namespace sw

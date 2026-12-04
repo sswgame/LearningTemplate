@@ -46,6 +46,7 @@ class FieldConfig:
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
     list_pack_domain: tuple[str, ...]   # `Config/Dev/AssetIdentity.json` 의 _listPackDomain — 리다이렉트 표 자리
+    list_tag_attribute: tuple[str, ...]   # `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value`, 값이 전역 변수라 형식이 없다)
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,8 @@ def load_config(project_root: Path) -> FieldConfig:
     rules = load_rules(project_root)
     return FieldConfig(tuple(require_value(document, "_listDomain", list, config_path)), tuple(require_value(document, "_listUncheckedDomain", list, config_path)),
                        tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
-                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain)
+                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain,
+                       tuple(require_value(document, "_listTagAttribute", list, config_path)))
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -146,7 +148,7 @@ def _extract_xml(text: str, config: FieldConfig) -> list[Reference]:
                 list_open_field.pop()
         else:
             for attribute in _XML_ATTRIBUTE.finditer(tag, name_match.end()):
-                if attribute.group(1) in config.set_field:
+                if attribute.group(1) in config.set_field or f"{name}.{attribute.group(1)}" in config.list_tag_attribute:
                     group = 3 if attribute.group(3) is not None else 4
                     _append_tokens(text, tag_start + attribute.start(group), tag_start + attribute.end(group), attribute.group(1), config, get_line_of, out)
             self_closing = tag.rstrip(">").rstrip().endswith("/")
@@ -250,7 +252,10 @@ class AssetSet:
 
 def is_imported_from_source(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:
     """임포트 산출물 자리(`<…>/models/a/b/c.mesh`)면 같은 자리의 원본이 있는지 봅니다(`iterate_imported_sources`). 저장소 밖 원본은 서술만 있다(짝 잃은 서술은 `asset_guid` 가 잡는다)."""
-    return any(assets.contains(source_id) or assets.contains(source_id + META_EXTENSION) for source_id, _ in iterate_imported_sources(asset_id, config.list_imported))
+    if any(assets.contains(source_id) or assets.contains(source_id + META_EXTENSION) for source_id, _ in iterate_imported_sources(asset_id, config.list_imported)):
+        return True
+    # 산출물 폴더 뿌리(`game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 자리의 원본 폴더(`models_raw`)가 있으면 있다. C++ `isImportedFromSource` 와 같은 규칙이다.
+    return any(asset_id.endswith("/" + imported.folder) and assets.contains(asset_id[:-len(imported.folder)] + imported.source_folder) for imported in config.list_imported)
 
 
 def resolves(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:

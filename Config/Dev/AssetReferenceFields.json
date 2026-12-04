@@ -3,5 +3,6 @@
     "_listUncheckedDomain": [ "scratch" ],
     "_listTextExtension": [ ".xml", ".json", ".material" ],
     "_listCMakeFile": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],
-    "_listCMakeArgument": [ "--render-portraits", "-scenario" ]
+    "_listCMakeArgument": [ "--render-portraits", "-scenario", "-gv_firstScene" ],
+    "_listTagAttribute": [ "Launch.value", "DevCommand.line", "ExpectLog.contains" ]
 }
