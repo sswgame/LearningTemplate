@@ -6,7 +6,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
 // DebugReplyLine — 한 줄 답의 바이트 상한 · 잘림 표시와 UTF-8 글자 경계 자르기.
@@ -87,25 +86,6 @@ SW_TEST_CASE( DebugReplyLineTest, AnOverlongFixedLineIsCutAndMarked )
     fixed_string<constant::buffer::kMax64> marker;
     formatstring( marker.data(), marker.capacity(), "%#%#", DebugReplyLine::kTruncatedMarker, static_cast<uint64>( tooLong.size() ) );
     SW_EXPECT_TRUE( line.find( marker.c_str() ) != string::npos );
-}
-
-/**
- * @brief [DebugReplyLineTest] 회선 흉내 보고 줄은 값이 커도 상한 안이고 잘림 표시 없이 되읽힌다
- */
-SW_TEST_CASE( DebugReplyLineTest, TheEmulationReportLineStaysWithinTheLimit )
-{
-    NetEmulationReport report;
-    report._sentPacketCount     = std::numeric_limits<uint64>::max();
-    report._droppedPacketCount  = std::numeric_limits<uint64>::max();
-    report._resentMessageCount  = std::numeric_limits<uint64>::max();
-    report._measuredLossPercent = 100.0f;
-    report._rttMilliseconds     = 1.0e9f;
-    report._connectionCount     = 1000;
-    const string line           = report.makeLine();
-    SW_EXPECT_TRUE( DebugReplyLine::canFit( line.size() ) );
-    SW_EXPECT_TRUE( line.find( DebugReplyLine::kTruncatedMarker ) == string::npos );
-    NetEmulationReport parsed;
-    SW_EXPECT_TRUE( NetEmulationReport::tryParseLine( line, parsed ) );
 }
 
 /**

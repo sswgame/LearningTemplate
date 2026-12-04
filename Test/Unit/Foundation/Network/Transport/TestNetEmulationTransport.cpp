@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -363,4 +364,23 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     }
     SW_EXPECT_TRUE( 400 <= receivedCount && receivedCount <= 600 ); // 50 % ± 10 %
     SW_EXPECT_EQUAL( static_cast<uint64>( kPacketCount - receivedCount ), receiver.getStats()._incomingDroppedCount );
+}
+
+/**
+ * @brief [NetEmulationTransportTest] 회선 흉내 보고 줄은 값이 커도 상한 안이고 잘림 표시 없이 되읽힌다
+ */
+SW_TEST_CASE( NetEmulationTransportTest, TheEmulationReportLineStaysWithinTheLimit )
+{
+    NetEmulationReport report;
+    report._sentPacketCount     = std::numeric_limits<uint64>::max();
+    report._droppedPacketCount  = std::numeric_limits<uint64>::max();
+    report._resentMessageCount  = std::numeric_limits<uint64>::max();
+    report._measuredLossPercent = 100.0f;
+    report._rttMilliseconds     = 1.0e9f;
+    report._connectionCount     = 1000;
+    const string line           = report.makeLine();
+    SW_EXPECT_TRUE( DebugReplyLine::canFit( line.size() ) );
+    SW_EXPECT_TRUE( line.find( DebugReplyLine::kTruncatedMarker ) == string::npos );
+    NetEmulationReport parsed;
+    SW_EXPECT_TRUE( NetEmulationReport::tryParseLine( line, parsed ) );
 }
