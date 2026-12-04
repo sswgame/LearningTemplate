@@ -5,12 +5,13 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Compression/CompressionCodecKind.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/Serializer/StringPool.h"
+
+#include "Foundation/Compression/CompressionCodecKind.h"
 
 #include <type_traits>
 

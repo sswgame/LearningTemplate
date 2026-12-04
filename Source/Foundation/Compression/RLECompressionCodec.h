@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Compression/ICompressionCodec.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {

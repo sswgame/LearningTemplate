@@ -4,7 +4,6 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -99,6 +98,8 @@
 #include "Engine/Window/MainWindowSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {

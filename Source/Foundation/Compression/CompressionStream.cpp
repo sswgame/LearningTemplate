@@ -1,18 +1,19 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionStream.h"
+#include "Foundation/Compression/CompressionStream.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/RLECompressionCodec.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief 레지스트리가 없을 때 쓰는 내장 코덱입니다(Core 만 링크하는 도구 경로용). */
+        /** @brief 레지스트리가 없을 때 쓰는 내장 코덱입니다(레지스트리를 걸지 않은 실행용). */
         NullCompressionCodec s_nullCodec;
         RLECompressionCodec  s_rleCodec;
 
@@ -20,7 +21,7 @@ namespace sw
         {
             /**
              * @brief 코덱을 고릅니다. 넘겨받은 레지스트리를 먼저 보고, 없으면 연결된 활성 레지스트리를 봅니다.
-             * @details 넘겨받는 호출부는 드물고(레지스트리는 엔진이 들고 있고 Core 는 거기 닿지 못합니다), 대개 활성 레지스트리가 답합니다.
+             * @details 넘겨받는 호출부는 드물고(레지스트리는 엔진이 들고 있고 Foundation 은 거기 닿지 못합니다), 대개 활성 레지스트리가 답합니다.
              *
              *          찾지 못하면 nullptr 을 반환합니다. Null 코덱으로 대신하면 호출부의 오류 처리가 모두 죽은 코드가 되어
              *          (1) Zstd 가 없는 상태에서 `compressBuffer( …, Zstd )` 가 헤더에는 `Zstd` 라고 적고 페이로드는 압축하지 않은 채

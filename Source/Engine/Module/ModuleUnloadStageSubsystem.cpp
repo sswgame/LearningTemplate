@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -12,6 +11,8 @@
 #include "Engine/Presentation/IEngineAudioDriver.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {

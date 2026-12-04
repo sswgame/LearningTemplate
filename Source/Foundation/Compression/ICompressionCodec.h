@@ -5,7 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Compression/CompressionCodecKind.h"
+
+#include "Foundation/Compression/CompressionCodecKind.h"
 
 namespace sw
 {

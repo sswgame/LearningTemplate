@@ -2,11 +2,12 @@
 
 #include "Engine/Compression/CompressionCodecInfo.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 // 코덱 셋을 한 TU 에 둔다(Godot `core/io/compression.cpp` 와 같은 자리) — 외부 라이브러리 헤더는 이 파일만 include 한다.
 // ZSTD_customMem · ZSTD_createCCtx_advanced · ZSTD_createDCtx_advanced 는 zstd.h 의 정적 링크 전용 절에 있다(공유 라이브러리도 내보낸다).

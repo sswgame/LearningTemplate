@@ -4,11 +4,12 @@
  */
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
-#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
+
+#include "Foundation/Compression/RLECompressionCodec.h"
 
 namespace sw
 {

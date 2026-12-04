@@ -3,7 +3,6 @@
 #include "Engine/Reflection/EnumInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Compression/CompressionCodecKind.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
@@ -24,6 +23,8 @@
 #include "Engine/Reflection/TypeDesc.h"
 #include "Engine/Reflection/TypeRegistrar.h"
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Compression/CompressionCodecKind.h"
 
 /**
  * @file EnumInfo.cpp
@@ -160,7 +161,7 @@ namespace sw
                 using E                                        = CompressionCodecKind;
                 static constexpr NamedValue<int64> kArrEntry[] = {
 #define SW_COMPRESSION_CODEC_KIND( Name, Value ) { #Name, static_cast<int64>( E::Name ) },
-#include "Core/Compression/CompressionCodecKindList.xxx"
+#include "Foundation/Compression/CompressionCodecKindList.xxx"
 #undef SW_COMPRESSION_CODEC_KIND
                 };
                 static constexpr EnumInfoDesc kEnum{ "CompressionCodecKind", "sw::CompressionCodecKind", "Engine", kArrEntry, {}, nullptr, nullptr, false, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>> };

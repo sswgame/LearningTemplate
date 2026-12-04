@@ -17,7 +17,7 @@ namespace sw
     enum class CompressionCodecKind : uint8
     {
 #define SW_COMPRESSION_CODEC_KIND( Name, Value ) Name = ( Value ),
-#include "Core/Compression/CompressionCodecKindList.xxx"
+#include "Foundation/Compression/CompressionCodecKindList.xxx"
 #undef SW_COMPRESSION_CODEC_KIND
     };
 } // namespace sw

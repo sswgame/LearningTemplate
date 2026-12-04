@@ -6,13 +6,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+
+#include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {
@@ -21,8 +22,8 @@ namespace sw
      * @brief 압축 코덱을 등록하고 찾는 레지스트리입니다.
      * @details 런타임에 압축 알고리즘을 등록 · 조회 · 교체할 수 있습니다.
      *
-     *          소유자는 `Engine`(테스트에서는 테스트 호스트)이고, Core 에는 이를 가리키는 포인터 슬롯만 둡니다.
-     *          `CompressionStream` 은 Core 에 있어서 엔진 서비스 테이블에 닿을 수 없기 때문입니다(Core → Engine 은 레이어
+     *          소유자는 `Engine`(테스트에서는 테스트 호스트)이고, Foundation 에는 이를 가리키는 포인터 슬롯만 둡니다.
+     *          `CompressionStream` 은 Foundation 에 있어서 엔진 서비스 테이블에 닿을 수 없기 때문입니다(Foundation → Engine 은 레이어
      *          역방향입니다). `Logger::registerGlobalBackend` 가 같은 문제를 푸는 방식과 같습니다(칸 하나, 토큰으로 건다).
      *
      *          소유자를 하나로 두고 슬롯이 그것을 가리키므로, 등록한 코덱(LZ4/Zstd 등)을 스트림이 실제로 씁니다.
@@ -56,8 +57,8 @@ namespace sw
         /**
          * @brief 연결된 레지스트리를 반환합니다. 아직 없으면 `nullptr` 입니다.
          * @details `CompressionStream` 이 레지스트리를 따로 받지 않았을 때 여기를 봅니다. `nullptr` 이면 스트림은 내장 코덱으로
-         *          대신합니다(Core 만 링크하는 도구 경로).
-         * @note 슬롯의 실체는 `Engine.dll`(Core 가 흡수됩니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
+         *          대신합니다(레지스트리를 걸지 않은 실행).
+         * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
          */
         static CompressionCodecRegistrySubsystem* getActive();
 

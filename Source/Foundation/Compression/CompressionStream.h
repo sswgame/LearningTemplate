@@ -4,9 +4,10 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+
+#include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {
@@ -17,7 +18,7 @@ namespace sw
      * @brief 압축 바이너리 컨테이너의 헤더입니다(28바이트).
      * @details 이 구조체는 그대로 디스크에 기록됩니다. 필드를 더하거나 크기를 바꾸면 예전에 쓴 스트림을 읽지 못합니다.
      *          아래 `static_assert` 가 크기를 고정해 두었으니, 포맷을 정말로 바꿀 때만 `_version` 과 함께 고치십시오.
-     *          Engine 의 `FormatDesc` 밖에 남은 유일한 저장 머리다. Core 는 Engine 을 볼 수 없고 머리가 한 구조체(판 uint8)라, 읽기는 `CompressionStream::verifyHeader` 한 곳만 한다.
+     *          Engine 의 `FormatDesc` 밖에 남은 유일한 저장 머리다. Foundation 은 Engine 을 볼 수 없고 머리가 한 구조체(판 uint8)라, 읽기는 `CompressionStream::verifyHeader` 한 곳만 한다.
      */
 #pragma pack( push, 1 )
     struct SW_API CompressionHeader

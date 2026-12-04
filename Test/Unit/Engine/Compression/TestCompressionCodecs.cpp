@@ -2,13 +2,13 @@
 // 실패로 알리고, 등록한 코덱을 압축 스트림이 집어 쓴다(nogpu). 코덱은 Engine 이 링크한다(Core 는 압축 라이브러리에 기대지 않는다). 측정은 벤치라 옮기지 않았다.
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/CompressionStream.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Compression/CompressionCodecInfo.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/CompressionStream.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace
