@@ -3,62 +3,17 @@
 #include "Engine/Input/Devices/GamepadDevice.h"
 
 #include "Core/Base/EnumUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
 #include "Engine/InputCore/GamepadButton.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
-    namespace
-    {
-        struct GamepadDeviceInternal
-        {
-            struct GamepadNameEntry
-            {
-                const utf8*   _pName;
-                GamepadButton _button;
-            };
-
-            static constexpr GamepadNameEntry kArrGamepadNames[] = {
-                {            "A",             GamepadButton::A},
-                {            "B",             GamepadButton::B},
-                {            "X",             GamepadButton::X},
-                {            "Y",             GamepadButton::Y},
-                {       "DPadUp",        GamepadButton::DPadUp},
-                {     "DPadDown",      GamepadButton::DPadDown},
-                {     "DPadLeft",      GamepadButton::DPadLeft},
-                {    "DPadRight",     GamepadButton::DPadRight},
-                {        "Start",         GamepadButton::Start},
-                {         "Back",          GamepadButton::Back},
-                { "LeftShoulder",  GamepadButton::LeftShoulder},
-                {"RightShoulder", GamepadButton::RightShoulder},
-                {    "LeftThumb",     GamepadButton::LeftThumb},
-                {   "RightThumb",    GamepadButton::RightThumb},
-            };
-        };
-    } // namespace
-
     GamepadButton findGamepadButtonByName( string_view name )
     {
-        if ( name.empty() )
-            return GamepadButton::Count;
-        for ( const GamepadDeviceInternal::GamepadNameEntry& entry : GamepadDeviceInternal::kArrGamepadNames )
-        {
-            if ( StringUtil::equals( name, entry._pName ) )
-                return entry._button;
-        }
-        return GamepadButton::Count;
-    }
-
-    const utf8* getGamepadButtonName( GamepadButton button )
-    {
-        for ( const GamepadDeviceInternal::GamepadNameEntry& entry : GamepadDeviceInternal::kArrGamepadNames )
-        {
-            if ( entry._button == button )
-                return entry._pName;
-        }
-        return nullptr;
+        return tryParseEnum<GamepadButton>( name ).value_or( GamepadButton::Count );
     }
 
     GamepadFeedbackOutput::GamepadFeedbackOutput( GamepadDevice& owner )

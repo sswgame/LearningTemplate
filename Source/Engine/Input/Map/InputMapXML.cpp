@@ -111,20 +111,20 @@ namespace sw
                     case InputDeviceKind::Keyboard:
                     {
                         outSource = InputBindSource::Key;
-                        outName   = getKeyName( static_cast<Key>( slot._controlIndex ) );
+                        outName   = getEnumName( static_cast<Key>( slot._controlIndex ) );
                         outPad    = 0;
                         return true;
                     }
                     case InputDeviceKind::Gamepad:
                     {
                         outSource = InputBindSource::Gamepad;
-                        outName   = getGamepadButtonName( static_cast<GamepadButton>( slot._controlIndex ) );
+                        outName   = getEnumName( static_cast<GamepadButton>( slot._controlIndex ) );
                         return true;
                     }
                     case InputDeviceKind::Mouse:
                     {
                         outSource = InputBindSource::Mouse;
-                        outName   = getMouseButtonName( static_cast<MouseButton>( slot._controlIndex ) );
+                        outName   = getEnumName( static_cast<MouseButton>( slot._controlIndex ) );
                         outPad    = 0;
                         return true;
                     }

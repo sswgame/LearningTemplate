@@ -28,6 +28,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
@@ -726,7 +728,7 @@ namespace sw::editor
     {
         const RawInputEvent event = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
         if ( getInputManager().postRawEvent( event ) == false )
-            SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", getKeyName( key ) );
+            SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", getEnumName( key ) );
     }
 
     void InputMapViewModel::setVirtualStick( float2 stick )

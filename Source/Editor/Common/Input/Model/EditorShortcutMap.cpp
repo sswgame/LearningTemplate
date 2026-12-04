@@ -21,6 +21,8 @@
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/InputCore/Key.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     EditorShortcutMap::EditorShortcutMap()
@@ -229,7 +231,7 @@ namespace sw::editor
                 outLabel += modifierText;
                 outLabel += "+";
             }
-            outLabel += getKeyName( static_cast<Key>( pBinding->_arrSlot[0]._controlIndex ) );
+            outLabel += getEnumName( static_cast<Key>( pBinding->_arrSlot[0]._controlIndex ) );
         }
     }
 

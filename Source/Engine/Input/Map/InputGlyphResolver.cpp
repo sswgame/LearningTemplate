@@ -7,6 +7,8 @@
 #include "Engine/InputCore/GamepadButton.h"
 #include "Engine/InputCore/Key.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 /**
  * @file InputGlyphResolver.cpp
  * @brief 바인딩을 UI 프롬프트 문자열("[ E ]" 등)로 바꾸는 글리프 조회를 구현합니다.
@@ -28,19 +30,13 @@ namespace sw
                 {
                     const Key key = static_cast<Key>( slot._controlIndex );
                     if ( key != Key::Unknown )
-                    {
-                        const utf8* pName = getKeyName( key );
-                        return pName != nullptr ? pName : "?";
-                    }
+                        return getEnumName( key );
                 }
                 else if ( slot._deviceKind == InputDeviceKind::Mouse )
                 {
                     const MouseButton btn = static_cast<MouseButton>( slot._controlIndex );
                     if ( btn != MouseButton::Count )
-                    {
-                        const utf8* pName = getMouseButtonName( btn );
-                        return pName != nullptr ? pName : "?";
-                    }
+                        return getEnumName( btn );
                 }
                 else if ( slot._deviceKind == InputDeviceKind::Gamepad )
                 {
@@ -70,8 +66,7 @@ namespace sw
                             if ( btn == GamepadButton::Y )
                                 return "X";
                         }
-                        const utf8* pName = getGamepadButtonName( btn );
-                        return pName != nullptr ? pName : "?";
+                        return getEnumName( btn );
                     }
                 }
                 return "?";

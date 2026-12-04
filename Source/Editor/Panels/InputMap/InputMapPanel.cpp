@@ -590,7 +590,7 @@ namespace sw::editor
                 for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
                     const Key   key      = static_cast<Key>( keyIndex );
-                    const utf8* pKeyName = getKeyName( key );
+                    const utf8* pKeyName = getEnumName( key );
                     if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                     {
                         const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
@@ -645,7 +645,7 @@ namespace sw::editor
             bool bAnyKey = false;
             for ( const Key key : state._listHeldKey )
             {
-                const utf8* pName = getKeyName( key );
+                const utf8* pName = getEnumName( key );
                 if ( pName != nullptr )
                 {
                     ImGui::SameLine();

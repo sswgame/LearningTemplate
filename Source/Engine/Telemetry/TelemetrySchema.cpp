@@ -12,7 +12,6 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -47,11 +46,6 @@ namespace sw
     TelemetryFieldDef::TelemetryFieldDef()
         : _bRequired{ SW_FALSE }
     {
-    }
-
-    const utf8* toString( TelemetryFieldKind type )
-    {
-        return getEnumName( type );
     }
 
     const TelemetryFieldDef* TelemetryEventDef::findField( const hashed_string& name ) const
