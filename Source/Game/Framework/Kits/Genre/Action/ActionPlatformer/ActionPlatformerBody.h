@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -18,7 +19,6 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
-#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

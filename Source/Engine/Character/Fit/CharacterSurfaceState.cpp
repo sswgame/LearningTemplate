@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StagedRead.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -116,15 +117,16 @@ namespace sw
     {
         if ( _resolution == 0 || uvRadius <= 0.0f )
             return 0;
-        const float32 resolution   = static_cast<float32>( _resolution );
-        const float32 texelRadius  = uvRadius * resolution;
-        const float32 centerX      = uvCenter._x * resolution;
-        const float32 centerY      = uvCenter._y * resolution;
-        const int32   minX         = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( centerX - texelRadius - 1.0f ) ) );
-        const int32   maxX         = MathUtil::min( static_cast<int32>( _resolution ) - 1, static_cast<int32>( MathUtil::floor( centerX + texelRadius + 1.0f ) ) );
-        const int32   minY         = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( centerY - texelRadius - 1.0f ) ) );
-        const int32   maxY         = MathUtil::min( static_cast<int32>( _resolution ) - 1, static_cast<int32>( MathUtil::floor( centerY + texelRadius + 1.0f ) ) );
-        uint32        changedCount = 0;
+        const float32      resolution  = static_cast<float32>( _resolution );
+        const float32      texelRadius = uvRadius * resolution;
+        const float32      centerX     = uvCenter._x * resolution;
+        const float32      centerY     = uvCenter._y * resolution;
+        const int32        minX        = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( centerX - texelRadius - 1.0f ) ) );
+        const int32        maxX        = MathUtil::min( static_cast<int32>( _resolution ) - 1, static_cast<int32>( MathUtil::floor( centerX + texelRadius + 1.0f ) ) );
+        const int32        minY        = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( centerY - texelRadius - 1.0f ) ) );
+        const int32        maxY        = MathUtil::min( static_cast<int32>( _resolution ) - 1, static_cast<int32>( MathUtil::floor( centerY + texelRadius + 1.0f ) ) );
+        const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+        uint32             changedCount = 0;
         for ( int32 texelY = minY; texelY <= maxY; ++texelY )
         {
             for ( int32 texelX = minX; texelX <= maxX; ++texelX )
@@ -136,7 +138,7 @@ namespace sw
                 const float32 weight   = CharacterGeometryUtil::computeFalloff( distance - texelRadius );
                 if ( weight <= 0.0f )
                     continue;
-                float32&      texel    = _listTexel[static_cast<size_t>( texelY ) * _resolution + static_cast<size_t>( texelX )];
+                float32&      texel    = _listTexel[grid.toOffset( texelX, texelY )];
                 const float32 weighted = value * weight;
                 if ( weighted <= texel )
                     continue;
@@ -156,7 +158,7 @@ namespace sw
         const int32 maxTexel = static_cast<int32>( _resolution ) - 1;
         const int32 texelX   = MathUtil::clamp( static_cast<int32>( MathUtil::floor( MathUtil::saturate( uv._x ) * _resolution ) ), 0, maxTexel );
         const int32 texelY   = MathUtil::clamp( static_cast<int32>( MathUtil::floor( MathUtil::saturate( uv._y ) * _resolution ) ), 0, maxTexel );
-        return _listTexel[static_cast<size_t>( texelY ) * _resolution + static_cast<size_t>( texelX )];
+        return _listTexel[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
     }
 
     void SurfaceMask::decay( float32 amount )

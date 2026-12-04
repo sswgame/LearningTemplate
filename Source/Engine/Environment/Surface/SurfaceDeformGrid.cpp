@@ -6,6 +6,7 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/EngineParallel.h"
 #include "Engine/Environment/Surface/SurfaceStampDef.h"
@@ -32,7 +33,7 @@ namespace sw
         span<float32>        _wet{};
         span<const float32>  _drySpeed{};
         TexelRect            _rect{}; ///< 메울 사각형(시작 때의 활성 사각형)
-        uint32               _resolution{ 0 };
+        GridTopology         _grid{};
         float32              _deltaTime{ 0.0f };
         SpinLock             _lock;
         TexelRect _remaining SW_GUARDED_BY( _lock ){}; ///< 아직 남은 칸의 사각형
@@ -252,13 +253,13 @@ namespace sw
         _dirtyRect.merge( _activeRect );
         // 칸은 서로 읽지 않는다 — 행 묶음을 작업 풀이 나눠 돌고, 남은 사각형은 구간마다 모아 합친다(합은 차례와 무관해 결과가 같다).
         FillJob job;
-        job._height     = span<float32>( _listHeight );
-        job._fillSpeed  = span<const float32>( _listFillSpeed );
-        job._wet        = span<float32>( _listWet );
-        job._drySpeed   = span<const float32>( _listDrySpeed );
-        job._rect       = _activeRect;
-        job._resolution = _resolution;
-        job._deltaTime  = deltaTime;
+        job._height    = span<float32>( _listHeight );
+        job._fillSpeed = span<const float32>( _listFillSpeed );
+        job._wet       = span<float32>( _listWet );
+        job._drySpeed  = span<const float32>( _listDrySpeed );
+        job._rect      = _activeRect;
+        job._grid      = getTopology();
+        job._deltaTime = deltaTime;
         engine::parallelFor( _activeRect.getHeight(), ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillRows, &job ) );
         ScopedLock<SpinLock> lock{ job._lock };
         _activeRect = job._remaining;
@@ -271,7 +272,7 @@ namespace sw
         {
             for ( uint32 x = _rect._minX; x < _rect._maxX; ++x )
             {
-                const uint32 index   = z * _resolution + x;
+                const size_t index   = _grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) );
                 float32&     height  = _height[index];
                 float32&     wet     = _wet[index];
                 const bool   bMarked = height != 0.0f || wet > 0.0f;
@@ -292,13 +293,23 @@ namespace sw
     {
         if ( isReady() == false )
             return false;
-        const int32 cellX = toWorldCell( x ) - _originCellX;
-        const int32 cellZ = toWorldCell( z ) - _originCellZ;
-        const int32 limit = static_cast<int32>( _resolution );
-        if ( cellX < 0 || cellZ < 0 || cellX >= limit || cellZ >= limit )
+        const int32        cellX = toWorldCell( x ) - _originCellX;
+        const int32        cellZ = toWorldCell( z ) - _originCellZ;
+        const GridTopology grid  = getTopology();
+        if ( grid.isInside( cellX, cellZ ) == false )
             return false;
-        outIndex = toIndex( static_cast<uint32>( cellX ), static_cast<uint32>( cellZ ) );
+        outIndex = static_cast<uint32>( grid.toIndex( cellX, cellZ ) );
         return true;
+    }
+
+    GridTopology SurfaceDeformGrid::getTopology() const
+    {
+        return GridTopology( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+    }
+
+    uint32 SurfaceDeformGrid::toIndex( uint32 x, uint32 z ) const
+    {
+        return static_cast<uint32>( getTopology().toIndex( static_cast<int32>( x ), static_cast<int32>( z ) ) );
     }
 
     float32 SurfaceDeformGrid::getHeightAt( float32 x, float32 z ) const

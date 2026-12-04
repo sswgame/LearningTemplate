@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/GridTopologyIO.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
@@ -709,13 +710,13 @@ namespace sw
     void CreatureTown::serializeState( StateIO& io )
     {
         // 마을 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다. 줄어 밖에 놓인 물건 · 서식지가 남으면 거절하고, 늘어난 칸은 비어 있다(감사 A-6).
-        const GridTopology savedTopology = _topology.serializeSize( io );
+        const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         if ( io.isOk() == false )
             return;
         const int32 tileCount = savedTopology.getCellCount();
         // 칸마다 물건 이름(4)
-        _topology.serializeCells(
-            io, savedTopology, _listObject, sizeof( uint32 ), []( StateIO& tileIO, hashed_string& object )
+        GridTopologyIO::serializeCells(
+            io, _topology, savedTopology, _listObject, sizeof( uint32 ), []( StateIO& tileIO, hashed_string& object )
         { tileIO.value( object ); },
             []( const hashed_string& object )
         { return object.empty(); } );

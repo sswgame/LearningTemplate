@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StagedRead.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -388,11 +389,12 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax4096> cells;
                 cells.append( '\n' );
+                const GridTopology grid = data.getTopology();
                 for ( int32 y = 0; y < data._height; ++y )
                 {
                     for ( int32 x = 0; x < data._width; ++x )
                     {
-                        const size_t cellIndex     = static_cast<size_t>( y ) * static_cast<size_t>( data._width ) + static_cast<size_t>( x );
+                        const size_t cellIndex     = grid.toOffset( x, y );
                         const uint16 paletteNumber = ( cellIndex < data._listTileCell.size() ) ? data._listTileCell[cellIndex] : 0;
                         cells.appendFormat( "%#", static_cast<uint32>( paletteNumber ) );
                         cells.append( ( x + 1 < data._width ) ? ' ' : '\n' );
@@ -406,7 +408,8 @@ namespace sw
             {
                 if ( data._listDataLayer.empty() )
                     return;
-                const XMLNode dataLayers = root.appendChild( "dataLayers" );
+                const XMLNode      dataLayers = root.appendChild( "dataLayers" );
+                const GridTopology grid       = data.getTopology();
                 for ( const TileMapXMLData::DataLayer& layer : data._listDataLayer )
                 {
                     StringBuilder<constant::buffer::kMax4096> values;
@@ -415,7 +418,7 @@ namespace sw
                     {
                         for ( int32 x = 0; x < data._width; ++x )
                         {
-                            const size_t cellIndex = static_cast<size_t>( y ) * static_cast<size_t>( data._width ) + static_cast<size_t>( x );
+                            const size_t cellIndex = grid.toOffset( x, y );
                             values.appendFormat( "%#", cellIndex < layer._listValue.size() ? layer._listValue[cellIndex] : layer._defaultValue );
                             values.append( ( x + 1 < data._width ) ? ' ' : '\n' );
                         }
@@ -566,13 +569,19 @@ namespace sw
         return true;
     }
 
+    GridTopology TileMapXMLData::getTopology() const
+    {
+        return GridTopology( _width, _height );
+    }
+
     bool TileMapXMLData::getCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const
     {
-        const bool bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || x < 0 || y < 0 || x >= _width || y >= _height;
+        const GridTopology grid     = getTopology();
+        const bool         bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || grid.isInside( x, y ) == false;
         if ( bOutside )
             return false;
         const vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
-        const size_t         cellIndex = static_cast<size_t>( y ) * static_cast<size_t>( _width ) + static_cast<size_t>( x );
+        const size_t         cellIndex = grid.toOffset( x, y );
         if ( cellIndex >= listValue.size() )
             return false;
         outValue = listValue[cellIndex];
@@ -581,11 +590,12 @@ namespace sw
 
     bool TileMapXMLData::setCellData( int32 layerIndex, int32 x, int32 y, int32 value )
     {
-        const bool bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || x < 0 || y < 0 || x >= _width || y >= _height;
+        const GridTopology grid     = getTopology();
+        const bool         bOutside = layerIndex < 0 || static_cast<size_t>( layerIndex ) >= _listDataLayer.size() || grid.isInside( x, y ) == false;
         if ( bOutside )
             return false;
         vector<int32>& listValue = _listDataLayer[static_cast<size_t>( layerIndex )]._listValue;
-        const size_t   cellIndex = static_cast<size_t>( y ) * static_cast<size_t>( _width ) + static_cast<size_t>( x );
+        const size_t   cellIndex = grid.toOffset( x, y );
         if ( cellIndex >= listValue.size() )
             return false;
         listValue[cellIndex] = value;
@@ -594,10 +604,10 @@ namespace sw
 
     string_view TileMapXMLData::getTileBrushName( int32 x, int32 y ) const
     {
-        const bool bOutsideMap = x < 0 || y < 0 || x >= _width || y >= _height;
-        if ( bOutsideMap )
+        const GridTopology grid = getTopology();
+        if ( grid.isInside( x, y ) == false )
             return {};
-        const size_t cellIndex = static_cast<size_t>( y ) * static_cast<size_t>( _width ) + static_cast<size_t>( x );
+        const size_t cellIndex = grid.toOffset( x, y );
         if ( cellIndex >= _listTileCell.size() )
             return {};
         const uint16 paletteNumber = _listTileCell[cellIndex];
@@ -631,10 +641,10 @@ namespace sw
 
     bool TileMapXMLData::setTileBrush( int32 x, int32 y, string_view brushName )
     {
-        const bool bOutsideTileMap = x < 0 || y < 0 || x >= _width || y >= _height;
-        if ( bOutsideTileMap )
+        const GridTopology grid = getTopology();
+        if ( grid.isInside( x, y ) == false )
             return false;
-        const size_t count = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+        const size_t count = static_cast<size_t>( grid.getCellCount() );
         if ( _listTileCell.size() != count )
             _listTileCell.assign( count, 0 );
         uint16 value = 0;
@@ -649,7 +659,7 @@ namespace sw
                 _listPaletteName.push_back( string( brushName ) );
             value = static_cast<uint16>( paletteIndex + 1 );
         }
-        _listTileCell[static_cast<size_t>( y ) * static_cast<size_t>( _width ) + static_cast<size_t>( x )] = value;
+        _listTileCell[grid.toOffset( x, y )] = value;
         return true;
     }
 

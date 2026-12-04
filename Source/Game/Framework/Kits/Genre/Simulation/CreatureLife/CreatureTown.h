@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -17,7 +18,6 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
-#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 

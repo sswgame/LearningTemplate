@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/GridTopologyIO.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
@@ -42,10 +43,10 @@ namespace sw
     void FarmField::serializeState( StateIO& io )
     {
         // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1)
-        const GridTopology savedTopology = _topology.serializeSize( io );
-        _topology.serializeCells( io, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
+        const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
+        GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
         { serializeTile( tileIO, tile ); },
-                                  []( const FarmTile& tile )
+                                        []( const FarmTile& tile )
         { return tile.hasCrop() == false && tile._bTilled == SW_FALSE; } );
     }
 

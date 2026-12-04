@@ -3,6 +3,7 @@
 #include "Engine/Environment/Placement/PlacementTileSurface.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 namespace sw
 {
@@ -37,7 +38,8 @@ namespace sw
         const bool    bInside = 0.0f <= tileX && tileX < static_cast<float32>( _width ) && 0.0f <= tileY && tileY < static_cast<float32>( _height );
         if ( bInside == false )
             return kBlockedTile;
-        return _listTile[static_cast<size_t>( tileY ) * _width + static_cast<size_t>( tileX )];
+        const GridTopology grid( static_cast<int32>( _width ), static_cast<int32>( _height ) );
+        return _listTile[grid.toOffset( static_cast<int32>( tileX ), static_cast<int32>( tileY ) )];
     }
 
     bool PlacementTileSurface::sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const

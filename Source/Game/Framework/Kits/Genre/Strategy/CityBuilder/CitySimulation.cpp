@@ -8,6 +8,7 @@
 #include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/GridTopologyIO.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -1133,15 +1134,15 @@ namespace sw
     void CitySimulation::serializeState( StateIO& io )
     {
         // 지도 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다. 줄어 밖에 건물 · 도로가 남으면 거절하고, 늘어난 칸은 지금 지형 그대로다(감사 A-6).
-        const GridTopology savedTopology = _topology.serializeSize( io );
+        const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
         // 땅 · 서비스는 행 번호로 든다 — 행 id 를 앞에 적어, 행이 늘거나 자리가 바뀐 카탈로그(다시 읽기 · 패치)에서 지금 번호로 옮긴다. 없어진 땅은 거절하고 없어진 서비스는 버린다.
         const vector<int32> listTerrainRow = CitySimulationInternal::serializeRows( io, _pCatalog->getTerrainRows() );
         const vector<int32> listServiceRow = CitySimulationInternal::serializeRows( io, _pCatalog->getServiceRows() );
         // 칸마다 건물(4) + 도로 번호(4) + 매력(2) + 지형(1) + 도로(1)
-        _topology.serializeCells(
-            io, savedTopology, _listTile, CitySimulationInternal::kMinTileStateBytes,
+        GridTopologyIO::serializeCells(
+            io, _topology, savedTopology, _listTile, CitySimulationInternal::kMinTileStateBytes,
             [&listTerrainRow]( StateIO& tileIO, CityTile& tile )
         {
             tileIO.value( tile._buildingIndex );
