@@ -1,7 +1,6 @@
 {
   "_comment": "층 격자 기준선 — 파일 → 격자를 어긴 include → 수. lint `layer-grid` 가 읽고 `--ratchet` 이 고친 줄을 뺀다. 새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).",
   "_files": {
-    "Source/Core/File/IContentFileSource.h": {"Core/File/AsyncFileIOSubsystem.h": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationSessionSubsystem.cpp": {"ModuleManager/Host/IHostDevLayer.h": 1},
     "Source/DevTools/Console/DevConsoleHost.h": {"ModuleManager/Host/IHostDevLayer.h": 1},
     "Source/DevTools/DevToolsHostSubsystem.h": {"ModuleManager/Host/IHostDevLayer.h": 1},

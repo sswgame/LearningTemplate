@@ -1,14 +1,14 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Games/Playground/Hub/Server/HubServerLink.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 
 // 허브 서버 · 클라이언트를 루프백으로 잇는다 — 계정으로 들이기 → 반사 함수 호출로 전투 · 파티 → 서버가 알린 진행 → 검증 실패 끊기 → 저장 후 재접속 · 서버 재시작.
 

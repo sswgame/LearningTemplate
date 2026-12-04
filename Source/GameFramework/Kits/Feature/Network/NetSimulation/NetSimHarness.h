@@ -33,16 +33,17 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/INetTransport.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 namespace sw
 {

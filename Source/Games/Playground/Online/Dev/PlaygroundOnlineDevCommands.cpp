@@ -5,7 +5,6 @@
 #include "pch.h"
 
 #include "Core/Base/expected.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -25,6 +24,7 @@
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

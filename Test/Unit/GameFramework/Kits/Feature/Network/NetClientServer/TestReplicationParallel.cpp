@@ -2,15 +2,15 @@
 
 #include "Core/Container/PagedArray.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
 // 권위 서버의 연결별 스냅샷을 작업 스레드에 나눠도 결과가 같은가 — 결정적인 루프백 망에서 한 스레드 · 여러 스레드로 같은 판을 돌려

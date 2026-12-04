@@ -1,12 +1,11 @@
 #include "pch.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
-
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 

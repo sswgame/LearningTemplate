@@ -15,13 +15,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetLiveItemList.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInputReceiveBuffer.h"
-#include "Core/Network/Replication/NetParallelFor.h"
-#include "Core/Network/Replication/NetPrioritizer.h"
 
 #include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -29,6 +22,14 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetLiveItemList.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
+#include "Foundation/Network/Replication/NetParallelFor.h"
+#include "Foundation/Network/Replication/NetPrioritizer.h"
 
 namespace sw
 {

@@ -2,8 +2,6 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -13,6 +11,9 @@
 #include "Engine/Observability/DebugChannel.h"
 
 #include "ModuleManager/Host/IServerDebugControl.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 // 개발 구성에만 있다 — 배포는 짓지 않고 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
 

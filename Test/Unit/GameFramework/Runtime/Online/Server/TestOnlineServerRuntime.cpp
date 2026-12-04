@@ -19,7 +19,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineConfigTestKitConfig.h"
 
 // OnlineServerRuntimeTest — 온라인 서비스 서버 조립: 키트를 이름 의존 순서로 세우고(설정 순서 · 이름 순서와 상관없이) 반대로 내린다, 앞 키트가 지역 범위에 건 인터페이스를
@@ -372,29 +372,29 @@ namespace
         OnlineServerRuntimeDesc makeSettings( std::initializer_list<const utf8*> listKitName )
         {
             OnlineServerRuntimeDesc settings;
-            settings._bTLS                              = SW_FALSE;
-            settings._pClock                            = &_clock;
-            settings._pTransport                        = _transport.get();
-            settings._config._ioThreadCount             = 0;
-            settings._config._serverKind                = "game"; // 아래는 온라인 서버 설정 파일의 값 — 필수 칸이다
-            settings._config._region                    = "local";
-            settings._config._capacity                  = 100;
-            settings._config._maxConnections            = 4096;
-            settings._config._storeWorkerCount          = 4;
-            settings._config._requestBurstPerRemote     = 10;
-            settings._config._requestBurstPerAccount    = 30;
-            settings._config._maxConnectionsPerRemote   = 64;
-            settings._config._handshakeTimeoutSeconds   = Duration::fromSeconds( 10 );
-            settings._config._maxPendingCallsPerService = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
-            settings._config._maxDecompressRatio        = 256;
-            settings._config._maxPingsPerSecond         = 4;
-            settings._config._maxOutstandingPings        = 4;
-            settings._config._maxRequestTimeoutSeconds  = Duration::fromSeconds( 300 );
-            settings._config._maxReadsPerEvent          = 16;
-            settings._config._maxReadBytesPerEvent      = 256 * 1024;
+            settings._bTLS                                    = SW_FALSE;
+            settings._pClock                                  = &_clock;
+            settings._pTransport                              = _transport.get();
+            settings._config._ioThreadCount                   = 0;
+            settings._config._serverKind                      = "game"; // 아래는 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._region                          = "local";
+            settings._config._capacity                        = 100;
+            settings._config._maxConnections                  = 4096;
+            settings._config._storeWorkerCount                = 4;
+            settings._config._requestBurstPerRemote           = 10;
+            settings._config._requestBurstPerAccount          = 30;
+            settings._config._maxConnectionsPerRemote         = 64;
+            settings._config._handshakeTimeoutSeconds         = Duration::fromSeconds( 10 );
+            settings._config._maxPendingCallsPerService       = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._maxDecompressRatio              = 256;
+            settings._config._maxPingsPerSecond               = 4;
+            settings._config._maxOutstandingPings             = 4;
+            settings._config._maxRequestTimeoutSeconds        = Duration::fromSeconds( 300 );
+            settings._config._maxReadsPerEvent                = 16;
+            settings._config._maxReadBytesPerEvent            = 256 * 1024;
             settings._config._maxHTTP2ControlRepliesPerSecond = 32;
-            settings._store._driver                    = OnlineServerStoreDesc::kMemoryDriverName;
-            settings._cache._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
+            settings._store._driver                           = OnlineServerStoreDesc::kMemoryDriverName;
+            settings._cache._driver                           = OnlineServerStoreDesc::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
             {
                 settings._config._mapKit[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다

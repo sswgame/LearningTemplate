@@ -14,14 +14,6 @@ kinds = ["Runtime", "Dev", "Editor"]
 
 "Foundation" = ["Foundation", "Runtime"]
 # 아직 Foundation 폴더로 옮기지 않은 Foundation 칸은 지금 자리 그대로 분류한다(NEXT 0 절 나.).
-"Core/Network" = ["Foundation", "Runtime"]
-"Core/File/AsyncFileIOSubsystem.h" = ["Foundation", "Runtime"]
-"Core/File/AsyncFileIOSubsystem.cpp" = ["Foundation", "Runtime"]
-"Core/File/IAsyncFileIOBackend.h" = ["Foundation", "Runtime"]
-"Core/File/Android/IAsyncFileIOBackendAndroid.cpp" = ["Foundation", "Runtime"]
-"Core/File/Linux/IOUringAsyncFileIOBackend.cpp" = ["Foundation", "Runtime"]
-"Core/File/Web/IAsyncFileIOBackendWeb.cpp" = ["Foundation", "Runtime"]
-"Core/File/Windows/IocpAsyncFileIOBackend.cpp" = ["Foundation", "Runtime"]
 "Engine/Reflection" = ["Foundation", "Runtime"]
 "Engine/Reflection/ReflectionSubsystem.h" = ["Engine", "Runtime"]   # 서브시스템 조회 대신 Foundation 이 가진 칸으로 찾게 한 뒤 내린다
 "Engine/Reflection/ReflectionSubsystem.cpp" = ["Engine", "Runtime"]

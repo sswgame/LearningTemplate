@@ -2,10 +2,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Message/NetMessageWriter.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -17,8 +13,12 @@
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 #include <limits>
 

@@ -3,13 +3,14 @@
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

@@ -2,18 +2,18 @@
 
 #include "Core/Container/map.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "GameFramework/Kits/Feature/Network/NetLockstep/RollbackSession.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 
 #include <cstring>
 
@@ -259,8 +259,8 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, settings ) );
     }
 
-    SecretBuffer  buffer;
-    int32         arrLocalFrame[2] = { 0, 0 };
+    SecretBuffer buffer;
+    int32        arrLocalFrame[2] = { 0, 0 };
     for ( int32 frame = 0; frame < 60 * 8; ++frame )
     {
         cluster.step();

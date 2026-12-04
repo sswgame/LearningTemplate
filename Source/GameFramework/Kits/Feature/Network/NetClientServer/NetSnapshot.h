@@ -7,8 +7,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Network/NetTableID.h"
@@ -16,6 +14,9 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 
 namespace sw
 {

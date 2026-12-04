@@ -13,8 +13,6 @@
 
 #if defined( SW_PLATFORM_ANDROID )
     #include "Core/Container/vector.h"
-    #include "Core/File/Android/AndroidAssetFileReader.h"
-    #include "Core/File/BundledContentFileSource.h"
     #include "Core/File/FileUtil.h"
     #include "Core/File/ProcessRoots.h"
     #include "Core/File/UserDataPath.h"
@@ -24,6 +22,9 @@
 
     #include "Engine/Network/FileServe/FileServeContentSource.h"
     #include "Engine/Window/Android/AndroidWindow.h"
+
+    #include "Foundation/File/Android/AndroidAssetFileReader.h"
+    #include "Foundation/File/BundledContentFileSource.h"
 
     #include <android_native_app_glue.h>
     #include <stdlib.h>

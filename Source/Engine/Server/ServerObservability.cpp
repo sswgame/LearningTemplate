@@ -5,8 +5,6 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Process/Process.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -22,6 +20,9 @@
 #include "Engine/Server/OpsHTTPEndpoint.h"
 #include "Engine/Server/ServerFrameHistory.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

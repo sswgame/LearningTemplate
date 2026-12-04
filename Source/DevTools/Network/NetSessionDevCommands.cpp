@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetConnection.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -10,6 +9,8 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
 
 namespace sw
 {

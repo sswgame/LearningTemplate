@@ -3,7 +3,6 @@
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -13,6 +12,8 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

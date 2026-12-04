@@ -4,10 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
-#include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -32,6 +28,11 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "GameFramework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
+#include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 
 namespace sw
 {

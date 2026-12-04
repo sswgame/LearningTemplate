@@ -7,15 +7,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetProtocol.h"
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameReplicationServer.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

@@ -4,12 +4,12 @@
 
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <cstring>
 

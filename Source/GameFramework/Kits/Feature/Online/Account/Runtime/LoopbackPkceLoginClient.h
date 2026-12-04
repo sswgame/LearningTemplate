@@ -12,7 +12,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 
 #include "Engine/Network/HTTPServer.h"
 
@@ -20,6 +19,8 @@
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
+
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 
 namespace sw
 {

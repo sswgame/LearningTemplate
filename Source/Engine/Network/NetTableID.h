@@ -11,7 +11,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Network/NetProtocol.h"
+
+#include "Foundation/Network/NetProtocol.h"
 
 #include <cstddef>
 #include <initializer_list>

@@ -7,7 +7,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Cook/CookCache.h"
@@ -44,6 +43,7 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 #include "EngineDev/Automation/IAutomationRuntime.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

@@ -4,7 +4,6 @@
 // `net.ticketconnect` 시나리오가 본다. 서버 하니스(`OnlineHostTestUtil`)를 쓰므로 서버 계정 키트에 둔다 — 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineScope.h"
@@ -14,6 +13,7 @@
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 

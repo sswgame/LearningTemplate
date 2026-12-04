@@ -8,7 +8,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineParallel.h"
@@ -18,6 +17,7 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

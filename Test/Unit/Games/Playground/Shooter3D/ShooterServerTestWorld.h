@@ -6,9 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -34,8 +31,11 @@
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 namespace sw
 {

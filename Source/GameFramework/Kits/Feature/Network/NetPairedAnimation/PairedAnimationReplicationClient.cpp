@@ -3,7 +3,6 @@
 #include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
@@ -15,6 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include <algorithm>
 

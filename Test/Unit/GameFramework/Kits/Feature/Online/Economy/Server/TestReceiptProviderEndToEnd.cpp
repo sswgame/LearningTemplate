@@ -5,14 +5,14 @@
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다

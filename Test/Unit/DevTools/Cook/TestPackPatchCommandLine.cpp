@@ -2,7 +2,6 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 
 #include "DevTools/Cook/PackPatchBuilder.h"
 
@@ -10,6 +9,7 @@
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 

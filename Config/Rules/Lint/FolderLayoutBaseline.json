@@ -15,7 +15,7 @@
     "Source/Core/Math/MatrixMath.h": {"main-type": 1},
     "Source/Core/Math/PackedValues.h": {"main-type": 1},
     "Source/Core/Math/VectorMath.h": {"main-type": 1},
-    "Source/Core/Network/Security/NetSecurity.h": {"main-type": 1},
+    "Source/Foundation/Network/Security/NetSecurity.h": {"main-type": 1},
     "Source/Core/String/formatString.h": {"main-type": 1},
     "Test/Framework/TestWait.h": {"main-type": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationExitCode.h": {"main-type": 1},

@@ -2,8 +2,6 @@
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
@@ -19,6 +17,9 @@
 #include "GameFramework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

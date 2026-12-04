@@ -10,8 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -23,6 +21,9 @@
 #include "Games/Playground/Hub/HubSimulation.h"
 #include "Games/Playground/Hub/IHubServer.h"
 #include "Games/Playground/Hub/Server/HubProfileStore.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

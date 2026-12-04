@@ -16,7 +16,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
@@ -24,6 +23,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

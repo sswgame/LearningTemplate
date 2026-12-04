@@ -27,10 +27,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Hash/SecureUtil.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
@@ -38,6 +34,11 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
 
 namespace sw
 {

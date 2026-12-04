@@ -3,8 +3,6 @@
 // 애플 사슬의 유효 기간이 지금 시각에서 시작하므로 애플 픽스처의 시계는 벽시계에서 출발한다. 스팀은 `TestSteamReceiptValidator.cpp`. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -18,8 +16,10 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Kits/Feature/Online/Economy/Server/AppleJwsTestSigner.h"
 
 using namespace sw;

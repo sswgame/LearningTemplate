@@ -23,8 +23,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -32,6 +30,9 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

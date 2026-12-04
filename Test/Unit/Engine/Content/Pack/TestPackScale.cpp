@@ -8,13 +8,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 

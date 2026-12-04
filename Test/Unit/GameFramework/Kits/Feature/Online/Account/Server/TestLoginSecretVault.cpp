@@ -5,7 +5,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 using namespace sw;
 

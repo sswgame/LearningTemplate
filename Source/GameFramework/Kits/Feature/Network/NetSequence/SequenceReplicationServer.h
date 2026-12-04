@@ -25,11 +25,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetLiveItemList.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetProtocol.h"
 
 #include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/GameObjectHandle.h"
@@ -41,6 +36,12 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetLiveItemList.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

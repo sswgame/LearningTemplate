@@ -29,10 +29,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetProtocol.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -42,6 +38,11 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "GameFramework/Kits/Feature/World/Housing/HousingLayout.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

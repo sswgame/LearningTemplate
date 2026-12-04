@@ -2,7 +2,6 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 
-#include "Core/Network/DevOnlineExtension.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
 
@@ -20,6 +19,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
 
 namespace sw
 {

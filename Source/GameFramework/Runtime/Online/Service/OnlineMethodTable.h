@@ -10,9 +10,10 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetRequestClient.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 #include <type_traits>
 #include <utility>

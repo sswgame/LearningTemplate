@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLLocalStoreBackend.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Foundation/Save/Local/LocalStoreContract.h"
 

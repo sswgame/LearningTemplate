@@ -5,14 +5,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include <algorithm>
 

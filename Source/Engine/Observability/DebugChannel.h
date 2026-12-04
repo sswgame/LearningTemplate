@@ -21,10 +21,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

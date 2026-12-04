@@ -33,7 +33,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/String/fixed_string.h"
@@ -78,6 +77,8 @@
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ProcessExitCodes.gen.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

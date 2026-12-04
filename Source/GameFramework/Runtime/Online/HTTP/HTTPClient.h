@@ -21,15 +21,16 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/StreamPeer.h"
 
 namespace sw
 {

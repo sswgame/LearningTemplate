@@ -4,7 +4,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
@@ -17,9 +16,10 @@
 #include "Engine/Server/OpsHTTPEndpoint.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
+#include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
 #include <thread>
 

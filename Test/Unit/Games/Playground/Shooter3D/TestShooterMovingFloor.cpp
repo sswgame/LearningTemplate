@@ -14,7 +14,7 @@
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Games/Playground/Shooter3D/ShooterServerTestWorld.h"
 
 using namespace sw;

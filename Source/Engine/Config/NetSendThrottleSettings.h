@@ -8,9 +8,10 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Network/Connection/NetSendThrottle.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Network/Connection/NetSendThrottle.h"
 
 namespace sw
 {

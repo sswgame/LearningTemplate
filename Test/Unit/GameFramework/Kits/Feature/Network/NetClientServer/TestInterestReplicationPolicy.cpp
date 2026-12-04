@@ -2,15 +2,15 @@
 
 #include "Core/Container/PagedArray.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
 // 관심 영역 정책이 관찰자의 보이는 목록만 돌아도(collectRelevantNetObjects 재정의) 모든 복제 객체에 묻는 기본 구현과 같은 스냅샷을 내는가 —

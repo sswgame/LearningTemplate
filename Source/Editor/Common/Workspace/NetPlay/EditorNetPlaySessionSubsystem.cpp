@@ -13,8 +13,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ParsedLogLine.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/Process/Process.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -33,6 +31,9 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/UDPNetTransport.h"
 
 #include <thread>
 

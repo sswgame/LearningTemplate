@@ -24,7 +24,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -34,6 +33,8 @@
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {

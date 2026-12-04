@@ -4,15 +4,14 @@
  * @details 판정 자리(`GameplayAuthority`)처럼 링크의 역할만 읽는 코드를 볼 때 쓴다. 메시지를 주고받는 테스트는 하니스(`NetSimWorld`)를 쓴다.
  */
 #pragma once
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/NetMessageRouter.h"
-
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 
 namespace sw
 {

@@ -1,8 +1,6 @@
 #include "pch.h"
 
 #include "Core/Log/LogContext.h"
-#include "Core/Network/Message/NetRequestClient.h"
-#include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/IClock.h"
 
@@ -14,8 +12,10 @@
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
+#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 

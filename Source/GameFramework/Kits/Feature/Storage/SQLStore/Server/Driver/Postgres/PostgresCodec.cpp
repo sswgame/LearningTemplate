@@ -2,8 +2,9 @@
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
 
-#include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

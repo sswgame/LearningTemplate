@@ -4,9 +4,7 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -21,6 +19,8 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

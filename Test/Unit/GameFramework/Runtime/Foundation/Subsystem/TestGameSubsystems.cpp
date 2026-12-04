@@ -1,13 +1,12 @@
 // GameServiceTest — 게임 서비스 창구의 범위 전환: 지금 범위 → 상위 범위 → 호스트 순서로 찾고, 중첩한 테스트 범위가 가리고 되돌리는 것. 호스트 범위가 묶이지 않아도 호스트 전용 칸은 보이지 않는 것.
 #include "pch.h"
 
-#include "Core/File/AsyncFileIOSubsystem.h"
-
 #include "Engine/Base/EngineScope.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace

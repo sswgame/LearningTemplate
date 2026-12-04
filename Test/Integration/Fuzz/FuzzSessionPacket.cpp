@@ -3,11 +3,12 @@
 // (체크섬이 다르면 첫 검사에서 버려 뒤를 보지 못한다). 거절은 정상이고, 크래시 · 새니타이저 보고만 결함이다.
 #include "pch.h"
 
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Transport/INetTransport.h"
 
 #include <algorithm>
 

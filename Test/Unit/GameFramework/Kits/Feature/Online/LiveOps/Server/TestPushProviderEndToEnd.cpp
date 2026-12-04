@@ -4,10 +4,6 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamPeer.h"
-#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -28,6 +24,10 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/StreamPeer.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Server/ScopedEnvironmentVariable.h"

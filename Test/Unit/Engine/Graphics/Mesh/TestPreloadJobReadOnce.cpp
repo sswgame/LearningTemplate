@@ -2,7 +2,6 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
@@ -10,6 +9,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

@@ -8,14 +8,11 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/File/PathText.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -24,6 +21,10 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

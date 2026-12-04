@@ -5,9 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/pair.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -18,6 +16,9 @@
 #include "Engine/Content/CookJob.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Serialization/Compose/AssetRemap.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 
 namespace sw
 {

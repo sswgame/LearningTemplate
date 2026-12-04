@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/NetSecurityLoginCrypto.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

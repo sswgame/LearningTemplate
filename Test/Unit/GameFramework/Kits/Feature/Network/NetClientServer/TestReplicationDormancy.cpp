@@ -1,12 +1,11 @@
 #include "pch.h"
 
-#include "Core/Network/Connection/NetEndpoint.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
 
 // 복제 휴면 — 판이 오르지 않은 복제 객체는 연결마다의 평가에서 빠지고(평가 수가 깨어 있는 수에 비례), 받는 쪽에는 그대로 남으며, 바뀌면 깨어 다음 스냅샷에 실린다.

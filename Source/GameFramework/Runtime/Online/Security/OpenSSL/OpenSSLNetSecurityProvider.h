@@ -9,7 +9,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {

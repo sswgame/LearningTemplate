@@ -186,6 +186,10 @@ if(NOT TARGET Foundation_objects)
 endif()
 target_sources(Engine PRIVATE $<TARGET_OBJECTS:Foundation_objects>)
 add_dependencies(Engine Foundation_objects)
+# 오브젝트만 가져오면 링크 의존이 따라오지 않는다. Foundation/Network 의 소켓(Winsock)은 여기서 링크한다.
+if(WIN32)
+	target_link_libraries(Engine PRIVATE ws2_32)
+endif()
 # 그 오브젝트가 부르는 라이브러리(고른 힙 백엔드) — 오브젝트만으로는 링크 의존이 따라오지 않는다.
 get_target_property(list_core_link_library Core SW_CORE_LINK_LIBRARIES)
 if(list_core_link_library)

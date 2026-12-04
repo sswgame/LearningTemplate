@@ -4,7 +4,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
 
@@ -22,6 +21,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Games/Playground/Hub/HubCardHUDViewModel.h"
+
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

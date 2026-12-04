@@ -10,12 +10,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolClient.h"
+
+#include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {

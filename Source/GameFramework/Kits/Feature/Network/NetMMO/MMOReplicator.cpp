@@ -5,11 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetSendBudget.h"
-#include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -19,6 +14,12 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetSendBudget.h"
+#include "Foundation/Network/NetConnectionState.h"
 
 #include <algorithm>
 #include <limits>

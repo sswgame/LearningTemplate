@@ -11,10 +11,11 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
+
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 
 namespace sw::editor
 {

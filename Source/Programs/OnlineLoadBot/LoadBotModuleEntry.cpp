@@ -20,9 +20,6 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -43,6 +40,9 @@
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

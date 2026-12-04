@@ -1,0 +1,201 @@
+/**
+ * @file StreamMessageEndpoint.h
+ * @brief 스트림 전송 위에서 프레임을 주고받는 엔드포인트를 정의합니다. I/O 스레드에서 프레임을 잘라 연결별 수신 큐에 쌓고, 게임(서비스) 스레드의 `poll` 가 한 번의 잠금으로 꺼내 줍니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Time/TimePoint.h"
+
+#include "Foundation/Compression/CompressionCodecKind.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
+#include "Foundation/Network/Message/StreamFrameDecoder.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+
+/*
+ * NetCompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임(과 측정이 이기면 UDP 패킷)이 같이 씁니다.
+ * @details 코덱은 Foundation `CompressionCodecRegistrySubsystem` 의 id 로만 고른다(LZ4 · zstd 는 Engine 이 등록한다 — Core 네트워크는 라이브러리를 모른다).
+ *          줄지 않으면 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다). 받는 쪽은 원래 크기가 상한을 넘으면 풀기 전에 거절한다(압축 폭탄).
+ *          순서는 압축 → 암호화(암호문은 줄지 않는다).
+ */
+namespace sw
+{
+    class CompressionCodecRegistrySubsystem;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다(`NetCompressionBenchTest`). */
+    struct SW_API NetCompressionDesc
+    {
+        CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< None = 끈다
+        int32                _level{ 0 };                          ///< 코덱 레벨(0 = 코덱 기본)
+        int32                _minInputBytes{ 128 };                ///< 이보다 작은 몸은 압축하지 않는다
+
+        static constexpr int32 kMaxEnvelopeHeaderSize = 1 + 5; ///< 코덱 표식 + varuint(32 비트)
+
+        /**
+         * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).
+         * @param pRegistry nullptr 이면 활성 레지스트리(`CompressionCodecRegistrySubsystem::getActive`).
+         */
+        [[nodiscard]] static bool compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
+                                                    CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+        /**
+         * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 나 봉투 크기의 @p maxRatio 배를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
+         * @param pRegistry nullptr 이면 활성 레지스트리.
+         * @details 두 함수 모두 서비스 메시지(로그인 비밀번호 · 티켓)를 다루므로 지우는 버퍼에만 쓴다.
+         *          푸는 도중의 출력은 원래 크기만큼 잡은 버퍼를 넘지 못한다(zstd `ZSTD_decompressDCtx` 의 dstCapacity, zlib `avail_out`, LZ4 `_safe`).
+         */
+        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes,
+                                                      CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+    };
+} // namespace sw
+
+namespace sw
+{
+    class ITLSContext;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 스트림 엔드포인트의 TLS 설정입니다. 컨텍스트(인증서와 신뢰 목록)는 `INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 두며, 없으면 평문입니다. */
+    struct StreamSecurityDesc
+    {
+        ITLSContext* _pTLSContext{ nullptr };
+    };
+} // namespace sw
+
+namespace sw
+{
+    struct StreamEndpointDesc
+    {
+        int32              _maxFrameBodySize{ StreamFrameConstant::kDefaultMaxFrameSize };
+        int32              _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
+        int32              _maxDecompressRatio{ 256 };                                             ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
+        int32              _maxPingsPerSecond{ 4 };                                                ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
+        int32              _maxOutstandingPings{ 4 };                                              ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
+        Duration           _pingIntervalSeconds{ Duration::fromSeconds( 15 ) };                    ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
+        Duration           _handshakeTimeoutSeconds{ Duration::fromSeconds( 10 ) };                ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
+        NetCompressionDesc _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
+        StreamSecurityDesc _security{};                                                            ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class IStreamEndpointListener
+     * @brief `poll` 가 호출하는 리스너입니다. 모두 `poll` 를 부른 스레드에서 호출되며, 연결마다 열림, 프레임, 닫힘 순서입니다.
+     * @details 연결 실패처럼 열린 적 없는 연결도 닫힘은 한 번 온다(`connect` 한 쪽이 결과를 알 수 있게).
+     */
+    class SW_API IStreamEndpointListener
+    {
+    public:
+        IStreamEndpointListener()          = default;
+        virtual ~IStreamEndpointListener() = default;
+
+        IStreamEndpointListener( const IStreamEndpointListener& )            = default;
+        IStreamEndpointListener& operator=( const IStreamEndpointListener& ) = default;
+
+        /** @brief 연결이 열렸습니다(TLS 면 핸드셰이크가 끝난 뒤). */
+        virtual void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) = 0;
+        /** @brief 프레임 하나(Message, Request, Response, Cancel)가 도착했습니다. @p pBody 는 콜백이 도는 동안만 유효합니다. */
+        virtual void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) = 0;
+        virtual void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )                                = 0;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class StreamMessageEndpoint
+     * @brief 스트림 전송 위의 프레임 엔드포인트입니다. 전송의 처리기가 되어 I/O 스레드에서 프레임을 잘라 연결별 수신 큐에 쌓고, `poll` 가 한 번의 잠금으로 꺼내 줍니다.
+     * @details 수신 큐가 `_maxPendingReceiveBytes` 를 넘으면 읽기를 멈춘다(TCP 윈도우가 닫혀 상대가 멈춘다). 핑과 퐁은 엔드포인트가 I/O 스레드에서 스스로 응답한다.
+     *          송신 큐가 넘치면 메시지를 버리지 않고 연결을 끊는다(SendQueueOverflow). 버리면 그 위 계층의 순서가 깨지기 때문이다. 보내기는 어느 스레드에서나 가능하다.
+     *          `_security._pTLSContext` 가 있으면 연결마다 TLS 세션을 두고 모든 바이트가 그 세션을 지난다.
+     *          열림은 핸드셰이크가 끝난 뒤에 알리고, 핸드셰이크나 레코드 검증에 실패하면 SecurityFailure 로 끊어 열림 없이 닫힘만 알린다.
+     *          핸드셰이크 중에 보낸 프레임은 세션이 모았다가 끝나면 보낸다. 위 계층은 TLS 를 모른다.
+     * @code
+     *     unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
+     *     StreamMessageEndpoint endpoint;
+     *     (void)endpoint.initialize( transport.get(), endpointSettings );   // 전송의 처리기가 된다
+     *     (void)transport->initialize( &endpoint, transportSettings );
+     *     (void)transport->listen( NetAddress::makeAnyInterface( 7100 ) );
+     *     // 게임 스레드 틱:
+     *     endpoint.poll( *this );                                           // onEndpointOpened · onEndpointFrame · onEndpointClosed
+     *     (void)endpoint.sendMessage( handle, writer.getBytes().data(), writer.getByteCount() );
+     * @endcode
+     */
+    class SW_API StreamMessageEndpoint final : public IStreamHandler
+    {
+    public:
+        StreamMessageEndpoint();
+        ~StreamMessageEndpoint() override;
+
+        StreamMessageEndpoint( const StreamMessageEndpoint& )            = delete;
+        StreamMessageEndpoint& operator=( const StreamMessageEndpoint& ) = delete;
+
+        [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamEndpointDesc& settings );
+        /** @brief 소유자가 전송을 먼저 종료한 뒤 부릅니다. 연결 테이블을 비웁니다. */
+        void shutdown();
+
+        /** @brief 쌓인 사건과 프레임을 @p listener 에 넘깁니다. 핑도 여기서 처리합니다. 반환값은 넘긴 프레임 수입니다. */
+        int32 poll( IStreamEndpointListener& listener );
+
+        /** @brief Message 프레임을 보냅니다(어느 스레드에서나 가능). */
+        StreamSendResult sendMessage( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize );
+        /** @brief 종류를 지정해 보냅니다. `NetRequestClient` 와 `NetRequestServer` 가 씁니다. */
+        StreamSendResult sendFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        /** @brief 클라이언트로서 연결합니다. 결과는 `poll` 의 열림과 닫힘으로 알립니다. */
+        StreamConnectionHandle connect( const NetAddress& remote );
+        /** @brief 연결을 닫습니다. 우아하게 닫으면 쌓인 것을 다 보낸 뒤 닫습니다. 리스너가 받는 이유는 LocalClose 입니다. */
+        void close( StreamConnectionHandle handle, StreamCloseMode mode );
+
+        /** @brief 연결의 RTT(핑으로 측정한 마지막 값, 초)를 반환합니다. 모르면 -1 입니다. */
+        float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
+
+        // IStreamHandler 구현. I/O 스레드에서 호출된다.
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
+        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
+        void onStreamWritable( StreamConnectionHandle handle ) override;
+        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
+
+    private:
+        struct Connection;
+        struct Event;
+
+        shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
+        /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드, 연결 잠금 안). 깨졌으면 false 를 반환합니다. */
+        bool acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size );
+        /** @brief 평문 바이트를 프레임으로 자릅니다(연결 잠금 안). 깨졌으면 false 를 반환합니다. */
+        bool decodeFramesLocked( Connection& connection, const uint8* pData, int32 size );
+        /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다(연결 잠금 안). */
+        StreamSendResult writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes );
+        /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다(연결 잠금 안). */
+        StreamSendResult flushCiphertextLocked( Connection& connection );
+        void             announceOpenLocked( Connection& connection );
+        void             pushEvent( Event&& event, const uint8* pBody, int32 bodySize );
+        void             closeForError( Connection& connection, StreamCloseReason reason );
+        /** @brief 잠금 안에서 모은 로그를 쓴다 — 연결 잠금을 쥔 채 로그를 쓰지 않으려고, 잠금을 놓은 뒤 부른다. */
+        void flushDeferredLog( Connection& connection );
+
+    private:
+        mutable mutex                                                _tableMutex;
+        unordered_map<uint64, shared_ptr<Connection>> _mapConnection SW_GUARDED_BY( _tableMutex ); ///< 핸들(packed)에서 연결로 가는 맵. I/O 스레드가 열고 닫는다.
+        mutable mutex                                                _inboxMutex;
+        vector<Event> _listInbox                                     SW_GUARDED_BY( _inboxMutex ); ///< I/O 스레드가 쌓는다.
+        SecretBuffer _inboxBytes                                     SW_GUARDED_BY( _inboxMutex ); ///< 프레임 본문을 담는 아레나. 로그인 요청 · 토큰 답이 실려 늘리기 · 비우기 때 지운다
+        ThreadRole                                                   _pollThread;                  ///< `poll` 를 도는 스레드 역할 — 아래 둘은 그 스레드만 잠금 밖에서 읽는다(잠금이 아니라 분석용 능력)
+        vector<Event> _listPolling                                   SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
+        SecretBuffer _pollingBytes                                   SW_GUARDED_BY( _pollThread );
+        unordered_map<uint64, MonotonicNanoseconds>                  _mapLastPingTime; ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
+        OnceInit<StreamEndpointDesc>                                 _settings;
+        OnceInit<IStreamTransport*>                                  _pTransport;
+    };
+} // namespace sw

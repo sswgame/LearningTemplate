@@ -21,9 +21,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInputReceiveBuffer.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneObjectHash.h"
@@ -31,6 +28,10 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "GameFramework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 
 namespace sw
 {

@@ -3,10 +3,11 @@
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Connection/NetSecurityDesc.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
+
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 
 namespace sw
 {

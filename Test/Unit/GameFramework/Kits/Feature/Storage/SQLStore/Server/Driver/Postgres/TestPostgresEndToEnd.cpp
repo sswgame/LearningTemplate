@@ -4,7 +4,6 @@
 #include "Core/Container/map.h"
 #include "Core/Container/set.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -15,6 +14,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Server/ScopedEnvironmentVariable.h"

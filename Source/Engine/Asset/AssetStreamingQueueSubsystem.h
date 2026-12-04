@@ -3,7 +3,6 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskArgs.h"
@@ -12,6 +11,8 @@
 
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/EngineMinimal.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

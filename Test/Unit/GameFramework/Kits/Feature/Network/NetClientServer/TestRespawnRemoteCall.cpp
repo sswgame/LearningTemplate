@@ -2,7 +2,6 @@
 
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/TypeRegistry.h"
@@ -13,8 +12,9 @@
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRemoteTarget.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 
 // 부활 고르기의 멀티플레이 한 판 — 클라이언트가 선을 넘겨 부른 `RespawnRemoteTarget::requestRespawn` 을 서버의 `RespawnFlow` 가 서버 상태 · 서버 세계로 판정하고,
 // 판정을 `receiveRespawnResult` 로 돌려보낸다. 꼴이 틀린 호출 · 함수 상한(초당 4)을 넘은 호출은 몸에 닿지 않는다.

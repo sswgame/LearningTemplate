@@ -3,11 +3,12 @@
 #include "EngineDev/Network/PlainHTTPClient.h"
 
 #include "Core/Container/vector.h"
-#include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
+
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw
 {

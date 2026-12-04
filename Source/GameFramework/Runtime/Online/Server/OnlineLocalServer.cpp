@@ -7,7 +7,6 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
@@ -18,6 +17,8 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
 #include "GameFramework/Runtime/Online/Service/IOnlineLocalServer.h"
+
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

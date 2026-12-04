@@ -13,12 +13,13 @@
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
+
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

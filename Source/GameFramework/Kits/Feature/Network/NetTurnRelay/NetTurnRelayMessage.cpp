@@ -9,13 +9,14 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
-#include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+
+#include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/NetConnectionState.h"
 
 namespace sw
 {

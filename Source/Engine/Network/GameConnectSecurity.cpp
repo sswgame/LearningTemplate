@@ -3,7 +3,8 @@
 #include "Engine/Network/GameConnectSecurity.h"
 
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <mutex>
 

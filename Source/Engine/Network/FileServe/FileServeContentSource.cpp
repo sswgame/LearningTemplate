@@ -5,14 +5,15 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Encoding/PercentUtil.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/IHTTPClient.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/BundledContentFileSource.h"
 
 namespace sw
 {

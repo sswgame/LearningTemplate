@@ -17,13 +17,14 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/NetProtocol.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
 
 namespace sw
 {

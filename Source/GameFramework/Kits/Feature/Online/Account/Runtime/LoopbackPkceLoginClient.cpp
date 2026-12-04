@@ -4,11 +4,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

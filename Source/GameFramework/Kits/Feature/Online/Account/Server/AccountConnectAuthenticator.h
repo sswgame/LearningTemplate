@@ -12,11 +12,12 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
 
 namespace sw
 {

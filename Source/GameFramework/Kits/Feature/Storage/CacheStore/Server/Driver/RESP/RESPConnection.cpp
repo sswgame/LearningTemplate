@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 
-#include "Core/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {

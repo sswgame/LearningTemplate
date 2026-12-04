@@ -40,14 +40,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
-#include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Message/INetMessageHandler.h"
-#include "Core/Network/Message/NetLiveItemList.h"
-#include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/NetInterestGrid.h"
-#include "Core/Network/Replication/NetParallelFor.h"
-#include "Core/Network/Replication/NetPrioritizer.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -57,6 +49,15 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
+
+#include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Network/Message/INetMessageHandler.h"
+#include "Foundation/Network/Message/NetLiveItemList.h"
+#include "Foundation/Network/Message/NetMessageTable.h"
+#include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Replication/NetInterestGrid.h"
+#include "Foundation/Network/Replication/NetParallelFor.h"
+#include "Foundation/Network/Replication/NetPrioritizer.h"
 
 namespace sw
 {

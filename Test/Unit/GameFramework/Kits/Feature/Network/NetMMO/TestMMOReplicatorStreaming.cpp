@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -13,8 +12,9 @@
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
 #include <limits>

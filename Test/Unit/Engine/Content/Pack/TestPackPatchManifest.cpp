@@ -8,8 +8,8 @@
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 // 색인 서명(PK-5) — 패치 목록은 팩 전체가 아니라 색인 구역의 요약에 서명하고, 리더는 여는 핸들로 색인을 견준 뒤에만 열며 읽을 때 블록마다 견준다.
 // SHA-256 은 가짜 제공자(`FakeNetSecurityProvider::computeFakeDigest`)로 본다 — 규칙(어느 바이트를 요약하고 언제 견주는가)이 대상이다.

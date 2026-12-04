@@ -7,12 +7,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Network/Security/NetSecurity.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
+
+#include "Foundation/Network/Security/NetSecurity.h"
 
 namespace sw
 {

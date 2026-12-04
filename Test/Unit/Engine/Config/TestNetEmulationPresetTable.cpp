@@ -2,12 +2,12 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
 
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

@@ -4,10 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Network/Connection/NetSecurityDesc.h"
-#include "Core/Network/NetAddress.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -20,6 +16,11 @@
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
+
+#include "Foundation/Network/Connection/NetSecurityDesc.h"
+#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw
 {

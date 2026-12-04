@@ -9,9 +9,10 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Network/Message/NetStatsReport.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Network/Message/NetStatsReport.h"
 
 namespace sw::editor
 {

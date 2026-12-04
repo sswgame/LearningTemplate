@@ -2,9 +2,9 @@
 
 #include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
 
-#include "Core/Network/Transport/PlatformSocketUtil.h"
-
 #include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
 namespace sw
 {

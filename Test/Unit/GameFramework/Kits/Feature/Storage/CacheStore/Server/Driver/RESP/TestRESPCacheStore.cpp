@@ -1,13 +1,13 @@
 #include "pch.h"
 
 #include "Core/Container/deque.h"
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Core/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
 namespace

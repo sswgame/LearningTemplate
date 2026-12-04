@@ -12,10 +12,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Security/NetSecurity.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Network/Security/NetSecurity.h"
 
 namespace sw
 {

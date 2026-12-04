@@ -19,11 +19,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
+
+#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/StreamPeer.h"
 
 namespace sw
 {
