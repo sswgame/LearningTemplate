@@ -10,9 +10,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierEntryParams.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 namespace sw::editor
@@ -30,19 +33,6 @@ namespace sw::editor
                 array.pushBack().setFloat( static_cast<float64>( value._x ) );
                 array.pushBack().setFloat( static_cast<float64>( value._y ) );
                 array.pushBack().setFloat( static_cast<float64>( value._z ) );
-            }
-
-            /** @brief 숫자 셋의 배열 @p array 를 읽습니다. 모양이 다르거나 숫자가 아닌 칸이 있으면 false 입니다(0 으로 두지 않는다). */
-            [[nodiscard]] static bool readFloat3( const JSONValue& array, float3& outValue )
-            {
-                return array.size() == 3 && array.readFloat3( 0, outValue );
-            }
-
-            /** @brief 없어도 되는 벡터 @p key 를 읽습니다. 없으면 @p inoutValue 를 그대로 두고(기즈모의 초기값), 숫자 셋이 아니면 false 입니다. */
-            [[nodiscard]] static bool readVector3( const JSONValue& parent, string_view key, float3& inoutValue )
-            {
-                const JSONValue array = parent.get( key );
-                return array.isValid() == false || readFloat3( array, inoutValue );
             }
 
             /**
@@ -193,7 +183,7 @@ namespace sw::editor
                     case MeshModifierParamKind::Vector3:
                     {
                         float3 value{};
-                        if ( readFloat3( source, value ) == false )
+                        if ( source.size() != 3 || source.readFloat3( 0, value ) == false )
                             return false;
                         modifier.setVector3( paramIndex, value );
                         return true;
@@ -301,23 +291,27 @@ namespace sw::editor
                     return true;
                 }
                 MeshModifier& modifier = *outModifier;
-                if ( object.has( "name" ) )
-                    modifier.setName( object.get( "name" ).asString() );
-                // 적지 않은 칸은 모디파이어의 초기값이다.
-                bool               bEnabled        = modifier.isEnabled();
-                bool               bWorldSpace     = modifier.isWorldSpace();
-                MeshModifierGizmo& gizmo           = modifier.getGizmo();
-                const bool         bPropertiesRead = object.readMember( "enabled", Requirement::Optional, bEnabled ) && object.readMember( "worldSpace", Requirement::Optional, bWorldSpace ) &&
-                                             readVector3( object, "center", gizmo._center ) && readVector3( object, "rotation", gizmo._rotationDegree ) &&
-                                             object.readMember( "axis", Requirement::Optional, gizmo._axisIndex ) && gizmo._axisIndex <= 2;
-                if ( bPropertiesRead == false )
-                {
-                    SW_LOG_ERROR_ID( "MeshModifierStack.MeshModifierBrokenEnabled", "Mesh modifier '%#' has a broken enabled, worldSpace, center, rotation or axis (0 to 2)", typeID.c_str() );
+                // 적지 않은 칸은 만든 모디파이어의 초기값이다. 모르는 키 · 틀린 값 · 범위 밖 축은 `JSONFields` 가 키 이름과 함께 알린다.
+                MeshModifierGizmo&      gizmo = modifier.getGizmo();
+                MeshModifierEntryParams entryParams;
+                entryParams._name           = modifier.getName();
+                entryParams._spaceReference = modifier.getSpaceReference();
+                entryParams._center         = gizmo._center;
+                entryParams._rotation       = gizmo._rotationDegree;
+                entryParams._axis           = gizmo._axisIndex;
+                entryParams._bEnabled       = modifier.isEnabled() ? SW_TRUE : SW_FALSE;
+                entryParams._bWorldSpace    = modifier.isWorldSpace() ? SW_TRUE : SW_FALSE;
+                StringBuilder<constant::buffer::kMax256> sourceBuilder;
+                sourceBuilder.appendFormat( "mesh modifier '%#'", typeID );
+                if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view(), { "type", "params", "extra" } ) == false )
                     return false;
-                }
-                modifier.setEnabled( bEnabled );
-                modifier.setWorldSpace( bWorldSpace );
-                modifier.setSpaceReference( object.get( "spaceReference" ).asString() );
+                modifier.setName( entryParams._name );
+                modifier.setSpaceReference( entryParams._spaceReference );
+                modifier.setEnabled( entryParams._bEnabled != SW_FALSE );
+                modifier.setWorldSpace( entryParams._bWorldSpace != SW_FALSE );
+                gizmo._center         = entryParams._center;
+                gizmo._rotationDegree = entryParams._rotation;
+                gizmo._axisIndex      = entryParams._axis;
 
                 const JSONValue params = object.get( "params" );
                 if ( params.isObject() )

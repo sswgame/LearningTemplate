@@ -20,6 +20,35 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct JSONFieldsInternal
+        {
+            /**
+             * @brief 숫자 배열 @p array 를 글 처리기가 있는 칸(`float3` · `float4` · `quaternion`)에 `1,2,3` 글로 읽습니다.
+             * @details 직렬화기는 이 칸을 글로 쓰지만 바깥 형식(glTF · VRM)과 손으로 쓴 문서는 숫자 배열로 적는다. 칸 수는 글 처리기가 본다.
+             * @return 글 처리기가 없거나, 숫자가 아닌 원소가 있거나, 칸 수가 맞지 않으면 false 입니다.
+             */
+            [[nodiscard]] static bool readNumberArray( const JSONValue& array, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )
+            {
+                const SerializeContext::TextReadFn* pTextReader = ValueSerializer::findValueCodecs( prop._typeName, prop.findValueBinding(), context ).findTextReader( context );
+                if ( pTextReader == nullptr )
+                    return false;
+                StringBuilder<constant::buffer::kMax512> textBuilder;
+                for ( size_t index = 0; index < array.size(); ++index )
+                {
+                    const JSONValue element = array.at( index );
+                    if ( element.isNumber() == false )
+                        return false;
+                    if ( index > 0 )
+                        textBuilder.append( ',' );
+                    textBuilder.append( element.describe() );
+                }
+                return ( *pTextReader )( prop.getRawPointer( pInstance ), textBuilder.view() );
+            }
+        };
+    } // namespace
+
     bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                      std::initializer_list<string_view> listHandRead )
     {
@@ -85,7 +114,9 @@ namespace sw
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
             const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
-            if ( bWrongLength || JSONSerializer::readField( field, prop, pInstance, context ) != FieldReadResult::Read )
+            const bool                             bNumberArray = prop._bIsContainer == SW_FALSE && field.isArray();
+            const bool                             bRead        = bNumberArray ? JSONFieldsInternal::readNumberArray( field, prop, pInstance, context ) : JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
+            if ( bWrongLength || bRead == false )
             {
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' = %# cannot be read as %#", sourceName, key, field.describe(), prop._typeName.c_str() );
                 bOk = false;
