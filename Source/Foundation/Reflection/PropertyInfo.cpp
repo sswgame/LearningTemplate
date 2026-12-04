@@ -121,6 +121,7 @@ namespace sw
         , _containerKind{ ContainerKind::None }
         , _bIsContainer{ SW_FALSE }
         , _bIsBitField{ SW_FALSE }
+        , _bExternalKey{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
@@ -435,6 +436,7 @@ namespace sw
         , _containerKind{ containerKind }
         , _bIsContainer{ static_cast<uint8>( bIsContainer ? SW_TRUE : SW_FALSE ) }
         , _bIsBitField{ SW_FALSE }
+        , _bExternalKey{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _offset{ offset }
         , _bitMask{ MathUtil::kMaxUInt8 }
@@ -474,6 +476,7 @@ namespace sw
             ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
+        _bExternalKey = binding._bExternalKey != SW_FALSE ? SW_TRUE : SW_FALSE;
         _listAlias.reserve( binding._aliasCount );
         for ( uint32 aliasIndex = 0; aliasIndex < binding._aliasCount; ++aliasIndex )
         {

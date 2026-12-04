@@ -378,6 +378,20 @@ namespace sw
         return false;
     }
 
+    bool DeclarationValidator::applyExternalKey( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    {
+        if ( prop._externalKey.empty() )
+            return true;
+        if ( prop._name != prop._memberName )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExternalKeyName", site, "PROPERTY( ExternalKey = \"%#\" ) on '%#' also writes Name - the external key is the reflection name, write one.",
+                                    prop._externalKey, owner );
+            return false;
+        }
+        prop._name = prop._externalKey;
+        return true;
+    }
+
     bool DeclarationValidator::isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap,
                                                       const string_view site, const string_view owner )
     {

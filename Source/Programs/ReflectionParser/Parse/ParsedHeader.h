@@ -235,7 +235,9 @@ namespace sw
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
         /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
-        string                       _memberName;
+        string _memberName;
+        /** @brief `PROPERTY( ExternalKey = "_Color" )` 의 글입니다. 적었으면 `_name` 이 이 글이 되고 직렬화 키도 그대로다(`DeclarationValidator::applyExternalKey`). */
+        string                       _externalKey;
         string                       _typeName;
         vector<string>               _listAlias;
         string                       _category;
@@ -326,6 +328,7 @@ namespace sw
         ParsedPropertyInfo() noexcept
             : _name{}
             , _memberName{}
+            , _externalKey{}
             , _typeName{}
             , _listAlias{}
             , _category{}

@@ -1110,6 +1110,32 @@ SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
 }
 
 /**
+ * @brief [ReflectionContainersTest] `ExternalKey` 칸은 앞 밑줄째 키로 읽고, 밑줄을 뗀 철자는 모르는 키다. 다른 칸은 C++ 이름 규칙 그대로다
+ * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minMs`) 키는 앞 밑줄이 키의 일부다. `Name` 은 C++ 이름 꼴로 읽혀 밑줄이 떨어진다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
+{
+    const sw::TypeInfo& typeInfo = *sw::ExternalKeySubject::StaticType();
+    SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._listProperty.size() );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[0] ) == "_Color" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[1] ) == "_minMs" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[2] ) == "plain" );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minMs": 20, "plain": 2 })" ) );
+    auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( document.getRoot(), "Material" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( subject._color == sw::float4( 1.0f, 0.5f, 0.0f, 1.0f ) );
+    SW_EXPECT_EQUAL( sw::int32{ 20 }, subject._minimum );
+    SW_EXPECT_EQUAL( 2.0f, subject._plain );
+
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    sw::JSONDocument stripped;
+    SW_REQUIRE_TRUE( stripped.parse( R"({ "Color": [1, 0.5, 0, 1] })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalKeySubject>( stripped.getRoot(), "Material" )._bValid );
+}
+
+/**
  * @brief [ReflectionContainersTest] 차이 저장이 견주는 값 비교는 optional 의 빈 값과 0 을 다르게 본다
  * @details 프리팹 덮어쓰기 · 기본값 생략이 이 비교 하나를 쓴다(`PropertySerializer::isPropertyValueEqual`). 빈 값과 0 이 같다고 보면 적은 0 이 저장에서 빠진다.
  */

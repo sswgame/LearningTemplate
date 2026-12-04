@@ -82,8 +82,8 @@ namespace sw::editor
         ToonAlphaMode    _alphaMode{ ToonAlphaMode::Opaque };
         uint8            _bTwoSided{ SW_FALSE };
 
-        // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)와
-        // 0.x 셰이더 프로퍼티 표(`kArrVrm0Float` · `kArrVrm0Texture` · `kArrVrm0Color`)입니다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값
+        // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)이고,
+        // 0.x 셰이더 프로퍼티 표도 `Vrm0Mtoon*Params` 칸이다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값
         // (텍스처 확장 · 0 이 아닌 texCoord 등)은 오류로 멈추지 않고 무시 목록에 남긴다(`JSONFields::readExternal` 규칙). 틀린 값은 오류다.
         /**
          * @brief VRM 0.x 의 `materialProperties[]` 원소 하나를 읽습니다. @p gltfMaterial 은 같은 번호의 glTF 머티리얼이며, 셰이더가 `VRM_USE_GLTFSHADER` 일 때 씁니다.

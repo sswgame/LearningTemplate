@@ -114,6 +114,7 @@ namespace sw
         void ( *_pSetBit )( void* pInstance ){ nullptr };                           ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
         size_t _ownerSize{ 0 };                                                     ///< 비트필드의 주인 타입 크기(`resolveBitField`)
         void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };         ///< 상태 칸의 값 형식이 낸 상태 코덱(`PropertyInfo::StateValueFunction`, `StateIO::findStateValue`)
+        uint8 _bExternalKey{ 0 };                                                   ///< 이름이 `PROPERTY( ExternalKey = … )` 다(`PropertyInfo::_bExternalKey`)
     };
 
     /**

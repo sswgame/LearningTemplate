@@ -153,6 +153,10 @@ REGISTER_ANNOTATION_FIELD( Property, Units, _units, Manual )
 REGISTER_ANNOTATION_FIELD_FN( Property, Alias, _listAlias, appendAlias, Manual )
 // 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)가 옛 필드 이름을 이어 쓸 때 쓴다
 REGISTER_ANNOTATION_FIELD( Property, Name, _name, Manual )
+// 바깥 형식이 정한 키를 그대로 쓴다(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minMs`). 리플렉션 이름도 이 글이다.
+// `Name` 은 앞 밑줄을 떼는 C++ 이름 꼴로 읽혀(`_startMs` → `startMs`) 이런 키를 적지 못한다. 둘을 함께 적으면 파서 오류다
+// (Newtonsoft `[JsonProperty( "…" )]` 와 같은 자리)
+REGISTER_ANNOTATION_FIELD( Property, ExternalKey, _externalKey, Manual )
 
 // ── FUNCTION ─────────────────────────────────────────────────────
 REGISTER_ANNOTATION_FIELD( Function, Category, _category, Display )

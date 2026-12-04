@@ -1198,4 +1198,18 @@ namespace sw
         PROPERTY()
         vector<SecretText> _listToken{};
     };
+
+    /** @brief 앞 밑줄이 있는 바깥 키를 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExternalKeyKeepsLeadingUnderscore`). */
+    REFLECT()
+    struct ExternalKeySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExternalKey = "_Color" )
+        float4 _color{};
+        PROPERTY( ExternalKey = "_minMs" )
+        int32 _minimum{ 0 };
+        PROPERTY()
+        float32 _plain{ 0.0f };
+    };
 } // namespace sw

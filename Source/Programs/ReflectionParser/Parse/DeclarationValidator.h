@@ -74,6 +74,12 @@ namespace sw
         static bool isDurationNameAllowed( const ParsedPropertyInfo& prop, string_view site, string_view owner );
 
         /**
+         * @brief `PROPERTY( ExternalKey = … )` 를 적었으면 리플렉션 이름을 그 글로 바꿉니다. `Name` 과 함께 적었으면 알리고 false 입니다.
+         * @details 이름을 쓰는 다른 검사(`isDurationNameAllowed`)보다 먼저 부른다. 런타임은 `PropertyBindingDesc::_bExternalKey` 를 보고 키를 그대로 쓴다.
+         */
+        static bool applyExternalKey( ParsedPropertyInfo& prop, string_view site, string_view owner );
+
+        /**
          * @brief 서버 버스 본문 타입(`kBusVersion`)이 모듈 내보내기 매크로를 달았는지 봅니다. 아니면 알리고 false 입니다.
          * @details `ServerBusTopic<T>` 는 `T::StaticType()` 을 부르고, 그 정의는 `T` 를 선언한 모듈의 `.gen.cpp` 에 있다. 내보내기가 없으면
          *          다른 모듈(서버 키트)의 링크에서야 미해결 기호로 드러난다. C++ 형식으로는 막을 수 없다. 내보내기 여부를 보는 타입 특성이 없고,
