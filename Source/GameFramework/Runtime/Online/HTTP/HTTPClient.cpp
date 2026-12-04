@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     HTTPClient::HTTPClient( const IClock& clock )
@@ -318,7 +320,7 @@ namespace sw
             if ( state == StreamParseResult::Complete )
                 finishLocked( call, nullptr );
             else
-                finishLocked( call, call._bOpened == SW_TRUE ? toString( reason ) : "could not connect" );
+                finishLocked( call, call._bOpened == SW_TRUE ? getEnumName( reason ) : "could not connect" );
         }
         _mapCall.erase( callIt );
     }

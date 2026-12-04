@@ -22,6 +22,7 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
@@ -545,7 +546,7 @@ namespace sw
             if ( result.isSucceeded() )
                 bSuccess = decodeStoredBytes( plan, file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
-                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), AsyncFileIOSubsystem::getStatusName( result._status ), plan._storedOffset );
+                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), getEnumName( result._status ), plan._storedOffset );
             if ( onComplete.isBound() )
                 onComplete( bSuccess, bytes );
         } ) );

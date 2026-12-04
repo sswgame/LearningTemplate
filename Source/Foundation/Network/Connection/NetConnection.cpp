@@ -3,7 +3,6 @@
 #include "Foundation/Network/Connection/NetConnection.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -46,25 +45,6 @@ namespace sw
 
 namespace sw
 {
-    const utf8* toString( NetDisconnectReason reason )
-    {
-        // 로그 · 지표 철자는 열거자 이름 그대로다. 줄 수 · 순서가 열거자와 어긋나면 컴파일 오류다. 범위 밖 값(와이어에서 온 값)은 "Unknown" 이다.
-        static constexpr auto kArrName = makeKeyedEnumTable<NetDisconnectReason, const utf8*>( {
-            {                NetDisconnectReason::None,                 "None"},
-            {           NetDisconnectReason::Requested,            "Requested"},
-            {              NetDisconnectReason::Remote,               "Remote"},
-            {             NetDisconnectReason::Timeout,              "Timeout"},
-            {          NetDisconnectReason::ServerFull,           "ServerFull"},
-            {            NetDisconnectReason::Rejected,             "Rejected"},
-            {     NetDisconnectReason::VersionMismatch,      "VersionMismatch"},
-            {    NetDisconnectReason::SecurityMismatch,     "SecurityMismatch"},
-            {NetDisconnectReason::AuthenticationFailed, "AuthenticationFailed"},
-            {     NetDisconnectReason::ReceiveOverflow,      "ReceiveOverflow"},
-            {    NetDisconnectReason::ReliableOverflow,     "ReliableOverflow"},
-        } );
-        return static_cast<size_t>( reason ) < kArrName.size() ? kArrName[reason] : "Unknown";
-    }
-
     NetConnection::NetConnection()
         : _sentPackets{}
         , _receivedPackets{}

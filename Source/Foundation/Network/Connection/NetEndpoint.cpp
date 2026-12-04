@@ -17,6 +17,7 @@
 #include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <chrono>
 #include <cstring>
@@ -1149,7 +1150,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax512> text;
                     text.appendFormat( "NetEndpoint: server %# refused the connection (%#) — it speaks protocol 0x%08x, this client 0x%08x (game 0x%08x)",
-                                       packet._reply.getAddress().toString().c_str(), toString( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
+                                       packet._reply.getAddress().toString().c_str(), getEnumName( reason ), static_cast<uint32>( packet._valueA >> 32 ), _protocolID, _settings._gameID );
                     _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ServerRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
                 }
                 closeSlot( *slotIndex, reason, false );
@@ -1190,7 +1191,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "NetEndpoint: refused a connection from %# (%#) — it speaks protocol 0x%08x (game 0x%08x), this server 0x%08x (game 0x%08x); %# such requests so far",
-                                   packet._reply.getAddress().toString().c_str(), toString( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
+                                   packet._reply.getAddress().toString().c_str(), getEnumName( reason ), requestProtocolID, requestGameID, _protocolID, _settings._gameID, _mismatchLogCount );
                 _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
             }
             replyDenied( packet._reply, reason, packet._valueA );

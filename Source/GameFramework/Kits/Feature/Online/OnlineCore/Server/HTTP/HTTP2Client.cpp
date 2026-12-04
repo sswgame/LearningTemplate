@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -506,7 +507,7 @@ namespace sw
         Session*          pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )
             return;
-        failSessionLocked( *pSession, toString( reason ) );
+        failSessionLocked( *pSession, getEnumName( reason ) );
         removeSessionLocked( pSession->_sessionID );
     }
 } // namespace sw

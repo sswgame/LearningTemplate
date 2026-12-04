@@ -11,6 +11,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <cstring>
 #include <mutex>
@@ -172,7 +173,7 @@ namespace sw
         {
             connection._errorReason = reason;
             StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "Closing stream %# (%#): %#", connection._remote.toString().c_str(), connection._handle.packed(), toString( reason ) );
+            text.appendFormat( "Closing stream %# (%#): %#", connection._remote.toString().c_str(), connection._handle.packed(), getEnumName( reason ) );
             connection.deferLog( DeferredLogKind::StreamClosed, text.c_str() ); // `connection._mutex` 를 쥔 채 불린다 — 로그는 잠금을 놓은 뒤 `flushDeferredLog` 가 쓴다
         }
         _pTransport->close( connection._handle, StreamCloseMode::Abort );

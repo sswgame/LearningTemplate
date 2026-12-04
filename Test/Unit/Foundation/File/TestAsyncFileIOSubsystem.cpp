@@ -22,6 +22,7 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IAsyncFileIOBackend.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
@@ -158,7 +159,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         SW_REQUIRE_TRUE( tail.waitFor( kReadWaitLimit ) );
         SW_REQUIRE_TRUE( empty.waitFor( kReadWaitLimit ) );
 
-        const utf8* pBackend = sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() );
+        const utf8* pBackend = getEnumName( io.getBackendKind() );
         SW_EXPECT_TRUE_MSG( whole.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
         SW_EXPECT_EQUAL( wholeResult._bytes.size(), static_cast<size_t>( kFileBytes ) );
         SW_EXPECT_TRUE_MSG( matchesFileRange( wholeResult._bytes, 0 ), pBackend );
@@ -224,10 +225,10 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
         SW_EXPECT_TRUE( missingResult._status == sw::AsyncIOStatus::FileNotFound );
         SW_EXPECT_TRUE( missingResult._bytes.empty() );
         SW_EXPECT_EQUAL( callbackCount.load(), 1u );
-        SW_EXPECT_TRUE_MSG( crossingEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::AsyncFileIOSubsystem::getStatusName( crossingEnd.getStatus() ) );
-        SW_EXPECT_TRUE_MSG( startPastEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::AsyncFileIOSubsystem::getStatusName( startPastEnd.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( crossingEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( crossingEnd.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( startPastEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( startPastEnd.getStatus() ) );
         SW_EXPECT_TRUE( emptyPath.getStatus() == sw::AsyncIOStatus::FileNotFound );
-        SW_EXPECT_TRUE_MSG( hugeRange.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::AsyncFileIOSubsystem::getStatusName( hugeRange.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( hugeRange.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( hugeRange.getStatus() ) );
         io.shutdown();
     }
 }
@@ -274,7 +275,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         SW_REQUIRE_EQUAL( log._listTag.size(), size_t{ 5 } );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            SW_EXPECT_TRUE_MSG( log._listTag[index] == arrExpected[index], sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() ) );
+            SW_EXPECT_TRUE_MSG( log._listTag[index] == arrExpected[index], getEnumName( io.getBackendKind() ) );
         }
         for ( const sw::AsyncReadHandle& handle : listHandle )
         {
@@ -369,7 +370,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
         opener.join();
 
         SW_EXPECT_TRUE( backlog.isDone() );
-        SW_EXPECT_TRUE_MSG( backlog.getStatus() == sw::AsyncIOStatus::Canceled, sw::AsyncFileIOSubsystem::getStatusName( backlog.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( backlog.getStatus() == sw::AsyncIOStatus::Canceled, getEnumName( backlog.getStatus() ) );
         sw::AsyncReadHandle late = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
         SW_EXPECT_TRUE( late.getStatus() == sw::AsyncIOStatus::ShutDown );
     }
@@ -390,7 +391,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
     queue.stopForBackendFailure();
     const sw::AsyncReadHandle backlogHandle{ backlog };
     SW_EXPECT_TRUE( backlogHandle.isDone() );
-    SW_EXPECT_TRUE_MSG( backlogHandle.getStatus() == sw::AsyncIOStatus::ReadFailed, sw::AsyncFileIOSubsystem::getStatusName( backlogHandle.getStatus() ) );
+    SW_EXPECT_TRUE_MSG( backlogHandle.getStatus() == sw::AsyncIOStatus::ReadFailed, getEnumName( backlogHandle.getStatus() ) );
 
     const sw::shared_ptr<sw::AsyncReadRequest> late = sw::make_shared<sw::AsyncReadRequest>();
     late->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
@@ -501,7 +502,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
             } ) );
         }
         io.waitIdle();
-        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( io.getBackendKind() ) );
         io.shutdown();
     }
 
@@ -580,7 +581,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
             waiter.join();
         }
 
-        const utf8* pBackend = sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() );
+        const utf8* pBackend = getEnumName( io.getBackendKind() );
         SW_EXPECT_TRUE_MSG( heldWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE_MSG( queuedWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE( held.getStatus() == sw::AsyncIOStatus::Succeeded );
@@ -643,7 +644,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
         }
         io.waitIdle();
 
-        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( io.getBackendKind() ) );
         SW_EXPECT_EQUAL( io.getOutstandingCount(), 0u );
         io.shutdown();
     }

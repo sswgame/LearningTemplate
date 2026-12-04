@@ -14,6 +14,8 @@
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -639,7 +641,7 @@ namespace sw
             case LoadBotGameSession::State::Failed:
             {
                 fixed_string<constant::buffer::kMax64> errorKey;
-                formatstring( errorKey.data(), errorKey.capacity(), "game.%#", toString( _gameSession.getFailReason() ) );
+                formatstring( errorKey.data(), errorKey.capacity(), "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 finishStep( errorKey.view() );
                 return;
             }

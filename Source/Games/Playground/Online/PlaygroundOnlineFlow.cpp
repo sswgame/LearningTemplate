@@ -431,7 +431,7 @@ namespace sw
         _hubAddress    = netSession.getServerAddress();
         _bHubTicket    = netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
         _bReconnectHub = bReconnectExpired == false && shouldReconnectHub( reason, notification ) && canReturnToHub( session ) ? SW_TRUE : SW_FALSE;
-        SW_LOG_WARNING_ID( "Playground.HubLost", "[Playground] lost the hub server (%#) - %#", toString( reason ),
+        SW_LOG_WARNING_ID( "Playground.HubLost", "[Playground] lost the hub server (%#) - %#", getEnumName( reason ),
                            _bReconnectHub == SW_TRUE ? "joining it again" : "the player leaves the server's hub" );
         if ( _bReconnectHub == SW_FALSE )
         {

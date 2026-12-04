@@ -25,6 +25,7 @@
 
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -46,6 +47,7 @@ namespace sw
     };
 
     /** @brief 응답 상태입니다. 값은 와이어 형식입니다(Response 의 8비트 상태). 바꾸지 말고 새 값은 `Count` 앞에 더한다. */
+    ENUM()
     enum class NetRequestStatus : uint8
     {
         Ok               = 0,
@@ -58,8 +60,6 @@ namespace sw
         Overloaded       = 7, ///< 서버의 진행 중 요청이 상한을 넘었다.
         Count
     };
-
-    SW_API const utf8* toString( NetRequestStatus status );
 } // namespace sw
 
 namespace sw

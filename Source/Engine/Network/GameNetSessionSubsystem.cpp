@@ -757,17 +757,17 @@ namespace sw
                 }
                 else
                 {
-                    SW_LOG_INFO_ID( "GameNetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, toString( event._reason ), _peers.getConnectedCount() );
+                    SW_LOG_INFO_ID( "GameNetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, getEnumName( event._reason ), _peers.getConnectedCount() );
                 }
             }
             else if ( event._kind == NetEndpointEvent::Kind::Disconnected && phase == EventPhase::Running )
             {
-                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _serverAddress.toString(), toString( event._reason ) );
+                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _serverAddress.toString(), getEnumName( event._reason ) );
             }
             else if ( event._kind == NetEndpointEvent::Kind::Disconnected )
             {
                 // 세션은 엔진 수명이라 종료의 끝에서 닫힌다 — 같이 끝나는 서버(에디터 netplay.stop)가 먼저 나간 끊김이 여기서 읽힌다. 이상이 아니다.
-                SW_LOG_INFO_ID( "GameNetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _serverAddress.toString(), toString( event._reason ) );
+                SW_LOG_INFO_ID( "GameNetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _serverAddress.toString(), getEnumName( event._reason ) );
             }
         }
     }
@@ -803,7 +803,7 @@ namespace sw
             if ( reason == NetDisconnectReason::None )
                 continue;
             const vector<MetricLabel> listLabel{
-                listShardLabel.front(), MetricLabel{ "reason", toString( reason ) }
+                listShardLabel.front(), MetricLabel{ "reason", getEnumName( reason ) }
             };
             metrics._arrDisconnectCounter[reason] = _pMetricRegistry->registerCounter( "net_disconnects_total", "Game UDP connections closed, by reason", listLabel );
         }
@@ -1248,7 +1248,7 @@ namespace sw
         // 시간 초과는 다시 시도한다 — 같이 띄운 서버가 아직 기동 중일 수 있다(멀티 프로세스 재생 · 느린 Debug 기동). 거절 · 판 불일치는 다시 해도 같다.
         const bool bRetry = result._reason == NetDisconnectReason::Timeout;
         if ( _bConnectFailureReported == SW_FALSE || bRetry == false )
-            SW_LOG_WARNING_ID( "GameNetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _serverAddress.toString(), toString( result._reason ), bRetry ? " - retrying" : "" );
+            SW_LOG_WARNING_ID( "GameNetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _serverAddress.toString(), getEnumName( result._reason ), bRetry ? " - retrying" : "" );
         _bConnectFailureReported = SW_TRUE;
         if ( bRetry )
         {

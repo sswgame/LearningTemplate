@@ -7,6 +7,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -54,6 +56,7 @@ namespace sw
     };
 
     /** @brief 연결이 끊긴 까닭입니다. 값은 와이어 형식입니다(거절 패킷이 싣는다, `NetEndpoint::replyDenied`). 바꾸지 말고 새 값은 `Count` 앞에 더한다. */
+    ENUM()
     enum class NetDisconnectReason : uint8
     {
         None                 = 0,
@@ -67,8 +70,6 @@ namespace sw
         AuthenticationFailed = 8,  ///< 토큰을 모르거나 세션 비밀 증명이나 키 확인이 틀렸다.
         ReceiveOverflow      = 9,  ///< 신뢰 채널의 받은 큐가 `NetConnection::kMaxPendingReceiveBytes` 를 넘었다(게임이 꺼내는 속도보다 상대가 빨리 넣는다).
         ReliableOverflow     = 10, ///< 신뢰 창이 차 신뢰 메시지를 넣지 못했다(상대가 확인하지 않는다). 버리면 받는 쪽의 순서가 영영 끊기므로 닫는다(언리얼은 신뢰 버퍼가 넘치면 연결을 닫는다).
-        Count                      ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`GameNetSessionSubsystem`). 이름 표(`toString`)가 줄 수 · 순서를 컴파일에서 맞춰 본다.
+        Count                      ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`GameNetSessionSubsystem`).
     };
-
-    SW_API const utf8* toString( NetDisconnectReason reason );
 } // namespace sw
