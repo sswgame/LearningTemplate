@@ -909,16 +909,18 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
         SW_EXPECT_TRUE( source._delaySeconds.has_value() == ( pDelayText != nullptr ) );
         if ( source._delaySeconds == sw::Duration::zero() && pDelayText != nullptr )
             SW_EXPECT_EQUAL( sw::string( "0" ), sw::string( pDelayText ) );
-        const sw::expected<sw::OptionalFieldSubject> fromParams = sw::XMLFields::tryReadProperties<sw::OptionalFieldSubject>( root, "OptionalFieldSubject" );
-        SW_REQUIRE_TRUE( fromParams.has_value() );
-        SW_EXPECT_TRUE( isSame( *fromParams ) );
+        sw::ValidationContext context( "OptionalFieldSubject" );
+        const auto [fromParams, bParamsRead] = sw::XMLFields::readProperties<sw::OptionalFieldSubject>( root, context );
+        SW_REQUIRE_TRUE( bParamsRead );
+        SW_EXPECT_TRUE( isSame( fromParams ) );
     }
 
     // 범위(Min = 0)는 적은 원소에 걸린다.
     sw::XMLDocument   negative;
     const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
     negativeRoot.appendAttribute( "delaySeconds", "-1" );
-    SW_EXPECT_FALSE( sw::XMLFields::tryReadProperties<sw::OptionalFieldSubject>( negativeRoot, "OptionalFieldSubject" ).has_value() );
+    sw::ValidationContext negativeContext( "OptionalFieldSubject" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::OptionalFieldSubject>( negativeRoot, negativeContext )._bValid );
 }
 
 /**

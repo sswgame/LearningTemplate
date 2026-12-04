@@ -277,7 +277,7 @@ namespace sw
         /** @brief 코드의 부모 후보(`ko_kr` → `ko`, `zh_hant_tw` → `zh_hant`)입니다. 없으면 빈 값입니다. */
         static string makeParentCode( string_view normalizedCode );
 
-        /** @brief 테이블을 읽습니다(이미 있는 문화권은 바꿉니다). 실패하면 그 까닭(대상 앞에 원본 이름)이고, 테이블은 그대로 둡니다. */
+        /** @brief 테이블을 읽습니다(이미 있는 문화권은 바꿉니다). 실패하면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고, 테이블은 그대로 둡니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 경로의 테이블을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
