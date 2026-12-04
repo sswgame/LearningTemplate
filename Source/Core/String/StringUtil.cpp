@@ -932,6 +932,16 @@ namespace sw
         return matchesPathSegmentsInternal( listPatternSegment, 0, listTextSegment, 0 );
     }
 
+    bool StringUtil::matchesAnyPathPattern( const vector<string>& listPattern, string_view path )
+    {
+        for ( const string& pattern : listPattern )
+        {
+            if ( matchesPathPattern( pattern, path ) )
+                return true;
+        }
+        return false;
+    }
+
     string_view StringUtil::trimStart( string_view input )
     {
         size_t start{ 0 };

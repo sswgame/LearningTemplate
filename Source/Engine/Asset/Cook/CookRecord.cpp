@@ -26,14 +26,6 @@ namespace sw
     {
         struct CookRecordInternal
         {
-            /** @brief 16 자리 소문자 hex 입니다. */
-            static string toHex( uint64 value )
-            {
-                string text;
-                HexUtil::appendUint64( text, value );
-                return text;
-            }
-
             /** @brief 16 자리 hex 를 읽습니다. 형식이 아니면 false 입니다. */
             [[nodiscard]] static bool parseHex( string_view text, uint64& outValue )
             {
@@ -47,7 +39,7 @@ namespace sw
             static string makeEntryHead( string_view keyDescription, uint64 payloadHash )
             {
                 string head( DerivedDataCache::kEntryHeader );
-                head.append( " " ).append( toHex( keyDescription.size() ) ).append( " " ).append( toHex( payloadHash ) );
+                head.append( " " ).append( HexUtil::encodeUint64( keyDescription.size() ) ).append( " " ).append( HexUtil::encodeUint64( payloadHash ) );
                 head.push_back( '\n' );
                 head.append( keyDescription );
                 return head;
@@ -217,11 +209,11 @@ namespace sw
     bool CookRecord::write( const AbsolutePath& absPath ) const
     {
         string text = makeHeader();
-        text.append( "\nkey " ).append( CookRecordInternal::toHex( _key ) );
-        text.append( "\noutput " ).append( CookRecordInternal::toHex( _outputHash ) );
+        text.append( "\nkey " ).append( HexUtil::encodeUint64( _key ) );
+        text.append( "\noutput " ).append( HexUtil::encodeUint64( _outputHash ) );
         for ( const CookInput& input : _listInput )
         {
-            text.append( "\n" ).append( getEnumName( input._kind ) ).append( " " ).append( CookRecordInternal::toHex( input._contentHash ) ).append( " " );
+            text.append( "\n" ).append( getEnumName( input._kind ) ).append( " " ).append( HexUtil::encodeUint64( input._contentHash ) ).append( " " );
             if ( input._kind == CookInputKind::Listing )
                 text.append( input._extension ).append( " " );
             text.append( input._source );
@@ -243,14 +235,8 @@ namespace sw
             return false;
         }
         vector<string_view> listLine;
-        const string_view   textView{ text };
-        for ( size_t lineStart = 0; lineStart < textView.size(); )
-        {
-            const size_t lineEnd    = textView.find( '\n', lineStart );
-            const size_t lineLength = ( lineEnd == string_view::npos ? textView.size() : lineEnd ) - lineStart;
-            listLine.push_back( textView.substr( lineStart, lineLength ) );
-            lineStart += lineLength + 1;
-        }
+        StringUtil::forEachLine( text, [&listLine]( string_view line )
+        { listLine.push_back( line ); } );
         const string      currentHeader = makeHeader();
         const string_view header        = listLine.empty() ? string_view{} : StringUtil::trim( listLine[0] );
         if ( header != currentHeader )
@@ -385,14 +371,14 @@ namespace sw
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const
     {
-        const string hex = CookRecordInternal::toHex( key );
+        const string hex = HexUtil::encodeUint64( key );
         return _listLayer[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( hex );
     }
 
     AbsolutePath DerivedDataCache::makeRecordPath( size_t layerIndex, uint64 actionKey ) const
     {
         StringBuilder<constant::buffer::kMax64> name;
-        const string                            hex = CookRecordInternal::toHex( actionKey );
+        const string                            hex = HexUtil::encodeUint64( actionKey );
         name.appendFormat( "%#.cookrec", hex );
         return _listLayer[layerIndex]._rootPath.join( string_view( hex ).substr( 0, 2 ) ).join( name.view() );
     }

@@ -15,6 +15,16 @@ SW_TEST_CASE( StringUtilTest, MatchesWildcardStarAndQuestionMark )
     SW_EXPECT_FALSE( StringUtil::matchesWildcard( "Core*", "EngineTest" ) );
 }
 
+/** @brief [StringUtilTest] 경로 패턴 목록은 하나라도 맞으면 맞고, 빈 목록은 아무것에도 맞지 않는다(팩 쿠커 제외 · 임포트 규칙이 함께 쓴다) */
+SW_TEST_CASE( StringUtilTest, MatchesAnyPathPatternNeedsOneMatch )
+{
+    const vector<string> listPattern{ "*.png", "maps/**/*.scene.xml" };
+    SW_EXPECT_TRUE( StringUtil::matchesAnyPathPattern( listPattern, "ui/icon.png" ) );
+    SW_EXPECT_TRUE( StringUtil::matchesAnyPathPattern( listPattern, "maps/a/b/x.scene.xml" ) );
+    SW_EXPECT_FALSE( StringUtil::matchesAnyPathPattern( listPattern, "ui/icon.jpg" ) );
+    SW_EXPECT_FALSE( StringUtil::matchesAnyPathPattern( {}, "ui/icon.png" ) );
+}
+
 /** @brief [StringUtilTest] 유니코드 표기 `U+XXXX` 는 대문자 16진 4 ~ 6 자리만 받고, 범위 밖 · 서로게이트는 거절하며 실패하면 값을 그대로 둔다 */
 SW_TEST_CASE( StringUtilTest, CodepointNotationParsesUPlusHex )
 {

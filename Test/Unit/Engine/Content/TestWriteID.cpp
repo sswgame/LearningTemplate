@@ -12,6 +12,21 @@
 
 using namespace sw;
 
+/**
+ * @brief [WriteIDTest] 에셋 id 글자 · 도메인 판정은 대소문자를 접고, 도메인 이름뿐인 글이나 이름이 이어지는 글(`engines/`)은 도메인 아래가 아니다
+ * @details 글 안 참조를 찾는 에디터 색인과 참조 칸 뽑기가 이 판정 하나를 쓴다. 한쪽만 대소문자를 가리면 한쪽이 찾은 참조를 다른 쪽이 고치지 못한다.
+ */
+SW_TEST_CASE( WriteIDTest, AssetIDCharAndDomainFoldCase )
+{
+    SW_EXPECT_TRUE( AssetPaths::isAssetIDChar( 'A' ) && AssetPaths::isAssetIDChar( '/' ) && AssetPaths::isAssetIDChar( '-' ) );
+    SW_EXPECT_FALSE( AssetPaths::isAssetIDChar( ':' ) || AssetPaths::isAssetIDChar( '#' ) || AssetPaths::isAssetIDChar( ' ' ) );
+    const vector<string> listDomain{ "engine", "game/playground" };
+    SW_EXPECT_TRUE( AssetPaths::startsWithDomain( "Engine/shaders/lit.hlsl", listDomain ) );
+    SW_EXPECT_TRUE( AssetPaths::startsWithDomain( "game/playground/maps/a.scene.xml", listDomain ) );
+    SW_EXPECT_FALSE( AssetPaths::startsWithDomain( "engine", listDomain ) );
+    SW_EXPECT_FALSE( AssetPaths::startsWithDomain( "engines/x", listDomain ) );
+}
+
 SW_TEST_CASE( WriteIDTest, GlobalIDKeepsItsDomain )
 {
     const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "common/materials/new_not_yet.material" );

@@ -112,14 +112,6 @@ namespace sw::editor
             /** @brief `_2` 부터 세다 멈추는 상한입니다. */
             static constexpr uint32 kMaxUniqueSuffix = 10000;
 
-            static bool isNameChar( utf8 ch ) { return CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, "_-." ); }
-
-            static bool isPathChar( utf8 ch )
-            {
-                const utf8 lower = StringUtil::toLowerChar( ch );
-                return isNameChar( lower ) || lower == '/';
-            }
-
             /** @brief 참조 파일 하나에 쓸 글입니다. 적용 전에 모두 만들고, 쓰기가 하나라도 지면 `_originalText` 로 되돌린다. */
             struct PreparedRewrite
             {
@@ -409,7 +401,8 @@ namespace sw::editor
             return false;
         for ( const utf8 ch : name )
         {
-            if ( EditorAssetFileCommandsInternal::isNameChar( ch ) == false )
+            // 이름 한 마디라 폴더 구분자는 받지 않고, 새 이름은 소문자다(`AssetPaths::validateLowercaseAssetName`).
+            if ( ch == '/' || CharUtil::isUpper( ch ) || AssetPaths::isAssetIDChar( ch ) == false )
                 return false;
         }
         return true;
@@ -456,9 +449,9 @@ namespace sw::editor
         {
             const string_view window{ inoutText.data() + offset, oldID.size() };
             const bool        bMatched          = StringUtil::startsWith( window, oldID, TextCase::IgnoreCase );
-            const bool        bBefore           = offset == 0 || EditorAssetFileCommandsInternal::isPathChar( inoutText[offset - 1] ) == false;
+            const bool        bBefore           = offset == 0 || AssetPaths::isAssetIDChar( inoutText[offset - 1] ) == false;
             const size_t      endIndex          = offset + oldID.size();
-            const bool        bAfter            = endIndex == inoutText.size() || EditorAssetFileCommandsInternal::isPathChar( inoutText[endIndex] ) == false;
+            const bool        bAfter            = endIndex == inoutText.size() || AssetPaths::isAssetIDChar( inoutText[endIndex] ) == false;
             const bool        bReplaceReference = bMatched && bBefore && bAfter;
             if ( bReplaceReference )
             {

@@ -591,6 +591,26 @@ namespace sw
         return false;
     }
 
+    bool AssetPaths::isAssetIDChar( utf8 ch )
+    {
+        const utf8 lower = StringUtil::toLowerChar( ch );
+        return ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '.' || lower == '/' || lower == '-';
+    }
+
+    bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
+    {
+        return std::any_of( listDomain.begin(), listDomain.end(), [path]( const string& domain )
+        { return path.size() > domain.size() && path[domain.size()] == '/' && StringUtil::startsWith( path, domain, TextCase::IgnoreCase ); } );
+    }
+
+    AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
+    {
+        string rest;
+        if ( assetID == kScratchDomain || PathText::tryMakePathUnderRoot( kScratchDomain, assetID, rest ) )
+            return getScratchFolderPath().join( rest );
+        return contentRoot.join( assetID );
+    }
+
     expected<void> AssetPaths::validateLowercaseAssetName( string_view diskPath )
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.

@@ -19,13 +19,6 @@ namespace sw::editor
     {
         struct AssetImportPathFilterInternal
         {
-            /** @brief 패턴 목록 중 하나가 @p normalized 경로에 맞는지 봅니다(마디 매칭은 `StringUtil::matchesPathPattern`). */
-            static bool matchesAnyPattern( const vector<string>& listPattern, string_view normalized )
-            {
-                return VectorUtil::containsIf( listPattern, [&]( const string& pattern )
-                { return StringUtil::matchesPathPattern( pattern, normalized ); } );
-            }
-
             /** @brief 경로 목록 중 하나(폴더 마디의 연속)가 디렉터리 안에 마디 경계로 들어 있는지 봅니다. @p dirHaystack 은 앞뒤에 `/` 를 붙인 디렉터리입니다. */
             static bool containsAnyPath( const vector<string>& listPath, string_view dirHaystack )
             {
@@ -64,11 +57,11 @@ namespace sw::editor
 
         if ( AssetImportPathFilterInternal::containsAnyPath( _listExcludePath, dirHaystack ) )
             return false;
-        if ( AssetImportPathFilterInternal::matchesAnyPattern( _listExcludePattern, normalized ) )
+        if ( StringUtil::matchesAnyPathPattern( _listExcludePattern, normalized ) )
             return false;
         if ( _listIncludePath.empty() == false && AssetImportPathFilterInternal::containsAnyPath( _listIncludePath, dirHaystack ) == false )
             return false;
-        if ( _listIncludePattern.empty() == false && AssetImportPathFilterInternal::matchesAnyPattern( _listIncludePattern, normalized ) == false )
+        if ( _listIncludePattern.empty() == false && StringUtil::matchesAnyPathPattern( _listIncludePattern, normalized ) == false )
             return false;
         return true;
     }

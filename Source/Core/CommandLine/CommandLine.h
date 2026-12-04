@@ -285,6 +285,13 @@ namespace sw
         /** @brief 표준 인자가 커맨드라인에 실제로 적혔는지 반환합니다. */
         bool isArgumentProvided( CommandLineArgument argument ) const;
 
+        /** @brief bool 인자 @p argument 가 켜져 적혔으면 true 입니다. 안 적혔거나 `=false` 로 적혔으면 false 다. */
+        [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const
+        {
+            bool bGiven = false;
+            return getArgument( argument, bGiven ) && bGiven;
+        }
+
         /**
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
          * @details 사용자 설정의 무인 자리(`UserSettingsSubsystem`) · 사용자 데이터 뿌리 격리(`AutomationUserDataSubsystem`) · 어서트 대화상자 · 스플래시가 같은 판정을 쓴다(언리얼 `FApp::IsUnattended`).
