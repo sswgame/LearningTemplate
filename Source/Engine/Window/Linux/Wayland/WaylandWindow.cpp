@@ -75,21 +75,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 라이브러리 객체와 리스너가 쌓은 것입니다. 리스너는 C 콜백이라 이 값의 주소를 사용자 값으로 받는다. */
-    struct WaylandWindow::State
+    /** @brief 라이브러리 객체와 리스너가 쌓은 것입니다. 연결 · 셸 객체는 `WaylandShell` 이다. 리스너는 C 콜백이라 이 값의 주소를 사용자 값으로 받는다. */
+    struct WaylandWindow::State : WaylandShell
     {
-        wl_display*       _pDisplay{ nullptr };
-        wl_registry*      _pRegistry{ nullptr };
-        wl_compositor*    _pCompositor{ nullptr };
         wl_subcompositor* _pSubcompositor{ nullptr }; ///< 개발 콘솔 덧그림(서브표면)이 쓴다 — 없으면 그 덧그림만 못 세운다
-        wl_shm*           _pShm{ nullptr };
-        xdg_wm_base*      _pWmBase{ nullptr };
         wl_seat*          _pSeat{ nullptr };
         wl_keyboard*      _pKeyboard{ nullptr };
         wl_pointer*       _pPointer{ nullptr };
-        wl_surface*       _pSurface{ nullptr };
-        xdg_surface*      _pXdgSurface{ nullptr };
-        xdg_toplevel*     _pToplevel{ nullptr };
         xkb_context*      _pXkbContext{ nullptr };
         xkb_keymap*       _pKeymap{ nullptr };
         xkb_state*        _pXkbState{ nullptr };
@@ -140,11 +132,7 @@ namespace sw
         bool                       _bIntroducedHasPlain{ false }; ///< 위와 같이 text/plain
         bool                       _bSelectionHasUTF8{ false };   ///< `_pSelectionOffer` 가 내놓는 형식(선택이 된 순간 소개 때 모은 값을 옮긴다)
         bool                       _bSelectionHasPlain{ false };
-        uint32                     _pointerSerial{ 0 };   ///< 마지막 포인터 들어옴의 일련번호(커서를 바꿀 때 쓴다)
-        int32                      _configuredWidth{ 0 }; ///< 컴포지터가 정한 크기(0 이면 클라이언트가 정한다)
-        int32                      _configuredHeight{ 0 };
-        bool                       _bConfigured{ SW_FALSE };
-        bool                       _bCloseRequested{ false };
+        uint32                     _pointerSerial{ 0 }; ///< 마지막 포인터 들어옴의 일련번호(커서를 바꿀 때 쓴다)
         bool                       _bCursorVisible{ true };
 
         void pushInput( const WaylandInputEvent& event )
@@ -324,11 +312,8 @@ namespace sw
             using State = WaylandWindow::State;
 
             /** @brief 바인드할 판 상한입니다 — 리스너 구조체가 이 판까지의 이벤트만 채운다. */
-            static constexpr uint32 kCompositorVersion    = 4;
             static constexpr uint32 kSeatVersion          = 5;
-            static constexpr uint32 kShmVersion           = 1;
             static constexpr uint32 kSubcompositorVersion = 1;
-            static constexpr uint32 kWmBaseVersion        = 1;
             static constexpr uint32 kOutputVersion        = 2; ///< 2 에서 `scale` 이벤트가 생긴다
             static constexpr uint32 kTextInputVersion     = 1;
             /** @brief 1 로 바인드해 끌어다 놓기(판 3) 이벤트가 오지 않게 한다 — 선택(클립보드)만 쓴다. */
@@ -368,24 +353,13 @@ namespace sw
             /** @brief 기본 커서 테마 크기(픽셀)입니다. */
             static constexpr int32 kCursorSize = 24;
 
-            static void onRegistryGlobal( void* pData, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version )
+            /** @brief 셸 전역 밖의 전역을 바인드합니다(`WaylandShell::connect` 가 넘긴다). */
+            static void onRegistryGlobal( WaylandShell& shell, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version )
             {
-                State& state = *static_cast<State*>( pData );
-                if ( StringUtil::equals( pInterface, wl_compositor_interface.name ) )
-                {
-                    state._pCompositor = static_cast<wl_compositor*>( wl_registry_bind( pRegistry, name, &wl_compositor_interface, version < kCompositorVersion ? version : kCompositorVersion ) );
-                }
-                else if ( StringUtil::equals( pInterface, wl_subcompositor_interface.name ) )
+                State& state = static_cast<State&>( shell );
+                if ( StringUtil::equals( pInterface, wl_subcompositor_interface.name ) )
                 {
                     state._pSubcompositor = static_cast<wl_subcompositor*>( wl_registry_bind( pRegistry, name, &wl_subcompositor_interface, kSubcompositorVersion ) );
-                }
-                else if ( StringUtil::equals( pInterface, wl_shm_interface.name ) )
-                {
-                    state._pShm = static_cast<wl_shm*>( wl_registry_bind( pRegistry, name, &wl_shm_interface, kShmVersion ) );
-                }
-                else if ( StringUtil::equals( pInterface, xdg_wm_base_interface.name ) )
-                {
-                    state._pWmBase = static_cast<xdg_wm_base*>( wl_registry_bind( pRegistry, name, &xdg_wm_base_interface, kWmBaseVersion ) );
                 }
                 else if ( StringUtil::equals( pInterface, wl_seat_interface.name ) && state._pSeat == nullptr ) // 자리는 하나만 쓴다 — 뒤에 생긴 자리가 쓰던 자리를 덮지 않는다
                 {
@@ -732,11 +706,10 @@ namespace sw
                 state.pushInput( event );
             }
 
-            static void onRegistryGlobalRemove( void* pData, wl_registry* pRegistry, uint32 name )
+            /** @brief 모니터를 뺐다(`WaylandShell::connect` 가 넘긴다). */
+            static void onRegistryGlobalRemove( WaylandShell& shell, uint32 name )
             {
-                (void)pRegistry;
-                // 모니터를 뺐다. 합성기 · 셸이 사라지는 일은 세션 끝이다 — 다음 요청이 실패로 알린다.
-                State& state = *static_cast<State*>( pData );
+                State& state = static_cast<State&>( shell );
                 for ( size_t index = 0; index < state._listOutput.size(); ++index )
                 {
                     if ( state._listOutput[index]._registryName != name )
@@ -746,21 +719,6 @@ namespace sw
                     state._bOutputsChanged = true;
                     return;
                 }
-            }
-
-            static void onToplevelConfigure( void* pData, xdg_toplevel* pToplevel, int32 width, int32 height, wl_array* pStates )
-            {
-                (void)pToplevel;
-                (void)pStates;
-                State& state            = *static_cast<State*>( pData );
-                state._configuredWidth  = width;
-                state._configuredHeight = height;
-            }
-
-            static void onToplevelClose( void* pData, xdg_toplevel* pToplevel )
-            {
-                (void)pToplevel;
-                static_cast<State*>( pData )->_bCloseRequested = true;
             }
 
             static void onKeyboardKeymap( void* pData, wl_keyboard* pKeyboard, uint32 format, int32 fd, uint32 size )
@@ -1016,23 +974,6 @@ namespace sw
                 (void)pName;
             }
 
-            static wl_registry_listener makeRegistryListener()
-            {
-                wl_registry_listener listener{};
-                listener.global        = &onRegistryGlobal;
-                listener.global_remove = &onRegistryGlobalRemove;
-                return listener;
-            }
-
-            static xdg_toplevel_listener makeToplevelListener()
-            {
-                // 판 1 의 두 이벤트만 채운다 — 판 1 로 바인드해 그 뒤 이벤트(configure_bounds · wm_capabilities)는 오지 않는다.
-                xdg_toplevel_listener listener{};
-                listener.configure = &onToplevelConfigure;
-                listener.close     = &onToplevelClose;
-                return listener;
-            }
-
             static wl_keyboard_listener makeKeyboardListener()
             {
                 wl_keyboard_listener listener{};
@@ -1161,8 +1102,6 @@ namespace sw
             }
 
             // 리스너는 객체가 사는 동안 그 자리에 있어야 한다 — 정적 상수로 둔다(상태를 갖지 않는다).
-            static const wl_registry_listener             s_registryListener;
-            static const xdg_toplevel_listener            s_toplevelListener;
             static const wl_keyboard_listener             s_keyboardListener;
             static const wl_pointer_listener              s_pointerListener;
             static const wl_seat_listener                 s_seatListener;
@@ -1178,8 +1117,6 @@ namespace sw
             static const zwp_text_input_v3_listener       s_textInputListener;
         };
 
-        const wl_registry_listener             WaylandWindowInternal::s_registryListener        = WaylandWindowInternal::makeRegistryListener();
-        const xdg_toplevel_listener            WaylandWindowInternal::s_toplevelListener        = WaylandWindowInternal::makeToplevelListener();
         const wl_keyboard_listener             WaylandWindowInternal::s_keyboardListener        = WaylandWindowInternal::makeKeyboardListener();
         const wl_pointer_listener              WaylandWindowInternal::s_pointerListener         = WaylandWindowInternal::makePointerListener();
         const wl_seat_listener                 WaylandWindowInternal::s_seatListener            = WaylandWindowInternal::makeSeatListener();
@@ -1277,18 +1214,14 @@ namespace sw
         if ( storeTitle( pTitle ) == false )
             return false; // 오류는 storeTitle 이 남겼다
 
-        State& state    = *_pState;
-        state           = State{};
-        state._pDisplay = wl_display_connect( nullptr );
-        if ( state._pDisplay == nullptr )
+        State& state = *_pState;
+        state        = State{};
+        if ( state.connect( &Internal::onRegistryGlobal, &Internal::onRegistryGlobalRemove ) == false )
         {
             SW_LOG_ERROR_ID( "WaylandWindow.WaylandNoCompositorConnect", "Wayland: no compositor to connect to (WAYLAND_DISPLAY) - the window is not created" );
             return false;
         }
-        state._pXkbContext = xkb_context_new( XKB_CONTEXT_NO_FLAGS );
-        state._pRegistry   = wl_display_get_registry( state._pDisplay );
-        wl_registry_add_listener( state._pRegistry, &Internal::s_registryListener, &state );
-        wl_display_roundtrip( state._pDisplay );
+        state._pXkbContext         = xkb_context_new( XKB_CONTEXT_NO_FLAGS );
         const bool bMissingGlobals = state._pCompositor == nullptr || state._pWmBase == nullptr;
         if ( bMissingGlobals )
         {
@@ -1296,7 +1229,6 @@ namespace sw
             destroy();
             return false;
         }
-        WaylandShell::answerPings( state._pWmBase );
         if ( state._pSeat != nullptr )
             wl_seat_add_listener( state._pSeat, &Internal::s_seatListener, &state );
         if ( state._pSeat != nullptr && state._pDataDeviceManager != nullptr )
@@ -1320,15 +1252,11 @@ namespace sw
             state._pFractionalScale = wp_fractional_scale_manager_v1_get_fractional_scale( state._pFractionalScaleManager, state._pSurface );
             wp_fractional_scale_v1_add_listener( state._pFractionalScale, &Internal::s_fractionalScaleListener, &state );
         }
-        state._pXdgSurface = xdg_wm_base_get_xdg_surface( state._pWmBase, state._pSurface );
-        WaylandShell::acknowledgeConfigures( state._pXdgSurface, &state._bConfigured );
-        state._pToplevel = xdg_surface_get_toplevel( state._pXdgSurface );
-        xdg_toplevel_add_listener( state._pToplevel, &Internal::s_toplevelListener, &state );
-        xdg_toplevel_set_app_id( state._pToplevel, "sw.engine" );
+        state.createToplevel( "sw.engine" );
         applyTitle();
         applyMinimumClientSize();
         wl_surface_commit( state._pSurface );
-        if ( WaylandShell::waitForFirstConfigure( state._pDisplay, state._bConfigured ) == false )
+        if ( state.waitForFirstConfigure() == false )
         {
             SW_LOG_ERROR_ID( "WaylandWindow.WaylandCompositorClosedConnection", "Wayland: the compositor closed the connection before configuring the window" );
             destroy();
@@ -1391,33 +1319,18 @@ namespace sw
             wl_surface_destroy( state._pCursorSurface );
         if ( state._pCursorTheme != nullptr )
             wl_cursor_theme_destroy( state._pCursorTheme );
-        if ( state._pToplevel != nullptr )
-            xdg_toplevel_destroy( state._pToplevel );
-        if ( state._pXdgSurface != nullptr )
-            xdg_surface_destroy( state._pXdgSurface );
-        if ( state._pSurface != nullptr )
-            wl_surface_destroy( state._pSurface );
         if ( state._pPointer != nullptr )
             wl_pointer_destroy( state._pPointer );
         if ( state._pKeyboard != nullptr )
             wl_keyboard_destroy( state._pKeyboard );
         if ( state._pSeat != nullptr )
             wl_seat_destroy( state._pSeat );
-        if ( state._pWmBase != nullptr )
-            xdg_wm_base_destroy( state._pWmBase );
-        if ( state._pShm != nullptr )
-            wl_shm_destroy( state._pShm );
         if ( state._pSubcompositor != nullptr )
             wl_subcompositor_destroy( state._pSubcompositor );
-        if ( state._pCompositor != nullptr )
-            wl_compositor_destroy( state._pCompositor );
-        if ( state._pRegistry != nullptr )
-            wl_registry_destroy( state._pRegistry );
         xkb_state_unref( state._pXkbState );
         xkb_keymap_unref( state._pKeymap );
         xkb_context_unref( state._pXkbContext );
-        if ( state._pDisplay != nullptr )
-            wl_display_disconnect( state._pDisplay );
+        state.releaseShell(); // 최상위 창 · 표면 · 셸 전역 · 연결
         state = State{};
     }
 
@@ -1427,7 +1340,7 @@ namespace sw
         if ( state._pDisplay == nullptr )
             return _bShouldClose == SW_FALSE;
 
-        if ( WaylandShell::pollEvents( state._pDisplay ) == false )
+        if ( state.pollEvents() == false )
         {
             SW_LOG_ERROR_ID( "WaylandWindow.WaylandConnectionCompositorBroke", "Wayland: the connection to the compositor broke - closing the window" );
             return false;

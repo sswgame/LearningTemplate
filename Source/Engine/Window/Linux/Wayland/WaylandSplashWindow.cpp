@@ -18,22 +18,15 @@
 
 namespace sw
 {
-    /** @brief 컴포지터 연결과 그리기 상태입니다. 리스너는 C 콜백이라 이 값의 주소를 사용자 값으로 받는다. */
-    struct WaylandSplashWindow::State
+    /**
+     * @brief 컴포지터 연결과 그리기 상태입니다. 연결 · 셸 객체는 `WaylandShell` 이고 셸 리스너가 채운다.
+     * @details 최상위 창의 configure 크기 · 닫기 요청은 읽지 않는다. 크기는 최소 · 최대로 고정했고, 스플래시는 사용자가 닫는 창이 아니라 앱이 `dismiss` 한다.
+     */
+    struct WaylandSplashWindow::State : WaylandShell
     {
-        wl_display*    _pDisplay{ nullptr };
-        wl_registry*   _pRegistry{ nullptr };
-        wl_compositor* _pCompositor{ nullptr };
-        wl_shm*        _pShm{ nullptr };
-        xdg_wm_base*   _pWmBase{ nullptr };
-        wl_surface*    _pSurface{ nullptr };
-        xdg_surface*   _pXdgSurface{ nullptr };
-        xdg_toplevel*  _pToplevel{ nullptr };
-
         unique_ptr<WaylandShmBufferPool> _pPool;   ///< 그리기 버퍼(연결이 살아 있는 동안 지운다)
         WaylandTextPainter               _painter; ///< 상태 글을 그린다
         bool                             _bPainterReady{ false };
-        bool                             _bConfigured{ SW_FALSE };
     };
 } // namespace sw
 
@@ -43,13 +36,6 @@ namespace sw
     {
         struct WaylandSplashWindowInternal
         {
-            using State = WaylandSplashWindow::State;
-
-            /** @brief 바인드할 판입니다 — 합성기 · 셸 · 공유 메모리는 이 창이 쓰는 요청이 모두 판 1 에 있다. */
-            static constexpr uint32 kCompositorVersion = 1;
-            static constexpr uint32 kShmVersion        = 1;
-            static constexpr uint32 kWmBaseVersion     = 1;
-
             static constexpr uint32 kTextPixelSize  = 14;
             static constexpr int32  kMargin         = 32;
             static constexpr int32  kTextBaselineUp = 50; ///< 창 아래에서 상태 글 기준선까지
@@ -58,60 +44,7 @@ namespace sw
 
             static constexpr const utf8* kAppID          = "sw-engine-splash";
             static constexpr int         kDispatchFailed = -1; ///< `wl_display_dispatch_pending` 의 실패(연결이 끊겼다)
-
-            static void onRegistryGlobal( void* pData, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version )
-            {
-                (void)version;
-                State& state = *static_cast<State*>( pData );
-                if ( StringUtil::equals( pInterface, wl_compositor_interface.name ) )
-                    state._pCompositor = static_cast<wl_compositor*>( wl_registry_bind( pRegistry, name, &wl_compositor_interface, kCompositorVersion ) );
-                else if ( StringUtil::equals( pInterface, wl_shm_interface.name ) )
-                    state._pShm = static_cast<wl_shm*>( wl_registry_bind( pRegistry, name, &wl_shm_interface, kShmVersion ) );
-                else if ( StringUtil::equals( pInterface, xdg_wm_base_interface.name ) )
-                    state._pWmBase = static_cast<xdg_wm_base*>( wl_registry_bind( pRegistry, name, &xdg_wm_base_interface, kWmBaseVersion ) );
-            }
-
-            static void onRegistryGlobalRemove( void* pData, wl_registry* pRegistry, uint32 name )
-            {
-                (void)pData;
-                (void)pRegistry;
-                (void)name;
-            }
-
-            static void onToplevelConfigure( void* pData, xdg_toplevel* pToplevel, int32 width, int32 height, wl_array* pStates )
-            {
-                (void)pData;
-                (void)pToplevel;
-                (void)width;
-                (void)height;
-                (void)pStates; // 크기는 최소 · 최대로 고정했다 — 컴포지터가 다른 크기를 권해도 따르지 않는다
-            }
-
-            static void onToplevelClose( void* pData, xdg_toplevel* pToplevel )
-            {
-                (void)pData;
-                (void)pToplevel; // 스플래시는 사용자가 닫는 창이 아니다 — 앱이 `dismiss` 한다
-            }
-
-            static wl_registry_listener makeRegistryListener()
-            {
-                wl_registry_listener listener{};
-                listener.global        = &onRegistryGlobal;
-                listener.global_remove = &onRegistryGlobalRemove;
-                return listener;
-            }
-
-            static xdg_toplevel_listener makeToplevelListener()
-            {
-                xdg_toplevel_listener listener{};
-                listener.configure = &onToplevelConfigure;
-                listener.close     = &onToplevelClose;
-                return listener;
-            }
         };
-
-        const wl_registry_listener  s_registryListener = WaylandSplashWindowInternal::makeRegistryListener();
-        const xdg_toplevel_listener s_toplevelListener = WaylandSplashWindowInternal::makeToplevelListener();
     } // namespace
 
     WaylandSplashWindow::WaylandSplashWindow()
@@ -150,15 +83,11 @@ namespace sw
 
         // 연결은 이 스레드에서 열고 닫는다 — 모든 객체가 기본 큐 하나에서 이 스레드에만 dispatch 된다(libwayland 는 한 연결을 여러 스레드가 쓸 수 있지만
         // 그때는 스레드마다 큐와 `wl_display_prepare_read` 를 지켜야 한다 — https://wayland.freedesktop.org/docs/html/apb.html#Client-classwl__display).
-        state._pDisplay = wl_display_connect( nullptr );
-        if ( state._pDisplay == nullptr )
+        if ( state.connect( nullptr, nullptr ) == false )
         {
             splashThread.markFailed();
             return;
         }
-        state._pRegistry = wl_display_get_registry( state._pDisplay );
-        wl_registry_add_listener( state._pRegistry, &s_registryListener, &state );
-        wl_display_roundtrip( state._pDisplay ); // 전역 객체 목록
 
         const bool bMissingGlobals = state._pCompositor == nullptr || state._pShm == nullptr || state._pWmBase == nullptr;
         if ( bMissingGlobals )
@@ -168,21 +97,16 @@ namespace sw
             splashThread.markFailed();
             return;
         }
-        WaylandShell::answerPings( state._pWmBase );
 
-        state._pSurface    = wl_compositor_create_surface( state._pCompositor );
-        state._pXdgSurface = xdg_wm_base_get_xdg_surface( state._pWmBase, state._pSurface );
-        state._pToplevel   = xdg_surface_get_toplevel( state._pXdgSurface );
-        WaylandShell::acknowledgeConfigures( state._pXdgSurface, &state._bConfigured );
-        xdg_toplevel_add_listener( state._pToplevel, &s_toplevelListener, &state );
+        state._pSurface = wl_compositor_create_surface( state._pCompositor );
+        state.createToplevel( Internal::kAppID );
         xdg_toplevel_set_title( state._pToplevel, title.c_str() );
-        xdg_toplevel_set_app_id( state._pToplevel, Internal::kAppID );
         // 최소 · 최대 크기를 같게 두어 창 크기를 고정한다(Wayland 클라이언트는 자리를 정하지 못한다 — 컴포지터가 가운데쯤에 놓는다).
         xdg_toplevel_set_min_size( state._pToplevel, static_cast<int32>( _width ), static_cast<int32>( _height ) );
         xdg_toplevel_set_max_size( state._pToplevel, static_cast<int32>( _width ), static_cast<int32>( _height ) );
         wl_surface_commit( state._pSurface ); // 버퍼 없는 첫 commit 이 첫 configure 를 부른다
 
-        if ( WaylandShell::waitForFirstConfigure( state._pDisplay, state._bConfigured ) == false )
+        if ( state.waitForFirstConfigure() == false )
         {
             SW_LOG_ERROR_ID( "WaylandSplash.WaylandSplashCompositorClosed", "Wayland splash: the compositor closed the connection before configuring the window" );
             releaseConnection();
@@ -321,35 +245,9 @@ namespace sw
     void WaylandSplashWindow::releaseConnection()
     {
         State& state = *_pState;
-        // 버퍼를 먼저 지운다(`wl_buffer` 는 연결이 살아 있을 때만 지울 수 있다). 객체는 만든 순서의 반대로 지운다(toplevel → xdg_surface → surface).
+        // 버퍼를 먼저 지운다(`wl_buffer` 는 연결이 살아 있을 때만 지울 수 있다).
         state._pPool.reset();
-        if ( state._pToplevel != nullptr )
-            xdg_toplevel_destroy( state._pToplevel );
-        if ( state._pXdgSurface != nullptr )
-            xdg_surface_destroy( state._pXdgSurface );
-        if ( state._pSurface != nullptr )
-            wl_surface_destroy( state._pSurface );
-        if ( state._pWmBase != nullptr )
-            xdg_wm_base_destroy( state._pWmBase );
-        if ( state._pShm != nullptr )
-            wl_shm_destroy( state._pShm );
-        if ( state._pCompositor != nullptr )
-            wl_compositor_destroy( state._pCompositor );
-        if ( state._pRegistry != nullptr )
-            wl_registry_destroy( state._pRegistry );
-        if ( state._pDisplay != nullptr )
-        {
-            (void)wl_display_flush( state._pDisplay );
-            wl_display_disconnect( state._pDisplay );
-        }
-        state._pToplevel   = nullptr;
-        state._pXdgSurface = nullptr;
-        state._pSurface    = nullptr;
-        state._pWmBase     = nullptr;
-        state._pShm        = nullptr;
-        state._pCompositor = nullptr;
-        state._pRegistry   = nullptr;
-        state._pDisplay    = nullptr;
+        state.releaseShell();
     }
 } // namespace sw
 #endif
