@@ -1,5 +1,5 @@
 /**
- * @file TestEditorCanvasProjection.cpp
+ * @file TestEditorViewportProjection.cpp
  * @brief 상자의 화면 사각형(`SceneViewQuery::projectBoxRect`)이 카메라 뒤로 넘어간 모서리를 근평면에서 잘라 모으는지 봅니다(감사 E-10 — 상자 선택).
  */
 #include "pch.h"

@@ -1,5 +1,5 @@
 /**
- * @file MeleeHitWindow.h
+ * @file MeleeHit.h
  * @brief 근접 타격 판정의 한 길입니다. 칼날(표본점 줄)을 지난 위치에서 지금 위치까지, 그리고 지금 칼날 자체를 쓸어 걸린 오브젝트를 창 하나에 한 번씩 맞힙니다.
  * @details 근접 판정은 이 스윕 하나다. 애니메이션 알림의 `HitWindow`(소켓 두 개가 칼날)와 킷의 `MeleeHitboxComponent`(오브젝트 기준 두 점이 칼날)가
  *          칼날만 다르게 만들어 같은 `MeleeHit::sweep` 을 부른다. 겹침 이벤트로 따로 맞히던 길은 지웠다 — 두 길이 "이미 맞힘" · 공격자 제외 ·

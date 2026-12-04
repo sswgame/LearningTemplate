@@ -1,5 +1,5 @@
 /**
- * @file HapticEffect.h
+ * @file HapticEffectDef.h
  * @brief 시간에 따른 진동 데이터(`*.haptic.xml`)입니다.
  * @details 언리얼 `UForceFeedbackEffect`(채널마다 곡선 · 길이) · 유니티 `Gamepad.SetMotorSpeeds` 를 프레임마다 부르는 재생과 같은 자리다.
  *          두 모터(저주파 · 고주파) 곡선을 키 사이 선형 보간으로 읽는다. 재생은 `HapticPlayback`(장치가 든다) 이고 출력은 `IInputFeedbackDevice` 다.

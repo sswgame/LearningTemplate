@@ -1,5 +1,5 @@
 /**
- * @file RHIBackendType.h
+ * @file RHIBackend.h
  * @brief 선택한 렌더링 백엔드의 종류입니다.
  *
  * @details 이 열거형이 Config 에 있는 이유: 이것은 "지금 어느 백엔드를 쓰는가" 라는 설정값이고,

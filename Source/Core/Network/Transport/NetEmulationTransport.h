@@ -1,5 +1,5 @@
 /**
- * @file NetEmulation.h
+ * @file NetEmulationTransport.h
  * @brief 네트워크 흉내(에뮬레이션)를 제공합니다. 어느 전송(UDP, 루프백) 위에나 씌워 연결마다 지연, 흔들림, 손실, 중복, 깨짐, 순서 뒤바뀜, 대역폭 상한을 적용합니다.
  * @details 나쁜 회선을 흉내 내는 곳은 이 파일 하나다. 루프백 네트워크는 배달만 한다.
  */

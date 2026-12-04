@@ -11,7 +11,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 /**
- * @file AbilityComponentAbilities.cpp
+ * @file AbilitySystemComponentAbilities.cpp
  * @brief 어빌리티 스펙 컨테이너(부여 · 발동 · 취소 · 입력 · 게임플레이 이벤트)를 구현합니다.
  * @details 파일 나눔은 `AbilitySystemComponent.cpp` 머리말을 본다.
  */

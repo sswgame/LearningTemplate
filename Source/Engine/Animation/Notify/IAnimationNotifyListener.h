@@ -1,5 +1,5 @@
 /**
- * @file AnimationNotifyListener.h
+ * @file IAnimationNotifyListener.h
  * @brief 애니메이터(3D 스켈레탈, 2D 스프라이트)가 한 프레임에 울린 알림을 받는 쪽의 인터페이스(`IAnimationNotifyListener`, 알림 디스패치가 구현)와,
  *        루트 모션을 오브젝트에 옮기기 전에 고치는 쪽의 인터페이스(`IRootMotionModifier`, 모션 워핑이 구현)입니다.
  * @details 애니메이터는 받는 쪽이 무엇을 하는지(소리, 스폰, 판정) 모른다. 같은 오브젝트의 받는 쪽 하나를 등록하고(`setNotifyListener`), 알림을 모은 뒤 한 번

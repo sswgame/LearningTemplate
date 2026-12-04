@@ -1,5 +1,5 @@
 /**
- * @file AnimationPoseNode.h
+ * @file IAnimationPoseNode.h
  * @brief 포즈를 직접 평가해 내는 그래프 노드(`IAnimationPoseNode`)와, 그래프 에셋의 "pose_node" 정의로 그 노드를 만드는 표(`AnimationPoseNodeSet`)입니다.
  * @details 그래프의 상태는 "이름 → 재생할 것(`IAnimationPlayable`, 클립 + 시각)"이다. 클립은 시각만 주면 포즈가 정해지지만, 두 포즈 섞기 · 모션 매칭처럼
  *          매 프레임 포즈를 계산하는 노드는 클립이 아니다. 이 노드도 `IAnimationPlayable` 이라 상태 기계 · 플레이어 · 동기 그룹은 그대로 쓰고,

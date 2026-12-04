@@ -1,5 +1,5 @@
 /**
- * @file ReflectionMetadata.h
+ * @file PropertyMetadata.h
  * @brief `REFLECT()` · `PROPERTY()` · `FUNCTION()` 에 적은 런타임 메타데이터(속성 키 표)입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
  * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
  *          `ReflectionMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는

@@ -1,5 +1,5 @@
 /**
- * @file ReflectionAnnotationKeys.h
+ * @file AnnotationKey.h
  * @brief 리플렉션 어노테이션 인자 키를 편집기에 알리는 선언입니다.
  * @details 키는 정본 표 `Core/Predefined/PredefinedAnnotationField.xxx`(파서가 읽는 그 표)를 펼쳐 만든다 — 손으로 맞추던 사본이 표와
  *          어긋나 있었다(TickMode · RemovedField · RemovedType · Hidden · CatalogKeyTag 빠짐). 단위는 `ReflectionUnits.h` 의 철자, 넷 역할은

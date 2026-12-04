@@ -1,5 +1,5 @@
 /**
- * @file AudioSpatial.h
+ * @file AudioSpatializer.h
  * @brief 공간화입니다. 리스너와 에미터 상태, 거리 감쇠 곡선(데이터), 방향(패너 입력), 도플러, 가림(occlusion)에 따른 볼륨과 로우패스를 다룹니다.
  * @details 3D 는 리스너 수평면의 (오른쪽, 앞) 방향을 내고 `AudioPanDirection` 가 레이아웃(스테레오 · 5.1 · 7.1)에 맞춰 게인으로 바꾼다. 고도는 쓰지 않으며 HRTF 는 지원하지 않는다.
  *          2D(Screen2D)는 화면 평면의 가로 거리를 팬 값으로 쓰고 앞 두 채널에만 낸다(`AudioPanMode::FrontStereo`).

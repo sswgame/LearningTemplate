@@ -1,5 +1,5 @@
 /**
- * @file TestAsyncFileIO.cpp
+ * @file TestAsyncFileIOSubsystem.cpp
  * @brief 비동기 파일 읽기 — 전체 · 구간 읽기, 없는 파일 · 끝을 넘는 구간, 우선순위 순서, 취소, 내린 뒤 요청, 백엔드가 죽은 뒤 요청, future, 태스크 워커 완료, 요청별 대기 · 여러 스레드 대기.
  * @details 같은 테스트를 이 플랫폼의 기본 백엔드(Windows IOCP · 리눅스 io_uring — 없으면 스레드 풀)와 스레드 풀 백엔드로 각각 돌린다.
  *          순서 테스트는 "동시 진행 1 개" 로 백엔드를 막아 두고(첫 요청의 완료 콜백이 IO 스레드에서 기다린다) 그동안 쌓인 요청이 어떤 순서로

@@ -1,5 +1,5 @@
 /**
- * @file PhysicsShape.h
+ * @file PhysicsShapeDesc3D.h
  * @brief 3D 와 2D 셰이프 서술자입니다. 데이터(컴포넌트 PROPERTY, 물리 에셋)와 런타임(바디 생성)이 같은 타입을 씁니다.
  * @details 바디 하나에 셰이프가 둘 이상이면 컴파운드다(각 셰이프가 바디 기준 위치와 회전을 가진다). 차원마다 다른 것은 셰이프 종류와
  *          크기 필드뿐이다.

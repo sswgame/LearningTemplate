@@ -1,5 +1,5 @@
 /**
- * @file ComplexBidi.h
+ * @file ComplexBidiUtil.h
  * @brief 전체 UAX #9 양방향 수준(포개진 방향 제어 · 숫자 앞뒤 기호 W2 ~ W6 포함)을 정하는 창구입니다. 구현은 이 폴더 안에서만 양방향 라이브러리를 봅니다.
  * @details `SW_ENABLE_COMPLEX_TEXT` 가 켜진 빌드에서 `TextBidi::resolveLevels` 가 이것을 부릅니다(꺼진 빌드는 `TextBidi` 의 단순 버전).
  *          줄 안 재배열(L2) · 거울 문자(L4)는 `TextBidi` 가 그대로 합니다 — 수준만 바뀌면 같은 계산이다.

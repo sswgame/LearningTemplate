@@ -1,5 +1,5 @@
 /**
- * @file RenderTargetDeclaration.h
+ * @file IRenderTargetDeclarationSink.h
  * @brief 렌더 타깃 텍스처의 크기 · 색 공간을 텍스처 캐시보다 먼저 받는 쪽의 인터페이스입니다(`IRenderTargetDeclarationSink`).
  * @details 컴포넌트 모델 코어(`CameraComponent`)는 Graphics 폴더를 include 하지 않는다. 그래서 카메라는 엔진 범위에서 이 인터페이스를 찾아
  *          (`engine::findSubsystem<IRenderTargetDeclarationSink>()`) 크기를 알린다. 구현은 텍스처 캐시(`TextureCache`)가 가진 수신 객체이고, 에셋 매니저가 소유한 그 캐시의

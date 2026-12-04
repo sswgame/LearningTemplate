@@ -1,5 +1,5 @@
 /**
- * @file RHITransition.h
+ * @file RHIBufferTransition.h
  * @brief 버퍼 · 텍스처 상태 전이와 서브리소스 범위입니다.
  */
 #pragma once

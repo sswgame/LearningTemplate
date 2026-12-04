@@ -1,5 +1,5 @@
 /**
- * @file LocalizationDocuments.h
+ * @file LocalizationProject.h
  * @brief 로컬라이제이션 저작 파일 세트를 정의합니다. 원문 문자열 테이블(`*.strings.xml`), 문화권 번역 테이블(`<culture>.translation.xml`), 프로젝트(`*.locproject.xml`)입니다.
  * @details 원문 테이블이 원본이다(언리얼 String Table, 유니티 Shared Table Data). 키마다 원문, 맥락, 설명, 최대 길이, 나온 위치를 가진다.
  *          번역 테이블은 번역마다 번역할 때의 원문 해시를 가지며, 원문이 바뀌면 그 번역은 낡은(stale) 것이 되어 화면에 나오지 않는다(언리얼과 같다.

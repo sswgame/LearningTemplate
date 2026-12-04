@@ -23,7 +23,7 @@
 #include "Engine/Reflection/TypeRegistry.h"
 
 /**
- * @file ReflectionMetadata.cpp
+ * @file PropertyMetadata.cpp
  * @brief `TypeMetadata` · `PropertyMetadata` · `FunctionMetadata` 의 기본값과 에디터 메타데이터 읽기입니다.
  */
 namespace sw

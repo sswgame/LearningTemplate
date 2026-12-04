@@ -1,5 +1,5 @@
 /**
- * @file StateIOReflectedTestTypes.h
+ * @file StateIOReflectedTestState.h
  * @brief `StateIO::reflected` 단위 테스트(`TestStateIOReflected.cpp`)가 쓰는 리플렉션 상태 형식입니다 — 칸 형식마다 하나씩, 판과 패치 사슬, 손 본문 더하기.
  */
 #pragma once

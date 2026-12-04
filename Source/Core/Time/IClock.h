@@ -1,5 +1,5 @@
 /**
- * @file Clock.h
+ * @file IClock.h
  * @brief 시각을 직접 읽지 않고 받아 쓰는 객체가 받는 시계 계약(`IClock`)과 두 구현 — 운영(`SystemMonotonicClock`)과 수동(`ManualClock`)입니다.
  * @details 매 틱 `now` 인자를 받는 서비스는 이 계약이 필요 없다. 이것은 틱 밖에서도 시각을 읽는 객체(임시 저장소의 만료 · 요청 시한 ·
  *          다시 연결 백오프, I/O 스레드)가 받는다. 운영은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 주고 손으로 민다 — 실제로 잠들지 않는다.

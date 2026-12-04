@@ -1,5 +1,5 @@
 /**
- * @file ShaderCompilerBackend.h
+ * @file ShaderBackendRunResult.h
  * @brief 바깥 셰이더 컴파일러(DXC · FXC · Tint)를 부르는 자리입니다. 바이트코드의 바이트를 정하는 인자 · 플래그 · 후처리가 모두 여기 있습니다.
  * @details 이 파일들이 셰이더 컴파일러의 코드 지문(`Config/Dev/CookCodeInputs.json` "ShaderCompiler")이다 — DDC 조회 · 묶음 · 쿠킹 순서를 고쳐도 셰이더를 다시 컴파일하지 않게
  *          요청을 다루는 `ShaderCompiler.cpp` 와 나눈다(언리얼이 셰이더 형식 모듈 `IShaderFormat::GetVersion` 과 `FShaderCompilingManager` 를 나눈 것과 같다).

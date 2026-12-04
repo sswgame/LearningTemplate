@@ -1,5 +1,5 @@
 /**
- * @file TestRHIBackendSupport.cpp
+ * @file TestRHIBackendRelease.cpp
  * @brief 네 백엔드가 함께 쓰는 보조 자료구조(`RHI/Backend`) 테스트 — 해제 큐의 지연과 펜스, bindless 등록표의 주인별 해제, 핸들 표의 세대 무효화, 셰이더 요청 해석, 상수 버퍼 링 거울, 추적 상태 전이입니다.
  */
 #include "pch.h"

@@ -1,5 +1,5 @@
 /**
- * @file AnimationPlayback.h
+ * @file IAnimationPlayable.h
  * @brief 2D 와 3D 가 함께 쓰는 재생 핵심입니다. 재생할 것(`IAnimationPlayable`), 시간 커서, 알림 트랙을 담습니다.
  * @details 스프라이트 클립 구간과 스켈레탈 클립은 "샘플이 무엇을 내는가"만 다르다(프레임 번호와 본 포즈). 시간을 흘리고, 되감고,
  *          끝을 알고, 지나간 알림을 고르는 일은 둘이 같으므로 여기에 한 벌만 둔다(`AnimationPlayer` 와 `AnimationGraphPlayer` 도 이것만 본다).

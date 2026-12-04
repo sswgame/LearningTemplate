@@ -1,5 +1,5 @@
 /**
- * @file ShadowSetup.h
+ * @file FrameShadowData.h
  * @brief 한 프레임의 그림자 배치를 게임 스레드에서 만듭니다. 그림자 아틀라스의 슬롯 나누기, 뷰마다의 방향광 캐스케이드, 점광과 스폿 타일을 다룹니다.
  * @details 그림자 맵은 아틀라스 둘입니다 — 방향광 캐스케이드의 `ShadowMap` 과 점광 · 스폿의 `LocalShadowMap`(유니티 URP 의 주광 · 추가 광 아틀라스 분리).
  *          한 장에 섞으면 캐스케이드가 사분면을 내줘야 하고 점광 · 스폿 칸이 캐스케이드 수에 묶였다(감사 RN-4). 두 장은 한 변이 같다(`gv_shadowMapResolution`).

@@ -1,5 +1,5 @@
 /**
- * @file DataCatalogReferences.h
+ * @file DataCatalogReferenceRules.h
  * @brief 카탈로그 안의 id 참조 규칙("이 원소의 이 속성은 저 원소의 id 다")을 데이터 표 한 벌로 적고, 런타임 · 쿠커 · 에디터가 같은 표로 봅니다.
  *
  * @details 예전에는 규칙이 카탈로그 .cpp 의 멤버 포인터 표(`XMLCatalogReference`)라 게임 모듈을 올리기 전에 도는 팩 쿠킹이 볼 수 없었고, 깨진 참조는 로그만 남긴 채

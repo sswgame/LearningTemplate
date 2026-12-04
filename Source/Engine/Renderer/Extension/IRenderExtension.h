@@ -1,5 +1,5 @@
 /**
- * @file RenderExtension.h
+ * @file IRenderExtension.h
  * @brief 모듈(게임 · 키트)이 렌더러를 확장하는 계약입니다 — 확장 객체(`IRenderExtension`), 패스 빌더(`ExtensionPassBuilder`), 패스 실행 컨텍스트(`ExtensionPassContext`),
  *        씬 프록시(`IExtensionSceneProxy`)입니다.
  * @details 언리얼의 `ISceneViewExtension` + `FRDGBuilder::AddPass` + `FPrimitiveSceneProxy` 와 같은 선입니다.

@@ -1,5 +1,5 @@
 /**
- * @file PhysicsField.h
+ * @file PhysicsFieldSample.h
  * @brief 물리 필드 표본입니다 — 한 바디가 이번 프레임에 받는 환경의 물리(중력 배율 · 가속 · 흐름 · 유체 저항 · 부력 유체 · 마찰 · 잠긴 비율)를 한 값으로 둡니다.
  * @details 무중력 · 저중력 · 바다 · 바람 · 소용돌이 · 빙판이 같은 칸의 다른 값이다. 표본을 만드는 쪽(GameFramework 지역 효과의 `PhysicsField` 모듈)은 바디를 모르고,
  *          받는 쪽(`CharacterControllerComponent` · `RigidBodyComponent`)은 지역을 모른다 — 엔진 층은 값만 안다. 언리얼 `APhysicsVolume`(유체 저항 · 물 · 중력)과

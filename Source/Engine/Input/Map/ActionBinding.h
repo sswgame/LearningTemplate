@@ -1,5 +1,5 @@
 /**
- * @file InputBinding.h
+ * @file ActionBinding.h
  * @brief 입력 맵의 스키마 형식입니다. 액션 값 타입 · 바인딩 종류 · 트리거 · 페이즈 · 스틱 · 레이어 정의 · 액션 핸들 · 바인딩 하나(`ActionBinding`).
  * @details `InputMap.h` 에서 뗐다 — 발화 규칙(`InputTriggerRules`) · 리매핑 · 글리프처럼 맵 본체 없이 바인딩만 보는 쪽이 맵 전체를 include 하지 않게 한다.
  */

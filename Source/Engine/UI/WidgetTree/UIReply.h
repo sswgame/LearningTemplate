@@ -1,5 +1,5 @@
 /**
- * @file UIEvents.h
+ * @file UIReply.h
  * @brief 위젯이 받는 이벤트 값입니다. 경로 단계, 포인터, 액션, 글자와 처리 결과(UIReply)를 정의합니다.
  * @details 이벤트는 위젯 경로(루트에서 잎)를 따라 터널링(미리보기) 다음 버블링으로 간다. 처리(`UIReply::makeHandled`)하면 거기서 멈춘다(언리얼의 FReply).
  */

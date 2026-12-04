@@ -1,5 +1,5 @@
 /**
- * @file PackTypes.h
+ * @file PackHeader.h
  * @brief .pack 바이너리 레이아웃(헤더 · FAT 항목)과 팩 열거입니다. 이 헤더가 레이아웃의 원본입니다.
  * @details 레이아웃은 데이터가 아니라 형식이라 C++ 구조체로 손으로 씁니다. 팩을 쓰는 쪽(`PackStreamWriter`)과 읽는 쪽(`PackReader`)이
  *          같은 구조체를 그대로 쓰고 읽으므로 두 쪽의 오프셋이 어긋날 수 없습니다 — 예전에는 계약 JSON 에서 C++ 헤더와 파이썬 `struct.pack` 이

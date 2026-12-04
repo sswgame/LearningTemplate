@@ -1,5 +1,5 @@
 /**
- * @file Win32RawMouse.h
+ * @file Win32RawMouseUtil.h
  * @brief Win32 원시 마우스 보고(`RAWMOUSE`)를 픽셀 이동량으로 읽습니다(WM_INPUT).
  */
 #pragma once

@@ -1,5 +1,5 @@
 /**
- * @file RenderPassNames.h
+ * @file AttachmentNames.h
  * @brief 첨부 이름과 패스 상수 · 자원 이름의 hashed_string 캐시입니다(프레임 렌더러의 번역 단위들이 함께 쓴다).
  */
 #pragma once

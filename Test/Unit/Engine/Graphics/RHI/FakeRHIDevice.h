@@ -1,5 +1,5 @@
 /**
- * @file RHIFakeDevice.h
+ * @file FakeRHIDevice.h
  * @brief GPU 없이 도는 가짜 RHI 디바이스 · 커맨드 리스트 — 디바이스를 받는 엔진 코드(종료 순서 · 미룬 핸들 · 네이티브 핸들 조회 · 렌더 그래프 병렬 기록 · 해제 큐)를 단위 테스트에서 본다.
  * @details 실제 인터페이스(`IRHIDevice` · `IRHICommandList`)의 순수 가상을 모두 구현한다 — 인터페이스가 바뀌면 이 헤더가 컴파일되지 않는 것이 의도다
  *          (언리얼 `FNullDynamicRHI` 처럼 기록 없이 받기만 하는 백엔드). 그리기는 하지 않고 기록 범위 · 제출 순서 · 종료 단계만 적는다.

@@ -1,5 +1,5 @@
 /**
- * @file AndroidClipboard.cpp
+ * @file AndroidPlatformClipboard.cpp
  * @brief Android 클립보드입니다. JNI 로 액티비티의 `ClipboardManager` 를 부른다(NDK 에는 클립보드 API 가 없다).
  * @details 읽기: `getPrimaryClip().getItemAt( 0 ).coerceToText( activity ).toString()`, 쓰기: `setPrimaryClip( ClipData.newPlainText( "", text ) )`.
  *          글은 `AndroidJNIString`(UTF-16 단위, `GetStringChars` · `NewString`)으로 옮긴다. JNI 의 `NewStringUTF` · `GetStringUTFChars` 는 수정 UTF-8 이라

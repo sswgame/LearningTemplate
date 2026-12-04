@@ -1,5 +1,5 @@
 /**
- * @file RHIIndirectCommand.h
+ * @file RHIDrawIndexedIndirectCommand.h
  * @brief 간접 드로우 · 디스패치 인자입니다(GPU 가 읽는 바이트 배치).
  */
 #pragma once

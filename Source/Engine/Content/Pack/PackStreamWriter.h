@@ -1,5 +1,5 @@
 /**
- * @file PackWriter.h
+ * @file PackStreamWriter.h
  * @brief .pack(SWPK) 아카이브를 쓰는 곳 하나(`PackStreamWriter`)입니다. 쿠커(`PackCooker`) · 패치 만들기 · 모드 팩 · 테스트(`PackTestUtil`)가 같이 씁니다.
  * @details 레이아웃은 `PackTypes.h` 의 구조체이고, 리더(`PackReader`)가 같은 구조체를 읽습니다. 쓰는 곳이 하나라 "쓰는 쪽과 읽는 쪽의
  *          오프셋이 어긋난 팩" 이 형식으로 생기지 않습니다(예전에는 파이썬 쿠커 · 테스트 도우미 · 리더가 레이아웃을 따로 들었다).

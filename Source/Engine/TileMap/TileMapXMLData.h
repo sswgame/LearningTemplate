@@ -1,5 +1,5 @@
 /**
- * @file TileMapXML.h
+ * @file TileMapXMLData.h
  * @brief 타일맵 XML 문서 스키마 (Engine 소유, Editor/GameFramework 공용)
  */
 #pragma once

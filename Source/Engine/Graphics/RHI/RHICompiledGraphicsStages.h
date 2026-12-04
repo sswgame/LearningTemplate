@@ -1,5 +1,5 @@
 /**
- * @file RHICompiledShaderStages.h
+ * @file RHICompiledGraphicsStages.h
  * @brief 백엔드 PSO 생성이 받는 셰이더 바이트코드 서술입니다 — 컴파일 · 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 한 번 끝냈다.
  * @details 예전에는 백엔드 다섯이 PSO 를 만들며 각자 셰이더 캐시를 불러 컴파일하고 정점 리플렉션을 했다 — 같은 다섯 단계를 저마다의 순서로 돌아 실패 처리 차례가 갈렸다
  *          (Vulkan 은 컴파일 뒤, WebGPU 는 컴파일 전에 선택 스테이지를 거절했다). 이제 백엔드는 바이트코드 · 진입점 · 정점 속성 마스크만 받는다.

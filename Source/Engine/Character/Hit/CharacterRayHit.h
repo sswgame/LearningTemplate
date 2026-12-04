@@ -1,5 +1,5 @@
 /**
- * @file CharacterHit.h
+ * @file CharacterRayHit.h
  * @brief 맞힘 도우미 모음입니다. 광선(3D, 2D)으로 맞은 오브젝트, 바디, 재질을 찾고, 히트 존(이름, 피해 배율)을 고르고, 맞은 오브젝트의 컴포넌트에 알립니다.
  * @details 근접 판정(`MeleeHitWindow.h` — 알림 테이블의 `HitWindow` 와 킷의 `MeleeHitboxComponent`)과 무기의 레이캐스트가 같은 경로를 쓴다(언리얼의 LineTrace, `FHitResult::BoneName`, Physics Asset 바디의 부위,
  *          `TakeDamage` 흐름에 해당한다). 쏘는 오브젝트의 바디는 모두 건너뛴다(`PhysicsQueryFilter::_ignoreUserData`, 래그돌 뼈와 든 무기). 맞은 바디는 사용자 값으로

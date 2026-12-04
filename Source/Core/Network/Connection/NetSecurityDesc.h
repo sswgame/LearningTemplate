@@ -1,5 +1,5 @@
 /**
- * @file NetEndpointSecurity.h
+ * @file NetSecurityDesc.h
  * @brief UDP 연결의 보안 설정 — 방식(평문 · 암호화), 서버의 세션 토큰 인증기, 클라이언트가 연결 때 내미는 자격입니다.
  * @details 암호화(`NetSecurityMode::Encrypted`)는 연결 수립에 일회 X25519 키 교환, 그 뒤 데이터 · 끊기 패킷마다 AEAD(nonce = 방향 IV XOR 64 비트 패킷 번호,
  *          1024 재전송 방지 창)다 — Valve GameNetworkingSockets · 언리얼 AESGCMHandlerComponent 와 같은 모양. 방식 · 토큰 결속 여부는 프로토콜 id 에 섞여

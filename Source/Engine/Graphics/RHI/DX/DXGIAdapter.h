@@ -1,5 +1,5 @@
 /**
- * @file RHIDxgiAdapter.h
+ * @file DXGIAdapter.h
  * @brief 디바이스를 만들 DXGI 하드웨어 어댑터 고르기입니다(DX11, DX12 공유).
  *
  * [왜 필요한가]

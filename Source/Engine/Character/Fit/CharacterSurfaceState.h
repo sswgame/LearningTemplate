@@ -1,5 +1,5 @@
 /**
- * @file SurfaceState.h
+ * @file CharacterSurfaceState.h
  * @brief 몸 표면 상태입니다. 몸 영역마다 머티리얼 값 채널(젖음, 흙, 피, 상처 등)과, 부품마다 UV 공간 마스크(맞은 위치 스탬프, 찢김 구멍)를 담습니다.
  * @details 채널은 데이터 테이블(`SurfaceChannelTable`, `*.surfacechannels.xml`)의 항목 하나씩이며, 이름, 초당 감쇠, 최댓값, UV 마스크 해상도,
  *          알파 잘라 내기(찢김)를 가진다. 영역 값은 머티리얼 파라미터로 올리고(영역마다 채널 순서의 벡터), UV 마스크는 텍스처로 올린다(통합 쪽 일이다).

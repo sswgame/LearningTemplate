@@ -1,5 +1,5 @@
 /**
- * @file AudioBlock.h
+ * @file AudioBlockBuffer.h
  * @brief 블록 하나의 오디오를 담는 평면(planar) 형식입니다. 채널마다 `AudioBlockView::kBlockFrameCount` 프레임이 연속으로 놓이고, 채널 수를 형식이 싣습니다.
  * @details 버스 입력, 보이스 작업 버퍼, 믹서 출력이 모두 이 형식이다. 채널별 램프 · 피크 · 이펙트 상태가 채널 수에 상관없이 같은 루프가 된다.
  *          인터리브는 장치 경계(`AudioEngine::render`)와 클립 읽기에만 남는다. 같은 블록에서 채널 `channelIndex` 의 시작은

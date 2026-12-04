@@ -1,5 +1,5 @@
 /**
- * @file FitOperator.h
+ * @file IFitOperator.h
  * @brief 피팅 연산의 계약(`IFitOperator`)과 이름 붙은 레지스트리(`FitOperatorRegistry`)입니다. 상호작용 테이블이 연산을 이름으로 고릅니다.
  * @details 연산은 단계 하나에 속한다. 변형(`Deform`)은 조임과 밀어내기이며 야코비 반복 안에서 정점 변위를 더한다. 덮임(`Coverage`)은 잘라 내기이며 덮인
  *          삼각형을 표시한다. 검증(`Validate`)은 보고한다. 새 효과는 연산 하나를 등록하면 테이블에서 쓸 수 있다. 기본 연산 넷(`Shrink`, `Push`, `Cut`, `Report`)은

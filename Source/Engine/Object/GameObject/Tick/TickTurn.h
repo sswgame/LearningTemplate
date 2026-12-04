@@ -1,5 +1,5 @@
 /**
- * @file TickInterval.h
+ * @file TickTurn.h
  * @brief 컴포넌트 틱의 주기입니다 — 형식이 선언한 주기(`Component::kTickInterval`) · 서브틱 주기(`Component::registerSubTick`)가 이번 프레임에 몇 번 찼는지 셉니다.
  * @details 언리얼 `FTickFunction::TickInterval` 자리다. 언리얼은 틱 함수마다 남은 시간을 들고 식은 목록에서 깨우지만, 여기서는 남은 시간을 들지 않는다 —
  *          씬이 지나온 시간(`SceneTickScheduler`)과 컴포넌트 id 의 위상에서 바로 센다. 그래서 저장 · 상태 해시 · 워커 사이에 옮길 칸이 없고, 같은 시간 · 같은 id 면 어느 실행 ·

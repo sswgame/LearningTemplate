@@ -1,5 +1,5 @@
 /**
- * @file SerializerTestTypes.h
+ * @file SerializerSample.h
  * @brief 직렬화 도우미 단위 테스트(`Test/Unit/Engine/Serialization/Serializer`)가 쓰는 반사 타입입니다 — 코드젠을 거쳐 Engine 모듈에 오른다.
  * @details 개발 구성만 코드젠한다(배포 구성은 `Test/` 의 반사 헤더를 훑지 않는다). 컴포넌트가 아닌 값 타입만 둔다.
  */

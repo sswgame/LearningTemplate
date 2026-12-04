@@ -1,5 +1,5 @@
 /**
- * @file TestRenderDebugRegistry.cpp
+ * @file TestRenderDebugRegistrySubsystem.cpp
  * @brief 렌더링 런타임 디버그 우편함(`RenderDebugRegistrySubsystem`) 테스트 — 프레임 디버거의 멈춤 규칙 · 기록 순서 · 통계, 버퍼 읽기 요청의 바뀜(GPU 없음).
  */
 #include "pch.h"

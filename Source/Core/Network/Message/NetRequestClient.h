@@ -1,5 +1,5 @@
 /**
- * @file NetRequest.h
+ * @file NetRequestClient.h
  * @brief 서비스 요청-응답(복제용 RPC 아님)을 제공합니다. 요청 ID, 시한, 취소, 멱등 키를 다루며 Request, Response, Cancel 프레임 위에서 동작합니다.
  * @details 와이어 형식(본문은 `BitWriter`)은 다음과 같다.
  *          Request 는 `varuint 요청 ID`, 16비트 메서드, `varuint 시한(ms)`, 1비트 키 있음, [32 x 4비트 키], 1비트 추적 ID 있음, [32 x 4비트 추적 ID], 바이트 정렬, 본문 순서다.

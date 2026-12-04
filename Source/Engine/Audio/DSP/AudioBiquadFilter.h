@@ -1,5 +1,5 @@
 /**
- * @file AudioBiquad.h
+ * @file AudioBiquadFilter.h
  * @brief 2 차 IIR 필터(바이쿼드)입니다. RBJ "Audio EQ Cookbook" 계수와 채널별 상태(전치 직접형 II)를 담습니다.
  * @details 버스 이펙트(LowPass, HighPass, BandPass, Peaking, 셸빙)와 보이스의 가림, 거리 로우패스가 함께 씁니다.
  */

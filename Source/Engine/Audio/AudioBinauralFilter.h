@@ -1,5 +1,5 @@
 /**
- * @file AudioBinaural.h
+ * @file AudioBinauralFilter.h
  * @brief 헤드폰용 바이노럴 렌더러입니다. 모노 소스 하나를 두 귀 신호로 바꿉니다(구 머리 모델 HRTF).
  * @details 측정 데이터(SOFA) 없이 Brown · Duda(1998)의 구 머리 모델을 쓴다. 귀마다 두 가지를 건다.
  *          - 도달 시간 차(ITD): 귀 축과 소리 방향 사이 각 θ 에서 지연 = (a/c)(1 − cos θ)(θ < 90°), (a/c)(1 + θ − π/2)(그 밖). 머리 반지름 a = 8.75 cm.

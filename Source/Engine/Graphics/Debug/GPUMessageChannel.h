@@ -1,5 +1,5 @@
 /**
- * @file GPUMessage.h
+ * @file GPUMessageChannel.h
  * @brief 셰이더 메시지 채널의 CPU 쪽입니다 — 셰이더가 UAV 링에 적은 기록(메시지 id · 픽셀 또는 스레드 · 인자 넷)을 몇 프레임 뒤 비동기 되읽기로 읽어, id 의 서식으로 풀어 로그로 냅니다.
  * @details 언리얼 ShaderPrint(`ShaderPrint::PrintSymbol` — 글자를 GPU 에서 그린다) · ShaderDebug, 유니티 셰이더 printf 선과 같은 자리다. 여기서는 글자를 GPU 에서 만들지 않고
  *          id 와 인자 비트만 적는다 — 서식 문자열은 CPU 표에 있다(`SW_GPU_MESSAGE_FORMAT`). 그래서 셰이더에 문자열 리터럴이 없고, 로그 · 시나리오 판정(`ExpectLog`)이 같은 줄을 본다.

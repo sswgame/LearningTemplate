@@ -1,5 +1,5 @@
 /**
- * @file RHIHandles.h
+ * @file RHIHandle.h
  * @brief RHI 자원 핸들(버퍼, 텍스처, 힙, PSO)과 bindless 디스크립터 인덱스입니다.
  * @details 핸들 값 형식만 담는다. 핸들을 들고 다니기만 하는 헤더(머티리얼, 캔버스)가 서술체(`RHITextureDesc.h` 등)를 끌지 않게 따로 둔다.
  *          장치 콜백 별칭은 `RHIDeviceCallbacks.h`, 버퍼 구간은 `RHIBufferSlice.h` 에 있다.
