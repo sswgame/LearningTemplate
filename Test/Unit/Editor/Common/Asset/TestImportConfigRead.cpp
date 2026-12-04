@@ -6,7 +6,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 

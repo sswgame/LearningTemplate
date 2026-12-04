@@ -34,10 +34,10 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/CameraComponent.h"

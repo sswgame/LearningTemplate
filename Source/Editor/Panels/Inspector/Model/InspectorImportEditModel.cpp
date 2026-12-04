@@ -19,7 +19,7 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/XML/XMLFields.h"

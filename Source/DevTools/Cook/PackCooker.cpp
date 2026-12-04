@@ -19,7 +19,6 @@
 #include "DevTools/Cook/PackReachableSet.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineConstants.h"
@@ -28,6 +27,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetCookPath.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"

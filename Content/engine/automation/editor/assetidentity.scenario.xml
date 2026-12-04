@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="67a68f43c04cb01817d3d770f9698c9f"?>
 <!--
-  에디터 시나리오 — 에셋 정체성(GUID)의 짝: 가져오기는 새 GUID 를 주고, 내용 바꾸기는 GUID 를 지킨다(Source/Engine/Asset/AssetDatabase.h).
+  에디터 시나리오 — 에셋 정체성(GUID)의 짝: 가져오기는 새 GUID 를 주고, 내용 바꾸기는 GUID 를 지킨다(Source/Engine/Content/AssetDatabase.h).
   가져오기는 콘텐츠 브라우저 Import 와 같은 길(asset.import — EditorAssetFileCommands::importFiles)이고 대상은 리소스 트리 안의 임시 폴더 scratch/import/ 뿐이다(.gitignore 가 무시).
   ① 우리 형식 글(프리팹 — 머리 <?asset guid?>)과 원본(SQL 글 — 곁의 .meta)을 하나씩 가져온다. 가져온 프리팹은 원본의 머리를 든 채 복사되므로 새 GUID 로 바뀌어야 한다.
   ② 둘의 내용을 다른 파일로 바꾼다(asset.replaceContent) — 바꾸기 전에 GUID 가 없거나(가져오기가 주지 않았다) 바꾼 뒤 GUID 가 다르면 명령이 실패한다.

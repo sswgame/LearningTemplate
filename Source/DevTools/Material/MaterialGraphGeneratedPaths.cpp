@@ -15,7 +15,7 @@
 #include "DevTools/Material/MaterialGraphDef.h"
 #include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIndex.h"

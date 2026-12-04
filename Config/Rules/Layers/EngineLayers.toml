@@ -35,8 +35,6 @@ Console = 1
 "Graphics/RHI/RHISurfaceExtent.h" = 1   # 방향 태그가 붙은 화면 크기뿐(Core 만) — 창 표면 계약(`IRenderSurface`, 3 층)이 논리 크기를 낸다
 "Graphics/RenderState/RenderState.h" = 1 # 렌더 상태 값 형식과 열거뿐(Core · 공용 형식 · 리플렉션 표식만) — RHIFormat.h 가 끈다
 "Graphics/Shader/ShaderSourceAsset.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
-"Asset/AssetDatabase.h" = 1             # 에셋 정체성 규칙 · GUID 색인(Content · Config · 직렬화만 읽는다) — 저장 입구(`AssetComposer::saveText`, 1 층)가 머리 글 쓰기 입구(`AssetIdentityRules::writeHeaderText`)를 지난다
-"Asset/AssetDatabase.cpp" = 1
 # 2 — 콘텐츠: 에셋 · 글 · 현지화
 Asset = 2
 Text = 2
@@ -106,4 +104,4 @@ Module = 11
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
-"1" = "Serialization · Config · Content · Behavior 가 서로 읽는다(Content↔Serialization 13/39, Config↔Serialization 21/1, Config↔Content 13/8, Behavior↔Serialization 2/2). 기반 층을 직렬화 → 콘텐츠 → 설정 단으로 나누면 끊긴다"
+"1" = "Serialization · Config · Content · Behavior 가 서로 읽는다(Content↔Serialization 15/40, Config↔Serialization 21/1, Config↔Content 13/10, Behavior↔Serialization 2/2). 기반 층을 직렬화 → 콘텐츠 → 설정 단으로 나누면 끊긴다"

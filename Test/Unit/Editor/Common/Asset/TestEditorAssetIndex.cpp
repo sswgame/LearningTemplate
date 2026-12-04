@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetScanCache.h"
 

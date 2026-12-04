@@ -16,8 +16,8 @@
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"

@@ -20,8 +20,8 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Animation/AnimationSet.h"
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"

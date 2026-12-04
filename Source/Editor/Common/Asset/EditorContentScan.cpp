@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
 
 namespace sw::editor

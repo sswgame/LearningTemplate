@@ -7,7 +7,7 @@
 
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 
 #include "Framework/TestCaseRegistration.h"

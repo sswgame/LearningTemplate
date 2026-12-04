@@ -8,7 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
