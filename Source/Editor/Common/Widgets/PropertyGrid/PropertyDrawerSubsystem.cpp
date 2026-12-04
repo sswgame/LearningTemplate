@@ -1107,7 +1107,7 @@ namespace sw::editor
 
     void PropertyDrawerSubsystem::syncWithRegistry()
     {
-        using DrawerRegistry                        = EditorExtensionRegistry<EditorPropertyDrawerRegistration>;
+        using DrawerRegistry                        = NamedEntryRegistry<EditorPropertyDrawerRegistration>;
         const EditorExtensionRegistrationList& list = DrawerRegistry::getList();
         if ( list.getGeneration() == _syncedGeneration )
             return;

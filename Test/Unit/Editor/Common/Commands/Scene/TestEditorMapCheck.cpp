@@ -40,9 +40,9 @@ namespace
                       &EditorMapCheckTestInternal::collectTestIssues
             }
             {
-                SW_EXPECT_TRUE( EditorExtensionRegistration::addTo( EditorExtensionRegistry<EditorMapCheckRegistration>::getList(), _registration ) );
+                SW_EXPECT_TRUE( NamedEntryRegistry<EditorMapCheckRegistration>::registerEntry( &_registration ) );
             }
-            ~ScopedCheck() { EditorExtensionRegistration::removeFrom( EditorExtensionRegistry<EditorMapCheckRegistration>::getList(), _registration ); }
+            ~ScopedCheck() { NamedEntryRegistry<EditorMapCheckRegistration>::unregisterEntry( &_registration ); }
             ScopedCheck( const ScopedCheck& )            = delete;
             ScopedCheck& operator=( const ScopedCheck& ) = delete;
         };

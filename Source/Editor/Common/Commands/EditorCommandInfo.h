@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

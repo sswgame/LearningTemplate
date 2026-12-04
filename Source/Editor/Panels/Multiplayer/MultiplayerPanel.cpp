@@ -85,7 +85,7 @@ namespace sw::editor
 
     void MultiplayerPanel::syncTabs()
     {
-        using Registry                              = EditorExtensionRegistry<EditorMultiplayerTabRegistration>;
+        using Registry                              = NamedEntryRegistry<EditorMultiplayerTabRegistration>;
         const EditorExtensionRegistrationList& list = Registry::getList();
         if ( list.getGeneration() == _tabGeneration )
             return;

@@ -17,7 +17,7 @@ namespace sw::editor
 {
     namespace
     {
-        using AssetTypeList = EditorExtensionRegistry<EditorAssetTypeRegistration>;
+        using AssetTypeList = NamedEntryRegistry<EditorAssetTypeRegistration>;
 
         /** @brief 규칙 하나가 경로에 맞은 결과입니다. 맞지 않으면 `_pRule` 이 nullptr 입니다. */
         struct RuleMatch

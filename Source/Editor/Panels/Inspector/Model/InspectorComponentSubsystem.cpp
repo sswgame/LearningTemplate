@@ -86,7 +86,7 @@ namespace sw::editor
 
     void InspectorComponentSubsystem::syncWithRegistry()
     {
-        using InspectorRegistry                     = EditorExtensionRegistry<EditorInspectorRegistration>;
+        using InspectorRegistry                     = NamedEntryRegistry<EditorInspectorRegistration>;
         const EditorExtensionRegistrationList& list = InspectorRegistry::getList();
         if ( list.getGeneration() == _syncedGeneration )
             return;

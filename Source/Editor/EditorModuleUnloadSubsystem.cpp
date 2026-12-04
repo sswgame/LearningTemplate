@@ -2,7 +2,7 @@
 
 #include "Editor/EditorModuleUnloadSubsystem.h"
 
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"

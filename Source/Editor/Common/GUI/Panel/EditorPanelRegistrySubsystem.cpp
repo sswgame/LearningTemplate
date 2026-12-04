@@ -172,7 +172,7 @@ namespace sw::editor
 
     void EditorPanelRegistrySubsystem::syncWithRegistry()
     {
-        using PanelRegistry                         = EditorExtensionRegistry<EditorPanelRegistration>;
+        using PanelRegistry                         = NamedEntryRegistry<EditorPanelRegistration>;
         const EditorExtensionRegistrationList& list = PanelRegistry::getList();
         if ( list.getGeneration() == _syncedGeneration )
             return;

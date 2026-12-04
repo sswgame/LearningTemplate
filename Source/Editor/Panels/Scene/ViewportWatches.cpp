@@ -260,7 +260,7 @@ namespace sw::editor
             if ( pPanels == nullptr )
                 return false;
             const SceneViewPanel*               pPanel        = pPanels->findPanel<SceneViewPanel>();
-            const EditorVisualizerRegistration* pRegistration = EditorExtensionRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
+            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
             if ( pPanel == nullptr || pRegistration == nullptr )
                 return false;
             outValue = pPanel->getViewportClient().getOverlayBars()._visualizerToggles.isOn( *pRegistration ) ? 1.0 : 0.0;

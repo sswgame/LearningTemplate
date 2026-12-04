@@ -39,17 +39,15 @@ namespace
             _model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]()
         { return _interaction; } ) }
         {
-            s_changedCount                        = 0;
-            EditorExtensionRegistrationList& list = EditorExtensionRegistry<EditorPreferencesRegistration>::getList();
-            SW_EXPECT_TRUE( EditorExtensionRegistration::addTo( list, _section ) );
-            SW_EXPECT_TRUE( EditorExtensionRegistration::addTo( list, _page ) );
+            s_changedCount = 0;
+            SW_EXPECT_TRUE( NamedEntryRegistry<EditorPreferencesRegistration>::registerEntry( &_section ) );
+            SW_EXPECT_TRUE( NamedEntryRegistry<EditorPreferencesRegistration>::registerEntry( &_page ) );
         }
 
         ~PreferencesViewModelTest()
         {
-            EditorExtensionRegistrationList& list = EditorExtensionRegistry<EditorPreferencesRegistration>::getList();
-            EditorExtensionRegistration::removeFrom( list, _page );
-            EditorExtensionRegistration::removeFrom( list, _section );
+            NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_page );
+            NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_section );
         }
 
         static void onChanged() { ++s_changedCount; }
@@ -71,7 +69,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EmptyFilterShowsEverySectionAndSelects
 {
     const vector<const EditorPreferencesRegistration*>& listVisible = _model.refreshVisibleSections( "" );
 
-    SW_EXPECT_EQUAL( EditorExtensionRegistry<EditorPreferencesRegistration>::getCount(), _model.getVisibleSectionCount() );
+    SW_EXPECT_EQUAL( NamedEntryRegistry<EditorPreferencesRegistration>::getCount(), _model.getVisibleSectionCount() );
     SW_EXPECT_TRUE( contains( listVisible, _section ) );
     SW_EXPECT_TRUE( contains( listVisible, _page ) );
     SW_EXPECT_TRUE( _model.getSelected() == listVisible.front() );
@@ -121,7 +119,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, SectionRemovedByModuleUnloadIsNotHeld 
     (void)_model.refreshVisibleSections( "zztest/section" );
     SW_EXPECT_TRUE( _model.getSelected() == &_section );
 
-    EditorExtensionRegistration::removeFrom( EditorExtensionRegistry<EditorPreferencesRegistration>::getList(), _section );
+    NamedEntryRegistry<EditorPreferencesRegistration>::unregisterEntry( &_section );
     (void)_model.refreshVisibleSections( "zztest/section" ); // 검색 글은 같고 등록 세대만 바뀌었다
 
     SW_EXPECT_NULL( _model.getSelected() );

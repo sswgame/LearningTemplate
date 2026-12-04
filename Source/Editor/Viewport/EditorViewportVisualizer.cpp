@@ -172,12 +172,12 @@ namespace sw::editor
 
     uint32 EditorViewportVisualizer::getCount()
     {
-        return EditorExtensionRegistry<EditorVisualizerRegistration>::getCount();
+        return NamedEntryRegistry<EditorVisualizerRegistration>::getCount();
     }
 
     const EditorVisualizerRegistration& EditorViewportVisualizer::getAt( uint32 index )
     {
-        return EditorExtensionRegistry<EditorVisualizerRegistration>::getAt( index );
+        return NamedEntryRegistry<EditorVisualizerRegistration>::getAt( index );
     }
 
     void EditorViewportVisualizer::drawAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles, const EditorVisualizerDrawList& drawList,

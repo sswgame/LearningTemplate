@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 

@@ -96,7 +96,7 @@ namespace sw::editor
 
     void EditorPopupSubsystem::syncWithRegistry()
     {
-        using PopupRegistry                         = EditorExtensionRegistry<EditorPopupRegistration>;
+        using PopupRegistry                         = NamedEntryRegistry<EditorPopupRegistration>;
         const EditorExtensionRegistrationList& list = PopupRegistry::getList();
         if ( list.getGeneration() == _syncedGeneration )
             return;

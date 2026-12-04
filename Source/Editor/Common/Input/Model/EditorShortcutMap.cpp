@@ -56,13 +56,13 @@ namespace sw::editor
 
     void EditorShortcutMap::rebuildIfExtensionsChanged()
     {
-        if ( EditorExtensionRegistry<EditorInputMapRegistration>::getList().getGeneration() != _syncedMapGeneration && rebuildMap() == false )
+        if ( NamedEntryRegistry<EditorInputMapRegistration>::getList().getGeneration() != _syncedMapGeneration && rebuildMap() == false )
             SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap2", "EditorInputActionSubsystem: the editor input map could not be rebuilt after an extension module changed - see above" );
     }
 
     bool EditorShortcutMap::rebuildMap()
     {
-        using MapRegistry    = EditorExtensionRegistry<EditorInputMapRegistration>;
+        using MapRegistry    = NamedEntryRegistry<EditorInputMapRegistration>;
         _syncedMapGeneration = MapRegistry::getList().getGeneration();
         _focusedPanelLayer   = {};
 

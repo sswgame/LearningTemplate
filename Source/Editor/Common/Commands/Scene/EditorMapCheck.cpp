@@ -74,7 +74,7 @@ namespace sw::editor
 
     uint32 EditorMapCheck::runAll( GameObjectManager& manager )
     {
-        using MapCheckRegistry = EditorExtensionRegistry<EditorMapCheckRegistration>;
+        using MapCheckRegistry = NamedEntryRegistry<EditorMapCheckRegistration>;
         const Stopwatch stopwatch;
         vector<string>  listPackAsset;
         EditorMapCheckInternal::collectPackAssets( listPackAsset );

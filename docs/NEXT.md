@@ -15,7 +15,7 @@
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
 
 라. 정적 등록 · 서브시스템 단일화
-- 등록 장치 일곱 벌(RegistrationList · RegistrationSlot · NameRegistry · NamedEntryRegistry · RegistrationChain · StaticRegistrar · EditorExtensionRegistry)을 정본 하나로 모으고 핫 리로드 처리를 한 곳에 둔다. 가변 정적 허용(260)을 줄인다.
+- 등록 장치 정본은 저장 `RegistrationList` · 형식 있는 읽기 `NamedEntryRegistry` 다(EditorExtensionRegistry 는 합쳤고 RegistrationSlot 은 안을 목록으로 바꿨다). 남은 몫: `NameRegistry`(값 소유, 10 파일 11 멤버)를 목록 + 주인의 값 저장소로 옮기고 `addOwned` 그림자를 목록 그림자로 합친다. 등록 시점 두 벌 `StaticRegistrar`(65 파일) · `ModuleObjectRegistrar`(지연 attach)를 지연 한 벌로 모은다(테스트 실행 파일 이미지도 로더가 걷게 고친 뒤) — 그러면 `RegistrationReloadScope` 와 목록 그림자를 지운다. 가변 정적 예외 259 줄 가운데 등록 장치 몫은 약 10(SQL 드라이버 손 등록자 둘 · `EngineSubsystemRegistration` s_list 등)이다.
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다.
 
 마. Dev 분리와 핫 리로드

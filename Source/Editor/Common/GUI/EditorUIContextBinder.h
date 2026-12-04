@@ -6,7 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 
 namespace sw::editor
 {
