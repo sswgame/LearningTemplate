@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/CompressionStream.h"
-#include "Core/Compression/ICompressionCodec.h"
-#include "Core/Compression/RLECompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/CompressionStream.h"
+#include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/Compression/RLECompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 
 // 압축 — Null · RLE 코덱 왕복, 레지스트리 조회, 활성 레지스트리에 등록한 코덱을 스트림이 쓰는가, 스트림 헤더 · 체크섬,

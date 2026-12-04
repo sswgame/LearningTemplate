@@ -7,13 +7,14 @@
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Compression/CompressionCodecInfo.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {

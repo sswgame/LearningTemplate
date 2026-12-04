@@ -24,10 +24,10 @@ from generate.file_digest_cache import FileDigestCache  # noqa: E402
 from generate.generator_output import make_generated_header, write_generated_file # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
-# 핫 리로드가 갈아 끼우지 않는 쪽의 헤더다: Core · Engine, 모듈과 호스트의 계약(ModuleAPI), 공용 모듈(GameFramework — 섀도 복사 없이 한 번
+# 핫 리로드가 갈아 끼우지 않는 쪽의 헤더다: Core · Foundation · Engine(한 이미지), 모듈과 호스트의 계약(ModuleAPI), 공용 모듈(GameFramework — 섀도 복사 없이 한 번
 # 올리고 다시 올리지 않는다). 키트(GameFramework/Kits)는 스스로 리로드되는 모듈이라 뺀다. X 매크로 표(.xxx)도 넣는다 — `PredefinedNameType.xxx` 가
 # 예약 이름 색인을 정한다. 주의: 표를 빼면 거기에 줄을 더한 모듈이 같은 다이제스트로 옛 엔진에 올라 엉뚱한 이름을 읽는다.
-HEADER_ROOTS = ("Source/Core", "Source/Engine", "Source/ModuleAPI", "Source/GameFramework")
+HEADER_ROOTS = ("Source/Core", "Source/Foundation", "Source/Engine", "Source/ModuleAPI", "Source/GameFramework")
 EXCLUDED_ROOTS = ("Source/GameFramework/Kits",)
 
 
@@ -60,7 +60,7 @@ def _compute_digest(repository_root: Path, cache: FileDigestCache) -> str:
 
 def _make_header_text(digest: str) -> str:
     return make_generated_header(
-        "engine_abi_digest", "Source/Core · Engine · ModuleAPI · GameFramework 헤더",
+        "engine_abi_digest", "Source/Core · Foundation · Engine · ModuleAPI · GameFramework 헤더",
         "// Core · Engine 헤더 내용의 지문입니다. Engine 과 모듈이 같은 값을 박고, 핫 리로드가 올리기 전에 대조합니다.\n"
         "// 머리(swEngineABIDigest:)는 C++ 한 곳(Engine/Module/EngineABIDigestMarker.h)이 정한다 — 생성기는 지문만 낸다.\n"
         "#define SW_ENGINE_ABI_DIGEST \"" + digest + "\"\n")

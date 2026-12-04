@@ -6,8 +6,6 @@
  *          봉인 케이스는 OpenSSL 암호 제공자를 픽스처가 가진다. 스위트 파일이 아니다 — 저장소마다 `SW_LOCAL_STORE_CONTRACT_SUITE` 한 줄을 둔다.
  */
 #pragma once
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -16,6 +14,8 @@
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
 #include "GameFramework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 

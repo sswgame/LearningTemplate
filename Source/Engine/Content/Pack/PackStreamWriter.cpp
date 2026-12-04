@@ -3,9 +3,6 @@
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/CompressionStream.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -17,6 +14,10 @@
 #include "Engine/Base/EngineParallel.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackReader.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/CompressionStream.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {

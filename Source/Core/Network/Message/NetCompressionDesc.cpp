@@ -1,8 +1,9 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Serialization/VarIntUtil.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {

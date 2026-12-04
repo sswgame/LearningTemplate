@@ -5,9 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/CompressionStream.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/array.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
@@ -22,6 +19,10 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/CompressionStream.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 
 #include <algorithm>
 

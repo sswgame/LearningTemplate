@@ -2,7 +2,6 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "Core/Compression/CompressionStream.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -20,6 +19,8 @@
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Compression/CompressionStream.h"
 
 namespace sw
 {

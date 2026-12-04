@@ -1,13 +1,13 @@
 #include "pch.h"
 
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Network/LoopbackStreamNetwork.h"
 #include "Unit/Core/Network/Message/StreamEndpointPair.h"

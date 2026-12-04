@@ -15,7 +15,7 @@
 namespace sw
 {
     enum class FieldReadResult : uint8;
-    enum class CompressionCodecKind : uint8; // 정의는 Core/Compression/CompressionCodecKind.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
+    enum class CompressionCodecKind : uint8; // 정의는 Foundation/Compression/CompressionCodecKind.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
 
     struct PropertyInfo;
     struct TypeInfo;

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
@@ -31,6 +30,8 @@
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
+
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {

@@ -180,6 +180,12 @@ foreach(core_objects IN LISTS list_core_objects)
 	target_sources(Engine PRIVATE $<TARGET_OBJECTS:${core_objects}>)
 	add_dependencies(Engine ${core_objects})
 endforeach()
+# Foundation 의 OBJECT(Source/Foundation/CMakeLists.txt)도 같은 방식으로 Engine 이미지에 든다. 파서는 Core 만 링크하므로 Foundation 은 Engine 만 가져간다.
+if(NOT TARGET Foundation_objects)
+	message(FATAL_ERROR "[Engine] Foundation_objects 가 없다 — Source/Foundation 을 Engine 보다 먼저 add_subdirectory 해야 한다")
+endif()
+target_sources(Engine PRIVATE $<TARGET_OBJECTS:Foundation_objects>)
+add_dependencies(Engine Foundation_objects)
 # 그 오브젝트가 부르는 라이브러리(고른 힙 백엔드) — 오브젝트만으로는 링크 의존이 따라오지 않는다.
 get_target_property(list_core_link_library Core SW_CORE_LINK_LIBRARIES)
 if(list_core_link_library)

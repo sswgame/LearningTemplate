@@ -267,7 +267,7 @@ class SameLayerCyclePart(RulePart):
 
 
 TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
-NAME_GUARDS = {"Core": "core", "Engine": "engine", "GameFramework/Runtime": "gameframework", "DevTools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
+NAME_GUARDS = {"Core": "core", "Foundation": "foundation", "Engine": "engine", "GameFramework/Runtime": "gameframework", "DevTools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
 # 밖에서 정의하는 안쪽 형식(`struct Owner::Event {`)은 끝 이름으로 센다 — 헤더의 안쪽 전방 선언(`struct Event;`)이 그 정의를 찾는다
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(?:\w+\s*::\s*)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
 TYPE_NAME_USE = re.compile(r"(?:\bfriend\s+(?:class|struct)\s+(?:\w+::)*(\w+)\s*;)|(?:(?:^|[;{}])[ \t]*(?:class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*;)", re.MULTILINE)
@@ -290,9 +290,12 @@ def find_type_name_uses(code: str) -> list[str]:
     return sorted(set_name)
 
 
-def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]]) -> list[str]:
+def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
+                      map_allow: Mapping[str, Sequence[str]] | None = None) -> list[str]:
     """@p found 는 볼 파일(저장소 기준) → 받는 형식 이름, @p map_definition 은 이름 → 그 이름을 정의하는 파일(`Source/` 기준)이다.
-    정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도)."""
+    정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도).
+    @p map_allow 는 타깃 → 가드 표 `[allow]` 가 연 헤더다. configure 가드가 여는 헤더라 거기서 정의한 이름도 볼 수 있다."""
+    map_allow = map_allow or {}
     list_problem: list[str] = []
     for path, list_name in found.items():
         source_form = to_source_form(path)   # 단위 테스트 짝은 그 모듈 타깃에서 지어진다
@@ -300,9 +303,10 @@ def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mappin
         if target is None:
             continue
         tuple_denied = tuple(prefix + "/" for prefix in map_guard[target])
+        set_allowed = set(map_allow.get(target, ()))
         for name in list_name:
             list_owner = map_definition.get(name, ())
-            if list_owner and all(owner.startswith(tuple_denied) for owner in list_owner):
+            if list_owner and all(owner.startswith(tuple_denied) and owner not in set_allowed for owner in list_owner):
                 list_problem.append(f"{path}: {target} 가 위 타깃 형식 `{name}`({list_owner[0]}) 를 friend · 전방 선언으로 안다 — 층 가드는 include 만 막는다. "
                                     "아래 층 열쇠는 `friend class KeyIssuer<열쇠>;` 만 두고, 위 층 접근 형식이 `KeyIssuer<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)")
     return list_problem
@@ -326,6 +330,8 @@ class UpwardNamePart(RulePart):
         table = require_config(table_path)
         map_rule = require_value(table, "guard", dict, table_path)
         map_guard = {target: map_rule[guard] for target, guard in NAME_GUARDS.items()}
+        map_rule_allow = require_value(table, "allow", dict, table_path)
+        map_allow = {target: map_rule_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
         list_path = [path for path in list_repo_files(self.root) if path.startswith("Source/") and path.endswith(CPP_LAYERED_SUFFIXES)]
         facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: find_type_definitions(text), errors="replace",
                           contribute=lambda path, list_name: [f"{name}\t{path[len('Source/'):]}" for name in list_name])
@@ -333,7 +339,7 @@ class UpwardNamePart(RulePart):
         for token in sorted(facts.summary):
             name, owner = token.split("\t")
             map_definition.setdefault(name, []).append(owner)
-        return find_upward_names(found, map_definition, map_guard)
+        return find_upward_names(found, map_definition, map_guard, map_allow)
 
     def self_check(self) -> None:
         code = "namespace sw { class Up; }\nclass Low;\n struct SW_API Gap;\nfriend class sw::Up;\nfriend struct Same;\nclass Def : public Base {};\n"
@@ -352,6 +358,7 @@ class UpwardNamePart(RulePart):
         list_problem = find_upward_names(found, map_definition, map_guard)
         assert len(list_problem) == 2 and "`Up`" in list_problem[0] and "Core/a.h: Core" in list_problem[1] and "`Twin`" in list_problem[1], list_problem
         assert find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard) == [], "표에 없는 타깃은 보지 않는다"
+        assert find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
 
 
 class LayersRule(LintRule):

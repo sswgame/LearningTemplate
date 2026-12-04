@@ -4,9 +4,10 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+
+#include "Foundation/Compression/ICompressionCodec.h"
 
 namespace sw
 {
