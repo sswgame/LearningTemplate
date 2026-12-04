@@ -274,6 +274,11 @@ namespace sw
         template <typename T>
         bool getArgument( CommandLineArgument argument, T& outValue ) const;
 
+        /** @brief bool 인자 @p argument 가 켜져 적혔으면 true 입니다(언리얼 `FParse::Param`). 적지 않았거나 bool 인자가 아니면 false 다. */
+        [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const;
+        /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자). */
+        [[nodiscard]] bool isFlagGiven( string_view key ) const;
+
         /**
          * @brief 그 인자가 커맨드라인에 실제로 적혔는지 반환합니다.
          * @details `getArgument` 로는 알 수 없습니다. 기본값이 있는 인자는 적지 않아도 true 를 반환하기 때문입니다. "설정 파일
@@ -494,6 +499,18 @@ namespace sw
             return false;
 
         return readValue( *pArgument, outValue );
+    }
+
+    inline bool CommandLine::isFlagGiven( const CommandLineArgument argument ) const
+    {
+        bool bGiven = false;
+        return getArgument( argument, bGiven ) && bGiven;
+    }
+
+    inline bool CommandLine::isFlagGiven( string_view key ) const
+    {
+        bool bGiven = false;
+        return getArgument( key, bGiven ) && bGiven;
     }
 
     template <typename T>

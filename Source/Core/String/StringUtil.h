@@ -327,23 +327,56 @@ namespace sw
         static wstring_view trim( wstring_view input );
 
         /**
+         * @brief @p input 앞뒤에서 @p chars 에 든 글자를 뗀 뷰입니다(C# `string.Trim( char[] )`, 언리얼 `FString::TrimChar`).
+         * @details 공백 정의가 문법마다 다를 때 쓴다. HTTP 의 OWS 는 공백 · 탭뿐이라 `trim` 처럼 `\f` · `\v` 까지 떼면 다른 해석기와 값이 갈린다.
+         */
+        [[nodiscard]] static constexpr string_view trim( string_view input, string_view chars )
+        {
+            const size_t start = input.find_first_not_of( chars );
+            if ( start == string_view::npos )
+                return input.substr( input.size() );
+            return input.substr( start, input.find_last_not_of( chars ) - start + 1 );
+        }
+
+        /**
+         * @brief 양끝의 큰따옴표 한 쌍을 뗀 뷰입니다. 한쪽에만 있으면 값의 글자로 보고 그대로 둡니다. 공백은 건드리지 않습니다(언리얼 `FString::TrimQuotes`).
+         * @details 이스케이프(`\"`)는 풀지 않는다 — 풀어야 하는 글은 `InstancedStructText::unquote` 다.
+         */
+        [[nodiscard]] static constexpr string_view trimQuotes( string_view text )
+        {
+            const bool bQuoted = text.size() >= 2 && text.front() == '"' && text.back() == '"';
+            return bQuoted ? text.substr( 1, text.size() - 2 ) : text;
+        }
+
+        /**
+         * @brief @p text 의 @p inoutCursor 자리에서 줄 하나를 꺼내 @p outLine 에 담고 커서를 다음 줄로 옮깁니다. 더 꺼낼 줄이 없으면 false 입니다.
+         * @details 유니티 `StringReader.ReadLine`, 언리얼 `FParse::Line` 자리다. 줄 규칙은 `forEachLine` 과 같다(끝 `\r` 하나를 떼고, `\n` 으로 끝난 글 뒤에 빈 줄을 더 만들지 않는다).
+         *          끝에 `\n` 이 없는 마지막 줄도 꺼낸다 — 아직 덜 받은 줄을 기다려야 하는 스트림 버퍼에는 맞지 않는다.
+         */
+        [[nodiscard]] static constexpr bool takeLine( string_view text, size_t& inoutCursor, string_view& outLine )
+        {
+            if ( inoutCursor >= text.size() )
+                return false;
+            const size_t lineEnd = text.find( '\n', inoutCursor );
+            const size_t stop    = lineEnd == string_view::npos ? text.size() : lineEnd;
+            outLine              = text.substr( inoutCursor, stop - inoutCursor );
+            if ( outLine.empty() == false && outLine.back() == '\r' )
+                outLine.remove_suffix( 1 );
+            inoutCursor = stop + 1;
+            return true;
+        }
+
+        /**
          * @brief @p text 를 줄마다 나눠 @p callback( string_view line ) 을 부릅니다. 할당하지 않습니다.
-         * @details 줄 끝의 `\r` 하나를 제거하므로 CRLF 글도 같은 줄을 냅니다. 빈 줄도 넘기지만, 글이 `\n` 으로 끝나면 그 뒤에 빈 줄을
-         *          하나 더 만들지 않습니다(빈 글은 줄이 없습니다). 콜백이 `bool` 을 돌려주면 false 에서 멈춥니다.
+         * @details 줄 규칙은 `takeLine` 이다(CRLF 글도 같은 줄, 빈 줄도 넘기고, 빈 글은 줄이 없다). 콜백이 `bool` 을 돌려주면 false 에서 멈춥니다.
          */
         template <typename TCallback>
         static void forEachLine( string_view text, TCallback&& callback )
         {
-            size_t lineStart = 0;
-            while ( lineStart < text.size() )
+            size_t      cursor = 0;
+            string_view line;
+            while ( takeLine( text, cursor, line ) )
             {
-                size_t lineEnd = text.find( '\n', lineStart );
-                if ( lineEnd == string_view::npos )
-                    lineEnd = text.size();
-                string_view line = text.substr( lineStart, lineEnd - lineStart );
-                if ( line.empty() == false && line.back() == '\r' )
-                    line.remove_suffix( 1 );
-                lineStart = lineEnd + 1;
                 if constexpr ( std::is_same_v<std::invoke_result_t<TCallback&, string_view>, bool> )
                 {
                     if ( callback( line ) == false )
