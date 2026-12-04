@@ -180,6 +180,7 @@ namespace sw
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
                 assignArrayIfPresent( config._listComponentBaseType, jsonSection, jsonkey::kParsingComponentBaseTypes );
+                assignArrayIfPresent( config._listSubsystemBaseType, jsonSection, jsonkey::kParsingSubsystemBaseTypes );
                 assignArrayIfPresent( config._listTypeStripPrefix, jsonSection, jsonkey::kParsingTypeStripPrefixes );
                 assignArrayIfPresent( config._listNameFieldSkipPath, jsonSection, jsonkey::kParsingNameFieldSkipPaths );
                 assignArrayIfPresent( config._listStateSkipPath, jsonSection, jsonkey::kParsingStateSkipPaths );
@@ -267,6 +268,7 @@ namespace sw
                 }
                 const pair<const vector<string>*, const utf8*> arrRequiredList[] = {
                     {&config._listComponentBaseType, "parsing.component_base_types"},
+                    {&config._listSubsystemBaseType, "parsing.subsystem_base_types"},
                     {  &config._listTypeStripPrefix,  "parsing.type_strip_prefixes"},
                 };
                 for ( const auto& [pList, pKey] : arrRequiredList )
@@ -440,6 +442,7 @@ namespace sw
         , _flagFmsExtensions{}
         , _flagFmsCompatVersionPrefix{}
         , _listComponentBaseType{}
+        , _listSubsystemBaseType{}
         , _listTypeStripPrefix{}
         , _listNameFieldSkipPath{}
         , _listStateSkipPath{}

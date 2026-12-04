@@ -40,6 +40,10 @@
             "SceneComponent",
             "sw::SceneComponent"
         ],
+        "subsystem_base_types": [
+            "Subsystem",
+            "sw::Subsystem"
+        ],
         "type_strip_prefixes": [
             "const ",
             "volatile ",

@@ -386,6 +386,9 @@ namespace sw
 
     void MemberCollector::collect( const CXCursor recordCursor )
     {
+        // 서브시스템은 컬렉션이 만든다 — 생성자 인자(빌린 참조 · 앞 선언만 된 형식)는 반사 값이 아니고, 반사로 만들 길도 없다(`ReflectedDevEntrySubsystem` 은 이름으로 찾는다)
+        if ( isDerivedFromAny( recordCursor, _pSession->_config._listSubsystemBaseType ) )
+            _bSkipConstructors = SW_TRUE;
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
     }
 

@@ -25,6 +25,8 @@ namespace sw
         string         _flagFmsExtensions;
         string         _flagFmsCompatVersionPrefix;
         vector<string> _listComponentBaseType;
+        /** @brief 서브시스템 기반 형식입니다. 그 파생은 생성자를 반사하지 않는다 — 컬렉션이 만들고, 생성자 인자(빌린 참조)는 반사 값이 아니다. */
+        vector<string> _listSubsystemBaseType;
         vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸의 타입(소스에 적은 글에서 const · mutable · std:: · sw:: 를 뗀 것)입니다. 이 칸의 C++ 문자열 기본값은 Required 이거나 DefaultName 이어야 한다. */
         vector<string> _listNameFieldSkipPath; ///< 이름 · 경로 칸 기본값을 보지 않는 헤더 경로 조각(테스트 형식은 기본값 자체를 시험한다)
@@ -143,6 +145,7 @@ namespace sw
 
         // parsing.*
         inline constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
+        inline constexpr const utf8* kParsingSubsystemBaseTypes = "subsystem_base_types";
         inline constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
         inline constexpr const utf8* kParsingNameFieldSkipPaths = "name_field_skip_paths";
         inline constexpr const utf8* kParsingStateSkipPaths     = "state_declaration_skip_paths";
