@@ -53,7 +53,6 @@
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
 - Wayland 키 반복(repeat_info 를 버림)을 만들고, 키 반복 판정을 `InputSubsystem` 한 곳으로 모은다. Win32 만 채우는 `RawInputEvent::_modifierMask` 는 지운다.
 - 결정성이 필요한 바람 · 물 시뮬(WindComponent · WaterBodyComponent)의 `MathUtil` 삼각함수를 `DeterministicMathUtil` 로 바꾸고, GameFramework 시뮬 경로의 `MathUtil::` 호출을 전수로 본다.
-- 폴리지 셀 키의 uint16 절단을 고친다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 
 ## 3. 단일화
