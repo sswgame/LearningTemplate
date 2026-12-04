@@ -6,7 +6,7 @@
 
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
 
-나. 이름 겹침 풀기와 Foundation 층
+나. Foundation 층
 - Engine 의 파일 단위 층 예외 18 개를 끊는다.
 
 다. 최상위 이동(폴더별 병렬)
@@ -27,7 +27,7 @@
 
 바. 반사로 바꾸기(폴더별 병렬)
 - Engine 의 Serialization · Config · Content · Behavior 폴더에 남은 손 열거 이름 switch · 표 · 이름 함수를 `ENUM()` · `getEnumName` 으로 바꾼다(다른 폴더는 끝났다). 철자가 와이어 · 설정 · 데이터 · 명령 인자 · 바깥 표준 값이라 열거자 이름과 다른 것은 남긴다: HTTPMethod · HealthState · AudioSpeakerMode · AdminRole · ScheduleConditionClause · CrashReport 둘 · ContainerKind · FunctionNetRole, 명령 인자 NetEmulationDirection(`net.emulation up`) · UICorner(`hud corner topLeft`), 바깥 표준 PluralCategory(CLDR) · MetricRegistry 종류(Prometheus) · MaterialGraphValueKind(HLSL 형식), 와이어 SocialPresenceStatus(`in_game`).
-- 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로 바꾼다.
+- 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로, 함수를 부르는 개발 명령을 반사 함수 호출(`ExecFunctionCommand`, 언리얼 `UFUNCTION(Exec)`)로 바꾼다. 목표는 Dev 기능 DLL 이 Game 헤더 없이 형식 이름 · 프로퍼티 경로로만 붙는 것이다. 지금 `Source/Dev/Game` 의 `#include "Game/…"` 는 75 파일 382 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다. 경로는 등록 때 풀어 보고 없으면 기동을 멈춘다(글자 경로의 오타가 실행 중에 숨지 않게).
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
 - 이름 정리 남은 몫: `…Runtime` 4 형식(`EditorOverlayBarRuntime` · `FighterRuntime` · `HidingGhostRuntime` · `NodeRuntime`)은 `…State` 형식이 이미 있어 겹친다. 뜻을 가려 합치거나 다른 꼬리(`…Live` 가 아닌 업계 용어)로 바꾼다.
 
