@@ -23,6 +23,7 @@ namespace sw
     class INetSecurityProvider;
     class JSONDocument;
     class JSONText;
+    class JSONValue;
 
     /** @brief JWT 를 서명해 만드는 쪽입니다(클라이언트 비밀 · 서비스 계정 단언 · 테스트 발급자). */
     struct SW_ONLINE_CORE_SERVER_API JWTUtil
@@ -80,8 +81,11 @@ namespace sw
         const string& getKeyID() const { return _keyID; }
         /** @brief 본문의 문자열 클레임을 읽습니다. 없거나 문자열이 아니면 false 를 반환합니다. */
         [[nodiscard]] bool findText( string_view claim, string& outValue ) const;
-        /** @brief 본문의 중첩된 문자열 클레임을 점 경로(`data.signedTransactionInfo`)로 읽습니다. 없거나 문자열이 아니면 false 를 반환합니다. */
-        [[nodiscard]] bool findTextPath( string_view path, string& outValue ) const;
+        /**
+         * @brief 본문의 뿌리 객체입니다. 클레임이 여럿인 본문(스토어 서명 거래 · 알림)은 리플렉션 구조체로 읽는다(`JSONFields::readExternal`).
+         * @details 값은 이 객체가 쥔 문서를 가리킨다. 이 객체보다 오래 쓰지 않는다.
+         */
+        [[nodiscard]] JSONValue getClaims() const;
         /** @brief 클레임이 있으면(값의 종류는 묻지 않는다) true 입니다. */
         bool hasClaim( string_view claim ) const;
         /** @brief 본문의 정수 클레임을 읽습니다. 없거나 숫자가 아니거나 소수이거나 ±2^53 밖이면 false 를 반환합니다(int64 로 옮길 수 없는 값을 받지 않는다). */
