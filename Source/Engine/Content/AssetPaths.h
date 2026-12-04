@@ -90,10 +90,11 @@ namespace sw
 
         /**
          * @brief 작업 디렉터리에서 위로 올라가며 `Content/` 를 찾고, 도메인 루트와 검색 루트를 채웁니다.
-         * @return 프로젝트 루트를 찾으면 true 입니다. 못 찾으면 false 를 반환하고 단언도 실패합니다. 이미 성공했으면 다시 찾지 않고 true 입니다.
-         * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다 — 읽는 쪽과 겹치지 않는다.
+         * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
+         * @return 프로젝트 루트를 찾으면 true 입니다. 우선순위가 비었거나 루트를 못 찾으면 false 입니다. 이미 성공했으면 다시 찾지 않고 true 입니다.
+         * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.
          */
-        [[nodiscard]] bool initialize();
+        [[nodiscard]] bool initialize( const vector<string>& listBasePriority );
         /** @brief `initialize` 가 성공했으면 true 입니다. */
         bool isInitialized() const;
 
@@ -205,12 +206,13 @@ namespace sw
         /**
          * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._listAssetSearchPriority).
          * @param listPriority 우선순위 토큰 목록(예: "game", "common", "engine", "editor", "dlc/expansion1")
+         * @param activePack 활성 게임 팩(`GameConfig::_packRoot`, 예: `game/playground`). "game" 토큰 자리에서 다른 게임 팩보다 먼저 찾는다. 비면 game/ 아래 팩만 든다.
          * @return 우선순위를 다시 설정했으면 true 입니다.
          * @note 기존 경로 해석 캐시는 저절로 비워집니다.
          * @warning 검색 목록 · 루트 · 호스트 제외 그룹은 불변 표로 들고 락 없이 읽는다(쓰기는 새 표로 갈아 끼운다). 쓰는 API(`setSearchPriority` · `setHostTarget`)는
          *          병렬 단계(워커 · 병렬 본문) 밖, 메인 스레드의 직렬 구간에서만 부른다 — 쓰기끼리 겹치면 나중 것이 앞 것을 지운다(로그 단언이 남는다).
          */
-        bool setSearchPriority( const vector<string>& listPriority );
+        bool setSearchPriority( const vector<string>& listPriority, string_view activePack );
 
         /** @brief 지금 쓰는 검색 우선순위 토큰 목록을 반환합니다. */
         const vector<string>& getSearchPriority() const;

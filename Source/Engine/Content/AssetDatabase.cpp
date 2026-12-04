@@ -12,8 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetScanCache.h"
@@ -97,35 +95,10 @@ namespace sw
                 string   _assetID;
                 FileStat _fileStat{};
             };
-
-            /** @brief 이 프로젝트의 규칙 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 nullptr 입니다(까닭은 읽기가 남겼다). */
-            static shared_ptr<const AssetIdentityRules> loadProjectRules()
-            {
-                shared_ptr<AssetIdentityRules> pRules = make_shared<AssetIdentityRules>();
-                if ( pRules->load( ProcessRoots::get()._project ) == false )
-                    return nullptr;
-                return pRules;
-            }
-
-            /** @brief 규칙 파일은 개발 정책(`Config/Dev`)이라 소스 트리에만 있다. */
-            static bool isSourceTree() { return ProcessRoots::get()._bSourceTree != 0; }
         };
-
-        using AssetIdentityProjectRules = EngineStartupSettings<AssetIdentityRules, &AssetDatabaseInternal::loadProjectRules, &AssetDatabaseInternal::isSourceTree>;
     } // namespace
 
-    bool AssetIdentityRules::load( const AbsolutePath& projectRoot )
-    {
-        const AbsolutePath path = projectRoot.join( kConfigFile );
-        AssetIdentityRules loaded;
-        const ReadResult   read = ConfigSubsystem::readConfigFile( loaded, path );
-        if ( read == ReadResult::Missing )
-            SW_LOG_ERROR_ID( "AssetIdentityRules.ConfigMissing", "Asset identity rules %# are missing", path.str() );
-        if ( read != ReadResult::Read )
-            return false; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
-        *this = std::move( loaded );
-        return true;
-    }
+    // 규칙 파일 읽기(`load` · `getProjectRules`)는 설정 읽기를 쓰므로 에셋 층에 있다(`Engine/Asset/AssetIdentityProjectRules.cpp`).
 
     void AssetIdentityRules::validate( ValidationContext& context ) const
     {
@@ -148,11 +121,6 @@ namespace sw
             validateTexts( folder._listSourceExtension, "_listImportedFolder._listSourceExtension" );
             validateTexts( folder._listOutputSuffix, "_listImportedFolder._listOutputSuffix" );
         }
-    }
-
-    const AssetIdentityRules& AssetIdentityRules::getProjectRules()
-    {
-        return AssetIdentityProjectRules::get();
     }
 
     bool AssetImportedFolder::isExcludedFromPack( string_view fileName ) const
@@ -357,7 +325,7 @@ namespace sw
         // 새 값에 읽어 GUID · 원본 자리까지 맞아야 옮긴다. 지면 이 서술은 그대로다.
         const string label{ sourceLabel };
         AssetMeta    staged;
-        if ( ConfigSubsystem::readConfigXMLDocument( &staged, *StaticType(), text, label.c_str() ) == false )
+        if ( XMLSerializer::deserialize( &staged, *StaticType(), text, SerializeReadParams().reportAs( label ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead() == false )
             return nullopt;
         optional<AssetGUID> guid = AssetGUID::tryParse( staged._guid );
         if ( guid.has_value() == false )

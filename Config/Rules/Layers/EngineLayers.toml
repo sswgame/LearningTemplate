@@ -100,4 +100,4 @@ Module = 11
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
-"1" = "Content 가 Serialization · Config 를 서로 읽는다(Content↔Serialization 15/40, Config↔Content 14/7). Content 의 서비스(AssetPaths · AssetDatabase · Pack)가 설정 값 · 문서 파서를 읽는다. 값을 넘겨받게 바꾸거나 서비스를 위 단으로 올리면 끊긴다"
+"1" = "Content ↔ Serialization(14/40)이 남았다. Content 쪽 14 개: 바이트 형식 머리 FormatDesc 5, XML 파서(AssetCookPath · PackChunkManifest · PackPatchManifest) 5, AssetDatabase 의 리다이렉트 · XML 직렬화 2, AssetIO 의 AssetRemap 1, AssetPaths 의 AssetComposition 1. FormatDesc 를 아카이브 쓰기와 갈라 아래로 내리고, XML 목록 읽기는 글을 넘겨받거나 에셋 층(2)으로 올리면 끊긴다"
