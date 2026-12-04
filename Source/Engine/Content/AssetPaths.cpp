@@ -14,17 +14,15 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/PathRules.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -84,13 +82,6 @@ namespace sw
 
             /** @brief 가리키는 디스크 경로입니다. */
             AbsolutePath makePath() const { return _root.join( _key ); }
-        };
-
-        /** @brief `readBasePriority` 의 결과입니다. 오류 문장은 부르는 쪽(`initialize`)이 로그합니다. */
-        struct BasePriority
-        {
-            vector<string> _listPriority; ///< 읽은 우선순위 목록. 읽지 못하면 비어 있다.
-            string         _error;        ///< 읽지 못한 이유. 비어 있으면 성공
         };
     } // namespace
 
@@ -201,8 +192,8 @@ namespace sw
                 return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
             }
 
-            /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
-            static vector<AbsolutePath> buildAssetFolders( const AbsolutePath& root, const vector<string>& listPriority )
+            /** @brief @p root 와 우선순위 @p listPriority, 활성 게임 팩 @p activePack(비면 없음)으로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
+            static vector<AbsolutePath> buildAssetFolders( const AbsolutePath& root, const vector<string>& listPriority, string_view activePack )
             {
                 vector<AbsolutePath> listFolder;
                 if ( root.empty() )
@@ -220,11 +211,10 @@ namespace sw
                     const string token = PathText::normalizePath( tokenRaw ).str();
                     if ( token == "game" )
                     {
-                        // 게임 프리셋을 읽기 전(기동의 콘텐츠 루트 단계 - 서비스 표가 서기 전이거나 아직 읽지 않았다)에는 활성 팩이 아직 없다 - 그때는 game/ 아래 팩만 순서에 넣는다.
-                        const GameConfig*  pGameConfig = engine::findSubsystem<GameConfig>();
-                        const AbsolutePath activePack  = pGameConfig != nullptr && pGameConfig->_packRoot.isSet() ? findDomainFolderUnder( root, pGameConfig->_packRoot.get() ) : AbsolutePath{};
-                        if ( activePack.empty() == false )
-                            appendFolder( activePack );
+                        // 게임 프리셋을 읽기 전(기동의 콘텐츠 루트 단계)에는 활성 팩이 비어 있다. 그때는 game/ 아래 팩만 순서에 넣는다.
+                        const AbsolutePath activePackFolder = findDomainFolderUnder( root, activePack );
+                        if ( activePackFolder.empty() == false )
+                            appendFolder( activePackFolder );
                         const AbsolutePath gameDir = findDomainFolderUnder( root, constant::path::kGamePack );
                         if ( gameDir.empty() == false )
                         {
@@ -357,38 +347,6 @@ namespace sw
             {
                 SW_LOG_ASSERT( TaskSubsystem::isInParallelBody() == false && TaskSubsystem::isOnPoolWorkerThread() == false,
                                "AssetPaths::%# swaps the lock-free path table and must run in a serial phase (not on a worker or inside a parallel body)", pAPIName );
-            }
-
-            /**
-             * @brief 구성 때 베이크한 `EngineConfig.json` 사본(이 플랫폼의 덮어쓰기를 덮은 것 — `PlatformConfigOverride`)의 `_listAssetSearchPriority` 입니다. 읽지 못하면 오류 문장을 담고 빈 목록입니다.
-             * @details 빈 목록은 "읽지 못함" 의 표식이다 — `initialize()` 가 보고 실패로 멈춘다(빈 검색 목록으로 계속하지 않는다). 설정 표와 같은 합친 글을 읽어야
-             *          플랫폼이 검색 순서를 바꿨을 때 두 곳이 다른 순서를 보지 않는다.
-             */
-            static BasePriority readBasePriority()
-            {
-                BasePriority result;
-                string       composed;
-                if ( PlatformConfigOverride::composeBakedEngineConfig( composed ) == false )
-                {
-                    result._error = "EngineConfig.json (configure-time copy) could not take its platform override - the override error was logged";
-                    return result;
-                }
-                JSONDocument document;
-                if ( document.parse( composed, "EngineConfig.json (configure-time copy)" ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "EngineConfig.json (configure-time copy) could not be parsed: %#", document.getLastError() );
-                    result._error = string( builder.view() );
-                    return result;
-                }
-                const JSONValue priority = document.getRoot().get( "_listAssetSearchPriority" );
-                for ( size_t index = 0; index < priority.size(); ++index )
-                {
-                    result._listPriority.push_back( priority.at( index ).asString() );
-                }
-                if ( result._listPriority.empty() )
-                    result._error = "EngineConfig.json has no _listAssetSearchPriority - asset paths cannot be initialized";
-                return result;
             }
 
             /**
@@ -659,7 +617,7 @@ namespace sw
         return relativeView != kScratchDomain && StringUtil::startsWith( relativeView, scratchPrefix ) == false;
     }
 
-    bool AssetPaths::initialize()
+    bool AssetPaths::initialize( const vector<string>& listBasePriority )
     {
         // 콘텐츠 트리에 새로 생기는 이름은 소문자 — 쓰기 경로 하나가 막는다(입구마다 접는 것을 잊어도 대문자 파일이 생기지 않는다). 다시 불려도 한 번만 건다.
         if ( _pState->_createRuleSubscription.isActive() == false )
@@ -683,18 +641,17 @@ namespace sw
         vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
         if ( listSearchPriority.empty() )
         {
-            // 설정을 읽기 전이라 구성 때 베이크한 `EngineConfig.json` 사본의 검색 순서를 이 객체의 기동(직렬 구간)이 읽는다. 실행 중 값은 `AssetManager::mountContent` 가 다시 넣는다.
-            BasePriority basePriority = AssetPathsInternal::readBasePriority();
-            if ( basePriority._listPriority.empty() )
+            // 설정을 읽기 전이라 소유자가 베이크한 설정 사본의 검색 순서를 넘긴다. 실행 중 값은 `AssetManager::mountContent` 가 다시 넣는다.
+            if ( listBasePriority.empty() )
             {
-                SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "%#", basePriority._error );
-                return false; // 검색 목록 없이는 어떤 에셋도 찾지 못한다. 플래그를 켜지 않고 false 를 반환한다.
+                SW_LOG_ERROR_ID( "AssetPaths.SearchPriorityMissing", "AssetPaths::initialize got no asset search priority - no asset can be found" );
+                return false; // 플래그를 켜지 않고 false 를 반환한다.
             }
-            listSearchPriority = std::move( basePriority._listPriority );
+            listSearchPriority = listBasePriority;
         }
 
-        // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다).
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( contentRootFolderPath, listSearchPriority );
+        // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( contentRootFolderPath, listSearchPriority, {} );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;
@@ -987,7 +944,7 @@ namespace sw
         return PathText::normalizePath( assetID ).isAtOrUnderComponent( kScratchDomain ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
-    bool AssetPaths::setSearchPriority( const vector<string>& listPriority )
+    bool AssetPaths::setSearchPriority( const vector<string>& listPriority, string_view activePack )
     {
         if ( listPriority.empty() )
             return false;
@@ -997,7 +954,7 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority, activePack );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._listSearchPriority = listPriority;

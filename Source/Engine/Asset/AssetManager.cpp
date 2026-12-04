@@ -164,7 +164,12 @@ namespace sw
         // 우선순위 적용과 마운트를 여기서 붙여 둔다. 둘을 호출자에게 맡기면 순서를 뒤집거나
         // 사이에 다른 것을 끼워 넣을 수 있고, 실제로 그래서 팩이 게임 도메인 없이 실린 적이 있다.
         if ( listSearchPriority.empty() == false )
-            engine::getSubsystem<AssetPaths>().setSearchPriority( listSearchPriority );
+        {
+            // 활성 게임 팩은 게임 프리셋이 정한다. 프리셋을 아직 읽지 않았으면 빈 글이고, 그때는 game/ 아래 팩만 순서에 든다.
+            const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
+            const string_view       activePack  = pGameConfig != nullptr && pGameConfig->_packRoot.isSet() ? string_view( pGameConfig->_packRoot.get() ) : string_view{};
+            engine::getSubsystem<AssetPaths>().setSearchPriority( listSearchPriority, activePack );
+        }
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
@@ -182,7 +187,7 @@ namespace sw
         if ( const EngineConfig* pEngineConfig = engine::findSubsystem<EngineConfig>() )
         {
             PackPatchTrust trust;
-            const auto     trustResult = PackPatchTrust::resolve( *pEngineConfig, trust );
+            const auto     trustResult = PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex, trust );
             if ( trustResult == PackPatchTrustResult::Invalid )
                 return false;
             if ( trustResult == PackPatchTrustResult::Ready && _pPackManager->setPatchTrust( trust ) == false )

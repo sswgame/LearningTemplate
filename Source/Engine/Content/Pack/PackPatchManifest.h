@@ -197,8 +197,6 @@ namespace sw
 
 namespace sw
 {
-    struct EngineConfig;
-
     /** @brief 신뢰 설정을 만든 결과입니다. */
     enum class PackPatchTrustResult : uint8
     {
@@ -227,8 +225,9 @@ namespace sw
         NetPublicKey          _publicKey{}; ///< ES256(P-256) 공개 키
 
         /**
-         * @brief 엔진 설정의 공개 키와 공개된 암호 제공자로 @p outTrust 를 만듭니다. 결과 값은 `PackPatchTrustResult` 를 보세요.
+         * @brief 공개 키 좌표 @p publicKeyXHex · @p publicKeyYHex(엔진 설정 값)와 공개된 암호 제공자로 @p outTrust 를 만듭니다. 결과 값은 `PackPatchTrustResult` 를 보세요.
+         * @details 설정 값은 부르는 쪽이 넘긴다. 콘텐츠 층이 설정 형식을 읽으면 설정 ↔ 콘텐츠가 서로 include 한다(언리얼 PakFile 도 키를 인자로 받는다).
          */
-        [[nodiscard]] static PackPatchTrustResult resolve( const EngineConfig& config, PackPatchTrust& outTrust );
+        [[nodiscard]] static PackPatchTrustResult resolve( string_view publicKeyXHex, string_view publicKeyYHex, PackPatchTrust& outTrust );
     };
 } // namespace sw

@@ -11,7 +11,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineConfig.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -494,15 +493,15 @@ namespace sw
         };
     } // namespace
 
-    PackPatchTrustResult PackPatchTrust::resolve( const EngineConfig& config, PackPatchTrust& outTrust )
+    PackPatchTrustResult PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex, PackPatchTrust& outTrust )
     {
         outTrust = PackPatchTrust{};
-        if ( config._patchTrustPublicKeyXHex.empty() && config._patchTrustPublicKeyYHex.empty() )
+        if ( publicKeyXHex.empty() && publicKeyYHex.empty() )
             return PackPatchTrustResult::NotConfigured;
         NetPublicKey publicKey;
         publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
-        if ( PackPatchTrustInternal::decodeCoordinate( config._patchTrustPublicKeyXHex, publicKey._x ) == false ||
-             PackPatchTrustInternal::decodeCoordinate( config._patchTrustPublicKeyYHex, publicKey._y ) == false )
+        if ( PackPatchTrustInternal::decodeCoordinate( publicKeyXHex, publicKey._x ) == false ||
+             PackPatchTrustInternal::decodeCoordinate( publicKeyYHex, publicKey._y ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatchTrust.EngineConfigPatchTrustPublicKeyXHexPatchTrustPublicKeyYHex", "Engine config _patchTrustPublicKeyXHex / _patchTrustPublicKeyYHex must both be 64 hex digits (an ES256 P-256 public key) - the pack patch signature requirement is not usable" );
             return PackPatchTrustResult::Invalid;
