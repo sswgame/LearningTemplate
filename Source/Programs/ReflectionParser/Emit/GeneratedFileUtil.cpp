@@ -68,14 +68,13 @@ namespace sw
              */
             [[nodiscard]] static bool parseManifest( string_view text, GeneratedManifest& outRecord )
             {
-                size_t lineStart = 0;
-                bool   bHasInput = false;
-                bool   bHasArgs  = false;
-                for ( uint32 lineIndex = 0; lineStart <= text.size(); ++lineIndex )
+                size_t      cursor = 0;
+                string_view rawLine;
+                bool        bHasInput = false;
+                bool        bHasArgs  = false;
+                for ( uint32 lineIndex = 0; StringUtil::takeLine( text, cursor, rawLine ); ++lineIndex )
                 {
-                    const size_t      lineEnd = text.find( '\n', lineStart );
-                    const string_view line    = StringUtil::trim( text.substr( lineStart, lineEnd == string_view::npos ? string_view::npos : lineEnd - lineStart ) );
-                    lineStart                 = lineEnd == string_view::npos ? text.size() + 1 : lineEnd + 1;
+                    const string_view line = StringUtil::trim( rawLine );
                     if ( lineIndex == 0 )
                     {
                         outRecord._sourcePath = FileUtil::toDiskPath( line );

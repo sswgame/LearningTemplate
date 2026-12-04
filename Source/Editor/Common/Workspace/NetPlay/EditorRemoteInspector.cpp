@@ -29,18 +29,6 @@ namespace sw::editor
             /** @brief `scene.tree` 가 한도에 닿았을 때의 마지막 줄 머리입니다. */
             static constexpr string_view kTreeLimitPrefix = "...";
 
-            /** @brief @p text 에서 @p cursor 부터 다음 줄 하나를 꺼냅니다. 더 없으면 false. */
-            static bool takeLine( string_view text, size_t& inoutCursor, string_view& outLine )
-            {
-                if ( inoutCursor >= text.size() )
-                    return false;
-                const size_t lineEnd = text.find( '\n', inoutCursor );
-                const size_t stop    = lineEnd == string_view::npos ? text.size() : lineEnd;
-                outLine              = text.substr( inoutCursor, stop - inoutCursor );
-                inoutCursor          = stop + 1;
-                return true;
-            }
-
             /** @brief `key=value` 칸에서 값을 꺼냅니다. 머리가 다르면 false. */
             [[nodiscard]] static bool tryGetField( string_view token, string_view key, string_view& outValue )
             {
@@ -232,7 +220,7 @@ namespace sw::editor
         }
         size_t      cursor = 0;
         string_view line;
-        while ( EditorRemoteInspectorInternal::takeLine( helpBody, cursor, line ) )
+        while ( StringUtil::takeLine( helpBody, cursor, line ) )
         {
             if ( StringUtil::startsWith( line, EditorRemoteInspectorInternal::kCommandLinePrefix ) == false )
                 continue;
@@ -250,7 +238,7 @@ namespace sw::editor
         outListRow.clear();
         size_t      cursor = 0;
         string_view line;
-        while ( EditorRemoteInspectorInternal::takeLine( treeBody, cursor, line ) )
+        while ( StringUtil::takeLine( treeBody, cursor, line ) )
         {
             const bool bSkipped = line.empty() || StringUtil::startsWith( line, EditorRemoteInspectorInternal::kTreeHeadPrefix ) ||
                                   StringUtil::startsWith( line, EditorRemoteInspectorInternal::kTreeLimitPrefix );

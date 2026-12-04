@@ -37,22 +37,13 @@ namespace sw
     {
         struct SerializeContextInternal
         {
-            /** @brief 양끝의 큰따옴표 한 쌍을 벗깁니다. 공백은 건드리지 않습니다(글 칸은 끝 공백도 값이라 왕복이 고정점이어야 한다). */
-            static string_view stripQuotes( string_view stringView )
-            {
-                const bool bQuotedText = stringView.size() >= 2 && stringView.front() == '"' && stringView.back() == '"';
-                if ( bQuotedText )
-                {
-                    stringView.remove_prefix( 1 );
-                    stringView.remove_suffix( 1 );
-                }
-                return stringView;
-            }
-
-            /** @brief 공백을 자르고 큰따옴표를 벗깁니다. 이름 칸(`hashed_string`)용입니다 - 이름의 앞뒤 공백은 값이 아니다. */
+            /**
+             * @brief 공백을 자르고 큰따옴표를 벗깁니다. 이름 칸(`hashed_string`)용입니다 - 이름의 앞뒤 공백은 값이 아니다.
+             * @details 글 칸은 `StringUtil::trimQuotes` 만 쓴다(끝 공백도 값이라 왕복이 고정점이어야 한다).
+             */
             static string_view unquote( string_view stringView )
             {
-                return stripQuotes( StringUtil::trim( stringView ) );
+                return StringUtil::trimQuotes( StringUtil::trim( stringView ) );
             }
 
             template <typename T>
@@ -198,7 +189,7 @@ namespace sw
 
             [[nodiscard]] static bool readDurationText( void* pPointer, string_view stringView )
             {
-                string_view text = stripQuotes( StringUtil::trim( stringView ) );
+                string_view text = unquote( stringView );
                 if ( StringUtil::endsWith( text, "ns" ) == false )
                     return false;
                 text.remove_suffix( 2 );
@@ -262,7 +253,7 @@ namespace sw
             static string writeStringText( const void* pPointer )
             {
                 const string& text = *static_cast<const string*>( pPointer );
-                if ( stripQuotes( text ).size() != text.size() )
+                if ( StringUtil::trimQuotes( text ).size() != text.size() )
                 {
                     StringBuilder<constant::buffer::kMax256> quoted;
                     quoted.appendFormat( "\"%#\"", text );
@@ -273,7 +264,7 @@ namespace sw
 
             [[nodiscard]] static bool readStringText( void* pPointer, string_view stringView )
             {
-                *static_cast<string*>( pPointer ) = string( stripQuotes( stringView ) );
+                *static_cast<string*>( pPointer ) = string( StringUtil::trimQuotes( stringView ) );
                 return true;
             }
 
@@ -531,7 +522,7 @@ namespace sw
                     []( const void* pPointer )
                 { return static_cast<const DynamicBitset*>( pPointer )->to_string(); },
                     []( void* pPointer, string_view stringView )
-                { return DynamicBitset::parse( SerializeContextInternal::stripQuotes( StringUtil::trim( stringView ) ), *static_cast<DynamicBitset*>( pPointer ) ); } );
+                { return DynamicBitset::parse( SerializeContextInternal::unquote( stringView ), *static_cast<DynamicBitset*>( pPointer ) ); } );
             }
         };
     } // namespace

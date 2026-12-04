@@ -35,6 +35,40 @@ SW_TEST_CASE( StringUtilSplitTest, ForEachLineStopsWhenCallbackReturnsFalse )
     SW_EXPECT_EQUAL( 2u, count );
 }
 
+SW_TEST_CASE( StringUtilSplitTest, TakeLineAdvancesCursorAndReadsLastLineWithoutNewline )
+{
+    constexpr string_view kText = "head\r\nbody\nlast";
+    size_t                cursor = 0;
+    string_view           line;
+    SW_REQUIRE_TRUE( StringUtil::takeLine( kText, cursor, line ) );
+    SW_EXPECT_TRUE( line == "head" );
+    SW_REQUIRE_TRUE( StringUtil::takeLine( kText, cursor, line ) );
+    SW_EXPECT_TRUE( line == "body" );
+    SW_REQUIRE_TRUE( StringUtil::takeLine( kText, cursor, line ) );
+    SW_EXPECT_TRUE( line == "last" );
+    SW_EXPECT_FALSE( StringUtil::takeLine( kText, cursor, line ) );
+
+    cursor = 0;
+    SW_REQUIRE_TRUE( StringUtil::takeLine( "only\n", cursor, line ) );
+    SW_EXPECT_FALSE( StringUtil::takeLine( "only\n", cursor, line ) ); // 끝 줄바꿈 뒤에 빈 줄을 더 만들지 않는다
+}
+
+SW_TEST_CASE( StringUtilSplitTest, TrimQuotesRemovesOnlyAMatchingPair )
+{
+    SW_EXPECT_TRUE( StringUtil::trimQuotes( "\"BC1\"" ) == "BC1" );
+    SW_EXPECT_TRUE( StringUtil::trimQuotes( "\"\"" ).empty() );
+    SW_EXPECT_TRUE( StringUtil::trimQuotes( "\"open" ) == "\"open" );
+    SW_EXPECT_TRUE( StringUtil::trimQuotes( "\"" ) == "\"" );
+    SW_EXPECT_TRUE( StringUtil::trimQuotes( " \"x\" " ) == " \"x\" " ); // 공백은 값이다
+}
+
+SW_TEST_CASE( StringUtilSplitTest, TrimCharsRemovesOnlyGivenCharacters )
+{
+    SW_EXPECT_TRUE( StringUtil::trim( " \tchunked\t ", " \t" ) == "chunked" );
+    SW_EXPECT_TRUE( StringUtil::trim( "\vchunked", " \t" ) == "\vchunked" );
+    SW_EXPECT_TRUE( StringUtil::trim( " \t ", " \t" ).empty() );
+}
+
 SW_TEST_CASE( StringUtilSplitTest, ForEachTokenSkipsEmptyTokensAndStops )
 {
     vector<string> listToken;

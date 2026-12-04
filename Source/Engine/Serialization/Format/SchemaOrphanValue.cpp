@@ -43,17 +43,6 @@ namespace sw
                 return true;
             }
 
-            static string_view stripJSONQuotes( string_view text )
-            {
-                const bool bQuotedJSON = text.size() >= 2 && text.front() == '"' && text.back() == '"';
-                if ( bQuotedJSON )
-                {
-                    text.remove_prefix( 1 );
-                    text.remove_suffix( 1 );
-                }
-                return text;
-            }
-
             static bool isStringType( hashed_string typeName )
             {
                 return typeName.isPredefinedType( PredefinedNameType::NameType_string ) ||
@@ -517,7 +506,7 @@ namespace sw
         if ( pValuePointer == nullptr )
             return false;
 
-        const string_view stripped = SchemaMigrateInternal::stripJSONQuotes( valueString );
+        const string_view stripped = StringUtil::trimQuotes( valueString );
         if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valueString, context ) )
             return true;
         if ( stripped.data() != valueString.data() || stripped.size() != valueString.size() )

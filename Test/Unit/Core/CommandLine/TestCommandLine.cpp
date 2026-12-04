@@ -317,6 +317,28 @@ SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::DIRECTX_11 ) );
 }
 
+/** @brief `isFlagGiven` 은 켜서 적은 bool 인자만 참이다 — 적지 않았거나 `=false` 로 적었거나 bool 인자가 아니면 거짓. */
+SW_TEST_CASE( CommandLineTest, IsFlagGivenNeedsAnEnabledBooleanArgument )
+{
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+
+    utf8* argv[] = {
+        const_cast<utf8*>( "App.exe" ),
+        const_cast<utf8*>( "-dx12" ),
+        const_cast<utf8*>( "-vsync=false" ),
+        const_cast<utf8*>( "-W=640" ),
+    };
+    commandManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
+
+    SW_EXPECT_TRUE( commandManager.isFlagGiven( sw::CommandLineArgument::DIRECTX_12 ) );
+    SW_EXPECT_TRUE( commandManager.isFlagGiven( "dx12" ) );
+    SW_EXPECT_FALSE( commandManager.isFlagGiven( sw::CommandLineArgument::DIRECTX_11 ) );
+    SW_EXPECT_FALSE( commandManager.isFlagGiven( sw::CommandLineArgument::VSYNC ) );
+    SW_EXPECT_FALSE( commandManager.isFlagGiven( sw::CommandLineArgument::WIDTH ) );
+}
+
 /**
  * @brief "실제로 적혔는가" 와 "값을 읽을 수 있는가" 는 다르다
  * @details 명령줄 표에는 기본값이 없다(기본값은 설정이 가진다, 셋째 칸은 형식 견본) — 안 적은 인자는 읽기가 false 이고 값을 건드리지 않는다.

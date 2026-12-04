@@ -95,8 +95,7 @@ namespace sw
                 }
                 for ( const SwitchRow& row : kArrSwitchRow )
                 {
-                    bool bValue = false;
-                    if ( commandLine.getArgument( CommandLine::getArgumentName( row._pFlag ), bValue ) && bValue )
+                    if ( commandLine.isFlagGiven( CommandLine::getArgumentName( row._pFlag ) ) )
                         outParams.*row._pSwitch = true;
                 }
             }

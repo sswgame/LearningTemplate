@@ -26,14 +26,7 @@ namespace sw
     {
         struct HeadlessSubsystemInternal
         {
-            /** @brief bool 인자 @p argument 가 켜져 주어졌으면 true 입니다. */
-            static bool isFlagGiven( const CommandLine& commandLine, CommandLineArgument argument )
-            {
-                bool bGiven = false;
-                return commandLine.getArgument( argument, bGiven ) && bGiven;
-            }
-
-            static bool isHelpRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::HELP ); }
+            static bool isHelpRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::HELP ); }
 
             /** @brief `-help` — 받는 인자 목록을 표준 출력에 찍고 끝낸다(창 · 렌더러를 세우지 않는다). */
             static bool runHelpTask( CommandletContext& context )

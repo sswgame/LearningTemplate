@@ -95,12 +95,11 @@ namespace sw
         uint32            depth   = 0;
         uint32            lineNo  = 0;
         bool              bPassed = true;
-        size_t            start   = 0;
-        while ( start < text.size() )
+        size_t            cursor  = 0;
+        string_view       rawLine;
+        while ( StringUtil::takeLine( text, cursor, rawLine ) )
         {
-            const size_t      end  = text.find( '\n', start );
-            const string_view line = StringUtil::trim( text.substr( start, end == string_view::npos ? string_view::npos : end - start ) );
-            start                  = end == string_view::npos ? text.size() : end + 1;
+            const string_view line = StringUtil::trim( rawLine );
             ++lineNo;
             if ( StringUtil::startsWith( line, "#" ) )
             {
