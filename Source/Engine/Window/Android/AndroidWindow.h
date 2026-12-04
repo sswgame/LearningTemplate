@@ -31,7 +31,7 @@ namespace sw
         AndroidWindow();
         ~AndroidWindow() override;
 
-        /** @brief `android_main` 이 받은 앱을 적습니다. 창보다 먼저 부른다(App/Android/AndroidMain.cpp). */
+        /** @brief `android_main` 이 받은 앱을 적습니다. 창보다 먼저 부른다(Host/App/Android/AndroidMain.cpp). */
         static void setApplication( android_app* pApp );
         /** @brief 적힌 앱입니다. 없으면 nullptr 입니다. */
         static android_app* getApplication();
