@@ -104,7 +104,7 @@ namespace sw
         static void requestLiveEvents( OnlineSessionSubsystem& session );
         /** @brief 서비스 공지와 점검 창을 받습니다(로그인 전에도 된다). 상태는 세션의 서버 디렉터리 클라이언트가 든다. */
         static void requestServiceStatus( OnlineSessionSubsystem& session );
-        /** @brief 프로세스 안 서버의 저장소에 넣은 금화 우편이 끝났을 때 부릅니다. 넣기는 서버 개발 코드(`Server/Dev/OnlineSelfMail.cpp`)의 명령이라 클라이언트 · 배포 구성에는 없습니다. */
+        /** @brief 프로세스 안 서버의 저장소에 넣은 금화 우편이 끝났을 때 부릅니다. 넣기는 서버 개발 코드(`Server/Dev/OnlineSelfMailDevCommands.cpp`)의 명령이라 클라이언트 · 배포 구성에는 없습니다. */
         void  recordSelfMailSent() { ++_selfMailSentCount; }
         int32 getSelfMailSentCount() const { return _selfMailSentCount; }
         /**
