@@ -64,11 +64,11 @@
     "Source/Engine/Renderer/Extension/RenderExtension.cpp": {"main-type": 1},
     "Source/Engine/Renderer/Frame/PostProcess/TemporalMath.h": {"main-type": 1},
     "Test/Unit/Engine/Text/ShapingTestFontBytes.h": {"main-type": 1},
-    "Test/Unit/GameFramework/Runtime/Foundation/Flow/ContentPreparationTestToken.h": {"main-type": 1},
-    "Source/GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h": {"main-type": 1},
-    "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.cpp": {"stem:Types": 1},
-    "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.h": {"stem:Types": 1, "main-type": 1},
-    "Test/Unit/GameFramework/Runtime/Online/Ledger/TestLedgerTypes.cpp": {"stem:Types": 1},
+    "Test/Unit/Game/Framework/Runtime/Foundation/Flow/ContentPreparationTestToken.h": {"main-type": 1},
+    "Source/Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h": {"main-type": 1},
+    "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.cpp": {"stem:Types": 1},
+    "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h": {"stem:Types": 1, "main-type": 1},
+    "Test/Unit/Game/Framework/Runtime/Online/Ledger/TestLedgerTypes.cpp": {"stem:Types": 1},
     "Source/Host/ModuleAPI/ABI/ModuleHandles.h": {"main-type": 1},
     "Source/Host/ModuleAPI/Service/GameSubsystemBinding.h": {"main-type": 1}
   }

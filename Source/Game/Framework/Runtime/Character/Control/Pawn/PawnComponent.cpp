@@ -1,0 +1,296 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
+#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct PawnComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "PAWN" };
+
+            /** @brief 조종 회전 오프셋 고정소수점의 한 라디안입니다(0.00001 rad 간격 — 프레임 사이에 쌓이는 반동은 수 라디안을 넘지 않는다). */
+            static constexpr float32 kRotationOffsetUnitsPerRadian = 100000.0f;
+
+            static optional<int32> findName( const vector<hashed_string>& listName, const hashed_string& name )
+            {
+                return VectorUtil::findIndex<int32>( listName, name );
+            }
+
+            /** @brief @p pawn 을 쥔 조종자입니다. 쥐지 않았거나 매니저 밖이면 nullptr 입니다. */
+            static ControllerComponent* findController( const PawnComponent& pawn )
+            {
+                GameObject*        pOwner   = pawn.getOwner();
+                GameObjectManager* pManager = pOwner != nullptr && pawn.isPossessed() ? pOwner->getMutableManager() : nullptr;
+                return pManager != nullptr ? pManager->resolveComponent( pawn.getController() ) : nullptr;
+            }
+        };
+
+        const StatefulComponentRegistrar<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    PawnComponent::PawnComponent()
+        : _intent{}
+        , _controller{}
+        , _ridingController{}
+        , _yawOffsetUnits{ 0 }
+        , _pitchOffsetUnits{ 0 }
+        , _requestedYawUnits{ 0 }
+        , _requestedPitchUnits{ 0 }
+        , _bRotationRequested{ false }
+        , _inputPeer{ 0 }
+        , _bAutoPossessDone{ SW_FALSE }
+        , _bLockMouse{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    void PawnComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        (void)ControlSystem::getOrCreate( manager ); // 시스템을 있게만 한다 — 관리자가 쥔다
+    }
+
+    void PawnComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        // 되살린 폰에 세운 조종자의 상태가 실려 왔으면 조종자를 지금 세운다(언리얼 `APawn::PostInitializeComponents` 의 `SpawnDefaultController` 자리).
+        // 다음 조종 프레임까지 미루면 그 앞의 시작 단계가 짝 없는 상태를 버리고, 조종자의 첫 판단이 입히기보다 먼저 돈다.
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
+        if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerOrderKey ) )
+            ControlSystem::autoPossessPawn( *pManager, *this );
+    }
+
+    void PawnComponent::onUnregister( GameObjectManager& manager )
+    {
+        // 시스템이 없으면 씬을 비우는 중이다(시스템이 먼저 떨어진다) — 조종자도 곧 지워지므로 끈만 버린다.
+        ControlSystem* pSystem = ControlSystem::find( manager );
+        if ( pSystem != nullptr && _controller.isValid() )
+        {
+            ControllerComponent* pController = manager.resolveComponent( _controller );
+            if ( pController != nullptr )
+            {
+                pController->unpossess();
+                // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(지연 삭제 — 지금 지우는 중인 목록을 건드리지 않는다).
+                if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
+                    manager.destroyGameObject( pController->getOwner() );
+            }
+        }
+        _controller = TComponentHandle<ControllerComponent>{};
+        ControlSystem::releaseIfUnused( manager );
+        Component::onUnregister( manager );
+    }
+
+    SpawnStateReset PawnComponent::resetToSpawnState()
+    {
+        GameObject*          pOwner      = getOwner();
+        GameObjectManager*   pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        ControllerComponent* pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
+        if ( pController != nullptr )
+        {
+            pController->unpossess();
+            // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(`onUnregister` 와 같다) — 다시 켜지면 새로 세운다.
+            if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
+                pManager->destroyGameObject( pController->getOwner() );
+        }
+        _controller = TComponentHandle<ControllerComponent>{};
+        _intent     = ControlIntent{};
+        _yawOffsetUnits.store( 0, std::memory_order_relaxed );
+        _pitchOffsetUnits.store( 0, std::memory_order_relaxed );
+        _requestedYawUnits.store( 0, std::memory_order_relaxed );
+        _requestedPitchUnits.store( 0, std::memory_order_relaxed );
+        _bRotationRequested.store( false, std::memory_order_relaxed );
+        _bAutoPossessDone = SW_FALSE;
+        return SpawnStateReset::Reset;
+    }
+
+    optional<int32> PawnComponent::findButton( const hashed_string& name ) const
+    {
+        return PawnComponentInternal::findName( _listButton, name );
+    }
+
+    optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const
+    {
+        return PawnComponentInternal::findName( _listAnalog, name );
+    }
+
+    void PawnComponent::addControlRotationOffset( float32 deltaYaw, float32 deltaPitch )
+    {
+        const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
+        _yawOffsetUnits.fetch_add( static_cast<int32>( deltaYaw * scale ), std::memory_order_relaxed );
+        _pitchOffsetUnits.fetch_add( static_cast<int32>( deltaPitch * scale ), std::memory_order_relaxed );
+    }
+
+    void PawnControlState::serializeState( StateIO& io )
+    {
+        io.value( _controlYaw );
+        io.value( _controlPitch );
+        io.value( _controllerYaw );
+        io.value( _controllerPitch );
+        io.value( _requestedYawUnits );
+        io.value( _requestedPitchUnits );
+        io.value( _yawOffsetUnits );
+        io.value( _pitchOffsetUnits );
+        io.flag( _bRotationRequested );
+        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
+    }
+
+    void PawnComponent::serializeState( StateIO& io )
+    {
+        PawnControlState state;
+        if ( io.isWriting() )
+        {
+            state = captureControlState();
+            if ( state.isEmpty() )
+                return;
+        }
+        io.header( PawnComponentInternal::kStateFormat );
+        io.value( state );
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() )
+            restoreControlState( std::move( state ) );
+    }
+
+    PawnControlState PawnComponent::captureControlState() const
+    {
+        const ControllerComponent* pController = PawnComponentInternal::findController( *this );
+        PawnControlState           state;
+        state._controlYaw          = _intent._controlYaw;
+        state._controlPitch        = _intent._controlPitch;
+        state._controllerYaw       = pController != nullptr ? pController->getControlYaw() : _intent._controlYaw;
+        state._controllerPitch     = pController != nullptr ? pController->getControlPitch() : _intent._controlPitch;
+        state._bRotationRequested  = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
+        state._requestedYawUnits   = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
+        state._requestedPitchUnits = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
+        state._yawOffsetUnits      = _yawOffsetUnits.load( std::memory_order_relaxed );
+        state._pitchOffsetUnits    = _pitchOffsetUnits.load( std::memory_order_relaxed );
+        return state;
+    }
+
+    void PawnComponent::restoreControlState( PawnControlState&& state )
+    {
+        _intent._controlYaw   = state._controlYaw;
+        _intent._controlPitch = state._controlPitch;
+        // 쥔 조종자는 뜬 회전을 지금 받는다. 다음 조종 프레임의 요청으로 넘기면 고정소수점으로 잘려 기록과 갈리고, 다시 뜬 상태도 입힌 바이트와 달라진다.
+        // 아직 쥐지 않은 폰은 빙의가 의도의 회전을 잇는다(`ControllerComponent::possess`).
+        ControllerComponent* pController = PawnComponentInternal::findController( *this );
+        if ( pController != nullptr )
+            pController->setControlRotation( state._controllerYaw, state._controllerPitch );
+        // 뜬 때 남은 요청 · 오프셋이 그 위에 선다. 키 직전에 스폰해 아직 빙의 전인 적의 `launch` 요청이 여기 남는다 — 버리면 다음 틱의 조종 요가 기록과 갈린다.
+        if ( state._bRotationRequested == SW_TRUE )
+        {
+            _requestedYawUnits.store( state._requestedYawUnits, std::memory_order_relaxed );
+            _requestedPitchUnits.store( state._requestedPitchUnits, std::memory_order_relaxed );
+            _bRotationRequested.store( true, std::memory_order_release );
+        }
+        else
+        {
+            _bRotationRequested.store( false, std::memory_order_release ); // 제자리 복원이면 지금 프레임의 요청이 남아 있을 수 있다
+        }
+        _yawOffsetUnits.store( state._yawOffsetUnits, std::memory_order_relaxed );
+        _pitchOffsetUnits.store( state._pitchOffsetUnits, std::memory_order_relaxed );
+    }
+
+    void PawnComponent::requestControlRotation( float32 yaw, float32 pitch )
+    {
+        const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
+        _requestedYawUnits.store( static_cast<int32>( MathUtil::wrapAngle( yaw ) * scale ), std::memory_order_relaxed );
+        _requestedPitchUnits.store( static_cast<int32>( pitch * scale ), std::memory_order_relaxed );
+        _yawOffsetUnits.store( 0, std::memory_order_relaxed );
+        _pitchOffsetUnits.store( 0, std::memory_order_relaxed );
+        _bRotationRequested.store( true, std::memory_order_release );
+    }
+
+    void PawnComponent::clearMotion()
+    {
+        const float32 yaw     = _intent._controlYaw;
+        const float32 pitch   = _intent._controlPitch;
+        _intent               = ControlIntent{};
+        _intent._controlYaw   = yaw;
+        _intent._controlPitch = pitch;
+    }
+
+    float2 PawnComponent::consumeControlRotationOffset()
+    {
+        const float32 scale      = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
+        const int32   yawUnits   = _yawOffsetUnits.exchange( 0, std::memory_order_relaxed );
+        const int32   pitchUnits = _pitchOffsetUnits.exchange( 0, std::memory_order_relaxed );
+        return float2{ static_cast<float32>( yawUnits ) / scale, static_cast<float32>( pitchUnits ) / scale };
+    }
+
+    bool PawnComponent::consumeControlRotationRequest( float2& outRotation )
+    {
+        if ( _bRotationRequested.exchange( false, std::memory_order_acquire ) == false )
+            return false;
+        const float32 scale = PawnComponentInternal::kRotationOffsetUnitsPerRadian;
+        outRotation         = float2{ static_cast<float32>( _requestedYawUnits.load( std::memory_order_relaxed ) ) / scale,
+                              static_cast<float32>( _requestedPitchUnits.load( std::memory_order_relaxed ) ) / scale };
+        return true;
+    }
+
+    void PawnComponent::applyPendingControlRotation()
+    {
+        float2 requested{};
+        if ( consumeControlRotationRequest( requested ) )
+        {
+            _intent._controlYaw   = requested._x;
+            _intent._controlPitch = requested._y;
+        }
+        const float2 offset   = consumeControlRotationOffset();
+        _intent._controlYaw   = MathUtil::wrapAngle( _intent._controlYaw + offset._x );
+        _intent._controlPitch = MathUtil::clamp( _intent._controlPitch + offset._y, -_maxPitch.radians(), _maxPitch.radians() );
+    }
+
+    optional<uint32> PawnComponent::findPlayerIndex( PawnAutoPossess autoPossess )
+    {
+        switch ( autoPossess )
+        {
+            case PawnAutoPossess::None:
+            case PawnAutoPossess::AI:
+                return nullopt;
+            case PawnAutoPossess::Player0:
+                return 0u;
+            case PawnAutoPossess::Player1:
+                return 1u;
+            case PawnAutoPossess::Player2:
+                return 2u;
+            case PawnAutoPossess::Player3:
+                return 3u;
+        }
+        return nullopt;
+    }
+
+    GameObject* PawnComponent::findControllerObject( const GameObjectManager& manager, const GameObject& pawnObject )
+    {
+        const PawnComponent*       pPawn       = pawnObject.getComponent<PawnComponent>();
+        const ControllerComponent* pController = pPawn != nullptr ? manager.resolveComponent( pPawn->getController() ) : nullptr;
+        if ( pController == nullptr && pPawn != nullptr )
+            pController = manager.resolveComponent( pPawn->_ridingController );
+        return pController != nullptr ? pController->getOwner() : nullptr;
+    }
+} // namespace sw

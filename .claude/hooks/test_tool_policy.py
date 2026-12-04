@@ -199,8 +199,8 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Write", {"file_path": "D:/P/Source/Core/Base/Constants.h"}),
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
-                                 ("Write", {"file_path": "D:/P/Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
-                                 ("Write", {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "Source", "GameFramework", "Runtime", "Online", "Ledger", "LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다
+                                 ("Write", {"file_path": "D:/P/Source/Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
+                                 ("Write", {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "Source", "Game", "Framework", "Runtime", "Online", "Ledger", "LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 

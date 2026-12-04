@@ -1,0 +1,26 @@
+/**
+ * @file CardBattleViewComponentWatches.cpp
+ * @brief `CardBattleViewComponent` 의 자동화 감시 값입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ */
+#include "pch.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardBattleGameModeComponent.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
+
+namespace sw
+{
+    SW_AUTOMATION_GETTER_WATCH( cardBattleSelected, "CardBattle.SelectedCard", "Picked hand slot (0 = leftmost)", CardBattleViewComponent, &CardBattleViewComponent::getSelectedCard, Simulation );
+} // namespace sw

@@ -1,0 +1,53 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityWalkerViewComponent.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Graphics/Material/MaterialInstance.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityViewComponent.h"
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
+
+namespace sw
+{
+    CityWalkerViewComponent::CityWalkerViewComponent()
+    {
+        setCanEverTick( true );
+    }
+
+    void CityWalkerViewComponent::assignWalker( GameObjectHandle gameMode, int32 walkerIndex )
+    {
+        linkGameMode( gameMode );
+        _walkerIndex = walkerIndex;
+    }
+
+    void CityWalkerViewComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        GameObject*    pOwner = getOwner();
+        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        const CityBuilderGameModeComponent* pGameMode = findGameMode<CityBuilderGameModeComponent>();
+        const CityViewComponent*            pCityView = findGameMode<CityViewComponent>(); // 디렉터와 같은 오브젝트다
+        if ( pGameMode == nullptr || pCityView == nullptr )
+            return;
+        // 같은 그룹의 다른 일꾼과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
+        const vector<CityWalker>& listWalker = pGameMode->getCity().getWalkers();
+        const bool                bShown     = 0 <= _walkerIndex && _walkerIndex < static_cast<int32>( listWalker.size() );
+        if ( pMesh->isVisible() != bShown )
+            pMesh->setVisible( bShown );
+        if ( bShown == false )
+            return;
+        const CityWalker& walker   = listWalker.data()[_walkerIndex];
+        const float2      position = CitySimulation::computeWalkerPosition( walker );
+        pMesh->setLocalPosition( pOwner->getManager()->getWorldOrigin().toLocal( float3{ position._x, _height, position._y } ) );
+        const shared_ptr<MaterialInstance>& look = pCityView->findWalkerLook( walker );
+        if ( look != nullptr )
+            pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다
+    }
+} // namespace sw

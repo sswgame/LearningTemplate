@@ -54,7 +54,7 @@ class StaticRHIActivationTest(unittest.TestCase):
 
 
 class ClientKitModuleTest(unittest.TestCase):
-    KITS = get_project_root() / "Source/GameFramework/Kits"
+    KITS = get_project_root() / "Source/Game/Framework/Kits"
     KIT = KITS / "Genre/Strategy/TacticsSRPG"
 
     @staticmethod

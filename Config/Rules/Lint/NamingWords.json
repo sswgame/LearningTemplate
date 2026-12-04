@@ -7639,10 +7639,10 @@
   "_scopedWords": {
     "put": {
       "paths": [
-        "Source/GameFramework/Runtime/Online",
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Kits/Feature/Storage",
-        "Source/Games/Playground/Hub/Server"
+        "Source/Game/Framework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Kits/Feature/Storage",
+        "Source/Game/Samples/Playground/Hub/Server"
       ],
       "hint": "서비스 저장소 계약(ServiceStore::put · tryPut — 키 값 영속 쓰기, 언리얼 · DynamoDB PutItem · Redis SET 의 put)만 — 그 밖의 쓰기는 write · set · assign · add"
     },
@@ -7653,12 +7653,12 @@
         "Source/Engine/Object",
         "Source/Engine/Scene",
         "Source/Host/ModuleManager",
-        "Source/GameFramework/Runtime/World",
-        "Source/GameFramework/Runtime/Foundation/Flow",
-        "Source/GameFramework/Runtime/Foundation/GameFeature",
-        "Source/GameFramework/Runtime/Foundation/Subsystem",
-        "Source/GameFramework/Kits/Feature/Online/OnlineCore",
-        "Source/GameFramework/Kits/Feature/Online/Admin"
+        "Source/Game/Framework/Runtime/World",
+        "Source/Game/Framework/Runtime/Foundation/Flow",
+        "Source/Game/Framework/Runtime/Foundation/GameFeature",
+        "Source/Game/Framework/Runtime/Foundation/Subsystem",
+        "Source/Game/Framework/Kits/Feature/Online/OnlineCore",
+        "Source/Game/Framework/Kits/Feature/Online/Admin"
       ],
       "hint": "서브시스템 범위 · 넷 링크 · 땅 · 접속 상태 찾기 자리에서는 bind 를 쓰지 않는다. 범위에 거는 일은 register/unregister(SubsystemCollection::registerBorrowed), 포인터를 드는 일은 link/unlink. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite · 델리게이트 · 소켓 주소 · 스키닝만"
     },
@@ -7669,26 +7669,26 @@
         "Source/Engine/Object",
         "Source/Engine/Scene",
         "Source/Host/ModuleManager",
-        "Source/GameFramework/Runtime/World",
-        "Source/GameFramework/Runtime/Foundation/Flow",
-        "Source/GameFramework/Runtime/Foundation/GameFeature",
-        "Source/GameFramework/Runtime/Foundation/Subsystem",
-        "Source/GameFramework/Kits/Feature/Online/OnlineCore",
-        "Source/GameFramework/Kits/Feature/Online/Admin"
+        "Source/Game/Framework/Runtime/World",
+        "Source/Game/Framework/Runtime/Foundation/Flow",
+        "Source/Game/Framework/Runtime/Foundation/GameFeature",
+        "Source/Game/Framework/Runtime/Foundation/Subsystem",
+        "Source/Game/Framework/Kits/Feature/Online/OnlineCore",
+        "Source/Game/Framework/Kits/Feature/Online/Admin"
       ],
       "hint": "서브시스템 범위 · 넷 링크 · 땅 · 접속 상태 찾기 자리에서는 bind 를 쓰지 않는다. 범위에 거는 일은 register/unregister(SubsystemCollection::registerBorrowed), 포인터를 드는 일은 link/unlink. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite · 델리게이트 · 소켓 주소 · 스키닝만"
     },
     "admit": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre"
       ],
       "hint": "놀이공원 · 가게 손님 입장(게임)만 — 접속 · 요청 허락은 accept · allow"
     },
     "admitted": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre"
       ],
       "hint": "놀이공원 · 가게 손님 입장(게임)만 — 접속 · 요청 허락은 accept · allow"
     },
@@ -7697,7 +7697,7 @@
         "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
-        "Source/GameFramework"
+        "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
     },
@@ -7706,7 +7706,7 @@
         "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
-        "Source/GameFramework"
+        "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
     },
@@ -7715,67 +7715,67 @@
         "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
-        "Source/GameFramework"
+        "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
     },
     "gate": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Gameplay",
-        "Source/GameFramework/Kits/Feature/World"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Gameplay",
+        "Source/Game/Framework/Kits/Feature/World"
       ],
       "hint": "게임의 문만 — 막는 동기 장치는 latch(std::latch · 언리얼 FEvent), 쓰기 허락 함수는 filter, 세이브 막기는 lock, 로그 판정은 check"
     },
     "gates": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Gameplay",
-        "Source/GameFramework/Kits/Feature/World"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Gameplay",
+        "Source/Game/Framework/Kits/Feature/World"
       ],
       "hint": "게임의 문만 — 막는 동기 장치는 latch(std::latch · 언리얼 FEvent), 쓰기 허락 함수는 filter, 세이브 막기는 lock, 로그 판정은 check"
     },
     "judge": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Character/Input",
-        "Source/GameFramework/Runtime/Gameplay/Interaction"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Character/Input",
+        "Source/Game/Framework/Runtime/Gameplay/Interaction"
       ],
       "hint": "리듬 · 패리 판정(게임)만 — 자동화 판정은 evaluate · check(_banned 의 judge 안내)"
     },
     "judged": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Character/Input",
-        "Source/GameFramework/Runtime/Gameplay/Interaction"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Character/Input",
+        "Source/Game/Framework/Runtime/Gameplay/Interaction"
       ],
       "hint": "리듬 · 패리 판정(게임)만 — 자동화 판정은 evaluate · check(_banned 의 judge 안내)"
     },
     "judging": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Character/Input",
-        "Source/GameFramework/Runtime/Gameplay/Interaction"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Character/Input",
+        "Source/Game/Framework/Runtime/Gameplay/Interaction"
       ],
       "hint": "리듬 · 패리 판정(게임)만 — 자동화 판정은 evaluate · check(_banned 의 judge 안내)"
     },
     "judgment": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Runtime/Character/Input",
-        "Source/GameFramework/Runtime/Gameplay/Interaction"
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Runtime/Character/Input",
+        "Source/Game/Framework/Runtime/Gameplay/Interaction"
       ],
       "hint": "리듬 · 패리 판정(게임)만 — 자동화 판정은 evaluate · check(_banned 의 judge 안내)"
     },
     "notice": {
       "paths": [
-        "Source/GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
         "Scripts/generate/third_party_notices.py",
         "Scripts/package/package.py"
       ],
@@ -7783,7 +7783,7 @@
     },
     "noticed": {
       "paths": [
-        "Source/GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
         "Scripts/generate/third_party_notices.py",
         "Scripts/package/package.py"
       ],
@@ -7791,7 +7791,7 @@
     },
     "notices": {
       "paths": [
-        "Source/GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
         "Scripts/generate/third_party_notices.py",
         "Scripts/package/package.py"
       ],
@@ -7799,8 +7799,8 @@
     },
     "park": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
         "Source/Core/Task"
       ],
       "hint": "놀이공원(게임) · 스레드 파킹(Rust thread::park · Java LockSupport.park)만 — 편집 기록 멈춤은 suspend · resume"
@@ -7813,30 +7813,30 @@
     },
     "settle": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Runtime/Gameplay/Inventory",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Runtime/Gameplay/Inventory",
         "Source/Engine/Animation"
       ],
       "hint": "결제 정산(settlement) · 제어의 정착 시간(settling time)만 — 화면 · 자산 기다림은 stable(Playwright 의 stable 판정) · idle, 일 끝내기는 complete · resolve"
     },
     "settled": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Runtime/Gameplay/Inventory",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Runtime/Gameplay/Inventory",
         "Source/Engine/Animation"
       ],
       "hint": "결제 정산(settlement) · 제어의 정착 시간(settling time)만 — 화면 · 자산 기다림은 stable(Playwright 의 stable 판정) · idle, 일 끝내기는 complete · resolve"
     },
     "settling": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Runtime/Gameplay/Inventory",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Runtime/Gameplay/Inventory",
         "Source/Engine/Animation"
       ],
       "hint": "결제 정산(settlement) · 제어의 정착 시간(settling time)만 — 화면 · 자산 기다림은 stable(Playwright 의 stable 판정) · idle, 일 끝내기는 complete · resolve"
@@ -7849,9 +7849,9 @@
     },
     "walk": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7862,9 +7862,9 @@
     },
     "walked": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7875,9 +7875,9 @@
     },
     "walker": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7888,9 +7888,9 @@
     },
     "walkers": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7901,9 +7901,9 @@
     },
     "walking": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7914,9 +7914,9 @@
     },
     "walkout": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7927,9 +7927,9 @@
     },
     "walkouts": {
       "paths": [
-        "Source/Games",
-        "Source/GameFramework/Kits/Genre",
-        "Source/GameFramework",
+        "Source/Game/Samples",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
         "Source/Core/File",
@@ -7940,39 +7940,39 @@
     },
     "lane": {
       "paths": [
-        "Source/GameFramework/Kits/Genre",
-        "Source/Games",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Samples",
         "Source/Editor/Panels/Profiler",
         "Source/Editor/Panels/Animation",
-        "Source/GameFramework/Runtime/Online/Security/OpenSSL",
-        "Source/GameFramework/Plugin/Editor/MeshModifiers",
-        "Source/GameFramework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
+        "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
+        "Source/Game/Framework/Plugin/Editor/MeshModifiers",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
       ],
       "hint": "게임 차선 · 리듬 레인 · 프로파일러 · 시퀀서 타임라인의 줄, GPU SIMD lane(셰이더 · float4 칸 채우기) · 외부 상수만 — 틱 실행 자리는 메인 스레드 · 병렬(runMain · runOnAnyThread, TickMode), 워커 몫은 chunk"
     },
     "lanes": {
       "paths": [
-        "Source/GameFramework/Kits/Genre",
-        "Source/Games",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Samples",
         "Source/Editor/Panels/Profiler",
         "Source/Editor/Panels/Animation",
-        "Source/GameFramework/Runtime/Online/Security/OpenSSL",
-        "Source/GameFramework/Plugin/Editor/MeshModifiers",
-        "Source/GameFramework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
+        "Source/Game/Framework/Runtime/Online/Security/OpenSSL",
+        "Source/Game/Framework/Plugin/Editor/MeshModifiers",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.cpp"
       ],
       "hint": "게임 차선 · 리듬 레인 · 프로파일러 · 시퀀서 타임라인의 줄, GPU SIMD lane(셰이더 · float4 칸 채우기) · 외부 상수만 — 틱 실행 자리는 메인 스레드 · 병렬(runMain · runOnAnyThread, TickMode), 워커 몫은 chunk"
     },
     "spec": {
       "paths": [
-        "Source/GameFramework/Runtime/Gameplay/Ability",
-        "Source/GameFramework/Runtime/Gameplay/Appearance"
+        "Source/Game/Framework/Runtime/Gameplay/Ability",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance"
       ],
       "hint": "GAS 뜻(Def 에서 펼친 실행 값, 언리얼 FGameplayEffectSpec)만 — 만들기 서술 · 상수 서술자 표는 Desc, 정적 사실 표는 Info, 호출 인자 묶음은 Params, 캐시 키는 Key"
     },
     "specs": {
       "paths": [
-        "Source/GameFramework/Runtime/Gameplay/Ability",
-        "Source/GameFramework/Runtime/Gameplay/Appearance"
+        "Source/Game/Framework/Runtime/Gameplay/Ability",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance"
       ],
       "hint": "GAS 뜻(Def 에서 펼친 실행 값, 언리얼 FGameplayEffectSpec)만 — 만들기 서술 · 상수 서술자 표는 Desc, 정적 사실 표는 Info, 호출 인자 묶음은 Params, 캐시 키는 Key"
     },
@@ -7981,8 +7981,8 @@
         "Source/Engine/Graphics",
         "Source/Engine/Renderer",
         "Source/Engine/Window",
-        "Source/GameFramework/Kits/Genre",
-        "Source/Games",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Samples",
         "Source/DevTools/Client/Render",
         "Source/DevTools/Profiling/Memory",
         "Source/Editor/Panels/RenderDebugger",
@@ -7996,8 +7996,8 @@
         "Source/Engine/Graphics",
         "Source/Engine/Renderer",
         "Source/Engine/Window",
-        "Source/GameFramework/Kits/Genre",
-        "Source/Games",
+        "Source/Game/Framework/Kits/Genre",
+        "Source/Game/Samples",
         "Source/DevTools/Client/Render",
         "Source/DevTools/Profiling/Memory",
         "Source/Editor/Panels/RenderDebugger",
@@ -8073,7 +8073,7 @@
     "stamp": {
       "paths": [
         "Source/Engine/Environment/Surface",
-        "Source/GameFramework/Runtime/Gameplay/Zone/ZoneModules.cpp",
+        "Source/Game/Framework/Runtime/Gameplay/Zone/ZoneModules.cpp",
         "cmake"
       ],
       "hint": "칠하기 Stamp(Environment/Surface, 그 도장을 거는 Zone 처리기 ZoneModules.cpp — SurfaceStampDef 를 그대로 쓴다) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
@@ -8139,22 +8139,22 @@
         "Source/Editor",
         "Source/Programs",
         "Source/DevTools",
-        "Source/GameFramework/Plugin/Editor",
-        "Source/GameFramework/Runtime/Online/Cache",
-        "Source/GameFramework/Runtime/Online/Store",
-        "Source/GameFramework/Runtime/Foundation/Save",
-        "Source/GameFramework/Kits/Feature/Storage"
+        "Source/Game/Framework/Plugin/Editor",
+        "Source/Game/Framework/Runtime/Online/Cache",
+        "Source/Game/Framework/Runtime/Online/Store",
+        "Source/Game/Framework/Runtime/Foundation/Save",
+        "Source/Game/Framework/Kits/Feature/Storage"
       ],
       "hint": "컨테이너 · 저장소 연산 API(std erase, ServiceTransaction::erase, 캐시 Erase)와 에디터 지우개 도구만 — 업무 이름의 지우기는 remove · clear · delete(NamingCpp 용어 표)"
     },
     "directory": {
       "paths": [
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
-        "Source/Games/Playground/Online",
+        "Source/Game/Samples/Playground/Online",
         "Source/Host/Server",
         "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
@@ -8171,12 +8171,12 @@
     },
     "directories": {
       "paths": [
-        "Source/GameFramework/Kits/Feature/Online",
-        "Source/GameFramework/Runtime/Online",
+        "Source/Game/Framework/Kits/Feature/Online",
+        "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
-        "Source/Games/Playground/Online",
+        "Source/Game/Samples/Playground/Online",
         "Source/Host/Server",
         "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",

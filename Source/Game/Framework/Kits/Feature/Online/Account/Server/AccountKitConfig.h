@@ -1,0 +1,156 @@
+/**
+ * @file AccountKitConfig.h
+ * @brief 계정 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체). 게임 서버 조립(`gameConnect`)의 설정도 여기 있습니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+
+#include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 로그인 · 세션 · 탈퇴의 운영 값입니다. 코드 기본값이 없다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API LoginPolicy
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1 )
+        Duration _sessionLifetimeMs{}; ///< 세션의 절대 수명이다. 지나면 비밀번호로 다시 로그인해야 한다
+        PROPERTY( Required, Min = 1 )
+        Duration _reconnectGraceMs{}; ///< 연결이 끊긴 뒤 토큰으로 돌아올 수 있는 시간이다
+        PROPERTY( Required, Min = 1 )
+        Duration _tombstoneLifetimeMs{}; ///< 밀려난 세션이 `Revoked` 로 응답하는 시간이다
+        PROPERTY( Required, Min = 1 )
+        Duration _ticketLifetimeMs{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
+        PROPERTY( Required, Min = 1 )
+        Duration _lockoutMs{};
+        PROPERTY( Required, Min = 1 )
+        Duration _attemptRefillMs{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
+        PROPERTY( Required, Min = 1 )
+        Duration _deletionGraceMs{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
+        PROPERTY( Required, Min = 1 )
+        Duration _revocationScanMs{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
+        PROPERTY( Required, Min = 1 )
+        int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
+        PROPERTY( Required, Min = 1 )
+        int32 _maxFailedCount{ 0 }; ///< 이만큼 틀리면 계정을 잠근다
+    };
+
+    /** @brief 접속 상태 기록의 운영 값입니다. 코드 기본값이 없다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API CacheAccountPresenceConfig
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1 )
+        Duration _ttlMs{}; ///< 캐시 키의 시한이다
+        PROPERTY( Required, Min = 1 )
+        Duration _refreshIntervalMs{}; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
+    };
+
+    /** @brief 계정 서버가 도는 주기와 한 번에 다루는 수입니다. 코드 기본값이 없다. */
+    REFLECT()
+    struct SW_KIT_SERVER_API AccountServicePolicy
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1 )
+        Duration _deleteIntervalMs{}; ///< 유예가 지난 탈퇴 계정을 지우는 간격이다
+        PROPERTY( Required, Min = 1 )
+        Duration _refreshIntervalMs{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
+        PROPERTY( Required, Min = 1 )
+        int32 _refreshCount{ 0 };
+        PROPERTY( Required, Min = 1 )
+        int32 _deleteCount{ 0 };
+        PROPERTY( Required )
+        CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 서버가 서자마자 가입시켜 둘 개발용 계정 하나입니다. 이미 있으면 그대로 둡니다. */
+    REFLECT()
+    struct AccountSeedEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _loginName{};
+        PROPERTY( Required )
+        string _password{};
+    };
+
+    /** @brief 계정 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */
+    REFLECT()
+    struct AccountKitConfig
+    {
+        REFLECT_BODY();
+        /** @brief 만료된 세션(밀려난 세션의 묘비 포함)의 TTL 입니다. 만료 뒤 이 기간이 지나면 TTL 쓸기가 세션 레코드를 지웁니다. */
+        PROPERTY( Required )
+        ServiceTTLConfig _expiredSessionTTL{};
+        /** @brief 게임 접속 티켓 주 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 비우면 개발 키(DevOnline 단위), 그 단위가 없는 구성(배포)은 기동 실패입니다. */
+        PROPERTY()
+        string _ticketKeySecretEnvironment{};
+        /** @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 버킷을 쓴다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _attemptBurst{ 0 };
+        /**
+         * @brief 동시에 도는 비밀번호 해시 수입니다(작업 풀 위의 해시 줄 `PasswordHashQueue`). 메모리 상한은 이 수 × 19 MiB × 2 다(다시 해시). 감사 O-3.
+         * @details 값은 코어 수 · 메모리로 정한다(Keycloak Argon2 의 `cpu-cores` 와 같은 자리). 부하 측정(`login_storm`) 뒤에 맞춘다.
+         */
+        PROPERTY( Required, Min = 1, Max = 64 )
+        int32 _maxConcurrentPasswordHashes{ 0 };
+        /** @brief 자리를 기다리는 비밀번호 해시 수입니다. 넘는 가입 · 로그인 · 연동은 저장소를 읽기 전에 `kBusy`(다시 시도)로 끝난다. "기다릴 시간 × 해시 처리율" 로 정한다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _maxQueuedPasswordHashes{ 0 };
+        /** @brief 서버 전체(휘발 저장소)에서 창 하나에 주소마다 받는 로그인 · 가입 · 이름 연동 시도 수입니다. 서버마다의 버킷(`_attemptBurst`)은 서버 여럿이면 곱해지므로 이 셈이 한도다(감사 O-14). */
+        PROPERTY( Required, Min = 1, Max = 100000000 )
+        int32 _sharedAttemptLimit{ 0 };
+        /** @brief 위 시도 창의 길이(초)입니다. */
+        PROPERTY( Required, Min = 1, Max = 86400 )
+        Duration _sharedAttemptWindowSeconds{};
+        /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). */
+        PROPERTY( Required, Min = 1, Max = 3600 )
+        Duration _loginNonceLifetimeSeconds{};
+        /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
+        PROPERTY()
+        bool _bLightPasswordHash{ false };
+        /**
+         * @brief 개발 · 두 프로세스 시나리오(`Scripts/sessions/login_connect_session.py`)용 시드 계정입니다. DevOnline 단위만 — 그 단위가 없는 구성(배포)은 기동 실패입니다.
+         * @details 비밀번호를 설정 파일에 적어 두는 길을 운영에 남기지 않습니다. 상용 엔진의 테스트 계정 시드(언리얼 서버의 `-ini` 계정 · 유니티 UGS 의 테스트 플레이어)와 같은 자리입니다(기억에 의존).
+         */
+        PROPERTY()
+        vector<AccountSeedEntry> _listSeedTestAccount{};
+        /** @brief 외부 로그인 제공자 설정 JSON 입니다(항목 형식은 `PlatformLoginProviderConfig::readEntry`). 비우면 외부 로그인이 없습니다. */
+        PROPERTY()
+        string _platformProvidersFile{};
+        /** @brief 제공자 HTTPS 를 검증할 CA 번들 PEM 입니다. `https://` 제공자가 있으면 필수입니다. */
+        PROPERTY()
+        string _platformTrustFile{};
+        /** @brief 연동 비밀(애플의 refresh token)을 저장소에 쓰기 전에 암호화할 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 탈퇴 때 연동 토큰을 철회하는 제공자를 쓰면 필수입니다. */
+        PROPERTY()
+        string _linkSecretKeySecretEnvironment{};
+        /** @brief 로그인 · 세션 · 탈퇴의 운영 값입니다. */
+        PROPERTY( Required )
+        LoginPolicy _login{};
+        /** @brief 계정 서버가 도는 주기와 접속 상태 기록입니다. */
+        PROPERTY( Required )
+        AccountServicePolicy _server{};
+    };
+
+    /** @brief 게임 서버 조립(`gameConnect`)의 서버 설정입니다. */
+    REFLECT()
+    struct AccountGameConnectKitConfig
+    {
+        REFLECT_BODY();
+        /** @brief 로그인 서버와 같은 티켓 주 키의 환경 변수입니다(`AccountKitConfig` 와 같은 규칙). */
+        PROPERTY()
+        string _ticketKeySecretEnvironment{};
+        /** @brief 티켓이 가리켜야 하는 이 서버의 이름입니다. 클라이언트가 `AccountClient` 의 티켓 요청에 주는 이름입니다. */
+        PROPERTY( Required )
+        string _serverName{};
+    };
+} // namespace sw

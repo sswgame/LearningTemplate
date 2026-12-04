@@ -1,0 +1,537 @@
+#include "pch.h"
+
+#include "Game/Framework/Client/Inventory/InventoryScreen.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/UI/Menu/QuantityDialogScreen.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/WidgetTree/PanelWidget.h"
+#include "Engine/UI/WidgetTree/UIFocusManager.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/ButtonWidget.h"
+#include "Engine/UI/Widgets/TextWidget.h"
+
+#include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
+#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
+#include <algorithm>
+
+namespace sw
+{
+    namespace
+    {
+        struct InventoryScreenInternal
+        {
+            static constexpr const utf8* kCellClass       = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
+            static constexpr const utf8* kHeldCellClass   = "inventorycell selected";
+            static constexpr const utf8* kEquipNamePrefix = "Equip.";
+            static constexpr const utf8* kSlotNamePrefix  = "Slot";
+
+            static unique_ptr<TextWidget> makeLabel()
+            {
+                unique_ptr<TextWidget> label = make_unique<TextWidget>();
+                WidgetLayoutSlot       slot  = label->getLayoutSlot();
+                slot._verticalAlignment      = UIAlignment::Center;
+                label->setLayoutSlot( slot );
+                return label;
+            }
+
+            /** @brief 아이템 이름(현지화 키이거나 원문)과 둘 이상이면 개수입니다. */
+            static string makeItemLabel( const ItemDef& item, int32 count )
+            {
+                const string name = item._name.empty() ? string( item._id.c_str() ) : item._name;
+                return count > 1 ? SW_LOCALIZED_MESSAGE( "Inventory", "ItemCount" ).addKey( "item", name ).addInteger( "count", count ).str() : name;
+            }
+
+            /** @brief 툴팁 · 자세히 글입니다: 이름, 설명, 수치(한 줄에 하나). 이름 · 설명은 현지화 키이거나 원문이다. */
+            static string makeDetails( const ItemDef& item, int32 count )
+            {
+                vector<string> listLine{ makeItemLabel( item, count ), item._description };
+                for ( const StatValue& stat : item._stats.getValues() )
+                {
+                    listLine.push_back( SW_LOCALIZED_MESSAGE( "Inventory", "StatLine" ).addKey( "stat", stat._name.c_str() ).addDecimal( "value", static_cast<float64>( stat._value ) ).str() );
+                }
+                return LocalizedMessage::join( "\n", listLine );
+            }
+        };
+    } // namespace
+
+    InventoryScreen::InventoryScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
+        : UIScreen{ desc, std::move( root ) }
+        , _listSlotWidget{}
+        , _character{}
+        , _filter{}
+        , _pressSeconds{ 0.0f }
+        , _pressedSlot{ kNoSlot }
+        , _heldSlot{ kNoSlot }
+        , _menuSlot{ kNoSlot }
+        , _shownBagRevision{ 0 }
+        , _shownEquipmentRevision{ 0 }
+        , _commandCount{}
+        , _lastResult{ InventoryCommandResult::Ok }
+        , _bLongPressFired{ SW_FALSE }
+        , _bBuilt{ SW_FALSE }
+        , _viewModel{}
+    {
+        setViewModel( &_viewModel );
+    }
+
+    InventoryScreen::~InventoryScreen()
+    {
+        setViewModel( nullptr );
+    }
+
+    UIScreenHandle InventoryScreen::open( UISubsystem& ui, string_view documentPath, CharacterEquipmentComponent& character )
+    {
+        if ( character.isStarted() == false )
+        {
+            SW_LOG_ERROR_ID( "InventoryScreen.CharacterNotStarted", "Inventory screen needs a started character equipment - '%#' was not opened", string( documentPath ).c_str() );
+            return kInvalidUIScreenHandle;
+        }
+        // 칸은 올리기 전에 짓는다 — 탐색 방식으로 열면 올리는 순간 기본 포커스(`Slot0`)가 서야 한다.
+        return ui.openScreen<InventoryScreen>( documentPath, [&character]( InventoryScreen& screen )
+        {
+            screen._character = WeakRef<CharacterEquipmentComponent>{ character };
+            screen.buildWidgets();
+            return true;
+        } );
+    }
+
+    void InventoryScreen::buildWidgets()
+    {
+        using Internal                                = InventoryScreenInternal;
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        WidgetTree&                        tree       = getTree();
+        PanelWidget*                       pGrid      = tree.findWidget<PanelWidget>( hashed_string( kGridName ) );
+        PanelWidget*                       pEquipment = tree.findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
+        if ( pGrid == nullptr || pEquipment == nullptr || tree.findWidgetByName( hashed_string( kActionsName ) ) == nullptr || pCharacter == nullptr )
+        {
+            SW_LOG_ERROR_ID( "InventoryScreen.InventoryDocumentNeeds", "Inventory document %# needs '%#' and '%#' panels and an '%#' panel", getDocumentPath().c_str(), kGridName, kEquipmentName, kActionsName );
+            _bBuilt = SW_TRUE; // 문서가 틀렸다 — 프레임마다 같은 오류를 되풀이하지 않는다
+            return;
+        }
+        pGrid->clearChildren();
+        _listSlotWidget.clear();
+        for ( int32 index = 0; index < pCharacter->getBag().getSlotCount(); ++index )
+        {
+            unique_ptr<InventorySlotWidget>         slot = make_unique<InventorySlotWidget>( *this, index );
+            StringBuilder<constant::buffer::kMax32> nameBuilder;
+            nameBuilder.appendFormat( "%#%#", Internal::kSlotNamePrefix, index );
+            slot->setName( hashed_string( nameBuilder.view() ) );
+            slot->setCommand( hashed_string( getEnumName( InventoryScreenCommand::Slot ) ) );
+            slot->setStyleClass( Internal::kCellClass );
+            (void)slot->addChild( Internal::makeLabel() );
+            _listSlotWidget.push_back( slot.get() );
+            (void)pGrid->addChild( std::move( slot ) );
+        }
+        pEquipment->clearChildren();
+        for ( const EquipmentSlot& equipSlot : pCharacter->getEquipment().getSlots() )
+        {
+            unique_ptr<ButtonWidget>                button = make_unique<ButtonWidget>();
+            fixed_string<constant::buffer::kMax128> name;
+            formatstring( name.data(), name.capacity(), "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
+            button->setName( hashed_string( name.c_str() ) );
+            button->setCommand( hashed_string( getEnumName( InventoryScreenCommand::EquipSlot ) ) );
+            (void)button->addChild( Internal::makeLabel() );
+            (void)pEquipment->addChild( std::move( button ) );
+        }
+        _bBuilt = SW_TRUE;
+        refresh();
+    }
+
+    void InventoryScreen::refresh()
+    {
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || _listSlotWidget.empty() )
+            return;
+        const Inventory&   bag      = pCharacter->getBag();
+        const ItemCatalog* pCatalog = bag.getCatalog();
+        for ( InventorySlotWidget* pWidget : _listSlotWidget )
+        {
+            const int32          index = pWidget->getBagSlot();
+            const InventorySlot& item  = bag.getSlot( index );
+            const ItemDef*       pDef  = pCatalog != nullptr && item.isEmpty() == false ? pCatalog->find( item._itemID ) : nullptr;
+            TextWidget*          pText = castTo<TextWidget>( pWidget->getChild( 0 ) );
+            if ( pText != nullptr )
+                pText->setText( pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, item._count ) : string{} );
+            pWidget->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, item._count ) : string{} );
+            // 거르기에 맞지 않는 칸은 끈다(빈 칸은 놓을 자리라 켜 둔다). 집은 칸은 선택 표시(중립 단계).
+            const bool bFiltered = _filter.empty() == false && pDef != nullptr && pDef->_category != _filter;
+            pWidget->setEnabled( bFiltered == false );
+            pWidget->setStyleClass( index == _heldSlot ? InventoryScreenInternal::kHeldCellClass : InventoryScreenInternal::kCellClass );
+        }
+        PanelWidget* pEquipment = getTree().findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
+        if ( pEquipment != nullptr )
+        {
+            const vector<EquipmentSlot>& listSlot = pCharacter->getEquipment().getSlots();
+            for ( uint32 index = 0; index < pEquipment->getChildCount() && index < listSlot.size(); ++index )
+            {
+                const EquipmentSlot& equipSlot = listSlot[index];
+                const ItemDef*       pDef      = pCatalog != nullptr && equipSlot._item.isEmpty() == false ? pCatalog->find( equipSlot._item._itemID ) : nullptr;
+                Widget*              pButton   = pEquipment->getChild( index );
+                PanelWidget*         pPanel    = castTo<PanelWidget>( pButton );
+                TextWidget*          pText     = pPanel != nullptr && pPanel->getChildCount() > 0 ? castTo<TextWidget>( pPanel->getChild( 0 ) ) : nullptr;
+                if ( pText != nullptr )
+                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", equipSlot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
+                pButton->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
+            }
+        }
+        StatBlock stats;
+        pCharacter->getEquipment().computeStats( stats );
+        vector<string> listStat;
+        for ( const StatValue& stat : stats.getValues() )
+        {
+            listStat.push_back( SW_LOCALIZED_MESSAGE( "Inventory", "StatLine" ).addKey( "stat", stat._name.c_str() ).addDecimal( "value", static_cast<float64>( stat._value ) ).str() );
+        }
+        _viewModel.setStats( LocalizedMessage::join( "  ", listStat ) );
+        StringBuilder<constant::buffer::kMax128> weightBuilder;
+        if ( bag.getMaxWeight() > 0.0f )
+            weightBuilder.appendFormat( "%# / %#", bag.computeWeight(), bag.getMaxWeight() );
+        else
+            weightBuilder.appendFormat( "%#", bag.computeWeight() );
+        _viewModel.setWeight( string( weightBuilder.view() ) );
+        _shownBagRevision       = bag.getRevision();
+        _shownEquipmentRevision = pCharacter->getEquipment().getRevision();
+    }
+
+    void InventoryScreen::refreshDetails()
+    {
+        UISubsystem* pUI = getUISystem();
+        if ( pUI == nullptr )
+            return;
+        const UIFocusManager& focus    = pUI->getInputRouter().getFocusManager();
+        const Widget*         pFocused = focus.getFocusedTree() == &getTree() ? getTree().findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+        _viewModel.setDetails( pFocused != nullptr ? pFocused->getTooltip() : string{} );
+    }
+
+    void InventoryScreen::setStatus( const string& text )
+    {
+        _viewModel.setStatus( text );
+    }
+
+    InventoryCommandResult InventoryScreen::run( const InventoryCommand& command )
+    {
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr )
+            return InventoryCommandResult::InvalidSlot;
+        // 재생 중 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
+        const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
+        if ( result.has_value() == false )
+        {
+            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", getEnumName( command._kind ) );
+            return _lastResult;
+        }
+        _lastResult = *result;
+        _commandCount.add();
+        SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %# from %# to %# (count %#, slot '%#'): %#", getEnumName( command._kind ), command._fromSlot, command._toSlot, command._count,
+                        command._equipSlot.c_str(), getEnumName( _lastResult ) );
+        setStatus( LocalizedText::makeEnumKey( _lastResult ) );
+        refresh();
+        return _lastResult;
+    }
+
+    void InventoryScreen::onSlotActivated( int32 bagSlot )
+    {
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || bagSlot < 0 || bagSlot >= pCharacter->getBag().getSlotCount() )
+            return;
+        if ( _heldSlot == kNoSlot )
+        {
+            if ( pCharacter->getBag().getSlot( bagSlot ).isEmpty() == false )
+            {
+                _heldSlot = bagSlot;
+                setStatus( SW_LOCKEYREF( "Inventory", "Picked" ) );
+                refresh();
+            }
+            return;
+        }
+        if ( _heldSlot == bagSlot )
+        {
+            _heldSlot = kNoSlot; // 같은 칸을 다시 누르면 내려놓는다
+            refresh();
+            return;
+        }
+        InventoryCommand command{};
+        command._kind     = InventoryCommandKind::Move;
+        command._fromSlot = _heldSlot;
+        command._toSlot   = bagSlot;
+        _heldSlot         = kNoSlot;
+        (void)run( command );
+    }
+
+    void InventoryScreen::onSlotPressed( int32 bagSlot )
+    {
+        _pressedSlot     = bagSlot;
+        _pressSeconds    = 0.0f;
+        _bLongPressFired = SW_FALSE;
+    }
+
+    void InventoryScreen::onSlotReleased( int32 bagSlot, const float2& position )
+    {
+        _pressedSlot      = kNoSlot;
+        const int32 under = findSlotAt( position );
+        if ( under == kNoSlot || under == bagSlot || _bLongPressFired == SW_TRUE )
+            return; // 제자리 뗌은 클릭(단추 명령)이 처리한다
+        // 끌어 놓기 — 누른 칸에서 뗀 칸으로 옮긴다(집은 것이 있었으면 그것은 내려놓는다).
+        _heldSlot = kNoSlot;
+        InventoryCommand command{};
+        command._kind     = InventoryCommandKind::Move;
+        command._fromSlot = bagSlot;
+        command._toSlot   = under;
+        (void)run( command );
+    }
+
+    void InventoryScreen::onSlotSecondary( int32 bagSlot )
+    {
+        openActions( bagSlot );
+    }
+
+    int32 InventoryScreen::findSlotAt( const float2& position ) const
+    {
+        for ( const InventorySlotWidget* pWidget : _listSlotWidget )
+        {
+            float2 local{};
+            if ( pWidget->getGeometry().inverseTransformPoint( position, local ) && pWidget->getGeometry().containsLocal( local ) )
+                return pWidget->getBagSlot();
+        }
+        return kNoSlot;
+    }
+
+    void InventoryScreen::openActions( int32 bagSlot )
+    {
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || bagSlot < 0 || bagSlot >= pCharacter->getBag().getSlotCount() || pCharacter->getBag().getSlot( bagSlot ).isEmpty() )
+            return;
+        Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
+        if ( pActions == nullptr )
+            return;
+        _menuSlot = bagSlot;
+        _heldSlot = kNoSlot;
+        pActions->setVisibility( WidgetVisibility::Visible );
+        // 나누기는 둘 이상일 때만 켠다.
+        Widget* pSplit = getTree().findWidgetByName( hashed_string( "ActSplit" ) );
+        if ( pSplit != nullptr )
+            pSplit->setEnabled( pCharacter->getBag().getSlot( bagSlot )._count > 1 );
+        Widget*      pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
+        UISubsystem* pUI    = getUISystem();
+        if ( pFirst != nullptr && pUI != nullptr )
+            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), pFirst->getID() );
+        refresh();
+    }
+
+    void InventoryScreen::closeActions()
+    {
+        Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
+        if ( pActions != nullptr )
+            pActions->setVisibility( WidgetVisibility::Collapsed );
+        UISubsystem* pUI = getUISystem();
+        if ( _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() ) && pUI != nullptr )
+            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listSlotWidget[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
+        _menuSlot = kNoSlot;
+    }
+
+    void InventoryScreen::cycleFilter()
+    {
+        // 가방에 있는 분류를 칸 순서로 돌고, 끝이면 모두(빈 분류)로 돌아온다.
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr )
+            return;
+        const Inventory&      bag      = pCharacter->getBag();
+        const ItemCatalog*    pCatalog = bag.getCatalog();
+        vector<hashed_string> listCategory;
+        for ( int32 index = 0; index < bag.getSlotCount() && pCatalog != nullptr; ++index )
+        {
+            const ItemDef* pDef = bag.getSlot( index ).isEmpty() ? nullptr : pCatalog->find( bag.getSlot( index )._itemID );
+            if ( pDef != nullptr && pDef->_category.empty() == false && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
+                listCategory.push_back( pDef->_category );
+        }
+        auto iter = std::find( listCategory.begin(), listCategory.end(), _filter );
+        if ( _filter.empty() )
+            _filter = listCategory.empty() ? hashed_string{} : listCategory.front();
+        else
+            _filter = ( iter == listCategory.end() || iter + 1 == listCategory.end() ) ? hashed_string{} : *( iter + 1 );
+        refresh();
+    }
+
+    bool InventoryScreen::onCommand( const hashed_string& command, Widget& source )
+    {
+        using Internal                                = InventoryScreenInternal;
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        // 문서 글은 여기서 한 번 열거로 바꾼다. 모르는 글은 등록 명령 · 전역 명령 쪽으로 넘긴다.
+        const optional<InventoryScreenCommand> parsed = tryParseEnum<InventoryScreenCommand>( command.view() );
+        if ( parsed.has_value() == false )
+            return UIScreen::onCommand( command, source );
+        switch ( *parsed )
+        {
+            case InventoryScreenCommand::Slot:
+            {
+                const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( &source );
+                if ( pSlot != nullptr && _bLongPressFired == SW_FALSE )
+                    onSlotActivated( pSlot->getBagSlot() );
+                _bLongPressFired = SW_FALSE;
+                return true;
+            }
+            case InventoryScreenCommand::EquipSlot:
+            {
+                const string     name( source.getName().c_str() );
+                const size_t     prefix = string( Internal::kEquipNamePrefix ).size();
+                InventoryCommand equip{};
+                equip._equipSlot = hashed_string( name.size() > prefix ? name.substr( prefix ) : string{} );
+                equip._kind      = _heldSlot != kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
+                equip._fromSlot  = _heldSlot;
+                _heldSlot        = kNoSlot;
+                (void)run( equip );
+                return true;
+            }
+            case InventoryScreenCommand::Sort:
+            {
+                _heldSlot = kNoSlot;
+                InventoryCommand sort{};
+                sort._kind = InventoryCommandKind::Sort;
+                (void)run( sort );
+                return true;
+            }
+            case InventoryScreenCommand::Filter:
+            {
+                cycleFilter();
+                return true;
+            }
+            case InventoryScreenCommand::Close:
+            {
+                close();
+                return true;
+            }
+            case InventoryScreenCommand::ActClose:
+            {
+                closeActions();
+                return true;
+            }
+            case InventoryScreenCommand::ActUse:
+            case InventoryScreenCommand::ActEquip:
+            case InventoryScreenCommand::ActSplit:
+            case InventoryScreenCommand::ActDrop:
+            {
+                break; // 동작 메뉴 넷은 아래에서 함께 다룬다
+            }
+        }
+        const int32 slot = _menuSlot;
+        closeActions();
+        if ( pCharacter == nullptr || slot == kNoSlot )
+            return true;
+        InventoryCommand action{};
+        action._fromSlot  = slot;
+        const int32 count = pCharacter->getBag().getSlot( slot )._count;
+        if ( *parsed == InventoryScreenCommand::ActUse )
+        {
+            action._kind = InventoryCommandKind::Use;
+        }
+        else if ( *parsed == InventoryScreenCommand::ActEquip )
+        {
+            action._kind = InventoryCommandKind::Equip;
+        }
+        else
+        {
+            action._kind          = *parsed == InventoryScreenCommand::ActSplit ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
+            action._count         = 1;
+            const int32  maxCount = action._kind == InventoryCommandKind::Split ? count - 1 : count;
+            UISubsystem* pUI      = getUISystem();
+            if ( maxCount > 1 && pUI != nullptr )
+            {
+                // 수량은 대화 상자로 고른다 — 답은 화면 핸들로 찾아, 그 사이 화면이 닫혔으면 버린다.
+                const UIScreenHandle handle = getHandle();
+                const string         title  = action._kind == InventoryCommandKind::Split ? SW_LOCKEYREF( "Inventory", "SplitTitle" ) : SW_LOCKEYREF( "Inventory", "DropTitle" );
+                (void)QuantityDialogScreen::open( *pUI, title, maxCount, ( maxCount + 1 ) / 2, SW_DELEGATE_LAMBDA( QuantityDialogScreen::ResultDelegate, [pUI, handle, action]( ConfirmDialogResult result, int32 chosen )
+                { onQuantityChosen( *pUI, handle, action, result, chosen ); } ) );
+                return true;
+            }
+        }
+        (void)run( action );
+        return true;
+    }
+
+    void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
+    {
+        UIScreen* pScreen = ui.findScreen( screen );
+        if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr || pScreen->isClosing() )
+            return;
+        command._count = count;
+        (void)static_cast<InventoryScreen&>( *pScreen ).run( command );
+    }
+
+    bool InventoryScreen::onBack()
+    {
+        Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
+        if ( pActions != nullptr && pActions->isVisible() )
+        {
+            closeActions();
+            return true;
+        }
+        if ( _heldSlot != kNoSlot )
+        {
+            _heldSlot = kNoSlot;
+            refresh();
+            return true;
+        }
+        close();
+        return true;
+    }
+
+    bool InventoryScreen::onUnhandledAction( const hashed_string& action )
+    {
+        if ( action != hashed_string( UIActionName::kContextMenu ) )
+            return UIScreen::onUnhandledAction( action );
+        UISubsystem* pUI = getUISystem();
+        if ( pUI == nullptr )
+            return false;
+        const UIFocusManager&      focus    = pUI->getInputRouter().getFocusManager();
+        const Widget*              pFocused = focus.getFocusedTree() == &getTree() ? getTree().findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+        const InventorySlotWidget* pSlot    = castTo<InventorySlotWidget>( pFocused );
+        if ( pSlot == nullptr )
+            return false;
+        openActions( pSlot->getBagSlot() );
+        return true;
+    }
+
+    void InventoryScreen::onTick( float32 deltaSeconds )
+    {
+        UIScreen::onTick( deltaSeconds );
+        CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || pCharacter->isStarted() == false )
+        {
+            close(); // 캐릭터(씬 · 게임 인스턴스 소유)가 먼저 사라지거나 끝났다 — 화면도 함께 닫는다(언리얼: 위젯이 약한 포인터로 대상을 잃으면 스스로 내린다)
+            return;
+        }
+        if ( _bBuilt == SW_FALSE )
+            return;
+        if ( pCharacter->getBag().getRevision() != _shownBagRevision || pCharacter->getEquipment().getRevision() != _shownEquipmentRevision )
+            refresh();
+        refreshDetails();
+        // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
+        UISubsystem*          pUI    = getUISystem();
+        const InputMap*       pMap   = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
+        const InputSubsystem* pInput = pMap != nullptr ? pMap->getInputManager() : nullptr;
+        if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pInput == nullptr )
+            return;
+        _pressSeconds += deltaSeconds;
+        if ( _pressSeconds >= pInput->getTriggerRules().getSettings()._holdThresholdSeconds.toSecondsFloat32() )
+        {
+            _bLongPressFired = SW_TRUE;
+            openActions( _pressedSlot );
+        }
+    }
+} // namespace sw

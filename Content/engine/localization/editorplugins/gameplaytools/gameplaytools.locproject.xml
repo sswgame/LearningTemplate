@@ -13,7 +13,7 @@
 		<item>gameplaytools.strings.xml</item>
 	</stringTables>
 	<codeRoots>
-		<item>Source/GameFramework/Plugin/Editor/GameplayTools</item>
+		<item>Source/Game/Framework/Plugin/Editor/GameplayTools</item>
 	</codeRoots>
 	<dependencies>
 		<item>guid:b29adbb3a89cf7dce07cdd2d4213515c</item> <!-- engine/localization/engine.locproject.xml -->

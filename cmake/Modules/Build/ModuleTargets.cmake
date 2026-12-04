@@ -372,7 +372,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 		DEV_TYPE SHARED
 		EXPORTS GF
 		LOG_TAG "${KIT_NAME}"
-		FOLDER "Source/GameFramework/Kits"
+		FOLDER "Source/Game/Framework/Kits"
 		SOURCES ${list_kit_source}
 		LINK_PUBLIC GameFramework Engine sw_public_source_includes
 		REFLECTION_EXCLUDE "/Editor/|${kit_directory_regex}/(Client|Server)/"   # 리플렉션 자동 훑기도 하위 모듈 폴더를 넘지 않는다
@@ -414,7 +414,7 @@ function(sw_add_game_module MODULE_NAME)
 	get_filename_component(game_name "${CMAKE_CURRENT_SOURCE_DIR}" NAME)
 	set(target_name "${MODULE_NAME}_${game_name}")
 	if(NOT game_name STREQUAL SW_GAME_NAME)
-		message(FATAL_ERROR "[Games] Source/Games/${game_name} is not the game ${SW_GAME_NAME} - the only game is ${SW_GAME_NAME} (cmake/Modules/Config/GenerateConfigConstants.cmake)")
+		message(FATAL_ERROR "[Games] Source/Game/Samples/${game_name} is not the game ${SW_GAME_NAME} - the only game is ${SW_GAME_NAME} (cmake/Modules/Config/GenerateConfigConstants.cmake)")
 	endif()
 	sw_get_module_dependencies_of_kind(${MODULE_NAME} Kit list_kit)
 
@@ -427,7 +427,7 @@ function(sw_add_game_module MODULE_NAME)
 		DEV_TYPE MODULE
 		EXPORTS MODULE
 		LOG_TAG "Game"
-		FOLDER "Source/Games"
+		FOLDER "Source/Game/Samples"
 		SOURCES ${list_game_source}
 		LINK_PRIVATE Engine ModuleAPI GameFramework ${list_kit}
 		REFLECTION_EXCLUDE "/Editor/"

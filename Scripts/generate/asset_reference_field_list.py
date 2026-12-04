@@ -7,7 +7,7 @@ Scripts/generate/asset_reference_field_list.py
 
 - 표를 저장소에 두는 까닭: 커밋 전 린트(`Scripts/assets/asset_reference_scan.py`)와 `move-asset` 은 빌드 없이 돈다.
 - 표는 주인(`CONTENT_OWNER` — 엔진은 빈 글, 게임은 `game:<폴더>`)별이다. 한 구성은 게임 하나만 지으므로 이 구성이 짓는 주인의 줄만 갈아 끼우고 나머지는 그대로 둔다.
-  저장소에서 지운 게임(`Source/Games/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
+  저장소에서 지운 게임(`Source/Game/Samples/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
 - 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다(빌드가 저장소를 더럽히지 않게).
 - 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.shared_file_update`) —
   예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Scripts/generate/tests/test_asset_reference_field_list.py`(CTest `Scripts.AssetReferenceFieldList`).
@@ -78,7 +78,7 @@ class AssetReferenceFieldListCommand(Command):
         parser.add_argument("--stamp", type=Path, required=True, help="마치면 건드리는 파일(빌드 의존)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        game_folder = context.root / "Source" / "Games"
+        game_folder = context.root / "Source" / "Game" / "Samples"
         update_table(args.output, read_built_owners(args.inputs), {path.name for path in game_folder.iterdir() if path.is_dir()})
         args.stamp.touch()
         return ExitCode.PASSED

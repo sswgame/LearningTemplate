@@ -6,8 +6,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
-#include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
+#include "Game/Framework/Runtime/Foundation/Save/GameStateSnapshot.h"
+#include "Game/Framework/Runtime/Foundation/Save/Local/LocalSealContext.h"
 
 extern "C" SW_MODULE_API void swFuzzSaveHeader( const uint8_t* pData, size_t size )
 {

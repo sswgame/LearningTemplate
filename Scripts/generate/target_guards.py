@@ -71,7 +71,7 @@ def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
 
 
 def get_guard_name(module: ModuleManifest) -> str:
-    """모듈별 가드 이름 — 게임은 이름이 모두 SWGame 이라 `Games/<폴더>` 의 폴더 이름으로 가른다."""
+    """모듈별 가드 이름 — 게임은 이름이 모두 SWGame 이라 `Game/Samples/<폴더>` 의 폴더 이름으로 가른다."""
     return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.kind == "Game" else module.name
 
 

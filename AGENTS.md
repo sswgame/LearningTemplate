@@ -39,7 +39,7 @@
 | `SW_API` | `Engine.dll` | `SW_EXPORTS` |
 | `SW_MODULE_API` | 동적으로 읽는 모든 모듈의 C-ABI 진입점 | `SW_MODULE_EXPORTS` |
 | `SW_GF_API` | `GameFramework.dll`(Base) | `SW_GF_EXPORTS` |
-| `SW_KIT_API` | 키트 DLL 클래스(`GameFramework/Kits`) | `SW_KIT_EXPORTS` / `SW_KIT_IMPORTS` |
+| `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | `SW_KIT_EXPORTS` / `SW_KIT_IMPORTS` |
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `GF_Server_<X>` / `GF_Client_<X>` | `SW_KIT_SERVER_EXPORTS` / `SW_KIT_CLIENT_EXPORTS` |
 | `SW_ONLINE_CORE_SERVER_API` | `GF_Server_OnlineCore`(다른 서버 키트가 링크) | `SW_ONLINE_CORE_SERVER_EXPORTS` |
 | `SW_EDITOR_API` | `EditorModule.dll` | `SW_EDITOR_EXPORTS` |

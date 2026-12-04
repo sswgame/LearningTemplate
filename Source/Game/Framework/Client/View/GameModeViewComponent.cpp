@@ -1,0 +1,308 @@
+#include "pch.h"
+
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Input/IInputCaptureQuery.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+namespace sw
+{
+    GameModeViewComponent::GameModeViewComponent( const GameModeViewBinding& binding )
+        : _binding{ binding }
+        , _gameMode{}
+        , _bTimeRunning{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    GameModeViewComponent::~GameModeViewComponent() = default;
+
+    void GameModeViewComponent::onRegister( GameObjectManager& manager )
+    {
+        Component::onRegister( manager );
+        GameObject* const pOwner = getOwner();
+        _gameMode                = TComponentHandle<GameModeComponent>( pOwner != nullptr ? _binding._pFind( *pOwner ) : nullptr );
+    }
+
+    void GameModeViewComponent::onEndPlay()
+    {
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( pManager != nullptr )
+            destroyViews( *pManager );
+        Component::onEndPlay();
+    }
+
+    void GameModeViewComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( _gameMode.isValid() == false )
+        {
+            SW_LOG_ERROR_ID( "GameMode.ViewWithoutGameMode", "%# on '%#': its game mode is not in front of it on the same object - it does nothing", getTypeName().c_str(),
+                             getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+        }
+    }
+
+    void GameModeViewComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        _bTimeRunning = context.getDeltaTime().count() > 0.0f ? SW_TRUE : SW_FALSE; // 자기 칸 쓰기 — 명령 · 모습은 틱 뒤에 낸다
+        context.deferPostTickOnComponent( *this, []( GameModeViewComponent& view, GameObjectManager& manager )
+        { view.updateOpenGame( manager ); } );
+    }
+
+    void GameModeViewComponent::updateOpenGame( GameObjectManager& manager )
+    {
+        GameModeComponent* const pGameMode = manager.resolveComponent( _gameMode );
+        if ( pGameMode != nullptr && pGameMode->isStarted() )
+            _binding._pUpdate( *this, manager, *pGameMode );
+    }
+
+    void GameModeViewComponent::dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode )
+    {
+        if ( isTimeRunning() == false || _binding._pInput == nullptr || gameMode.isAcceptingInput() == false )
+            return;
+        InputSubsystem* const pInput   = game::findSubsystem<InputSubsystem>();
+        ControlSystem* const  pControl = ControlSystem::find( manager );
+        const uint32          users    = _binding._inputUser == GameModeInputUser::Primary ? 1u : InputSubsystem::kMaxLocalUsers;
+        if ( pControl != nullptr && pControl->isPlayingBack() )
+        {
+            // 재생: 그 틱의 답이 기록에 있는 사용자만 부른다. 기록 때 입력 함수가 불린 틱 · 사용자와 같다.
+            for ( uint32 user = 0; user < users; ++user )
+            {
+                const ControlIntent* const pRecorded = pControl->findPlaybackIntent( makeInputTrackName( user ) );
+                ControlIntent              answered;
+                if ( pRecorded != nullptr )
+                    _binding._pInput( *this, GameModeInput( *pRecorded, answered, pInput, manager, user ), gameMode );
+            }
+            return;
+        }
+        if ( pInput == nullptr )
+            return;
+        // 일시정지 메뉴 같은 UI 가 먹은 입력은 보이지 않는다(`GameInputView`).
+        const IInputCaptureQuery* const pCapture = game::findSubsystem<IInputCaptureQuery>();
+        for ( uint32 user = 0; user < MathUtil::min( users, pInput->getLocalUserCount() ); ++user )
+        {
+            const InputMap* const pUserMap = _binding._inputUser == GameModeInputUser::Primary ? &pInput->getInputMap() : pInput->findUserMap( user );
+            if ( pUserMap == nullptr )
+                continue;
+            ControlIntent answered;
+            _binding._pInput( *this, GameModeInput( GameInputView( *pUserMap, pCapture ), answered, pInput, manager, user ), gameMode );
+            if ( pControl != nullptr )
+                pControl->recordGameModeInput( makeInputTrackName( user ), answered );
+        }
+    }
+
+    hashed_string GameModeViewComponent::makeInputTrackName( uint32 localUser ) const
+    {
+        const GameObject* const                  pOwner = getOwner();
+        StringBuilder<constant::buffer::kMax256> name;
+        // 한 오브젝트에 뷰가 여럿일 수 있다(벨모라: 모험 아바타 + 전투 뷰) — 뷰 형식 이름까지 넣어 트랙을 가른다.
+        name.appendFormat( "%#%#.%#.%#", ControlIntentHistory::kGameModeInputPrefix, pOwner != nullptr ? pOwner->getName().view() : string_view{}, getTypeName().c_str(), localUser );
+        return hashed_string( name.view() );
+    }
+} // namespace sw
+
+namespace sw
+{
+    GameModeInput::GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
+        : _pLive{ &live }
+        , _pRecorded{ nullptr }
+        , _outIntent{ outIntent }
+        , _pDevices{ pDevices }
+        , _manager{ manager }
+        , _localUser{ localUser }
+        , _listSlot{}
+        , _buttonCount{ 0 }
+        , _eventCount{ 0 }
+        , _valueCount{ 0 }
+        , _bMoveUsed{ SW_FALSE }
+        , _bCursorRead{ SW_FALSE }
+    {
+    }
+
+    GameModeInput::GameModeInput( const ControlIntent& recorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
+        : _pLive{ nullptr }
+        , _pRecorded{ &recorded }
+        , _outIntent{ outIntent }
+        , _pDevices{ pDevices }
+        , _manager{ manager }
+        , _localUser{ localUser }
+        , _listSlot{}
+        , _buttonCount{ 0 }
+        , _eventCount{ 0 }
+        , _valueCount{ 0 }
+        , _bMoveUsed{ SW_FALSE }
+        , _bCursorRead{ SW_FALSE }
+    {
+    }
+
+    bool GameModeInput::findCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
+    {
+        if ( _bCursorRead == SW_FALSE )
+        {
+            _bCursorRead = SW_TRUE;
+            if ( _pLive != nullptr )
+            {
+                float3     point{};
+                const bool bFound       = pRig != nullptr && _pDevices != nullptr && pRig->findGroundPoint( _pDevices->getMousePositionNormalized(), 0.0f, point );
+                _outIntent._cursorPoint = bFound ? optional<float3>( _manager.getWorldOrigin().toAbsolute( point ) ) : optional<float3>{};
+            }
+            else
+            {
+                _outIntent._cursorPoint = _pRecorded->_cursorPoint;
+            }
+            _outIntent.quantize(); // 읽기가 거절하는 값을 실제 플레이에서도 비운다
+        }
+        if ( _outIntent._cursorPoint.has_value() == false )
+            return false;
+        outPoint = *_outIntent._cursorPoint;
+        return true;
+    }
+
+    float32& GameModeInput::findValueSlot( ControlIntent& intent, uint8 index )
+    {
+        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
+    }
+
+    float32 GameModeInput::readValueSlot( const ControlIntent& intent, uint8 index )
+    {
+        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
+    }
+
+    const GameModeInput::Slot* GameModeInput::getOrAssignSlot( const hashed_string& action, Query query ) const
+    {
+        for ( const Slot& slot : _listSlot )
+        {
+            if ( slot._action == action && slot._query == query )
+                return &slot;
+        }
+        // 새 칸은 읽은 차례로 정한다. 기록과 재생이 같은 차례로 읽으므로 같은 칸이다. 답은 원천에서 한 번 읽어 의도에 적고, 다시 읽으면 적은 값을 준다.
+        constexpr uint8      kButtonSlotCount = static_cast<uint8>( ControlIntent::kButtonCount );
+        constexpr uint8      kValueSlotCount  = static_cast<uint8>( 1 + ControlIntent::kAnalogCount ); // 위아래 + 아날로그
+        const ControlIntent& recorded         = _pRecorded != nullptr ? *_pRecorded : _outIntent;      // 실제 입력이면 읽지 않는다
+        Slot                 slot{ action, query, 0 };
+        bool                 bAssigned = true;
+        switch ( query )
+        {
+            case Query::Triggered:
+            case Query::Pressed:
+            {
+                bAssigned = _eventCount < kButtonSlotCount;
+                if ( bAssigned == false )
+                    break;
+                slot._index        = _eventCount++;
+                const bool bLive   = _pLive != nullptr && ( query == Query::Triggered ? _pLive->wasActionTriggered( action ) : _pLive->wasActionPressed( action ) );
+                const bool bAnswer = _pLive != nullptr ? bLive : recorded.wasTriggered( slot._index );
+                // shortcut: 한 틱의 발동은 의도 하나의 상한(`kMaxTriggers`)까지다. 넘는 누름은 누르지 않은 것으로 답한다(기록 · 재생이 같은 답). 뷰가 한 틱에 더 많은 동시 누름을 받아야 하면 상한을 올린다.
+                if ( bAnswer && _outIntent._listTrigger.size() < static_cast<size_t>( ControlIntent::kMaxTriggers ) )
+                    _outIntent.addTrigger( slot._index, 0.0f, 0.0f, ControlViewTick::makePresent() );
+                break;
+            }
+            case Query::Down:
+            {
+                bAssigned = _buttonCount < kButtonSlotCount;
+                if ( bAssigned == false )
+                    break;
+                slot._index = _buttonCount++;
+                _outIntent.setButton( slot._index, _pLive != nullptr ? _pLive->isActionDown( action ) : recorded.isDown( slot._index ) );
+                break;
+            }
+            case Query::Axis1D:
+            {
+                bAssigned = _valueCount < kValueSlotCount;
+                if ( bAssigned == false )
+                    break;
+                slot._index                              = _valueCount++;
+                findValueSlot( _outIntent, slot._index ) = _pLive != nullptr ? _pLive->getAxis1D( action ) : readValueSlot( recorded, slot._index );
+                break;
+            }
+            case Query::Vector2D:
+            {
+                const float2 live = _pLive != nullptr ? _pLive->getVector2D( action ) : float2{};
+                if ( _bMoveUsed == SW_FALSE )
+                {
+                    _bMoveUsed       = SW_TRUE;
+                    slot._index      = kMoveSlot;
+                    _outIntent._move = _pLive != nullptr ? live : recorded._move;
+                    break;
+                }
+                bAssigned = _valueCount + 1 < kValueSlotCount;
+                if ( bAssigned == false )
+                    break;
+                slot._index                              = _valueCount;
+                _valueCount                              = static_cast<uint8>( _valueCount + 2 );
+                const uint8 nextIndex                    = static_cast<uint8>( slot._index + 1 );
+                findValueSlot( _outIntent, slot._index ) = _pLive != nullptr ? live._x : readValueSlot( recorded, slot._index );
+                findValueSlot( _outIntent, nextIndex )   = _pLive != nullptr ? live._y : readValueSlot( recorded, nextIndex );
+                break;
+            }
+        }
+        if ( bAssigned == false )
+        {
+            SW_LOG_ERROR_ID( "GameModeInput.SlotsFull", "Game mode input: action '%#' finds no free intent slot (32 presses, 32 holds, 5 axis values per input call) - it reads as not pressed",
+                             action.c_str() );
+            return nullptr;
+        }
+        // 폰 의도와 같은 양자화 — 실제 플레이도 파일을 거친 값으로 답해야 재생과 같은 답이다.
+        _outIntent.quantize();
+        _listSlot.push_back( slot );
+        return &_listSlot.back();
+    }
+
+    bool GameModeInput::wasActionTriggered( const hashed_string& action ) const
+    {
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Triggered );
+        return pSlot != nullptr && _outIntent.wasTriggered( pSlot->_index );
+    }
+
+    bool GameModeInput::wasActionPressed( const hashed_string& action ) const
+    {
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Pressed );
+        return pSlot != nullptr && _outIntent.wasTriggered( pSlot->_index );
+    }
+
+    bool GameModeInput::isActionDown( const hashed_string& action ) const
+    {
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Down );
+        return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
+    }
+
+    float32 GameModeInput::getAxis1D( const hashed_string& action ) const
+    {
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Axis1D );
+        return pSlot != nullptr ? readValueSlot( _outIntent, pSlot->_index ) : 0.0f;
+    }
+
+    float2 GameModeInput::getVector2D( const hashed_string& action ) const
+    {
+        const Slot* const pSlot = getOrAssignSlot( action, Query::Vector2D );
+        if ( pSlot == nullptr )
+            return float2{};
+        if ( pSlot->_index == kMoveSlot )
+            return _outIntent._move;
+        return float2{ readValueSlot( _outIntent, pSlot->_index ), readValueSlot( _outIntent, static_cast<uint8>( pSlot->_index + 1 ) ) };
+    }
+
+    const GameModeComponent* GameModeViewComponent::findGameMode( const GameObjectManager& manager ) const
+    {
+        return manager.resolveComponent( _gameMode );
+    }
+} // namespace sw

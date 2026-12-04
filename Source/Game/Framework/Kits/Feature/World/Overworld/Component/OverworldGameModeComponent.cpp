@@ -1,0 +1,346 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/TileMap/TileMapComponent.h"
+
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        constexpr FormatDesc kGameModeStateFormat{ "TOWN" }; // 게임에서 키트로 옮기기 전 태그 그대로(바꿀 까닭이 없다)
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    OverworldGameModeComponent::OverworldGameModeComponent()
+        : _tileMap{}
+        , _mover{}
+        , _listVillager{}
+        , _mapOrigin{ 0.0f, 0.0f, 0.0f }
+        , _heroPosition{ 0.0f, 0.0f, 0.0f }
+        , _stepFromTile{ 0, 0 }
+        , _tileSize{ 1.0f }
+        , _stepElapsed{ 0.0f }
+        , _talkTarget{}
+        , _pendingTarget{}
+        , _shownLineCount{ 0 }
+        , _finishedTalkCount{ 0 }
+        , _pendingTalk{ TalkRequest::None }
+    {
+    }
+
+    OverworldGameModeComponent::~OverworldGameModeComponent() = default;
+
+    // ------------------------------------------------------------------------------
+    // 데이터
+    // ------------------------------------------------------------------------------
+    bool OverworldGameModeComponent::startGame()
+    {
+        GameObjectManager* pManager = getObjectManager();
+        if ( pManager == nullptr )
+            return false;
+        const TileMapComponent* pGround = findLayer( _ground, "ground" );
+        if ( pGround == nullptr )
+            return false;
+        if ( _tileMap.assign( pGround->getTileMap(), pGround->getTileSet() ) == false )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.GroundLayerCannotBecome", "[Overworld] the ground layer '%#' cannot become a walk grid", pGround->getTileMap()._sourcePath );
+            return false;
+        }
+        if ( _props.isValid() )
+        {
+            const TileMapComponent* pProps = findLayer( _props, "props" );
+            if ( pProps == nullptr || _tileMap.addSolidLayer( pProps->getTileMap(), pProps->getTileSet() ) == false )
+                return false;
+        }
+        const GameObject*     pGroundObject = pManager->resolveGameObject( _ground );
+        const SceneComponent* pGroundScene  = pGroundObject->getPrimarySceneComponent();
+        if ( pGroundScene == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.GroundObjectNoScene", "[Overworld] the ground object has no scene component - the map has no place in the world" );
+            return false;
+        }
+        _mapOrigin = pGroundScene->getWorldPosition();
+        _tileSize  = pGround->getTileSet().getTileSize();
+        if ( findHeroPawn() == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.HeroObjectNoPawnComponent", "[Overworld] the hero object has no PawnComponent - the overworld cannot start" );
+            return false;
+        }
+        if ( findHeroPawn()->findButton( _interactButton ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.HeroPawnNoButton", "[Overworld] the hero pawn has no button '%#' (Interact Button)", _interactButton.c_str() );
+            return false;
+        }
+        if ( collectVillagers( *pManager ) == false )
+            return false;
+
+        _mover = OverworldTileMover{};
+        _mover.setSettings( _moverSettings );
+        _mover.setTileMap( &_tileMap );
+        _mover.setPosition( _tileMap.getSpawnX(), _tileMap.getSpawnY() );
+        _stepFromTile      = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
+        _stepElapsed       = _moverSettings._stepSeconds.toSecondsFloat32();
+        _talkTarget        = GameObjectHandle{};
+        _pendingTarget     = GameObjectHandle{};
+        _pendingTalk       = TalkRequest::None;
+        _shownLineCount    = 0;
+        _finishedTalkCount = 0;
+        updateHeroPosition();
+        return true;
+    }
+
+    const TileMapComponent* OverworldGameModeComponent::findLayer( GameObjectHandle layer, const utf8* pRole ) const
+    {
+        const GameObjectManager* pManager  = getObjectManager();
+        const GameObject*        pObject   = pManager != nullptr ? pManager->resolveGameObject( layer ) : nullptr;
+        const TileMapComponent*  pRenderer = pObject != nullptr ? pObject->getComponent<TileMapComponent>() : nullptr;
+        if ( pRenderer == nullptr || pRenderer->getTileMap()._width <= 0 )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.LayerObjectNoLoaded", "[Overworld] the %# layer object has no loaded TileMapComponent", pRole );
+            return nullptr;
+        }
+        return pRenderer;
+    }
+
+    bool OverworldGameModeComponent::collectVillagers( GameObjectManager& manager )
+    {
+        _listVillager.clear();
+        bool bAllPlaced = true;
+        for ( const DialogueRunnerComponent* pRunner : manager.getComponentRegistry().getAll<DialogueRunnerComponent>() )
+        {
+            const GameObject*     pObject = pRunner->getOwner();
+            const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr )
+                continue;
+            const int2 tile          = computeTile( pScene->getWorldPosition() );
+            const bool bInsideTheMap = 0 <= tile._x && tile._x < _tileMap.getWidth() && 0 <= tile._y && tile._y < _tileMap.getHeight();
+            if ( bInsideTheMap == false )
+            {
+                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerStandsOutsideX", "[Overworld] villager '%#' stands outside the %#x%# map (tile %#,%#)", pObject->getName().c_str(), _tileMap.getWidth(), _tileMap.getHeight(),
+                                 tile._x, tile._y );
+                bAllPlaced = false;
+                continue;
+            }
+            _tileMap.setWalkable( tile._x, tile._y, false ); // 주민이 선 칸은 걸어 들어갈 수 없다
+            _listVillager.push_back( Villager{ tile, pObject->getHandle() } );
+        }
+        return bAllPlaced;
+    }
+
+    int2 OverworldGameModeComponent::computeTile( const float3& worldPosition ) const
+    {
+        const float32 column = ( worldPosition._x - _mapOrigin._x ) / _tileSize;
+        const float32 row    = ( _mapOrigin._y - worldPosition._y ) / _tileSize;
+        return int2{ static_cast<int32>( MathUtil::floor( column ) ), static_cast<int32>( MathUtil::floor( row ) ) };
+    }
+
+    float3 OverworldGameModeComponent::computeTileCenter( int32 x, int32 y ) const
+    {
+        // 렌더러와 같은 배치 — 열은 +X, 행은 -Y 로 자란다(`TileMapComponent`).
+        return float3{ _mapOrigin._x + ( static_cast<float32>( x ) + 0.5f ) * _tileSize, _mapOrigin._y - ( static_cast<float32>( y ) + 0.5f ) * _tileSize, _mapOrigin._z };
+    }
+
+    const OverworldGameModeComponent::Villager* OverworldGameModeComponent::findVillager( const int2& tile ) const
+    {
+        return VectorUtil::findBy<&Villager::_tile>( _listVillager, tile );
+    }
+
+    const PawnComponent* OverworldGameModeComponent::findHeroPawn() const
+    {
+        return findOn<PawnComponent>( _hero );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 상태
+    // ------------------------------------------------------------------------------
+    void OverworldGameModeComponent::onWorldOriginShifted( const float3& delta )
+    {
+        _mapOrigin += delta;
+        _heroPosition += delta;
+    }
+
+    void OverworldGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( kGameModeStateFormat );
+        if ( io.isOk() == false )
+            return;
+        io.section( OverworldTileMover::kStateFormat, [this]( StateIO& bodyIO )
+        { bodyIO.value( _mover ); } );
+        // 걷는 중인 걸음(출발 칸 · 지난 시간)은 다음 걸음이 이어 더한다. 대화 수는 판 전체의 감시 값이다.
+        io.value( _stepFromTile );
+        io.value( _stepElapsed );
+        if ( io.check( _stepElapsed >= 0.0f ) && io.isReading() )
+            _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
+        io.value( _shownLineCount );
+        io.value( _finishedTalkCount );
+        io.check( _shownLineCount >= 0 && _finishedTalkCount >= 0 );
+        io.end();
+        if ( io.isReading() && io.isOk() )
+        {
+            _mover.setTileMap( &_tileMap );
+            _mover.setInputEnabled( true ); // 대화 중 걸음은 `isTalking` 이 막는다(이동기 입력 깃발은 쓰지 않는다)
+        }
+    }
+
+    void OverworldGameModeComponent::onStateRestored( bool bRestored )
+    {
+        (void)bRestored;
+        // 대화 진행은 러너가 싣는다. 앞 판의 대화 상대는 버리고 러너가 다 들어온 뒤(첫 규칙 걸음) 다시 잇는다.
+        _talkTarget    = GameObjectHandle{};
+        _pendingTarget = GameObjectHandle{};
+        _pendingTalk   = TalkRequest::Relink;
+        updateHeroPosition();
+    }
+
+    void OverworldGameModeComponent::onGameStarted()
+    {
+        SW_LOG_INFO_ID( "OverworldGameMode.TownReadyWASDArrows", "[Overworld] town is ready - WASD / arrows walk one tile, Space / E talk to the villager you face (%# villager(s))",
+                        static_cast<uint32>( _listVillager.size() ) );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 규칙(PrePhysics, 워커)
+    // ------------------------------------------------------------------------------
+    void OverworldGameModeComponent::updateGame( GameSeconds frameTime )
+    {
+        const float32 deltaTime = frameTime.count();
+        if ( deltaTime <= 0.0f )
+            return;
+        const PawnComponent* pHero = findHeroPawn();
+        if ( pHero == nullptr )
+            return;
+        if ( _pendingTalk == TalkRequest::Relink )
+            relinkOpenTalk();
+        const ControlIntent&  intent         = pHero->getIntent();
+        const optional<int32> interactButton = pHero->findButton( _interactButton );
+        if ( isTalking() )
+        {
+            // 대화 중에는 걷지 않는다. 상호작용 버튼은 다음 줄이다.
+            if ( intent.wasTriggered( interactButton ) )
+                _pendingTalk = TalkRequest::Advance;
+            return;
+        }
+
+        const int2 tileBefore{ _mover.getTileX(), _mover.getTileY() };
+        _mover.update( frameTime, intent, interactButton );
+        if ( _mover.consumeMovedFlag() )
+        {
+            _stepFromTile = tileBefore;
+            _stepElapsed  = 0.0f;
+        }
+        else
+        {
+            _stepElapsed = MathUtil::min( _stepElapsed + deltaTime, _moverSettings._stepSeconds.toSecondsFloat32() );
+        }
+        if ( _mover.consumeInteractRequest() )
+        {
+            int2 facingTile{};
+            _mover.getFacingTile( facingTile._x, facingTile._y );
+            const Villager* pVillager = findVillager( facingTile );
+            if ( pVillager != nullptr )
+            {
+                _pendingTalk   = TalkRequest::Start;
+                _pendingTarget = pVillager->_object;
+            }
+        }
+        updateHeroPosition();
+    }
+
+    void OverworldGameModeComponent::relinkOpenTalk()
+    {
+        _pendingTalk = TalkRequest::None;
+        for ( const Villager& villager : _listVillager )
+        {
+            // 러너는 플러시(게임 스레드)에서만 바뀐다 — 규칙 걸음이 읽어도 쓰는 쪽과 겹치지 않는다(주인공 의도를 읽는 것과 같다).
+            const DialogueRunnerComponent* pRunner = findOn<DialogueRunnerComponent>( villager._object );
+            if ( pRunner != nullptr && pRunner->getState() == DialogueRunnerState::ShowingDialogue )
+            {
+                _talkTarget = villager._object;
+                return;
+            }
+        }
+    }
+
+    void OverworldGameModeComponent::updateHeroPosition()
+    {
+        const float3  to          = computeTileCenter( _mover.getTileX(), _mover.getTileY() );
+        const float3  from        = computeTileCenter( _stepFromTile._x, _stepFromTile._y );
+        const float32 stepSeconds = _moverSettings._stepSeconds.toSecondsFloat32();
+        const float32 progress    = stepSeconds > 0.0f ? MathUtil::clamp( _stepElapsed / stepSeconds, 0.0f, 1.0f ) : 1.0f;
+        _heroPosition             = from + ( to - from ) * progress;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 대화(틱이 끝난 뒤, 게임 스레드)
+    // ------------------------------------------------------------------------------
+    void OverworldGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    {
+        (void)bRespawnViews; // 세우는 런타임 오브젝트가 없다 — 모습은 모두 씬에 있다
+        processTalk( manager );
+    }
+
+    void OverworldGameModeComponent::processTalk( GameObjectManager& manager )
+    {
+        const TalkRequest request = _pendingTalk;
+        if ( request == TalkRequest::None || request == TalkRequest::Relink )
+            return; // 다시 잇기는 규칙 걸음이 한다 — 복원 직후 플러시에서는 러너가 아직 상태를 받지 않았을 수 있다
+        _pendingTalk                     = TalkRequest::None;
+        const GameObjectHandle   target  = request == TalkRequest::Start ? _pendingTarget : _talkTarget;
+        GameObject*              pObject = manager.resolveGameObject( target );
+        DialogueRunnerComponent* pRunner = pObject != nullptr ? pObject->getComponent<DialogueRunnerComponent>() : nullptr;
+        _pendingTarget                   = GameObjectHandle{};
+        if ( pRunner == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.VillagerTalkGoneTalk", "[Overworld] the villager to talk to is gone - the talk is closed" );
+            _talkTarget = GameObjectHandle{};
+            return;
+        }
+        const bool bStepped = request == TalkRequest::Start ? pRunner->startDialogue() : pRunner->advance();
+        if ( bStepped == false && request == TalkRequest::Start )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.VillagerNoDialogueStart", "[Overworld] villager '%#' has no dialogue to start (empty or unreadable graph)", pObject->getName().c_str() );
+            return;
+        }
+        switch ( pRunner->getState() )
+        {
+            case DialogueRunnerState::ShowingDialogue:
+            {
+                _talkTarget = target;
+                ++_shownLineCount;
+                break;
+            }
+            case DialogueRunnerState::WaitingForChoice:
+            {
+                // 이 게임에는 선택지 UI 가 없다 — 고를 수 없는 대화를 열어 두면 주인공이 멈춘다. 데이터 오류로 알리고 닫는다.
+                SW_LOG_ERROR_ID( "OverworldGameMode.VillagerAsksChoiceBut", "[Overworld] villager '%#' asks a choice, but the overworld game mode has no choice UI - the talk is closed", pObject->getName().c_str() );
+                pRunner->stopDialogue();
+                _talkTarget = GameObjectHandle{};
+                break;
+            }
+            case DialogueRunnerState::Idle:
+            case DialogueRunnerState::Finished:
+            {
+                _talkTarget = GameObjectHandle{};
+                ++_finishedTalkCount;
+                break;
+            }
+        }
+    }
+} // namespace sw

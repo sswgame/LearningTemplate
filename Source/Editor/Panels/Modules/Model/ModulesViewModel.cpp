@@ -28,7 +28,7 @@ namespace sw::editor
         struct ModulesViewModelInternal
         {
             /**
-             * @brief 돌고 있는 게임의 프로젝트 매니페스트 소스 경로입니다(게임 이름이 `Source/Games/` 의 폴더 이름이다). 프로젝트 루트 아래로 푼다.
+             * @brief 돌고 있는 게임의 프로젝트 매니페스트 소스 경로입니다(게임 이름이 `Source/Game/Samples/` 의 폴더 이름이다). 프로젝트 루트 아래로 푼다.
              * @return 게임 이름이 경로로 풀리지 않으면(빈 이름 · 드라이브 글자) 빈 값입니다.
              */
             static optional<AbsolutePath> getProjectManifestPath()
@@ -37,7 +37,7 @@ namespace sw::editor
                 if ( gameName.empty() )
                     return nullopt;
                 fixed_string<constant::buffer::kMax512> manifestPath;
-                formatstring( manifestPath.data(), manifestPath.capacity(), "Source/Games/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
+                formatstring( manifestPath.data(), manifestPath.capacity(), "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
                 return AbsolutePath::tryResolve( manifestPath, ProcessRoots::get()._project );
             }
 

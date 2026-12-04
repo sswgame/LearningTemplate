@@ -21,8 +21,8 @@ from common.run_process import run_process
 from common.cmake_build import run_cmake
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-PROBE_H = REPO / 'Source/Games/Playground/Dev/ScenarioTest/HotReloadTestComponent.h'
-PROBE_CPP = REPO / 'Source/Games/Playground/Dev/ScenarioTest/HotReloadTestComponent.cpp'
+PROBE_H = REPO / 'Source/Game/Samples/Playground/Dev/ScenarioTest/HotReloadTestComponent.h'
+PROBE_CPP = REPO / 'Source/Game/Samples/Playground/Dev/ScenarioTest/HotReloadTestComponent.cpp'
 FUNCTION = 'sw::HotReloadTestComponent::computeVersion'
 
 # lldb 안에서 도는 쪽(lldb 의 Python — 임베드 3.10). 결과는 JSON 한 줄로 낸다.

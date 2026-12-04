@@ -80,7 +80,7 @@ def decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleC
     """켜짐 = (프로젝트 `_listModuleOverride` 의 값, 없으면 `_bEnabledByDefault`) 이고 플랫폼 · 구성 · 빌드 타깃에 있음. 정적 구성은 링크한 RHI 하나만 켠다. 프로젝트는 늘 켜진다."""
     project = next((manifest for manifest in list_manifest if manifest.name == PROJECT_MODULE), None)
     if project is None:
-        raise GeneratorError(SUBJECT, f"Source/Games/{context.game_name}/SWGame.module.json is missing — the project manifest decides which modules are on")
+        raise GeneratorError(SUBJECT, f"Source/Game/Samples/{context.game_name}/SWGame.module.json is missing — the project manifest decides which modules are on")
     map_override = dict(project.list_override)
     for name in map_override:
         if name not in resolution.list_name:

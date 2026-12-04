@@ -25,10 +25,10 @@ from generate.generator_output import make_generated_header, write_generated_fil
 from common.exit_code import ExitCode  # noqa: E402
 
 # 핫 리로드가 갈아 끼우지 않는 쪽의 헤더다: Core · Foundation · Engine(한 이미지), 모듈과 호스트의 계약(ModuleAPI), 공용 모듈(GameFramework — 섀도 복사 없이 한 번
-# 올리고 다시 올리지 않는다). 키트(GameFramework/Kits)는 스스로 리로드되는 모듈이라 뺀다. X 매크로 표(.xxx)도 넣는다 — `PredefinedNameType.xxx` 가
+# 올리고 다시 올리지 않는다). 키트(Game/Framework/Kits)는 스스로 리로드되는 모듈이라 뺀다. X 매크로 표(.xxx)도 넣는다 — `PredefinedNameType.xxx` 가
 # 예약 이름 색인을 정한다. 주의: 표를 빼면 거기에 줄을 더한 모듈이 같은 다이제스트로 옛 엔진에 올라 엉뚱한 이름을 읽는다.
-HEADER_ROOTS = ("Source/Core", "Source/Foundation", "Source/Engine", "Source/Host/ModuleAPI", "Source/GameFramework")
-EXCLUDED_ROOTS = ("Source/GameFramework/Kits",)
+HEADER_ROOTS = ("Source/Core", "Source/Foundation", "Source/Engine", "Source/Host/ModuleAPI", "Source/Game/Framework")
+EXCLUDED_ROOTS = ("Source/Game/Framework/Kits",)
 
 
 def drop_comments(content: bytes) -> bytes:

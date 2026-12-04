@@ -1,0 +1,189 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildInputComponent.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 고른 도구를 모든 게임의 상태 스냅샷에 올립니다. */
+        const StatefulComponentRegistrar<CityBuildInputComponent> s_cityBuildInputComponentStateRegistration{ "CityBuildInputComponent" };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    CityBuildInputComponent::CityBuildInputComponent()
+        : GameModeViewComponent( GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
+        , _cursorTile{}
+        , _cursorSize{ 1 }
+        , _selectedTool{ 0 }
+        , _bCursorValid{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+        setCanEverTick( true );
+    }
+
+    CityBuildInputComponent::~CityBuildInputComponent() = default;
+
+    void CityBuildInputComponent::onBeginPlay()
+    {
+        GameModeViewComponent::onBeginPlay();
+        // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
+        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_previousToolAction, &_roadToolAction, &_autoPlanAction,
+                                                                                                         &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
+                                                                                                       "CityBuildInputComponent" );
+        _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
+    }
+
+    void CityBuildInputComponent::serializeState( StateIO& io )
+    {
+        io.header( kStateFormat );
+        int32 selectedTool = _selectedTool;
+        io.value( selectedTool );
+        io.end();
+        if ( io.isReading() && io.isOk() )
+            _selectedTool = selectedTool; // 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
+    }
+
+    bool CityBuildInputComponent::findCursor( int2& outTile, int32& outSize ) const
+    {
+        if ( _bCursorValid == SW_FALSE )
+            return false;
+        outTile = _cursorTile;
+        outSize = _cursorSize;
+        return true;
+    }
+
+    void CityBuildInputComponent::updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director )
+    {
+        playStepEvents( director );
+        dispatchInput( manager, director );
+    }
+
+    void CityBuildInputComponent::submitInput( const GameModeInput& inputMap, CityBuilderGameModeComponent& director )
+    {
+        if ( _bActionsValid == SW_FALSE )
+            return;
+        // 카메라 이동과 확대는 리그가 읽는다. 키는 입력 맵이 정한다.
+        updateTool( director, inputMap );
+        // 받지 않는 디렉터가 있다(거절은 디렉터가 정한다).
+        if ( inputMap.wasActionTriggered( _pauseAction ) )
+            (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
+        if ( inputMap.wasActionTriggered( _fasterAction ) )
+            (void)director.submitTimeInput( GameSpeedCommand::Faster );
+        if ( inputMap.wasActionTriggered( _slowerAction ) )
+            (void)director.submitTimeInput( GameSpeedCommand::Slower );
+        if ( inputMap.wasActionTriggered( _autoPlanAction ) )
+            (void)director.submitAutoPlanToggle(); // 자동 계획이 없는 디렉터는 거절한다
+        if ( inputMap.wasActionTriggered( _statusAction ) )
+            director.logStatus();
+
+        updateCursor( inputMap.getManager(), director, inputMap );
+        if ( _bCursorValid == SW_FALSE )
+            return;
+        // 커서 타일은 포인터 위치로 정하고, 누르는 것은 액션이 정한다. 도로 도구는 누르는 동안 끌어서 잇는다.
+        const bool bRoadTool = findSelectedBuilding( director ) == nullptr;
+        if ( inputMap.wasActionPressed( _placeAction ) || ( bRoadTool && inputMap.isActionDown( _placeAction ) ) )
+            placeSelected( director );
+        if ( inputMap.wasActionTriggered( _demolishAction ) && director.submitDemolish( _cursorTile ) )
+            SW_LOG_INFO_ID( "City.Demolished", "[City] demolished (%#, %#)", _cursorTile._x, _cursorTile._y );
+    }
+
+    void CityBuildInputComponent::playStepEvents( const CityBuilderGameModeComponent& director ) const
+    {
+        for ( const CityEvent& event : director.getStepEvents() )
+        {
+            if ( event._kind != CityEvent::Kind::HouseEvolved )
+                continue;
+            (void)GameSound::postEvent( _evolvedSound );
+            return; // 한 걸음에 여럿이 올라도 소리는 한 번
+        }
+    }
+
+    void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
+    {
+        const int32 toolCount = static_cast<int32>( director.findCatalog()->getBuildings().size() ) + 1; // 열린 판은 카탈로그를 쥐고 있다. 0 은 도로다
+        if ( _selectedTool < 0 || _selectedTool >= toolCount )
+            _selectedTool = 0;
+        const bool bNextTool     = inputMap.wasActionTriggered( _nextToolAction );
+        const bool bPreviousTool = inputMap.wasActionTriggered( _previousToolAction );
+        const bool bRoadTool     = inputMap.wasActionTriggered( _roadToolAction );
+        if ( bNextTool )
+            _selectedTool = ( _selectedTool + 1 ) % toolCount;
+        if ( bPreviousTool )
+            _selectedTool = ( _selectedTool + toolCount - 1 ) % toolCount;
+        if ( bRoadTool )
+            _selectedTool = 0;
+        const bool bToolChanged = bNextTool || bPreviousTool || bRoadTool;
+        if ( bToolChanged == false )
+            return;
+        [[maybe_unused]] const CityBuildingDef* const pDef = findSelectedBuilding( director );
+        SW_LOG_INFO_ID( "City.ToolSelected", "[City] tool: %# ($%#)", pDef != nullptr ? pDef->_name.c_str() : "Road", pDef != nullptr ? pDef->_cost : director.findCatalog()->getRoadCost() );
+        (void)GameSound::postEvent( _selectSound );
+    }
+
+    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
+    {
+        _bCursorValid                                = SW_FALSE;
+        const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
+        const CameraDirectorComponent* const pRig    = pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
+        float3                               point{};
+        if ( inputMap.findCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
+            return;
+        _cursorTile   = int2{ static_cast<int32>( MathUtil::floor( point._x ) ), static_cast<int32>( MathUtil::floor( point._z ) ) };
+        _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;
+
+        const CityBuildingDef* const pDef = findSelectedBuilding( director );
+        _cursorSize                       = pDef != nullptr ? pDef->_size : 1;
+    }
+
+    void CityBuildInputComponent::placeSelected( CityBuilderGameModeComponent& director )
+    {
+        const CityBuildingDef* const pDef = findSelectedBuilding( director );
+        if ( pDef == nullptr )
+        {
+            // 도로는 끌어서 깐다. 이미 도로인 타일은 조용히 넘어간다.
+            const CityPlaceResult result = director.submitPlaceRoad( _cursorTile );
+            if ( result == CityPlaceResult::NotEnoughMoney || result == CityPlaceResult::BadTerrain )
+                SW_LOG_INFO_ID( "City.CannotLayRoad", "[City] cannot lay road at (%#, %#): %#", _cursorTile._x, _cursorTile._y, getEnumName( result ) );
+            return;
+        }
+        const CityPlaceResult result = director.submitPlaceBuilding( pDef->_id, _cursorTile );
+        if ( result == CityPlaceResult::Ok )
+        {
+            [[maybe_unused]] const Wallet* const pCityWallet = director.findCityWallet();
+            SW_LOG_INFO_ID( "City.Built", "[City] built %# at (%#, %#) - $%# left", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y,
+                            pCityWallet != nullptr ? pCityWallet->getBalance( director.getCity().getCurrency() ) : 0 );
+            (void)GameSound::postEvent( _builtSound );
+            return;
+        }
+        SW_LOG_INFO_ID( "City.CannotBuild", "[City] cannot build %# at (%#, %#): %#", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, getEnumName( result ) );
+        (void)GameSound::postEvent( _blockedSound );
+    }
+
+    const CityBuildingDef* CityBuildInputComponent::findSelectedBuilding( const CityBuilderGameModeComponent& director ) const
+    {
+        const vector<CityBuildingDef>& listBuilding = director.findCatalog()->getBuildings(); // 열린 판은 카탈로그를 쥐고 있다
+        const bool                     bBuilding    = 0 < _selectedTool && _selectedTool <= static_cast<int32>( listBuilding.size() );
+        return bBuilding ? &listBuilding[static_cast<size_t>( _selectedTool - 1 )] : nullptr;
+    }
+} // namespace sw

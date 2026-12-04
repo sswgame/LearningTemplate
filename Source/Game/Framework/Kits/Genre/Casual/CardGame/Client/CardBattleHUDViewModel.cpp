@@ -1,0 +1,64 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleHUDViewModel.h"
+
+namespace sw
+{
+    CardBattleHUDViewModel::CardBattleHUDViewModel()
+        : UIViewModel{}
+    {
+    }
+
+    CardBattleHUDViewModel::~CardBattleHUDViewModel() = default;
+
+    const TypeInfo* CardBattleHUDViewModel::getTypeInfo() const
+    {
+        return StaticType();
+    }
+
+    void CardBattleHUDViewModel::setPlayerHP( int32 playerHP )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _playerHP, playerHP );
+    }
+
+    void CardBattleHUDViewModel::setPlayerBlock( int32 playerBlock )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _playerBlock, playerBlock );
+    }
+
+    void CardBattleHUDViewModel::setEnemyHP( int32 enemyHP )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _enemyHP, enemyHP );
+    }
+
+    void CardBattleHUDViewModel::setEnemyIntent( int32 enemyIntent )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _enemyIntent, enemyIntent );
+    }
+
+    void CardBattleHUDViewModel::setEnergy( int32 energy )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _energy, energy );
+    }
+
+    void CardBattleHUDViewModel::setTurn( int32 turn )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _turn, turn );
+    }
+
+    void CardBattleHUDViewModel::setCost( int32 cost )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _cost, cost );
+    }
+
+    void CardBattleHUDViewModel::setDrawCount( int32 drawCount )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _drawCount, drawCount );
+    }
+
+    void CardBattleHUDViewModel::setResult( MatchResult result )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+    }
+} // namespace sw

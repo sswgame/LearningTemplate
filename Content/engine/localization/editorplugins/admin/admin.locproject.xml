@@ -13,7 +13,7 @@
 		<item>admin.strings.xml</item>
 	</stringTables>
 	<codeRoots>
-		<item>Source/GameFramework/Kits/Feature/Online/Admin</item>
+		<item>Source/Game/Framework/Kits/Feature/Online/Admin</item>
 	</codeRoots>
 	<dependencies>
 		<item>guid:b29adbb3a89cf7dce07cdd2d4213515c</item> <!-- engine/localization/engine.locproject.xml -->

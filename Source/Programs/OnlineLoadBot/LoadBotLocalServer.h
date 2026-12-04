@@ -19,9 +19,9 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
-#include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
-#include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 

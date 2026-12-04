@@ -4,13 +4,13 @@
   py -3 -m Scripts new-kit Fishing --group Feature/World [--dry-run]
   py -3 -m Scripts new-kit Inventory --group Feature/Online [--dry-run]   # 온라인 키트(Runtime · Server, `new_online_kit.py`)
 
-폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/GameFramework/Kits/<묶음>/<이름>/`
+폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/Game/Framework/Kits/<묶음>/<이름>/`
   `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
   Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletingValue` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
   Editor/                      에디터 확장 `GF_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
-  Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/GameFramework/Kits/<묶음>/<이름>/` 으로 간다)
+  Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
 중앙 표 한 곳에 세 줄을 더한다: 카탈로그 키(`engine/settings/datacatalogreferences.xml` 의 `<CatalogKey>` · `<Field>`)와 이진 쿠킹 줄(`<Cooked>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
 온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
 """
@@ -70,8 +70,8 @@ def make_game_mode_files(name: str, include: str) -> dict[str, str]:
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 
 namespace sw
 {{
@@ -116,8 +116,8 @@ namespace sw
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
-#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
+#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {{
@@ -173,7 +173,7 @@ namespace sw
 
 def make_files(name: str, group: str) -> dict[str, str]:
     """키트 폴더 기준 상대 경로 → 글. C++ 은 놓은 뒤 `py -3 -m Scripts format` 이 맞춘다."""
-    include = f"GameFramework/Kits/{group}/{name}"
+    include = f"Game/Framework/Kits/{group}/{name}"
     kit_path = f"{KIT_ROOT}/{group}/{name}"
     lower_camel = name[0].lower() + name[1:]
     kind = name.lower()
@@ -194,9 +194,9 @@ def make_files(name: str, group: str) -> dict[str, str]:
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
 
 namespace sw
 {{
@@ -251,7 +251,7 @@ namespace sw
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 
-#include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {{
@@ -288,7 +288,7 @@ namespace sw
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "GameFramework/GameFrameworkExports.h"
+#include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
 {{
@@ -353,8 +353,8 @@ namespace sw
 
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
-#include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
 
 namespace sw
 {{
@@ -513,7 +513,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         next_step = online_kit.NEXT_STEP
     else:
         kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group), ((REFERENCE_TABLE, add_reference_rows),)
-        next_step = (f"add GF_{name} to `_listDependency` of Source/Games/{GAME_NAME}/SWGame.module.json "
+        next_step = (f"add GF_{name} to `_listDependency` of Source/Game/Samples/{GAME_NAME}/SWGame.module.json "
                      f"and '{name}' to gamesettings gameFeatures or a minigame's features")
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:

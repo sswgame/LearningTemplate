@@ -1,0 +1,147 @@
+/**
+ * @file WesternHorse.h
+ * @brief 말 한 마리를 다룹니다. 유대 단계(타기, 손질, 먹이, 달래기 경험치), 단계별 능력 해금, 체력, 스태미나 게이지(기반 `RegenGauge`)와 코어, 질주, 겁먹음을 관리합니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Event/EventBuffer.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    struct WesternHorseDef;
+
+    class Archive;
+    class ItemCatalog;
+    class WesternCatalog;
+
+    /** @brief 겁을 먹었을 때의 반응입니다. */
+    enum class WesternHorseReaction : uint8
+    {
+        Calm = 0, ///< 버텼다
+        Rearing,  ///< 뒷발로 섰다(잠깐 움직일 수 없다)
+        Bucked    ///< 탄 사람을 떨어뜨렸다
+    };
+
+    /** @brief 말에 생긴 일입니다. */
+    struct WesternHorseEvent
+    {
+        enum class Kind : uint8
+        {
+            BondLevelUp = 0, ///< _value 는 새 단계
+            AbilityUnlocked, ///< _ability 가 열렸다
+            Exhausted,       ///< 질주하다 스태미나가 바닥났다
+            Spooked,         ///< 뒷발로 섰다
+            ThrewRider       ///< 탄 사람을 떨어뜨렸다
+        };
+        hashed_string _ability{};
+        int32         _value{ 0 };
+        Kind          _kind{ Kind::BondLevelUp };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class WesternHorse
+     * @brief 코어는 0..100 입니다. 게이지 회복 속도는 코어에 비례합니다(코어가 0이면 생존 설정의 `_minRegenScale` 배). 코어는 게임 시간으로 줄고
+     *        먹이로 찹니다. 겁은 쌓였다가 식고, 임계값(1)을 넘으면 시드 난수로 뒷발 서기와 낙마를 정합니다. 용기와 유대가 높을수록 덜 쌓이고 덜 떨어뜨립니다.
+     */
+    REFLECT()
+    class SW_KIT_API WesternHorse
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr float32 kCoreMax       = 100.0f;
+        static constexpr float32 kFearThreshold = 1.0f;
+
+        WesternHorse();
+
+        /** @brief 품종으로 시작합니다. 품종이 없으면 false 를 반환합니다. @p items 는 먹이(`WesternFoodFragment`)를 찾는 공통 아이템 카탈로그이고, 빌리므로 말보다 오래 살아야 합니다. */
+        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed );
+        /**
+         * @brief 시간을 흘립니다. 게이지 회복(코어 배율), 코어 감소, 겁 식기, 탄 시간 경험치를 처리합니다.
+         * @param deltaTime 실제 초 @param gameHours 이번에 흐른 게임 시간
+         */
+        void update( GameSeconds frameTime, float32 gameHours );
+        void setRidden( bool bRidden ) { _bRidden = bRidden ? SW_TRUE : SW_FALSE; }
+        /** @brief 이번 프레임에 질주합니다. 스태미나가 바닥나면 false 를 반환하며, 질주를 멈춰야 합니다. */
+        bool gallop( float32 deltaTime );
+        /** @brief 솔질합니다. 손질 대기 시간이 지났으면 경험치가 붙고 true 를 반환합니다. */
+        bool brush();
+        /** @brief 먹이를 줍니다. 코어와 게이지를 회복하고 유대 경험치를 줍니다. 모르는 먹이면 false 를 반환합니다. */
+        bool feed( const hashed_string& foodID );
+        /** @brief 겁을 줍니다(총소리, 뱀, 곰). @p amount 가 1이면 용기 없는 말이 바로 한계를 넘습니다. */
+        WesternHorseReaction frighten( float32 amount );
+        /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. */
+        void calm();
+        void addBondExperience( float32 amount );
+        void takeDamage( float32 amount ) { (void)_health.reduce( amount ); }
+
+        /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
+        int32 getBondLevel() const;
+        /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
+        float32 getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
+        bool    hasAbility( const hashed_string& abilityID ) const;
+        float32 getHealthCore() const { return _healthCore; }
+        float32 getStaminaCore() const { return _staminaCore; }
+        float32 getFear() const { return _fear; }
+        /** @brief 코어에 따른 게이지 회복 배율을 반환합니다. */
+        float32                computeRegenScale( float32 core ) const;
+        const RegenGauge&      getHealth() const { return _health; }
+        const RegenGauge&      getStamina() const { return _stamina; }
+        const WesternHorseDef* getDef() const { return _pDef; }
+        void                   pollEvents( vector<WesternHorseEvent>& outListEvent );
+        /**
+         * @brief 품종 id, 열린 능력, 체력, 스태미나 게이지, 난수, 코어, 유대(레벨 진행과 소수), 겁, 손질한 뒤 시간, 탔는지, 질주를 씁니다. 카탈로그는 싣지 않습니다.
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 품종이 카탈로그에 없거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(품종이 다르면 그 품종의 게이지 설정으로 바꿉니다).
+         */
+        SW_DECLARE_STATE_IO();
+
+    private:
+        void    applyBondLevel( int32 level );
+        float32 computeFearResist() const;
+        /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */
+        [[nodiscard]] bool hasUnlockedAbilities() const;
+
+    private:
+        SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
+        PROPERTY( RuntimeState )
+        vector<hashed_string>     _listAbility{}; ///< 지금 단계까지 열린 능력
+        SW_CODEC_STATE RegenGauge _health;
+        SW_CODEC_STATE RegenGauge _stamina;
+        SW_CODEC_STATE GameRandom _random;
+        const WesternCatalog*     _pCatalog;
+        const ItemCatalog*        _pItemCatalog; ///< 먹이 조각
+        const WesternHorseDef*    _pDef;
+        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
+        float32 _healthCore{ kCoreMax };
+        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
+        float32 _staminaCore{ kCoreMax };
+        PROPERTY( RuntimeState )
+        LevelProgress _bond{}; ///< 유대 단계다. 레벨 L 은 카탈로그 단계의 L − 1 번째다(`WesternCatalog::getBondCurve`)
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _bondXPCarry{ 0.0f }; ///< 아직 1이 안 된 유대 경험치(타기는 초당 소수로 쌓인다)
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _fear{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _hoursSinceBrush{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bRidden{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bGalloping{ SW_FALSE }; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
+    };
+} // namespace sw

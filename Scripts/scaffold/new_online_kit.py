@@ -4,7 +4,7 @@
 
   py -3 -m Scripts new-kit Inventory --group Feature/Online [--dry-run]
 
-폴더 틀(서버 온라인 조사 P11): `Source/GameFramework/Kits/Feature/Online/<이름>/`
+폴더 틀(서버 온라인 조사 P11): `Source/Game/Framework/Kits/Feature/Online/<이름>/`
   Runtime/  공유 모듈 `GF_<이름>`(대상 Client · Server) — 메서드 · 요청/응답 형식(`<이름>Protocol`) · 클라이언트(`<이름>Client`)
   Server/   서버 모듈 `GF_Server_<이름>`(대상 Server, `GF_Server_OnlineCore` 위) — 서비스(`<이름>Service`) · 서버 조립 · 테스트
 중앙 표 두 곳에 한 줄씩 더한다: 메서드 영역(`OnlineMethodRange::k<이름>`, 다음 빈 0x100 칸)과 서버 키트 이름(`OnlineServerKitName::k<이름>`).
@@ -16,11 +16,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-KITS_ROOT = "Source/GameFramework/Kits"
+KITS_ROOT = "Source/Game/Framework/Kits"
 GROUP = "Feature/Online"   # `new-kit --group` 값
 KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
-RANGE_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
-KIT_NAME_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
+RANGE_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+KIT_NAME_HEADER = "Source/Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 
 def make_snake(name: str) -> str:
@@ -73,10 +73,10 @@ sw_add_game_framework_kit(GF_{name})
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
-#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
-#include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
 namespace sw
 {{
@@ -149,7 +149,7 @@ namespace sw
 '''
     files[f"Runtime/{name}Protocol.cpp"] = f'''#include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
+#include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
 
 namespace sw
 {{
@@ -161,7 +161,7 @@ namespace sw
  * @brief {name} 키트의 클라이언트입니다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다(`call<{name}Method::Echo>`).
  */
 #pragma once
-#include "GameFramework/Runtime/Online/Service/OnlineProtocolClient.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
 {{
@@ -215,7 +215,7 @@ sw_add_game_framework_kit(GF_Server_{name})
  * @details 저장소 왕복은 `_store.submit( 일 람다, 완료 람다 )` 로 맡기고, 완료에서 `finish( call, outcome, reply )` 로 끝낸다. 맡긴 일 수는 기반이 센다(`isIdle` · `getOpenJobCount`).
  */
 #pragma once
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 
 namespace sw
 {{
@@ -238,7 +238,7 @@ namespace sw
 '''
     files[f"Server/{name}Service.cpp"] = f'''#include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/{name}/Server/{name}Service.h"
+#include "Game/Framework/Kits/Feature/Online/{name}/Server/{name}Service.h"
 
 namespace sw
 {{
@@ -273,8 +273,8 @@ namespace sw
 '''
     files[f"Server/{name}OnlineServerKit.cpp"] = f'''#include "pch.h"
 
-#include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
-#include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
+#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 // {name} 키트의 서버 조립 — 서비스를 호스트에 걸고 시작 때 저장소를 잇는다.
 
@@ -324,8 +324,8 @@ namespace sw
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
-#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 /**
  * @brief [{name}ProtocolTest] 메서드 번호가 키트 영역 안에 있다

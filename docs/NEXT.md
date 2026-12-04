@@ -10,7 +10,7 @@
 - Engine 층 1 안 순환 한 쌍(Content↔Serialization 7/41, 남은 곳은 `EngineLayers.toml` `[sameLayerCycle]`)과 파일 단위 층 예외 18 개를 끊는다.
 
 다. 최상위 이동(폴더별 병렬)
-- GameFramework · Games → `Game`, EngineDev · DevTools · GF/Developer → `Dev` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다. `TargetLayers.toml` 의 `devtools` 가드(GameFramework · Games 를 막는다)는 Dev 가 Game 을 링크하게 바꿀 때 Dev 칸 규칙으로 함께 바꾼다.
+- EngineDev · DevTools · `Game/Framework/Developer` → `Dev` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다. `TargetLayers.toml` 의 `devtools` 가드(`Game/Framework` · `Game/Samples` 를 막는다)는 Dev 가 Game 을 링크하게 바꿀 때 Dev 칸 규칙으로 함께 바꾼다.
 - 내보내기 매크로를 층 낱말로 맞춘다: `SW_GF_API`(744) → Game, `SW_ENGINE_DEV_API` · `SW_DEVTOOLS_API` · `SW_HOST_DEV_API` 를 하나로, `SW_GAMESERVICE_API` 를 바로잡는다. 모듈 id `GF_*`(660) · 문자열 `"GameFramework"`(120) · `GameFrameworkComponent`(파생 62) · Engine/Network 의 `GameNet*`(499) 이름을 고친다.
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
 

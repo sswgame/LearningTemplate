@@ -69,10 +69,8 @@ IncludeCategories :
     Priority : 4
   - Regex : '^"Engine/'
     Priority : 5
-  - Regex : '^"GameFramework/'
+  - Regex : '^"Game/'
     Priority : 6
-  - Regex : '^"Games/'
-    Priority : 7
   - Regex : '^"Host/'
     Priority : 8
   - Regex : '^"Programs/'

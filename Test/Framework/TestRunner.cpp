@@ -55,7 +55,7 @@ namespace sw::test
         {
             /**
              * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/TestX.cpp` 면 `/Editor/Panels/TestX.cpp`), 밖이면 전체 경로다. 구분자는 `/` 다.
-             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/GameFramework/Kits/X/`)로 고른다(판정은 `findModuleRelativePath`).
+             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/X/`)로 고른다(판정은 `findModuleRelativePath`).
              */
             static string toFilterPath( const utf8* pFile )
             {

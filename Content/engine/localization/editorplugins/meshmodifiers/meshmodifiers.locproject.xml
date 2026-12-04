@@ -13,7 +13,7 @@
 		<item>meshmodifiers.strings.xml</item>
 	</stringTables>
 	<codeRoots>
-		<item>Source/GameFramework/Plugin/Editor/MeshModifiers</item>
+		<item>Source/Game/Framework/Plugin/Editor/MeshModifiers</item>
 	</codeRoots>
 	<dependencies>
 		<item>guid:b29adbb3a89cf7dce07cdd2d4213515c</item> <!-- engine/localization/engine.locproject.xml -->
