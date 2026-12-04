@@ -13,7 +13,7 @@ Scripts/assets/asset_guid.py
   임포트 산출물(커밋하지 않는다)의 GUID 는 원본 `.meta` 의 산출물 표 줄이다(유니티 `.meta` 의 하위 에셋 표 자리) — 임포터가 결과에 맞춰 쓰고, 표에 없는 산출물은 정체성이 없다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: 머리를 잃은 글은 HEAD 의 같은 경로에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
   · 이름으로 찾아 다시 붙인다. 붙일 곳이 하나로 정해지지 않으면 오류다. 새 GUID 는 정체성이 처음 생기는 파일(새 글 · 새 원본)과 복사본에만 준다.
-- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/assets.py`): 바뀐 파일과 그 짝의 머리 없음 · 짝 없음, 새 GUID 와 인덱스의 겹침(`git grep`), 그리고 HEAD 에 있던
+- 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/assets.py`): 바뀐 파일과 그 짝의 머리 없음 · 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `index_cache`), 그리고 HEAD 에 있던
   경로의 GUID 가 바뀐 것(한 커밋에서 같은 경로를 지우고 다시 만들었다 — 내용 바꾸기는 GUID 를 지킨다)을 막는다. 저장소 전체는 `asset-ids` 가 본다.
 """
 
@@ -22,7 +22,6 @@ from __future__ import annotations
 import fnmatch
 import re
 import secrets
-import tempfile
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,8 +29,9 @@ from typing import Iterator
 from xml.sax.saxutils import quoteattr
 
 from common.config_file import require_config
-from common.git import run_git_bytes, run_git_bytes_or_raise, run_git_in_hook_repository
-from lint.lint_scope import LintScope, read_index_keys
+from common.git import run_git_bytes_or_raise, run_git_in_hook_repository
+from lint.index_cache import Facts, decode_text, get_index_keys, open_facts, read_index_blobs
+from lint.lint_scope import LintScope, read_index_keys, read_text
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_FOLDER = "Content"
@@ -538,29 +538,35 @@ def _pair_of(asset_id: str, rules: Rules) -> str | None:
     return None
 
 
-def _find_guid_owners(project_root: Path, list_guid: list[str], rules: Rules) -> dict[str, list[str]]:
-    """인덱스에서 GUID 들을 든 파일: GUID → 정체성을 든 에셋 id 목록. `git grep` 이 인덱스를 훑는다(전체 블롭을 읽지 않으므로 에셋이 수십만이어도 커밋마다 돈다)."""
-    if not list_guid:
-        return {}
-    # 패턴은 파일로 넘긴다 — 한 커밋의 GUID 가 수천이면 명령줄 길이(Windows 32K)를 넘는다.
-    with tempfile.NamedTemporaryFile("w", encoding="ascii", suffix=".txt", delete=False) as pattern_file:
-        pattern_file.write("\n".join(list_guid) + "\n")
-    try:
-        return_code, output, error = run_git_bytes(["grep", "--cached", "-l", "-F", "-f", pattern_file.name, "--", CONTENT_FOLDER], cwd=project_root, input_bytes=b"",
-                                                   hook_repository=True)
-    finally:
-        Path(pattern_file.name).unlink()
-    if return_code not in (0, 1):   # 1 은 "찾은 것 없음"
-        raise RuntimeError(f"git grep 실패: {error.strip()}")
+def open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False) -> Facts:
+    """
+    인덱스의 정체성 파일(머리 글 · .meta)마다 든 GUID 색인(`index_cache`). 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
+    GUID 글로 찾으면(`git grep`) 그 에셋을 `guid:` 로 가리키는 참조 파일(씬 · 프리팹)까지 걸려 그 파일들을 읽어야 한다. 요약은 manifest 만 읽는다.
+    `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 조각을 읽는다.
+    """
     prefix = CONTENT_FOLDER + "/"
-    list_hit = [line[len(prefix):] for line in output.decode("utf-8").splitlines() if line.startswith(prefix)]
-    list_hit = [asset_id for asset_id in list_hit if classify(asset_id, rules) in (HEADER, SIDECAR)]
-    map_blob = read_blobs(project_root, [f":{prefix}{asset_id}" for asset_id in list_hit])
+    map_key = get_index_keys(project_root)
+    list_carrier = [path for path in map_key if path.startswith(prefix) and classify(path[len(prefix):], rules) in (HEADER, SIDECAR)]
+    return open_facts(project_root, "assets-identities", [__file__, str(project_root / RULES_PATH)], list_carrier,
+                      lambda path, text: read_identity(path[len(prefix):], text, rules), map_key=map_key,
+                      read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
+                      contribute=lambda _, guid: [guid] if guid else [], want=list_carrier if every_fact else ())
+
+
+def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str], rules: Rules) -> dict[str, list[str]]:
+    """
+    인덱스에서 GUID 들을 정체성으로 든 파일: GUID → 에셋 id 목록. @p set_own 은 이 커밋의 파일이 든 GUID 다(색인에 한 번씩 들어 있다).
+    색인 요약으로 그보다 많은 GUID 가 없으면 조각을 읽지 않는다.
+    """
+    summary = open_index_identities(project_root, rules).summary
+    if not any(summary[guid] > (guid in set_own) for guid in list_guid):
+        return {}
+    prefix = CONTENT_FOLDER + "/"
     set_wanted = set(list_guid)
     map_holder: dict[str, list[str]] = {}
-    for asset_id in list_hit:
-        guid = read_identity(asset_id, _decode(map_blob[f":{prefix}{asset_id}"]), rules)
+    for path, guid in open_index_identities(project_root, rules, every_fact=True).map_fact.items():
         if guid in set_wanted:
+            asset_id = path[len(prefix):]
             map_holder.setdefault(guid, []).append(asset_id if classify(asset_id, rules) == HEADER else asset_id[:-len(META_EXTENSION)])
     return map_holder
 
@@ -568,7 +574,7 @@ def _find_guid_owners(project_root: Path, list_guid: list[str], rules: Rules) ->
 def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None = None) -> list[str] | None:
     """
     커밋 전 검사: 스테이지에 Content 변경이 없으면 None. 있으면 바뀐 파일과 그 짝만 본다(인덱스 전체를 읽지 않으므로 에셋 수가 수십만이 되어도 커밋마다 돈다):
-    머리 없음 · 깨짐, 원본만 지우거나 옮겨 남은 .meta, .meta 없는 새 원본, 새 GUID 가 인덱스의 다른 파일과 겹침(`git grep`), HEAD 에 있던 경로의 GUID 가 바뀜.
+    머리 없음 · 깨짐, 원본만 지우거나 옮겨 남은 .meta, .meta 없는 새 원본, 새 GUID 가 인덱스의 다른 파일과 겹침(정체성 색인), HEAD 에 있던 경로의 GUID 가 바뀜.
     저장소 전체는 `py -3 -m Scripts asset-ids` 가 본다(묶음 검증).
     """
     prefix = CONTENT_FOLDER + "/"
@@ -594,13 +600,17 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
             if candidate and prefix + candidate in set_index:
                 set_local.add(candidate)
     list_carrier = sorted(asset_id for asset_id in set_local if classify(asset_id, rules) in (HEADER, SIDECAR))
-    map_blob = read_blobs(project_root, [f":{prefix}{asset_id}" for asset_id in list_carrier])
+    # 범위의 파일은 다른 규칙과 함께 쓰는 작업 트리 읽기로 연다. 커밋 훅은 스테이지 안 된 변경이 있으면 멈추므로(`list_staged_with_unstaged_changes`) 인덱스와 같다.
+    # 범위 밖의 짝만 인덱스 블롭으로 읽는다.
+    set_scope = set(scope.list_file) if scope is not None else set()
+    map_blob = read_blobs(project_root, [f":{prefix}{asset_id}" for asset_id in list_carrier if prefix + asset_id not in set_scope])
     map_text: dict[str, str | None] = {asset_id: "" for asset_id in set_local}
     for asset_id in list_carrier:
-        map_text[asset_id] = _decode(map_blob[f":{prefix}{asset_id}"])
+        map_text[asset_id] = read_text(project_root / prefix / asset_id) if prefix + asset_id in set_scope else _decode(map_blob[f":{prefix}{asset_id}"])
     list_issue, map_guid = collect_issues(map_text, rules)
     # 이 커밋의 GUID 가 인덱스의 다른 파일과 겹치는가(복사).
-    for guid, list_holder in _find_guid_owners(project_root, sorted(map_guid), rules).items():
+    set_own = {guid for asset_id in list_carrier if (guid := read_identity(asset_id, map_text[asset_id], rules))}
+    for guid, list_holder in _find_guid_owners(project_root, sorted(map_guid), set_own, rules).items():
         for holder in sorted(list_holder):
             if holder != map_guid[guid] and not any(issue.kind == "duplicate" and issue.asset_id == holder for issue in list_issue):
                 list_issue.append(Issue("duplicate", max(holder, map_guid[guid]), min(holder, map_guid[guid])))
