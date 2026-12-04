@@ -182,6 +182,7 @@ class CacheBrokenError(Exception):
     """조각과 manifest 가 어긋났다 — 처음부터 다시 뽑는다."""
 
 
+@functools.cache   # 커밋 훅 하나에 색인 규칙 여럿이 같은 저장소 경로 약 1.7 만 개의 sha1 을 저마다 냈다
 def get_shard_name(key: str) -> str:
     return "shard-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:2]
 

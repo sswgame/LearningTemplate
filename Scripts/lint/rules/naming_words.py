@@ -220,10 +220,6 @@ class NameTable:
         self.cmake_verbs = table.get("_cmakeVerbs", {})
         self.concepts = table.get("_concepts", {})
         self.banned_names = table.get("_bannedNames", {})
-        # 첫 덩어리 → (표 차례, 이름) — 파일마다 옛 이름 천여 개를 돌지 않고 글의 덩어리 집합과 교집합만 본다
-        self.map_run_names: dict[str | None, list[tuple[int, str]]] = collections.defaultdict(list)
-        for index, name in enumerate(self.banned_names):
-            self.map_run_names[match.group(0) if (match := WORD_RUN.match(name)) else None].append((index, name))
         self.map_term: dict[str, tuple[str, str] | None] = {}   # 이름 → (판정, 금지 낱말 · 구절) — 같은 식별자가 파일마다 수백 번 나와 `_keepTerms` 지우기를 이름마다 한 번만 한다
         words = table.get("_words", {"a": (), "b": ()})
         self.known = {*words["a"], *words["b"]}
@@ -236,6 +232,17 @@ class NameTable:
         self.acronym_keep = table.get("_acronymKeep", {})
         self.map_keep = {"_keep": self.keep, "_acronymKeep": self.acronym_keep, "_timingAccessorKeep": self.timing_keep}
         self.set_kept: set[tuple[str, str]] = set()   # (칸, 이름) — 판정을 막은 예외 줄. 낡은 줄 판정이 읽는다
+
+    @functools.cached_property
+    def map_run_names(self) -> dict[str | None, list[tuple[int, str]]]:
+        """
+        첫 덩어리 → (표 차례, 이름). 파일마다 옛 이름 천여 개를 돌지 않고 글의 덩어리 집합과 교집합만 본다. C++ 를 볼 때만 만든다
+        (문서 · 스크립트만 스테이지한 커밋 훅이 옛 이름 수천 개를 훑지 않게).
+        """
+        map_run: dict[str | None, list[tuple[int, str]]] = collections.defaultdict(list)
+        for index, name in enumerate(self.banned_names):
+            map_run[match.group(0) if (match := WORD_RUN.match(name)) else None].append((index, name))
+        return map_run
 
     def keeps(self, name: str, section: str = "_keep") -> bool:
         """@p name 이 이름 하나씩의 예외 칸 @p section 에 있으면 참이고, 쓴 줄로 남긴다."""

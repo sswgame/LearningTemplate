@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import ctypes
 import os
 import re
 from collections.abc import Sequence
@@ -171,6 +170,7 @@ def lower_priority(idle: bool = False) -> None:
     작업자가 기다리는 구문 검사는 낮추기만 한다(유휴로 두면 빌드가 도는 동안 멈춘다).
     """
     if is_windows_host():
+        import ctypes  # 여기서만 쓴다. 모듈 머리에 두면 QUOTED_INCLUDE 하나를 쓰는 린트 규칙도 ctypes import 값을 치른다
         idle_priority_class, below_normal_priority_class = 0x40, 0x4000
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), idle_priority_class if idle else below_normal_priority_class)
     else:
