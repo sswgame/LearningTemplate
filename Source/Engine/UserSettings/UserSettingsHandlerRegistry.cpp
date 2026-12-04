@@ -70,25 +70,19 @@ namespace sw
 
     bool UserSettingsHandlerRegistry::hasHandler( const hashed_string& name ) const
     {
-        return findHandlerEntry( name ) != nullptr;
+        return VectorUtil::containsBy<&HandlerEntry::_name>( _listHandler, name );
     }
 
     bool UserSettingsHandlerRegistry::invokeHandler( const hashed_string& name, const UserSettingApplyParams& context ) const
     {
-        const HandlerEntry* pEntry = findHandlerEntry( name );
-        if ( pEntry == nullptr || pEntry->_handler.isBound() == false )
-            return false;
-        // 핸들러가 레지스트리를 바꿀 수 있으므로(다른 핸들러를 등록하는 게임 코드) 사본을 부른다.
-        const UserSettingHandlerDelegate handler = pEntry->_handler;
-        return handler( context );
+        const HandlerEntry entry = copyHandlerEntry( name );
+        return entry._handler.isBound() && entry._handler( context );
     }
 
     bool UserSettingsHandlerRegistry::canAcceptValue( const hashed_string& name, string_view value ) const
     {
-        const HandlerEntry* pEntry = findHandlerEntry( name );
-        if ( pEntry == nullptr || pEntry->_filter.isBound() == false )
-            return true;
-        return pEntry->_filter( value );
+        const HandlerEntry entry = copyHandlerEntry( name );
+        return entry._filter.isBound() == false || entry._filter( value );
     }
 
     Subscription UserSettingsHandlerRegistry::registerOptionProvider( const hashed_string& name, const UserSettingOptionProviderDelegate& provider )
@@ -122,16 +116,16 @@ namespace sw
 
     bool UserSettingsHandlerRegistry::hasOptionProvider( const hashed_string& name ) const
     {
-        return findProviderEntry( name ) != nullptr;
+        return VectorUtil::containsBy<&ProviderEntry::_name>( _listProvider, name );
     }
 
     bool UserSettingsHandlerRegistry::collectChoices( const hashed_string& name, vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
-        const ProviderEntry* pEntry = findProviderEntry( name );
-        if ( pEntry == nullptr || pEntry->_provider.isBound() == false )
+        const ProviderEntry entry = copyProviderEntry( name );
+        if ( entry._provider.isBound() == false )
             return false;
-        pEntry->_provider( outListOption );
+        entry._provider( outListOption );
         return true;
     }
 
@@ -142,13 +136,15 @@ namespace sw
         _listProvider.clear();
     }
 
-    const UserSettingsHandlerRegistry::HandlerEntry* UserSettingsHandlerRegistry::findHandlerEntry( const hashed_string& name ) const
+    UserSettingsHandlerRegistry::HandlerEntry UserSettingsHandlerRegistry::copyHandlerEntry( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&HandlerEntry::_name>( _listHandler, name );
+        const HandlerEntry* pEntry = VectorUtil::findBy<&HandlerEntry::_name>( _listHandler, name );
+        return pEntry != nullptr ? *pEntry : HandlerEntry{};
     }
 
-    const UserSettingsHandlerRegistry::ProviderEntry* UserSettingsHandlerRegistry::findProviderEntry( const hashed_string& name ) const
+    UserSettingsHandlerRegistry::ProviderEntry UserSettingsHandlerRegistry::copyProviderEntry( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&ProviderEntry::_name>( _listProvider, name );
+        const ProviderEntry* pEntry = VectorUtil::findBy<&ProviderEntry::_name>( _listProvider, name );
+        return pEntry != nullptr ? *pEntry : ProviderEntry{};
     }
 } // namespace sw
