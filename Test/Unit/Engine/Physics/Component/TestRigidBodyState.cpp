@@ -25,7 +25,7 @@ SW_TEST_CASE( RigidBodyStateTest, RestoredVelocityIsWrittenAgainBeforeTheBodyExi
     SW_EXPECT_EQUAL( uint64{ 0 }, static_cast<uint64>( resting.getSize() ) );
 
     Archive moving;
-    FormatDesc{ "RBST" }.write( moving );
+    moving.writeFormatHead( FormatDesc{ "RBST" } );
     moving << float3{ 1.0f, 2.0f, 3.0f } << float3{ 0.0f, 4.0f, 0.0f };
     vector<uint8> bytes;
     moving.writeData( bytes );

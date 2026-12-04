@@ -430,7 +430,7 @@ namespace sw
 SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
 {
     sw::Archive written;
-    sw::FormatDesc{ "TUPG" }.write( written );
+    written.writeFormatHead( sw::FormatDesc{ "TUPG" } );
     written << int16{ 7 };
     written << int32{ 99 }; // 바깥 형식의 뒤 칸
 
@@ -461,7 +461,7 @@ SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
     const auto readVersion = []( uint32 version, sw::StateUpgradeTestState& inoutState )
     {
         sw::Archive crafted;
-        sw::FormatDesc{ "TUPG", version }.write( crafted );
+        crafted.writeFormatHead( sw::FormatDesc{ "TUPG", version } );
         crafted << int32{ 3 } << 2.0f;
         sw::Archive reading( crafted.getData(), crafted.getSize() );
         return inoutState.readState( reading );
