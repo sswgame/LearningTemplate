@@ -15,6 +15,8 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -23,12 +25,6 @@ namespace sw
     {
         struct AssetLoadProfilerInternal
         {
-            static constexpr auto kArrPhaseName = makeKeyedEnumTable<AssetLoadPhase, const utf8*>( {
-                {    AssetLoadPhase::IO,     "IO"},
-                {AssetLoadPhase::Decode, "Decode"},
-                {AssetLoadPhase::Upload, "Upload"},
-            } );
-
             [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
 
             static uint64 computeSummaryTotal( const AssetLoadKindSummary& summary )
@@ -163,7 +159,7 @@ namespace sw
                     if ( bFrameProfiler )
                     {
                         fixed_string<constant::buffer::kMax128> name;
-                        formatstring( name.data(), name.capacity(), "Asset.%#.%#", record._kind.c_str(), AssetLoadProfilerInternal::kArrPhaseName[phase] );
+                        formatstring( name.data(), name.capacity(), "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
                         entry._arrProfilerSlot[phase] = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( name.c_str() );
                     }
                 }

@@ -75,29 +75,7 @@ namespace sw
                 outValue.setText( "the active scene has no single open QuestLogComponent" );
                 return false;
             }
-            switch ( pQuestLog->getQuestLog().getStatus( hashed_string( query._target ) ) )
-            {
-                case QuestStatus::NotStarted:
-                {
-                    outValue.setText( "NotStarted" );
-                    break;
-                }
-                case QuestStatus::Active:
-                {
-                    outValue.setText( "Active" );
-                    break;
-                }
-                case QuestStatus::Completed:
-                {
-                    outValue.setText( "Completed" );
-                    break;
-                }
-                case QuestStatus::Failed:
-                {
-                    outValue.setText( "Failed" );
-                    break;
-                }
-            }
+            outValue.setEnum( pQuestLog->getQuestLog().getStatus( hashed_string( query._target ) ) );
             return true;
         }
     } // namespace

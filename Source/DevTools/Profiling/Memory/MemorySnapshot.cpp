@@ -10,8 +10,6 @@
 
 #include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw
 {
     namespace
@@ -312,11 +310,6 @@ namespace sw
             }
         }
         return true;
-    }
-
-    const utf8* getMemoryDiffStatusName( MemoryDiffStatus status )
-    {
-        return getEnumName( status );
     }
 
     void MemoryRow::collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const

@@ -3,6 +3,8 @@
 
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -14,7 +16,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResponseTextRoundTrips )
     for ( const CollisionResponse response : { CollisionResponse::Ignore, CollisionResponse::Overlap, CollisionResponse::Block } )
     {
         CollisionResponse parsed = response == CollisionResponse::Block ? CollisionResponse::Ignore : CollisionResponse::Block;
-        SW_EXPECT_TRUE( CollisionResponseEditModel::parseResponse( CollisionResponseEditModel::formatResponse( response ), parsed ) );
+        SW_EXPECT_TRUE( CollisionResponseEditModel::parseResponse( getEnumName( response ), parsed ) );
         SW_EXPECT_TRUE( parsed == response );
     }
     CollisionResponse parsed = CollisionResponse::Overlap;

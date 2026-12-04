@@ -23,6 +23,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <imgui.h>
 
 namespace sw::editor
@@ -179,7 +181,7 @@ namespace sw::editor
                         (void)_model.resetResponse( profileIndex, channelIndex );
                     // R13 — 칸 위 Ctrl+C · Ctrl+V 는 응답 이름을 복사 · 붙인다. 응답으로 읽히지 않는 클립보드는 붙이지 않는다.
                     if ( bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyCopyValue ) )
-                        ImGui::SetClipboardText( CollisionResponseEditModel::formatResponse( _model.getResponse( profileIndex, channelIndex ) ) );
+                        ImGui::SetClipboardText( getEnumName( _model.getResponse( profileIndex, channelIndex ) ) );
                     CollisionResponse pasted     = CollisionResponse::Block;
                     const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
                     if ( pClipboard != nullptr && CollisionResponseEditModel::parseResponse( pClipboard, pasted ) )

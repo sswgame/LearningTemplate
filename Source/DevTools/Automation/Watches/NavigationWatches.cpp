@@ -147,29 +147,7 @@ namespace sw
                 const NavMeshAgentComponent* pAgent = query.findTargetComponent<NavMeshAgentComponent>( "navmesh agent", outValue );
                 if ( pAgent == nullptr )
                     return false;
-                switch ( pAgent->getMoveStatus() )
-                {
-                    case NavMoveStatus::Idle:
-                    {
-                        outValue.setText( "Idle" );
-                        break;
-                    }
-                    case NavMoveStatus::Moving:
-                    {
-                        outValue.setText( "Moving" );
-                        break;
-                    }
-                    case NavMoveStatus::Arrived:
-                    {
-                        outValue.setText( "Arrived" );
-                        break;
-                    }
-                    case NavMoveStatus::Failed:
-                    {
-                        outValue.setText( "Failed" );
-                        break;
-                    }
-                }
+                outValue.setEnum( pAgent->getMoveStatus() );
                 return true;
             }
 
