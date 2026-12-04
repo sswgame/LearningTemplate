@@ -80,40 +80,10 @@ namespace sw
     {
         struct ObjectSnapshotInternal
         {
-            /** @brief 대상 씬과 그 오브젝트 매니저입니다. 씬이 없으면 둘 다 nullptr 입니다. */
-            struct ActiveTarget
-            {
-                Scene*             _pScene{ nullptr };
-                GameObjectManager* _pManager{ nullptr };
-            };
-
-            /** @brief 명령이 기록한 씬을 찾습니다. 키가 0 이면 활성 씬, 아니면 그 미리보기 씬(내려졌으면 없음)입니다. */
-            static ActiveTarget findActiveTarget( SceneSubsystem* pSceneManager, uint32 sceneKey )
-            {
-                ActiveTarget target;
-                if ( pSceneManager != nullptr )
-                    target._pScene = ( sceneKey != kInvalidSceneKey ) ? pSceneManager->findPreviewScene( sceneKey ) : pSceneManager->getActiveScene();
-                target._pManager = ( target._pScene != nullptr ) ? target._pScene->getObjectManager() : nullptr;
-                return target;
-            }
-
             /** @brief @p object 가 사는 씬의 키입니다(활성 · 로드된 씬이면 0). */
             static uint32 computeSceneKey( const SceneSubsystem& sceneManager, const GameObject& object )
             {
                 return sceneManager.getPreviewSceneKeyOf( object.getMutableManager() );
-            }
-
-            /**
-             * @brief 대상을 id 로만 찾습니다. 삭제 대기 오브젝트는 찾지 않습니다.
-             * @details 이름으로 대신 찾지 않는다 — 같은 이름의 다른 오브젝트를 고치거나 지웠다(감사 E-12). 지운 것을 되살리는 단계는 원래 id 로 만들므로 id 가 이어진다.
-             *          못 찾으면 건너뛴다(언리얼 트랜잭션과 같다).
-             */
-            static GameObject* findObject( const ActiveTarget& target, uint64 objectID )
-            {
-                if ( target._pManager == nullptr )
-                    return nullptr;
-                GameObject* pTarget = target._pManager->findGameObjectByID( objectID );
-                return ( pTarget != nullptr && pTarget->isPendingDestroy() == false ) ? pTarget : nullptr;
             }
 
             /** @brief 스냅샷을 오브젝트에 다시 읽습니다. 부모는 스냅샷의 런타임 id 로 찾습니다(같은 실행의 스냅샷이다). */
@@ -132,10 +102,13 @@ namespace sw
                 context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ objectID, kind } );
             }
 
-            /** @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
+            /**
+             * @brief 기록한 씬에서 @p objectID 를 찾아 @p snapshot 을 다시 읽습니다. 없으면 아무것도 하지 않습니다(데이터 단계, 언리얼 트랜잭션과 같다).
+             * @details 대상은 id 로만 찾는다(`editor::findObjectInScene`). 지운 것을 되살리는 단계는 원래 id 로 만들므로 id 가 이어진다.
+             */
             static void restore( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, const ObjectSnapshot& snapshot )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
+                GameObject* pTarget = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 loadSnapshot( pTarget, snapshot );
@@ -145,7 +118,7 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 의 형제 순서 키를 @p key 로 정합니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
             static void applySiblingOrder( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID, uint32 key )
             {
-                GameObject* pTarget = findObject( findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey ), objectID );
+                GameObject* pTarget = editor::findObjectInScene( editor::findSceneByKey( sceneKey ), objectID );
                 if ( pTarget == nullptr )
                     return;
                 pTarget->setSiblingOrder( key );
@@ -155,26 +128,27 @@ namespace sw
             /** @brief 기록한 씬에서 @p objectID 를 없앱니다(자식까지). 알림은 없애기 전 — 받는 쪽이 아직 오브젝트를 찾을 수 있다(데이터 단계). */
             static void destroy( editor::UndoStepContext& context, uint32 sceneKey, uint64 objectID )
             {
-                const ActiveTarget target  = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
-                GameObject*        pTarget = findObject( target, objectID );
+                const Scene* pScene  = editor::findSceneByKey( sceneKey );
+                GameObject*  pTarget = editor::findObjectInScene( pScene, objectID );
                 if ( pTarget == nullptr )
                     return;
                 notify( context, pTarget->getObjectID(), ObjectEditKind::Destroyed );
-                target._pManager->destroyGameObject( pTarget );
+                pScene->getObjectManager()->destroyGameObject( pTarget );
             }
 
             /** @brief 스냅샷으로 오브젝트를 원래 id 로 복원합니다. 그래야 그 오브젝트 · 컴포넌트를 가리키던 핸들이 이어진다(데이터 단계). */
             static void recreate( editor::UndoStepContext& context, uint32 sceneKey, const string& name, const ObjectSnapshot& snapshot, const editor::UndoAssetRef& prefab, bool bNestedPart,
                                   PrefabNestedPart nestedPart, const editor::UndoAssetRef& nestedPrefab )
             {
-                const ActiveTarget target = findActiveTarget( editor::findSubsystem<SceneSubsystem>(), sceneKey );
-                if ( target._pManager == nullptr )
+                Scene*             pScene   = editor::findSceneByKey( sceneKey );
+                GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                if ( pManager == nullptr )
                     return;
                 const uint64 objectID = snapshot._identity._objectID;
                 // 같은 프레임에 지운 오브젝트는 지연 파괴가 끝날 때까지 그 id 로 등록돼 있다 — 그대로 만들면 스토어가 새 id 를 주어 자식 · 핸들이 원래 부모를 못 찾았다
                 // (부모 · 자식을 지운 뒤 되돌리면 자식이 루트로 돌아왔다). 되돌리기는 프레임 사이에 돌므로 지연 파괴를 먼저 끝낸다.
-                target._pManager->processDeferredDestruction();
-                GameObject* pCreated = target._pManager->createGameObjectWithID( hashed_string( name.c_str() ), objectID );
+                pManager->processDeferredDestruction();
+                GameObject* pCreated = pManager->createGameObjectWithID( hashed_string( name.c_str() ), objectID );
                 if ( pCreated == nullptr )
                 {
                     SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot2", "Undo/redo could not recreate '%#' with its id %#", name.c_str(), objectID );
@@ -184,13 +158,13 @@ namespace sw
                 // 프리팹은 정체성으로 들었다가 지금 경로로 푼다. 기록 뒤에 옮긴 프리팹도 연결이 이어지고, 지운 프리팹이면 연결 없이 되살린다(풀기가 경고).
                 const optional<string> prefabPath = prefab.resolve();
                 if ( prefabPath.has_value() )
-                    target._pScene->setSceneObjectPrefabPath( pCreated->getObjectID(), *prefabPath );
+                    pScene->setSceneObjectPrefabPath( pCreated->getObjectID(), *prefabPath );
                 // 중첩 프리팹 부품이었으면 표시도 같은 id 로 복원한다 — 레지스트리는 놓인 오브젝트의 표시를 거두므로 명령이 값으로 들고 있다.
                 const optional<string> nestedPrefabPath = bNestedPart ? nestedPrefab.resolve() : nullopt;
                 if ( nestedPrefabPath.has_value() )
                 {
                     nestedPart._prefabPath = *nestedPrefabPath;
-                    target._pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
+                    pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
                 }
                 notify( context, pCreated->getObjectID(), ObjectEditKind::Recreated );
             }
@@ -250,7 +224,7 @@ namespace sw
         const uint64               objectID = pObject->getObjectID();
         const string               name{ pObject->getName().c_str() };
         const ObjectSnapshot       snapshot = captureSnapshot( pObject );
-        const Scene*               pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
+        const Scene*               pScene   = editor::findSceneByKey( sceneKey );
         const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getSceneObjectPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
         const PrefabNestedPart*    pFoundPart   = ( pObject->getMutableManager() != nullptr ) ? pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;

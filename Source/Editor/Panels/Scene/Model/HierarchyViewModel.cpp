@@ -46,12 +46,6 @@ namespace sw::editor
                 EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
-            static GameObject* findObject( uint64 objectID )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                return pManager != nullptr && objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
-            }
-
             /**
              * @brief 계층 라벨에 붙일 `[Category]` 뱃지를 덧붙입니다.
              * @param category 컴포넌트 타입의 리플렉션 Category (`TypeInfo::getCategory`).
@@ -329,7 +323,7 @@ namespace sw::editor
 
     void HierarchyViewModel::setHiddenInEditor( uint64 objectID, bool bHidden )
     {
-        GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+        GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound != nullptr )
             EditorSceneCommands::setHiddenInEditor( pFound, bHidden );
     }
@@ -342,7 +336,7 @@ namespace sw::editor
     void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pFound   = HierarchyViewModelInternal::findObject( objectID );
+        GameObject*        pFound   = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         EditorWorkspaceSubsystem& workspace = HierarchyViewModelInternal::getWorkspace();
@@ -390,7 +384,7 @@ namespace sw::editor
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )
     {
-        GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+        GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         for ( Component* pComp : pFound->getComponents() )
@@ -462,7 +456,7 @@ namespace sw::editor
         const string name{ pName != nullptr ? pName : "" };
         HierarchyViewModelInternal::requestSceneEdit( [objectID, name]( EditorTransaction& transaction )
         {
-            GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+            GameObject* pFound = editor::findActiveObject( objectID );
             if ( pFound != nullptr )
                 (void)EditorSceneCommands::rename( transaction, pFound, name.c_str() ); // 빈 이름은 거절하므로 이름이 그대로 남는다
         } );
@@ -473,8 +467,8 @@ namespace sw::editor
         HierarchyViewModelInternal::requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
-            GameObject*        pDragged = HierarchyViewModelInternal::findObject( draggedID );
-            GameObject*        pTarget  = HierarchyViewModelInternal::findObject( targetID );
+            GameObject*        pDragged = editor::findActiveObject( draggedID );
+            GameObject*        pTarget  = editor::findActiveObject( targetID );
             if ( pManager == nullptr || pDragged == nullptr || pTarget == nullptr )
                 return;
             if ( zone == HierarchyDropZone::Onto )
@@ -488,7 +482,7 @@ namespace sw::editor
     {
         HierarchyViewModelInternal::requestSceneEdit( [draggedID]( EditorTransaction& transaction )
         {
-            GameObject* pDragged = HierarchyViewModelInternal::findObject( draggedID );
+            GameObject* pDragged = editor::findActiveObject( draggedID );
             if ( pDragged != nullptr && pDragged->getParent() != nullptr )
                 (void)EditorSceneCommands::unparent( transaction, pDragged, "Detach GameObject to Root" ); // 편집 잠금이면 아무것도 바꾸지 않는다
         } );
@@ -501,7 +495,7 @@ namespace sw::editor
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
             if ( pManager != nullptr )
-                (void)EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { HierarchyViewModelInternal::findObject( parentID ) } ); // 실패는 명령이 알린다
+                (void)EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { editor::findActiveObject( parentID ) } ); // 실패는 명령이 알린다
         } );
     }
 
@@ -509,7 +503,7 @@ namespace sw::editor
     {
         HierarchyViewModelInternal::requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
         {
-            GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+            GameObject* pFound = editor::findActiveObject( objectID );
             if ( pFound != nullptr )
                 (void)EditorSceneCommands::addComponent( transaction, pFound, typeName ); // 더했는지는 되돌리기가 기록하고 실패는 명령이 알린다
         } );
@@ -518,7 +512,7 @@ namespace sw::editor
     void HierarchyViewModel::selectAllWith( uint64 objectID, uint32 itemIndex )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pFound   = HierarchyViewModelInternal::findObject( objectID );
+        GameObject*        pFound   = editor::findActiveObject( objectID );
         if ( pManager == nullptr || pFound == nullptr )
             return;
         vector<const TypeInfo*> listType;
@@ -546,7 +540,7 @@ namespace sw::editor
     {
         outMenu._listLabel.clear();
         outMenu._typeCount       = 0;
-        const GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+        const GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
         vector<const TypeInfo*> listType;
@@ -586,7 +580,7 @@ namespace sw::editor
 
     void HierarchyCommands::selectOnlyObject( uint64 objectID )
     {
-        GameObject* pFound = HierarchyViewModelInternal::findObject( objectID );
+        GameObject* pFound = editor::findActiveObject( objectID );
         if ( pFound != nullptr )
             HierarchyViewModelInternal::getWorkspace().selectGameObject( pFound, SelectionMode::Replace );
     }

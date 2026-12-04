@@ -119,13 +119,6 @@ namespace sw::editor
                 const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
                 editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, kToast } );
             }
-
-            /** @brief 활성 씬의 오브젝트 @p objectID 입니다. 없으면 nullptr 입니다(지운 오브젝트 · 다른 씬의 결과). */
-            static GameObject* findObject( uint64 objectID )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                return pManager != nullptr && objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
-            }
         };
     } // namespace
 
@@ -185,7 +178,7 @@ namespace sw::editor
         const GameObject* pPrimary = editor::getMainSceneSelection().getPrimaryObject();
         for ( MapCheckRow& row : outState._listRow )
         {
-            const GameObject* pObject = MapCheckViewModelInternal::findObject( row._issue._sourceID );
+            const GameObject* pObject = editor::findActiveObject( row._issue._sourceID );
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;
             row._bFromCheck           = EditorMapCheck::isCheckSource( row._issue._sourceID ) ? SW_TRUE : SW_FALSE;
             row._bSelected            = pObject != nullptr && pObject == pPrimary ? SW_TRUE : SW_FALSE;
@@ -222,7 +215,7 @@ namespace sw::editor
 
     bool MapCheckViewModel::selectObject( const uint64 objectID )
     {
-        GameObject* pObject = MapCheckViewModelInternal::findObject( objectID );
+        GameObject* pObject = editor::findActiveObject( objectID );
         if ( pObject == nullptr )
             return false;
         editor::getMainSceneSelection().selectObject( pObject );
@@ -231,7 +224,7 @@ namespace sw::editor
 
     void MapCheckViewModel::focusObject( const uint64 objectID )
     {
-        const GameObject*     pObject         = MapCheckViewModelInternal::findObject( objectID );
+        const GameObject*     pObject         = editor::findActiveObject( objectID );
         const SceneComponent* pSceneComponent = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pSceneComponent != nullptr )
             (void)SceneViewModel::requestFocus( pSceneComponent->getWorldPosition(), MapCheckViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다

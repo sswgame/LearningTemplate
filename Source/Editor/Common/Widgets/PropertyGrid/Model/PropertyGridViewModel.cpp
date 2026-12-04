@@ -79,14 +79,6 @@ namespace sw::editor
                 return pSelection != nullptr && pSelection->isPreviewScope() ? pSelection->getScene() : nullptr;
             }
 
-            static GameObject* findObject( EditorPropertyGridScope scope, uint64 objectID )
-            {
-                Scene* pScene = findScene( scope );
-                if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return nullptr;
-                return pScene->getObjectManager()->findGameObjectByID( objectID );
-            }
-
             /** @brief 게임 단계에서 다시 찾은 씬 대상입니다 — 주인 오브젝트, 컴포넌트(오브젝트 자신이면 nullptr), 인스턴스와 타입. */
             struct SceneTarget
             {
@@ -99,8 +91,8 @@ namespace sw::editor
             /** @brief @p scope 씬의 오브젝트 @p objectID 의 컴포넌트 @p componentID(0 이면 오브젝트 자신)를 찾습니다. 그 사이 사라졌거나 지우는 중이면 false 입니다. */
             static bool resolveSceneTarget( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, SceneTarget& outTarget )
             {
-                GameObject* pObject = findObject( scope, objectID );
-                if ( pObject == nullptr || pObject->isPendingDestroy() )
+                GameObject* pObject = editor::findObjectInScene( findScene( scope ), objectID );
+                if ( pObject == nullptr )
                     return false;
                 Component* pComponent = componentID != 0 ? pObject->findComponentByID( componentID ) : nullptr;
                 if ( componentID != 0 && pComponent == nullptr )
@@ -141,9 +133,10 @@ namespace sw::editor
                     return;
                 const string text = PropertySerializer::formatPropertyText( *pRootProp, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                 const string path{ request._path._root.c_str() };
+                const Scene* pScene = editor::findSceneByKey( sceneKey );
                 for ( const PropertyEditTarget& other : listOther )
                 {
-                    GameObject* pOther = PropertyEditTarget::findObject( sceneKey, other._objectID );
+                    GameObject* pOther = editor::findObjectInScene( pScene, other._objectID );
                     if ( pOther != nullptr )
                         (void)other.applyTo( *pOther, path, text ); // 알림 · 검증은 `applyTo` 가 한다
                 }
@@ -174,9 +167,10 @@ namespace sw::editor
                         return;
                     invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
+                    const Scene* pScene = editor::findSceneByKey( sceneKey );
                     for ( const PropertyEditTarget& other : listOther )
                     {
-                        GameObject* pOther = PropertyEditTarget::findObject( sceneKey, other._objectID );
+                        GameObject* pOther = editor::findObjectInScene( pScene, other._objectID );
                         if ( pOther == nullptr )
                             continue;
                         Component*      pComponent = nullptr;
@@ -1520,7 +1514,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     GameObject* PropertyGridViewModel::findSceneObject( EditorPropertyGridScope scope, uint64 objectID )
     {
-        return PropertyGridViewModelInternal::findObject( scope, objectID );
+        return editor::findObjectInScene( PropertyGridViewModelInternal::findScene( scope ), objectID );
     }
 
     PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyDrawerSubsystem()

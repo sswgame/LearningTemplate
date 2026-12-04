@@ -110,8 +110,7 @@ namespace sw::editor
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
         EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
-        GameObjectManager*        pManager  = EditorViewportPickViewModelInternal::findManager();
-        GameObject*               pObject   = ( pManager != nullptr && hit._objectID != 0 ) ? pManager->findGameObjectByID( hit._objectID ) : nullptr;
+        GameObject*               pObject   = editor::findActiveObject( hit._objectID );
         if ( pObject == nullptr )
         {
             if ( mode == SelectionMode::Replace )
@@ -148,8 +147,7 @@ namespace sw::editor
 
     bool EditorViewportPickViewModel::isSelected( uint64 objectID )
     {
-        GameObjectManager* pManager = EditorViewportPickViewModelInternal::findManager();
-        GameObject*        pObject  = ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
+        GameObject* pObject = editor::findActiveObject( objectID );
         return pObject != nullptr && editor::getMainSceneSelection().hasObject( pObject );
     }
 
@@ -166,8 +164,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::selectOnly( uint64 objectID )
     {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
+        GameObject* pObject = editor::findActiveObject( objectID );
         if ( pObject != nullptr )
             editor::getMainSceneSelection().selectObject( pObject, SelectionMode::Replace );
     }

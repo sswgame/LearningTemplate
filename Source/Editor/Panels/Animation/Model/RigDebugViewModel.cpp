@@ -40,14 +40,6 @@ namespace sw::editor
                 return bEditorActive ? editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID() : 0;
             }
 
-            /** @brief 오브젝트 id 의 리그 컴포넌트입니다(없으면 nullptr). */
-            static PoseModifierComponent* findModifier( uint64 objectID )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                GameObject*        pObject  = ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
-                return pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
-            }
-
             /** @brief 리그 컴포넌트와 같은 오브젝트의 스켈레탈 유닛입니다(없으면 nullptr). */
             static const SkeletalMeshComponent* findUnit( const PoseModifierComponent& modifier )
             {
@@ -58,7 +50,7 @@ namespace sw::editor
             /** @brief 오브젝트 id 와 노드 번호의 노드입니다(되돌리기 때 다시 찾는다, 없으면 nullptr). */
             static RigNode* findNode( uint64 objectID, uint32 nodeIndex )
             {
-                PoseModifierComponent* pModifier = findModifier( objectID );
+                PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( objectID );
                 if ( pModifier == nullptr || nodeIndex >= pModifier->getRigInstance().getNodeCount() )
                     return nullptr;
                 return &pModifier->getRigInstance().getNode( nodeIndex );
@@ -94,7 +86,7 @@ namespace sw::editor
             /** @brief 고른 오브젝트의 묶인 리그 인스턴스입니다. 고른 것이 없거나 리그가 아직 묶이지 않았으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const RigInstance* findSelectedInstance()
             {
-                const PoseModifierComponent* pModifier = findModifier( getSelectedObjectID() );
+                const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( getSelectedObjectID() );
                 return pModifier != nullptr && pModifier->getRigInstance().isInitialized() ? &pModifier->getRigInstance() : nullptr;
             }
 
@@ -171,7 +163,7 @@ namespace sw::editor
         outState._targetStatus = targetEdit._status;
         outState._selectedNode = _selectedNode;
 
-        const PoseModifierComponent* pModifier = Internal::findModifier( objectID );
+        const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( objectID );
         if ( pModifier == nullptr )
             return;
         const RigInstance& instance = pModifier->getRigInstance();
@@ -252,7 +244,7 @@ namespace sw::editor
 
     void RigDebugViewModel::saveToRig()
     {
-        const PoseModifierComponent* pModifier = RigDebugViewModelInternal::findModifier( _selectedObjectID );
+        const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
         if ( pModifier == nullptr || pModifier->getRigPath().empty() )
             return;
         _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), nullptr );
@@ -269,7 +261,7 @@ namespace sw::editor
     void RigDebugViewModel::submitBoneMarkers( const float4& color )
     {
         using Internal                         = RigDebugViewModelInternal;
-        const PoseModifierComponent* pModifier = Internal::findModifier( _selectedObjectID );
+        const PoseModifierComponent* pModifier = RigTargetGizmoViewModel::findModifier( _selectedObjectID );
         const SkeletalMeshComponent* pUnit     = pModifier != nullptr ? Internal::findUnit( *pModifier ) : nullptr;
         const bool                   bNoTarget = pUnit == nullptr || _selectedNode.has_value() == false || *_selectedNode >= pModifier->getRigInstance().getNodeCount();
         if ( bNoTarget )

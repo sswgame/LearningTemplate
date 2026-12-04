@@ -266,6 +266,25 @@ namespace sw::editor
         return nullptr;
     }
 
+    Scene* findSceneByKey( uint32 sceneKey )
+    {
+        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        if ( pSceneManager == nullptr )
+            return nullptr;
+        return ( sceneKey != kInvalidSceneKey ) ? pSceneManager->findPreviewScene( sceneKey ) : pSceneManager->getActiveScene();
+    }
+
+    GameObject* findObjectInScene( const Scene* pScene, uint64 objectID )
+    {
+        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        return ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
+    }
+
+    GameObject* findActiveObject( uint64 objectID )
+    {
+        return findObjectInScene( getActiveScene(), objectID );
+    }
+
     GameObject* findGameObject( GameObjectHandle handle )
     {
         GameObjectManager* pManager = getActiveObjectManager();

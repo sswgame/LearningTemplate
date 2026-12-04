@@ -11,6 +11,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -30,15 +31,6 @@ namespace sw::editor
             /** @brief 요소 모드가 파일에 넣는 요소의 들여쓰기 한 단계입니다(팩 `gamesettings.xml` 이 공백 둘이다). */
             static constexpr string_view kIndent = "  ";
 
-            static string makePath( const string& prefix, const string& key )
-            {
-                if ( prefix.empty() )
-                    return key;
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                pathBuilder.appendFormat( "%#.%#", prefix, key );
-                return string( pathBuilder.view() );
-            }
-
             /** @brief 구조체 칸처럼 안으로 들어가 볼 값이면 true 입니다(`ConfigSubsystem::collectEqualKeys` 와 같은 규칙 — 비어 있지 않은 오브젝트). */
             static bool isNestedObject( const JSONValue& value )
             {
@@ -51,7 +43,7 @@ namespace sw::editor
                 uint32 keptCount{ 0 };
                 for ( const string& key : source.getMemberNames() )
                 {
-                    const string path = makePath( prefix, key );
+                    const string path = ProjectSettingsJSONDocument::makeKeyPath( prefix, key );
                     if ( ContainerUtil::contains( uniqueEqual, path ) )
                         continue;
                     const JSONValue child = source.get( key );
@@ -68,7 +60,7 @@ namespace sw::editor
             {
                 for ( const string& key : source.getMemberNames() )
                 {
-                    const string path = makePath( prefix, key );
+                    const string path = ProjectSettingsJSONDocument::makeKeyPath( prefix, key );
                     if ( ContainerUtil::contains( uniqueEqual, path ) )
                         continue;
                     const JSONValue child = source.get( key );

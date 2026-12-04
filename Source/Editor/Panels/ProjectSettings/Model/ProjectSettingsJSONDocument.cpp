@@ -197,6 +197,15 @@ namespace sw::editor
 
     ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
 
+    string ProjectSettingsJSONDocument::makeKeyPath( string_view prefix, string_view key )
+    {
+        if ( prefix.empty() )
+            return string{ key };
+        StringBuilder<constant::buffer::kMax256> pathBuilder;
+        pathBuilder.appendFormat( "%#.%#", prefix, key );
+        return string( pathBuilder.view() );
+    }
+
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {
         string text;

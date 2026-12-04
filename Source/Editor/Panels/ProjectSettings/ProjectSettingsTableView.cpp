@@ -30,15 +30,6 @@ namespace sw::editor
             static constexpr size_t kCharactersPerLine = 70;
             static constexpr uint32 kMinLines          = 2;
             static constexpr uint32 kMaxLines          = 6;
-
-            static string makeChildPath( const string& path, const string& part )
-            {
-                if ( path.empty() )
-                    return part;
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                pathBuilder.appendFormat( "%#.%#", path, part );
-                return string( pathBuilder.view() );
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -159,7 +150,7 @@ namespace sw::editor
             else
                 labelBuilder.append( childPart );
             const string childLabel( labelBuilder.view() );
-            drawNode( document, child, childLabel, Internal::makeChildPath( path, childPart ), node, index );
+            drawNode( document, child, childLabel, ProjectSettingsJSONDocument::makeKeyPath( path, childPart ), node, index );
         }
     }
 

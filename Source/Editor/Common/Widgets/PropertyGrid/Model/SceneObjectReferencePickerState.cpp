@@ -32,15 +32,13 @@ namespace sw::editor
                 return ValueSerializer::formatValueText( ValueAddress{ &value }, prop._typeName, SerializeContext::getDefault( SerializePurpose::Authoring ) );
             }
 
-            /** @brief 해석된 번호의 오브젝트를 그 참조의 씬에서 찾습니다. */
-            static const GameObject* findObject( const SceneSubsystem& sceneManager, const SceneObjectReference& value, uint64 objectID )
+            /** @brief 참조가 가리키는 로드된 씬입니다. 없으면 nullptr 입니다. */
+            static const Scene* findTargetScene( const SceneSubsystem& sceneManager, const SceneObjectReference& value )
             {
                 for ( const unique_ptr<Scene>& scene : sceneManager.getLoadedScenes() )
                 {
-                    if ( scene == nullptr || scene->getObjectManager() == nullptr )
-                        continue;
-                    if ( value.isTargetScene( *scene ) )
-                        return scene->getObjectManager()->findGameObjectByID( objectID );
+                    if ( scene != nullptr && value.isTargetScene( *scene ) )
+                        return scene.get();
                 }
                 return nullptr;
             }
@@ -92,7 +90,7 @@ namespace sw::editor
             }
             case SceneObjectResolveResult::Resolved:
             {
-                const GameObject* pObject = Internal::findObject( sceneManager, *pValue, resolvedID );
+                const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
                 formatstring( preview.data(), preview.capacity(), "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }

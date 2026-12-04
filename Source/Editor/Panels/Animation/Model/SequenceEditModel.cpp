@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include <algorithm>
@@ -45,6 +46,14 @@ namespace sw::editor
                     name = string( nameBuilder.view() );
                 }
                 return name;
+            }
+
+            /** @brief 복사본 이름입니다. @p name 이 목록에 없으면 그대로, 있으면 `<name> 2`, `<name> 3` … 가운데 처음 비는 것입니다(`EditorNaming::makeUnique`). */
+            template <typename TEntry>
+            [[nodiscard]] static string makeCopyName( const vector<TEntry>& listEntry, string_view name )
+            {
+                return EditorNaming::makeUnique( name, " ", [&listEntry]( string_view candidate )
+                { return isNameTaken( listEntry, candidate ); } );
             }
 
             /** @brief 값 칸의 표시 배율입니다(회전은 라디안 → 도). */
@@ -314,8 +323,7 @@ namespace sw::editor
         if ( pInfo != nullptr && pInfo->_bSpawns )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be duplicated" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다
         copy._name += " Copy";
-        if ( SequenceEditModelInternal::isNameTaken( _asset._listItem, copy._name ) )
-            copy._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, copy._name );
+        copy._name = SequenceEditModelInternal::makeCopyName( _asset._listItem, copy._name );
         _asset._listItem.push_back( std::move( copy ) );
         return static_cast<int32>( _asset._listItem.size() ) - 1;
     }
@@ -832,8 +840,7 @@ namespace sw::editor
             const int32       length = pasted._end - pasted._start;
             pasted._start            = frame;
             pasted._end              = MathUtil::min( frame + length, _asset._frameMax );
-            if ( SequenceEditModelInternal::isNameTaken( _asset._listItem, pasted._name ) )
-                pasted._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, pasted._name );
+            pasted._name             = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
             if ( isItemAcceptable( pasted ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
             _asset._listItem.push_back( std::move( pasted ) );

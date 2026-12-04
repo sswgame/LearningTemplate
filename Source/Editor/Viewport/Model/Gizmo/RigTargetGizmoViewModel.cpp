@@ -28,6 +28,12 @@ namespace sw::editor
         return getEditorState<RigTargetGizmoViewModel>();
     }
 
+    PoseModifierComponent* RigTargetGizmoViewModel::findModifier( uint64 objectID )
+    {
+        GameObject* pObject = editor::findActiveObject( objectID );
+        return pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
+    }
+
     namespace
     {
         struct RigTargetGizmoViewModelInternal
@@ -44,14 +50,6 @@ namespace sw::editor
                 const RigTargetDef*    _pDef{ nullptr };
                 float4x4               _parentWorld{};
             };
-
-            /** @brief 오브젝트 id 의 리그 컴포넌트입니다(없으면 nullptr). */
-            static PoseModifierComponent* findModifier( uint64 objectID )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                GameObject*        pObject  = ( pManager != nullptr && objectID != 0 ) ? pManager->findGameObjectByID( objectID ) : nullptr;
-                return pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
-            }
 
             /**
              * @brief 자기 유닛 대상의 부모 공간(데이터 오프셋을 곱하기 전, 소켓 로컬 × 본 × 유닛)의 월드 행렬입니다. 바깥 대상이면 false 입니다.
@@ -75,7 +73,7 @@ namespace sw::editor
             /** @brief 창이 고른 자기 유닛 대상을 풉니다. 대상이 없거나 부모 공간을 풀 수 없으면 false 입니다. */
             static bool resolveTarget( const RigTargetGizmoViewModel& edit, Target& outTarget )
             {
-                PoseModifierComponent* pModifier = edit._targetIndex.has_value() ? findModifier( edit._objectID ) : nullptr;
+                PoseModifierComponent* pModifier = edit._targetIndex.has_value() ? RigTargetGizmoViewModel::findModifier( edit._objectID ) : nullptr;
                 GameObject*            pObject   = pModifier != nullptr ? pModifier->getOwner() : nullptr;
                 SkeletalMeshComponent* pUnit     = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 const bool             bReady    = pUnit != nullptr && pModifier->getRigInstance().isInitialized() && *edit._targetIndex < pModifier->getRigInstance().getTargetCount();

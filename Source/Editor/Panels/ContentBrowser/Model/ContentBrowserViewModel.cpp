@@ -17,6 +17,7 @@
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -447,6 +448,14 @@ namespace sw::editor
     AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
     {
         return EditorAssetFileCommands::findOperationPath( assetID ).value_or( AbsolutePath{} );
+    }
+
+    AbsolutePath ContentBrowserViewModel::findPayloadAssetFile( uint64 payloadID )
+    {
+        string assetID;
+        if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
+            return {};
+        return findAssetFile( assetID );
     }
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )

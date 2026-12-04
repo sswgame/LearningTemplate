@@ -136,6 +136,15 @@ namespace sw::editor
      * @details 프리팹 경로처럼 오브젝트에 딸린 기록은 활성 씬이 아니라 오브젝트가 있는 씬의 테이블에 둔다. 활성 씬에서 읽으면 미리보기 씬의 오브젝트를 찾지 못한다.
      */
     SW_EDITOR_API Scene* findSceneOf( const GameObjectManager* pManager );
+    /** @brief 씬 키(`SceneSubsystem::getPreviewSceneKeyOf`)의 씬입니다. 키가 0 이면 활성 씬, 아니면 그 미리보기 씬이고 내려졌으면 nullptr 입니다. */
+    SW_EDITOR_API Scene* findSceneByKey( uint32 sceneKey );
+    /**
+     * @brief 씬 @p pScene 의 오브젝트 @p objectID 입니다. 씬이 nullptr 이거나 id 가 0 이거나 오브젝트가 없거나 지우는 중이면 nullptr 입니다. 에디터는 id 로 오브젝트를 이 함수로만 찾는다.
+     * @details 이름으로 대신 찾지 않는다. 같은 이름의 다른 오브젝트를 고치거나 지운 적이 있다(감사 E-12). 지우는 중인 오브젝트는 레지스트리가 거른다(`GameObjectRegistry::findGameObjectByID`).
+     */
+    SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, uint64 objectID );
+    /** @brief 지금 편집 중인 씬의 오브젝트 @p objectID 입니다(`findObjectInScene( getActiveScene(), … )`). */
+    SW_EDITOR_API GameObject* findActiveObject( uint64 objectID );
     /**
      * @brief 지금 편집 중인 씬에서 핸들이 가리키는 오브젝트를 찾습니다. 씬이 없거나 대상이 사라졌으면 nullptr 입니다.
      * @details 에디터가 여러 프레임에 걸쳐 보관하는 참조(선택, 기즈모 대상, 인스펙터 되돌리기)는 모두 핸들이다. 쓸 때마다 이 함수로 대상을 찾는다.

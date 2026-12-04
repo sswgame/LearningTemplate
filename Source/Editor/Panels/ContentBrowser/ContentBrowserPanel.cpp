@@ -168,15 +168,6 @@ namespace sw::editor
                 return EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
             }
 
-            /** @brief 에셋 페이로드 id 의 디스크 자리(절대 경로)입니다. 모르는 id 이거나 디스크에 없으면 빈 경로입니다. */
-            static AbsolutePath findAssetDiskPath( uint64 payloadID )
-            {
-                string assetID;
-                if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
-                    return {};
-                return ContentBrowserViewModel::findAssetFile( assetID );
-            }
-
             [[nodiscard]] static bool readSavedSearchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ContentBrowserPanel* pPanel = findPanel();
@@ -200,7 +191,7 @@ namespace sw::editor
             static void selectOnlyAsset( uint64 assetID )
             {
                 ContentBrowserPanel* pPanel = findWritablePanel();
-                const AbsolutePath   path   = findAssetDiskPath( assetID );
+                const AbsolutePath   path   = ContentBrowserViewModel::findPayloadAssetFile( assetID );
                 if ( pPanel != nullptr && path.empty() == false )
                     pPanel->selectAssetPath( path );
             }
