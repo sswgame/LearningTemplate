@@ -8,13 +8,14 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
 // `App -make-patch` 명령줄 길(ctest `Pack.MakePatch` — Test/Integration/Pack/RunMakePatch.cmake)의 앞뒤 단계다. 팩 쿠킹은 셰이더까지 굽느라 수백 초라 입력 팩은 이 역할이 작게 쓰고,
-// 명령줄이 만든 패치는 런타임 적용 길(`PackManager::setPatchTrust` → `scanAndMountPacks`)로 얹어 새 빌드의 내용과 견준다 — 언리얼 `-generatepatch` 의 기준 → 새 빌드 → 패치 → 적용과 같은 한 바퀴.
+// 명령줄이 만든 패치는 런타임 적용 길(`PackManager::setPatchTrust` → `PackManifestXML::readFolder` → `mountPackFolder`)로 얹어 새 빌드의 내용과 견준다 — 언리얼 `-generatepatch` 의 기준 → 새 빌드 → 패치 → 적용과 같은 한 바퀴.
 // 서명 키는 실행마다 새로 만드는 테스트 키다(저장소에 개인 키를 두지 않는다).
 
 using namespace sw;
@@ -87,7 +88,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     string             manifestText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( outFolder.join( manifestName ), manifestText ).has_value() );
     PackPatchManifest manifest;
-    SW_REQUIRE_TRUE( PackPatchManifest::parse( manifestText, manifestName, manifest ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( manifestText, manifestName, manifest ) );
     SW_EXPECT_EQUAL( string( "1" ), manifest._fromBuild );
     SW_EXPECT_EQUAL( string( Util::kNewBuild ), manifest._toBuild );
     SW_REQUIRE_TRUE_MSG( manifest._signatureHex.empty() == false, "-patch-sign-key was given but the manifest is not signed" );
@@ -105,9 +106,10 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     const AbsolutePath oldFolder = root.join( Util::kOldFolder );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifest._packFileName ), oldFolder.join( manifest._packFileName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
-    PackManager packs;
+    PackManager        packs;
+    PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( packs.scanAndMountPacks( oldFolder ) );
+    SW_REQUIRE_TRUE( PackManifestXML::readFolder( oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );
@@ -118,7 +120,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     formatstring( recordFileName.data(), recordFileName.capacity(), "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( outFolder.join( recordFileName ), recordText ).has_value() );
     PackBuildRecord record;
-    SW_REQUIRE_TRUE( PackBuildRecord::parse( recordText, "record", record ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( recordText, "record", record ) );
     SW_EXPECT_EQUAL( string( Util::kNewBuild ), record._build );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 }

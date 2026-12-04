@@ -6,13 +6,10 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -22,12 +19,6 @@ namespace sw
     {
         struct PackPatchInternal
         {
-            static constexpr const utf8* kRootName           = "PackPatch";
-            static constexpr const utf8* kRemovedName        = "Removed";
-            static constexpr const utf8* kRecordRoot         = "PackBuild";
-            static constexpr const utf8* kEntryName          = "Entry";
-            static constexpr const utf8* kPatchingChain      = "chain";
-            static constexpr const utf8* kPatchingNone       = "none";
             static constexpr const utf8* kPayloadMagic       = "SWPackPatch2";
             static constexpr size_t      kSHA256HexDigits    = static_cast<size_t>( NetSecurityConstant::kSHA256Size ) * 2;
             static constexpr size_t      kSignatureSize      = 64; ///< ES256 은 r ‖ s(각 32 바이트)
@@ -106,191 +97,28 @@ namespace sw
         return true;
     }
 
-    bool PackPatchManifest::parse( string_view xmlText, string_view sourceName, PackPatchManifest& outManifest )
+    bool PackPatchManifest::validateSignatureText( string_view sourceName ) const
     {
-        outManifest = PackPatchManifest{};
-        XMLDocument document;
-        if ( document.parse( xmlText, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNot", "Pack patch manifest is not valid XML: %#", document.getLastError() );
-            return false;
-        }
-        const XMLNode root = document.getRoot( PackPatchInternal::kRootName );
-        if ( root.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNo", "Pack patch manifest %# has no <%#> root", sourceName, PackPatchInternal::kRootName );
-            return false;
-        }
-        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackPatchManifestParams>( root, sourceName );
-        if ( bParamsRead == false )
-            return false; // 읽기가 원소 · 속성 이름으로 오류를 남겼다
-        if ( params._from == params._to )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestGoes", "Pack patch manifest %# goes from build '%#' to itself", sourceName, params._from );
-            return false;
-        }
-        // 패치 팩은 목록 파일과 같은 폴더의 파일이다 — 폴더를 벗어나는 이름을 받지 않는다.
-        const bool bUnsafePackName = params._pack.empty() || params._pack.find_first_of( "/\\" ) != string::npos || params._pack == "..";
-        if ( bUnsafePackName )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNames", "Pack patch manifest %# names pack '%#' - it must be a plain file name next to the manifest", sourceName, params._pack );
-            return false;
-        }
-        // 색인 요약과 서명은 함께 있거나 함께 없다 — 한쪽만 있으면 서명이 무엇을 묶는지 알 수 없다.
-        if ( params._indexSHA256.empty() != params._signature.empty() )
+        // 색인 요약과 서명은 함께 있거나 함께 없다. 한쪽만 있으면 서명이 무엇을 묶는지 알 수 없다.
+        if ( _indexSHA256Hex.empty() != _signatureHex.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestOnly", "Pack patch manifest %# has only one of indexSHA256 and signature - a signed patch needs both", sourceName );
             return false;
         }
-        if ( params._indexSHA256.empty() == false )
-        {
-            vector<uint8> listDecoded;
-            if ( params._indexSHA256.size() != PackPatchInternal::kSHA256HexDigits || PackPatchInternal::fromHex( params._indexSHA256, listDecoded ) == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestIndexSHA256", "Pack patch manifest %#: indexSHA256 must be %# lowercase hex digits", sourceName, PackPatchInternal::kSHA256HexDigits );
-                return false;
-            }
-            if ( params._signature.size() != PackPatchInternal::kSignatureHexDigits || PackPatchInternal::fromHex( params._signature, listDecoded ) == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchInternal::kSignatureHexDigits );
-                return false;
-            }
-            outManifest._indexSHA256Hex = params._indexSHA256;
-            outManifest._signatureHex   = params._signature;
-        }
-        outManifest._fromBuild    = params._from;
-        outManifest._toBuild      = params._to;
-        outManifest._packFileName = params._pack;
-        for ( XMLNode removed = root.findChild( PackPatchInternal::kRemovedName ); removed.isValid(); removed = removed.findNextSibling( PackPatchInternal::kRemovedName ) )
-        {
-            auto [removedProperties, bRemovedPropertiesRead] = XMLFields::readPropertiesAndReport<PackPathFields>( removed, sourceName );
-            if ( bRemovedPropertiesRead == false || removedProperties._hash.empty() == false )
-                return false;
-            outManifest._listRemovedPath.push_back( removedProperties._path );
-        }
-        return true;
-    }
-
-    string PackPatchManifest::makeText( const PackPatchManifest& manifest )
-    {
-        XMLDocument             document;
-        const XMLNode           root = document.appendRoot( PackPatchInternal::kRootName );
-        PackPatchManifestParams params;
-        params._from = manifest._fromBuild;
-        params._to   = manifest._toBuild;
-        params._pack = manifest._packFileName;
-        if ( manifest._signatureHex.empty() == false )
-        {
-            params._indexSHA256 = manifest._indexSHA256Hex;
-            params._signature   = manifest._signatureHex;
-        }
-        XMLFields::writeProperties( root, params );
-        for ( const string& removedPath : manifest._listRemovedPath )
-        {
-            PackPathFields removed;
-            removed._path = removedPath;
-            XMLFields::writeProperties( root.appendChild( PackPatchInternal::kRemovedName ), removed );
-        }
-        return document.saveToString();
-    }
-
-    bool PackBuildRecord::parse( string_view xmlText, string_view sourceName, PackBuildRecord& outRecord )
-    {
-        outRecord = PackBuildRecord{};
-        XMLDocument document;
-        if ( document.parse( xmlText, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNot", "Pack build record is not valid XML: %#", document.getLastError() );
-            return false;
-        }
-        const XMLNode root = document.getRoot( PackPatchInternal::kRecordRoot );
-        if ( root.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNo", "Pack build record %# has no <%#> root", sourceName, PackPatchInternal::kRecordRoot );
-            return false;
-        }
-        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackBuildRecordParams>( root, sourceName );
-        if ( bParamsRead == false )
-            return false; // 옛 기록(patching 이 없는 것)은 다시 굽는다 — 없는 값을 Chain 으로 보지 않는다
-        if ( params._patching == PackPatchInternal::kPatchingChain )
-        {
-            outRecord._patching = PackPatching::Chain;
-        }
-        else if ( params._patching == PackPatchInternal::kPatchingNone )
-        {
-            outRecord._patching = PackPatching::None;
-        }
-        else
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "Pack build record %#: patching '%#' is neither '%#' nor '%#'", sourceName, params._patching, PackPatchInternal::kPatchingChain, PackPatchInternal::kPatchingNone );
-            return false;
-        }
-        if ( outRecord._patching == PackPatching::None )
-        {
-            if ( root.findChild( PackPatchInternal::kEntryName ).isValid() || params._build.empty() == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching2", "Pack build record %#: patching '%#' carries no build number or entries", sourceName, PackPatchInternal::kPatchingNone );
-                return false;
-            }
+        if ( _indexSHA256Hex.empty() )
             return true;
-        }
-        if ( params._build.empty() )
+        vector<uint8> listDecoded;
+        if ( _indexSHA256Hex.size() != PackPatchInternal::kSHA256HexDigits || PackPatchInternal::fromHex( _indexSHA256Hex, listDecoded ) == false )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching '%#' needs a build number", sourceName, PackPatchInternal::kPatchingChain );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestIndexSHA256", "Pack patch manifest %#: indexSHA256 must be %# lowercase hex digits", sourceName, PackPatchInternal::kSHA256HexDigits );
             return false;
         }
-        outRecord._build = params._build;
-        unordered_map<string, uint64> mapPathToHash;
-        for ( XMLNode entry = root.findChild( PackPatchInternal::kEntryName ); entry.isValid(); entry = entry.findNextSibling( PackPatchInternal::kEntryName ) )
+        if ( _signatureHex.size() != PackPatchInternal::kSignatureHexDigits || PackPatchInternal::fromHex( _signatureHex, listDecoded ) == false )
         {
-            auto [entryParams, bEntryParamsRead] = XMLFields::readPropertiesAndReport<PackPathFields>( entry, sourceName );
-            if ( bEntryParamsRead == false )
-                return false;
-            PackContentEntry content;
-            content._path = entryParams._path;
-            if ( Hash::tryParseText( entryParams._hash, content._contentHash ) == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordHash", "Pack build record %#: '%#' has hash '%#' - need %# hex digits", sourceName, entryParams._path, entryParams._hash,
-                                 Hash::kTextDigitCount );
-                return false;
-            }
-            if ( mapPathToHash.emplace( content._path, content._contentHash ).second == false )
-            {
-                SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build record %# lists '%#' twice - cannot tell which content is right", sourceName, entryParams._path );
-                return false;
-            }
-            outRecord._listEntry.push_back( std::move( content ) );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchInternal::kSignatureHexDigits );
+            return false;
         }
         return true;
-    }
-
-    string PackBuildRecord::makeText( const PackBuildRecord& record )
-    {
-        vector<const PackContentEntry*> listSorted;
-        listSorted.reserve( record._listEntry.size() );
-        for ( const PackContentEntry& entry : record._listEntry )
-        {
-            listSorted.push_back( &entry );
-        }
-        VectorUtil::sort( listSorted, []( const PackContentEntry* pLeft, const PackContentEntry* pRight )
-        { return pLeft->_path < pRight->_path; } );
-        XMLDocument           document;
-        const XMLNode         root = document.appendRoot( PackPatchInternal::kRecordRoot );
-        PackBuildRecordParams params;
-        params._patching = record._patching == PackPatching::None ? PackPatchInternal::kPatchingNone : PackPatchInternal::kPatchingChain;
-        if ( record._patching == PackPatching::Chain )
-            params._build = record._build; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
-        XMLFields::writeProperties( root, params );
-        if ( record._patching == PackPatching::None )
-            return document.saveToString();
-        for ( const PackContentEntry* pEntry : listSorted )
-        {
-            PackPathFields entryParams;
-            entryParams._path = pEntry->_path;
-            entryParams._hash = HexUtil::encodeUint64( pEntry->_contentHash );
-            XMLFields::writeProperties( root.appendChild( PackPatchInternal::kEntryName ), entryParams );
-        }
-        return document.saveToString();
     }
 
     bool PackPatchManifest::orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild )

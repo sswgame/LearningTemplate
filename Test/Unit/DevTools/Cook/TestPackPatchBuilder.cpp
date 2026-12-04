@@ -7,6 +7,7 @@
 
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
@@ -135,7 +136,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     string manifestText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( PackPatchBuilder::makeManifestFileName( "2" ) ), manifestText ).has_value() );
     PackPatchManifest manifest;
-    SW_REQUIRE_TRUE( PackPatchManifest::parse( manifestText, "manifest", manifest ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( manifestText, "manifest", manifest ) );
     SW_EXPECT_EQUAL( string( "1" ), manifest._fromBuild );
     SW_EXPECT_EQUAL( string( "2" ), manifest._toBuild );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( manifest._listRemovedPath.size() ) );
@@ -154,7 +155,7 @@ SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
     string recordText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( output.join( "2.packbuild.xml" ), recordText ).has_value() );
     PackBuildRecord record;
-    SW_REQUIRE_TRUE( PackBuildRecord::parse( recordText, "record", record ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( recordText, "record", record ) );
     SW_EXPECT_EQUAL( string( "2" ), record._build );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 }

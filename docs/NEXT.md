@@ -7,7 +7,7 @@
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
 
 나. 이름 겹침 풀기와 Foundation 층
-- Engine 층 1 안 순환 한 쌍(Content↔Serialization 3/47, 남은 곳은 `EngineLayers.toml` `[sameLayerCycle]`)과 파일 단위 층 예외 18 개를 끊는다.
+- Engine 의 파일 단위 층 예외 18 개를 끊는다.
 
 다. 최상위 이동(폴더별 병렬)
 - EngineDev · DevTools · `Game/Framework/Developer` → `Dev` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다. `TargetLayers.toml` 의 `devtools` 가드(`Game/Framework` · `Game/Samples` 를 막는다)는 Dev 가 Game 을 링크하게 바꿀 때 Dev 칸 규칙으로 함께 바꾼다.

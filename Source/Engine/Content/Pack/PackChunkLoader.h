@@ -50,7 +50,7 @@ namespace sw
     class SW_API PackChunkLoader
     {
     public:
-        /** @param packs 청크 목록 · 팩 폴더를 읽은(`scanAndMountPacks`) 관리자 — 이것보다 오래 산다 */
+        /** @param packs 청크 목록 · 팩 폴더를 받은(`mountPackFolder`) 관리자 — 이것보다 오래 산다 */
         PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource );
 
         /**

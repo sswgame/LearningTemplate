@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/Pack/PackReader.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 namespace sw
 {
@@ -138,7 +139,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PreviousBuildRecordCould", "Previous build record '%#' could not be read", params._previousRecordPath.str() );
                     return false;
                 }
-                if ( PackBuildRecord::parse( previousText, params._previousRecordPath.str(), outPrevious ) == false )
+                if ( PackManifestXML::parse( previousText, params._previousRecordPath.str(), outPrevious ) == false )
                     return false;
                 if ( outPrevious._patching == PackPatching::None )
                 {
@@ -271,7 +272,7 @@ namespace sw
         record._build = string( build );
         if ( collectBuildEntries( packsFolder, record._listEntry ) == false )
             return false;
-        if ( FileUtil::writeFile( recordPath, PackBuildRecord::makeText( record ) ).has_value() == false )
+        if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
             return false;
@@ -284,7 +285,7 @@ namespace sw
     {
         PackBuildRecord record;
         record._patching = PackPatching::None;
-        if ( FileUtil::writeFile( recordPath, PackBuildRecord::makeText( record ) ).has_value() == false )
+        if ( FileUtil::writeFile( recordPath, PackManifestXML::makeText( record ) ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.BuildRecordCouldNot", "Build record '%#' could not be written", recordPath.str() );
             return false;
@@ -340,8 +341,8 @@ namespace sw
             if ( PackPatchManifest::sign( *params._signer._pProvider, params._signer._privateKeyPem, *writeResult._indexDigest, manifest ) == false )
                 return false;
         }
-        const bool bWritten = FileUtil::writeFile( manifestPath, PackPatchManifest::makeText( manifest ) ).has_value() &&
-                              FileUtil::writeFile( recordPath, PackBuildRecord::makeText( current ) ).has_value();
+        const bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( manifest ) ).has_value() &&
+                              FileUtil::writeFile( recordPath, PackManifestXML::makeText( current ) ).has_value();
         if ( bWritten == false )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputFolder.str() );

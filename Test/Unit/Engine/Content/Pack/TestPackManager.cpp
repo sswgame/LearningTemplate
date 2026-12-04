@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
@@ -113,8 +114,9 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     memorySource.addFile( fetchedFolder.join( "engine.pack" ), std::move( packBytes ) );
     const IContentFileSource* const pPrevious = IContentFileSource::exchangeCurrent( &memorySource );
     {
-        PackManager packs;
-        SW_EXPECT_TRUE( packs.scanAndMountPacks( fetchedFolder ) );
+        PackManager        packs;
+        PackFolderScan folder;
+        SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
         SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     }
     (void)IContentFileSource::exchangeCurrent( pPrevious );
