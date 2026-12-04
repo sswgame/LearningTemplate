@@ -87,9 +87,10 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
 SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryARetentionTime )
 {
     // 틀리면: 시각을 고정폭 16 진으로 쓰지 않으면 순서 단언이, 접두 검사를 빼면 열린 키 단언이, 16 진 검사를 빼면 깨진 키 단언이 진다.
-    SW_EXPECT_TRUE( ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str() <
-                    ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x100 }, Util::kReporter, uint64( 0 ) }.str() );
-    SW_EXPECT_EQUAL( string( "open/000000000000000f/0000000000000011.0000000000000001" ), ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str() );
+    const string earlierKey = ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x0f }, Util::kReporter, uint64( 1 ) }.str();
+    const string laterKey   = ServiceReportStore::OpenKey{ UnixMilliseconds{ 0x100 }, Util::kReporter, uint64( 0 ) }.str();
+    SW_EXPECT_TRUE( earlierKey < laterKey );
+    SW_EXPECT_EQUAL( string( "open/000000000000000f/0000000000000011.0000000000000001" ), earlierKey );
 
     MemoryServiceDatabase database;
     const string          openKey = Util::open( database, UnixMilliseconds{ 0x1234 }, 7 );
