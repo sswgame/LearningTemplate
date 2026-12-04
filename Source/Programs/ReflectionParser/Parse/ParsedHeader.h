@@ -235,7 +235,9 @@ namespace sw
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
         /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
-        string                       _memberName;
+        string _memberName;
+        /** @brief `PROPERTY( ExternalKey = "_Color" )` 의 글입니다. 적었으면 `_name` 이 이 글이 되고 직렬화 키도 그대로다(`DeclarationValidator::applyExternalKey`). */
+        string                       _externalKey;
         string                       _typeName;
         vector<string>               _listAlias;
         string                       _category;
@@ -291,7 +293,9 @@ namespace sw
         /** @brief 부모가 없는 원소만 반드시 적는 칸입니다(PROPERTY(RequiredAtRoot)). */
         uint8 _bRequiredAtRoot : 1;
         /** @brief 부모 원소를 가리키는 칸입니다(PROPERTY(InheritParent)). */
-        uint8 _bInheritParent   : 1;
+        uint8 _bInheritParent : 1;
+        /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
+        uint8 _bLooseNumber     : 1;
         uint8 _bHideInInspector : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
@@ -326,6 +330,7 @@ namespace sw
         ParsedPropertyInfo() noexcept
             : _name{}
             , _memberName{}
+            , _externalKey{}
             , _typeName{}
             , _listAlias{}
             , _category{}
@@ -370,6 +375,7 @@ namespace sw
             , _bInheritKey{ SW_FALSE }
             , _bRequiredAtRoot{ SW_FALSE }
             , _bInheritParent{ SW_FALSE }
+            , _bLooseNumber{ SW_FALSE }
             , _bHideInInspector{ SW_FALSE }
             , _bIsAccessor{ SW_FALSE }
             , _bReplicated{ SW_FALSE }

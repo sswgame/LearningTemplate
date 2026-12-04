@@ -2,7 +2,10 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 
+#include "Engine/Config/Server/ServerSecret.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
 namespace sw
@@ -44,6 +47,28 @@ namespace sw
         if ( client->initialize( settings, _http2Settings ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP/2 client of the online provider" } );
         return client.get();
+    }
+
+    expected<OwnedHTTPClient*> OnlineProviderClients::startServiceAccountClient( const ServiceAccountClientDesc& desc, ServiceAccountCredentials& outCredentials, SecureURL& inoutBaseURL )
+    {
+        SecretText serviceAccountJSON; // 키가 든 글이라 사라질 때 지워진다
+        const bool bSecretRead = desc._environment.empty() == false && ServerSecret::read( desc._environment, serviceAccountJSON ) && serviceAccountJSON.empty() == false;
+        if ( bSecretRead == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the service account environment variable is not set", desc._environment } );
+        const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), outCredentials ).and_then( [&]
+        { return outCredentials._tokenURL.overrideFromConfig( desc._tokenURL ); } )
+                                        .and_then( [&]
+        { return inoutBaseURL.overrideFromConfig( desc._baseURL ); } );
+        if ( read.has_value() == false )
+            return unexpected( read.error() );
+        return startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient ) -> expected<OwnedHTTPClient*>
+        {
+            const expected<void> tls = pClient->registerHostTLS( outCredentials._tokenURL, desc._trustFile, desc._pTrustOption ).and_then( [&]
+            { return pClient->registerHostTLS( inoutBaseURL, desc._trustFile, desc._pTrustOption ); } );
+            if ( tls.has_value() == false )
+                return unexpected( tls.error() );
+            return pClient;
+        } );
     }
 
     void OnlineProviderClients::shutdown()

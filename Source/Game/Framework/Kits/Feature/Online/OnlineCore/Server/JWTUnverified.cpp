@@ -8,8 +8,51 @@
 #include "Core/Serialization/JSONWriter.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @brief `verify` 가 서명을 확인한 뒤 구조체로 읽는 등록 클레임(RFC 7519 4.1)입니다.
+     * @details aud 는 글이나 글 배열이라 `hasAudience` 가, exp · iat 는 소수 초도 되는 NumericDate 라 `findNumericDateMs` 가 따로 읽는다.
+     */
+    REFLECT()
+    struct JWTIssuerClaim
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "iss" )
+        string _issuer{};
+    };
+
+    /**
+     * @brief JWKS(RFC 7517)의 키 하나에서 서명 확인에 쓰는 칸입니다. 키 바이트(n · e · x · y)는 base64url 글이고 `replaceFromJWKS` 가 푼다.
+     * @details 칸이 틀렸거나 모자란 키는 문서째가 아니라 그 키만 버린다. 공급자는 다른 형식의 키(OKP · 암호화 키)를 같은 문서에 싣는다.
+     */
+    REFLECT()
+    struct JWKSKey
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "kid" )
+        string _keyID{};
+        PROPERTY( Name = "use" )
+        optional<string> _use{}; ///< 없거나 null 이면 서명 키로 본다
+        PROPERTY( Name = "kty" )
+        string _type{};
+        PROPERTY( Name = "crv" )
+        string _curve{};
+        PROPERTY( Name = "n" )
+        string _modulus{};
+        PROPERTY( Name = "e" )
+        string _exponent{};
+        PROPERTY( Name = "x" )
+        string _x{};
+        PROPERTY( Name = "y" )
+        string _y{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -45,10 +88,10 @@ namespace sw
 
             static string encodeText( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Alphabet::URLSafe ); }
 
-            [[nodiscard]] static bool decodeField( const JSONValue& key, const utf8* pName, vector<uint8>& outBytes )
+            /** @brief JWK 의 키 바이트 칸(base64url 글)을 풉니다. 비었거나 풀지 못하면 false 입니다. */
+            [[nodiscard]] static bool decodeKeyBytes( string_view text, vector<uint8>& outBytes )
             {
-                const JSONValue field = key.get( pName );
-                return field.isString() && Base64Util::decode( field.asString(), outBytes, Base64Alphabet::URLSafe ) && outBytes.empty() == false;
+                return Base64Util::decode( text, outBytes, Base64Alphabet::URLSafe ) && outBytes.empty() == false;
             }
         };
     } // namespace
@@ -140,11 +183,12 @@ namespace sw
         if ( rule._bCheckClaims == SW_FALSE )
             return verified;
         SW_ASSERT( rule._pListAudience != nullptr );
-        string           issuer;
-        UnixMilliseconds expiresAt{};
-        UnixMilliseconds issuedAt{};
-        bool             bAudience = false;
-        const bool       bIssuerOk = verified.findText( "iss", issuer ) && issuer == rule._issuer;
+        vector<string>                           listIgnoredKey;
+        const PropertyReadResult<JWTIssuerClaim> issuer = JSONFields::readExternal<JWTIssuerClaim>( verified.getClaims(), "jwt claims", listIgnoredKey );
+        UnixMilliseconds                         expiresAt{};
+        UnixMilliseconds                         issuedAt{};
+        bool                                     bAudience = false;
+        const bool                               bIssuerOk = issuer._bValid && issuer._value._issuer.empty() == false && issuer._value._issuer == rule._issuer; // 없거나 글이 아닌 iss 는 거절한다
         for ( const string& audience : *rule._pListAudience )
         {
             bAudience = bAudience || verified.hasAudience( audience );
@@ -158,48 +202,14 @@ namespace sw
         return verified;
     }
 
-    bool JWTVerified::findText( string_view claim, string& outValue ) const
+    JSONValue JWTVerified::getClaims() const
     {
-        const JSONValue value = _payload->getRoot().get( claim );
-        if ( value.isString() == false )
-            return false;
-        outValue = value.asString();
-        return true;
-    }
-
-    bool JWTVerified::findTextPath( string_view path, string& outValue ) const
-    {
-        JSONValue current = _payload->getRoot();
-        while ( path.empty() == false )
-        {
-            const size_t      dot  = path.find( '.' );
-            const string_view part = path.substr( 0, dot );
-            path                   = dot == string_view::npos ? string_view{} : path.substr( dot + 1 );
-            if ( current.isObject() == false )
-                return false;
-            current = current.get( part );
-            if ( current.isValid() == false )
-                return false;
-        }
-        if ( current.isString() == false )
-            return false;
-        outValue = current.asString();
-        return true;
+        return _payload->getRoot();
     }
 
     bool JWTVerified::hasClaim( string_view claim ) const
     {
         return _payload->getRoot().get( claim ).isValid();
-    }
-
-    bool JWTVerified::findInteger( string_view claim, int64& outValue ) const
-    {
-        using Internal                 = JSONWebTokenInternal;
-        const optional<float64> number = Internal::readBoundedNumber( _payload->getRoot().get( claim ), Internal::kMaxSafeInteger );
-        if ( number.has_value() == false || static_cast<float64>( static_cast<int64>( *number ) ) != *number )
-            return false; // 범위 밖이거나 소수다
-        outValue = static_cast<int64>( *number );
-        return true;
     }
 
     bool JWTVerified::findNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const
@@ -308,30 +318,29 @@ namespace sw
         const JSONValue keys = document.getRoot().get( "keys" );
         if ( keys.isArray() == false )
             return false;
-        vector<Entry> listEntry;
+        vector<Entry>  listEntry;
+        vector<string> listIgnoredKey;
         for ( size_t index = 0; index < keys.size(); ++index )
         {
-            const JSONValue key      = keys.at( index );
-            const JSONValue use      = key.get( "use" );
-            const JSONValue kid      = key.get( "kid" );
-            const JSONValue type     = key.get( "kty" );
-            const bool      bSign    = use.isValid() == false || use.isNull() || use.asString() == "sig";
-            const bool      bSkipKey = key.isObject() == false || bSign == false || kid.isString() == false || type.isString() == false;
+            // 오류 글에는 키 이름 · 형식만 실린다(`readExternal`). 키 바이트 글은 로그에 남지 않는다.
+            const PropertyReadResult<JWKSKey> read     = JSONFields::readExternal<JWKSKey>( keys.at( index ), "jwks key", listIgnoredKey );
+            const JWKSKey&                    key      = read._value;
+            const bool                        bSign    = key._use.has_value() == false || *key._use == "sig";
+            const bool                        bSkipKey = read._bValid == false || bSign == false || key._keyID.empty() || key._type.empty();
             if ( bSkipKey )
                 continue;
             Entry entry;
-            entry._keyID          = kid.asString();
-            const string typeName = type.asString();
-            bool         bRead    = false;
-            if ( typeName == "RSA" )
+            entry._keyID = key._keyID;
+            bool bRead   = false;
+            if ( key._type == "RSA" )
             {
                 entry._publicKey._algorithm = NetSignatureAlgorithm::RsaPkcs1SHA256;
-                bRead                       = Internal::decodeField( key, "n", entry._publicKey._modulus ) && Internal::decodeField( key, "e", entry._publicKey._exponent );
+                bRead                       = Internal::decodeKeyBytes( key._modulus, entry._publicKey._modulus ) && Internal::decodeKeyBytes( key._exponent, entry._publicKey._exponent );
             }
-            else if ( typeName == "EC" && key.get( "crv" ).asString() == "P-256" )
+            else if ( key._type == "EC" && key._curve == "P-256" )
             {
                 entry._publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
-                bRead                       = Internal::decodeField( key, "x", entry._publicKey._x ) && Internal::decodeField( key, "y", entry._publicKey._y );
+                bRead                       = Internal::decodeKeyBytes( key._x, entry._publicKey._x ) && Internal::decodeKeyBytes( key._y, entry._publicKey._y );
             }
             if ( bRead )
                 listEntry.push_back( std::move( entry ) );
@@ -349,3 +358,5 @@ namespace sw
         return pEntry != nullptr ? &pEntry->_publicKey : nullptr;
     }
 } // namespace sw
+
+#include "JWTUnverified.cpp.gen.inl"

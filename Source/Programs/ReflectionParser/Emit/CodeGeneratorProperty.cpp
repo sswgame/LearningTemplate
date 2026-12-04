@@ -378,6 +378,7 @@ namespace sw
             {                                                                                                   setBit, "nullptr"},
             {                               prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                                               stateValue, "nullptr"},
+            {                                                        string( prop._externalKey.empty() ? "0u" : "1u" ),      "0u"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

@@ -6,20 +6,287 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <iterator>
+
+// 단계의 칸은 동작 종류마다 리플렉션 구조체 하나다. 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
+// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸은 C++ 이름도 단위 접미(`Ms`)로 끝난다 — 리플렉션이 그 접미로 단위를 정한다.
+namespace sw
+{
+    /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
+    REFLECT()
+    struct LoadBotModeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_mode" )
+        string _mode{};
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._text = _mode; }
+    };
+
+    /** @brief `wait` 의 칸입니다. `_maxMs` 가 없으면 `_minMs` 만큼 기다린다(고정 대기). */
+    REFLECT()
+    struct LoadBotWaitParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, ExternalKey = "_minMs" )
+        Duration _minMs{};
+        PROPERTY( ExternalKey = "_maxMs" )
+        optional<Duration> _maxMs{};
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._minDuration = _minMs;
+            outStep._maxDuration = _maxMs.value_or( _minMs );
+        }
+    };
+
+    /** @brief `repeat` 의 칸입니다(자식 `_listStep` 은 단계 읽기가 따로 읽는다). */
+    REFLECT()
+    struct LoadBotRepeatParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._count = _count; }
+    };
+
+    /** @brief `directory_assign` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotKindParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_kind" )
+        string _kind{};
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._text = _kind; }
+    };
+
+    /** @brief `chat_join` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChannelParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._text = _channel; }
+    };
+
+    /** @brief `chat_send` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChatSendParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+        PROPERTY( ExternalKey = "_text" )
+        string _text{};
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text       = _channel;
+            outStep._secondText = _text;
+        }
+    };
+
+    /** @brief `chat_history` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChatHistoryParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text  = _channel;
+            outStep._count = _count;
+        }
+    };
+
+    /** @brief `social_presence` 의 칸입니다. 상태의 허용 값은 동작 표가 본다. */
+    REFLECT()
+    struct LoadBotPresenceParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_status" )
+        string _status{};
+        PROPERTY( ExternalKey = "_activity" )
+        string _activity{};
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text       = _status;
+            outStep._secondText = _activity;
+        }
+    };
+
+    /** @brief `leaderboard_top` · `leaderboard_around` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotBoardRangeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_board" )
+        string _board{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text  = _board;
+            outStep._count = _count;
+        }
+    };
+
+    /** @brief `wait_match` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotTimeoutParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, ExternalKey = "_timeoutMs" )
+        Duration _timeoutMs{};
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._minDuration = _timeoutMs;
+            outStep._maxDuration = _timeoutMs;
+        }
+    };
+
+    /** @brief `economy_purchase` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotOfferParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_offer" )
+        string _offer{};
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._text = _offer; }
+    };
+
+    /** @brief `economy_redeem` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotProductParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_product" )
+        string _product{};
+
+        void applyTo( LoadBotStep& outStep ) const { outStep._text = _product; }
+    };
+
+    /** @brief `trade` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotTradeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_asset" )
+        string _asset{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+        PROPERTY( Required, ExternalKey = "_timeoutMs" )
+        Duration _timeoutMs{};
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text        = _asset;
+            outStep._amount      = _amount;
+            outStep._minDuration = _timeoutMs;
+            outStep._maxDuration = _timeoutMs;
+        }
+    };
+
+    /** @brief `guild_deposit` · `guild_withdraw` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotAssetParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_asset" )
+        string _asset{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text   = _asset;
+            outStep._amount = _amount;
+        }
+    };
+
+    /** @brief `leaderboard_submit` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotBoardSubmitParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_board" )
+        string _board{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+
+        void applyTo( LoadBotStep& outStep ) const
+        {
+            outStep._text   = _board;
+            outStep._amount = _amount;
+        }
+    };
+
+    /**
+     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다.
+     * @details 보내기 방식 · 실행기는 시나리오 철자(`closed` · `per_vu_iterations`)라 글로 받아 `loadFromDetachedText` · `readExecutor` 가 열거로 바꾼다. 빈 글도 그 자리에서 거절한다(숨은 기본값 없음).
+     *          도착률 칸 둘은 `constant_arrival_rate` 만 받고 거기서는 둘 다 필수다. 칸끼리 걸린 규칙이라 `readExecutor` 가 본다.
+     */
+    REFLECT()
+    struct LoadBotScenarioRoot
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_name" )
+        string _name{};
+        PROPERTY( ExternalKey = "_seed" )
+        uint32 _seed{ 1 };
+        PROPERTY( DefaultName, ExternalKey = "_region" )
+        string _region{ "kr" };
+        PROPERTY( ExternalKey = "_pacing" )
+        string _pacing{};
+        PROPERTY( ExternalKey = "_executor" )
+        string _executor{};
+        PROPERTY( ExternalKey = "_arrivalRatePerSecond" )
+        optional<int32> _arrivalRatePerSecond{};
+        PROPERTY( ExternalKey = "_gracefulStopMs" )
+        optional<Duration> _gracefulStopMs{};
+    };
+} // namespace sw
 
 namespace sw
 {
     namespace
     {
+        /** @brief 단계의 칸을 동작의 구조체 @p TParams 로 읽어 단계에 옮깁니다. `_action` · `_weight`(와 @p bParent 면 자식 `_listStep`)는 단계 읽기가 따로 읽는다. */
+        template <typename TParams, bool bParent = false>
+        [[nodiscard]] bool readStepParams( const JSONValue& value, string_view actionName, LoadBotStep& outStep )
+        {
+            const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, { "_action", "_weight", "_listStep" } )
+                                                             : JSONFields::readProperties<TParams>( value, actionName, { "_action", "_weight" } );
+            if ( read._bValid )
+                read._value.applyTo( outStep );
+            return read._bValid;
+        }
+
         struct LoadBotScenarioInternal
         {
-            /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 그 동작이 받는 칸(`_action` 밖, 셋까지), 첫 칸이 받는 값(비면 아무 값). */
+            using ReadParamsFn = bool ( * )( const JSONValue& value, string_view actionName, LoadBotStep& outStep );
+
+            /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 칸 읽기(nullptr 면 `_action` · `_weight` 밖의 칸이 없다), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
             {
                 string_view        _name;
-                string_view        _arrKey[3];
+                ReadParamsFn       _pReadParams;
                 const string_view* _pAllowedText;
                 uint32             _allowedTextCount;
             };
@@ -28,69 +295,44 @@ namespace sw
             static constexpr string_view kArrLoginMode[]      = { "guest", "password" };
             static constexpr string_view kArrPresenceStatus[] = { "online", "away", "busy", "in_game", "offline" };
 
-            /** @brief 동작 표 — 이름 찾기 · 칸 검사 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
+            /** @brief 동작 표 — 이름 찾기 · 칸 읽기 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
             static constexpr auto kArrAction = makeKeyedEnumTable<LoadBotAction, ActionRow>( {
-                {             LoadBotAction::Login,                                    { "login", { "_mode" }, kArrLoginMode, SW_COUNT_OF( kArrLoginMode ) }},
-                {            LoadBotAction::Logout,                                                                             { "logout", {}, nullptr, 0 }},
-                {        LoadBotAction::Disconnect,                                                                         { "disconnect", {}, nullptr, 0 }},
-                {         LoadBotAction::Reconnect,                                                                          { "reconnect", {}, nullptr, 0 }},
-                {              LoadBotAction::Wait,                                                           { "wait", { "_minMs", "_maxMs" }, nullptr, 0 }},
-                {            LoadBotAction::Repeat,                                                      { "repeat", { "_count", "_listStep" }, nullptr, 0 }},
-                {   LoadBotAction::DirectoryStatus,                                                                   { "directory_status", {}, nullptr, 0 }},
-                {   LoadBotAction::DirectoryAssign,                                                          { "directory_assign", { "_kind" }, nullptr, 0 }},
-                {          LoadBotAction::ChatJoin,                                                              { "chat_join", { "_channel" }, nullptr, 0 }},
-                {          LoadBotAction::ChatSend,                                                     { "chat_send", { "_channel", "_text" }, nullptr, 0 }},
-                {       LoadBotAction::ChatHistory,                                                 { "chat_history", { "_channel", "_count" }, nullptr, 0 }},
-                {    LoadBotAction::SocialPresence, { "social_presence", { "_status", "_activity" }, kArrPresenceStatus, SW_COUNT_OF( kArrPresenceStatus ) }},
-                {LoadBotAction::SocialFriendRandom,                                                               { "social_friend_random", {}, nullptr, 0 }},
-                {    LoadBotAction::LeaderboardTop,                                                { "leaderboard_top", { "_board", "_count" }, nullptr, 0 }},
-                { LoadBotAction::LeaderboardAround,                                             { "leaderboard_around", { "_board", "_count" }, nullptr, 0 }},
-                {  LoadBotAction::MatchmakingQueue,                                                         { "matchmaking_queue", { "_mode" }, nullptr, 0 }},
-                {         LoadBotAction::WaitMatch,                                                           { "wait_match", { "_timeoutMs" }, nullptr, 0 }},
-                {       LoadBotAction::PartyCreate,                                                                       { "party_create", {}, nullptr, 0 }},
-                {      LoadBotAction::LiveOpsState,                                                                      { "liveops_state", {}, nullptr, 0 }},
-                {       LoadBotAction::GameConnect,                                                                       { "game_connect", {}, nullptr, 0 }},
-                {    LoadBotAction::GameDisconnect,                                                                    { "game_disconnect", {}, nullptr, 0 }},
-                {              LoadBotAction::Pick,                                                                  { "pick", { "_listStep" }, nullptr, 0 }},
-                {     LoadBotAction::EconomyWallet,                                                                     { "economy_wallet", {}, nullptr, 0 }},
-                {   LoadBotAction::EconomyPurchase,                                                         { "economy_purchase", { "_offer" }, nullptr, 0 }},
-                {     LoadBotAction::EconomyRedeem,                                                         { "economy_redeem", { "_product" }, nullptr, 0 }},
-                {   LoadBotAction::MailboxClaimAll,                                                                  { "mailbox_claim_all", {}, nullptr, 0 }},
-                {             LoadBotAction::Trade,                                           { "trade", { "_asset", "_amount", "_timeoutMs" }, nullptr, 0 }},
-                {       LoadBotAction::GuildCreate,                                                                       { "guild_create", {}, nullptr, 0 }},
-                {      LoadBotAction::GuildDeposit,                                                 { "guild_deposit", { "_asset", "_amount" }, nullptr, 0 }},
-                {     LoadBotAction::GuildWithdraw,                                                { "guild_withdraw", { "_asset", "_amount" }, nullptr, 0 }},
-                { LoadBotAction::LeaderboardSubmit,                                            { "leaderboard_submit", { "_board", "_amount" }, nullptr, 0 }},
+                {             LoadBotAction::Login,                         { "login", &readStepParams<LoadBotModeParams>, kArrLoginMode, SW_COUNT_OF( kArrLoginMode ) }},
+                {            LoadBotAction::Logout,                                                                                    { "logout", nullptr, nullptr, 0 }},
+                {        LoadBotAction::Disconnect,                                                                                { "disconnect", nullptr, nullptr, 0 }},
+                {         LoadBotAction::Reconnect,                                                                                 { "reconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Wait,                                                           { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
+                {            LoadBotAction::Repeat,                                                 { "repeat", &readStepParams<LoadBotRepeatParams, true>, nullptr, 0 }},
+                {   LoadBotAction::DirectoryStatus,                                                                          { "directory_status", nullptr, nullptr, 0 }},
+                {   LoadBotAction::DirectoryAssign,                                               { "directory_assign", &readStepParams<LoadBotKindParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatJoin,                                                   { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatSend,                                                  { "chat_send", &readStepParams<LoadBotChatSendParams>, nullptr, 0 }},
+                {       LoadBotAction::ChatHistory,                                            { "chat_history", &readStepParams<LoadBotChatHistoryParams>, nullptr, 0 }},
+                {    LoadBotAction::SocialPresence, { "social_presence", &readStepParams<LoadBotPresenceParams>, kArrPresenceStatus, SW_COUNT_OF( kArrPresenceStatus ) }},
+                {LoadBotAction::SocialFriendRandom,                                                                      { "social_friend_random", nullptr, nullptr, 0 }},
+                {    LoadBotAction::LeaderboardTop,                                          { "leaderboard_top", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardAround,                                       { "leaderboard_around", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                {  LoadBotAction::MatchmakingQueue,                                              { "matchmaking_queue", &readStepParams<LoadBotModeParams>, nullptr, 0 }},
+                {         LoadBotAction::WaitMatch,                                                  { "wait_match", &readStepParams<LoadBotTimeoutParams>, nullptr, 0 }},
+                {       LoadBotAction::PartyCreate,                                                                              { "party_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::LiveOpsState,                                                                             { "liveops_state", nullptr, nullptr, 0 }},
+                {       LoadBotAction::GameConnect,                                                                              { "game_connect", nullptr, nullptr, 0 }},
+                {    LoadBotAction::GameDisconnect,                                                                           { "game_disconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Pick,                                                                                      { "pick", nullptr, nullptr, 0 }},
+                {     LoadBotAction::EconomyWallet,                                                                            { "economy_wallet", nullptr, nullptr, 0 }},
+                {   LoadBotAction::EconomyPurchase,                                              { "economy_purchase", &readStepParams<LoadBotOfferParams>, nullptr, 0 }},
+                {     LoadBotAction::EconomyRedeem,                                              { "economy_redeem", &readStepParams<LoadBotProductParams>, nullptr, 0 }},
+                {   LoadBotAction::MailboxClaimAll,                                                                         { "mailbox_claim_all", nullptr, nullptr, 0 }},
+                {             LoadBotAction::Trade,                                                         { "trade", &readStepParams<LoadBotTradeParams>, nullptr, 0 }},
+                {       LoadBotAction::GuildCreate,                                                                              { "guild_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::GuildDeposit,                                                 { "guild_deposit", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                {     LoadBotAction::GuildWithdraw,                                                { "guild_withdraw", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardSubmit,                                      { "leaderboard_submit", &readStepParams<LoadBotBoardSubmitParams>, nullptr, 0 }},
             } ); // LoadBotAction 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
             static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
 
-            /** @brief 첫 칸(`_text`)으로 읽는 키 — 동작마다 많아야 하나다. */
-            static constexpr string_view kArrTextKey[] = { "_channel", "_board", "_mode", "_kind", "_status", "_offer", "_product", "_asset" };
-
-            /** @brief 동작이 받으면 반드시 적어야 하는 키 — 횟수 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). `_maxMs` 는 비면 `_minMs` 다(고정 대기). */
-            static constexpr string_view kArrRequiredKey[] = { "_count", "_timeoutMs", "_minMs", "_amount" };
-
             static constexpr int32 kMaxRepeatDepth = 8;
-
-            /** @brief 동작마다 받는 칸입니다(`kArrAction`) — 그 밖의 칸은 오류. `_weight` 는 `pick` 의 자식만 받는다(`readStep` 이 가른다). */
-            static bool isKnownKey( LoadBotAction action, string_view key )
-            {
-                if ( key == "_action" || key == "_weight" )
-                    return true;
-                for ( const string_view known : getRow( action )._arrKey )
-                {
-                    if ( known.empty() == false && known == key )
-                        return true;
-                }
-                return false;
-            }
-
-            static bool isKnownRootKey( string_view key )
-            {
-                return key == "_name" || key == "_seed" || key == "_region" || key == "_pacing" || key == "_executor" || key == "_arrivalRatePerSecond" ||
-                       key == "_gracefulStopMs" || key == "_listStep";
-            }
 
             /** @brief 첫 칸 값이 그 동작이 받는 값인지 봅니다. 허용 목록이 없거나 값이 비면(기본) 참입니다. */
             static bool isAllowedText( const ActionRow& row, string_view value )
@@ -105,20 +347,11 @@ namespace sw
                 return false;
             }
 
-            /** @brief 정수 칸 @p key 를 키 이름의 단위 접미로 길이 @p inoutDuration 에 읽습니다. 없으면 그대로 두고 참, 정수가 아니면 거짓입니다. */
-            [[nodiscard]] static bool readDuration( const JSONValue& value, string_view key, Duration& inoutDuration )
-            {
-                int64 count = 0;
-                if ( value.readMember( key, Requirement::Optional, count ) == false )
-                    return false;
-                return value.has( key ) == false || Duration::parseKeyUnit( key, static_cast<float64>( count ), inoutDuration );
-            }
-
             /** @brief 단계 하나를 읽습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
             [[nodiscard]] static expected<void> readStep( const JSONValue& value, LoadBotStep& outStep, int32 depth, bool bWeighted );
             [[nodiscard]] static expected<void> readStepList( const JSONValue& listValue, vector<LoadBotStep>& outListStep, int32 depth, bool bWeighted );
             /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStopMs`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
-            [[nodiscard]] static expected<void> readExecutor( const JSONValue& root, LoadBotScenario& inoutScenario );
+            [[nodiscard]] static expected<void> readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario );
         };
 
     } // namespace
@@ -162,17 +395,6 @@ namespace sw
         }
         if ( bFound == false )
             return unexpected( Error{ ErrorKind::NotFound, "unknown action", actionName } );
-        for ( const string& key : value.getMemberNames() )
-        {
-            if ( isKnownKey( outStep._action, key ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown key", actionName }.appendDetail( " / " ).appendDetail( key ) );
-        }
-        for ( const string_view key : kArrRequiredKey )
-        {
-            const bool bMissingRequired = isKnownKey( outStep._action, key ) && value.has( key ) == false;
-            if ( bMissingRequired )
-                return unexpected( Error{ ErrorKind::NotFound, "the action needs a key", actionName }.appendDetail( " / " ).appendDetail( key ) );
-        }
 
         // 비율은 `pick` 의 자식에만 있고 거기서는 필수다 — 비율을 코드 기본값으로 두지 않는다
         if ( value.has( "_weight" ) != bWeighted )
@@ -180,33 +402,23 @@ namespace sw
         if ( bWeighted && ( value.readMember( "_weight", Requirement::Optional, outStep._weight ) == false || outStep._weight <= 0 ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight must be a positive integer", actionName } );
 
-        // 적지 않은 시간 · 횟수는 단계의 초기값이고, `_maxMs` 는 없으면 `_minMs` 와 같다(고정 대기). 정수가 아니면 거절한다.
-        const bool bRepeat     = outStep._action == LoadBotAction::Repeat;
-        const bool bPick       = outStep._action == LoadBotAction::Pick;
-        bool       bTimingRead = readDuration( value, "_minMs", outStep._minDuration );
-        outStep._maxDuration   = outStep._minDuration;
-        bTimingRead            = bTimingRead && readDuration( value, "_maxMs", outStep._maxDuration ) && value.readMember( "_count", Requirement::Optional, outStep._count ) &&
-                      value.readMember( "_amount", Requirement::Optional, outStep._amount );
-        if ( outStep._action == LoadBotAction::WaitMatch || outStep._action == LoadBotAction::Trade )
-        {
-            bTimingRead          = bTimingRead && readDuration( value, "_timeoutMs", outStep._minDuration );
-            outStep._maxDuration = outStep._minDuration;
-        }
-        if ( bTimingRead == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a time or _count that is not an integer", actionName } );
-        for ( const string_view key : kArrTextKey )
-        {
-            if ( value.has( key ) )
-                outStep._text = value.get( key ).asString();
-        }
-        if ( value.has( "_text" ) )
-            outStep._secondText = value.get( "_text" ).asString();
-        else if ( value.has( "_activity" ) )
-            outStep._secondText = value.get( "_activity" ).asString();
-        const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration || outStep._count <= 0 || ( isKnownKey( outStep._action, "_amount" ) && outStep._amount <= 0 );
+        // 칸은 동작의 구조체가 읽는다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 JSONFields 가 키 이름과 함께 로그에 남긴다.
+        const bool       bRepeat     = outStep._action == LoadBotAction::Repeat;
+        const bool       bPick       = outStep._action == LoadBotAction::Pick;
+        const ActionRow& row         = getRow( outStep._action );
+        bool             bParamsRead = false;
+        if ( row._pReadParams != nullptr )
+            bParamsRead = row._pReadParams( value, actionName, outStep );
+        else if ( bPick )
+            bParamsRead = JSONFields::hasOnlyKnownKeys( value, { "_action", "_weight", "_listStep" }, actionName );
+        else
+            bParamsRead = JSONFields::hasOnlyKnownKeys( value, { "_action", "_weight" }, actionName );
+        if ( bParamsRead == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
+        const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration;
         if ( bInvalidStepTiming )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time, _maxMs below _minMs, a non-positive _count or a non-positive _amount", actionName } );
-        const bool bBadText = isAllowedText( getRow( outStep._action ), outStep._text ) == false;
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time or _maxMs below _minMs", actionName } );
+        const bool bBadText = isAllowedText( row, outStep._text ) == false;
         if ( bBadText )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( outStep._text ) );
         if ( bRepeat || bPick )
@@ -214,27 +426,27 @@ namespace sw
         return {};
     }
 
-    expected<void> LoadBotScenarioInternal::readExecutor( const JSONValue& root, LoadBotScenario& inoutScenario )
+    expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        const string executor = root.get( "_executor" ).asString();
-        if ( executor == "per_vu_iterations" )
+        if ( root._executor == "per_vu_iterations" )
             inoutScenario._executor = LoadBotExecutor::PerUserIterations;
-        else if ( executor == "constant_arrival_rate" )
+        else if ( root._executor == "constant_arrival_rate" )
             inoutScenario._executor = LoadBotExecutor::ConstantArrivalRate;
         else
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", executor } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         const bool bArrival   = inoutScenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const bool bRateGiven = root.has( "_arrivalRatePerSecond" ) || root.has( "_gracefulStopMs" );
+        const bool bRateGiven = root._arrivalRatePerSecond.has_value() || root._gracefulStopMs.has_value();
         if ( bArrival == false )
         {
             if ( bRateGiven )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", executor } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", root._executor } );
             return {};
         }
-        const bool bRead = root.has( "_arrivalRatePerSecond" ) && root.has( "_gracefulStopMs" ) && root.readMember( "_arrivalRatePerSecond", Requirement::Optional, inoutScenario._arrivalRatePerSecond ) &&
-                           readDuration( root, "_gracefulStopMs", inoutScenario._gracefulStop );
-        if ( bRead == false || inoutScenario._arrivalRatePerSecond <= 0 || inoutScenario._gracefulStop < Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0 (integers)", executor } );
+        const bool bRead = root._arrivalRatePerSecond.has_value() && root._gracefulStopMs.has_value();
+        if ( bRead == false || *root._arrivalRatePerSecond <= 0 || *root._gracefulStopMs < Duration::zero() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0", root._executor } );
+        inoutScenario._arrivalRatePerSecond = *root._arrivalRatePerSecond;
+        inoutScenario._gracefulStop         = *root._gracefulStopMs;
         return {};
     }
 
@@ -259,27 +471,23 @@ namespace sw
         const JSONValue root = document.getRoot();
         if ( root.isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root must be an object" } );
-        for ( const string& key : root.getMemberNames() )
-        {
-            if ( LoadBotScenarioInternal::isKnownRootKey( key ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "scenario has an unknown key", key } );
-        }
-        // 적지 않은 칸은 시나리오의 초기값이다. 정수가 아니면 거절한다.
-        LoadBotScenario scenario;
-        scenario._name = root.get( "_name" ).asString();
-        if ( root.readMember( "_seed", Requirement::Optional, scenario._seed ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_seed must be an integer" } );
-        if ( root.has( "_region" ) )
-            scenario._region = root.get( "_region" ).asString();
+        // 모르는 키 · 읽지 못한 값은 JSONFields 가 키 이름과 함께 로그에 남긴다. 적지 않은 칸은 구조체의 초기값이다.
+        const PropertyReadResult<LoadBotScenarioRoot> rootRead = JSONFields::readProperties<LoadBotScenarioRoot>( root, "scenario", { "_listStep" } );
+        if ( rootRead._bValid == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root has an unknown or unreadable key (the log names it)" } );
+        const LoadBotScenarioRoot& head = rootRead._value;
+        LoadBotScenario            scenario;
+        scenario._name   = head._name;
+        scenario._seed   = head._seed;
+        scenario._region = head._region;
         // 보내기 방식은 숨은 기본값 없이 시나리오가 정한다 — 같은 수치가 닫힌 루프인지 열린 루프인지 보고서만 보고 알 수 없었다(감사 O-12)
-        const string pacing = root.get( "_pacing" ).asString();
-        if ( pacing == "closed" )
+        if ( head._pacing == "closed" )
             scenario._pacing = LoadBotPacing::Closed;
-        else if ( pacing == "open" )
+        else if ( head._pacing == "open" )
             scenario._pacing = LoadBotPacing::Open;
         else
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", pacing } );
-        const expected<void> executor = LoadBotScenarioInternal::readExecutor( root, scenario );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
+        const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
             return unexpected( executor.error() );
         const expected<void> steps = LoadBotScenarioInternal::readStepList( root.get( "_listStep" ), scenario._listStep, 0, false );
@@ -288,3 +496,5 @@ namespace sw
         return scenario;
     }
 } // namespace sw
+
+#include "LoadBotScenario.cpp.gen.inl"

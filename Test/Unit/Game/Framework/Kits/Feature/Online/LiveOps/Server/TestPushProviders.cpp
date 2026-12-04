@@ -370,7 +370,11 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
         SW_EXPECT_TRUE( Duration::fromSeconds( 1200 ) == config._tokenRefreshMin );
         SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMinSeconds":2400})", config ) ); // 정기 재서명 간격(40 분)까지
     }
-    SW_EXPECT_LOG( "JSON.WrongType" ); // 문자열 "1200" 줄 — 형식이 틀린 칸의 거절 로그가 이 구간이 보려는 동작이다
+    // 아래 줄들의 거절 로그(키 이름이 든 JSONFields 로그)가 이 구간이 보려는 동작이다.
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" ); // 문자열 "1200"
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
     for ( const utf8* pText : {
               R"({"kind":"fcm"})",
               R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","tokenRefreshMinSeconds":1200})",

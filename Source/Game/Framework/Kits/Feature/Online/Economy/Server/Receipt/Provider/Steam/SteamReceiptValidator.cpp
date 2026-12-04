@@ -7,8 +7,90 @@
 #include "Core/Time/CalendarDate.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 스팀 답(QueryTxn · GetReport)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`amount` · `vat` · `currency`)는 넘긴다.
+// 스팀은 주문 번호 · 구매자 · 품목 번호 · 수를 숫자로도 글로도 보낸다. 그 칸만 `LooseNumber` 로 두 꼴을 받고, 나머지는 JSON 형식이 맞아야 읽힌다(`ReflectionContainersTest.JSONExternalReadsStructElements`).
+namespace sw
+{
+    /** @brief 답의 `response.error` 입니다. */
+    REFLECT()
+    struct SteamAnswerError
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "errordesc" )
+        string _description{};
+    };
+
+    /** @brief 답의 `response` 머리입니다. `params` 는 결과가 `OK` 일 때만 오므로 따로 읽는다(실패 답에는 없다). */
+    REFLECT()
+    struct SteamAnswerHead
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "result" )
+        string _result{};
+        PROPERTY( Name = "error" )
+        SteamAnswerError _error{};
+    };
+
+    /** @brief 답의 뿌리입니다. */
+    REFLECT()
+    struct SteamAnswer
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "response" )
+        SteamAnswerHead _response{};
+    };
+
+    /** @brief 주문의 품목 줄입니다(QueryTxn · GetReport 가 같은 꼴). */
+    REFLECT()
+    struct SteamOrderItem
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, LooseNumber, Name = "itemid" )
+        string _itemID{};
+        PROPERTY( Required, LooseNumber, Name = "qty" )
+        int64 _quantity{ 0 };
+        PROPERTY( Name = "itemstatus" )
+        string _itemStatus{};
+    };
+
+    /** @brief QueryTxn 의 `params` 입니다. 구매자 · 시각은 없어도 판정할 수 있다. */
+    REFLECT()
+    struct SteamOrderParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, LooseNumber, Name = "orderid" )
+        string _orderID{};
+        PROPERTY( Required, Name = "status" )
+        string _status{};
+        PROPERTY( LooseNumber, Name = "steamid" )
+        string _steamID{};
+        PROPERTY( Name = "time" )
+        string _time{};
+        PROPERTY( Required, Name = "items" )
+        vector<SteamOrderItem> _listItem{};
+    };
+
+    /** @brief GetReport 의 주문 한 줄입니다. 품목은 부분 환불일 때만 쓴다. */
+    REFLECT()
+    struct SteamReportOrder
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, LooseNumber, Name = "orderid" )
+        string _orderID{};
+        PROPERTY( Required, Name = "status" )
+        string _status{};
+        PROPERTY( Name = "time" )
+        string _time{};
+        PROPERTY( Name = "items" )
+        vector<SteamOrderItem> _listItem{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -16,7 +98,18 @@ namespace sw
     {
         struct SteamReceiptValidatorInternal
         {
-            static constexpr size_t kMaxOrderIDSize = 20;
+            static constexpr size_t      kMaxOrderIDSize = 20;
+            static constexpr const utf8* kMalformedText  = "steam answered a body with missing or malformed fields";
+
+            /** @brief 답의 머리를 읽습니다. 뿌리 · `response` 가 객체가 아니거나 `result` 가 없으면 nullopt 입니다(오류 글은 `JSONFields` 가 남겼다). */
+            static optional<SteamAnswerHead> readHead( const JSONValue& root )
+            {
+                vector<string>                  listIgnoredKey;
+                PropertyReadResult<SteamAnswer> answer = JSONFields::readExternal<SteamAnswer>( root, "steam answer", listIgnoredKey );
+                if ( answer._bValid == false )
+                    return nullopt;
+                return std::move( answer._value._response );
+            }
 
             /** @brief 비어 있지 않고 모두 십진 숫자면 true 입니다. 부호 · 공백을 받아 주는 `StringUtil::parseInt64` 앞에서 거른다. */
             static bool isAllDigits( string_view text )
@@ -158,78 +251,97 @@ namespace sw
 
     void SteamReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds /*now*/, ReceiptOrderInfo& outInfo )
     {
-        if ( readText( root, "response.result" ) != "OK" )
+        using Internal                       = SteamReceiptValidatorInternal;
+        const optional<SteamAnswerHead> head = Internal::readHead( root );
+        outInfo._status                      = ReceiptStatus::Invalid;
+        if ( head.has_value() == false )
         {
-            outInfo._status = ReceiptStatus::Invalid;
+            outInfo._failureText = Internal::kMalformedText;
+            return;
+        }
+        if ( head->_result != "OK" )
+        {
             StringBuilder<constant::buffer::kMax256> failureText;
-            failureText.appendFormat( "steam answered %#", readText( root, "response.error.errordesc" ) );
+            failureText.appendFormat( "steam answered %#", head->_error._description );
             outInfo._failureText = string( failureText.view() );
             return;
         }
-        const string status = readText( root, "response.params.status" );
-        outInfo._status     = mapOrderStatus( status );
+        vector<string>                             listIgnoredKey;
+        const PropertyReadResult<SteamOrderParams> params = JSONFields::readExternal<SteamOrderParams>( root.get( "response" ).get( "params" ), "steam order", listIgnoredKey );
+        if ( params._bValid == false )
+        {
+            outInfo._failureText = Internal::kMalformedText;
+            return;
+        }
+        const SteamOrderParams& order = params._value;
+        outInfo._status               = mapOrderStatus( order._status );
         StringBuilder<constant::buffer::kMax128> failureText;
         if ( outInfo._status != ReceiptStatus::Valid )
-            failureText.appendFormat( "steam order status %#", status );
+            failureText.appendFormat( "steam order status %#", order._status );
         outInfo._failureText   = string( failureText.view() );
-        outInfo._transactionID = readText( root, "response.params.orderid" );
-        outInfo._storeBuyerID  = readText( root, "response.params.steamid" );
+        outInfo._transactionID = order._orderID;
+        outInfo._storeBuyerID  = order._steamID;
         outInfo._bSandbox      = _settings._bSandbox;
-        const JSONValue items  = root.get( "response" ).get( "params" ).get( "items" );
-        for ( size_t index = 0; items.isArray() && index < items.size(); ++index )
+        for ( const SteamOrderItem& item : order._listItem )
         {
-            const JSONValue  itemValue = items.at( index );
-            ReceiptLineItem& item      = outInfo._listItem.emplace_back();
-            item._productID            = readText( itemValue, "itemid" );
-            if ( StringUtil::parseInt64( readText( itemValue, "qty" ), item._quantity ) == false )
-                item._quantity = 0; // 읽지 못한 수다 — 틀이 거절한다
+            outInfo._listItem.push_back( ReceiptLineItem{ item._itemID, item._quantity } );
         }
         UnixMilliseconds purchaseTime{};
-        if ( parseTime( readText( root, "response.params.time" ), purchaseTime ) )
+        if ( parseTime( order._time, purchaseTime ) ) // 틀린 시각은 판정에 쓰지 않는다 — 시각만 빈다
             outInfo._purchaseTime = purchaseTime;
     }
 
     void SteamReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
     {
+        using Internal                       = SteamReceiptValidatorInternal;
+        const optional<SteamAnswerHead> head = Internal::readHead( root );
         // 결과가 OK 가 아닌 200 도 실패다 — 성공으로 치면 읽지 못한 구간을 지나쳐 그 환불을 영영 놓친다.
-        if ( readText( root, "response.result" ) != "OK" )
+        if ( head.has_value() == false || head->_result != "OK" )
         {
             outPage._bIncomplete = SW_TRUE;
-            SW_LOG_WARNING_ID( "SteamReceiptValidator.SteamRefundReportNotOk", "Steam refund report answered '%#' - the next poll reads from the last successful one", readText( root, "response.error.errordesc" ) );
+            SW_LOG_WARNING_ID( "SteamReceiptValidator.SteamRefundReportNotOk", "Steam refund report answered '%#' - the next poll reads from the last successful one",
+                               head.has_value() ? head->_error._description : string( Internal::kMalformedText ) );
             return;
         }
+        // 줄은 하나씩 읽는다. 깨진 줄 하나 때문에 쪽 전체를 버리면 그 쪽의 다른 환불이 다음 조회까지 밀린다.
         const JSONValue orders = root.get( "response" ).get( "params" ).get( "orders" );
         if ( orders.isArray() == false )
+        {
+            outPage._bIncomplete = SW_TRUE;
+            SW_LOG_WARNING_ID( "SteamReceiptValidator.SteamRefundReportNoOrders", "Steam refund report has no orders array - the next poll reads from the last successful one" );
             return;
+        }
         for ( size_t index = 0; index < orders.size(); ++index )
         {
-            const JSONValue  order = orders.at( index );
-            UnixMilliseconds orderTime{};
-            const bool       bHasTime = parseTime( readText( order, "time" ), orderTime );
+            StringBuilder<constant::buffer::kMax64> rowName;
+            rowName.appendFormat( "steam refund report[%#]", index );
+            vector<string>                             listIgnoredKey;
+            const PropertyReadResult<SteamReportOrder> row = JSONFields::readExternal<SteamReportOrder>( orders.at( index ), rowName.view(), listIgnoredKey );
+            if ( row._bValid == false )
+            {
+                outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄이 환불일 수 있다 — 구간을 옮기지 않는다
+                continue;
+            }
+            const SteamReportOrder& order = row._value;
+            UnixMilliseconds        orderTime{};
+            const bool              bHasTime = parseTime( order._time, orderTime );
             if ( bHasTime && orderTime > outPage._cursor )
                 outPage._cursor = orderTime; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
-            const string           status   = readText( order, "status" );
-            const bool             bWhole   = isRefundStatus( status );
-            const bool             bPartial = isPartialRefundStatus( status );
-            const string           orderID  = readText( order, "orderid" );
+            const bool             bWhole   = isRefundStatus( order._status );
+            const bool             bPartial = isPartialRefundStatus( order._status );
             const UnixMilliseconds refunded = bHasTime ? orderTime : now;
-            if ( ( bWhole == false && bPartial == false ) || isOrderID( orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
+            if ( ( bWhole == false && bPartial == false ) || isOrderID( order._orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
             if ( bWhole )
             {
-                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, refunded ) );
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), order._orderID, refunded ) );
                 continue;
             }
             // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
-            const JSONValue items = order.get( "items" );
-            for ( size_t itemIndex = 0; items.isArray() && itemIndex < items.size(); ++itemIndex )
+            for ( const SteamOrderItem& item : order._listItem )
             {
-                const JSONValue itemValue = items.at( itemIndex );
-                const string    itemID    = readText( itemValue, "itemid" );
-                int64           quantity  = 0;
-                if ( isRefundedItemStatus( readText( itemValue, "itemstatus" ) ) == false || StringUtil::parseInt64( readText( itemValue, "qty" ), quantity ) == false )
-                    continue;
-                addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, itemID, itemID, quantity, refunded ) );
+                if ( isRefundedItemStatus( item._itemStatus ) )
+                    addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), order._orderID, item._itemID, item._itemID, item._quantity, refunded ) );
             }
         }
         outPage._bTruncated = orders.size() >= static_cast<size_t>( kReportMaxResults ) ? SW_TRUE : SW_FALSE;
@@ -240,3 +352,5 @@ namespace sw
         SW_LOG_ERROR_ID( "SteamReceiptValidator.SteamRejectedPublisherKey", "Steam rejected the publisher key (status %#) - check the key environment variable", response.getStatusCode() );
     }
 } // namespace sw
+
+#include "SteamReceiptValidator.cpp.gen.inl"

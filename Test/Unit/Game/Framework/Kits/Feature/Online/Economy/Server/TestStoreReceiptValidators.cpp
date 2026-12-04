@@ -563,6 +563,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ProviderEntryRequiresABuyerBinding )
         SW_EXPECT_TRUE( read( R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"none"})", config ) );
         SW_EXPECT_TRUE( config._buyerRule._binding == ReceiptBuyerBinding::None );
     }
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // buyerBinding 을 빠뜨린 줄
     for ( const utf8* pText : {
               R"({"kind":"steam","appId":"480","keySecretEnvironment":"K"})",
               R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin"})",
@@ -667,6 +668,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, BodyThatIsNotJSONIsRetry )
 /** @brief [GoogleReceiptValidatorTest] 상태 표와 대조: 취소 Refunded, 보류 Retry, 다른 상품 · 다른 토큰의 답 · 주문 번호 없음 Invalid. 라이선스 테스트는 샌드박스다 */
 SW_TEST_CASE( GoogleReceiptValidatorTest, StateAndEchoDecideTheResult )
 {
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // 구매 상태가 없는 답
     GoogleFixture rig;
     rig._productBody = R"({"orderId":"GPA.1","purchaseState":1})";
     SW_EXPECT_TRUE( rig.validate()._status == ReceiptStatus::Refunded );

@@ -115,12 +115,16 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachKind )
     }
 }
 
-/** @brief [PlatformLoginProviderConfigTest] 모르는 키 · 모르는 방식 · 빠진 필수 키 · 규칙 밖 이름 · 참거짓이 아닌 requireNonce 는 오류다 */
+/** @brief [PlatformLoginProviderConfigTest] 모르는 키 · 다른 방식의 키 · 모르는 방식 · 빠진 필수 키 · 규칙 밖 이름 · 참거짓이 아닌 requireNonce 는 오류다 */
 SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
 {
-    SW_EXPECT_LOG( "JSON.WrongType" ); // requireNonce 가 글이다 — JSON 읽기가 남긴다
+    // 방식의 구조체를 읽는 JSONFields 가 키 이름과 함께 남긴다
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     for ( const utf8* pText : {
               R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"typo":1})",
+              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"ticketParam":"ticket"})", // TicketQuery 의 키다
               R"({"name":"google","kind":"saml"})",
               R"({"name":"google","kind":"oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"]})", // 열거자 이름은 철자 그대로다
               R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j"})",
@@ -136,7 +140,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
               R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
               R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
               R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","keySecretEnvironment":"K"})",
-              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"yes"})",
+              R"({"name":"google","kind":"Oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"maybe"})",
           } )
     {
         PlatformLoginProviderConfig settings;

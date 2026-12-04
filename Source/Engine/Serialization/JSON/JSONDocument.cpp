@@ -388,6 +388,12 @@ namespace sw
         return JSONType::Null;
     }
 
+    bool JSONValue::isInteger() const
+    {
+        const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );
+        return pValue != nullptr && pValue->is_number_integer(); // 부호 없는 정수도 참이다
+    }
+
     bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
     {
         outSecret.secureZero();

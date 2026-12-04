@@ -44,6 +44,7 @@ namespace sw
         static constexpr uint32 kRuntimeState   = 1u << 12;
         static constexpr uint32 kRequiredAtRoot = 1u << 13;
         static constexpr uint32 kInheritParent  = 1u << 14;
+        static constexpr uint32 kLooseNumber    = 1u << 15;
     };
 
     /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */
@@ -114,6 +115,7 @@ namespace sw
         void ( *_pSetBit )( void* pInstance ){ nullptr };                           ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
         size_t _ownerSize{ 0 };                                                     ///< 비트필드의 주인 타입 크기(`resolveBitField`)
         void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };         ///< 상태 칸의 값 형식이 낸 상태 코덱(`PropertyInfo::StateValueFunction`, `StateIO::findStateValue`)
+        uint8 _bExternalKey{ 0 };                                                   ///< 이름이 `PROPERTY( ExternalKey = … )` 다(`PropertyInfo::_bExternalKey`)
     };
 
     /**

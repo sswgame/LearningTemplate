@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/deque.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -1010,6 +1011,171 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     sw::OptionalFieldSubject handRead = makeDirty();
     SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &handRead, &defaults, typeInfo, "Row", { "after" } ) );
     SW_EXPECT_EQUAL( 7, handRead._after );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 바깥 문서 읽기는 모르는 키를 무시 목록에 모으고, 설정 읽기는 같은 문서를 거절한다. 비밀 칸은 `SecretText` 로 옮기고 빈 비밀 · 빠진 비밀은 오류다
+ * @details 서비스 계정 키 파일(`type` · `auth_uri`)과 스토어 응답은 키가 늘어나는 바깥 문서라 읽기가 깨지면 안 된다. 중첩 객체의 모르는 키는 경로째 모은다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadCollectsUnknownKeysAndMovesSecret )
+{
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_LOG( "JSONFields.SecretUnreadable" );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "type": "service_account", "client_email": "a@b", "private_key": "-----BEGIN TEST-----", "nested": { "after": 3, "extra": 1 } })" ) );
+
+    sw::vector<sw::string> listIgnored;
+    auto [external, bRead] = sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( document.getRoot(), "Key", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( external._clientEmail == "a@b" );
+    SW_EXPECT_TRUE( external._privateKey.reveal() == "-----BEGIN TEST-----" );
+    SW_EXPECT_EQUAL( 3, external._nested._after );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIgnored.size() );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listIgnored, sw::string( "Key.type" ) ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listIgnored, sw::string( "Key.nested.extra" ) ) );
+
+    // 우리 설정 파일은 같은 키를 오타로 본다
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalDocumentSubject>( document.getRoot(), "Key" )._bValid );
+
+    sw::JSONDocument emptySecret;
+    SW_REQUIRE_TRUE( emptySecret.parse( R"({ "client_email": "a@b", "private_key": "" })" ) );
+    listIgnored.clear();
+    SW_EXPECT_FALSE( sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( emptySecret.getRoot(), "Key", listIgnored )._bValid );
+
+    sw::JSONDocument missingSecret;
+    SW_REQUIRE_TRUE( missingSecret.parse( R"({ "client_email": "a@b" })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( missingSecret.getRoot(), "Key", listIgnored )._bValid );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 구조체 원소 벡터는 원소마다 같은 규칙으로 읽는다. 바깥 문서는 원소의 모르는 키를 `<키>[<번호>]` 경로로 모으고, 설정 읽기는 오류로 본다
+ * @details 스토어 응답의 품목 배열은 판이 오르면 키가 는다. `LooseNumber` 칸이라 숫자로 온 글 칸 · 글로 온 정수 칸도 읽는다(스팀 응답이 두 꼴을 섞어 보낸다). 원소의 필수 키 · 범위 · 꼴 오류는 문서째 실패다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "items": [ { "itemid": "100", "qty": 1, "vat": 0 }, { "itemid": 200, "qty": "3" } ] })" ) );
+    sw::vector<sw::string> listIgnored;
+    auto [list, bRead] = sw::JSONFields::readExternal<sw::ExternalListSubject>( document.getRoot(), "Answer", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listItem.size() );
+    SW_EXPECT_TRUE( list._listItem[0]._itemID == "100" );
+    SW_EXPECT_EQUAL( sw::int64{ 1 }, list._listItem[0]._quantity );
+    SW_EXPECT_TRUE( list._listItem[1]._itemID == "200" );
+    SW_EXPECT_EQUAL( sw::int64{ 3 }, list._listItem[1]._quantity );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listIgnored.size() );
+    SW_EXPECT_TRUE( listIgnored[0] == "Answer.items[0].vat" );
+
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalListSubject>( document.getRoot(), "Answer" )._bValid );
+
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "JSONFields.ExpectedObject" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    for ( const char* pBody : { R"({ "items": [ { "qty": 1 } ] })", R"({ "items": [ { "itemid": "1", "qty": 0 } ] })", R"({ "items": [ { "itemid": "1", "qty": 1 }, 7 ] })",
+                                R"({ "items": { "itemid": "1", "qty": 1 } })", R"({ "items": [ { "itemid": "1", "qty": "x" } ] })" } )
+    {
+        sw::JSONDocument broken;
+        SW_REQUIRE_TRUE( broken.parse( pBody ) );
+        listIgnored.clear();
+        SW_EXPECT_FALSE_MSG( sw::JSONFields::readExternal<sw::ExternalListSubject>( broken.getRoot(), "Answer", listIgnored )._bValid, pBody );
+    }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 바깥 문서는 JSON 형식이 칸 형식과 맞을 때만 읽는다. 글 칸은 글, 정수 칸은 정수로 적은 수, 불리언 칸은 true · false 다. `LooseNumber` 칸만 숫자 · 숫자 글을 둘 다 받는다
+ * @details 글 처리기는 숫자 · 객체의 덤프 글을, 수 처리기는 숫자 글을, 불리언 처리기는 "yes" · 1 을 받는다. 서명한 토큰의 `iss` 나 영수증 수량이 다른 형식으로 와도 읽히지 않게 한다.
+ *          정수는 JSON 정수 그대로 읽어 2^53 밖도 정확하고, int64 밖(2^63)은 거절한다. 설정 파일 읽기(`readProperties`)는 이 검사를 하지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalScalarShapeMustMatch )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "text": "a", "count": 9007199254740993, "flag": true, "ratio": 1, "when": null, "looseText": 123, "looseCount": "42" })" ) );
+    sw::vector<sw::string> listIgnored;
+    auto [subject, bRead] = sw::JSONFields::readExternal<sw::ExternalScalarSubject>( document.getRoot(), "Answer", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( subject._text == "a" );
+    SW_EXPECT_EQUAL( sw::int64{ 9007199254740993 }, subject._count );
+    SW_EXPECT_TRUE( subject._bFlag );
+    SW_EXPECT_EQUAL( 1.0f, subject._ratio );
+    SW_EXPECT_FALSE( subject._when.has_value() );
+    SW_EXPECT_TRUE( subject._looseText == "123" );
+    SW_EXPECT_EQUAL( sw::int64{ 42 }, subject._looseCount );
+
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    for ( const char* pBody : { R"({ "text": 5 })", R"({ "text": { "a": 1 } })", R"({ "text": [ "a" ] })", R"({ "text": null })", R"({ "count": 1.5 })", R"({ "count": 3.0 })",
+                                R"({ "count": 1e3 })", R"({ "count": "3" })", R"({ "count": 9223372036854775808 })", R"({ "flag": "yes" })", R"({ "flag": 1 })", R"({ "ratio": "0.5" })",
+                                R"({ "when": "1700000000000" })", R"({ "looseText": 1.5 })", R"({ "looseCount": true })", R"({ "looseCount": 2.5 })" } )
+    {
+        sw::JSONDocument broken;
+        SW_REQUIRE_TRUE( broken.parse( pBody ) );
+        listIgnored.clear();
+        SW_EXPECT_FALSE_MSG( sw::JSONFields::readExternal<sw::ExternalScalarSubject>( broken.getRoot(), "Answer", listIgnored )._bValid, pBody );
+    }
+
+    // 우리가 쓰는 설정 파일 읽기는 처리기의 글 읽기 그대로다(숫자 글 · "yes" · 숫자로 쓴 글을 받는다)
+    sw::JSONDocument settings;
+    SW_REQUIRE_TRUE( settings.parse( R"({ "text": 5, "count": "3", "flag": "yes" })" ) );
+    auto [loose, bLooseRead] = sw::JSONFields::readProperties<sw::ExternalScalarSubject>( settings.getRoot(), "Settings" );
+    SW_REQUIRE_TRUE( bLooseRead );
+    SW_EXPECT_TRUE( loose._text == "5" );
+    SW_EXPECT_EQUAL( sw::int64{ 3 }, loose._count );
+    SW_EXPECT_TRUE( loose._bFlag );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 벡터 칸은 글 · 숫자 배열 · 축 객체(VRM 0.x)를 받고, 축이 빠지거나 모르는 축이 있으면 거절한다. 비밀 컨테이너는 값을 로그에 싣지 않고 거절한다
+ * @details 비밀 컨테이너는 글 처리기가 늘 실패해 예전에는 `ValueUnreadable` 오류 글에 배열 값(토큰)이 그대로 남았다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONVectorShapesAndSecretContainer )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "offset": { "z": 3, "x": 1, "y": 2 }, "tint": [0.5, 0.25, 1, 1] })" ) );
+    auto [shape, bRead] = sw::JSONFields::readProperties<sw::VectorShapeSubject>( document.getRoot(), "Shape" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( shape._offset == sw::float3( 1.0f, 2.0f, 3.0f ) );
+    SW_EXPECT_TRUE( shape._tint == sw::float4( 0.5f, 0.25f, 1.0f, 1.0f ) );
+
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    sw::JSONDocument badAxis;
+    SW_REQUIRE_TRUE( badAxis.parse( R"({ "offset": { "x": 1, "y": 2, "q": 3 } })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( badAxis.getRoot(), "Shape" )._bValid );
+    sw::JSONDocument missingAxis;
+    SW_REQUIRE_TRUE( missingAxis.parse( R"({ "offset": { "x": 1, "z": 3 } })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( missingAxis.getRoot(), "Shape" )._bValid );
+
+    SW_EXPECT_LOG( "JSONFields.SecretShapeUnsupported" );
+    sw::JSONDocument secretList;
+    SW_REQUIRE_TRUE( secretList.parse( R"({ "listToken": ["token-a", "token-b"] })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::VectorShapeSubject>( secretList.getRoot(), "Shape" )._bValid );
+}
+
+/**
+ * @brief [ReflectionContainersTest] `ExternalKey` 칸은 앞 밑줄째 키로 읽고, 밑줄을 뗀 철자는 모르는 키다. 다른 칸은 C++ 이름 규칙 그대로다
+ * @details 유니티 셰이더 프로퍼티(`_Color`)와 부하 시나리오(`_minMs`) 키는 앞 밑줄이 키의 일부다. `Name` 은 C++ 이름 꼴로 읽혀 밑줄이 떨어진다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
+{
+    const sw::TypeInfo& typeInfo = *sw::ExternalKeySubject::StaticType();
+    SW_REQUIRE_EQUAL( size_t{ 3 }, typeInfo._listProperty.size() );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[0] ) == "_Color" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[1] ) == "_minMs" );
+    SW_EXPECT_TRUE( sw::XMLFields::getAttributeName( typeInfo._listProperty[2] ) == "plain" );
+
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "_Color": [1, 0.5, 0, 1], "_minMs": 20, "plain": 2 })" ) );
+    auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( document.getRoot(), "Material" );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( subject._color == sw::float4( 1.0f, 0.5f, 0.0f, 1.0f ) );
+    SW_EXPECT_EQUAL( sw::int32{ 20 }, subject._minimum );
+    SW_EXPECT_EQUAL( 2.0f, subject._plain );
+
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    sw::JSONDocument stripped;
+    SW_REQUIRE_TRUE( stripped.parse( R"({ "Color": [1, 0.5, 0, 1] })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalKeySubject>( stripped.getRoot(), "Material" )._bValid );
 }
 
 /**

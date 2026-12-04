@@ -54,7 +54,7 @@ namespace sw
 {
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
-        return makePropertyAttributeName( prop._name.view() );
+        return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : makePropertyAttributeName( prop._name.view() );
     }
 
     string XMLFields::getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField )

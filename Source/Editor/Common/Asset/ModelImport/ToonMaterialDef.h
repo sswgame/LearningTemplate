@@ -82,20 +82,21 @@ namespace sw::editor
         ToonAlphaMode    _alphaMode{ ToonAlphaMode::Opaque };
         uint8            _bTwoSided{ SW_FALSE };
 
-        // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 `ToonMaterialDef.cpp` 의 키 표(`kArrVrm0Float` · `kArrVrm0Texture` · `kArrVrm0Color` · `kArrMtoon1Key`)입니다.
-        // 모르는 키는 오류다. 철자가 틀린 키가 조용히 기본값이 되지 않게 하는 이 저장소의 규칙이다. 아는데 지원하지 않는 키(텍스처 확장 · 0 이 아닌 texCoord 등)는
+        // VRM 머티리얼 읽기와 엔진 툰 머티리얼 쓰기를 담당합니다. 모든 함수가 static 입니다. 지원하는 키의 기준은 리플렉션 구조체(`GltfMaterialParams.h` · `VrmMtoon1Params.h`)이고,
+        // 0.x 셰이더 프로퍼티 표도 `Vrm0Mtoon*Params` 칸이다. 원본은 바깥 도구(UniVRM)가 쓴 파일이라 모르는 키 · 지원하지 않는 값
+        // (텍스처 확장 · 0 이 아닌 texCoord 등)은 오류로 멈추지 않고 무시 목록에 남긴다(`JSONFields::readExternal` 규칙). 틀린 값은 오류다.
         /**
          * @brief VRM 0.x 의 `materialProperties[]` 원소 하나를 읽습니다. @p gltfMaterial 은 같은 번호의 glTF 머티리얼이며, 셰이더가 `VRM_USE_GLTFSHADER` 일 때 씁니다.
          * @details 0.x 의 색은 감마 공간(유니티 색)이므로 선형으로 바꾼다. 계단은 0.x 의 [ShadeShift, lerp(1, ShadeShift, ShadeToony)] 구간을 1.0 의
          *          (shadingShift, shadingToony) 로 옮겨 같은 경계가 되게 한다. 외곽선 두께는 월드에서는 cm 를 m 로, 화면에서는 NDC 의 1 % 단위를 화면 높이 비율(× 0.005)로 바꾼다.
-         * @return 읽은 정의. 모르는 키, 셰이더, 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
+         * @return 읽은 정의. 지원하지 않는 셰이더나 읽지 못한 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
          */
         [[nodiscard]] static expected<ToonMaterialDef> readVrm0Material( const JSONValue& materialProperty, const JSONValue& gltfMaterial, vector<string>* pOutListIgnored );
 
         /**
          * @brief VRM 1.0 의 glTF 머티리얼 하나를 읽습니다. `extensions.VRMC_materials_mtoon` 이 있으면 MToon 으로, 없으면 glTF 기본 머티리얼을 평면 툰으로 읽습니다.
          * @details 1.0 의 값은 선형이고 이름이 엔진과 같으므로 그대로 옮긴다. `KHR_materials_emissive_strength` 를 받는다.
-         * @return 읽은 정의. 모르는 MToon 키나 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
+         * @return 읽은 정의. 읽지 못한 값이 있으면 그 이유(대상 앞에 어느 머티리얼인지)입니다.
          */
         [[nodiscard]] static expected<ToonMaterialDef> readMtoon1Material( const JSONValue& gltfMaterial, vector<string>* pOutListIgnored );
 

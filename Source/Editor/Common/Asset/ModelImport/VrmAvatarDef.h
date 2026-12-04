@@ -141,6 +141,176 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
+// VRM 확장 객체의 값 키를 읽는 리플렉션 구조체입니다(`ModelImportJSON::overlayExternal`). 키 이름이 칸 이름이고(`_bIsBinary` → `isBinary`), 노드 · 메시 번호와
+// 하위 객체 배열, 옮기지 않는 키는 읽는 쪽이 손으로 읽는다. 적지 않은 칸은 부르는 쪽이 넣어 둔 값(명세 · UniVRM 의 기본값)이라 칸 초기값은 형식일 뿐이다.
+namespace sw::editor
+{
+    /** @brief 값 키가 없는 객체입니다(키가 모두 하위 객체 · 번호 · 옮기지 않는 키). 모르는 키를 무시 목록에 모으려고 읽는다. */
+    REFLECT()
+    struct VrmKeysOnlyParams
+    {
+        REFLECT_BODY();
+    };
+
+    /** @brief 이름 하나만 값인 객체입니다(1.0 콜라이더 그룹 · 스프링). */
+    REFLECT()
+    struct VrmNamedParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+    };
+
+    /** @brief 0.x `humanoid.humanBones` 원소입니다. */
+    REFLECT()
+    struct Vrm0HumanBoneParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _bone{};
+    };
+
+    /** @brief 0.x `blendShapeMaster.blendShapeGroups` 원소입니다. */
+    REFLECT()
+    struct Vrm0BlendShapeGroupParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _presetName{};
+        PROPERTY()
+        bool _bIsBinary{ false };
+    };
+
+    /** @brief 표정 바인드의 가중치입니다(0.x 는 0..100, 1.0 은 0..1). */
+    REFLECT()
+    struct VrmBindParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _weight{ 0.0f };
+    };
+
+    /** @brief 구 콜라이더입니다(0.x `colliders` 원소, 1.0 `shape.sphere`). 위치는 원본 공간이다. */
+    REFLECT()
+    struct VrmSphereParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _offset{};
+        PROPERTY()
+        float32 _radius{ 0.0f };
+    };
+
+    /** @brief 1.0 `shape.capsule` 입니다. 위치는 원본 공간이다. */
+    REFLECT()
+    struct VrmCapsuleParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _offset{};
+        PROPERTY()
+        float3 _tail{};
+        PROPERTY()
+        float32 _radius{ 0.0f };
+    };
+
+    /** @brief 0.x `secondaryAnimation.boneGroups` 원소의 값입니다. `stiffiness` 는 원본 철자다. 중력 방향은 원본 공간이다. */
+    REFLECT()
+    struct Vrm0BoneGroupParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _comment{};
+        PROPERTY( Name = "stiffiness" )
+        float32 _stiffness{ 0.0f };
+        PROPERTY()
+        float32 _gravityPower{ 0.0f };
+        PROPERTY( Name = "gravityDir" )
+        float3 _gravityDirection{};
+        PROPERTY()
+        float32 _dragForce{ 0.0f };
+        PROPERTY()
+        float32 _hitRadius{ 0.0f };
+    };
+
+    /** @brief 1.0 `springs.joints` 원소의 값입니다. 중력 방향은 원본 공간이다. */
+    REFLECT()
+    struct Vrm1JointParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _hitRadius{ 0.0f };
+        PROPERTY()
+        float32 _stiffness{ 0.0f };
+        PROPERTY()
+        float32 _gravityPower{ 0.0f };
+        PROPERTY( Name = "gravityDir" )
+        float3 _gravityDirection{};
+        PROPERTY()
+        float32 _dragForce{ 0.0f };
+    };
+
+    /** @brief 0.x `firstPerson` 의 눈 위치입니다(원본 공간). */
+    REFLECT()
+    struct Vrm0FirstPersonParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _firstPersonBoneOffset{};
+    };
+
+    /** @brief 0.x `firstPerson.meshAnnotations` 원소입니다. */
+    REFLECT()
+    struct Vrm0MeshAnnotationParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _firstPersonFlag{};
+    };
+
+    /** @brief 1.0 `firstPerson.meshAnnotations` 원소입니다. */
+    REFLECT()
+    struct Vrm1MeshAnnotationParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _type{};
+    };
+
+    /** @brief 1.0 표정 하나의 값 키입니다. override 셋은 `none` · `block` · `blend` 글이라 손으로 읽는다. */
+    REFLECT()
+    struct Vrm1ExpressionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        bool _bIsBinary{ false };
+    };
+
+    /** @brief 1.0 `lookAt` 의 눈 위치입니다(원본 공간). */
+    REFLECT()
+    struct Vrm1LookAtParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _offsetFromHeadBone{};
+    };
+} // namespace sw::editor
+
 namespace sw
 {
     class Skeleton;

@@ -108,11 +108,13 @@ namespace sw
         /** @brief 중첩 단계들입니다(바깥 → 안). 서술자(`NestedContainerDesc`)에서 짓고 사본끼리 나눈다 — 단계의 `_elementNested` 가 이 목록의 다음 원소를 가리킨다. */
         shared_ptr<const vector<NestedContainerInfo>> _pNestedLevels;
 
-        uint32                 _bitOffset;
-        ContainerKind          _containerKind;
-        uint8                  _bIsContainer  : 1;
-        uint8                  _bIsBitField   : 1;
-        [[maybe_unused]] uint8 _reservedFlags : 6;
+        uint32        _bitOffset;
+        ContainerKind _containerKind;
+        uint8         _bIsContainer : 1;
+        uint8         _bIsBitField  : 1;
+        /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`makePropertyAttributeName`)을 거치지 않는다. */
+        uint8                  _bExternalKey  : 1;
+        [[maybe_unused]] uint8 _reservedFlags : 5;
 
         /** @brief 오프셋 0, 컨테이너가 아닌 상태로 만듭니다. */
         PropertyInfo() noexcept;
@@ -423,6 +425,7 @@ namespace sw
 
     /**
      * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_bX` 는 `x` 입니다.
+     *        `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
      * @details 리플렉션 파서도 이 규칙으로 생성 목록의 속성 이름을 쓴다. 파서는 Engine.dll 을 링크하지 않아 헤더의 inline 함수로 둔다(`ReflectionEnumNames.h` 와 같은 까닭).
      */
     [[nodiscard]] inline string makePropertyAttributeName( string_view name )

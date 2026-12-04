@@ -22,6 +22,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -1168,5 +1169,91 @@ namespace sw
         optional<TestTrailingCountEnum> _pick{};
         PROPERTY()
         int32 _after{ 0 }; ///< optional 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
+    };
+
+    /** @brief 바깥 문서 읽기 샘플입니다(`ReflectionContainersTest.JSONExternalReadCollectsUnknownKeysAndMovesSecret`). 키 이름은 서비스 계정 키 파일의 꼴이다. */
+    REFLECT()
+    struct ExternalDocumentSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "client_email" )
+        string _clientEmail{};
+        PROPERTY( Required, Name = "private_key" )
+        SecretText _privateKey{};
+        PROPERTY()
+        OptionalFieldSubject _nested{};
+    };
+
+    /** @brief 구조체 원소 벡터의 원소 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). 스팀 응답의 품목 줄 꼴이라 숫자 · 숫자 글을 둘 다 받는다. */
+    REFLECT()
+    struct ExternalLineSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, LooseNumber, Name = "itemid" )
+        string _itemID{};
+        PROPERTY( Required, LooseNumber, Min = 1, Name = "qty" )
+        int64 _quantity{ 0 };
+    };
+
+    /** @brief 바깥 문서의 JSON 형식 검사 샘플입니다(`ReflectionContainersTest.JSONExternalScalarShapeMustMatch`). */
+    REFLECT()
+    struct ExternalScalarSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "text" )
+        string _text{};
+        PROPERTY( Name = "count" )
+        int64 _count{ 0 };
+        PROPERTY( Name = "flag" )
+        bool _bFlag{ false };
+        PROPERTY( Name = "ratio" )
+        float32 _ratio{ 0.0f };
+        PROPERTY( Name = "when" )
+        optional<int64> _when{};
+        PROPERTY( LooseNumber, Name = "looseText" )
+        string _looseText{};
+        PROPERTY( LooseNumber, Name = "looseCount" )
+        int64 _looseCount{ 0 };
+    };
+
+    /** @brief 구조체 원소 벡터 칸 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). */
+    REFLECT()
+    struct ExternalListSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "items" )
+        vector<ExternalLineSubject> _listItem{};
+    };
+
+    /** @brief 벡터 칸의 숫자 꼴(배열 · 축 객체)과 비밀 컨테이너 거절 샘플입니다(`ReflectionContainersTest.JSONVectorShapesAndSecretContainer`). */
+    REFLECT()
+    struct VectorShapeSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float3 _offset{};
+        PROPERTY()
+        float4 _tint{};
+        PROPERTY()
+        vector<SecretText> _listToken{};
+    };
+
+    /** @brief 앞 밑줄이 있는 바깥 키를 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExternalKeyKeepsLeadingUnderscore`). */
+    REFLECT()
+    struct ExternalKeySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExternalKey = "_Color" )
+        float4 _color{};
+        PROPERTY( ExternalKey = "_minMs" )
+        int32 _minimum{ 0 };
+        PROPERTY()
+        float32 _plain{ 0.0f };
     };
 } // namespace sw

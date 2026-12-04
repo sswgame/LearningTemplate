@@ -2,6 +2,8 @@
 
 #include "Core/Serialization/JSONWriter.h"
 
+#include "Engine/Serialization/JSON/JSONDocument.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -35,8 +37,8 @@ namespace
         return std::move( *text );
     }
 
-    /** @brief 발급자 · 대상이 맞고 `exp` · (있으면) `iat` · `quantity` 를 실수로 쓴 본문입니다. 경계 값 테스트가 씁니다. */
-    sw::JSONText makeNumberPayload( float64 expSeconds, sw::optional<float64> issuedAtSeconds, float64 quantity )
+    /** @brief 발급자 · 대상이 맞고 `exp` · (있으면) `iat` 를 실수로 쓴 본문입니다. 경계 값 테스트가 씁니다. */
+    sw::JSONText makeNumberPayload( float64 expSeconds, sw::optional<float64> issuedAtSeconds )
     {
         sw::JSONWriter writer;
         writer.beginObject();
@@ -51,8 +53,6 @@ namespace
             writer.key( "iat" );
             writer.valueFloat( *issuedAtSeconds );
         }
-        writer.key( "quantity" );
-        writer.valueFloat( quantity );
         writer.endObject();
         auto text = writer.finish();
         SW_EXPECT_TRUE( text.has_value() );
@@ -102,7 +102,7 @@ SW_TEST_CASE( JSONWebTokenTest, AcceptsAValidToken )
     const sw::optional<sw::JWTVerified> verified = verifyIDToken( provider, compact, key._publicKey );
     SW_REQUIRE_TRUE( verified.has_value() );
     sw::string subject;
-    SW_EXPECT_TRUE( verified->findText( "sub", subject ) );
+    SW_EXPECT_TRUE( verified->getClaims().findPathText( "sub", subject ) );
     SW_EXPECT_EQUAL( sw::string( "player-7" ), subject );
     SW_EXPECT_TRUE( verified->hasAudience( kAudience ) );
 }
@@ -136,8 +136,7 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsCraftedOrStaleTokens )
 }
 
 /**
- * @brief [JSONWebTokenTest] 시각 · 정수 클레임의 경계 — exp · iat 가 ±1e19 처럼 int64 밀리초로 옮길 수 없으면 서명이 맞아도 거절하고, 소수 초 exp 는 받는다.
- *        정수 클레임은 소수 · 2^53 밖을 읽지 않는다
+ * @brief [JSONWebTokenTest] 시각 클레임의 경계 — exp · iat 가 ±1e19 처럼 int64 밀리초로 옮길 수 없으면 서명이 맞아도 거절하고, 소수 초 exp 는 받는다
  */
 SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
 {
@@ -146,25 +145,12 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
     const float64               validExp = static_cast<float64>( kNow.toSeconds() + 3600 );
     const sw::optional<float64> noIssued = sw::nullopt;
 
-    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp + 0.5, noIssued, 1.0 ) ), key._publicKey ).has_value() );
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1e19, noIssued, 1.0 ) ), key._publicKey ).has_value() );
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( -1e19, noIssued, 1.0 ) ), key._publicKey ).has_value() );
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1.5, noIssued, 1.0 ) ), key._publicKey ).has_value() );   // 1970 년 — 지났다
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, -1e19, 1.0 ) ), key._publicKey ).has_value() ); // 있는 iat 가 범위 밖
-    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, static_cast<float64>( kNow.toSeconds() ), 1.0 ) ), key._publicKey ).has_value() );
-
-    const auto readQuantity = [&]( float64 quantity, int64& outQuantity )
-    {
-        const sw::optional<sw::JWTVerified> verified = verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, noIssued, quantity ) ), key._publicKey );
-        return verified.has_value() && verified->findInteger( "quantity", outQuantity );
-    };
-    int64 quantity = 0;
-    SW_EXPECT_TRUE( readQuantity( 7.0, quantity ) );
-    SW_EXPECT_EQUAL( int64( 7 ), quantity );
-    SW_EXPECT_TRUE( readQuantity( 9007199254740992.0, quantity ) ); // 2^53 — 끝 값은 받는다
-    SW_EXPECT_FALSE( readQuantity( 1.5, quantity ) );
-    SW_EXPECT_FALSE( readQuantity( 1e19, quantity ) );
-    SW_EXPECT_FALSE( readQuantity( -1e19, quantity ) );
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp + 0.5, noIssued ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1e19, noIssued ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( -1e19, noIssued ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1.5, noIssued ) ), key._publicKey ).has_value() );   // 1970 년 — 지났다
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, -1e19 ) ), key._publicKey ).has_value() ); // 있는 iat 가 범위 밖
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, static_cast<float64>( kNow.toSeconds() ) ) ), key._publicKey ).has_value() );
 }
 
 /**

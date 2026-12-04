@@ -9,11 +9,76 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 애플 서명 본문(JWSTransactionDecodedPayload · ResponseBodyV2DecodedPayload)은 서명을 확인한 뒤 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 클레임은 넘긴다.
+// 번들 · 환경은 빈 글이면 대조에서 걸러진다. 칸 꼴이 틀린 본문은 애플이 서명했어도 읽지 않는다.
+namespace sw
+{
+    /** @brief 서명한 거래(JWSTransactionDecodedPayload)에서 쓰는 클레임입니다. 시각은 유닉스 밀리초다. */
+    REFLECT()
+    struct AppleSignedTransaction
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "transactionId" )
+        string _transactionID{}; ///< 없으면 틀이 거절한다
+        PROPERTY( Name = "appAccountToken" )
+        string _buyerToken{}; ///< 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
+        PROPERTY( Name = "productId" )
+        string _productID{}; ///< 거래 하나에 상품 하나다. 없으면 틀이 거절한다(환불이면 상관없다)
+        PROPERTY( Name = "quantity" )
+        int64 _quantity{ 0 }; ///< 애플 문서: 산 상품의 수
+        PROPERTY( Name = "purchaseDate" )
+        optional<int64> _purchaseTime{};
+        PROPERTY( Name = "bundleId" )
+        string _bundleID{};
+        PROPERTY( Name = "environment" )
+        string _environment{};
+        PROPERTY( Name = "revocationDate" )
+        optional<int64> _revocationTime{}; ///< 있으면 애플이 거둔 거래다
+    };
+
+    /** @brief 서버 알림(ResponseBodyV2DecodedPayload)의 `data` 입니다. */
+    REFLECT()
+    struct AppleNotificationData
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "bundleId" )
+        string _bundleID{};
+        PROPERTY( Name = "environment" )
+        string _environment{};
+        PROPERTY( Name = "signedTransactionInfo" )
+        string _signedTransaction{}; ///< 다시 서명을 확인한 뒤에야 읽는다
+    };
+
+    /** @brief 서버 알림의 클레임입니다. 요약 알림처럼 `data` 가 없는 것은 빈 칸으로 남아 대조에서 걸러진다. */
+    REFLECT()
+    struct AppleNotification
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "notificationType" )
+        string _notificationType{};
+        PROPERTY( Name = "data" )
+        AppleNotificationData _data{};
+    };
+
+    /** @brief 알림 기록 답(`notificationHistory` 는 줄마다 서명을 확인해 따로 읽는다)의 쪽 정보입니다. */
+    REFLECT()
+    struct AppleHistoryPage
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "hasMore" )
+        bool _bHasMore{ false };
+        PROPERTY( Name = "paginationToken" )
+        string _paginationToken{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -174,33 +239,35 @@ namespace sw
             SW_LOG_ERROR_ID( "AppleReceiptValidator.SignedTransactionAppleDoes", "The signed transaction %# from Apple does not verify - check rootCertificateFile", call._query._transactionID.c_str() );
             return;
         }
-        const JWTVerified& token = *verified;
-        (void)token.findText( "transactionId", outInfo._transactionID );  // 없으면 틀이 거절한다
-        (void)token.findText( "appAccountToken", outInfo._storeBuyerID ); // 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
-        ReceiptLineItem& item = outInfo._listItem.emplace_back();         // 거래 하나에 상품 하나다. 상품 · 수가 없으면 틀이 거절한다(환불이면 상관없다)
-        (void)token.findText( "productId", item._productID );
-        (void)token.findInteger( "quantity", item._quantity ); // 애플 문서: 산 상품의 수
-        int64 purchaseMs = 0;
-        if ( token.findInteger( "purchaseDate", purchaseMs ) )
-            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs }; // 이 숫자는 밀리초다(findInteger 가 초 클레임용으로 쓰지만 값은 그대로 읽는다)
-        string bundleID;
-        if ( token.findText( "bundleId", bundleID ) == false || bundleID != _settings._bundleID )
+        vector<string>                                   listIgnoredKey;
+        const PropertyReadResult<AppleSignedTransaction> read = JSONFields::readExternal<AppleSignedTransaction>( verified->getClaims(), "apple signed transaction", listIgnoredKey );
+        if ( read._bValid == false )
+        {
+            outInfo._status      = ReceiptStatus::Invalid; // 애플이 이런 꼴을 서명하지 않는다(오류는 JSONFields 가 키 이름과 함께 남겼다)
+            outInfo._failureText = "the signed transaction has malformed fields";
+            return;
+        }
+        const AppleSignedTransaction& transaction = read._value;
+        outInfo._transactionID                    = transaction._transactionID;
+        outInfo._storeBuyerID                     = transaction._buyerToken;
+        outInfo._listItem.push_back( ReceiptLineItem{ transaction._productID, transaction._quantity } );
+        if ( transaction._purchaseTime.has_value() )
+            outInfo._purchaseTime = UnixMilliseconds{ *transaction._purchaseTime };
+        if ( transaction._bundleID != _settings._bundleID )
         {
             outInfo._status      = ReceiptStatus::Invalid;
             outInfo._failureText = "the signed transaction belongs to another bundle";
             return;
         }
-        string environment;
-        if ( token.findText( "environment", environment ) == false )
+        if ( transaction._environment.empty() )
         {
             outInfo._status      = ReceiptStatus::Invalid; // 서명한 답이 환경을 말하지 않으면 운영 결제로 치지 않는다
             outInfo._failureText = "the signed transaction has no environment";
             return;
         }
         // 운영이라고 정확히 말한 것만 운영 결제다 — Sandbox 말고도 Xcode · LocalTesting 같은 테스트 환경이 있다(기억에 의존). 샌드박스 서버의 답은 모두 샌드박스다.
-        outInfo._bSandbox  = environment != Internal::kEnvironmentProduction || _settings._bSandboxServer == SW_TRUE ? SW_TRUE : SW_FALSE;
-        int64 revocationMs = 0;
-        if ( token.findInteger( "revocationDate", revocationMs ) )
+        outInfo._bSandbox = transaction._environment != Internal::kEnvironmentProduction || _settings._bSandboxServer == SW_TRUE ? SW_TRUE : SW_FALSE;
+        if ( transaction._revocationTime.has_value() )
         {
             outInfo._status      = ReceiptStatus::Refunded;
             outInfo._failureText = "apple revoked this transaction";
@@ -224,44 +291,37 @@ namespace sw
                 SW_LOG_ERROR_ID( "AppleReceiptValidator.AppleNotificationDoesNot", "An Apple notification does not verify against the Apple root - the next poll reads it again" );
                 continue;
             }
-            string     notificationType;
-            string     bundleID;
-            string     environment;
-            string     signedTransaction;
-            const bool bShapeOk = notification->findText( "notificationType", notificationType ) && notification->findTextPath( "data.bundleId", bundleID ) &&
-                                  notification->findTextPath( "data.environment", environment ) && notification->findTextPath( "data.signedTransactionInfo", signedTransaction );
-            const bool bOurRefund = bShapeOk && notificationType == "REFUND" && bundleID == _settings._bundleID && environment == pOurEnvironment;
+            vector<string>                              listIgnoredKey;
+            const PropertyReadResult<AppleNotification> notificationRead = JSONFields::readExternal<AppleNotification>( notification->getClaims(), "apple notification", listIgnoredKey );
+            const AppleNotification&                    claims           = notificationRead._value;
+            const bool                                  bOurRefund       = notificationRead._bValid && claims._notificationType == "REFUND" && claims._data._bundleID == _settings._bundleID && claims._data._environment == pOurEnvironment &&
+                                    claims._data._signedTransaction.empty() == false;
             if ( bOurRefund == false )
                 continue;
-            const optional<JWTVerified> transaction = verifyJws( signedTransaction, now.toSeconds() );
+            const optional<JWTVerified> transaction = verifyJws( claims._data._signedTransaction, now.toSeconds() );
             if ( transaction.has_value() == false )
             {
                 outPage._bIncomplete = SW_TRUE;
                 SW_LOG_ERROR_ID( "AppleReceiptValidator.AppleRefundTransactionDoesNot", "The transaction of an Apple refund notification does not verify - the next poll reads it again" );
                 continue;
             }
-            string     transactionID;
-            string     transactionBundleID;
-            const bool bOurTransaction = transaction->findText( "transactionId", transactionID ) && isTransactionID( transactionID ) &&
-                                         transaction->findText( "bundleId", transactionBundleID ) && transactionBundleID == _settings._bundleID;
+            const PropertyReadResult<AppleSignedTransaction> transactionRead     = JSONFields::readExternal<AppleSignedTransaction>( transaction->getClaims(), "apple refunded transaction", listIgnoredKey );
+            const AppleSignedTransaction&                    refundedTransaction = transactionRead._value;
+            const bool                                       bOurTransaction     = transactionRead._bValid && isTransactionID( refundedTransaction._transactionID ) && refundedTransaction._bundleID == _settings._bundleID;
             if ( bOurTransaction == false ) // 지급 때의 거래 id 는 늘 숫자 글이다 — 다른 모양 · 다른 앱은 깨진 줄이다
                 continue;
-            UnixMilliseconds refunded     = now;
-            int64            revocationMs = 0;
-            if ( transaction->findInteger( "revocationDate", revocationMs ) )
-                refunded = UnixMilliseconds{ revocationMs };
-            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refunded ) ); // 애플 환불은 거래 전체다
+            const UnixMilliseconds refunded = refundedTransaction._revocationTime.has_value() ? UnixMilliseconds{ *refundedTransaction._revocationTime } : now;
+            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), refundedTransaction._transactionID, refunded ) ); // 애플 환불은 거래 전체다
         }
-        bool       bHasMore = false;
-        string     paginationToken;
-        const bool bMoreRead = root.readMember( "hasMore", Requirement::Optional, bHasMore ) && root.readMember( "paginationToken", Requirement::Optional, paginationToken );
-        if ( bMoreRead == false || ( bHasMore && paginationToken.empty() ) )
+        vector<string>                             listIgnoredKey;
+        const PropertyReadResult<AppleHistoryPage> page = JSONFields::readExternal<AppleHistoryPage>( root, "apple notification history", listIgnoredKey, { "notificationHistory" } );
+        if ( page._bValid == false || ( page._value._bHasMore && page._value._paginationToken.empty() ) )
         {
             outPage._bIncomplete = SW_TRUE; // 쪽이 더 있다는데 이을 수 없다
             return;
         }
-        if ( bHasMore )
-            outPage._nextPageToken = paginationToken;
+        if ( page._value._bHasMore )
+            outPage._nextPageToken = page._value._paginationToken;
     }
 
     void AppleReceiptValidator::onCredentialRejected( const HTTPClientResponse& response )
@@ -271,3 +331,5 @@ namespace sw
                          _settings._keyID.c_str() );
     }
 } // namespace sw
+
+#include "AppleReceiptValidator.cpp.gen.inl"
