@@ -217,7 +217,6 @@ namespace sw
                 if ( listEmitted[nodeIndex] == SW_FALSE )
                     order._listUnsorted.push_back( nodeIndex );
             }
-            order._listOrder.clear();
             order._listCycle = findCycle( order._listUnsorted );
         }
         return order;

@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -792,7 +793,7 @@ namespace sw
         vector<uint32>                              _listScratchDependentCursor; ///< 아래 유닛 구간을 채우는 위치다(재사용)
         vector<uint32>                              _listScratchDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다(재사용)
         vector<uint32>                              _listScratchOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다(재사용)
-        vector<uint32>                              _listScratchComponentRoot;   ///< 유닛마다 같은 성분의 대표 유닛 번호다(union-find, 대표는 성분에서 가장 작은 번호, 재사용)
+        UnionFind                                   _scratchComponentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호, 재사용)
         vector<uint32>                              _listScratchComponentOf;     ///< 유닛마다 성분 번호다(재사용)
         vector<uint32>                              _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
         GroupSyncScratch                            _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)

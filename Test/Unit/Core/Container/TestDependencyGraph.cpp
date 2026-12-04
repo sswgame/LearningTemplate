@@ -56,8 +56,9 @@ SW_TEST_CASE( DependencyGraphTest, KahnCycleIsReportedWithItsPath )
     const DependencyGraph graph = DependencyGraphTestUtil::makeCycleGraph();
     const DependencyOrder order = graph.sortInDataOrder();
     SW_EXPECT_FALSE( order.isSorted() );
-    SW_EXPECT_TRUE( order._listOrder.empty() );
-    SW_EXPECT_EQUAL( size_t{ 4 }, order._listUnsorted.size() ); // E 만 정렬됐다
+    const vector<uint32> listSorted{ 4 }; // E 만 정렬됐다
+    SW_EXPECT_TRUE( order._listOrder == listSorted );
+    SW_EXPECT_EQUAL( size_t{ 4 }, order._listUnsorted.size() );
     const vector<uint32> listCycle{ 0, 1, 2, 0 };
     SW_EXPECT_TRUE( order._listCycle == listCycle );
 }

@@ -107,28 +107,6 @@ namespace sw
                 }
             };
 
-            /** @brief union-find 에서 @p skeletalMeshIndex 의 대표 유닛 번호를 찾습니다(경로를 반으로 줄이며 오른다). */
-            static uint32 findComponentRoot( vector<uint32>& inoutListRoot, uint32 skeletalMeshIndex )
-            {
-                while ( inoutListRoot[skeletalMeshIndex] != skeletalMeshIndex )
-                {
-                    inoutListRoot[skeletalMeshIndex] = inoutListRoot[inoutListRoot[skeletalMeshIndex]];
-                    skeletalMeshIndex                = inoutListRoot[skeletalMeshIndex];
-                }
-                return skeletalMeshIndex;
-            }
-
-            /** @brief 두 유닛의 성분을 합칩니다. 대표는 더 작은 번호이므로 성분의 대표는 늘 그 성분에서 등록 순서가 가장 앞선 유닛입니다. */
-            static void uniteComponents( vector<uint32>& inoutListRoot, uint32 leftIndex, uint32 rightIndex )
-            {
-                const uint32 leftRoot  = findComponentRoot( inoutListRoot, leftIndex );
-                const uint32 rightRoot = findComponentRoot( inoutListRoot, rightIndex );
-                if ( leftRoot < rightRoot )
-                    inoutListRoot[rightRoot] = leftRoot;
-                else if ( rightRoot < leftRoot )
-                    inoutListRoot[leftRoot] = rightRoot;
-            }
-
             /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
             static uint64 findComponentIndex( const SkeletalMeshComponent& skeletalMesh )
             {
@@ -250,7 +228,7 @@ namespace sw
         , _listScratchDependentCursor{}
         , _listScratchDependent{}
         , _listScratchOrder{}
-        , _listScratchComponentRoot{}
+        , _scratchComponentSets{}
         , _listScratchComponentOf{}
         , _listScratchComponentCursor{}
         , _groupSyncScratch{}
@@ -629,20 +607,16 @@ namespace sw
     uint32 AnimationSubsystem::groupMeshesIntoComponents( uint32 skeletalMeshCount )
     {
         // 간선으로 이어진 유닛을 한 성분으로 묶는다(union-find). 대표는 성분에서 가장 작은 번호이므로 성분 번호는 "등록 순서가 가장 앞선 유닛" 순으로 매겨진다.
-        _listScratchComponentRoot.resize( skeletalMeshCount );
-        for ( uint32 skeletalMeshIndex = 0; skeletalMeshIndex < skeletalMeshCount; ++skeletalMeshIndex )
-        {
-            _listScratchComponentRoot[skeletalMeshIndex] = skeletalMeshIndex;
-        }
+        _scratchComponentSets.reset( skeletalMeshCount );
         for ( const AnimationDependencyEdge& edge : _listScratchEdge )
         {
-            AnimationSystemInternal::uniteComponents( _listScratchComponentRoot, edge._upstream, edge._dependent );
+            _scratchComponentSets.unite( edge._upstream, edge._dependent );
         }
         _listScratchComponentOf.resize( skeletalMeshCount );
         uint32 componentCount = 0;
         for ( uint32 skeletalMeshIndex = 0; skeletalMeshIndex < skeletalMeshCount; ++skeletalMeshIndex )
         {
-            const uint32 root = AnimationSystemInternal::findComponentRoot( _listScratchComponentRoot, skeletalMeshIndex );
+            const uint32 root = _scratchComponentSets.findRoot( skeletalMeshIndex );
             // 대표는 성분에서 가장 작은 번호라 자기 번호보다 앞서므로 성분 번호는 이미 정해져 있다.
             _listScratchComponentOf[skeletalMeshIndex] = ( root == skeletalMeshIndex ) ? componentCount++ : _listScratchComponentOf[root];
         }

@@ -169,7 +169,7 @@
     "Source/Engine/Content/Pack/PackReader.h": {"try-out": 2},
     "Source/Engine/Destruction/Fracture/FractureBaseComponent.h": {"try-out": 1},
     "Source/Engine/Destruction/Fracture/FractureNetworkSync.h": {"try-out": 1},
-    "Source/Engine/Destruction/UnionFind.h": {"mutable-query": 1},
+    "Source/Core/Container/UnionFind.h": {"mutable-query": 1},
     "Source/Engine/Environment/EnvironmentUtil.h": {"try-out": 2},
     "Source/Engine/Environment/Fog/FogComponent.h": {"try-out": 1},
     "Source/Engine/Environment/Foliage/FoliageComponent.h": {"mutable-query": 1, "try-out": 1},
