@@ -31,7 +31,7 @@ namespace sw
         PROPERTY( Step = 0.01, Min = -1000, Max = 1000 )
         float3 _position{};
         PROPERTY( Step = 0.01, Min = 0, Max = 10000 )
-        float32 _hookTimer{ 0.0f };
+        float32 _hookRemaining{ 0.0f }; ///< 갈고리 다음 단계까지 남은 시간(초)
         PROPERTY( Step = 0.001, Min = 0, Max = 1 )
         float32 _healProgress{ 0.0f };
         PROPERTY( Step = 0.01, Min = 0, Max = 10000 )

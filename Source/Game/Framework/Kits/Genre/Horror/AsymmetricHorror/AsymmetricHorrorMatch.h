@@ -96,7 +96,7 @@ namespace sw
         float3              _position{};
         float32             _lastMoveSpeed{ 0.0f }; ///< 이번 프레임에 움직인 속도이다(빠른 넘기 판정에 쓴다)
         Countdown           _hasteRemaining{};
-        float32             _hookTimer{ 0.0f };
+        Countdown           _hookStageRemaining{}; ///< 갈고리 다음 단계까지 남은 시간
         float32             _struggleIdle{ 0.0f }; ///< 2단계에서 몸부림을 멈춘 시간
         float32             _wiggleProgress{ 0.0f };
         Countdown           _vaultRemaining{};

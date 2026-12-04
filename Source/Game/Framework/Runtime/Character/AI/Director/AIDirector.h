@@ -17,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -136,8 +137,8 @@ namespace sw
 
         PROPERTY()
         vector<AIDirectorEncounterState> _listEncounter{};
-        PROPERTY( Min = 0 )
-        float32 _timer{ 0.0f };
+        PROPERTY()
+        Countdown _interval{}; ///< 간격 풀의 다음 뽑기까지 남은 시간
         PROPERTY( Min = 0 )
         float32 _budget{ 0.0f };
         PROPERTY()
@@ -152,9 +153,13 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32  kMaxTransitionsPerUpdate = 4;   ///< 한 프레임에 넘길 단계 수 상한. 머무는 시간이 0 인 단계끼리 끝없이 돌지 않게 한다
-        static constexpr int32  kMaxPicksPerUpdate       = 8;   ///< 풀 하나가 한 프레임에 고르는 수 상한. dt 가 길 때 한꺼번에 쏟아지지 않게 한다
-        static constexpr uint32 kMaxTraceEvent           = 256; ///< 추적이 보관하는 최근 사건 수
+        static constexpr int32 kMaxTransitionsPerUpdate = 4; ///< 한 프레임에 넘길 단계 수 상한. 머무는 시간이 0 인 단계끼리 끝없이 돌지 않게 한다
+        /**
+         * @brief 풀 하나가 한 프레임에 고르는 수 상한. dt 가 길 때 한꺼번에 쏟아지지 않게 한다.
+         * @details 간격 풀은 상한까지 밀린 횟수를 몰아 고른다(`Countdown::updateRepeatCount`). 언리얼 `FTimerManager` 반복 타이머의 기본 동작과 같다.
+         */
+        static constexpr int32  kMaxPicksPerUpdate = 8;
+        static constexpr uint32 kMaxTraceEvent     = 256; ///< 추적이 보관하는 최근 사건 수
         /** @brief 추적을 쌓는 구성인가. 배포는 추적을 만들지도 쌓지도 않는다(언리얼 Visual Logger 가 `ENABLE_VISUAL_LOG` 로 빠지는 것과 같다). */
         static constexpr bool kTraceEnabled = build::kShipping == false;
 
