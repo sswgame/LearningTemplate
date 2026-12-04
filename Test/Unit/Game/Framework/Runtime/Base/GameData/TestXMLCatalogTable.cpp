@@ -202,3 +202,24 @@ SW_TEST_CASE( XMLCatalogTableTest, ChildrenReportUnknownAndRepeatedElements )
     SW_EXPECT_EQUAL( 4u, result._loadedCount );
     SW_EXPECT_TRUE( empty.isClean() );
 }
+
+/**
+ * @brief [XMLCatalogTableTest] 원문을 주면 모르는 원소 · 되풀이 원소 오류에 경로와 그 원소의 줄이 붙고, 원문이 없으면(펼친 글) 경로만 붙는다
+ */
+SW_TEST_CASE( XMLCatalogTableTest, NameErrorsCarryTheElementLine )
+{
+    constexpr string_view kText = "<Root>\n<First/>\n<First/>\n<Mystery/>\n</Root>";
+    XMLDocument                document;
+    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, kText );
+    XMLCatalogTableTestCatalog catalog;
+
+    sw::ValidationContext context;
+    (void)XMLCatalogReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", kText } );
+    (void)XMLCatalogReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", {} } );
+    const vector<ValidationIssue>& listIssue = context.getIssues();
+    SW_REQUIRE_EQUAL( size_t( 4 ), listIssue.size() );
+    SW_EXPECT_EQUAL( string( "a.xml:4: <Root> has unknown element <Mystery>" ), listIssue[0]._message );
+    SW_EXPECT_EQUAL( string( "a.xml:3: <Root> has <First> more than once" ), listIssue[1]._message );
+    SW_EXPECT_EQUAL( string( "a.xml: <Root> has unknown element <Mystery>" ), listIssue[2]._message );
+    SW_EXPECT_EQUAL( string( "a.xml: <Root> has <First> more than once" ), listIssue[3]._message );
+}

@@ -1215,9 +1215,12 @@ namespace sw
         return error;
     }
 
-    void XMLDocument::addSourceError( ValidationContext& context, const utf8* pLogID, string_view path, uint32 line, string_view message )
+    void XMLSourceText::addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const
     {
-        context.addError( pLogID, "%#", makeSourceError( path, line, message ) );
+        if ( _path.empty() )
+            context.addError( pLogID, "%#", message );
+        else
+            context.addError( pLogID, "%#", XMLDocument::makeSourceError( _path, findLine( node ), message ) );
     }
 
     XMLNode XMLDocument::getRoot( const utf8* pName ) const

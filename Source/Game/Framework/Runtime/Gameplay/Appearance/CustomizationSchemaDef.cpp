@@ -242,9 +242,9 @@ namespace sw
                 };
                 ParameterReader reader{ inoutSchema, param, sourceName };
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrOptionElement, sourceName );
+                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrOptionElement, { sourceName } );
                 else
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrDriveElement, sourceName );
+                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrDriveElement, { sourceName } );
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
                     (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
@@ -300,7 +300,7 @@ namespace sw
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
                 };
                 PaletteReader reader{ palette, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, { sourceName } );
                 if ( palette._id.empty() )
                     return;
                 const bool bRepeated = VectorUtil::containsBy<&CustomizationSchemaCatalog::Palette::_id>( inoutListPalette, palette._id );
@@ -388,7 +388,7 @@ namespace sw
                     Element::of<&MigrationReader::readRemove>( "Remove" ),
                 };
                 MigrationReader reader{ inoutSchema, migration, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, { sourceName } );
                 inoutSchema._listMigration.push_back( migration );
             }
 
@@ -562,7 +562,7 @@ namespace sw
             Element::of<&CatalogReader::readSchema>( "Schema" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, { sourceName } );
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
         for ( CustomizationSchemaDef& schema : _listSchema )
         {

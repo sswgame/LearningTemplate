@@ -66,21 +66,16 @@ namespace sw
             /** @brief 파싱 한 번의 문맥입니다. */
             struct ParseContext
             {
-                string_view        _text;
-                string_view        _path;
+                XMLSourceText      _source; ///< 부모를 합친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
                 vector<Variable>   _listVariable;
                 UIStyleSheetAsset* _pSheet;
-                bool               _bFlattened; ///< 부모를 합친 글을 읽었다 — 노드의 위치가 @p _text 의 위치가 아니라 줄 번호를 적지 않는다
 
-                uint32 findLine( const XMLNode& node ) const
-                {
-                    return _bFlattened ? 0u : XMLDocument::computeLineNumber( _text, node.getSourceOffset() );
-                }
+                uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
 
                 /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
                 bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
                 {
-                    XMLDocument::addSourceError( context, "UIStyleSheet.Invalid", _path, findLine( node ), message );
+                    _source.addError( context, "UIStyleSheet.Invalid", node, message );
                     return false;
                 }
 
@@ -422,8 +417,13 @@ namespace sw
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
-        Internal::ParseContext context{ text, path, {}, &sheet, text.find( DataInheritance::kBaseAttribute ) != string_view::npos };
-        const XMLNode          root = document.getRoot();
+        const bool             bFlattened = text.find( DataInheritance::kBaseAttribute ) != string_view::npos;
+        Internal::ParseContext context{
+            XMLSourceText{ path, bFlattened ? string_view{} : text },
+            {},
+            &sheet
+        };
+        const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
         ValidationContext issues;
@@ -456,7 +456,7 @@ namespace sw
             Element::of<&Internal::ParseContext::readRule>( Internal::kRuleElement ),
             Element::of<&Internal::ParseContext::expandTypeVariation>( Internal::kVariationElement ),
         };
-        (void)XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement ); // 오류는 모두 issues 에 있다
+        (void)XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ); // 오류는 모두 issues 에 있다
         if ( issues.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );

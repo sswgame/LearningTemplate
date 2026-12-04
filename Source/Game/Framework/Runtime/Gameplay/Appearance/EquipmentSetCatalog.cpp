@@ -80,7 +80,7 @@ namespace sw
                         Element::of<&VariantReader::readPiece>( "Piece" ),
                     };
                     VariantReader reader{ variant, _set._id, _sourceName };
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _sourceName );
+                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, { _sourceName } );
                     _set._listVariant.push_back( variant );
                     return true;
                 }
@@ -129,7 +129,7 @@ namespace sw
                     Element::of<&EquipmentSetCatalogInternal::SetReader::readComplete>( "Complete" ).once(),
                 };
                 EquipmentSetCatalogInternal::SetReader reader{ def, _sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _sourceName );
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, { _sourceName } );
                 if ( def._listPiece.empty() )
                     context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", _sourceName, def._id.c_str() );
                 for ( const EquipmentSetVariantDef& variant : def._listVariant )
@@ -154,7 +154,7 @@ namespace sw
             Element::of<&CatalogReader::readSet>( "Set" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, { sourceName } );
         return context.getIssues().size() == errorCountBefore;
     }
 

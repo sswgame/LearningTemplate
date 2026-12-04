@@ -427,8 +427,6 @@ namespace sw
         static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
         static string makeSourceError( string_view path, uint32 line, string_view message );
-        /** @brief `makeSourceError` 의 글을 id @p pLogID 의 오류로 @p context 에 적습니다. 줄 번호로 알리는 읽기도 표 읽기(`Xml.UnknownElement`)와 같은 문맥에 모아 끝에 한 번 낸다. */
-        static void addSourceError( ValidationContext& context, const utf8* pLogID, string_view path, uint32 line, string_view message );
 
         /** @brief 이진 쿠킹본(`XMLBinary`)을 읽은 문서이면 true 입니다 — 쿠커가 부모 · 조건 · 참조 규칙을 이미 풀고 본 한 벌이다. 읽기 전용이다(쓰기 함수는 아무것도 하지 않는다). */
         bool isCooked() const;
@@ -469,5 +467,22 @@ namespace sw
         unique_ptr<Impl> _impl;
         string           _lastError;              /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
         uint8            _bLastErrorNotFound : 1; /**< 마지막 실패가 "파일 없음" 이었는가(`isLastErrorNotFound`) — 초기값은 생성자가 정한다 */
+    };
+
+    /**
+     * @struct XMLSourceText
+     * @brief 노드를 읽은 원문과 그 경로입니다. 읽기 오류를 `경로:줄: 까닭` 으로 적습니다.
+     * @details 노드는 바이트 위치만 알아서(pugixml `offset_debug`) 줄은 원문으로 센다. 부모 · 조건을 펼친 글을 읽었으면 위치가 파일의 줄과 맞지 않으므로
+     *          `_text` 를 비운다. 그러면 줄 0 이고 오류 글에는 경로만 붙는다(`makeSourceError`). 경로도 비면 까닭만 적는다.
+     */
+    struct SW_API XMLSourceText
+    {
+        string_view _path; ///< 오류 글 앞에 붙는 이름(대개 경로)
+        string_view _text; ///< 문서를 파싱한 원문. 펼친 글이면 비운다
+
+        /** @brief @p node 의 줄(1 부터)입니다. 모르면 0 입니다. */
+        [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
+        /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
+        void addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const;
     };
 } // namespace sw

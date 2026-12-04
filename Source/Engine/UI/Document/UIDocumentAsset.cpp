@@ -40,22 +40,18 @@ namespace sw
             static constexpr utf8   kFragmentProperty[]      = "_document";
             static constexpr uint32 kMaxFragmentDepth        = 16; ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
 
-            /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호), 경로, 결과, 오류를 가집니다. */
+            /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
             {
-                string_view      _text;
-                string_view      _path;
+                XMLSourceText    _source; ///< 조건 · 층을 펼친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
                 UIDocumentAsset* _pAsset;
 
-                uint32 findLine( const XMLNode& node ) const
-                {
-                    return XMLDocument::computeLineNumber( _text, node.getSourceOffset() );
-                }
+                uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
 
                 /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
                 bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
                 {
-                    XMLDocument::addSourceError( context, "UIDocument.Invalid", _path, findLine( node ), message );
+                    _source.addError( context, "UIDocument.Invalid", node, message );
                     return false;
                 }
 
@@ -487,8 +483,11 @@ namespace sw
         XMLDocument document;
         if ( document.parse( text, path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
-        const Internal::ParseContext context{ text, path, &asset };
-        const XMLNode                root = document.getRoot();
+        const Internal::ParseContext context{
+            XMLSourceText{ path, bComposed ? string_view{} : sourceText },
+            &asset
+        };
+        const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIDocumentAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 

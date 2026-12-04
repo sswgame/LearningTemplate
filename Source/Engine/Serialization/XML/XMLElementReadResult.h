@@ -16,8 +16,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -79,13 +77,13 @@ namespace sw
         /**
          * @brief 원소 @p parent 의 자식을 표로 적힌 순서대로 읽습니다. 이름은 `XMLNode::isNamed` 로 비교합니다.
          * @details 표에 없는 이름은 `Xml.UnknownElement`, `once` 줄을 두 번 적으면 `Xml.RepeatedElement` 이고 모두 실패로 셉니다.
-         *          @p sourceLabel 을 주면 이름 오류를 그 출처로 적는다. 한 문맥에 여러 파일을 모으는 읽기(외형)가 파일 이름을 넘긴다.
+         *          @p source 를 주면 이름 오류를 그 원소의 `경로:줄:` 로 적는다(원문이 없으면 경로만). 한 문맥에 여러 파일을 모으는 읽기(외형)는 파일 이름만 넘긴다.
          */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], string_view sourceLabel = {} )
+                                                                const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], const XMLSourceText& source = {} )
         {
-            XMLElementReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            XMLElementReadResult result = validateNames( parent, context, arrElement, source );
             for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
             {
                 for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
@@ -102,9 +100,9 @@ namespace sw
         /** @brief `readChildren` 의 표 순서 버전입니다. 파일 안의 순서와 상관없이 앞 줄을 먼저 다 읽는다(뒤 줄이 앞 줄의 결과를 찾아보는 정의). */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                            const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], string_view sourceLabel = {} )
+                                                                            const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], const XMLSourceText& source = {} )
         {
-            XMLElementReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            XMLElementReadResult result = validateNames( parent, context, arrElement, source );
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
             {
                 for ( XMLNode node = parent.findChild( element._pName ); node; node = node.findNextSibling( element._pName ) )
@@ -119,32 +117,31 @@ namespace sw
         /** @brief 표에 없는 이름의 원소와 두 번 적은 `once` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
-                                                                 string_view sourceLabel )
+                                                                 const XMLSourceText& source )
         {
             const utf8* arrName[Count];
             for ( size_t index = 0; index < Count; ++index )
             {
                 arrName[index] = arrElement[index]._pName;
             }
-            const string previousLabel = context.getSourceLabel();
-            if ( sourceLabel.empty() == false )
-                context.setSource( 0, sourceLabel );
-            vector<const utf8*>  listUnknown;
             XMLElementReadResult result;
-            result._failedCount = parent.collectUnknownChildren( arrName, static_cast<uint32>( Count ), listUnknown );
-            if ( result._failedCount > 0 )
-                (void)parent.reportUnknownChildren( arrName, static_cast<uint32>( Count ), context );
+            for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
+            {
+                if ( XMLNode::isKnownName( node.getName(), arrName ) )
+                    continue;
+                reportUnknown( context, source, parent, node );
+                ++result._failedCount;
+            }
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
             {
-                const XMLNode first = element._bOnce == SW_TRUE ? parent.findChild( element._pName ) : XMLNode{};
-                if ( first && first.findNextSibling( element._pName ) )
+                const XMLNode first  = element._bOnce == SW_TRUE ? parent.findChild( element._pName ) : XMLNode{};
+                const XMLNode second = first ? first.findNextSibling( element._pName ) : XMLNode{};
+                if ( second )
                 {
-                    reportRepeated( context, parent.getName(), element._pName );
+                    reportRepeated( context, source, parent, second );
                     ++result._failedCount;
                 }
             }
-            if ( sourceLabel.empty() == false )
-                context.setSource( 0, previousLabel );
             return result;
         }
         template <typename TReader, typename TValueRead>
@@ -155,8 +152,10 @@ namespace sw
             else if ( element._bCounted == SW_TRUE )
                 ++inoutResult._loadedCount;
         }
-        /** @brief 한 번만 적는 원소를 되풀이했다고 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다. */
-        static void reportRepeated( ValidationContext& context, const utf8* pParentName, const utf8* pName );
+        /** @brief @p parent 아래 표에 없는 원소 @p node 를 @p context 에 오류로 적습니다(`Xml.UnknownElement`, 줄은 @p node 의 줄). */
+        static void reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node );
+        /** @brief 한 번만 적는 원소를 되풀이했다고 둘째 원소 @p node 의 줄로 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다. */
+        static void reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node );
     };
 
     /**
