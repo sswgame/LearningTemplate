@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/tool_policy.py\""
+            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tool_policy.py\""
           }
         ]
       },
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/tool_policy.py\""
+            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tool_policy.py\""
           }
         ]
       }

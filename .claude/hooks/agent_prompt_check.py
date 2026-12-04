@@ -9,11 +9,11 @@ PreToolUse(Agent) 훅. 작업자에게 일을 맡기는 호출을 표(`HookRules
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
-from pathlib import Path
 
-RULES_PATH = Path(__file__).with_name("HookRules.json")
+RULES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "HookRules.json")   # pathlib 은 glob · fnmatch 까지 들여 훅마다 10 ms 넘게 든다
 KIND_PATTERN = re.compile(r"작업 종류:\s*([a-z-]+)")
 
 
@@ -68,7 +68,8 @@ def check(tool_input: dict, rules: dict) -> str | None:
 
 def main() -> int:
     payload = json.load(sys.stdin)
-    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))["_agentPrompt"]
+    with open(RULES_PATH, encoding="utf-8") as stream:
+        rules = json.load(stream)["_agentPrompt"]
     reason = check(payload.get("tool_input", {}), rules)
     if reason:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}, ensure_ascii=False))
