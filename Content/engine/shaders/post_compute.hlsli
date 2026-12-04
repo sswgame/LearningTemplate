@@ -67,16 +67,12 @@ static float PostCompute::loadDeviceDepth( int2 texel )
     return Bindless::loadEngineTexel( SW_ROOT( g_PostDepthIndex ), SW_EMU_SLOT_SceneDepth, clamped ).r;
 }
 
-/**
- * @brief 화면 픽셀 위치(px)와 장치 깊이에서 뷰 깊이(m)를 구합니다. 픽셀 구현(depth_of_field.hlsl computeViewDepth)과 같은 식이고 동차 w 만 쓴다.
- */
+/** @brief 화면 픽셀 위치(px)와 장치 깊이에서 뷰 깊이(m)를 구합니다. 식은 픽셀 구현과 같은 Transform::computeViewDepthFromColumn 이고, 열은 루트 상수에서 온다. */
 static float PostCompute::computeViewDepth( float2 pixelPosition, float deviceDepth )
 {
     const float2 uv     = pixelPosition * float2( SW_ROOT( g_PostSourceTexelX ), SW_ROOT( g_PostSourceTexelY ) );
-    const float2 ndcXy  = uv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
     const float4 column = float4( SW_ROOT( g_PostInvViewProjColumn0 ), SW_ROOT( g_PostInvViewProjColumn1 ), SW_ROOT( g_PostInvViewProjColumn2 ), SW_ROOT( g_PostInvViewProjColumn3 ) );
-    const float  w      = dot( float4( ndcXy, deviceDepth, 1.0f ), column );
-    return 1.0f / max( abs( w ), 1e-6f );
+    return Transform::computeViewDepthFromColumn( uv, deviceDepth, column );
 }
 
 static void PostCompute::storeOutput( uint2 texel, float4 value )

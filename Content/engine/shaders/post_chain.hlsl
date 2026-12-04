@@ -32,114 +32,84 @@
     #include "post_grade.hlsli" // 보기 모드의 화면 버퍼 합성(CameraGrade::applyScreenBuffer)만 쓴다
 #endif
 
-// 단계마다 정의 하나 — 이 변형이 켠 단계만 일하고, 끈 단계는 색을 그대로 돌려준다(PSMain 본문에는 `#if` 가 없다).
-#if defined( SW_POST_BLOOM )
+// 단계마다 정의 하나다. 이 변형이 켠 단계만 일하고 끈 단계는 색을 그대로 돌려준다. 고르는 `#if` 는 함수 안에만 두어 PSMain 본문에는 `#if` 가 없다.
+// 출력 갈래는 셋이다: SW_POST_TONEMAP(톤맵까지), SW_POST_DISPLAY_ENCODE(톤맵 없는 2D · 툰, 부호화만), 둘 다 없음(앞의 Tonemap 패스가 끝낸 신호).
 float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )
 {
-    // 자르지 않는다 — 장면 색 · 단계 파이프라인의 중간 타깃이 모두 `R16G16B16A16_FLOAT` 라 1.0 을 넘는 값이 톤맵까지 간다.
+#if defined( SW_POST_BLOOM )
+    // 자르지 않는다. 장면 색 · 단계 파이프라인의 중간 타깃이 모두 `R16G16B16A16_FLOAT` 라 1.0 을 넘는 값이 톤맵까지 간다.
     // 여기서 [0,1] 로 자르면 톤맵 `x / (x + 1)` 의 최대가 0.5 가 되어 밝은 바닥 위의 더하기 블렌드(입자)가 보이지 않는다.
     // 파이프라인이 낮춘 해상도의 밝은 부분(BloomBright)을 Present 입력으로 걸면 그것을 업샘플한다(post_bloom.hlsl 의 Bloom 패스와 같은 고르기). 인덱스는 패스 상수라 분기가 고르다.
     const bool bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
     return bHasDownsampledBright ? Bloom::applyBright( uv, color ) : Bloom::apply( uv, sourceTexel, color );
-}
 #else
-float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )
-{
     return color;
-}
 #endif
+}
 
+float3 applyOutline( float2 uv, float2 depthTexel, float3 color )
+{
 #if defined( SW_POST_OUTLINE )
-float3 applyOutline( float2 uv, float2 depthTexel, float3 color )
-{
     return Outline::apply( uv, depthTexel, color );
-}
 #else
-float3 applyOutline( float2 uv, float2 depthTexel, float3 color )
-{
     return color;
-}
 #endif
+}
 
-#if defined( SW_POST_TONEMAP )
-// 렌즈(왜곡 · 색수차 · 선명화)는 원본을 다시 읽어야 해서 원본을 읽는 자리에 둔다 — 톤맵과 함께 켜진다(톤맵 없는 체인은 뒤의 Tonemap 패스가 한다).
+// 렌즈(왜곡 · 색수차 · 선명화)는 원본을 다시 읽어야 해서 원본을 읽는 자리에 둔다. 톤맵과 함께 켜진다(톤맵 없는 체인은 뒤의 Tonemap 패스가 한다).
 bool hasLensSource()
 {
+#if defined( SW_POST_TONEMAP )
     return CameraGrade::hasLens();
+#else
+    return false;
+#endif
 }
 
 float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
 {
+#if defined( SW_POST_TONEMAP )
     return CameraGrade::applyLens( uv, sourceTexel, source );
+#else
+    return source;
+#endif
 }
 
 float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
 {
-    // 뷰의 후처리 값은 톤맵과 함께 간다 — 노출 · 컬러 그레이딩은 톤맵 앞, LUT · 색 보정 · 비네트 · 레터박스는 뒤(post_grade.hlsli). 후처리를 끈 뷰는 PSMain 에서 원본을 고른다.
+#if defined( SW_POST_TONEMAP )
+    // 뷰의 후처리 값은 톤맵과 함께 간다. 노출 · 컬러 그레이딩은 톤맵 앞, LUT · 색 보정 · 비네트 · 레터박스는 뒤(post_grade.hlsli). 후처리를 끈 뷰는 PSMain 에서 원본을 고른다.
     const float3 hdrColor = color;
     color                 = CameraGrade::applyColorGrading( CameraGrade::applyExposure( color ) );
     color                 = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
     // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다(tonemap.hlsl 과 같은 자리).
     return CameraGrade::applyScreenBuffer( uv, hdrColor, DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) ) ) );
-}
-
-// 후처리를 끈 뷰는 선형 원본을 낸다. 화면 뷰에 낼 때는 부호화한다.
-float3 applySkippedPost( float3 source )
-{
-    return DisplayEncode::toViewOutputFromLinear( source );
-}
 #elif defined( SW_POST_DISPLAY_ENCODE )
-bool hasLensSource()
-{
-    return false;
-}
-
-float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
-{
-    return source;
-}
-
-// 톤맵 없는 파이프라인(2D · 툰)의 Present. 선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
-float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
-{
+    // 톤맵 없는 파이프라인(2D · 툰)의 Present. 선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
     // 화면 버퍼 보기 중 이 패스가 가진 것(톤맵 앞 색, 선언한 속도)도 여기서 합성한다. 노출 False Color 는 노출을 걸지 않는 패스라 보기 모드 표가 막는다(RenderViewModePass::Tonemap).
     return CameraGrade::applyScreenBuffer( uv, color, DisplayEncode::toViewOutputFromLinear( color ) );
-}
-
-float3 applySkippedPost( float3 source )
-{
-    return DisplayEncode::toViewOutputFromLinear( source );
-}
 #else
-bool hasLensSource()
-{
-    return false;
+    return color; // 톤맵 패스 뒤의 Present(디퍼드 · 단계 파이프라인). 원본이 이미 신호다
+#endif
 }
 
-float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
-{
-    return source;
-}
-
-// 톤맵 패스 뒤의 Present(디퍼드 · 단계 파이프라인). 원본이 이미 신호다.
-float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
-{
-    return color;
-}
-
+// 후처리를 끈 뷰는 선형 원본을 낸다. 화면 뷰에 낼 때는 부호화한다. 앞 패스가 톤맵을 끝냈으면 원본이 이미 신호다.
 float3 applySkippedPost( float3 source )
 {
+#if defined( SW_POST_TONEMAP ) || defined( SW_POST_DISPLAY_ENCODE )
+    return DisplayEncode::toViewOutputFromLinear( source );
+#else
     return source;
-}
 #endif
+}
 
-#if defined( SW_POST_FXAA )
 // 원본을 읽는 단계다. FXAA 는 이웃 픽셀을 읽어야 해서 블룸 · 외곽선 · 톤맵 뒤의 색에는 걸 수 없다(합친 체인에는 그 색이 이 픽셀 하나뿐이다).
-// 렌즈 뒤다(언리얼 차례 — 색수차 · 선명화는 톤맵 패스, FXAA 는 그 뒤). 렌즈를 켠 뷰는 FXAA 가 이웃도 렌즈를 건 원본으로 읽는다(post_fxaa.hlsli).
+// 렌즈 뒤다(언리얼 차례: 색수차 · 선명화는 톤맵 패스, FXAA 는 그 뒤). 렌즈를 켠 뷰는 FXAA 가 이웃도 렌즈를 건 원본으로 읽는다(post_fxaa.hlsli).
 // 톤맵 앞이면 선형 HDR 이라 노출을 곱해 휘도를 누른다(Godot 4 tonemap.glsl 의 FXAA 와 같은 자리). 켤지는 뷰마다라 패스 플래그다.
 float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
 {
     float3 color = lensed;
+#if defined( SW_POST_FXAA )
     SW_BRANCH if ( ( g_Flags & SW_PASS_FLAG_FXAA ) != 0u )
     {
     #if defined( SW_POST_TONEMAP )
@@ -151,14 +121,9 @@ float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
     #endif
         color = Fxaa::apply( uv, sourceTexel, lensed, hdrExposure, hasLensSource() );
     }
+#endif
     return color;
 }
-#else
-float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
-{
-    return lensed;
-}
-#endif
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

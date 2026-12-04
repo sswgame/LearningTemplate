@@ -31,16 +31,10 @@ float2 computeTapOffset( uint tapIndex )
     return float2( cos( angle ), sin( angle ) ) * radius;
 }
 
-/**
- * @brief 화면 UV 의 뷰 깊이(카메라 앞축 거리, m)입니다. 깊이 버퍼 값을 역뷰-투영으로 되돌린 동차 좌표의 w 의 역수가 클립 w(= 뷰 깊이)다.
- * @details 원근 투영에서 (ndc, depth, 1) · 역행렬 = 월드 / 클립 w 이므로 별도의 근 · 원 평면 상수가 필요 없다.
- */
-float computeViewDepth( float2 uv )
+/** @brief 화면 UV 의 뷰 깊이(m)입니다. 깊이는 점 샘플로 읽는다. */
+float sampleViewDepth( float2 uv )
 {
-    const float  deviceDepth = PassTexture::sampleDepthPoint( uv ).r;
-    const float2 ndcXy       = uv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
-    const float4 world       = mul( float4( ndcXy, deviceDepth, 1.0f ), g_InvViewProj );
-    return 1.0f / max( abs( world.w ), 1e-6f );
+    return Transform::computeViewDepthFromDepth( uv, PassTexture::sampleDepthPoint( uv ).r );
 }
 
 /** @brief 그 깊이의 착란원 반지름(px)입니다. 상한(g_CameraLens.z)으로 자른다. */
@@ -129,7 +123,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 source      = PassTexture::sampleSourcePoint( input._uv ).rgb;
-    const float  centerDepth = computeViewDepth( input._uv );
+    const float  centerDepth = sampleViewDepth( input._uv );
     const float  centerBlur  = computeBlurRadius( centerDepth );
 
     float3 colorSum  = source;
@@ -138,7 +132,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     {
         const float2 offsetPixels = computeTapOffset( tapIndex ) * centerBlur;
         const float2 tapUv        = input._uv + offsetPixels * g_SourceTexel.xy;
-        const float  tapDepth     = computeViewDepth( tapUv );
+        const float  tapDepth     = sampleViewDepth( tapUv );
         const float  tapBlur      = computeBlurRadius( tapDepth );
         // 앞의 탭은 자기 착란원이 이 픽셀까지 닿는 만큼만 센다(1 px 에 걸쳐 부드럽게). 뒤의 탭은 이 픽셀의 착란원 안이므로 다 센다.
         const bool  bNearer = tapDepth < centerDepth;

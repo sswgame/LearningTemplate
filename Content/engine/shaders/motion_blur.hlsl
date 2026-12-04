@@ -23,14 +23,6 @@ float2 samplePixelVelocity( float2 uv, float depth )
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );
 }
 
-/** @brief 화면 UV 와 장치 깊이의 뷰 깊이(m)입니다(depth_of_field.hlsl computeViewDepth 와 같은 식). */
-float computeViewDepth( float2 uv, float deviceDepth )
-{
-    const float2 ndcXy = uv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
-    const float4 world = mul( float4( ndcXy, deviceDepth, 1.0f ), g_InvViewProj );
-    return 1.0f / max( abs( world.w ), 1e-6f );
-}
-
 /** @brief 거리 @p distance 를 속도 길이 @p speed 가 덮는 몫(원뿔) — 둘 다 픽셀. */
 float computeCone( float distance, float speed )
 {
@@ -50,7 +42,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float2 neighborMax   = Bindless::sampleIndexWith( SW_ENGINE_ROLE( VelocityNeighborMax ), SW_SAMPLER_POINT_CLAMP, PassTexture::toViewRectUV( input._uv ) ).rg;
     const float2 pixelScale    = PassTexture::getPassRectSize().xy; // UV → 이 패스(출력 공간일 수 있다)의 픽셀
     const float  centerSpeed   = length( samplePixelVelocity( input._uv, depth ) * pixelScale );
-    const float  centerDepth   = computeViewDepth( input._uv, depth );
+    const float  centerDepth   = Transform::computeViewDepthFromDepth( input._uv, depth );
     const float  neighborSpeed = length( neighborMax );
 
     // 이 픽셀 자신 — McGuire 처럼 1 / 속도(픽셀)로 무게를 둔다(빠를수록 이웃 표본 몫이 커진다).
@@ -63,7 +55,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         const float2 sampleUv     = input._uv + neighborMax * ratio;
         const float  sampleDepth  = PassTexture::sampleDepthPoint( sampleUv ).r;
         const float  sampleSpeed  = length( samplePixelVelocity( sampleUv, sampleDepth ) * pixelScale );
-        const float  sampleView   = computeViewDepth( sampleUv, sampleDepth );
+        const float  sampleView   = Transform::computeViewDepthFromDepth( sampleUv, sampleDepth );
         const float  distance     = length( neighborMax * ratio * pixelScale );
         const float  sampleFront  = saturate( 1.0f - ( sampleView - centerDepth ) / kSoftDepthExtent ); // 표본이 이 픽셀보다 앞(또는 같은 깊이)
         const float  sampleBehind = saturate( 1.0f - ( centerDepth - sampleView ) / kSoftDepthExtent ); // 표본이 이 픽셀보다 뒤(또는 같은 깊이)
