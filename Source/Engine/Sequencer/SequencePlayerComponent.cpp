@@ -20,11 +20,12 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Presentation/IUILayerVisibility.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

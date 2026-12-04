@@ -9,7 +9,8 @@
 
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

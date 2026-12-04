@@ -5,11 +5,11 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

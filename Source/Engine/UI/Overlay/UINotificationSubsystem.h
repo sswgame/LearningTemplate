@@ -15,10 +15,11 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Presentation/IPlayerNotificationSink.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

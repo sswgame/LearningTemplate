@@ -16,13 +16,14 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Movement/IBoostReceiver.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 장치 볼륨의 상태 없는 반응(부스트 패드 · 발사대 · 연출 신호)입니다. 볼륨의 진입 동작(`TriggerComponent::_onEnter`)이 대상 칸에 활성자를 넣어 부른다.
 // 셋 다 월드마다 같이 도는 일(이동 시뮬레이션 · 보이는 연출)이라 판정 자리를 거르지 않는다(`GameplayAuthority::Local`).

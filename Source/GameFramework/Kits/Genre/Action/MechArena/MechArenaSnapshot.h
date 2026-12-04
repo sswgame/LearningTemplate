@@ -15,11 +15,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

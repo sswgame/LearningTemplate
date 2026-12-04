@@ -6,11 +6,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

@@ -12,9 +12,10 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetReadOrigin.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <pugixml.hpp>
 

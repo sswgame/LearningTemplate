@@ -11,9 +11,9 @@
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
 #include "EngineDev/Automation/IAutomationRuntime.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

@@ -12,8 +12,9 @@
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
 
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

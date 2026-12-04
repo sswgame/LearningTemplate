@@ -22,9 +22,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectedAny.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectedAny.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

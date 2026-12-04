@@ -9,10 +9,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

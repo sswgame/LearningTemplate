@@ -14,7 +14,6 @@
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
@@ -24,6 +23,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <mutex>
 

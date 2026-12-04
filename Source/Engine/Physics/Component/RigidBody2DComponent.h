@@ -15,8 +15,9 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

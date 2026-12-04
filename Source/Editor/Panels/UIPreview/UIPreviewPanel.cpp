@@ -32,7 +32,6 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
@@ -44,6 +43,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 

@@ -4,11 +4,11 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "sw/dev/HotReloadProbeVariant.h" // 빌드 트리의 판 머리(`SW_HOTRELOAD_PROBE_STEP`) — 시나리오 단계 `<RebuildModule variant>` 가 덮는다(Games/Playground/CMakeLists.txt)
 
 #include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -29,9 +29,10 @@
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/LightGrid.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

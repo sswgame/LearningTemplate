@@ -12,7 +12,7 @@
 #include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
-#include "Engine/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

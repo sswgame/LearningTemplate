@@ -13,15 +13,15 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
@@ -509,7 +509,7 @@ SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
     const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
 }

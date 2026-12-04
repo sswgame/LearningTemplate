@@ -25,9 +25,9 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 

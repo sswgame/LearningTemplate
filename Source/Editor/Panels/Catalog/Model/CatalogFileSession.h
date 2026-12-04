@@ -13,8 +13,9 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 카탈로그 창 왼쪽 목록입니다 — 파일을 종류 · 에셋 id 순으로 두고, 거르개에 맞는 파일을 종류별로 묶습니다(ImGui 없음).
 namespace sw::editor

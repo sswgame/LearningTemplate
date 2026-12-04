@@ -19,9 +19,9 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -7,11 +7,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionEnumNames.h"
-
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+
+#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {
@@ -787,7 +787,7 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValidateKeyRemoved", site,
                                         "%#() on '%#' has '%#', but editor data validation is not an annotation key. Register the check in a development module "
                                         "(EngineDev, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ... ) "
-                                        "from Engine/Reflection/DataValidator.h.",
+                                        "from Foundation/Reflection/DataValidator.h.",
                                         desc._pMacroName, owner, token );
                 continue;
             }

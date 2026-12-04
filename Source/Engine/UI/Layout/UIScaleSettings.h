@@ -10,9 +10,10 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

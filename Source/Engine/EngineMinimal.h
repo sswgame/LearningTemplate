@@ -13,4 +13,5 @@
 #include "Engine/Base/CoordinateAxis.h" // 축 · 평면 · 처리기 갈래는 층마다 쓰는 열거 하나씩이다(include 는 TypeAliases · 열거형 표식뿐)
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/ProcessorKind.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h" // 열거형 표식은 어느 헤더에서나 쓴다(잎 헤더, include 없음)
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h" // 열거형 표식은 어느 헤더에서나 쓴다(잎 헤더, include 없음)

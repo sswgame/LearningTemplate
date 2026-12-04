@@ -10,12 +10,13 @@
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
 #include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {

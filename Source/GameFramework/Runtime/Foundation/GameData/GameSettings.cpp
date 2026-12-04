@@ -9,10 +9,6 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -23,6 +19,11 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
+
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

@@ -20,7 +20,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -33,6 +32,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

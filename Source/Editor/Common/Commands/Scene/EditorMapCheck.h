@@ -12,7 +12,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

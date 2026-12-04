@@ -4,11 +4,12 @@
  */
 #pragma once
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/TextAddress.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+
+#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

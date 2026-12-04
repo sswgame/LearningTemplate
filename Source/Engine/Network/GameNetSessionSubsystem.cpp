@@ -23,7 +23,6 @@
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
@@ -37,6 +36,7 @@
 #include "Foundation/Network/Transport/StreamNetTransport.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

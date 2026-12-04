@@ -12,7 +12,8 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

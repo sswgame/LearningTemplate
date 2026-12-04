@@ -18,8 +18,6 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
@@ -29,6 +27,8 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

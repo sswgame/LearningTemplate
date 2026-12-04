@@ -10,12 +10,12 @@
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetSendBudget.h"
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

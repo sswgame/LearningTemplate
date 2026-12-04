@@ -14,7 +14,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/Client/CoasterCarComponent.h"
@@ -25,6 +24,8 @@
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

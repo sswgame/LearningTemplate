@@ -13,7 +13,8 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

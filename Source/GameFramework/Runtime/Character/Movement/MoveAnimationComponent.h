@@ -13,9 +13,10 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

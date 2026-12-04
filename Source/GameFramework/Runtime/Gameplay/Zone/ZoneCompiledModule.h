@@ -16,11 +16,12 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Behavior/GameplayContext.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneProfile.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

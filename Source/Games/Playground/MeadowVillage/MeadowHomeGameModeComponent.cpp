@@ -11,14 +11,15 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

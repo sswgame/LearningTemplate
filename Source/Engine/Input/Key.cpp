@@ -3,8 +3,9 @@
 #include "Engine/Input/Key.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

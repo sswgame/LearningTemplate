@@ -13,8 +13,9 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetFieldWrite.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

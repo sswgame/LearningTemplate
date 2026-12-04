@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -12,6 +11,7 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

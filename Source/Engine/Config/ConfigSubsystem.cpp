@@ -14,8 +14,6 @@
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -26,6 +24,9 @@
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ShippingGameDefaults.h"
 #include "sw/config/ShippingHostDefaults.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

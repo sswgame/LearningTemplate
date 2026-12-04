@@ -15,8 +15,8 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

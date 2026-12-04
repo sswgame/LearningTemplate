@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -15,6 +14,8 @@
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/WalletComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

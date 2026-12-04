@@ -8,14 +8,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/ReflectUnit.h"
-#include "Engine/Reflection/ReflectionEnumNames.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/ReflectUnit.h"
+#include "Foundation/Reflection/ReflectionEnumNames.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

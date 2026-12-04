@@ -11,16 +11,16 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <algorithm>

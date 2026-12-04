@@ -21,8 +21,9 @@
 #include "Engine/Environment/Terrain/TerrainLayerRule.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

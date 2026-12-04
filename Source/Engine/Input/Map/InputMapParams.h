@@ -14,7 +14,8 @@
 #include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/ActionBinding.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

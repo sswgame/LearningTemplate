@@ -7,12 +7,12 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Client/View/GameModeViewComponent.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Foundation/GameMode/GameModeTestComponent.h"
 

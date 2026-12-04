@@ -12,7 +12,8 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

@@ -14,12 +14,13 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

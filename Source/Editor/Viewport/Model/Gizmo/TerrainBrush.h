@@ -11,7 +11,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {

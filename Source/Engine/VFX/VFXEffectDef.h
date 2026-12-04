@@ -24,11 +24,12 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/VFX/GPUParticle.h"
 
 #include "binding_slots.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

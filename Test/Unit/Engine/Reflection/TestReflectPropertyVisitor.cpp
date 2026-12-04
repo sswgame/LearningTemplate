@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/TypeInfo.h"
 
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

@@ -13,7 +13,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

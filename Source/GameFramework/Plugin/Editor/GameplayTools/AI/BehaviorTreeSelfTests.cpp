@@ -9,10 +9,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Reflection/TypeInfo.h"
-
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.h"
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

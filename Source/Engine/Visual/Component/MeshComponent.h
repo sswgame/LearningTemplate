@@ -19,7 +19,8 @@
 #include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Presentation/InstanceSpriteFrame.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

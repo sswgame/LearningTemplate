@@ -5,14 +5,14 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Layout/LayoutSample.h"
 

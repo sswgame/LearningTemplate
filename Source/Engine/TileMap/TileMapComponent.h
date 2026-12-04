@@ -17,11 +17,12 @@
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/TileMap/TileGridUtil.h"
 #include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

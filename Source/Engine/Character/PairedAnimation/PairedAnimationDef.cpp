@@ -9,8 +9,9 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

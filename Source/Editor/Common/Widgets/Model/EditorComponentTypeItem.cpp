@@ -5,8 +5,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

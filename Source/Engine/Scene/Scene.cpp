@@ -29,11 +29,12 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

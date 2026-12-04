@@ -6,12 +6,13 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

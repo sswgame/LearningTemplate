@@ -12,7 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -13,8 +13,6 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
@@ -28,6 +26,8 @@
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
 
 #include <clang-c/Index.h>
 

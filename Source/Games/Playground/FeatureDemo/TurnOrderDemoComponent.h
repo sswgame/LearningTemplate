@@ -9,10 +9,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Match/TurnOrder.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

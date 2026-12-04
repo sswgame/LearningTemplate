@@ -3,13 +3,13 @@
 #include "Core/Base/Duration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

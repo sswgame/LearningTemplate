@@ -12,7 +12,8 @@
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

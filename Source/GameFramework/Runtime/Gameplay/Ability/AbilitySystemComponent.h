@@ -20,7 +20,6 @@
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -34,6 +33,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

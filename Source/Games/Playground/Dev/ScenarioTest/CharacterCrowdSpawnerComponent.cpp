@@ -10,9 +10,9 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

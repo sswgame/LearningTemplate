@@ -16,8 +16,6 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -29,6 +27,8 @@
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -18,7 +18,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
@@ -32,6 +31,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

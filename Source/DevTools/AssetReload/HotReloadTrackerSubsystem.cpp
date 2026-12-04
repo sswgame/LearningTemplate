@@ -11,9 +11,9 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

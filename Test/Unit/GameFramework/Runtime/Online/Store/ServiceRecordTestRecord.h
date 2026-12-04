@@ -5,10 +5,10 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

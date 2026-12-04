@@ -7,9 +7,10 @@
 #include "Engine/Config/DefaultAssetTable.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

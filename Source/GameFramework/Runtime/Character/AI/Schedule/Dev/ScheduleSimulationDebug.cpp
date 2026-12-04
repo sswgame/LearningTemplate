@@ -5,11 +5,11 @@
  */
 #include "pch.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

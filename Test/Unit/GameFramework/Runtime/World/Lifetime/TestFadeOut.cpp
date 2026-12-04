@@ -7,11 +7,11 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 
 #include "GameFramework/Runtime/World/Lifetime/FadeOutComponent.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

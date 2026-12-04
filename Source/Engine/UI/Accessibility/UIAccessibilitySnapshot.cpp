@@ -5,11 +5,12 @@
 #include "Core/Base/Constants.h"
 
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 #include <utility>
 

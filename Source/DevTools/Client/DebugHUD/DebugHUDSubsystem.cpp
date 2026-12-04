@@ -26,7 +26,6 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
@@ -42,6 +41,7 @@
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "EngineDev/Automation/IAutomationRuntime.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <utility>
 

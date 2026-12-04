@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Feature/World/Overworld/OverworldTileMover.h"
@@ -8,6 +7,7 @@
 #include "GameFramework/Kits/Feature/World/Overworld/TileMap.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

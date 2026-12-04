@@ -4,16 +4,16 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/PropertyRoleUtil.h"
-#include "Engine/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/PropertyRoleUtil.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
     expected<const LayoutSchema*> ReplicatedLayout::findSchema( const TypeInfo& type )
     {
-        const LayoutSchema* pCodec  = type._pLayoutSchema;
+        const LayoutSchema* pCodec  = static_cast<const LayoutSchema*>( type._pLayoutSchema );
         const LayoutSchema* pSchema = pCodec != nullptr ? pCodec->_pReplicatedSchema : nullptr;
         if ( pSchema == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "type has no Replicated fields (or no generated layout schema)", type._fullyQualifiedName.c_str() } );

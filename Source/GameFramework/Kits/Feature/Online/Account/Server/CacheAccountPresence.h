@@ -21,8 +21,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
@@ -30,6 +28,8 @@
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <initializer_list>
 

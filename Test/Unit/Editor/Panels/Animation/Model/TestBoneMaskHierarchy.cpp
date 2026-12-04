@@ -4,9 +4,9 @@
 
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

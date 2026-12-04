@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

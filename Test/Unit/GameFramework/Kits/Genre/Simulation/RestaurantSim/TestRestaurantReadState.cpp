@@ -1,8 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -17,6 +14,9 @@
 #include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 

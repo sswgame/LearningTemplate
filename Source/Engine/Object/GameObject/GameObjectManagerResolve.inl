@@ -9,7 +9,8 @@
 #pragma once
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/HasStaticType.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

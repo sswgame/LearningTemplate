@@ -6,7 +6,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -18,6 +17,7 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 

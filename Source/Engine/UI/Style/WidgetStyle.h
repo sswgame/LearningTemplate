@@ -10,8 +10,9 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Text/FontSubsystem.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>
 #include <type_traits>

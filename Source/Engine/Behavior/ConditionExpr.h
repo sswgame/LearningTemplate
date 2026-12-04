@@ -28,7 +28,8 @@
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Behavior/RegisteredParams.h"
 #include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

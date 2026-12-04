@@ -6,9 +6,10 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyRoleUtil.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyRoleUtil.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

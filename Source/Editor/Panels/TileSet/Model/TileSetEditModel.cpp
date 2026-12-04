@@ -12,7 +12,8 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <utility>
 

@@ -25,9 +25,10 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "ModuleAPI/Service/IModuleCompiler.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

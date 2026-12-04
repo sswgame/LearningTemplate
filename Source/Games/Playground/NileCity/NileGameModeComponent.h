@@ -13,7 +13,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/TileMap/TileMapXMLData.h"
@@ -23,6 +22,8 @@
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 #include "Games/Playground/NileCity/NileCityPlanner.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

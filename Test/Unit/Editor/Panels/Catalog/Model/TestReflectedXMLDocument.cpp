@@ -5,11 +5,11 @@
 
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

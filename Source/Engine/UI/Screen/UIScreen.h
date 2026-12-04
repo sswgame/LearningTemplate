@@ -16,13 +16,14 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UILayer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -50,10 +50,11 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
 

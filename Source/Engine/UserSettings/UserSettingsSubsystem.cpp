@@ -26,10 +26,11 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
 #include "Engine/UserSettings/UserSettingsFileEntry.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

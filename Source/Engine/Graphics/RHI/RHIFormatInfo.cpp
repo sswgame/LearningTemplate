@@ -3,7 +3,8 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

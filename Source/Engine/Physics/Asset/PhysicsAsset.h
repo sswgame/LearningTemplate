@@ -36,7 +36,8 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/PhysicsBodyType.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

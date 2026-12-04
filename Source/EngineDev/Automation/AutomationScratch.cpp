@@ -7,7 +7,8 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

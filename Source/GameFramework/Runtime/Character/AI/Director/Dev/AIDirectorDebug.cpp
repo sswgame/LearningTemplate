@@ -7,10 +7,10 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/Runtime/Character/AI/Director/AIDirector.h"
 #include "GameFramework/Runtime/Character/AI/Director/AIDirectorProfile.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

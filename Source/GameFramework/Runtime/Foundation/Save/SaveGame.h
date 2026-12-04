@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -16,6 +15,8 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -13,7 +13,8 @@
 #include "Engine/Input/Feedback/IInputFeedbackDevice.h"
 #include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

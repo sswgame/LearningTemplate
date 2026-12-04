@@ -8,7 +8,8 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

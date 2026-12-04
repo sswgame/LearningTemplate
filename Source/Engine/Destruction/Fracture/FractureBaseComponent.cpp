@@ -28,9 +28,10 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

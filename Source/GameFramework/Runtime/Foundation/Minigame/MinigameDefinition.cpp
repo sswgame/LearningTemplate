@@ -8,12 +8,13 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
 #include "GameFramework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

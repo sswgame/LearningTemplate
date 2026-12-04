@@ -22,12 +22,13 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Games/Playground/PlaygroundNetIDs.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -24,9 +24,10 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineFrameHooks.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <condition_variable>
 

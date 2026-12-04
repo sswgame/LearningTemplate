@@ -37,7 +37,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
@@ -51,6 +50,7 @@
 #include "EngineDev/Automation/AutomationStageResetRegistry.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationTimeLimits.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

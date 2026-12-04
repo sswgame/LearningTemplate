@@ -14,7 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Reflection/PropertyRoleUtil.h"
+
+#include "Foundation/Reflection/PropertyRoleUtil.h"
 
 /**
  * @brief 시야 거리 배율입니다. 사용자 설정 `graphics.viewDistance` 가 넣고, 원근 카메라의 먼 평면에 곱한다(`getProjectionMatrix` — 절두체 컬링이 같은 평면으로 자른다).

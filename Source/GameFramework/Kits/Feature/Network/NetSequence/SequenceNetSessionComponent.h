@@ -10,12 +10,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
 #include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

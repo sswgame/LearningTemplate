@@ -15,7 +15,8 @@
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

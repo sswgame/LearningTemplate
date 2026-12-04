@@ -5,9 +5,9 @@
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

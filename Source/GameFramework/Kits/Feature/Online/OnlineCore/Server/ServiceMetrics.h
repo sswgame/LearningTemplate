@@ -11,9 +11,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

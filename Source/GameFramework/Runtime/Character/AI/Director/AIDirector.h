@@ -18,7 +18,6 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -26,6 +25,8 @@
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "GameFramework/Runtime/Character/AI/SpawnDirector.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

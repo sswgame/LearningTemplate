@@ -15,7 +15,8 @@
 #include "DevTools/DevToolsThreadAccess.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

@@ -4,11 +4,12 @@
 
 #include "Core/Base/Constants.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

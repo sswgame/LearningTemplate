@@ -51,9 +51,10 @@
 #include "Engine/Environment/Surface/ZoneProfileAssetKind.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

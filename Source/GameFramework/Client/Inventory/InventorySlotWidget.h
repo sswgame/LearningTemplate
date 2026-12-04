@@ -5,10 +5,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

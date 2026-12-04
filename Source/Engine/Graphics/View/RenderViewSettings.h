@@ -14,7 +14,8 @@
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

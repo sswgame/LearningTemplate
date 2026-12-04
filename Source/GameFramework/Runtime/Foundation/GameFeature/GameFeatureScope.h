@@ -23,9 +23,10 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <type_traits>
 

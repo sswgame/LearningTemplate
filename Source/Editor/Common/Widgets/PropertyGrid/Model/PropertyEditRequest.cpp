@@ -7,13 +7,14 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
-#include "Engine/Reflection/EnumInfo.h"
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

@@ -11,7 +11,8 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

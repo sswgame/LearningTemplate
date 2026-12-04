@@ -18,11 +18,11 @@
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

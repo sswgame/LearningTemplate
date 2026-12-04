@@ -4,9 +4,8 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/TypeRegistry.h"
-
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

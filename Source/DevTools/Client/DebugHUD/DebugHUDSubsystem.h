@@ -15,9 +15,10 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_debugHUD );                     ///< 디버그 HUD 표시(사용자 설정 debug.hud).
 SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections ); ///< 섹션 켬과 끔 텍스트입니다(DebugHUDSectionState).

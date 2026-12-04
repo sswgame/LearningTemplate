@@ -11,7 +11,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 #include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
@@ -19,6 +18,8 @@
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

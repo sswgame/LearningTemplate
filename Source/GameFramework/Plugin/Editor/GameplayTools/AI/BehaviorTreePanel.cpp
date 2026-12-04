@@ -20,11 +20,12 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>

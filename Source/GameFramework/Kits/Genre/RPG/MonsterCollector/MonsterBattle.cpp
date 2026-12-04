@@ -5,14 +5,15 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

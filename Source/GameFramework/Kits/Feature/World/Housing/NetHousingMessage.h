@@ -33,7 +33,6 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
@@ -43,6 +42,7 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

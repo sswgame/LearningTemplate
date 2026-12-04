@@ -8,11 +8,12 @@
 
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

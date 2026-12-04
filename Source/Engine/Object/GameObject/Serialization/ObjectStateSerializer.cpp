@@ -18,9 +18,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -30,6 +27,10 @@
 #include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <utility>
 

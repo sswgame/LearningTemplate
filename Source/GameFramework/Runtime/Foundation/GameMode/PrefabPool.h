@@ -11,11 +11,11 @@
 #include "Core/Delegate/Delegate.h"
 
 #include "Engine/Object/Prefab/SpawnLifetime.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

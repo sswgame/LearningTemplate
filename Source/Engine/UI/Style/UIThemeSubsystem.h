@@ -14,8 +14,9 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

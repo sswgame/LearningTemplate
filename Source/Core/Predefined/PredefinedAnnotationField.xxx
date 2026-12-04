@@ -3,7 +3,7 @@
  * @brief REFLECT / ENUM / ENUMERATOR / PROPERTY / FUNCTION 애노테이션 키의 정본 표입니다. 키 하나 = 한 줄입니다.
  * @details 이 표를 두 곳이 같은 줄로 펼칩니다.
  *          - ReflectionParser(`AnnotationLookup.cpp`): 키 철자로 줄을 찾아 값을 넣고, 코드젠이 Emit 열을 따른다.
- *          - 편집기 키 목록(`Engine/Reflection/AnnotationKey.h`, clangd 전용): 키 완성 · 오타 오류.
+ *          - 편집기 키 목록(`Foundation/Reflection/AnnotationKey.h`, clangd 전용): 키 완성 · 오타 오류.
  *          예전에는 철자 표(AnnotationMeta.txt) · 이 필드 표 · 손으로 맞춘 키 목록 · parser_config 의 `-D` 매크로가 같은 사실을 넷으로 들었고 이미 어긋나 있었다.
  *
  *          include 하기 전에 두 매크로를 정의하십시오.

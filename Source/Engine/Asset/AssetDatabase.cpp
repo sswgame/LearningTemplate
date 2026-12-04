@@ -17,9 +17,10 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetScanCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

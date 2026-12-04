@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -17,6 +16,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

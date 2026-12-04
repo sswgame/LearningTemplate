@@ -14,8 +14,9 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Input/SelectionMode.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceAsset.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <optional>
 

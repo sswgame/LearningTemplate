@@ -7,12 +7,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

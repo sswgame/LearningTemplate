@@ -9,8 +9,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

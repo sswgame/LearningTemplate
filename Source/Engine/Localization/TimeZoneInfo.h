@@ -13,8 +13,9 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/CultureInfo.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

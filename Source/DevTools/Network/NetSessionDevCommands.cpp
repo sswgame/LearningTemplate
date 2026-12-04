@@ -8,9 +8,9 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

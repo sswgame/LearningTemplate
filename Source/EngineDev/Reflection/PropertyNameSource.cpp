@@ -7,11 +7,11 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/IPropertyNameCheck.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/IPropertyNameCheck.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

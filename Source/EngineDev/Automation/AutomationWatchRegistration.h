@@ -12,10 +12,10 @@
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "EngineDev/Automation/AutomationReadSource.h"
 #include "EngineDev/EngineDevAPI.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

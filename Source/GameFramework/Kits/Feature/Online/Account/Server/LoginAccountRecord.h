@@ -7,13 +7,13 @@
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

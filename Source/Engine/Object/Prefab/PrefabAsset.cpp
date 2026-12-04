@@ -20,7 +20,6 @@
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Object/Prefab/PrefabPathStack.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -29,6 +28,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 /**
  * @file PrefabAsset.cpp

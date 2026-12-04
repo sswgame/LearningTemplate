@@ -4,13 +4,14 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

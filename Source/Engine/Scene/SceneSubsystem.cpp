@@ -30,7 +30,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/ISceneRenderBinding.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
@@ -39,6 +38,7 @@
 #include "Engine/Scene/ScenePreloadList.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

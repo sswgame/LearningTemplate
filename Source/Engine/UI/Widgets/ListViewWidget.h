@@ -11,8 +11,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

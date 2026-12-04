@@ -11,9 +11,10 @@
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

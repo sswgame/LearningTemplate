@@ -7,11 +7,12 @@
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

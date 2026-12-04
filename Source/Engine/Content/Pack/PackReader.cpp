@@ -14,7 +14,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
@@ -23,6 +22,7 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 

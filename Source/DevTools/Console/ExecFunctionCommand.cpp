@@ -7,12 +7,13 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

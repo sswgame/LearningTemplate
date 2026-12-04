@@ -21,10 +21,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 #include <charconv>

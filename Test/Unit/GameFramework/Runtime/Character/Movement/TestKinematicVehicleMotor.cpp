@@ -4,12 +4,11 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-
 #include "GameFramework/Runtime/Character/Movement/InertiaSettings.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <type_traits>

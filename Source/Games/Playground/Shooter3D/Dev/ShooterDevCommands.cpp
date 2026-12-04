@@ -26,7 +26,6 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
@@ -59,6 +58,7 @@
 #include "EngineDev/Automation/AutomationComponentWatch.h"
 #include "EngineDev/Automation/AutomationWatchComponent.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

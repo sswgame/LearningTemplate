@@ -2,8 +2,9 @@
 
 #include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

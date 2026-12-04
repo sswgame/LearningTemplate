@@ -25,8 +25,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -35,6 +33,9 @@
 
 #include "GameFramework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

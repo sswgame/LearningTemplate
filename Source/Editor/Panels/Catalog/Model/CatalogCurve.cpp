@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

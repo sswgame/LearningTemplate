@@ -4,13 +4,14 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

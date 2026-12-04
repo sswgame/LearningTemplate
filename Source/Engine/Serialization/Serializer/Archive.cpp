@@ -13,7 +13,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -21,6 +20,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Compression/CompressionStream.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

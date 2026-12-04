@@ -9,7 +9,8 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

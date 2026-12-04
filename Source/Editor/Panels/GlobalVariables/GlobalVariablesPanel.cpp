@@ -22,7 +22,8 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumInfo.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
 
 #include <imgui.h>
 

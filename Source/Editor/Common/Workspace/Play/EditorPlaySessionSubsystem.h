@@ -17,8 +17,9 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/ScenePlaySnapshot.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

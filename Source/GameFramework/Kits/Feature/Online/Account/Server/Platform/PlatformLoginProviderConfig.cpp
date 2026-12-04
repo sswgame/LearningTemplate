@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
@@ -17,6 +16,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

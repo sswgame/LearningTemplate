@@ -8,7 +8,6 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -17,6 +16,8 @@
 #include "GameFramework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
 #include "GameFramework/Runtime/Character/AI/AIPerception.h"
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
 

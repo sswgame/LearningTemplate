@@ -15,9 +15,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "sky_atmosphere.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

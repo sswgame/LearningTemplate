@@ -3,9 +3,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -23,6 +20,9 @@
 #include "GameFramework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"

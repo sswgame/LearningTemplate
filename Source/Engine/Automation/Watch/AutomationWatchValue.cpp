@@ -5,7 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

@@ -12,8 +12,9 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

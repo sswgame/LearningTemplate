@@ -17,7 +17,6 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Input/InputGlyphStyle.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
@@ -31,6 +30,7 @@
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

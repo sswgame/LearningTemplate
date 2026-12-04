@@ -12,7 +12,6 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -30,6 +29,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

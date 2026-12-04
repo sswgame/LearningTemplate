@@ -14,7 +14,8 @@
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

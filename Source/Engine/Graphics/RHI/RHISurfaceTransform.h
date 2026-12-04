@@ -12,7 +12,8 @@
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {

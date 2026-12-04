@@ -18,9 +18,9 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

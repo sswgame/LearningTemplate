@@ -23,7 +23,6 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/InstanceCameraFade.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
@@ -31,6 +30,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

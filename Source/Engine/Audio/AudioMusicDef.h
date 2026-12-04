@@ -20,8 +20,9 @@
 #include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

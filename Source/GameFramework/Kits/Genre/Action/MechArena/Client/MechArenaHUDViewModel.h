@@ -7,10 +7,11 @@
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

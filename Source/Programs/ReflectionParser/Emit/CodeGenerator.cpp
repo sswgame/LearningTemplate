@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSharedPch.h"
-#include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
@@ -19,6 +18,8 @@
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {

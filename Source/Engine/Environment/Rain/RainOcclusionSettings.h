@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

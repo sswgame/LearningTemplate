@@ -11,11 +11,12 @@
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
 #include "Engine/UserSettings/UserSettingsHandlerRegistry.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

@@ -37,7 +37,6 @@
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
@@ -51,6 +50,8 @@
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

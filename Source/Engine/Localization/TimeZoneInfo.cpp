@@ -5,8 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/CalendarDate.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

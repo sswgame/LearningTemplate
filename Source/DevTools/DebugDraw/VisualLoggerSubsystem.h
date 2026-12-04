@@ -28,8 +28,9 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

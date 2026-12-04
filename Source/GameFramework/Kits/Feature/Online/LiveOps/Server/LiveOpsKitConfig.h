@@ -8,10 +8,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

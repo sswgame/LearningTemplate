@@ -8,9 +8,10 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <cmath>
 

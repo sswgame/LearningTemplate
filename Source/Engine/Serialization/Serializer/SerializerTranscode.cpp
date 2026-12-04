@@ -2,11 +2,12 @@
 
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/ScopedScratchInstance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

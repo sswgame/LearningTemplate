@@ -12,12 +12,12 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {
@@ -49,7 +49,7 @@ namespace sw
                 static constexpr FoldNumberFn kArrFoldNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickFoldNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
                 };

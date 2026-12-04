@@ -76,8 +76,6 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -86,6 +84,8 @@
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationWatchComponent.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 // Engine/Environment/Surface/SurfaceFootprintSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw

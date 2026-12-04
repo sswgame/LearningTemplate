@@ -12,8 +12,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

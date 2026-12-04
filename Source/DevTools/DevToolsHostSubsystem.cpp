@@ -40,10 +40,11 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

@@ -13,9 +13,10 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/SystemFontLocator.h"
 #include "Engine/Text/TextItemizer.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

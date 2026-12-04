@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {

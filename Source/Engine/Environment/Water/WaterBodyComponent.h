@@ -20,7 +20,8 @@
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Water/WaterWaveMath.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

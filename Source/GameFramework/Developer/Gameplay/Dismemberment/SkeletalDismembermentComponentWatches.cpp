@@ -23,7 +23,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -33,6 +32,7 @@
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

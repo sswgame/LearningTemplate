@@ -15,12 +15,12 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

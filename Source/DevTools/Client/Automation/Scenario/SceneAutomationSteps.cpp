@@ -17,7 +17,6 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
@@ -27,6 +26,7 @@
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

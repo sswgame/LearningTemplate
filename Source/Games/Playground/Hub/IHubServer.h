@@ -20,7 +20,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
@@ -30,6 +29,7 @@
 #include "Games/Playground/PlaygroundNetIDs.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -10,9 +10,9 @@
 #include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 

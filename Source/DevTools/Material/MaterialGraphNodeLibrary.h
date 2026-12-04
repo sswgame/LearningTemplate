@@ -24,8 +24,9 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

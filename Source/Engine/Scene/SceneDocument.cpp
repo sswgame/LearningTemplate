@@ -18,7 +18,6 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -29,6 +28,8 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

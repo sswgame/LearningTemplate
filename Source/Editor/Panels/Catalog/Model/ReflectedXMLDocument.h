@@ -15,7 +15,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
-#include "Engine/Reflection/ReflectedInstance.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
 
 namespace sw
 {

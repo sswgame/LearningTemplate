@@ -9,9 +9,10 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

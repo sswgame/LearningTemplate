@@ -35,7 +35,6 @@
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
@@ -51,6 +50,7 @@
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

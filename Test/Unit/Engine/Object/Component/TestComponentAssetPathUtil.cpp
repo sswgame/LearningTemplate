@@ -3,10 +3,10 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/AssetRefSample.h"
 

@@ -6,8 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
@@ -16,6 +14,9 @@
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
 
 namespace sw
 {

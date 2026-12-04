@@ -14,11 +14,12 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

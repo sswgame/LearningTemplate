@@ -9,10 +9,10 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "binding_slots.hlsli"
 #include "vfx_simulate.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

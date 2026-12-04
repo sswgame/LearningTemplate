@@ -10,8 +10,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
+
+#include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {

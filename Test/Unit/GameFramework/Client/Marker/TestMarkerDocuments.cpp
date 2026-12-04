@@ -4,7 +4,6 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -17,6 +16,7 @@
 #include "GameFramework/Client/Marker/ObjectiveMarkerComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

@@ -71,7 +71,7 @@ sw_add_game_framework_kit(GF_{name})
 #include "Core/Container/string.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"

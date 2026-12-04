@@ -18,10 +18,11 @@
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 #include "GameFramework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

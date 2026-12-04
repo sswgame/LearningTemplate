@@ -13,7 +13,8 @@
 
 #include "Engine/Base/CoordinateAxis.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

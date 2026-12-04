@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionConstants.h"
+#include "Foundation/Reflection/ReflectionConstants.h"
 
 namespace sw
 {

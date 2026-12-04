@@ -17,7 +17,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Client/View/GameModeViewComponent.h"
@@ -29,6 +28,7 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

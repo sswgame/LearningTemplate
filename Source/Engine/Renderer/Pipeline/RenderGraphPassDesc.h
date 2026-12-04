@@ -15,8 +15,9 @@
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -13,10 +13,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

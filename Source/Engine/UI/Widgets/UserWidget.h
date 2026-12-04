@@ -7,8 +7,9 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -2,9 +2,9 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackHeader.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

@@ -14,7 +14,8 @@
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/ReflectedInstance.h"
+
+#include "Foundation/Reflection/ReflectedInstance.h"
 
 namespace sw
 {

@@ -8,9 +8,10 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/LightShadowSettings.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -9,7 +9,8 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

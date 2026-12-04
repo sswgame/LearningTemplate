@@ -9,7 +9,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 #include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
@@ -20,6 +19,7 @@
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 

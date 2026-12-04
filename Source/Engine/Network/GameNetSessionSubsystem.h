@@ -63,7 +63,6 @@
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -78,6 +77,7 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 /** @brief 클라이언트가 서버에 붙었을 때 남기는 줄의 로그 id 입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 이 줄로 접속을 안다(`EditorNetPlaySessionSubsystem`). */
 #define SW_LOG_ID_NET_SESSION_CONNECTED "Net.SessionConnected"

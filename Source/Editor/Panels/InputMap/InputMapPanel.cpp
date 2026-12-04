@@ -26,7 +26,8 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

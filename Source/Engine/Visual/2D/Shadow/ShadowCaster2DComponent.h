@@ -9,7 +9,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

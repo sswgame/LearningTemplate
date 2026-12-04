@@ -18,8 +18,9 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

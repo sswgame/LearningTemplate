@@ -11,13 +11,14 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/Weather/DecalRainWashSystem.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

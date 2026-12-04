@@ -15,15 +15,15 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeInfo.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBus.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

@@ -7,13 +7,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
 
 #include "GameFramework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 

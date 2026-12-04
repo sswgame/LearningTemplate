@@ -11,7 +11,8 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

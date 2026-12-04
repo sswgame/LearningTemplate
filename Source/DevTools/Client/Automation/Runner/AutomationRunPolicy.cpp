@@ -3,9 +3,9 @@
 #include "DevTools/Client/Automation/Runner/AutomationRunPolicy.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

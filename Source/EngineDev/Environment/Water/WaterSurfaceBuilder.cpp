@@ -13,9 +13,10 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 // 개발 구성에만 있다(배포 구성은 EngineDev 를 짓지 않는다). 배포의 물은 쿠킹이 구운 수면만 읽는다.
 namespace sw

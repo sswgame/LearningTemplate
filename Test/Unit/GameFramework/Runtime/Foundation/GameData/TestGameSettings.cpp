@@ -6,11 +6,11 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 // GameSettingsTest — 공용 팩에서 읽는 필수 데이터(<RequiredData kind pack>)와 그 자리 규칙, 엔진이 읽는 `<Engine>` 요소는 건너뛰기(nogpu).

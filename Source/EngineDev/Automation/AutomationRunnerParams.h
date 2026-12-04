@@ -12,11 +12,11 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "EngineDev/Automation/AutomationTimeLimits.h"
 #include "EngineDev/EngineDevAPI.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

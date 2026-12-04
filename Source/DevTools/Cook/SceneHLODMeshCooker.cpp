@@ -14,11 +14,12 @@
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Visual/Component/HLODMeshComponent.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

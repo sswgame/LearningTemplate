@@ -26,7 +26,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Network/NetTableID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -38,6 +37,8 @@
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Match/MatchState.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

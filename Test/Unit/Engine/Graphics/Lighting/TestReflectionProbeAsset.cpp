@@ -8,8 +8,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

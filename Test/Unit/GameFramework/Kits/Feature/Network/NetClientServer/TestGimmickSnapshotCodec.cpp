@@ -1,13 +1,12 @@
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/GameFramework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"

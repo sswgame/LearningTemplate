@@ -3,7 +3,7 @@
  * @brief 모든 설정 구조체의 공통 조상입니다. `ConfigSubsystem` 가 이것으로 한 표에 담습니다.
  */
 #pragma once
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

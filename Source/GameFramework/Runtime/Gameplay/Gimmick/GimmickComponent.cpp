@@ -13,8 +13,6 @@
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
@@ -26,6 +24,9 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "GameFramework/Runtime/World/Query/WorldQuery.h"
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

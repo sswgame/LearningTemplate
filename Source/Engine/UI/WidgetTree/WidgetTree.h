@@ -11,9 +11,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

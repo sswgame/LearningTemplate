@@ -11,7 +11,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 

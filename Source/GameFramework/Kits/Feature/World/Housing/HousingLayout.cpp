@@ -6,10 +6,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeFqn.h"
-
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 

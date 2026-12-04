@@ -10,14 +10,15 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <utility>
 

@@ -9,9 +9,10 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

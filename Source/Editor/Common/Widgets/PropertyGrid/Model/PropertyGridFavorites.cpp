@@ -7,7 +7,7 @@
 
 #include "Editor/Common/Config/EditorPaths.h"
 
-#include "Engine/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 

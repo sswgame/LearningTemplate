@@ -11,9 +11,9 @@
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

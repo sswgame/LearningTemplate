@@ -4,10 +4,10 @@
 
 #include "Core/Hash/Hash.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
-
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

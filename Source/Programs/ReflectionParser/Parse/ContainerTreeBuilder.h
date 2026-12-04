@@ -5,10 +5,11 @@
  */
 #pragma once
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
+
+#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 #include <clang-c/Index.h>
 

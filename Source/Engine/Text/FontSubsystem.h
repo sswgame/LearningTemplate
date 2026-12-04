@@ -19,12 +19,13 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Text/FontCatalogDef.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/SystemFontLocator.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

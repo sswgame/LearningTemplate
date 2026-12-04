@@ -11,7 +11,8 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Reflection/TypeFqn.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <type_traits>
 

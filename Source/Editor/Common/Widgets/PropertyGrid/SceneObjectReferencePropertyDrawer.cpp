@@ -16,7 +16,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/SceneObjectReferencePickerState.h"
 
-#include "Engine/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 

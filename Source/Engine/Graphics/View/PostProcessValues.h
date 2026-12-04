@@ -9,8 +9,9 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

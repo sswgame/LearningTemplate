@@ -10,7 +10,6 @@
 
 #include "Engine/Base/NetObjectID.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
@@ -23,6 +22,7 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

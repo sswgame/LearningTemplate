@@ -15,7 +15,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
@@ -25,6 +24,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

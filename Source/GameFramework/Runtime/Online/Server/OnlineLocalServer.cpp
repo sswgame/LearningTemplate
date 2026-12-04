@@ -11,7 +11,6 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
@@ -19,6 +18,7 @@
 #include "GameFramework/Runtime/Online/Service/IOnlineLocalServer.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

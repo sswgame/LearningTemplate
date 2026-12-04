@@ -20,10 +20,24 @@ endfunction()
 # 현재 소스 폴더를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
 # .cpp 도 입력이다. 다른 파일이 쓰지 않는 형식은 헤더 없이 .cpp 하나에 두고, 그 .cpp 가 끝에서 자기 산출물(`<이름>.cpp.gen.inl`)을 include 한다
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
+# ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
 function(sw_scan_reflection_inputs OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_REGEX)
 	message(VERBOSE "[Reflection] No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
 	sw_get_reflection_input_globs(list_input_glob "${CMAKE_CURRENT_SOURCE_DIR}")
 	sw_glob_source_tree(list_candidate_header RECURSE ${list_input_glob})
+	foreach(scan_dir IN LISTS ARGN)
+		sw_get_reflection_input_globs(list_scan_glob "${scan_dir}")
+		sw_glob_source_tree(list_scan_input RECURSE ${list_scan_glob})
+		foreach(scan_input IN LISTS list_scan_input)
+			if(scan_input MATCHES "\\.cpp$")
+				sw_has_reflection_macro(reflected "${scan_input}")
+				if(reflected)
+					message(FATAL_ERROR "[Reflection] ${scan_input} has a reflection macro, but ${TARGET_NAME} only scans ${scan_dir} (another target builds that .cpp). Move the type into a header.")
+				endif()
+			endif()
+		endforeach()
+		list(APPEND list_candidate_header ${list_scan_input})
+	endforeach()
 	# 하위 폴더의 다른 모듈(키트 · 게임의 Editor/ 확장)은 그 모듈이 따로 훑는다.
 	if(EXCLUDE_REGEX)
 		list(FILTER list_candidate_header EXCLUDE REGEX "${EXCLUDE_REGEX}")
@@ -352,10 +366,11 @@ endfunction()
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
 # MODULE(필수): 타입이 오르는 런타임 모듈 이름 — 런타임이 이 이름으로 타입을 올리고 내린다. 경로 글자로 추측하지 않는다(타입 → 모듈 판정은 여기 하나).
+# SCAN_DIRS: 자동 훑기에 더할 다른 소스 폴더다. 그 폴더의 헤더 산출물은 이 타깃이 컴파일한다(Engine 이 Foundation 의 반사 헤더를 맡는다).
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL" "OUTPUT_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL" "OUTPUT_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser(${TARGET_NAME})
 	if(NOT ARG_MODULE)
@@ -367,7 +382,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	endif()
 
 	if(NOT ARG_HEADERS)
-		sw_scan_reflection_inputs(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}")
+		sw_scan_reflection_inputs(ARG_HEADERS list_non_reflect_header ${TARGET_NAME} "${ARG_EXCLUDE_REGEX}" ${ARG_SCAN_DIRS})
 
 		if(NOT ARG_HEADERS)
 			message(VERBOSE "[Reflection] Auto-scan found no headers with REFLECT macros for target: ${TARGET_NAME}")
@@ -503,7 +518,7 @@ function(sw_add_reflection_step TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_add_reflect_builtins_step — Engine/Reflection/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
+# 2) sw_add_reflect_builtins_step — Foundation/Reflection/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)

@@ -16,8 +16,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
-#include "Engine/Reflection/EnumInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

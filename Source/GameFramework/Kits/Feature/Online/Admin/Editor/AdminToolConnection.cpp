@@ -2,13 +2,12 @@
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {

@@ -5,13 +5,14 @@
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/WidgetStyle.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

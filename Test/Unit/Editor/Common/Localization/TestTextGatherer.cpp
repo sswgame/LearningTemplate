@@ -6,8 +6,8 @@
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Localization/LocalizationProject.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

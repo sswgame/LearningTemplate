@@ -31,7 +31,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -39,6 +38,7 @@
 #include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

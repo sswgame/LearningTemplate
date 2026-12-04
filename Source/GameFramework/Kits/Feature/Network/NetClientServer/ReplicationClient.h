@@ -14,7 +14,6 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetTableID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -27,6 +26,7 @@
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Foundation/Network/Replication/NetClock.h"
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

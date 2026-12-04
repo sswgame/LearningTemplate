@@ -8,8 +8,9 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

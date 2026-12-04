@@ -13,7 +13,8 @@
 
 #include "Engine/Base/AnimationNotifyPhase.h"
 #include "Engine/Base/LoopMode.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -6,12 +6,12 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "sw/config/ConfigConstants.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

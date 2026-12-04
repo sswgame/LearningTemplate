@@ -7,11 +7,12 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Grid/FacingDirection.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

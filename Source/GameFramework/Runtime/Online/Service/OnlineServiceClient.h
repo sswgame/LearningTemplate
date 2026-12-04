@@ -30,13 +30,12 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionEnumMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {

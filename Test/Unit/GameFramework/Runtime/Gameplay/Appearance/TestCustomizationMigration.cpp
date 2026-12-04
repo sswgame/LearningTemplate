@@ -2,11 +2,11 @@
 // 더 새 판 거절(원본을 덮지 않는다), 공유 코드 자리 이름 맞춤, 값 넣기 · 정규화의 판 찍기, 스키마 읽기 오류(nogpu).
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <algorithm>

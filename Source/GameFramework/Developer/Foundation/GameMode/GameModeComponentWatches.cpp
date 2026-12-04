@@ -16,9 +16,6 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/ReflectedInstance.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -28,6 +25,9 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

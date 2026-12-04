@@ -4,11 +4,12 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

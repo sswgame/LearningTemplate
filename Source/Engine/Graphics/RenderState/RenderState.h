@@ -12,7 +12,8 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Base/CompareOp.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

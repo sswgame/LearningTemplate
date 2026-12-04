@@ -11,10 +11,10 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace

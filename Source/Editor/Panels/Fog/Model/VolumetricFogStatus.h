@@ -5,8 +5,9 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

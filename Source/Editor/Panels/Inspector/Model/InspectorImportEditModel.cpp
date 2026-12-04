@@ -21,9 +21,10 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

@@ -8,10 +8,11 @@
 
 #include "Engine/Base/EngineParallel.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "binding_slots.hlsli"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

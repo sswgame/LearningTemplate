@@ -30,7 +30,6 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -43,6 +42,8 @@
 #include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

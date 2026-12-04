@@ -8,9 +8,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/GlobalVariables/GlobalVariablesPanel.h"
 
-#include "Engine/Reflection/TypeInfo.h"
-
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

@@ -2,10 +2,10 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

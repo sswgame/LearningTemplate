@@ -11,9 +11,10 @@
 #include "Editor/Common/Config/EditorUserFile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

@@ -76,13 +76,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

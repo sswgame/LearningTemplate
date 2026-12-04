@@ -19,11 +19,11 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

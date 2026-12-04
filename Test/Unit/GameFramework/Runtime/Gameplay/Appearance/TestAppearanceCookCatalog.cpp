@@ -6,11 +6,11 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/PackConfig.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 // AppearanceCookTest — 팩 쿠킹의 항목 단위 카탈로그 자리가 런타임(아이템 경로 규칙 · 외형 폴더의 파일 표)이 읽는 자리와 같은지 본다(nogpu).

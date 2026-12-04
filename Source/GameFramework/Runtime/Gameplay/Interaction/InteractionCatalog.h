@@ -37,12 +37,13 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Presentation/InstanceHighlight.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Foundation/Trigger/GameplayAuthority.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

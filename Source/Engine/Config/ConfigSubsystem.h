@@ -26,8 +26,9 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Config/IConfig.h"
-#include "Engine/Reflection/ReflectionFwd.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
+
+#include "Foundation/Reflection/ReflectionFwd.h"
 
 #include <type_traits>
 #include <utility>

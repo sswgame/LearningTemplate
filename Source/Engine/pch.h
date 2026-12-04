@@ -14,3 +14,5 @@
 #include "Engine/Base/CompareOp.h" // EngineMinimal 은 리플렉션 파서도 읽어 그 타깃 가드가 연 헤더만 둔다. 엔진 · 게임 TU 만 받는 공통 열거는 여기 둔다
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/EngineMinimal.h"
+
+#include "Foundation/Reflection/ReflectionFwd.h" // include 가 없는 잎 헤더다. StateIO · LayoutSchema 가 여기 바탕을 물려받아 엔진 TU 는 어차피 모두 읽는다

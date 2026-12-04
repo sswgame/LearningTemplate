@@ -9,7 +9,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/SceneVFXProviderSubsystem.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
@@ -17,6 +16,7 @@
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXGPUEmitter.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 

@@ -8,8 +8,9 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

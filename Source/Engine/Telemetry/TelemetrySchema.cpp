@@ -9,11 +9,12 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

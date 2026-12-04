@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Engine/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {
@@ -77,7 +77,7 @@ namespace sw::editor
     {                                                                                               \
     };
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
 } // namespace sw::editor
@@ -110,7 +110,7 @@ namespace sw::editor
         static constexpr uint32 kBuiltinCount = 0
 #define SW_REFLECT_BUILTIN_TYPE( ... ) +1
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
             ;

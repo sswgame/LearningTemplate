@@ -11,9 +11,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/PropertyHandle.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
 #include "Engine/UI/Style/WidgetStyle.h"
+
+#include "Foundation/Reflection/PropertyHandle.h"
 
 namespace sw
 {

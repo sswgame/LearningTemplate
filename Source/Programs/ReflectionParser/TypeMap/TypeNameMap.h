@@ -8,7 +8,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectBuiltinTraits.h"
+#include "Foundation/Reflection/ReflectBuiltinTraits.h"
 
 namespace sw
 {

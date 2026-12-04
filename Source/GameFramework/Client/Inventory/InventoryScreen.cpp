@@ -10,9 +10,6 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -27,6 +24,10 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 

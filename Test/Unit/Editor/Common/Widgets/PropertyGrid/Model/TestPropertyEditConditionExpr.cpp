@@ -2,10 +2,9 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TextAddress.h"
-#include "Engine/Reflection/TypeInfo.h"
-
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

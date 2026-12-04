@@ -2,9 +2,9 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Renderer/Frame/View/RenderScaleAdjuster.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 // 자동 렌더 배율 조정기 — GPU 프레임 표본으로 예산을 깨면 내리고, 하한에서 멈추고, 여유가 오래 가야 올리고, 같은 순번은 한 번만 세고,

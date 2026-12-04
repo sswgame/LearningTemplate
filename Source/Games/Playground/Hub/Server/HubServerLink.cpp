@@ -10,7 +10,6 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -19,6 +18,7 @@
 #include "ModuleAPI/Service/IServerKitLocator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

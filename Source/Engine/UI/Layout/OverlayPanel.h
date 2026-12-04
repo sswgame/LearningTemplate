@@ -6,8 +6,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

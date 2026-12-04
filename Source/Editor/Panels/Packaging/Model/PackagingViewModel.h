@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 패키징 진입점(`Scripts/package/package.py`)의 출력 줄을 읽어 진행과 결과로 바꿉니다(ImGui 없음).
 namespace sw::editor

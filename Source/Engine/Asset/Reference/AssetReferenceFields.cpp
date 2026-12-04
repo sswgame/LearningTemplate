@@ -20,9 +20,10 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

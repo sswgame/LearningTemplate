@@ -46,9 +46,8 @@
 #include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Reflection/TextAddress.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/TextAddress.h"
 
 namespace sw
 {

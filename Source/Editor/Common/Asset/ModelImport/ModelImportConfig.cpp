@@ -16,11 +16,12 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {

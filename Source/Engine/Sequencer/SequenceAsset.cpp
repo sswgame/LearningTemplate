@@ -19,11 +19,12 @@
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Presentation/ISubtitleSink.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
 

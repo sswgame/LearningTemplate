@@ -13,9 +13,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectedInstance.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -31,6 +28,9 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 

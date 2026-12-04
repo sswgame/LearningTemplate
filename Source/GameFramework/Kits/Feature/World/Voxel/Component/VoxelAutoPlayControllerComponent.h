@@ -7,10 +7,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

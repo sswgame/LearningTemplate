@@ -6,11 +6,12 @@
 #include "Core/Base/expected.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TextAddress.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -34,7 +35,7 @@ namespace sw
             ReflectBuiltinIndex _builtinIndex;     ///< 내장형이면 처리기는 문맥의 색인 배열에서 고른다(아니면 kNone)
             bool                _bByName{ false }; ///< 묶음 없이 이름으로 찾는 길.
             /** @brief 값 형식이 낸 상태 코덱입니다(묶음의 칸, `StateIO::findStateValue`). 처리기 · 열거형 · 구조체가 없을 때 쓴다 — 바이너리는 크기 블록 안의 코덱 바이트, 글은 그 16 진이다. */
-            void ( *_pStateValue )( StateIO& io, void* pValue ){ nullptr };
+            void ( *_pStateValue )( StateIOBase& io, void* pValue ){ nullptr };
 
             const SerializeContext::BinaryWriteFn* findBinaryWriter( const SerializeContext& context ) const;
             const SerializeContext::BinaryReadFn*  findBinaryReader( const SerializeContext& context ) const;

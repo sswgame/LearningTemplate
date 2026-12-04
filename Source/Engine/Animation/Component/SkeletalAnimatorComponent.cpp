@@ -20,7 +20,8 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Reflection/TypeFqn.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

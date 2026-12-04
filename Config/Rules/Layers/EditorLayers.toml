@@ -251,7 +251,6 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Engine/Physics/" = "충돌 모양 · 재질 정의 값"
 "Engine/Presentation/" = "화면 표시 설정 값"
 "Engine/Profiling/" = "프로파일 구간 값과 프레임 프로파일러(프로파일러 창이 아직 직접 읽는다 — 다음 걸음)"
-"Engine/Reflection/" = "리플렉션 형식 정보(프로퍼티 그리드가 행을 그린다)"
 "Engine/Renderer/" = "렌더 보기 모드 · 캡처 값"
 "Engine/Sequencer/" = "시퀀스 정의 값"
 "Engine/Serialization/" = "직렬화 형식 값(XML · 아카이브)"

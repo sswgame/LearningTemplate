@@ -6,10 +6,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
