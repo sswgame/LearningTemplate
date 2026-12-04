@@ -23,6 +23,7 @@
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
@@ -262,7 +263,7 @@ namespace sw::editor
         const BehaviorActionParams* pAction = pNode->_params.find<BehaviorActionParams>();
         if ( pAction != nullptr && pAction->_task.empty() == false )
             return pAction->_task;
-        return string{ BehaviorTreeNames::toString( pNode->_type ) };
+        return string{ getEnumName( pNode->_type ) };
     }
 
     void BehaviorTreeEditModel::validate( ValidationContext& context ) const
@@ -484,7 +485,7 @@ namespace sw::editor
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return;
-        const XMLNode xml = parentXML.appendChild( BehaviorTreeNames::toString( pNode->_type ) );
+        const XMLNode xml = parentXML.appendChild( getEnumName( pNode->_type ) );
         BehaviorTreeXML::writeNodeProperties( xml, *pNode );
         for ( const uint32 childID : pNode->_listChild )
         {

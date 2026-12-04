@@ -25,6 +25,7 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeLiveRunner.h"
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
@@ -219,7 +220,7 @@ namespace sw::editor
                     for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
                     {
                         const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( index );
-                        if ( EditorWidgets::drawSelectable( { BehaviorTreeNames::toString( type ) } ) )
+                        if ( EditorWidgets::drawSelectable( { getEnumName( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
                 }
@@ -338,9 +339,9 @@ namespace sw::editor
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", BehaviorTreeNames::toString( node._type ) );
+        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", getEnumName( node._type ) );
         const string display = _model.makeDisplayName( node._id );
-        if ( display != BehaviorTreeNames::toString( node._type ) )
+        if ( display != getEnumName( node._type ) )
             ImGui::TextUnformatted( display.c_str() );
         // 캔버스의 한 줄 요약. 칸은 종류의 스키마 값에 있다.
         const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>();
@@ -432,7 +433,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
         {
             const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( index );
-            listKind.push_back( EditorGraphNodeKind{ BehaviorTreeNames::toString( type ), BehaviorTreePanelInternal::getCategoryName( type ), index } );
+            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), BehaviorTreePanelInternal::getCategoryName( type ), index } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};
@@ -631,7 +632,7 @@ namespace sw::editor
     void BehaviorTreePanel::drawInspector( BehaviorTreeEditNode& node )
     {
         using Internal = BehaviorTreePanelInternal;
-        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", BehaviorTreeNames::toString( node._type ) );
+        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", getEnumName( node._type ) );
         // 칸은 사본을 고치고 바뀌면 모델 연산이 쓴다 — 되돌리기 이름 · 알림은 모델이 정한다(감사 E-16)
         bool   bEdited = false;
         string name    = node._name;

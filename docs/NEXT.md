@@ -26,7 +26,7 @@
 - FrameCapture 를 Dev 로 옮기고 렌더러 확장점 뒤로 둔다. Core 메모리 · 태스크 프로파일 훅을 관찰자로, StateIO 검증을 검증기 인터페이스로 바꾼다. 런타임 트리의 `Dev/` 폴더(Engine 1 · GF 43 · Games 32)를 Dev 기능 DLL 로 옮긴다.
 
 바. 반사로 바꾸기(폴더별 병렬)
-- 손 열거 이름 switch(14 파일) · `NamedValue` 표(6) · 손 이름 함수 `to*String`(67 파일)을 `ENUM()` · `getEnumName` 으로 바꾼다.
+- 손 열거 이름 switch(14 파일) · `NamedValue` 표(2) · 손 이름 함수 `to*String`(63 파일)을 `ENUM()` · `getEnumName` 으로 바꾼다. 철자가 와이어 · 설정 · 데이터 속성 값이라 열거자 이름과 다른 것(HTTPMethod · HealthState · AudioSpeakerMode · AdminRole · ScheduleConditionClause · CrashReport 둘 · ContainerKind · FunctionNetRole)은 남긴다.
 - 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로 바꾼다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
 - 이름 정리 남은 몫: `Memory::wipe` → `secureZero`(187), `…Unlocked` 9 를 `…Locked` 계약과 맞춘다, `FileWatchService` · `ShaderCookService` 개명, `…Runtime` 9 형식 → `…State`, `requires*` 10 함수 → `needs*` 로 바꾸고 `NamingWords.json` `_banned` 에 `requires` 를 올린다.
