@@ -21,11 +21,11 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

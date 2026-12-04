@@ -13,7 +13,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineDefaultSettings.h"
-#include "Engine/Content/AssetDatabase.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw
 {

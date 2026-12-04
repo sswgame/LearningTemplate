@@ -13,7 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Config/ConfigFileID.h"
-#include "Engine/Content/AssetDatabase.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

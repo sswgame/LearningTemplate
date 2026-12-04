@@ -10,13 +10,13 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -17,7 +17,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Content/AssetDatabase.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

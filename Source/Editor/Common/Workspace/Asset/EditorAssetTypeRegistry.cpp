@@ -11,7 +11,7 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Content/AssetCookPath.h"
-#include "Engine/Content/AssetDatabase.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

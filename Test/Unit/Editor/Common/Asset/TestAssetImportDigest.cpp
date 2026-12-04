@@ -11,9 +11,9 @@
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"

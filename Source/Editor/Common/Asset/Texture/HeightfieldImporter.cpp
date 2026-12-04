@@ -17,11 +17,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/Environment/Terrain/LayerWeightsAsset.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

@@ -14,9 +14,9 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationScratch.h"

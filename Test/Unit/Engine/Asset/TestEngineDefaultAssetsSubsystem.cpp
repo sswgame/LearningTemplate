@@ -7,7 +7,7 @@
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetDatabase.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

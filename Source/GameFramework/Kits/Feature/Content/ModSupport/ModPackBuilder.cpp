@@ -10,12 +10,12 @@
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Config/PackStorageSettings.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw
 {

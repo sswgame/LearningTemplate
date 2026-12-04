@@ -50,7 +50,6 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
@@ -60,6 +59,7 @@
 #include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
