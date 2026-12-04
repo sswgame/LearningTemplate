@@ -1,0 +1,189 @@
+#include "pch.h"
+
+#include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
+
+#include "Core/String/formatString.h"
+
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/Visual/Component/ReflectionProbeComponent.h"
+
+namespace sw::editor
+{
+    EditorBakeSubsystem::EditorBakeSubsystem( const BakeText& text )
+        : _text{ text }
+        , _listObjectID{}
+        , _lastError{}
+        , _run{}
+        , _nextTargetIndex{ 0 }
+        , _bakedCount{ 0 }
+        , _startRequested{ false }
+        , _bDeferFirstSlice{ SW_FALSE }
+    {
+    }
+
+    EditorBakeSubsystem::~EditorBakeSubsystem() = default;
+
+    bool EditorBakeSubsystem::isCommandEnabled()
+    {
+        return editor::getActiveObjectManager() != nullptr;
+    }
+
+    uint32 EditorBakeSubsystem::getActiveSceneFinishedRunCount() const
+    {
+        return getFinishedRunCount( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+    }
+
+    void EditorBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
+    {
+        GameObjectManager* pManager = editor::getActiveObjectManager();
+        if ( editor::getActiveScene() == nullptr || pManager == nullptr )
+        {
+            SW_LOG_WARNING_ID( "EditorBake.BakeRefusedNoScene", "%# refused: there is no active scene", _text._pTitle );
+            return;
+        }
+        if ( _run.isRunning() )
+            return; // 이미 도는 중 - 명령이 꺼져 있어야 하는 경우라 조용히 둔다
+        const utf8* pBlocker = findStartBlocker();
+        if ( pBlocker != nullptr )
+        {
+            SW_LOG_WARNING_ID( "EditorBake.BakeRefusedBusy", "%# refused: %#", _text._pTitle, pBlocker );
+            return;
+        }
+        collectTargets( *pManager, _listObjectID );
+        _nextTargetIndex = 0;
+        _bakedCount      = 0;
+        _lastError.clear();
+        _bDeferFirstSlice = SW_TRUE;
+        _run.begin( key, editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        if ( _listObjectID.empty() )
+            finish( false );
+    }
+
+    void EditorBakeSubsystem::cancel( const utf8* pReason )
+    {
+        if ( _run.isRunning() == false )
+            return;
+        _lastError = pReason;
+        finish( true );
+    }
+
+    void EditorBakeSubsystem::resetToFreshEditor()
+    {
+        _startRequested.store( false, std::memory_order_release );
+        cancel( "the editor was reset" );
+        _lastError.clear();
+    }
+
+    void EditorBakeSubsystem::update( const EditorPlaySessionWriteKey& key )
+    {
+        if ( _startRequested.exchange( false, std::memory_order_acq_rel ) )
+            start( key ); // UI 명령이 남긴 시작 요청 — 씬을 읽고 편집을 막는 일은 게임 스레드가 한다
+        if ( _run.isRunning() == false )
+            return;
+        const utf8* pStopReason = _run.findStopReason();
+        if ( pStopReason != nullptr )
+        {
+            cancel( pStopReason );
+            return;
+        }
+        if ( _bDeferFirstSlice )
+        {
+            _bDeferFirstSlice = SW_FALSE;
+            return;
+        }
+        bakeSlice( *editor::getActiveScene() ); // 멈출 이유가 없으면 활성 씬이 있다
+    }
+
+    void EditorBakeSubsystem::reportFailure( const string& error )
+    {
+        SW_LOG_ERROR_ID( "EditorBake.BakeFailed", "%# failed: %#", _text._pTitle, error.c_str() );
+        _lastError = error;
+    }
+
+    void EditorBakeSubsystem::finish( bool bCanceled )
+    {
+        onFinish();
+        _run.end();
+        if ( _bakedCount > 0 )
+            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
+        EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
+        const uint32                 targetCount  = getTargetCount();
+        utf8                         arrMessage[constant::buffer::kMax512];
+        if ( targetCount == 0 )
+        {
+            notification.push( { _text._pTitle, _text._pNothingToBake, NotificationKind::Warning } );
+        }
+        else if ( bCanceled || _bakedCount < targetCount )
+        {
+            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
+            notification.push( { _text._pTitle, arrMessage, bCanceled ? NotificationKind::Warning : NotificationKind::Error } );
+        }
+        else
+        {
+            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
+            notification.push( { _text._pTitle, arrMessage, NotificationKind::Success } );
+        }
+    }
+
+    template <class TComponent>
+    void EditorBakeSubsystem::collectTargetsOf( GameObjectManager& manager, vector<uint64>& outListObjectID )
+    {
+        outListObjectID.clear();
+        vector<GameObject*> listSelected;
+        editor::getMainSceneSelection().getSelectedObjects( listSelected );
+        for ( GameObject* pObject : listSelected )
+        {
+            if ( pObject != nullptr && pObject->getComponent<TComponent>() != nullptr )
+                outListObjectID.push_back( pObject->getObjectID() );
+        }
+        if ( outListObjectID.empty() == false )
+            return;
+        for ( const TComponent* pComponent : manager.getComponentRegistry().getAll<TComponent>() )
+        {
+            if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
+                outListObjectID.push_back( pComponent->getOwner()->getObjectID() );
+        }
+    }
+
+    template <class TComponent>
+    TComponent* EditorBakeSubsystem::findTargetOf( uint64 objectID )
+    {
+        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
+        return pObject != nullptr ? pObject->getComponent<TComponent>() : nullptr;
+    }
+
+    template <class TComponent>
+    bool EditorBakeSubsystem::tryGetBakedTargetCount( const GameObjectManager* /*pManager*/, float64& outValue )
+    {
+        GameObjectManager* pManager = editor::getActiveObjectManager();
+        uint32             count{ 0 };
+        if ( pManager != nullptr )
+        {
+            for ( const TComponent* pComponent : pManager->getComponentRegistry().getAll<TComponent>() )
+            {
+                if ( pComponent != nullptr && pComponent->findProbeData() != nullptr )
+                    ++count;
+            }
+        }
+        outValue = static_cast<float64>( count );
+        return true;
+    }
+
+    // 굽는 대상 컴포넌트마다 한 줄씩이다 — 빠지면 링크가 진다.
+    template void                       EditorBakeSubsystem::collectTargetsOf<LightProbeVolumeComponent>( GameObjectManager&, vector<uint64>& );
+    template LightProbeVolumeComponent* EditorBakeSubsystem::findTargetOf<LightProbeVolumeComponent>( uint64 );
+    template bool                       EditorBakeSubsystem::tryGetBakedTargetCount<LightProbeVolumeComponent>( const GameObjectManager*, float64& );
+    template void                       EditorBakeSubsystem::collectTargetsOf<ReflectionProbeComponent>( GameObjectManager&, vector<uint64>& );
+    template ReflectionProbeComponent*  EditorBakeSubsystem::findTargetOf<ReflectionProbeComponent>( uint64 );
+    template bool                       EditorBakeSubsystem::tryGetBakedTargetCount<ReflectionProbeComponent>( const GameObjectManager*, float64& );
+} // namespace sw::editor

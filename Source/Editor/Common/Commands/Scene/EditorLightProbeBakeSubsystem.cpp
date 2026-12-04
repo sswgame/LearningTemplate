@@ -3,190 +3,68 @@
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Commands/Scene/EditorBakeSession.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
-#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorLightProbeBakeSubsystemInternal
-        {
-            /** @brief 굽을 볼륨 — 선택한 오브젝트의 볼륨, 선택에 볼륨이 없으면 씬의 모든 볼륨입니다. */
-            static void collectVolumes( GameObjectManager& manager, vector<LightProbeVolumeComponent*>& outListVolume )
-            {
-                outListVolume.clear();
-                vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
-                for ( GameObject* pObject : listSelected )
-                {
-                    LightProbeVolumeComponent* pVolume = ( pObject != nullptr ) ? pObject->getComponent<LightProbeVolumeComponent>() : nullptr;
-                    if ( pVolume != nullptr )
-                        outListVolume.push_back( pVolume );
-                }
-                if ( outListVolume.empty() == false )
-                    return;
-                for ( LightProbeVolumeComponent* pVolume : manager.getComponentRegistry().getAll<LightProbeVolumeComponent>() )
-                {
-                    if ( pVolume != nullptr )
-                        outListVolume.push_back( pVolume );
-                }
-            }
-
-            static LightProbeVolumeComponent* findVolume( uint64 objectID )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
-                return pObject != nullptr ? pObject->getComponent<LightProbeVolumeComponent>() : nullptr;
-            }
-
-            static void runFrame( const EditorPlaySessionWriteKey& key )
-            {
-                editor::getSubsystem<EditorLightProbeBakeSubsystem>().update( key ); // 필수 - 에디터 서브시스템이다
-            }
-
-            [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorLightProbeBakeSubsystem& session = editor::getSubsystem<EditorLightProbeBakeSubsystem>();
-                outValue                                     = static_cast<float64>( session.getFinishedRunCount( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) );
-                return true;
-            }
-
-            [[nodiscard]] static bool readBakeRunning( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                outValue = editor::getSubsystem<EditorLightProbeBakeSubsystem>().isRunning() ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readBakedVolumeCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                uint32             count{ 0 };
-                if ( pManager != nullptr )
-                {
-                    for ( const LightProbeVolumeComponent* pVolume : pManager->getComponentRegistry().getAll<LightProbeVolumeComponent>() )
-                    {
-                        if ( pVolume != nullptr && pVolume->findProbeData() != nullptr )
-                            ++count;
-                    }
-                }
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-        };
-    } // namespace
-
     SW_EDITOR_SUBSYSTEM( EditorLightProbeBakeSubsystem, 9100 );
-    SW_EDITOR_GAME_STEP( LightProbeBake, "lightProbeBake", EditorGameStepOrder::kBake, &EditorLightProbeBakeSubsystemInternal::runFrame );
+    SW_EDITOR_GAME_STEP( LightProbeBake, "lightProbeBake", EditorGameStepOrder::kBake, &EditorBakeSubsystem::runFrame<EditorLightProbeBakeSubsystem> );
 
     SW_AUTOMATION_WATCH( editorLightProbeBakeCount, "Editor.LightProbeBakeCount", "Times a lighting.bakeProbes run finished (or was canceled) in the active scene",
-                         &EditorLightProbeBakeSubsystemInternal::readBakeRunCount, Render );
+                         &EditorBakeSubsystem::tryGetRunCount<EditorLightProbeBakeSubsystem>, Render );
     SW_AUTOMATION_WATCH( editorLightProbeBakeRunning, "Editor.LightProbeBakeRunning", "1 while a light probe bake is running over editor frames",
-                         &EditorLightProbeBakeSubsystemInternal::readBakeRunning, Render );
+                         &EditorBakeSubsystem::tryGetRunning<EditorLightProbeBakeSubsystem>, Render );
     SW_AUTOMATION_WATCH( editorBakedLightProbeVolumeCount, "Editor.BakedLightProbeVolumeCount", "Light probe volumes of the active scene with usable baked data",
-                         &EditorLightProbeBakeSubsystemInternal::readBakedVolumeCount, Render );
+                         &EditorBakeSubsystem::tryGetBakedTargetCount<LightProbeVolumeComponent>, Render );
+
+    /**
+     * @brief 에디터 커맨드 "Bake Light Probes"(`lighting.bakeProbes`) — Build 메뉴와 커맨드 팔레트에서 활성 씬의 라이트 프로브 볼륨을 베이크합니다.
+     * @details 선택한 오브젝트 중 볼륨이 있으면 그것만, 없으면 씬의 모든 볼륨을 베이크한다(언리얼 Build Lighting 의 선택 베이크와 같은 구분).
+     *          커맨드는 베이크 세션을 시작만 한다. 베이크는 에디터 프레임에 나눠 돌고(나눠 베이크하는 규칙은 세션 헤더), 진행은 상태줄에 보인다.
+     */
+    SW_EDITOR_COMMAND( LightProbeBake, "lighting.bakeProbes", &EditorBakeSubsystem::requestBake<EditorLightProbeBakeSubsystem>, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded,
+                       nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     EditorLightProbeBakeSubsystem::EditorLightProbeBakeSubsystem()
-        : _listObjectID{}
-        , _pOccluders{}
-        , _job{}
-        , _lastError{}
-        , _run{}
-        , _nextVolumeIndex{ 0 }
-        , _bakedCount{ 0 }
-        , _startRequested{ false }
-        , _bJobActive{ SW_FALSE }
+        : EditorBakeSubsystem{
+              { "Bake Light Probes", "Nothing to bake - add a Light Probe Volume", "volume(s)" }
+    },
+        _pOccluders{},
+        _job{},
+        _volumeObjectID{ 0 },
+        _bJobActive{ SW_FALSE }
     {
     }
 
-    void EditorLightProbeBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
+    void EditorLightProbeBakeSubsystem::collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const
     {
-        Scene*             pScene       = editor::getActiveScene();
-        GameObjectManager* pManager     = editor::getActiveObjectManager();
-        SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
-        if ( pScene == nullptr || pManager == nullptr )
-        {
-            SW_LOG_WARNING_ID( "EditorLightProbeBake.LightProbeBakeRefused", "Light probe bake refused: there is no active scene" );
-            return;
-        }
-        if ( _run.isRunning() )
-            return; // 이미 도는 중 - 명령이 꺼져 있어야 하는 경우라 조용히 둔다
-        vector<LightProbeVolumeComponent*> listVolume;
-        EditorLightProbeBakeSubsystemInternal::collectVolumes( *pManager, listVolume );
-        _listObjectID.clear();
-        for ( const LightProbeVolumeComponent* pVolume : listVolume )
-        {
-            if ( pVolume->getOwner() != nullptr )
-                _listObjectID.push_back( pVolume->getOwner()->getObjectID() );
-        }
-        _nextVolumeIndex = 0;
-        _bakedCount      = 0;
-        _lastError.clear();
-        _bJobActive = SW_FALSE;
-        _run.begin( key, sceneManager.getSceneGeneration() );
-        if ( _listObjectID.empty() )
-            finish( false );
+        collectTargetsOf<LightProbeVolumeComponent>( manager, outListObjectID );
     }
 
-    void EditorLightProbeBakeSubsystem::cancel( const utf8* pReason )
+    void EditorLightProbeBakeSubsystem::bakeSlice( Scene& scene )
     {
-        if ( _run.isRunning() == false )
-            return;
-        _lastError = pReason;
-        finish( true );
-    }
-
-    void EditorLightProbeBakeSubsystem::resetToFreshEditor()
-    {
-        _startRequested.store( false, std::memory_order_release );
-        cancel( "the editor was reset" );
-        _lastError.clear();
-    }
-
-    void EditorLightProbeBakeSubsystem::update( const EditorPlaySessionWriteKey& key )
-    {
-        if ( _startRequested.exchange( false, std::memory_order_acq_rel ) )
-            start( key ); // UI 명령이 남긴 시작 요청 — 씬을 읽고 편집을 막는 일은 게임 스레드가 한다
-        if ( _run.isRunning() == false )
-            return;
-        const utf8* pStopReason = _run.findStopReason();
-        if ( pStopReason != nullptr )
-        {
-            cancel( pStopReason );
-            return;
-        }
-        Scene*          pScene = editor::getActiveScene(); // 멈출 이유가 없으면 활성 씬이 있다
         const Stopwatch stopwatch;
-        while ( _run.isRunning() && stopwatch.getElapsed() < EditorBakeSession::kFrameBudget )
+        while ( isRunning() && stopwatch.getElapsed() < EditorBakeSession::kFrameBudget )
         {
-            if ( _bJobActive == false && beginNextVolume( *pScene ) == false )
-                continue; // 다음 볼륨으로(이유는 `_lastError`) — 끝이면 `finish` 가 `_run` 을 끝낸다
+            if ( _bJobActive == false && beginNextVolume( scene ) == false )
+                continue; // 다음 볼륨으로(이유는 끝 알림에 실린다) — 끝이면 `finish` 가 베이크를 끝낸다
             if ( _job.step( 1 ) )
-                completeVolume( *pScene );
+                completeVolume( scene );
         }
     }
 
@@ -197,13 +75,13 @@ namespace sw::editor
 
     bool EditorLightProbeBakeSubsystem::beginNextVolume( const Scene& scene )
     {
-        if ( _nextVolumeIndex >= _listObjectID.size() )
+        if ( hasNextTarget() == false )
         {
             finish( false );
             return false;
         }
-        LightProbeVolumeComponent* pVolume = EditorLightProbeBakeSubsystemInternal::findVolume( _listObjectID[_nextVolumeIndex] );
-        ++_nextVolumeIndex;
+        _volumeObjectID                    = takeNextTarget();
+        LightProbeVolumeComponent* pVolume = findTargetOf<LightProbeVolumeComponent>( _volumeObjectID );
         if ( pVolume == nullptr )
         {
             reportFailure( "a light probe volume was removed before it was baked" );
@@ -224,7 +102,7 @@ namespace sw::editor
     void EditorLightProbeBakeSubsystem::completeVolume( const Scene& scene )
     {
         _bJobActive                        = SW_FALSE;
-        LightProbeVolumeComponent* pVolume = EditorLightProbeBakeSubsystemInternal::findVolume( _listObjectID[getVolumeIndex()] );
+        LightProbeVolumeComponent* pVolume = findTargetOf<LightProbeVolumeComponent>( _volumeObjectID );
         LightProbeGrid             grid{};
         if ( pVolume == nullptr || _job.takeGrid( grid ) == false )
         {
@@ -254,7 +132,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax512> failureBuilder;
             failureBuilder.appendFormat( "could not write %#", assetPath );
             if ( written == AssetWriteResult::Refused )
-                _lastError = string( failureBuilder.view() ); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
+                recordReportedFailure( string( failureBuilder.view() ) ); // 문이 이미 경고로 알렸다
             else
                 reportFailure( string( failureBuilder.view() ) );
             return;
@@ -266,60 +144,13 @@ namespace sw::editor
             return;
         }
         SW_LOG_INFO_ID( "EditorLightProbeBake.BakedLightProbesProbes", "Baked light probes '%#' (%# probes)", assetPath.c_str(), probeCount );
-        ++_bakedCount; // 씬 dirty 는 잠금을 푼 뒤 `finish` 가 표시한다(잠긴 동안의 표시는 잠금을 지나친 편집으로 센다)
+        recordBakedTarget();
     }
 
-    void EditorLightProbeBakeSubsystem::reportFailure( const string& error )
-    {
-        SW_LOG_ERROR_ID( "EditorLightProbeBake.LightProbeBakeFailed", "Light probe bake failed: %#", error.c_str() );
-        _lastError = error;
-    }
-
-    void EditorLightProbeBakeSubsystem::finish( bool bCanceled )
+    void EditorLightProbeBakeSubsystem::onFinish()
     {
         _bJobActive = SW_FALSE;
         _job        = LightProbeBakeJob{};
         _pOccluders.reset(); // 작업이 빌리던 가림 씬 — 작업을 비운 뒤에 놓는다
-        _run.end();
-        if ( _bakedCount > 0 )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 볼륨의 경로가 바뀌었다 — 저장해야 남는다
-        EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
-        const uint32                 volumeCount  = getVolumeCount();
-        utf8                         arrMessage[constant::buffer::kMax512];
-        if ( volumeCount == 0 )
-        {
-            notification.push( { "Bake Light Probes", "Nothing to bake - add a Light Probe Volume", NotificationKind::Warning } );
-        }
-        else if ( bCanceled || _bakedCount < volumeCount )
-        {
-            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# of %# volume(s) - %#", _bakedCount, volumeCount, _lastError.c_str() );
-            notification.push( { "Bake Light Probes", arrMessage, bCanceled ? NotificationKind::Warning : NotificationKind::Error } );
-        }
-        else
-        {
-            formatstring( arrMessage, constant::buffer::kMax512, "Baked %# volume(s) - save the scene to keep the paths", _bakedCount );
-            notification.push( { "Bake Light Probes", arrMessage, NotificationKind::Success } );
-        }
     }
-
-    /**
-     * @brief 에디터 커맨드 "Bake Light Probes"(`lighting.bakeProbes`) — Build 메뉴와 커맨드 팔레트에서 활성 씬의 라이트 프로브 볼륨을 베이크합니다.
-     * @details 선택한 오브젝트 중 볼륨이 있으면 그것만, 없으면 씬의 모든 볼륨을 베이크한다(언리얼 Build Lighting 의 선택 베이크와 같은 구분).
-     *          커맨드는 베이크 세션(`EditorLightProbeBakeSubsystem`)을 시작만 한다 — 베이크는 에디터 프레임에 나눠 돌고(나눠 베이크하는 규칙은 그 헤더), 진행은 상태줄에 보인다.
-     */
-    namespace
-    {
-        struct EditorLightProbeBakeCommandInternal
-        {
-            static void runBake()
-            {
-                editor::getSubsystem<EditorLightProbeBakeSubsystem>().requestStart(); // 필수 - 에디터 서브시스템이다
-            }
-
-            /** @brief 씬이 있을 때 켠다. 편집 허용 답(플레이 중 · 베이크 중이면 꺼진다)은 레지스트리가 함께 묻는다(`EditorCommandEdit::SceneUnrecorded`). */
-            static bool isEnabled() { return editor::getActiveObjectManager() != nullptr; }
-        };
-    } // namespace
-
-    SW_EDITOR_COMMAND( LightProbeBake, "lighting.bakeProbes", &EditorLightProbeBakeCommandInternal::runBake, &EditorLightProbeBakeCommandInternal::isEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 } // namespace sw::editor

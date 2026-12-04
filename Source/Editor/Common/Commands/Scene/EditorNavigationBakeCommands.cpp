@@ -9,11 +9,11 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshSettings.h"
@@ -85,12 +85,6 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 편집 상태에서만 켠다 — 플레이 중 다시 베이크하면 군중이 내비메시를 잃는다. */
-            static bool isEnabled()
-            {
-                return EditorPlaySessionSubsystem::allowsSceneEdits() && editor::getActiveObjectManager() != nullptr;
-            }
-
             [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( getEditorState<BakeRunState>()._count );
@@ -106,7 +100,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorNavigationBakeCommandInternal::isEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
+    // 켜짐 조건은 프로브 베이크와 같다. 편집 상태에서만 켜지는 것(플레이 중 다시 구우면 군중이 내비메시를 잃는다)은 레지스트리가 묻는 편집 허용 답이다(`SceneUnrecorded`).
+    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
                          &EditorNavigationBakeCommandInternal::readBakeRunCount, Simulation );
