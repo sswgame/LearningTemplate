@@ -5,12 +5,75 @@
 #include "Core/Base/Constants.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/URLTextUtil.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 구글 답(purchases.products · voidedpurchases)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`kind` · `regionCode` · `consumptionState`)는 넘긴다.
+// 구글은 int64 를 글("1700000000000")로 보낸다. 정수 칸은 글을 받는다.
+namespace sw
+{
+    /** @brief `purchases.products.get` 의 답입니다. 구글 문서가 없을 수 있다고 한 칸은 필수가 아니고, 기본값이 그 뜻이다. */
+    REFLECT()
+    struct GoogleProductPurchase
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "orderId" )
+        string _orderID{}; ///< 보류 중인 구매에는 없다
+        PROPERTY( Name = "purchaseToken" )
+        string _purchaseToken{};
+        PROPERTY( Name = "obfuscatedExternalAccountId" )
+        string _buyerToken{}; ///< 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
+        PROPERTY( Name = "productId" )
+        string _productID{}; ///< 없으면 주소에 넣은 상품이다
+        PROPERTY( Name = "purchaseTimeMillis" )
+        int64 _purchaseTime{ 0 };
+        PROPERTY( Required, Name = "purchaseState" )
+        int32 _purchaseState{ constant::invalid_index::kInt32 };
+        PROPERTY( Name = "purchaseType" )
+        int32 _purchaseType{ constant::invalid_index::kInt32 }; ///< 테스트 구매에만 있다
+        PROPERTY( Name = "acknowledgementState" )
+        int32 _acknowledgementState{ 0 }; ///< 말하지 않으면 확인 전으로 본다 — 확인된 구매를 다시 알리면 스토어가 거절할 뿐이지만, 알리지 않은 구매는 사흘 뒤 환불되고 지급한 재화를 거둔다
+        PROPERTY( Name = "quantity" )
+        int32 _quantity{ 1 }; ///< 구글 문서: 없으면 1 이다
+    };
+
+    /** @brief `voidedpurchases.list` 의 줄 하나입니다. 주문 번호가 없는 줄은 알릴 곳이 없어 버린다(`addRefund`). */
+    REFLECT()
+    struct GoogleVoidedPurchase
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "orderId" )
+        string _orderID{};
+        PROPERTY( Name = "voidedTimeMillis" )
+        optional<int64> _voidedTime{}; ///< 없으면 지금이다
+        PROPERTY( Name = "voidedQuantity" )
+        int64 _voidedQuantity{ 0 }; ///< 수량 부분 환불에만 있다
+    };
+
+    /** @brief `voidedpurchases.list` 의 `tokenPagination` 입니다. */
+    REFLECT()
+    struct GoogleTokenPagination
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "nextPageToken" )
+        string _nextPageToken{};
+    };
+
+    /** @brief `voidedpurchases.list` 의 쪽입니다. 줄(`voidedPurchases`)은 하나씩 읽는다 — 깨진 줄 하나로 쪽의 다른 환불을 미루지 않는다. 구글은 빈 배열을 적지 않는다. */
+    REFLECT()
+    struct GoogleVoidedPage
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "tokenPagination" )
+        GoogleTokenPagination _pagination{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -163,68 +226,66 @@ namespace sw
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )
     {
-        outInfo._transactionID = readText( root, "orderId" );
-        outInfo._answeredKey   = readText( root, "purchaseToken" );               // 구글 문서: 없을 수 있다
-        outInfo._storeBuyerID  = readText( root, "obfuscatedExternalAccountId" ); // 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
-        int64 purchaseMs       = 0;
-        if ( StringUtil::parseInt64( readText( root, "purchaseTimeMillis" ), purchaseMs ) )
-            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs };
-        int32      purchaseState        = constant::invalid_index::kInt32;
-        int32      purchaseType         = constant::invalid_index::kInt32;
-        int32      quantity             = 1; // 구글 문서: 없으면 1 이다
-        int32      acknowledgementState = 0; // 말하지 않으면 확인 전으로 본다 — 확인된 구매를 다시 알리면 스토어가 거절할 뿐이지만, 알리지 않은 구매는 사흘 뒤 환불되고 지급한 재화를 거둔다
-        const bool bPurchaseStateOk     = root.readMember( "purchaseState", Requirement::Optional, purchaseState );
-        const bool bPurchaseTypeOk      = root.readMember( "purchaseType", Requirement::Optional, purchaseType );
-        const bool bAcknowledgementOk   = root.readMember( "acknowledgementState", Requirement::Optional, acknowledgementState );
-        const bool bQuantityOk          = root.readMember( "quantity", Requirement::Optional, quantity );
-        const bool bPropertiesOk        = bPurchaseStateOk && bPurchaseTypeOk && bAcknowledgementOk && bQuantityOk;
-        if ( bPropertiesOk == false )
+        vector<string>                                  listIgnoredKey;
+        const PropertyReadResult<GoogleProductPurchase> read = JSONFields::readExternal<GoogleProductPurchase>( root, "google purchase", listIgnoredKey );
+        if ( read._bValid == false )
         {
-            outInfo._status      = ReceiptStatus::Invalid; // 구글이 이런 칸을 이렇게 주지 않는다 — 읽을 수 없는 응답이다(오류는 JSON 읽기가 남겼다)
-            outInfo._failureText = "google purchase has fields of the wrong type";
+            outInfo._status      = ReceiptStatus::Invalid; // 구글이 이런 답을 주지 않는다 — 읽을 수 없는 응답이다(오류는 JSONFields 가 키 이름과 함께 남겼다)
+            outInfo._failureText = "google purchase has missing or malformed fields";
             return;
         }
-        outInfo._listItem.push_back( ReceiptLineItem{ readText( root, "productId" ), quantity } ); // 구글 문서: 상품은 없을 수 있다. 없으면 주소에 넣은 상품이다
-        outInfo._status   = mapPurchaseState( purchaseState );
-        outInfo._bSandbox = purchaseType == 0 ? SW_TRUE : SW_FALSE; // 라이선스 테스트 구매
+        const GoogleProductPurchase& purchase = read._value;
+        outInfo._transactionID                = purchase._orderID;
+        outInfo._answeredKey                  = purchase._purchaseToken;
+        outInfo._storeBuyerID                 = purchase._buyerToken;
+        if ( purchase._purchaseTime > 0 )
+            outInfo._purchaseTime = UnixMilliseconds{ purchase._purchaseTime };
+        outInfo._listItem.push_back( ReceiptLineItem{ purchase._productID, purchase._quantity } );
+        outInfo._status   = mapPurchaseState( purchase._purchaseState );
+        outInfo._bSandbox = purchase._purchaseType == 0 ? SW_TRUE : SW_FALSE; // 라이선스 테스트 구매
         if ( outInfo._status != ReceiptStatus::Valid )
         {
             StringBuilder<constant::buffer::kMax256> failureTextBuilder;
-            failureTextBuilder.appendFormat( "google purchase state %#", purchaseState );
+            failureTextBuilder.appendFormat( "google purchase state %#", purchase._purchaseState );
             outInfo._failureText = string( failureTextBuilder.view() );
         }
-        outInfo._bNeedsDeliveryConfirm = acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
+        outInfo._bNeedsDeliveryConfirm = purchase._acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
         outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindow;
     }
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
     {
-        const JSONValue voided = root.get( "voidedPurchases" );
+        vector<string>                             listIgnoredKey;
+        const PropertyReadResult<GoogleVoidedPage> page   = JSONFields::readExternal<GoogleVoidedPage>( root, "google voided page", listIgnoredKey, { "voidedPurchases" } );
+        const JSONValue                            voided = root.get( "voidedPurchases" );
+        if ( page._bValid == false || ( voided.isValid() && voided.isArray() == false ) )
+        {
+            outPage._bIncomplete = SW_TRUE; // 읽지 못한 쪽을 성공으로 치면 그 쪽의 환불을 영영 놓친다
+            return;
+        }
         for ( size_t index = 0; voided.isArray() && index < voided.size(); ++index )
         {
-            const JSONValue  entry        = voided.at( index );
-            UnixMilliseconds voidedTime   = now;
-            int64            parsedVoided = 0;
-            if ( StringUtil::parseInt64( readText( entry, "voidedTimeMillis" ), parsedVoided ) )
-                voidedTime = UnixMilliseconds{ parsedVoided };
-            const string orderID        = readText( entry, "orderId" );
-            int64        voidedQuantity = 0; // 구글 문서: 수량 부분 환불에만 있다
-            if ( entry.readMember( "voidedQuantity", Requirement::Optional, voidedQuantity ) == false )
+            StringBuilder<constant::buffer::kMax64> rowName;
+            rowName.appendFormat( "google voided purchase[%#]", index );
+            const PropertyReadResult<GoogleVoidedPurchase> row = JSONFields::readExternal<GoogleVoidedPurchase>( voided.at( index ), rowName.view(), listIgnoredKey );
+            if ( row._bValid == false )
             {
                 outPage._bIncomplete = SW_TRUE; // 읽지 못한 줄을 지나치면 그 환불을 영영 놓친다
                 continue;
             }
-            if ( voidedQuantity <= 0 )
+            const GoogleVoidedPurchase& entry      = row._value;
+            const UnixMilliseconds      voidedTime = entry._voidedTime.has_value() ? UnixMilliseconds{ *entry._voidedTime } : now;
+            if ( entry._voidedQuantity <= 0 )
             {
-                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, voidedTime ) );
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), entry._orderID, voidedTime ) );
                 continue;
             }
             // 같은 주문의 부분 환불은 따로 한 줄씩 온다. 취소 시각과 수로 서로 가른다.
             StringBuilder<constant::buffer::kMax64> refundID;
-            refundID.appendFormat( "%#.%#", voidedTime.count(), voidedQuantity );
-            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, voidedTime ) );
+            refundID.appendFormat( "%#.%#", voidedTime.count(), entry._voidedQuantity );
+            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), entry._orderID, refundID.view(), {}, entry._voidedQuantity, voidedTime ) );
         }
-        outPage._nextPageToken = readText( root, "tokenPagination.nextPageToken" );
+        outPage._nextPageToken = page._value._pagination._nextPageToken;
         // 다음 쪽 토큰 없이 상한까지 찼으면 뒤쪽을 이을 길이 없다 — 틀이 구간을 옮기지 않는다.
         const bool bFull    = voided.isArray() && voided.size() >= static_cast<size_t>( kVoidedMaxResults );
         outPage._bTruncated = bFull && outPage._nextPageToken.empty() ? SW_TRUE : SW_FALSE;
@@ -236,3 +297,5 @@ namespace sw
         SW_LOG_ERROR_ID( "GoogleReceiptValidator.GoogleRejectedAccessToken", "Google rejected the access token or the service account has no access to '%#' (status %#)", _settings._packageName.c_str(), response.getStatusCode() );
     }
 } // namespace sw
+
+#include "GoogleReceiptValidator.cpp.gen.inl"
