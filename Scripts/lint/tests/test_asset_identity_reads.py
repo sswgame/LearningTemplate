@@ -1,0 +1,105 @@
+"""
+에셋 정체성 커밋 훅(`asset_guid.find_staged_asset_guid_problems`)의 읽기 한도 — 에셋을 옮긴 스테이지에서 그 에셋을 `guid:` 로 가리키는 파일(씬 · 프리팹)을 열지 않는다.
+GUID 겹침은 정체성 색인(`open_index_identities`) 요약으로 판정하고, 겹침이 있을 때만 조각을 읽어 겹친 파일 이름을 낸다.
+
+실행: python -X utf8 Scripts/lint/tests/test_asset_identity_reads.py. 임시 폴더에 git 저장소를 짓는다.
+"""
+
+from __future__ import annotations
+
+import builtins
+import io
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
+
+from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, write_header  # noqa: E402
+from common.git import run_git  # noqa: E402
+from lint.lint import list_blob_reads  # noqa: E402
+from lint.lint_scope import LintScope, clear_read_cache  # noqa: E402
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+MOVED_GUID = "0123456789abcdef0011223344556677"
+OTHER_GUID = "fedcba98765432100011223344556677"
+
+
+def write(root: Path, relative: str, text: str) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def make_repository(root: Path) -> None:
+    """옮길 애니 그래프 하나와 그것을 GUID 로 가리키는 씬 · 프리팹, 그리고 커밋."""
+    run_git(["init", "-q"], cwd=root)
+    write(root, RULES_PATH, (PROJECT_ROOT / RULES_PATH).read_text(encoding="utf-8"))
+    write(root, "Content/common/data/anim/hero.animgraph.xml", write_header("<AnimGraph/>\n", MOVED_GUID))
+    write(root, "Content/common/prefabs/hero.prefab.xml", write_header(f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID))
+    for index in range(3):
+        write(root, f"Content/game/p/maps/m{index}.scene.xml", write_header(f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a"))
+    run_git(["add", "-A"], cwd=root)
+    run_git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t"], cwd=root)
+
+
+def count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[str]]:
+    """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint.find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
+    resolved_root = root.resolve()
+    list_opened: list[str] = []
+    original_open, original_run = io.open, subprocess.run
+
+    def counting_open(file, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — io.open 과 같은 인자
+        if isinstance(file, (str, Path)) and resolved_root in Path(file).resolve().parents:
+            relative = Path(file).resolve().relative_to(resolved_root).as_posix()
+            if not relative.startswith(("Config/", "Saved/", ".git/")):
+                list_opened.append(relative)
+        return original_open(file, *args, **kwargs)
+
+    def counting_run(list_argument, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — subprocess.run 과 같은 인자
+        if isinstance(list_argument, (list, tuple)):
+            list_opened.extend(relative for revision, relative in list_blob_reads([str(part) for part in list_argument], kwargs.get("input")) if not revision)
+        return original_run(list_argument, *args, **kwargs)
+
+    find_staged_asset_guid_problems(root, scope)   # 정체성 색인 데우기
+    clear_read_cache()
+    io.open = builtins.open = counting_open
+    subprocess.run = counting_run
+    try:
+        list_problem = find_staged_asset_guid_problems(root, scope)
+    finally:
+        io.open = builtins.open = original_open
+        subprocess.run = original_run
+    return list_problem, list_opened
+
+
+class AssetIdentityReadsTest(unittest.TestCase):
+    def test_moved_asset_does_not_open_its_referrers(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            make_repository(root)
+            old, new = "Content/common/data/anim/hero.animgraph.xml", "Content/common/animation/hero.animgraph.xml"
+            (root / new).parent.mkdir(parents=True)
+            shutil.move(root / old, root / new)
+            run_git(["add", "-A"], cwd=root)
+            list_problem, list_opened = count_reads(root, LintScope((new,), (old,), False))
+            self.assertEqual(list_problem, [])
+            self.assertEqual(list_opened, [new], "옮긴 에셋 하나의 커밋이 그 파일만 한 번 읽어야 한다(GUID 로 가리키는 씬 · 프리팹을 열었다)")
+
+    def test_copied_guid_is_still_found(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            make_repository(root)
+            copy = "Content/common/animation/hero_copy.animgraph.xml"
+            write(root, copy, (root / "Content/common/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
+            run_git(["add", "-A"], cwd=root)
+            list_problem, _ = count_reads(root, LintScope((copy,), (), False))
+            self.assertEqual(len(list_problem or []), 1, list_problem)
+            self.assertIn("common/data/anim/hero.animgraph.xml", list_problem[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
