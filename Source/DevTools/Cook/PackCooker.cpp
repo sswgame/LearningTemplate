@@ -45,6 +45,7 @@
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
@@ -1567,7 +1568,7 @@ namespace sw
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            if ( FileUtil::writeFile( path, PackChunkManifest::makeText( domainManifest ) ).has_value() == false )
+            if ( FileUtil::writeFile( path, PackManifestXML::makeText( domainManifest ) ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;

@@ -38,6 +38,19 @@ namespace sw
         shared_ptr<PackReader> _pReader;               ///< 읽는 쪽이 잠금 밖에서 쓰는 동안 언마운트돼도 살아 있게 함께 든다
         vector<uint64>         _listRemovedPathHash{}; ///< 패치 팩이 지운 전체 경로의 해시(정렬). 이 팩보다 낮은 우선순위의 같은 경로를 가린다(`mountPatchPack`)
     };
+
+    /**
+     * @struct PackFolderScan
+     * @brief 팩 폴더 하나를 훑어 읽은 값입니다. 직렬화 층(`PackManifestXML::readFolder`)이 목록 파일을 읽어 채우고, `PackManager::mountPackFolder` 가 받아 마운트합니다.
+     */
+    struct PackFolderScan
+    {
+        AbsolutePath              _packsFolder{};       ///< 훑은 팩 폴더
+        vector<DiskPath>          _listFile{};          ///< 폴더의 모든 파일(팩 · 목록)
+        PackChunkManifest         _chunkManifest{};     ///< 도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것
+        vector<PackPatchManifest> _listPatchManifest{}; ///< 폴더의 패치 목록(`*.packpatch.xml`)
+        optional<PackBuildRecord> _installedBuild{};    ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
+    };
 } // namespace sw
 
 namespace sw
@@ -162,28 +175,28 @@ namespace sw
         [[nodiscard]] bool collectPatchPackTexts( string_view fileName, vector<string>& outListText, vector<string>& outListSource ) const;
 
         /**
-         * @brief 디렉터리 안의 .pack 파일을 훑어 표준 우선순위로 마운트하고, 패치 목록(`*.packpatch.xml`)이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @param packsFolder .pack 파일들이 있는 디렉터리(예: "Bin/Packs")
+         * @brief 훑은 팩 폴더 @p scan(`PackManifestXML::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
          * @return 팩을 하나 이상 마운트하면 true 입니다.
-         * @details 패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 같은 폴더의 `PackBuildRecord::kFileName` 이 밝히고, 거기서 이어지는 패치를
-         *          모두 적용한다(`mountPatchChain`). 목록을 못 읽거나 · 빌드 기록이 없거나 · 사슬이 끊기거나 갈리거나 · 패치 팩이 없으면 이 호출이 마운트한 팩을 모두 해제하고 false 다 —
+         * @details 청크 목록에 든 팩(씬 청크 · 공유 청크)은 기동 필수가 아니라 마운트하지 않는다. 씬을 열 때 `PackChunkLoader` 가 마운트한다.
+         *          패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 `_installedBuild` 가 밝히고, 거기서 이어지는 패치를
+         *          모두 적용한다(`mountPatchChain`). 빌드 기록이 없거나 · 사슬이 끊기거나 갈리거나 · 패치 팩이 없으면 이 호출이 마운트한 팩을 모두 해제하고 false 다.
          *          패치가 덜 적용된 채 돌지 않는다.
          */
-        bool scanAndMountPacks( const AbsolutePath& packsFolder );
+        bool mountPackFolder( const PackFolderScan& scan );
         /**
-         * @brief `scanAndMountPacks` 가 읽은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
+         * @brief `mountPackFolder` 가 받은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          */
         const PackChunkManifest& getChunkManifest() const { return _chunkManifest; }
-        /** @brief `scanAndMountPacks` 가 훑은 팩 폴더입니다(아직 훑지 않았으면 빈 글). */
+        /** @brief `mountPackFolder` 가 받은 팩 폴더입니다(아직 받지 않았으면 빈 글). */
         const AbsolutePath& getPacksFolder() const { return _packsFolder; }
         /** @brief 팩 폴더의 파일 @p fileName(이름)의 경로입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다. 팩 폴더를 아직 훑지 않았으면 빈 경로다. */
         [[nodiscard]] AbsolutePath makePackPath( string_view fileName ) const { return _packsFolder.join( fileName ); }
 
         /**
-         * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `scanAndMountPacks` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
+         * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `mountPackFolder` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
          * @details 설정하면 `mountPatchChain` 이 팩을 하나도 올리기 전에 사슬의 모든 목록에서 서명 · 팩 해시를 확인하고, 서명이 없거나 하나라도 틀리면 실패한다
-         *          (이 호출이 올린 기본 팩도 `scanAndMountPacks` 가 모두 내린다). 설정하지 않으면 서명을 보지 않는다 — 스팀처럼 스토어가 무결성을 맡는 채널의 기본이다.
+         *          (이 호출이 올린 기본 팩도 `mountPackFolder` 가 모두 내린다). 설정하지 않으면 서명을 보지 않는다 — 스팀처럼 스토어가 무결성을 맡는 채널의 기본이다.
          *          @p trust 의 제공자가 내려가면(`INetSecurityProvider::retire`) 서명한 팩의 읽기와 새 패치 마운트는 오류로 진다. 제공자가 없는 설정은 오류로 거절하고 false 다(서명을 요구하면서 확인하지 못하는 길을 만들지 않는다).
          */
         [[nodiscard]] bool setPatchTrust( const PackPatchTrust& trust );
@@ -199,10 +212,10 @@ namespace sw
         /** @brief 제공자가 내려갑니다 — 신뢰 설정과 서명한 팩의 리더가 쥔 포인터를 비우고 그 뒤의 확인을 거절합니다. */
         void onTrustProviderRetiring();
         /**
-         * @brief 폴더의 빌드 기록에서 설치된 빌드를 읽고 @p listManifest 의 패치를 그 빌드부터 이어지는 순서로 높은 우선순위에 마운트합니다.
+         * @brief @p scan 의 설치된 빌드부터 이어지는 순서로 그 패치 목록의 패치를 높은 우선순위에 마운트합니다.
          * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
          */
-        [[nodiscard]] bool mountPatchChain( const vector<PackPatchManifest>& listManifest, vector<DiskPath>& listMountedPath );
+        [[nodiscard]] bool mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& listMountedPath );
         /**
          * @brief 이미 마운트된 같은 도메인의 형제 팩(나눈 팩 · 청크 — 패치가 아니다) 가운데 @p listPathHash 의 항목을 가진 것이 있으면 그 팩 경로와 해시를 담고 true 입니다.
          * @details 붙이기와 같은 잠금 안에서 부른다(검사와 붙이기 사이의 틈이 없다). 같은 파일을 다시 붙이는 것(@p packPath 와 같은 경로)은 형제가 아니다.
@@ -231,7 +244,7 @@ namespace sw
         PackPatchTrust                       _patchTrust;     ///< 기동 스레드가 마운트 전에 한 번 정한다(`setPatchTrust`). `_pProvider` 가 null 이면 서명을 보지 않는다
         Subscription                         _trustRetiring;  ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
         uint8                                _bTrustRetired;  ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
-        PackChunkManifest                    _chunkManifest;  ///< 기동 스레드가 `scanAndMountPacks` 에서 한 번 읽는다 — 그 뒤로는 읽기만 한다
+        PackChunkManifest                    _chunkManifest;  ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
         AbsolutePath                         _packsFolder;    ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional );

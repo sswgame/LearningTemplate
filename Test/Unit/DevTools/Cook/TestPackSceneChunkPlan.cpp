@@ -11,6 +11,7 @@
 
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
+#include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -187,10 +188,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackChunkManifest commonManifest;
     commonManifest._listChunk.push_back( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } } );
 
-    const string      text = PackChunkManifest::makeText( gameManifest );
+    const string      text = PackManifestXML::makeText( gameManifest );
     PackChunkManifest read;
-    SW_REQUIRE_TRUE( PackChunkManifest::parse( text, "game", read ) );
-    SW_EXPECT_EQUAL( text, PackChunkManifest::makeText( read ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( text, "game", read ) );
+    SW_EXPECT_EQUAL( text, PackManifestXML::makeText( read ) );
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
     vector<string> listPack;
@@ -215,7 +216,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 
     SW_EXPECT_LOG( "PackChunkManifest.PackName" );
     PackChunkManifest bad;
-    SW_EXPECT_FALSE( PackChunkManifest::parse( "<PackChunks><Chunk name=\"x\"><Pack>../escape.pack</Pack></Chunk></PackChunks>", "test", bad ) );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>../escape.pack</Pack></Chunk></PackChunks>", "test", bad ) );
 }
 
 /**
@@ -243,7 +244,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     string textA;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( "packchunks.game_a.xml" ), textA ).has_value() );
     PackChunkManifest readA;
-    SW_REQUIRE_TRUE( PackChunkManifest::parse( textA, "a", readA ) );
+    SW_REQUIRE_TRUE( PackManifestXML::parse( textA, "a", readA ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, readA._listScene.size() );
     SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA._listScene[0]._sceneID );
 
@@ -259,7 +260,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
         ++manifestCount;
         string            text;
         PackChunkManifest one;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() && PackChunkManifest::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() && PackManifestXML::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
     }
     SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
     SW_EXPECT_EQUAL( size_t{ 2 }, merged._listScene.size() );

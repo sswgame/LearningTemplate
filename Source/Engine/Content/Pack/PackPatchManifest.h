@@ -1,8 +1,9 @@
 /**
  * @file PackPatchManifest.h
- * @brief 팩 단위 차분 배포(패치)의 형식입니다 — 두 빌드의 내용 목록에서 바뀐 · 지운 경로를 셈하고, 패치 목록 파일(`*.packpatch.xml`)을 읽고 쓰고,
+ * @brief 팩 단위 차분 배포(패치)의 형식입니다 — 두 빌드의 내용 목록에서 바뀐 · 지운 경로를 셈하고, 패치 목록에 서명하고 확인하고,
  *        설치된 빌드에서 목표 빌드까지 이어지는 패치 순서를 정합니다.
- * @details 패치 하나는 팩 하나(바뀐 · 새 파일)와 목록 하나(어느 빌드에서 어느 빌드로, 지운 경로)다. 런타임은 패치 팩을 기본 팩보다 높은 우선순위로
+ * @details 패치 목록(`*.packpatch.xml`) · 빌드 기록(`*.packbuild.xml`)의 XML 읽기 · 쓰기는 직렬화 층의 `PackManifestXML` 이 맡는다.
+ *          패치 하나는 팩 하나(바뀐 · 새 파일)와 목록 하나(어느 빌드에서 어느 빌드로, 지운 경로)다. 런타임은 패치 팩을 기본 팩보다 높은 우선순위로
  *          지움 목록과 함께 마운트한다(`PackManager::mountPatchPack`).
  *          빌드 번호는 목록에 적힌 글 그대로 비교한다 — 대소 비교를 하지 않는다(순서는 목록의 from → to 사슬이 정한다).
  */
@@ -15,7 +16,6 @@
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Foundation/Network/Security/NetSecurity.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -76,62 +76,11 @@ namespace sw
         static constexpr string_view kFileName = "base.packbuild.xml"; ///< 팩 폴더에서 설치된(기본) 빌드를 밝히는 파일
 
         static constexpr string_view kExtension = ".packbuild.xml"; ///< 빌드 내용 목록 파일의 이름 끝(이전 빌드의 목록을 보관할 때)
-
-        /** @brief 빌드 내용 목록 XML 을 읽습니다. `build` · `Entry` 의 `path` · `hash`(16 자리 16 진수)는 필수이고 같은 경로가 두 번이면 거절합니다. */
-        [[nodiscard]] static bool parse( string_view xmlText, string_view sourceName, PackBuildRecord& outRecord );
-
-        /** @brief 빌드 내용 목록을 XML 글로 만듭니다(경로 사전순, `parseBuildRecord` 가 다시 읽는 형식). */
-        static string makeText( const PackBuildRecord& record );
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 패치 목록 루트(`<PackPatch from to pack [indexSHA256 signature]>`)의 칸입니다. 해시와 서명은 함께 있거나 함께 없다(`PackPatchManifest::parse` 가 본다). */
-    REFLECT()
-    struct SW_API PackPatchManifestParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _from{};
-        PROPERTY( Required )
-        string _to{};
-        PROPERTY( Required )
-        string _pack{};
-        PROPERTY()
-        string _indexSHA256{};
-        PROPERTY()
-        string _signature{};
-    };
-
-    /**
-     * @brief 빌드 기록 루트(`<PackBuild patching [build]>`)의 칸입니다. `none` 은 번호 · 내용 목록을 갖지 않는다.
-     * @details `patching` 의 철자(`chain` · `none`)는 설치된 게임과 지난 릴리스의 패치 빌더가 읽는 바깥 계약이라 열거자 이름으로 바꾸지 않는다 — 글로 받아 `PackPatchUtil` 이 푼다.
-     */
-    REFLECT()
-    struct SW_API PackBuildRecordParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _patching{};
-        PROPERTY()
-        string _build{};
-    };
-
-    /** @brief 패치 목록의 `<Removed path>` · 빌드 기록의 `<Entry path hash>` 입니다(`hash` 는 기록에만 — 16 진 16 자). */
-    REFLECT()
-    struct SW_API PackPathFields
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _path{};
-        PROPERTY()
-        string _hash{};
-    };
-
     /**
      * @brief 패치 목록 파일 하나(`<PackPatch from="…" to="…" pack="…" [indexSHA256="…" signature="…"]><Removed path="…"/></PackPatch>`)입니다.
      * @details `indexSHA256`(패치 팩 색인 구역의 SHA-256, 소문자 16 진 64 자)과 `signature`(ES256 r ‖ s, 소문자 16 진 128 자)는 둘이 함께 있거나 함께 없다. 서명은 목록의
@@ -157,13 +106,10 @@ namespace sw
         [[nodiscard]] static bool orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild );
 
         /**
-         * @brief 패치 목록 XML 을 읽습니다. `from` · `to` · `pack` 은 필수이고 `from` 과 `to` 가 같으면 거절합니다. `Removed` 의 `path` 도 필수입니다.
+         * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`PackManifestXML::parse`) 부른다.
          * @param sourceName 오류에 적을 이름(파일 경로)입니다.
          */
-        [[nodiscard]] static bool parse( string_view xmlText, string_view sourceName, PackPatchManifest& outManifest );
-
-        /** @brief 패치 목록을 XML 글로 만듭니다(`parseManifest` 가 다시 읽는 형식). */
-        static string makeText( const PackPatchManifest& manifest );
+        [[nodiscard]] bool validateSignatureText( string_view sourceName ) const;
 
         /**
          * @brief 설치된 빌드 @p installedBuild 에서 @p targetBuild 까지 얹을 패치의 순서(@p listManifest 의 인덱스)를 정합니다.
