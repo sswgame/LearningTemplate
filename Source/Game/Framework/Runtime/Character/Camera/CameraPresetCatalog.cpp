@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief 렌즈를 읽습니다. 먼 면은 가까운 면보다 멀어야 합니다. */
-            [[nodiscard]] static PropertyReadResult<CameraLensDef> readLens( const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool readLens( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
                 PropertyReadResult<CameraLensDef> read = XMLFields::readProperties<CameraLensDef>( node, context );
                 const CameraLensDef&              lens = read._value;
@@ -60,11 +60,12 @@ namespace sw
                     context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", lens._farPlane, lens._nearPlane );
                     read._bValid = false;
                 }
-                return read;
+                inoutDef._lens = std::move( read._value );
+                return read._bValid;
             }
 
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
-            [[nodiscard]] static PropertyReadResult<CameraConfinerDef> readConfiner( const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool readConfiner( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
                 PropertyReadResult<CameraConfinerDef> read     = XMLFields::readProperties<CameraConfinerDef>( node, context );
                 const CameraConfinerDef&              confiner = read._value;
@@ -78,11 +79,12 @@ namespace sw
                     context.addError( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "<Confiner> pitchMax %# is below pitchMin %#", confiner._pitchMax.degrees(), confiner._pitchMin.degrees() );
                     read._bValid = false;
                 }
-                return read;
+                inoutDef._confiner = std::move( read._value );
+                return read._bValid;
             }
 
             /** @brief 프레이밍을 읽습니다. 소프트 존은 데드 존보다 작을 수 없습니다. */
-            [[nodiscard]] static PropertyReadResult<CameraFramingDef> readFraming( const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool readFraming( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
                 PropertyReadResult<CameraFramingDef> read        = XMLFields::readProperties<CameraFramingDef>( node, context );
                 const CameraFramingDef&              framing     = read._value;
@@ -92,11 +94,12 @@ namespace sw
                     context.addError( "CameraPreset.FramingSoftZoneMustNot", "<Framing> softZone must not be smaller than deadZone" );
                     read._bValid = false;
                 }
-                return read;
+                inoutDef._framing = std::move( read._value );
+                return read._bValid;
             }
 
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
-            [[nodiscard]] static PropertyReadResult<CameraDollyDef> readDolly( const XMLNode& node, ValidationContext& context )
+            [[nodiscard]] static bool readDolly( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
                 PropertyReadResult<CameraDollyDef> read      = XMLFields::readProperties<CameraDollyDef>( node, context );
                 CameraDollyDef&                    dolly     = read._value;
@@ -116,122 +119,69 @@ namespace sw
                     context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
                     read._bValid = false;
                 }
-                return read;
+                inoutDef._dolly = std::move( read._value );
+                return read._bValid;
             }
 
-            /** @brief 프리셋 하나를 읽습니다. 섹션마다 스키마(Def 의 초기값 · `Min`/`Max`)로 읽고, 오류가 하나라도 있으면 false 입니다(오류는 `readProperties` 가 이름과 함께 알린다). */
-            [[nodiscard]] static bool readPreset( const XMLNode& node, CameraPresetDef& inoutDef, ValidationContext& context )
+            /** @brief 진입 블렌드(`<BlendIn>`)를 읽습니다. 적지 않은 칸은 카탈로그 기본 블렌드에서 온 값이 남는다. */
+            [[nodiscard]] static bool readBlendIn( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context ) { return readBlend( node, inoutDef._blendIn, context ); }
+
+            /** @brief 충돌 암(`<Collision>`)을 읽습니다. 섹션이 있으면 켜진다(`enabled` 를 따로 적지 않는다). */
+            [[nodiscard]] static bool readCollision( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
             {
-                bool bValid = true; // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                auto [collision, bValid]      = XMLFields::readProperties<CameraCollisionDef>( node, context );
+                inoutDef._collision           = std::move( collision );
+                inoutDef._collision._bEnabled = SW_TRUE;
+                // 레이어를 코드가 짐작하지 않는다 — 없으면 암이 조용히 아무것에도 안 걸리거나 엉뚱한 것에 걸린다(감사 G-11).
+                if ( inoutDef._collision._listLayer.empty() )
                 {
-                    const utf8* pName = child.getName();
-                    if ( XMLNode::isSameName( pName, "View" ) )
-                    {
-                        auto [view, bViewRead] = XMLFields::readProperties<CameraViewDef>( child, context );
-                        inoutDef._view         = std::move( view );
-                        bValid                 = bViewRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Lens" ) )
-                    {
-                        auto [lens, bLensRead] = readLens( child, context );
-                        inoutDef._lens         = std::move( lens );
-                        bValid                 = bLensRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Damping" ) )
-                    {
-                        auto [damping, bDampingRead] = XMLFields::readProperties<CameraDampingDef>( child, context );
-                        inoutDef._damping            = std::move( damping );
-                        bValid                       = bDampingRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "BlendIn" ) )
-                    {
-                        bValid = readBlend( child, inoutDef._blendIn, context ) && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Input" ) )
-                    {
-                        auto [input, bInputRead] = XMLFields::readProperties<CameraInputDef>( child, context );
-                        inoutDef._input          = std::move( input );
-                        bValid                   = bInputRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Confiner" ) )
-                    {
-                        auto [confiner, bConfinerRead] = readConfiner( child, context );
-                        inoutDef._confiner             = std::move( confiner );
-                        bValid                         = bConfinerRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Framing" ) )
-                    {
-                        auto [framing, bFramingRead] = readFraming( child, context );
-                        inoutDef._framing            = std::move( framing );
-                        bValid                       = bFramingRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Collision" ) )
-                    {
-                        // 섹션이 있으면 켜진다 — `enabled` 를 따로 적지 않는다.
-                        auto [collision, bCollisionRead] = XMLFields::readProperties<CameraCollisionDef>( child, context );
-                        inoutDef._collision              = std::move( collision );
-                        bValid                           = bCollisionRead && bValid;
-                        inoutDef._collision._bEnabled    = SW_TRUE;
-                        // 레이어를 코드가 짐작하지 않는다 — 없으면 암이 조용히 아무것에도 안 걸리거나 엉뚱한 것에 걸린다(감사 G-11).
-                        if ( inoutDef._collision._listLayer.empty() )
-                        {
-                            context.addError( "CameraPreset.CollisionNeedsLayers", "preset '%#' <Collision> needs layers (the physics layers that block the arm)",
-                                              inoutDef._id.c_str() );
-                            bValid = false;
-                        }
-                    }
-                    else if ( XMLNode::isSameName( pName, "Occlusion" ) )
-                    {
-                        // 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다.
-                        // 섹션이 있을 때의 기본값 Fade 는 부르는 쪽이 정한 값이라 새 값에 넣고 덮어 읽는다(형식 기본값은 섹션이 없을 때의 None).
-                        CameraOcclusionDef occlusion;
-                        occlusion._mode     = CameraOcclusionMode::Fade;
-                        bValid              = XMLFields::overlayProperties( child, occlusion, context ) && bValid;
-                        inoutDef._occlusion = occlusion;
-                        if ( inoutDef._occlusion._listLayer.empty() )
-                        {
-                            context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
-                            bValid = false;
-                        }
-                    }
-                    else if ( XMLNode::isSameName( pName, "Noise" ) )
-                    {
-                        auto [noise, bNoiseRead] = XMLFields::readProperties<CameraNoiseDef>( child, context );
-                        inoutDef._noise          = std::move( noise );
-                        bValid                   = bNoiseRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "HeadBob" ) )
-                    {
-                        auto [headBob, bHeadBobRead] = XMLFields::readProperties<CameraHeadBobDef>( child, context );
-                        inoutDef._headBob            = std::move( headBob );
-                        bValid                       = bHeadBobRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Sweep" ) )
-                    {
-                        auto [sweep, bSweepRead] = XMLFields::readProperties<CameraSweepDef>( child, context );
-                        inoutDef._sweep          = std::move( sweep );
-                        bValid                   = bSweepRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "Dolly" ) )
-                    {
-                        auto [dolly, bDollyRead] = readDolly( child, context );
-                        inoutDef._dolly          = std::move( dolly );
-                        bValid                   = bDollyRead && bValid;
-                    }
-                    else if ( XMLNode::isSameName( pName, "PostProcess" ) )
-                    {
-                        auto [postProcess, bPostProcessRead] = XMLFields::readProperties<PostProcessValues>( child, context );
-                        inoutDef._postProcess                = std::move( postProcess );
-                        bValid                               = bPostProcessRead && bValid;
-                    }
-                    else
-                    {
-                        context.addError( "Camera.PresetUnknownSection", "preset '%#' has unknown section <%#>", inoutDef._id.c_str(), pName );
-                        bValid = false;
-                    }
+                    context.addError( "CameraPreset.CollisionNeedsLayers", "preset '%#' <Collision> needs layers (the physics layers that block the arm)", inoutDef._id.c_str() );
+                    return false;
                 }
                 return bValid;
+            }
+
+            /** @brief 가림 처리(`<Occlusion>`)를 읽습니다. 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다. */
+            [[nodiscard]] static bool readOcclusion( CameraPresetDef& inoutDef, const XMLNode& node, ValidationContext& context )
+            {
+                // 섹션이 있을 때의 기본값 Fade 는 부르는 쪽이 정한 값이라 새 값에 넣고 덮어 읽는다(형식 기본값은 섹션이 없을 때의 None).
+                CameraOcclusionDef occlusion;
+                occlusion._mode     = CameraOcclusionMode::Fade;
+                const bool bValid   = XMLFields::overlayProperties( node, occlusion, context );
+                inoutDef._occlusion = occlusion;
+                if ( inoutDef._occlusion._listLayer.empty() )
+                {
+                    context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
+                    return false;
+                }
+                return bValid;
+            }
+
+            /**
+             * @brief 프리셋 하나의 섹션을 읽습니다. 섹션마다 스키마(Def 의 초기값 · `Min`/`Max`)로 읽고, 오류가 하나라도 있으면 false 입니다(오류는 `readProperties` 가 이름과 함께 알린다).
+             * @details 섹션은 하나씩만 적는다(`once`). 두 번 적으면 뒤의 것이 앞의 것을 말없이 덮지 않고 오류다.
+             */
+            [[nodiscard]] static bool readPreset( const XMLNode& node, CameraPresetDef& inoutDef, ValidationContext& context )
+            {
+                // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
+                using Element                          = XMLCatalogElement<CameraPresetDef>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&CameraPresetDef::_view>( "View" ).once(),
+                    Element::of<&readLens>( "Lens" ).once(),
+                    Element::of<&CameraPresetDef::_damping>( "Damping" ).once(),
+                    Element::of<&readBlendIn>( "BlendIn" ).once(),
+                    Element::of<&CameraPresetDef::_input>( "Input" ).once(),
+                    Element::of<&readConfiner>( "Confiner" ).once(),
+                    Element::of<&readFraming>( "Framing" ).once(),
+                    Element::of<&readCollision>( "Collision" ).once(),
+                    Element::of<&readOcclusion>( "Occlusion" ).once(),
+                    Element::of<&CameraPresetDef::_noise>( "Noise" ).once(),
+                    Element::of<&CameraPresetDef::_headBob>( "HeadBob" ).once(),
+                    Element::of<&CameraPresetDef::_sweep>( "Sweep" ).once(),
+                    Element::of<&readDolly>( "Dolly" ).once(),
+                    Element::of<&CameraPresetDef::_postProcess>( "PostProcess" ).once(),
+                };
+                return XMLCatalogReadResult::readChildren( inoutDef, node, context, kArrElement ).isClean();
             }
         };
     } // namespace
