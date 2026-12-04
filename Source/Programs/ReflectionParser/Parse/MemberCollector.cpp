@@ -281,9 +281,25 @@ namespace sw
                 bool                  _bDerives;
             };
 
-            /** @brief 인자 이름 · 정규 타입 · 기본 인자를 채웁니다. */
-            static void fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session )
+            /** @brief `char` 글 뷰(`string_view`)인지 봅니다. const · 참조는 벗겨 본다. */
+            static bool isTextViewType( const CXType type )
             {
+                const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
+                if ( CursorReader::getTypeIdentity( canonical ) != typeidentity::kStringView )
+                    return false;
+                const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
+                return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
+            }
+
+            /**
+             * @brief 인자 이름 · 정규 타입 · 기본 인자를 채웁니다.
+             * @details 반사 인자로 만들 수 없는 형식(`typeidentity::kArrNonArgumentType`)은 기본값이 있으면 목록에서 빼고, 호출기는 그 자리를 비워 C++ 기본값이 들어가게 한다.
+             *          그래서 빠진 인자 뒤에는 반사 인자가 올 수 없다(자리가 밀린다).
+             * @return 기본값 없는 비반사 인자이거나 빠진 인자 뒤에 반사 인자가 있으면 알리고 false
+             */
+            [[nodiscard]] static bool fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session, const string& owner )
+            {
+                string      droppedName;
                 const int32 numArgs = clang_Cursor_getNumArguments( cursor );
                 for ( int32 argumentIndex = 0; argumentIndex < numArgs; ++argumentIndex )
                 {
@@ -292,18 +308,39 @@ namespace sw
                     parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
                     parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
                     parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
+                    parameter._bTextView    = isTextViewType( clang_getCursorType( argumentCursor ) );
+                    const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
+                    if ( CursorReader::isAnyIdentity( CursorReader::getTypeIdentity( valueType ), typeidentity::kArrNonArgumentType ) )
+                    {
+                        if ( parameter._defaultValue.empty() )
+                        {
+                            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONArgumentNotReflectable", CursorReader::makeSourceSite( cursor ),
+                                                    "FUNCTION '%#' argument '%#' is a callable (%#) that text or network values cannot build. Give it a default value so reflected calls leave it out, or drop FUNCTION().",
+                                                    owner, parameter._name, parameter._typeName );
+                            return false;
+                        }
+                        droppedName = parameter._name;
+                        continue;
+                    }
+                    if ( droppedName.empty() == false )
+                    {
+                        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONArgumentAfterOmitted", CursorReader::makeSourceSite( cursor ),
+                                                "FUNCTION '%#' argument '%#' follows '%#', which reflected calls leave out. Move the left-out argument last.", owner, parameter._name,
+                                                droppedName );
+                        return false;
+                    }
                     // 타입 핸들 인자는 썽크가 지역 변수로 만들 정규 철자를 함께 적는다(`resolveComponentHandleParameters`). const · 참조는 뗀다.
                     string canonical = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( clang_getCursorType( argumentCursor ) ) ) ) );
                     if ( StringUtil::startsWith( canonical, "const " ) )
                         canonical.erase( 0, 6 );
                     parameter._canonicalTypeName = std::move( canonical );
                     // 타입 핸들은 형식의 정체로 가른다 — 한 값이면 대상 `T` 를 읽고, 컨테이너 안에 들었으면 `_bHoldsTypedHandle` 만 켜 두어 오류가 된다.
-                    const CXType valueType       = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
                     parameter._bHoldsTypedHandle = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle );
                     if ( CursorReader::getTypeIdentity( valueType ) == typeidentity::kTypedComponentHandle )
                         parameter._handleTargetTypeName = session._typeNameMap.normalize( CursorReader::getTemplateArgumentSpelling( valueType, 0 ) );
                     method._listParameter.push_back( std::move( parameter ) );
                 }
+                return true;
             }
 
             /** @brief 필드 타입이 리플렉션 이벤트(멀티캐스트 델리게이트)인지 봅니다. */
@@ -668,9 +705,12 @@ namespace sw
         method._returnTypeName = annotation::kVoidTypeName;
         method._bConstructor   = SW_TRUE;
         method._category       = annotation::kConstructorCategory;
-        MemberCollectorInternal::fillParameters( cursor, method, *_pSession );
-
-        const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
+        const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
+        if ( MemberCollectorInternal::fillParameters( cursor, method, *_pSession, owner ) == false )
+        {
+            _bHasError = SW_TRUE;
+            return;
+        }
         if ( functionSpelling.empty() == false && AnnotationLookup::applyAnnotation( functionSpelling, method, owner, CursorReader::makeSourceSite( cursor ) ) == false )
         {
             _bHasError = SW_TRUE;
@@ -715,9 +755,19 @@ namespace sw
         method._returnTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorResultType( cursor ) ) ) );
         method._bStatic        = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
         method._bConst         = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
-        MemberCollectorInternal::fillParameters( cursor, method, session );
-
-        const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, method._name );
+        const string owner     = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, method._name );
+        if ( MemberCollectorInternal::isTextViewType( clang_getCursorResultType( cursor ) ) )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONReturnsTextView", CursorReader::makeSourceSite( cursor ),
+                                    "FUNCTION '%#' returns string_view - the text it points to can end with the call. Return string.", owner );
+            _bHasError = SW_TRUE;
+            return;
+        }
+        if ( MemberCollectorInternal::fillParameters( cursor, method, session, owner ) == false )
+        {
+            _bHasError = SW_TRUE;
+            return;
+        }
         if ( AnnotationLookup::applyAnnotation( functionSpelling, method, owner, CursorReader::makeSourceSite( cursor ) ) == false )
         {
             _bHasError = SW_TRUE;

@@ -29,7 +29,7 @@
 
 바. 반사로 바꾸기(폴더별 병렬)
 - Engine 의 Serialization · Config · Content · Behavior 폴더에 남은 손 열거 이름 switch · 표 · 이름 함수를 `ENUM()` · `getEnumName` 으로 바꾼다(다른 폴더는 끝났다). 철자가 와이어 · 설정 · 데이터 · 명령 인자 · 바깥 표준 값이라 열거자 이름과 다른 것은 남긴다: HTTPMethod · HealthState · AudioSpeakerMode · AdminRole · ScheduleConditionClause · CrashReport 둘 · ContainerKind · FunctionNetRole, 명령 인자 NetEmulationDirection(`net.emulation up`) · UICorner(`hud corner topLeft`), 바깥 표준 PluralCategory(CLDR) · MetricRegistry 종류(Prometheus) · MaterialGraphValueKind(HLSL 형식), 와이어 SocialPresenceStatus(`in_game`).
-- `Source/Dev/Game` 의 등록 184 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더의 `FUNCTION( Watch | DevCommand )` 로 옮기고 Dev 파일을 지운다(장치 `ReflectedDevEntrySubsystem`, 첫 이전 `Save.Written` · `Save.Loaded`). 반사 인자로 받지 못하는 `string_view` · 델리게이트 인자(`game.save` · `game.load`)는 인자 형식을 먼저 정한다. 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 382 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다. `feature_refs` 린트(정의 없는 감시 값 · 명령 참조)도 `FUNCTION( Watch | DevCommand )` 를 정의로 읽게 한다.
+- `Source/Dev/Game` 의 등록 184 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더의 `FUNCTION( Watch | DevCommand )` 로 옮기고 Dev 파일을 지운다(장치 `ReflectedDevEntrySubsystem`, 옮긴 것 `Save.Written` · `Save.Loaded` · `game.save` · `game.load`). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 382 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다. `feature_refs` 린트(정의 없는 감시 값 · 명령 참조)도 `FUNCTION( Watch | DevCommand )` 를 정의로 읽게 한다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
 - 이름 정리 남은 몫: `…Runtime` 4 형식(`EditorOverlayBarRuntime` · `FighterRuntime` · `HidingGhostRuntime` · `NodeRuntime`)은 `…State` 형식이 이미 있어 겹친다. 뜻을 가려 합치거나 다른 꼬리(`…Live` 가 아닌 업계 용어)로 바꾼다.
 

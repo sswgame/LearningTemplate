@@ -237,7 +237,10 @@ namespace sw
         static ReflectedValue make( T value )
         {
             using Stored = std::decay_t<T>;
-            return ReflectedValue( getReflectTypeName<Stored>(), TaskValue{ Stored( std::move( value ) ) } );
+            if constexpr ( std::is_same_v<Stored, string_view> )
+                return makeText( value ); // 뷰는 담지 않는다 — 받는 쪽이 부른 뒤에 읽어도 글이 남게 복사한다(`ReflectTypeOpsOf<string_view>`)
+            else
+                return ReflectedValue( getReflectTypeName<Stored>(), TaskValue{ Stored( std::move( value ) ) } );
         }
 
         /** @brief 글을 담습니다(`string`). 인자 자리에서 그 타입으로 읽힙니다 — 콘솔 명령 · 기본 인자가 이 길입니다. */
@@ -334,6 +337,25 @@ namespace sw
             }
         }
 
+        /** @brief `convert` 가 성공해 담은 값을 인자로 꺼냅니다(이벤트 broadcast). */
+        static const T& read( const TaskValue& value ) { return *value.getPointer<T>(); }
+
         static constexpr ReflectTypeOps kOps{ &getReflectTypeName<T>, &convert, ReflectBuiltinOf<T>::kIndex, std::is_enum_v<T> ? SW_TRUE : SW_FALSE };
+    };
+
+    /**
+     * @brief `string_view` 인자는 `string` 으로 바꿔 `TaskArgs` 에 담고, 호출기는 그 글을 가리키는 뷰를 넘깁니다(`read`). 뷰는 호출이 끝날 때까지 산다.
+     * @details 언리얼 UFUNCTION 은 FStringView 인자를 받지 않아 FString 복사를 요구한다. 여기서는 런타임 API 가 이미 `string_view` 를 받으므로 래퍼 함수 없이 반사한다.
+     *          반환 형식 `string_view` 는 가리킬 글이 호출과 함께 사라지므로 생성기가 오류로 막는다(`MemberCollector::collectMethod`).
+     */
+    template <>
+    struct ReflectTypeOpsOf<string_view> : ReflectTypeOpsOf<string>
+    {
+        /** @brief `convert` 가 담은 글을 가리킵니다. 비었으면 빈 뷰입니다. */
+        static string_view read( const TaskValue& value )
+        {
+            const string* const pText = value.getPointer<string>();
+            return pText != nullptr ? string_view( *pText ) : string_view{};
+        }
     };
 } // namespace sw

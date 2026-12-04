@@ -423,6 +423,8 @@ namespace sw
         string _canonicalTypeName;
         /** @brief 인자 형식이 어디든(템플릿 인자 안 포함) 타입 핸들을 든다 — clang 형식의 정체로 읽었다(`CursorReader::containsTypeIdentity`). */
         bool _bHoldsTypedHandle{ false };
+        /** @brief 글 뷰(`string_view`) 인자입니다. 호출기가 담긴 글을 가리키는 뷰로 꺼낸다(`ReflectTypeOpsOf<string_view>::read`). */
+        bool _bTextView{ false };
     };
 } // namespace sw
 

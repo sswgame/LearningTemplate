@@ -91,7 +91,7 @@ namespace sw
             ( ( bConverted = bConverted && ReflectTypeOpsOf<std::decay_t<Args>>::convert( listArgument[Index], arrValue[Index] ) ), ... );
             if ( bConverted == false )
                 return ReflectCallResult::ArgumentMismatch;
-            static_cast<EventType*>( pEvent )->broadcast( *arrValue[Index].template getPointer<std::decay_t<Args>>()... );
+            static_cast<EventType*>( pEvent )->broadcast( ReflectTypeOpsOf<std::decay_t<Args>>::read( arrValue[Index] )... );
             return ReflectCallResult::Ok;
         }
     };

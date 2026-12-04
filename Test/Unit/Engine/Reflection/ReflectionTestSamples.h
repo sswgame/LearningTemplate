@@ -206,6 +206,28 @@ namespace sw
         /** @brief 이벤트에 묶이는 받는 쪽입니다. */
         FUNCTION()
         void reportHp( int32 value ) { _lastReported = value; }
+
+        /** @brief `인사:이름` 글을 돌려줍니다. 글 뷰 인자는 인자 변환이 담은 글을 가리킨다. */
+        FUNCTION()
+        string formatName( string_view name = "you" ) const
+        {
+            StringBuilder<constant::buffer::kMax64> text;
+            text.appendFormat( "hi:%#", name );
+            return string( text.view() );
+        }
+
+        /** @brief 회복 끝을 받습니다. 반사 인자로 만들 수 없어 기본값이 있으면 반사 호출에서 빠진다. */
+        using HealedFunction = Delegate<void( int32 hp )>;
+
+        /** @brief 회복량을 더하고, @p onHealed 가 묶였으면 지금 HP 로 부릅니다. */
+        FUNCTION()
+        int32 healThen( int32 amount, const HealedFunction& onHealed = {} )
+        {
+            _hp += amount;
+            if ( onHealed.isBound() )
+                onHealed( _hp );
+            return _hp;
+        }
     };
 } // namespace sw
 
