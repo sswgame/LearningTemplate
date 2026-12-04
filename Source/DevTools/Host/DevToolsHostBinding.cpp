@@ -7,14 +7,14 @@
 
 #include "DevTools/AssetReload/ContentFolderWatchService.h"
 #include "DevTools/DevToolsHostSubsystem.h"
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Engine/Engine.h"
 
 // 개발 구성에만 있다(`DevTools/Host/` — 배포는 폴더째 짓지 않는다). 호스트는 개발 계층(`IHostDevLayer`)으로만 닿는다.
 namespace sw
 {
-    void DevToolsHostBinding::addToHostScope( SubsystemCollection& host, Engine& engine, FileWatchService& fileWatch )
+    void DevToolsHostBinding::addToHostScope( SubsystemCollection& host, Engine& engine, FileChangeWatcher& fileWatch )
     {
         // 개발 도구 — 엔진 기동 확장(델리게이트)으로 걸어, 엔진이 기동 단계 범위를 채울 때 자기 서브시스템을 더한다(엔진은 무엇인지 모른다).
         _pDevTools = &host.emplaceSubsystem<DevToolsHostSubsystem>( fileWatch );
@@ -24,7 +24,7 @@ namespace sw
         SW_ASSERT( bFolderWatchBound );
         (void)bFolderWatchBound;
         // 파일 감시 창구 — 에디터의 에셋 리로드가 찾아 건다. 주인은 호스트 개발 계층이라 개발 도구보다 오래 산다.
-        const bool bFileWatchBound = host.exposeMember<FileWatchService>( *_pDevTools, fileWatch );
+        const bool bFileWatchBound = host.exposeMember<FileChangeWatcher>( *_pDevTools, fileWatch );
         SW_ASSERT( bFileWatchBound );
         (void)bFileWatchBound;
     }

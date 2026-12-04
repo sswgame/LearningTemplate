@@ -132,10 +132,10 @@ namespace sw
                 done._completion._operation  = input._operation;
                 done._completion._requestTag = input._requestTag;
                 runOperation( connection, crypto, settings, authority, input, done );
-                // 워커를 떠나면 비밀번호, 장치 비밀, 외부 주체를 보관하지 않는다. 별도로 지우기(wipe)는 하지 않으며 서버의 관례를 따른다.
-                input._credential._password.wipe();
+                // 워커를 떠나면 비밀번호, 장치 비밀, 외부 주체를 보관하지 않는다. 별도로 지우기(secureZero)는 하지 않으며 서버의 관례를 따른다.
+                input._credential._password.secureZero();
                 input._subject.clear();
-                input._deviceSecret.wipe();
+                input._deviceSecret.secureZero();
                 return done;
             }
 
@@ -364,7 +364,7 @@ namespace sw
         _listHashCompletionScratch.clear();
         for ( auto& entry : _mapPasswordCall )
         {
-            entry.second->_input._credential._password.wipe();
+            entry.second->_input._credential._password.secureZero();
         }
         _mapPasswordCall.clear();
         _mapHashJobToCall.clear();
@@ -540,7 +540,7 @@ namespace sw
             Memory::copy( &word, arrNonce + offset, sizeof( uint64 ) );
             nonce += ServiceKeyUtil::makeHex64( word );
         }
-        Memory::wipe( arrNonce, sizeof( arrNonce ) );
+        Memory::secureZero( arrNonce, sizeof( arrNonce ) );
         StringBuilder<constant::buffer::kMax128> nonceKey;
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
         _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValue::makeMarker(), _settings._loginNonceLifetime, CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
@@ -848,7 +848,7 @@ namespace sw
         (void)admission; // 형식으로만 쓴다 — 시도 제한을 지난 경로만 부를 수 있다
         if ( isAbandoned( input._requestTag ) )
         {
-            input._credential._password.wipe();
+            input._credential._password.secureZero();
             pushImmediate( input._operation, input._requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), LoginGrant{} );
             return true; // 해시 자리 부족이 아니다 — 연결이 닫혀 해시 · 커밋을 하지 않는다
         }
@@ -856,7 +856,7 @@ namespace sw
         optional<PasswordHashTicket> ticket = _hashQueue.tryReserve();
         if ( ticket.has_value() == false )
         {
-            input._credential._password.wipe();
+            input._credential._password.secureZero();
             pushImmediate( input._operation, input._requestTag, LoginServiceResult::fail( OnlineError::kBusy ), LoginGrant{} );
             return false;
         }
@@ -866,7 +866,7 @@ namespace sw
             const LoginServiceResult valid = LoginStoreLogic::validateNewCredential( input._credential );
             if ( valid != LoginResult::Ok )
             {
-                input._credential._password.wipe();
+                input._credential._password.secureZero();
                 pushImmediate( input._operation, input._requestTag, valid, LoginGrant{} );
                 return true;
             }
@@ -942,11 +942,11 @@ namespace sw
             request._arrHashParams[0]._params = call._prepared._params;
             Memory::copy( request._arrHashParams[0]._arrSalt, call._prepared._arrSalt, LoginConstant::kSaltSize );
             request._hashCount = 1;
-            call._input._credential._password.wipe(); // 가입 · 연동은 다시 해시할 일이 없다 — 줄에 넘긴 사본만 남는다
+            call._input._credential._password.secureZero(); // 가입 · 연동은 다시 해시할 일이 없다 — 줄에 넘긴 사본만 남는다
         }
         if ( bSaltFilled == false )
         {
-            request._password.wipe();
+            request._password.secureZero();
             LoginCompletion completion = LoginStoreRun::makePasswordCompletion( call );
             completion._result         = LoginServiceResult::fail( OnlineError::kUnavailable );
             finishPasswordCall( callID, std::move( completion ), LoginStoreResult{} );
@@ -979,7 +979,7 @@ namespace sw
         ILoginCrypto*               pCrypto    = _pCrypto;
         const LoginTicketAuthority* pAuthority = &_ticketAuthority;
         LoginCallInput              input      = call._input;
-        input._credential._password.wipe(); // 커밋은 해시만 쓴다 — 비밀번호는 저장소 일로 가지 않는다
+        input._credential._password.secureZero(); // 커밋은 해시만 쓴다 — 비밀번호는 저장소 일로 가지 않는다
         if ( call._input._operation != LoginOperation::Login )
         {
             Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );
@@ -1035,7 +1035,7 @@ namespace sw
             completion._grant._bUpdateRecommended = SW_TRUE;
             completion._grant._storeURL           = call._input._storeURL;
         }
-        call._input._credential._password.wipe();
+        call._input._credential._password.secureZero();
         _mapPasswordCall.erase( callIt );
         applyCompletion( std::move( completion ), serviceResult );
     }

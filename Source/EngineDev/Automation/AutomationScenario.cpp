@@ -415,7 +415,7 @@ namespace sw
             target = *read;
             return {};
         }
-        if ( name == "requiresModule" )
+        if ( name == "needsModule" )
         {
             _testParams._listRequiredModule.clear();
             for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitParams{ true, true } ) )
@@ -423,7 +423,7 @@ namespace sw
                 _testParams._listRequiredModule.emplace_back( moduleName );
             }
             if ( _testParams._listRequiredModule.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "requiresModule needs at least one module name (comma separated)" } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
             return {};
         }
         if ( name == "input" )

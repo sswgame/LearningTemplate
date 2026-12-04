@@ -29,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookService::findMissingRenderFeatures`). */
+    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookProvider::findMissingRenderFeatures`). */
     struct SceneRenderFeatureGap
     {
         RenderPipelineFeature _feature{};
@@ -116,7 +116,7 @@ namespace sw
          */
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
 
-        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookService::findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. */
+        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. */
         [[nodiscard]] static bool findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap );
 
         /**

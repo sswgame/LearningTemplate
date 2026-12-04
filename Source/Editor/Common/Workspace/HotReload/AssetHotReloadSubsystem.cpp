@@ -317,7 +317,7 @@ namespace sw::editor
         if ( pIdentityRules->load( ProcessRoots::get()._project ) )
             _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
-        FileWatchService&        fileWatch = getSubsystem<FileWatchService>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`HostDevLayer`)을 세운다. 없으면 호스트 결함이라 멈춘다
+        FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`HostDevLayer`)을 세운다. 없으면 호스트 결함이라 멈춘다
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
@@ -415,7 +415,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::update()
     {
-        // 감시 사건은 프레임 끝에 온다(`FileWatchService::update` — 개발 도구가 한 번 돌린다).
+        // 감시 사건은 프레임 끝에 온다(`FileChangeWatcher::update` — 개발 도구가 한 번 돌린다).
         pollImportJob();
         pollIdentityJob( false );
         // 감시 사건이 올린 변경 번호를 다음 갱신에서 색인에 반영한다(바뀐 파일만 다시 읽거나 전체 스캔).

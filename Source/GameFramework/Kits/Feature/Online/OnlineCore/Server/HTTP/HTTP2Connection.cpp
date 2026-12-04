@@ -85,7 +85,7 @@ namespace sw
 
     bool HTTP2Connection::encodeRequest( const HTTPClientRequest& request, const HTTPAddress& url, HTTP2EncodedRequest& outRequest )
     {
-        outRequest._listHeaderBlock.wipe();
+        outRequest._listHeaderBlock.secureZero();
         outRequest._bodyBytes.assign( request._bodyBytes.data(), request._bodyBytes.size() );
         // 이름을 소문자로 바꾸느라 만든 머리 사본은 `HTTPHeader` 가 사라질 때 지운다
         return HPACKEncoder::encode( HTTP2ConnectionInternal::makeRequestHeaders( request, url ), outRequest._listHeaderBlock );
@@ -174,7 +174,7 @@ namespace sw
                 if ( bLast )
                 {
                     stream._bRequestEnded = SW_TRUE;
-                    stream._sendBytes.wipe();
+                    stream._sendBytes.secureZero();
                 }
             }
         }
@@ -408,7 +408,7 @@ namespace sw
     {
         vector<HTTPHeader>   listHeader;
         const expected<void> decoded = _decoder.decode( _listHeaderBlock.data(), _listHeaderBlock.size(), listHeader ); // 동적 표가 바뀐다 — 스트림을 알든 모르든 읽어야 한다
-        _listHeaderBlock.wipe();
+        _listHeaderBlock.secureZero();
         if ( decoded.has_value() == false )
             return failConnection( decoded.error() );
         const auto streamIt = _mapStream.find( _headerStreamID );

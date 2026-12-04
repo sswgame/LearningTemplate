@@ -95,7 +95,7 @@ namespace sw
     bool AssetLoadOperation::canLoadOnWorker()
     {
         // 쿠킹 중에는 요청한 스레드(그 작업 범위 안)에서 읽는다 — 워커에서 읽으면 작업의 입력에서 빠지고 쿠킹 세션이 그 읽기를 실패시킨다.
-        return engine::isEveryEngineSubsystemBound() && CookJob::requiresCallingThreadRead() == false;
+        return engine::isEveryEngineSubsystemBound() && CookJob::needsCallingThreadRead() == false;
     }
 
     void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement )

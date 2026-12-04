@@ -341,7 +341,7 @@ namespace sw
             int32         _expireMinute{ -1 };
         };
 
-        struct NPCRuntime
+        struct NPCState
         {
             TagContainer            _tags{};
             ScheduleLocation        _origin{};
@@ -409,11 +409,11 @@ namespace sw
 
         // 상태
         ScheduleLocation        computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;
-        NPCSchedulePhase        computePhase( const NPCRuntime& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
-        ScheduleLocation        computePlanningLocationOnRoute( const NPCRuntime& npc, int32 segmentIndex, float32 fraction ) const;
+        NPCSchedulePhase        computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
+        ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction ) const;
         bool                    isAttendeePresent( int32 npcIndex, int32 appointmentIndex ) const;
         bool                    isValidNPC( int32 npcIndex ) const { return 0 <= npcIndex && npcIndex < getNPCCount(); }
-        const ScheduleLocation& getStartLocation( const NPCRuntime& npc, int32 segmentIndex ) const;
+        const ScheduleLocation& getStartLocation( const NPCState& npc, int32 segmentIndex ) const;
 
         // 시간 · 사건
         void  processMinute( int32 minute );
@@ -436,7 +436,7 @@ namespace sw
         ScheduleSpotLocator               _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
         StraightSchedulePathing           _defaultPathing; ///< 곧은 선
         ScheduleSimulationRules           _settings;
-        vector<NPCRuntime>                _listNPC;
+        vector<NPCState>                  _listNPC;
         NotificationBuffer<ScheduleEvent> _eventBuffer;
         vector<AppointmentCheck>          _listAppointmentCheck;
         vector<int32>                     _listBrokenAppointment; ///< 오늘 깨진 약속의 인덱스

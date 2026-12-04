@@ -24,7 +24,7 @@ namespace sw
     bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                CompressionCodecRegistrySubsystem* pRegistry )
     {
-        outBytes.wipe();
+        outBytes.secureZero();
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
@@ -41,7 +41,7 @@ namespace sw
         if ( pCodec->compress( pData, static_cast<size_t>( size ), pOut + headerSize, outBytes.size() - headerSize, compressedSize, settings._level ) == false ||
              static_cast<int64>( compressedSize + headerSize ) >= static_cast<int64>( size ) )
         {
-            outBytes.wipe();
+            outBytes.secureZero();
             return false; // 줄지 않았다 — 원문을 보낸다
         }
         outBytes.truncate( headerSize + compressedSize );
@@ -50,7 +50,7 @@ namespace sw
 
     bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
-        outBytes.wipe();
+        outBytes.secureZero();
         if ( pData == nullptr || size < 2 || maxRatio < 1 )
             return false;
         size_t      sizeEnd   = 1;
@@ -76,7 +76,7 @@ namespace sw
         const int32  headerSize = 1 + sizeBytes;
         if ( pCodec->decompress( pData + headerSize, static_cast<size_t>( size - headerSize ), pOut, outBytes.size(), written ) == false || written != rawSize )
         {
-            outBytes.wipe();
+            outBytes.secureZero();
             return false;
         }
         return true;

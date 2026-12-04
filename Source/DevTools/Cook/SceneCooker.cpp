@@ -12,7 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Cook/CookCache.h"
-#include "DevTools/Cook/IShaderCookService.h"
+#include "DevTools/Cook/IShaderCookProvider.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
@@ -616,8 +616,8 @@ namespace sw
 
     bool SceneCooker::findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap )
     {
-        // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookService`).
-        IShaderCookService* const pService = IShaderCookService::find();
+        // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookProvider`).
+        IShaderCookProvider* const pService = IShaderCookProvider::find();
         if ( pService == nullptr )
             return true;
         vector<ShippedRenderLayer> listLayer;

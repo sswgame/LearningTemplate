@@ -365,7 +365,7 @@ namespace sw
             if ( bOutage || nextRandom() < conditions._lossRate )
             {
                 ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
-                _receivedBytes.wipe(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
+                _receivedBytes.secureZero(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
             Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );

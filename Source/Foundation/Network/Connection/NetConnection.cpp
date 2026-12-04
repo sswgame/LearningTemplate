@@ -93,8 +93,8 @@ namespace sw
         _listOutgoingUnreliable.clear();
         _listSequencedReceive.clear();
         _listSequencedSend.clear();
-        _listReliableAssembly.wipe();      // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
-        _listDeliveryNotification.clear(); // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
+        _listReliableAssembly.secureZero(); // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
+        _listDeliveryNotification.clear();  // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
         _stats                   = NetConnectionStats{};
         _lastStatsTime           = MonotonicNanoseconds{};
         _lastAckRequestTime      = MonotonicNanoseconds::min();
@@ -353,7 +353,7 @@ namespace sw
         const size_t capacity    = buffer.capacity();
         const bool   bReusable   = 0 < capacity && capacity <= static_cast<size_t>( kMaxSingleMessageSize );
         const bool   bRoomInList = _listSpareBuffer.size() < static_cast<size_t>( kMaxSpareBuffers );
-        buffer.wipe();
+        buffer.secureZero();
         if ( bReusable && bRoomInList )
             _listSpareBuffer.push_back( std::move( buffer ) );
         buffer = SecretBuffer{}; // 다시 쓰지 않는 블록(모은 큰 메시지)은 지운 채 놓는다
@@ -697,7 +697,7 @@ namespace sw
               pIncoming                   = _incomingReliable.find( _nextReliableReceiveID ) )
         {
             deliverReliable( *pIncoming );
-            pIncoming->_buffer.wipe(); // 모은 조각의 평문을 칸이 다시 쓰일 때까지 들고 있지 않는다(넘긴 버퍼는 이미 비었다)
+            pIncoming->_buffer.secureZero(); // 모은 조각의 평문을 칸이 다시 쓰일 때까지 들고 있지 않는다(넘긴 버퍼는 이미 비었다)
             _incomingReliable.remove( _nextReliableReceiveID );
             ++_nextReliableReceiveID;
         }
@@ -713,7 +713,7 @@ namespace sw
             if ( _listReliableAssembly.empty() == false && _bDiscardingAssembly == SW_FALSE )
             {
                 SW_LOG_ERROR_ID( "Net.UnorderedInsideFragments", "NetConnection: an unordered reliable message sits between the fragments of an ordered one - the peer breaks the protocol, dropping the ordered message" );
-                _listReliableAssembly.wipe();
+                _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }
             return;
@@ -733,7 +733,7 @@ namespace sw
                 // 보내는 쪽은 상한을 넘겨 나누지 않으므로, 상한을 넘으면 상대가 규약을 어긴 것이다. 이 메시지는 마지막 조각까지 버려 받는 쪽 메모리를 지킨다.
                 SW_LOG_ERROR_ID( "Net.ReassemblyTooLarge", "NetConnection: a reliable message grew past %# bytes while reassembling - the peer breaks the protocol, dropping the message",
                                  kMaxReliableMessageSize );
-                _listReliableAssembly.wipe();
+                _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }
             else
@@ -745,7 +745,7 @@ namespace sw
             return;
         if ( _bDiscardingAssembly == SW_FALSE )
             pushIncoming( NetChannelKind::ReliableOrdered, _listReliableAssembly );
-        _listReliableAssembly.wipe(); // 옮겼으면 빈 버퍼다. 다음 메시지가 새로 할당한다.
+        _listReliableAssembly.secureZero(); // 옮겼으면 빈 버퍼다. 다음 메시지가 새로 할당한다.
         _bDiscardingAssembly = SW_FALSE;
     }
 
@@ -784,7 +784,7 @@ namespace sw
                 OutgoingReliable* pAcked = _outgoingReliable.find( pSent->_arrReliableID[index] );
                 if ( pAcked == nullptr )
                     continue;
-                pAcked->_buffer.wipe(); // 확인된 평문을 칸이 다시 쓰일 때까지 들고 있지 않는다
+                pAcked->_buffer.secureZero(); // 확인된 평문을 칸이 다시 쓰일 때까지 들고 있지 않는다
                 _outgoingReliable.remove( pSent->_arrReliableID[index] );
             }
         }

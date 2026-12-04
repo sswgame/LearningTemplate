@@ -67,7 +67,7 @@ namespace sw
                     bComputed = provider.computeHKDFSHA256( arrProofKey, static_cast<int32>( sizeof( arrProofKey ) ), nullptr, 0, arrInfo,
                                                             static_cast<int32>( sizeof( kLabel ) ) + aadSize, pOutTag, NetSecurityConstant::kAEADTagSize );
                 }
-                Memory::wipe( arrProofKey, sizeof( arrProofKey ) );
+                Memory::secureZero( arrProofKey, sizeof( arrProofKey ) );
                 return bComputed;
             }
 
@@ -87,9 +87,9 @@ namespace sw
 
 namespace sw
 {
-    void NetReceiveCryptContext::wipe()
+    void NetReceiveCryptContext::secureZero()
     {
-        Memory::wipe( _arrIv, sizeof( _arrIv ) );
+        Memory::secureZero( _arrIv, sizeof( _arrIv ) );
         _aead.reset();
         _replayWindow.reset();
     }
@@ -164,8 +164,8 @@ namespace sw
         const bool bKeys = provider.tryMakeX25519KeyPair( outSecurity._keyPair ) &&
                            provider.computeX25519SharedSecret( outSecurity._keyPair._arrPrivateKey, pClientPublicKey, arrShared ) &&
                            NetSessionKeys::computeSessionKeys( provider, arrShared, pSecret, clientSalt, serverSalt, protocolID, outSecurity._keys );
-        Memory::wipe( arrShared, sizeof( arrShared ) );
-        outSecurity._keyPair.wipe(); // 서버는 수락을 다시 보낼 때 쓰도록 공개 키만 남긴다.
+        Memory::secureZero( arrShared, sizeof( arrShared ) );
+        outSecurity._keyPair.secureZero(); // 서버는 수락을 다시 보낼 때 쓰도록 공개 키만 남긴다.
         if ( bKeys == false )
             return false;
         outSecurity._sendAEAD      = provider.createAEAD( algorithm, outSecurity._keys._serverToClient._arrKey );
@@ -180,7 +180,7 @@ namespace sw
         uint8      arrShared[NetSecurityConstant::kX25519KeySize]{};
         const bool bKeys = provider.computeX25519SharedSecret( inoutSecurity._keyPair._arrPrivateKey, pServerPublicKey, arrShared ) &&
                            NetSessionKeys::computeSessionKeys( provider, arrShared, pSecret, clientSalt, serverSalt, protocolID, inoutSecurity._keys );
-        Memory::wipe( arrShared, sizeof( arrShared ) );
+        Memory::secureZero( arrShared, sizeof( arrShared ) );
         if ( bKeys == false )
             return false;
         inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, inoutSecurity._keys._clientToServer._arrKey );
@@ -310,9 +310,9 @@ namespace sw
 
 namespace sw
 {
-    void NetSessionKeys::wipe()
+    void NetSessionKeys::secureZero()
     {
-        Memory::wipe( this, sizeof( NetSessionKeys ) );
+        Memory::secureZero( this, sizeof( NetSessionKeys ) );
     }
 
     bool NetSessionKeys::computeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
@@ -340,7 +340,7 @@ namespace sw
         std::memcpy( outKeys._serverToClient._arrKey, pCursor, NetSecurityConstant::kAEADKeySize );
         pCursor += NetSecurityConstant::kAEADKeySize;
         std::memcpy( outKeys._serverToClient._arrIv, pCursor, NetSecurityConstant::kAEADNonceSize );
-        Memory::wipe( arrBlock, sizeof( arrBlock ) );
+        Memory::secureZero( arrBlock, sizeof( arrBlock ) );
         return true;
     }
 
@@ -364,13 +364,13 @@ namespace sw
 namespace sw
 {
     // NetSecurityTypes.h 의 키 쌍 · 세션 비밀 지우기 — 그 헤더는 .cpp 가 따로 없어 키를 다루는 이 파일에 둔다.
-    void NetX25519KeyPair::wipe()
+    void NetX25519KeyPair::secureZero()
     {
-        Memory::wipe( _arrPrivateKey, sizeof( _arrPrivateKey ) );
+        Memory::secureZero( _arrPrivateKey, sizeof( _arrPrivateKey ) );
     }
 
     NetSessionSecret::~NetSessionSecret()
     {
-        Memory::wipe( _arrByte, sizeof( _arrByte ) );
+        Memory::secureZero( _arrByte, sizeof( _arrByte ) );
     }
 } // namespace sw

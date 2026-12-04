@@ -489,7 +489,7 @@ namespace sw
 
     void StringUtil::wipeSecret( string& inoutSecret )
     {
-        Memory::wipe( inoutSecret.data(), inoutSecret.size() );
+        Memory::secureZero( inoutSecret.data(), inoutSecret.size() );
         inoutSecret.clear();
     }
 

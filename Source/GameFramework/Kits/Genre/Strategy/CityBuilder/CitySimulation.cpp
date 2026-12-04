@@ -327,7 +327,7 @@ namespace sw
                     return CityPlaceResult::Occupied;
                 if ( isTerrainBlocked( *pTile ) )
                     return CityPlaceResult::BadTerrain;
-                if ( pDef->requiresTerrain() && pTile->_terrain != pDef->_terrainIndex )
+                if ( pDef->needsTerrain() && pTile->_terrain != pDef->_terrainIndex )
                     return CityPlaceResult::BadTerrain;
             }
         }
@@ -616,7 +616,7 @@ namespace sw
                 case CityBuildingKind::Producer:
                 {
                     // 범람원 농장은 해마다의 범람이, 다른 땅은 반쯤의 비옥함이 생산량을 정한다.
-                    const bool    bFlood    = def.requiresTerrain() && _pCatalog->getTerrainRows()[static_cast<size_t>( def._terrainIndex )]._bFlood;
+                    const bool    bFlood    = def.needsTerrain() && _pCatalog->getTerrainRows()[static_cast<size_t>( def._terrainIndex )]._bFlood;
                     const float32 fertility = bFlood ? _floodFertility : 1.0f;
                     building._productionProgress += deltaTime * building._efficiency * fertility / def._productionSeconds.toSecondsFloat32();
                     if ( building._productionProgress >= 1.0f && def._listGood.empty() == false )

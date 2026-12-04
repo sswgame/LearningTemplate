@@ -749,7 +749,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     SteamReceiptValidator    validator( steam, nullptr ); // 묻지 않으므로 클라이언트를 쓰지 않는다
     ReceiptValidatorRegistry registry;
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
-    SW_EXPECT_TRUE( registry.requiresExternalLinks() );
+    SW_EXPECT_TRUE( registry.needsExternalLinks() );
 
     EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();

@@ -70,7 +70,7 @@ namespace sw
      * @details 호스트가 모듈에 넘기는 범위가 손 목록으로 빌려 걸던 자리다 — 목록에서 빠지면 모듈이 조용히 못 찾았다. 이 길로는 게임 모듈에 닿을 수 없다:
      *          게임 모듈에 보이는 것은 엔진 서브시스템 칸(`GameVisible`)과 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM`)뿐이다 — 호스트 전용의 경계가 형식으로 선다.
      *          언리얼 `UEditorSubsystem`(에디터만 찾는 서브시스템)과 같은 자리다. 서브시스템이 드러낸 멤버(`SubsystemCollection::exposeMember`)도 그 멤버의 형식이 같은 상수로 선언한다
-     *          (`kModuleVisibilityOf`) — 파일 감시 창구(`FileWatchService`)가 드러낸 칸에 선언이 닿지 않아 에디터가 조용히 못 찾았다(에셋 핫 리로드 전체가 꺼졌다).
+     *          (`kModuleVisibilityOf`) — 파일 감시 창구(`FileChangeWatcher`)가 드러낸 칸에 선언이 닿지 않아 에디터가 조용히 못 찾았다(에셋 핫 리로드 전체가 꺼졌다).
      */
     enum class SubsystemModuleVisibility : uint8
     {

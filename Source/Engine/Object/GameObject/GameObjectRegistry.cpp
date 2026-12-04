@@ -88,7 +88,7 @@ namespace sw
         SW_ASSERT( IterationScope::isIterating() == false );
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
-        return createGameObjectUnlocked( name, allocateID() );
+        return createGameObjectLocked( name, allocateID() );
     }
 
     GameObject* GameObjectRegistry::createGameObjectWithID( hashed_string name, uint64 objectID )
@@ -97,32 +97,32 @@ namespace sw
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
         if ( objectID == 0 )
-            return createGameObjectUnlocked( name, allocateID() );
+            return createGameObjectLocked( name, allocateID() );
 
         // 그 id 로 등록된 것이 아직 있으면(삭제 대기 포함) 쓰지 않는다. 이전 오브젝트의 지연 파괴가 id 로 정리하는 항목을 새 오브젝트의 항목까지 지우게 된다.
-        if ( findRegisteredUnlocked( objectID ) != nullptr )
+        if ( findRegisteredLocked( objectID ) != nullptr )
         {
-            GameObject* pRenamed = createGameObjectUnlocked( name, allocateID() );
+            GameObject* pRenamed = createGameObjectLocked( name, allocateID() );
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
             SW_LOG_WARNING_ID( "GameObjectRegistry.CreateGameObjectWithIDIdStillRegistered", "createGameObjectWithID: id %# is still registered, so '%#' gets a new id. Handles to the old object will not follow it.", objectID, name.c_str() );
             return pRenamed;
         }
 
-        return createGameObjectUnlocked( name, _pIDSpace->reserveObjectID( objectID ) );
+        return createGameObjectLocked( name, _pIDSpace->reserveObjectID( objectID ) );
     }
 
-    GameObject* GameObjectRegistry::createGameObjectUnlocked( hashed_string name, uint64 objectID )
+    GameObject* GameObjectRegistry::createGameObjectLocked( hashed_string name, uint64 objectID )
     {
         SW_ASSERT( objectID <= GameObjectHandle::kMaxObjectID );
         NameEntry           nameEntry{};
-        const hashed_string uniqueName = makeUniqueNameUnlocked( name, nameEntry );
+        const hashed_string uniqueName = makeUniqueNameLocked( name, nameEntry );
         GameObject*         pTarget    = _poolGameObject.create( uniqueName );
         pTarget->_objectID             = objectID;
         pTarget->_pOwnerManager        = _pManager;
 
         nameEntry._pObject = pTarget;
         _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
-        addBaseNameUnlocked( uniqueName, pTarget );
+        addBaseNameLocked( uniqueName, pTarget );
         _objectIDTable.insert( objectID, pTarget );
 
         _listPendingAdd.push_back( pTarget );
@@ -141,7 +141,7 @@ namespace sw
 
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _mutex };
-        if ( findRegisteredUnlocked( pTarget->getObjectID() ) != pTarget )
+        if ( findRegisteredLocked( pTarget->getObjectID() ) != pTarget )
             return;
         notifyStructureChanged();
 
@@ -151,7 +151,7 @@ namespace sw
         // 번호를 붙여 받은 이름(`Bullet_3`)을 그 밑 이름(`Bullet`)으로 되돌리는데 밑 이름을 다른 오브젝트가 쓰고 있으면, 다시 유일화해도
         // 번호만 바뀐다. 그대로 둔다. 프리팹 스폰이 그 경우다. 만들 때 `Bullet_3`, 상태를 읽으며 저장된 이름 `Bullet` 으로 한 번,
         // 인스턴스 이름을 다시 설정하며 또 한 번 바뀐다. 그때마다 유일화하면 스폰 하나가 번호 셋(intern 셋)을 쓴다.
-        const bool bKeepRenumberedName = bOwnsOldEntry && oldIt->second._suffix != 0 && oldIt->second._baseName == newName && isNameTakenUnlocked( newName );
+        const bool bKeepRenumberedName = bOwnsOldEntry && oldIt->second._suffix != 0 && oldIt->second._baseName == newName && isNameTakenLocked( newName );
         if ( bKeepRenumberedName )
         {
             pTarget->_name = oldName;
@@ -159,18 +159,18 @@ namespace sw
         }
         if ( bOwnsOldEntry )
         {
-            releaseNameSuffixUnlocked( oldIt->second );
+            releaseNameSuffixLocked( oldIt->second );
             _mapNameToObject.erase( oldIt );
         }
-        removeBaseNameUnlocked( oldName, pTarget );
+        removeBaseNameLocked( oldName, pTarget );
 
         NameEntry           nameEntry{};
-        const hashed_string uniqueName = makeUniqueNameUnlocked( newName, nameEntry );
+        const hashed_string uniqueName = makeUniqueNameLocked( newName, nameEntry );
         if ( uniqueName != newName )
             pTarget->_name = uniqueName;
         nameEntry._pObject = pTarget;
         _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
-        addBaseNameUnlocked( uniqueName, pTarget );
+        addBaseNameLocked( uniqueName, pTarget );
     }
 
     void GameObjectRegistry::findGameObjectsByBaseName( hashed_string baseName, vector<GameObject*>& outListGameObject ) const
@@ -215,7 +215,7 @@ namespace sw
         return name.substr( 0, underscore );
     }
 
-    void GameObjectRegistry::addBaseNameUnlocked( hashed_string name, GameObject* pTarget )
+    void GameObjectRegistry::addBaseNameLocked( hashed_string name, GameObject* pTarget )
     {
         const string_view   text{ name.c_str() };
         const string_view   base = computeBaseName( text );
@@ -223,7 +223,7 @@ namespace sw
         _mapBaseNameToObject[key].push_back( pTarget );
     }
 
-    void GameObjectRegistry::removeBaseNameUnlocked( hashed_string name, GameObject* pTarget )
+    void GameObjectRegistry::removeBaseNameLocked( hashed_string name, GameObject* pTarget )
     {
         const string_view   text{ name.c_str() };
         const string_view   base = computeBaseName( text );
@@ -251,7 +251,7 @@ namespace sw
         return object.getObjectID();
     }
 
-    GameObject* GameObjectRegistry::findRegisteredUnlocked( uint64 objectID ) const
+    GameObject* GameObjectRegistry::findRegisteredLocked( uint64 objectID ) const
     {
         return _objectIDTable.find( objectID );
     }
@@ -564,10 +564,10 @@ namespace sw
                     const auto nameIt = _mapNameToObject.find( pTarget->getName() );
                     if ( nameIt != _mapNameToObject.end() && nameIt->second._pObject == pTarget )
                     {
-                        releaseNameSuffixUnlocked( nameIt->second );
+                        releaseNameSuffixLocked( nameIt->second );
                         _mapNameToObject.erase( nameIt );
                     }
-                    removeBaseNameUnlocked( pTarget->getName(), pTarget );
+                    removeBaseNameLocked( pTarget->getName(), pTarget );
                     _objectIDTable.erase( pTarget->getObjectID(), pTarget );
                 }
             }
@@ -656,7 +656,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _mutex };
         for ( const uint64 objectID : listObjectID )
         {
-            GameObject* pTarget = findRegisteredUnlocked( objectID );
+            GameObject* pTarget = findRegisteredLocked( objectID );
             if ( pTarget == nullptr || VectorUtil::removeSingleSwap( _listPendingAdd, pTarget ) == false )
                 continue;
             _listStagedObject.push_back( pTarget );
@@ -674,7 +674,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _mutex };
         for ( const uint64 objectID : listObjectID )
         {
-            GameObject* pTarget = findRegisteredUnlocked( objectID );
+            GameObject* pTarget = findRegisteredLocked( objectID );
             if ( pTarget == nullptr || VectorUtil::removeSingleSwap( _listStagedObject, pTarget ) == false )
                 continue;
             _listPendingAdd.push_back( pTarget );
@@ -690,7 +690,7 @@ namespace sw
     void GameObjectRegistry::mergePendingAdds()
     {
         // 잠금 한 번에 옮긴다. 대기 목록을 지역 벡터로 옮기지 않는다(그러면 대기 목록이 매번 용량을 잃고 다음 스폰이 다시 할당한다).
-        // 이름 맵과 id 테이블은 만들 때(`createGameObjectUnlocked`) 이미 넣었다. 여기서 다시 넣지 않는다.
+        // 이름 맵과 id 테이블은 만들 때(`createGameObjectLocked`) 이미 넣었다. 여기서 다시 넣지 않는다.
         size_t firstNewIndex = 0;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
@@ -767,13 +767,13 @@ namespace sw
         return _pIDSpace->allocateObjectID();
     }
 
-    bool GameObjectRegistry::isNameTakenUnlocked( hashed_string name ) const
+    bool GameObjectRegistry::isNameTakenLocked( hashed_string name ) const
     {
         const auto it = _mapNameToObject.find( name );
         return it != _mapNameToObject.end() && it->second._pObject != nullptr && it->second._pObject->isPendingDestroy() == false;
     }
 
-    void GameObjectRegistry::releaseNameSuffixUnlocked( const NameEntry& nameEntry )
+    void GameObjectRegistry::releaseNameSuffixLocked( const NameEntry& nameEntry )
     {
         if ( nameEntry._suffix == 0 )
             return;
@@ -782,9 +782,9 @@ namespace sw
             stateIt->second._listFreeSuffix.push_back( nameEntry._suffix );
     }
 
-    hashed_string GameObjectRegistry::makeUniqueNameUnlocked( hashed_string requested, NameEntry& outEntry )
+    hashed_string GameObjectRegistry::makeUniqueNameLocked( hashed_string requested, NameEntry& outEntry )
     {
-        if ( isNameTakenUnlocked( requested ) == false )
+        if ( isNameTakenLocked( requested ) == false )
             return requested;
 
         const utf8* pBase = requested.c_str();
@@ -816,7 +816,7 @@ namespace sw
             sb.clear();
             sb.append( baseView ).append( '_' ).append( nameSuffix );
             const hashed_string candidate( sb.c_str(), sb.size() );
-            if ( isNameTakenUnlocked( candidate ) == false )
+            if ( isNameTakenLocked( candidate ) == false )
             {
                 // 같은 이름으로 여럿 만드는 것은 정상 사용(총알, 스폰)이라 조용히 번호를 붙인다(언리얼 MakeUniqueObjectName 도 조용하다).
                 // 로그는 쓰지 않는다 — 이 함수는 오브젝트 매니저의 잠금 안이고 잠금은 잎이라 그 안에서 로그를 쓰지 못한다(`sw::mutex` 의 잎 규칙).
@@ -833,7 +833,7 @@ namespace sw
             sb.clear();
             sb.append( baseView ).append( "_x" ).append( _nameFallbackSerial++ );
             const hashed_string fallback( sb.c_str(), sb.size() );
-            if ( isNameTakenUnlocked( fallback ) == false )
+            if ( isNameTakenLocked( fallback ) == false )
             {
                 SW_LOG_ERROR_ID( "GameObjectRegistry.ExhaustedNumericSuffixesUsing", "Exhausted numeric suffixes for '%#' — using '%#'",
                                  requested.c_str(), fallback.c_str() );

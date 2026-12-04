@@ -4,7 +4,7 @@
 #include "Core/Math/AABB.h"
 
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Navigation/Scene/NavTileRebaker.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -39,7 +39,7 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
 
 SW_TEST_CASE( NavMeshRebakeQueueTest, DirtyTileIsQueuedOnceAndInFlightTileIsSeen )
 {
-    sw::NavMeshRuntime runtime;
+    sw::NavMeshState runtime;
     runtime.addDirtyTile( sw::int2{ 1, 2 } );
     runtime.addDirtyTile( sw::int2{ 1, 2 } );
     runtime.addDirtyTile( sw::int2{ 2, 1 } );

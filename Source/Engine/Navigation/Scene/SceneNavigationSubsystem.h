@@ -55,7 +55,7 @@
 
 namespace sw
 {
-    struct NavMeshRuntime;
+    struct NavMeshState;
 
     class GameObject;
     class GameObjectManager;
@@ -81,18 +81,18 @@ namespace sw
         NavDebugView() = default;
 
         /** @brief @p flags(`NavDebugDrawFlag`)의 선(테두리 · 경로 · 속도 · 장애물 · 대략 그래프와 먼 경로)을 로컬 월드로 냅니다(내비메시 · 군중의 절대 자리는 @p origin 으로 옮긴다). */
-        static void drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+        static void drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent );
         /**
          * @brief @p bShown 이고 내비메시가 있으면 걷는 면(영역 색 · 폴리곤마다 명암)과 에이전트 경로 띠를 메시 하나로 지어
          *        씬의 오브젝트(베이크에서 빠진다)에 걸고, 아니면 그 오브젝트를 지웁니다.
          */
-        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+        void updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
                               const vector<NavMeshAgentComponent*>& listAgent );
 
     private:
         /** @brief 대략 그래프(클러스터 · 간선 — 타일 스트리밍 단계 색)와 에이전트의 먼 경로를 선으로 냅니다(`NavDebugDrawFlag::kCluster`). */
-        static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshRuntime>>& listRuntime,
+        static void drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
                                       const vector<NavMeshAgentComponent*>& listAgent );
 
     private:
@@ -356,18 +356,18 @@ namespace sw
         /** @brief 덮어쓰기를 거름 @p inoutFilter 에 얹습니다(종류 @p agentType 의 것만). */
         void applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const;
         /** @brief 경로의 점을 절대에서 로컬로 옮깁니다(질의 결과를 돌려주기 직전). */
-        void            makePathLocal( NavPath& inoutPath ) const;
-        NavMeshRuntime* findRuntime( const hashed_string& agentType ) const;
+        void          makePathLocal( NavPath& inoutPath ) const;
+        NavMeshState* findRuntime( const hashed_string& agentType ) const;
         /**
          * @brief 종류의 내비메시를 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.
          * @details @p arrival 이 `Defer` 이고 기하의 메시를 아직 읽는 중이면 마련하지 않고 nullptr 을 돌려준다 — `_waitingMeshCount` 가 그 수를 들고, 다음 갱신이 다시 마련한다.
          */
-        NavMeshRuntime* createRuntime( const hashed_string& agentType, NavMeshArrival arrival );
+        NavMeshState* createRuntime( const hashed_string& agentType, NavMeshArrival arrival );
         /** @brief 마련한 내비메시가 있으면 그것을, 없으면 `createRuntime` 입니다. */
-        NavMeshRuntime*        getOrCreateRuntime( const hashed_string& agentType, NavMeshArrival arrival );
+        NavMeshState*          getOrCreateRuntime( const hashed_string& agentType, NavMeshArrival arrival );
         const NavAgentTypeDef* resolveAgentType( const hashed_string& agentType );
         /** @brief 쿠킹본이 맞으면 그것으로 채웁니다. */
-        bool installCooked( NavMeshRuntime& runtime, const NavAgentTypeDef& agentType, uint64 inputHash );
+        bool installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash );
         /** @brief 알린 영역을 재베이크 줄로 바꿉니다(`NavTileRebaker::processDirtyAreas` 에 이 씬의 입력을 넘긴다). 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다. */
         void processDirtyAreas( NavMeshArrival arrival );
         /**
@@ -397,14 +397,14 @@ namespace sw
         void unregisterLink( NavMeshLinkComponent* pLink );
 
     private:
-        NavMeshSettings                    _settings;
-        string                             _sourcePath;
-        shared_ptr<const NavMeshAsset>     _pCookedAsset;
-        vector<unique_ptr<NavMeshRuntime>> _listRuntime;
-        vector<NavMeshAgentComponent*>     _listAgent;
-        vector<NavMeshSurfaceComponent*>   _listSurface;
-        vector<NavMeshObstacleComponent*>  _listObstacle;
-        vector<NavMeshLinkComponent*>      _listLink; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
+        NavMeshSettings                   _settings;
+        string                            _sourcePath;
+        shared_ptr<const NavMeshAsset>    _pCookedAsset;
+        vector<unique_ptr<NavMeshState>>  _listRuntime;
+        vector<NavMeshAgentComponent*>    _listAgent;
+        vector<NavMeshSurfaceComponent*>  _listSurface;
+        vector<NavMeshObstacleComponent*> _listObstacle;
+        vector<NavMeshLinkComponent*>     _listLink; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
 
         uint64                               _streamingChangeSerial{ 0 }; ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 어디까지 반영했는가
         RegistrationList<INavGeometrySource> _listGeometrySource;         ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)

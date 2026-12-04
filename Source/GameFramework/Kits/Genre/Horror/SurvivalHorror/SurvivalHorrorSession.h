@@ -208,7 +208,7 @@ namespace sw
 
     private:
         /** @brief 순서 퍼즐 하나의 걸음 회로입니다. */
-        struct SequenceRuntime
+        struct SequenceState
         {
             Gimmick                    _circuit{};
             vector<GimmickFlagBinding> _listFlag{};
@@ -225,7 +225,7 @@ namespace sw
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSolvedPuzzle;
         SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
-        SW_CODEC_STATE vector<SequenceRuntime> _listSequence;               ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
+        SW_CODEC_STATE vector<SequenceState> _listSequence;                 ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorClueLink> _listClueLink{};
         SW_TRANSIENT NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;

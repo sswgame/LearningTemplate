@@ -222,7 +222,7 @@ namespace sw
             buffer.append( "#include \"Engine/Object/GameObject/ComponentHandleArgument.h\"\n\n" );
         // 일괄 틱 등록도 같은 규칙이다 — 그런 타입이 있는 산출물만 레지스트리 헤더를 넣는다.
         const bool bTickBatch = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
-        { return typeInfo.requiresTickRegistration(); } );
+        { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
         // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(`ReflectGenerated.h` 는 끌지 않는다).
@@ -448,7 +448,7 @@ namespace sw
         emit.push( 3 );
 
         // `StaticType()` 의 놓친 경로는 헤더 인라인이라 컴파일러가 잘라 낸 이름(`swStaticTypeName`)으로 레지스트리를 찾는다. 등록 이름과 어긋나면 여기서 컴파일이 멈춘다.
-        if ( typeInfo.requiresTypeAPI() )
+        if ( typeInfo.needsTypeAPI() )
         {
             emit.linef( "static_assert( Self::swStaticTypeName().isSame( %# ), \"REFLECT_BODY type name of %# differs from its registered FQN - StaticType() would not find it\" );",
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
@@ -509,7 +509,7 @@ namespace sw
         }
         // 컴포넌트 생성 함수는 타입 줄의 칸이다(언리얼 `UClass` 의 생성자 칸과 같은 자리). 이름으로 만드는 길은 이 칸만 본다.
         // 람다로 감싼다 — 내보낸 클래스(`GameObject`)의 함수 주소를 상수 식에 바로 쓰면 가져오는 DLL 에서 상수가 아닐 수 있다.
-        if ( typeInfo.requiresComponentFactory() )
+        if ( typeInfo.needsComponentFactory() )
         {
             listPart.push_back( CodeGeneratorInternal::makeCall( "withAddComponent",
                                                                  "[]( void* pOwner ) -> void* { return ::sw::GameObject::addComponentForReflection<Self>( pOwner ); }" ) );
@@ -571,7 +571,7 @@ namespace sw
         const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TickBatch };
         // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `makeDeclaredTickEntry` 줄이고,
         // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
-        if ( typeInfo.requiresTickRegistration() == false )
+        if ( typeInfo.needsTickRegistration() == false )
             return;
         CodeEmit emit( outBuffer );
         emit.push( 1 );

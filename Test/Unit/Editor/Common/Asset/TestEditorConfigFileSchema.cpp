@@ -11,7 +11,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "DevTools/Client/Cook/ShaderCookDriver.h"
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
 

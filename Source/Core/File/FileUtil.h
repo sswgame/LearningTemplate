@@ -244,7 +244,7 @@ namespace sw
          * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureFolderExists` 가 폴더를 만들 때마다 오릅니다).
          * @details "없는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 파일이 생겼는데 옛 "없음" 을 돌려주지 않게 한다. 이 값을 보는 쪽은
          *          값이 같은 동안만 "없음" 을 믿는다. 이 값은 이 클래스의 입구만 올린다. 다른 프로세스(git, 바깥 편집기, 쿠커 자식)가 만든 파일은 보이지 않으므로
-         *          에디터는 파일 감시 사건이 비우고(`FileWatchService`), 자식 프로세스를 기다린 쪽은 `recordExternalChanges` 를 부른다.
+         *          에디터는 파일 감시 사건이 비우고(`FileChangeWatcher`), 자식 프로세스를 기다린 쪽은 `recordExternalChanges` 를 부른다.
          */
         static uint64 getCreationEpoch();
         /**

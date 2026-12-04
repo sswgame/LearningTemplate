@@ -39,7 +39,7 @@
 
 namespace sw
 {
-    class FileWatchService;
+    class FileChangeWatcher;
     class IModuleCompiler;
     struct FileChangeEvent;
 
@@ -79,7 +79,7 @@ namespace sw
         static constexpr uint32 kMaxDeferredUnloadBatchCount = 4;
 
         /** @brief 모듈 맵과 감시가 빈 상태로 시작합니다. @p openMode 가 `ShadowCopy` 면 @p fileWatch 로 모듈 폴더의 빌드 스탬프를 봅니다(호스트 개발 계층의 것 — 이것보다 오래 산다). */
-        ModuleHotReloadManager( FileWatchService& fileWatch, ModuleOpenMode openMode );
+        ModuleHotReloadManager( FileChangeWatcher& fileWatch, ModuleOpenMode openMode );
         /** @brief 로드된 모듈을 언로드합니다. */
         ~ModuleHotReloadManager();
 
@@ -357,7 +357,7 @@ namespace sw
     private:
         unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;         ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
         vector<ModuleLibrary>                            _listSharedModule;  ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
-        FileWatchService&                                _fileWatch;         ///< 파일 감시 창구(빌림)
+        FileChangeWatcher&                               _fileWatch;         ///< 파일 감시 창구(빌림)
         Subscription                                     _moduleFolderWatch; ///< 모듈 폴더(하위 폴더 없이)의 구독. 첫 `registerModule` 이 건다
         AbsolutePath                                     _buildMarkerPath;   ///< 바깥 빌드의 성공 스탬프(`Bin/Modules/` + `config::kFileModuleBuildMarker`). 감시를 시작할 때 정한다
         string                                           _seenBuildToken;    ///< 마지막으로 본 스탬프 내용(빌드마다 새 시각 글을 쓴다). 이것과 달라지면 바깥 빌드가 끝난 것이다 — 쓰기 시각이 아니라 내용으로 본다

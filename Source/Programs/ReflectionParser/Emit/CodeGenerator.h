@@ -91,7 +91,7 @@ namespace sw
                                 const string& returnType, const string& callArgs ) const;
         /** @brief 열거형 서술자(`EnumInfoDesc`)와 등록자를 출력합니다. */
         void emitEnumRegistrar( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
-        /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::requiresTickRegistration`. */
+        /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */
         void emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const;
 
         // ------------------------------------------------------------------------------

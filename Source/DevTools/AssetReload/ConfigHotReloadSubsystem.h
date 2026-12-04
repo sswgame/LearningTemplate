@@ -22,7 +22,7 @@
 namespace sw
 {
     class ConfigSubsystem;
-    class FileWatchService;
+    class FileChangeWatcher;
     struct FileChangeEvent;
 
     /** @brief 설정 파일 하나를 맡는 처리기입니다. 맡은 파일이 아니면 `NotTracked` 를 돌려준다. */
@@ -36,7 +36,7 @@ namespace sw
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 도구 시드 · 프로젝트 설정 창이 리로드를 건다
 
         /** @param configManager 호스트 설정의 주인 — 이 서브시스템보다 먼저 서고 늦게 사라진다(의존 칸). */
-        ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileWatchService& fileWatch );
+        ConfigHotReloadSubsystem( ConfigSubsystem& configManager, FileChangeWatcher& fileWatch );
         ~ConfigHotReloadSubsystem() override;
         ConfigHotReloadSubsystem( const ConfigHotReloadSubsystem& )            = delete;
         ConfigHotReloadSubsystem& operator=( const ConfigHotReloadSubsystem& ) = delete;
@@ -60,9 +60,9 @@ namespace sw
         void onConfigFileChanged( const vector<FileChangeEvent>& listEvent );
 
     private:
-        ConfigSubsystem&  _configManager;
-        FileWatchService& _fileWatch;
-        Subscription      _configWatch; ///< 설정 폴더 감시 구독
+        ConfigSubsystem&   _configManager;
+        FileChangeWatcher& _fileWatch;
+        Subscription       _configWatch; ///< 설정 폴더 감시 구독
         /** @brief 처리기 목록입니다 — 공용 멀티캐스트라 처리기가 순회 중 자기 구독을 놓아도 순회가 끝난 뒤 빠진다. 먼저 맡은 처리기에서 멈춘다(`broadcastUntil`). */
         MulticastDelegate<ReloadResult( string_view )> _fileHandlers;
     };

@@ -227,13 +227,13 @@ namespace sw
                                                        : JSONValue{};
         if ( token.isString() == false || token.asString().empty() )
         {
-            document.wipe(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
+            document.secureZero(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
             finish( login, false, false, response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText() : string( "token endpoint refused the code" ), SecretBuffer{} );
             return;
         }
         SecretBuffer ticket; // 토큰을 지우는 버퍼에 바로 쓴다(스택 글 사본을 두지 않는다)
         ticket.append( token.asString() );
-        document.wipe(); // 토큰을 옮긴 뒤 응답 DOM 의 사본을 지운다(`token` 은 여기까지만 쓴다)
+        document.secureZero(); // 토큰을 옮긴 뒤 응답 DOM 의 사본을 지운다(`token` 은 여기까지만 쓴다)
         if ( pSettings->_bUseIDToken == SW_TRUE )
         {
             ticket.appendByte( '|' );

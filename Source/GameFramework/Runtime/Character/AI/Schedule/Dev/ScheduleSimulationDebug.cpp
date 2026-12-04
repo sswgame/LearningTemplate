@@ -19,7 +19,7 @@ namespace sw
         outText.clear();
         if ( _pCatalog == nullptr || isValidNPC( npcIndex ) == false )
             return;
-        const NPCRuntime&                         npc     = _listNPC[static_cast<size_t>( npcIndex )];
+        const NPCState&                           npc     = _listNPC[static_cast<size_t>( npcIndex )];
         const NPCScheduleDef&                     def     = _pCatalog->getNPCs()[static_cast<size_t>( npc._defIndex )];
         const NPCScheduleView                     view    = getNPCView( npcIndex );
         const ScheduleConditionContext            context = makeContext( npcIndex, npc._planDay, 0 );
@@ -102,7 +102,7 @@ namespace sw
         outText.clear();
         if ( _pCatalog == nullptr || isValidNPC( npcIndex ) == false )
             return;
-        const NPCRuntime&                         npc = _listNPC[static_cast<size_t>( npcIndex )];
+        const NPCState&                           npc = _listNPC[static_cast<size_t>( npcIndex )];
         StringBuilder<constant::buffer::kMax4096> text;
         text.appendFormat( "timeline '%#' day %# (planned at ", getNPCID( npcIndex ).c_str(), npc._planDay );
         Internal::appendClock( text, Internal::toMinuteOfDay( npc._originMinute ) );

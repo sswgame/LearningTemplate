@@ -28,7 +28,7 @@ namespace sw
 
     void LoginSecretVault::shutdown()
     {
-        Memory::wipe( _arrKey, sizeof( _arrKey ) );
+        Memory::secureZero( _arrKey, sizeof( _arrKey ) );
         _pSecurity = nullptr;
     }
 
@@ -56,7 +56,7 @@ namespace sw
 
     bool LoginSecretVault::open( const vector<uint8>& listSealed, string_view context, SecretText& outPlain ) const
     {
-        outPlain.wipe();
+        outPlain.secureZero();
         constexpr size_t kHeaderSize = kNonceOffset + NetSecurityConstant::kAEADNonceSize;
         if ( _pSecurity == nullptr || listSealed.size() < kHeaderSize + NetSecurityConstant::kAEADTagSize )
             return false;
@@ -72,7 +72,7 @@ namespace sw
                                             cipherSize, listPlain.data() );
         if ( bOpened )
             outPlain = SecretText( string_view( reinterpret_cast<const utf8*>( listPlain.data() ), listPlain.size() ) );
-        Memory::wipe( listPlain.data(), listPlain.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
+        Memory::secureZero( listPlain.data(), listPlain.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
         return bOpened;
     }
 } // namespace sw

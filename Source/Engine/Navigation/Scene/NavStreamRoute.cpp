@@ -8,7 +8,7 @@
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavClusterGraph.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -62,7 +62,7 @@ namespace sw
                 return best;
             }
 
-            static bool isTileLoaded( const NavMeshRuntime& runtime, int32 tileX, int32 tileZ )
+            static bool isTileLoaded( const NavMeshState& runtime, int32 tileX, int32 tileZ )
             {
                 const NavStreamTile* pTile = runtime.findStreamTile( tileX, tileZ );
                 return pTile != nullptr && pTile->_state == AsyncLoadState::Ready;
@@ -75,12 +75,12 @@ namespace sw
 
 namespace sw
 {
-    bool NavStreamRoute::usesRoutes( const NavMeshRuntime& runtime )
+    bool NavStreamRoute::usesRoutes( const NavMeshState& runtime )
     {
         return runtime._listStreamTile.empty() == false && runtime._clusterGraph.isEmpty() == false;
     }
 
-    bool NavStreamRoute::isPositionLoaded( const NavMeshRuntime& runtime, const float3& position )
+    bool NavStreamRoute::isPositionLoaded( const NavMeshState& runtime, const float3& position )
     {
         if ( runtime._listStreamTile.empty() )
             return true;
@@ -88,7 +88,7 @@ namespace sw
         return NavStreamRouteInternal::isTileLoaded( runtime, tile._x, tile._y );
     }
 
-    bool NavStreamRoute::plan( const NavMeshRuntime& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan )
+    bool NavStreamRoute::plan( const NavMeshState& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan )
     {
         using Internal = NavStreamRouteInternal;
         outPlan        = NavRoutePlan{};
@@ -116,7 +116,7 @@ namespace sw
         return true;
     }
 
-    float3 NavStreamRoute::computeFrontierTarget( const NavMeshRuntime& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter )
+    float3 NavStreamRoute::computeFrontierTarget( const NavMeshState& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter )
     {
         using Internal = NavStreamRouteInternal;
         if ( route.isLoadedToGoal() )
@@ -144,7 +144,7 @@ namespace sw
         return frontier._center;
     }
 
-    NavPathStatus NavStreamRoute::findPath( const NavMeshRuntime& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath )
+    NavPathStatus NavStreamRoute::findPath( const NavMeshState& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath )
     {
         outPath._listCoarsePoint.clear();
         NavRoutePlan route;
@@ -167,7 +167,7 @@ namespace sw
         return outPath._status;
     }
 
-    void NavStreamRoute::collectCoarsePoints( const NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint )
+    void NavStreamRoute::collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         const vector<NavCluster>& listCluster = runtime._clusterGraph.getClusterList();
@@ -179,7 +179,7 @@ namespace sw
         outListPoint.push_back( end );
     }
 
-    void NavStreamRoute::collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex )
+    void NavStreamRoute::collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex )
     {
         const WorldOrigin& origin = agent.getWorldOrigin();
         collectCoarsePoints( runtime, route, firstIndex, origin.toAbsolute( agent._destination ), agent._listRoutePoint );
@@ -189,7 +189,7 @@ namespace sw
         }
     }
 
-    void NavStreamRoute::refreshAgent( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const float3& currentPosition )
+    void NavStreamRoute::refreshAgent( NavMeshAgentComponent& agent, NavMeshState& runtime, const float3& currentPosition )
     {
         if ( usesRoutes( runtime ) == false || agent._bHasDestination == SW_FALSE || agent._bDestinationDirty == SW_TRUE )
             return;
@@ -210,7 +210,7 @@ namespace sw
             agent._bDestinationDirty = SW_TRUE;
     }
 
-    void NavStreamRoute::requestAgentMove( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const float3& currentPosition )
+    void NavStreamRoute::requestAgentMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const float3& currentPosition )
     {
         using Internal = NavStreamRouteInternal;
         // 계획 · 군중은 절대, 에이전트가 드는 자리(`_routeTarget` · `_listRoutePoint`)는 로컬이다.
@@ -295,7 +295,7 @@ namespace sw
             agent._bDestinationDirty = SW_TRUE; // 다음 갱신이 다시 계획한다(그 사이 오른 타일로 이어 가거나, 가장자리에서 가상 이동으로)
     }
 
-    void NavStreamRoute::writeVirtualResult( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
+    void NavStreamRoute::writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite )
     {
         const float3 previous = agent._agentPosition;
         float3       position = previous;
@@ -358,7 +358,7 @@ namespace sw
 
 namespace sw
 {
-    void NavStreamRoute::enterVirtualMove( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition )
+    void NavStreamRoute::enterVirtualMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition )
     {
         if ( agent._bVirtualMove == SW_FALSE )
         {

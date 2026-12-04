@@ -160,7 +160,7 @@ namespace sw
         int32        _serviceIndex{ constant::invalid_index::kInt32 }; ///< `_service` 의 행 번호(없으면 -1) — 읽을 때 푼다
         int32        _terrainIndex{ constant::invalid_index::kInt32 }; ///< `_requiredTerrain` 의 행 번호(없으면 -1) — 읽을 때 푼다
 
-        bool requiresTerrain() const { return _terrainIndex >= 0; }
+        bool needsTerrain() const { return _terrainIndex >= 0; }
     };
 } // namespace sw
 

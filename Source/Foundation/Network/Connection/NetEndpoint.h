@@ -266,7 +266,7 @@ namespace sw
             _listEvent.clear();
             _listMessage.clear();
             _listDeliveryNotification.clear();
-            _bytes.wipe();
+            _bytes.secureZero();
         }
     };
 } // namespace sw

@@ -95,7 +95,7 @@ namespace sw
         };
 
         /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다. */
-        void removeFromBucketsUnlocked( const Record& record ) SW_REQUIRES_LOCK( _mutex );
+        void removeFromBucketsLocked( const Record& record ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable shared_mutex                                             _mutex;

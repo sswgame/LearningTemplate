@@ -1,6 +1,6 @@
 /**
- * @file NavMeshRuntime.h
- * @brief 씬 내비게이션이 에이전트 종류마다 갖는 상태(`NavMeshRuntime`), 타일 하나를 워커에서 다시 베이크하는 일(`NavTileBakeJob`), 조각들이 함께 쓰는 판정(`NavMeshRuntime`)입니다.
+ * @file NavMeshState.h
+ * @brief 씬 내비게이션이 에이전트 종류마다 갖는 상태(`NavMeshState`), 타일 하나를 워커에서 다시 베이크하는 일(`NavTileBakeJob`), 조각들이 함께 쓰는 판정(`NavMeshState`)입니다.
  * @details `SceneNavigationSubsystem` 과 그 조각(`NavTileRebaker` · `NavAgentCrowdSync` · `NavDebugView`)이 함께 읽는 내부 헤더입니다.
  *          공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  */
@@ -110,7 +110,7 @@ namespace sw
 namespace sw
 {
     /** @brief 에이전트 종류 하나의 내비메시 · 군중 · 입력 · 재베이크 줄입니다. */
-    struct NavMeshRuntime
+    struct NavMeshState
     {
         hashed_string                             _agentType{};
         const NavMeshSurfaceComponent*            _pSurface{ nullptr };
@@ -135,13 +135,13 @@ namespace sw
         string                         _streamPath;             ///< 타일을 구간으로 읽는 쿠킹본의 에셋 id
         uint8                          _bFromCooked : 1;
 
-        NavMeshRuntime()
+        NavMeshState()
             : _bFromCooked{ SW_FALSE }
         {
         }
-        NavMeshRuntime( const NavMeshRuntime& )            = delete;
-        NavMeshRuntime& operator=( const NavMeshRuntime& ) = delete;
-        ~NavMeshRuntime()
+        NavMeshState( const NavMeshState& )            = delete;
+        NavMeshState& operator=( const NavMeshState& ) = delete;
+        ~NavMeshState()
         {
             // 일이 이 내비메시 · 입력을 읽고 있다 — 끝날 때까지 놓지 않는다.
             waitBakes();

@@ -198,7 +198,7 @@ SW_TEST_CASE( RHIDeviceTest, DeviceWithoutOptionalCapabilitiesAnswersDefaults )
     int64               gpuNanos{ 1 };
     SW_EXPECT_TRUE_MSG( base.readGPUClockNanos( gpuNanos ) == false && gpuNanos == 0, "a device without timestamps cannot read the GPU clock" );
     SW_EXPECT_TRUE_MSG( base.isComputeQueueTimestampComparable() == false, "a device without timestamps has no comparable compute queue clock" );
-    SW_EXPECT_TRUE_MSG( base.requiresExclusiveContextThread() == false, "a device without a thread-bound context needs no exclusive context thread" );
+    SW_EXPECT_TRUE_MSG( base.needsExclusiveContextThread() == false, "a device without a thread-bound context needs no exclusive context thread" );
     SW_EXPECT_TRUE_MSG( base.bindGraphicsContext(), "binding is a no-op that succeeds on a device without a thread-bound context" );
     device.setTimestampEnabled( true );
     SW_EXPECT_EQUAL( 0u, device.getTimestampSlotCount() );

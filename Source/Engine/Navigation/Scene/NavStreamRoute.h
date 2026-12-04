@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    struct NavMeshRuntime;
+    struct NavMeshState;
     struct SceneTransformWrite;
 
     class NavMeshAgentComponent;
@@ -47,28 +47,28 @@ namespace sw
     {
     public:
         /** @brief @p runtime 이 대략 그래프로 먼 경로를 푸는 내비메시(스트리밍 쿠킹본)면 true 입니다. */
-        static bool usesRoutes( const NavMeshRuntime& runtime );
+        static bool usesRoutes( const NavMeshState& runtime );
         /** @brief @p position 의 타일이 끼워져 있으면 true 입니다(스트리밍하지 않는 내비메시는 늘 true). */
-        static bool isPositionLoaded( const NavMeshRuntime& runtime, const float3& position );
+        static bool isPositionLoaded( const NavMeshState& runtime, const float3& position );
         /** @brief @p start 에서 @p end 까지의 클러스터 열과 앞선 자리를 정합니다. 두 끝의 클러스터가 없거나 이어지지 않으면 false 입니다. */
-        [[nodiscard]] static bool plan( const NavMeshRuntime& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan );
+        [[nodiscard]] static bool plan( const NavMeshState& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan );
         /** @brief 앞선 클러스터에서 다음 클러스터 쪽 타일 가장자리의 내비메시 위 점입니다(목적지까지 이어졌으면 @p end). 붙이기는 @p searchExtent · @p filter 로 한다(워커는 요청의 사본을 넘긴다 — 종류의 거름은 게임 스레드가 바꾼다). */
-        static float3 computeFrontierTarget( const NavMeshRuntime& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter );
+        static float3 computeFrontierTarget( const NavMeshState& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter );
         /**
          * @brief 계층 경로 — 동기 질의(`SceneNavigationSubsystem::findStreamingPath` · 경로 감시 값)와 비동기 요청(`NavPathSolver`)이 함께 지나는 하나뿐인 길입니다.
          * @details 목적지까지 타일이 이어 올라 있거나 대략 그래프가 없으면 세밀 경로 그대로다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고
          *          그 너머는 `NavPath::_listCoarsePoint` 이며 결과는 `Partial` 이다(시작 타일이 내려가 있으면 세밀 경로는 시작 한 점). 질의만 하므로 워커에서 불러도 된다 —
          *          타일 교체 · 스트리밍 단계는 질의를 수확한 뒤(쓰기 증표)에만 바뀐다. @p searchExtent · @p filter 는 세밀 경로의 것이다(요청자의 거름 사본).
          */
-        static NavPathStatus findPath( const NavMeshRuntime& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath );
+        static NavPathStatus findPath( const NavMeshState& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath );
         /** @brief 앞선 자리 너머의 대략 점(클러스터 중심들 · 마지막은 @p end)을 @p outListPoint 에 채웁니다. @p firstIndex 부터입니다. */
-        static void collectCoarsePoints( const NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint );
+        static void collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outListPoint );
 
         // 에이전트 쪽 — `NavAgentCrowdSync` 가 게임 스레드에서 부른다.
         /** @brief 군중에 넣기 전 — 판 번호가 바뀌었거나 가상 이동이 오른 타일에 들었으면 다시 계획하게 표시합니다(`_bDestinationDirty`). */
-        static void refreshAgent( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const float3& currentPosition );
+        static void refreshAgent( NavMeshAgentComponent& agent, NavMeshState& runtime, const float3& currentPosition );
         /** @brief 목적지 요청을 계획대로 군중(세밀) · 중간 목표 · 가상 이동 가운데 하나로 넣습니다. */
-        static void requestAgentMove( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const float3& currentPosition );
+        static void requestAgentMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const float3& currentPosition );
         /** @brief 계획 상태를 비웁니다(멈춤 · 순간이동 · 도착). */
         static void clearAgentRoute( NavMeshAgentComponent& agent );
         /** @brief 중간 목표로 가는 에이전트(`_bRouteIntermediate`)의 군중 자리가 그 목표에 닿았으면 다시 계획하게 표시합니다(도착으로 두지 않는다). */
@@ -77,12 +77,12 @@ namespace sw
          * @brief 가상 이동을 @p deltaTime 만큼 진행하고 자리를 씁니다(부모 없는 트랜스폼은 @p inoutListWrite 에 한 건). 마지막 점에 닿으면 도착입니다.
          * @details `NavAgentCrowdSync::writeAgentResult` 가 가상 이동 중인 에이전트에 군중 결과 대신 부른다.
          */
-        static void writeVirtualResult( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
+        static void writeVirtualResult( NavMeshAgentComponent& agent, NavMeshState& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
 
     private:
         /** @brief 에이전트의 먼 경로 점(`_listRoutePoint`, 로컬)을 @p route 의 @p firstIndex 부터의 대략 점으로 채웁니다(마지막은 목적지). */
-        static void collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex );
+        static void collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex );
         /** @brief 가상 이동으로 바꿉니다 — 군중 목표를 지우고 @p route 의 @p firstIndex 너머 대략 점을 따라간다. */
-        static void enterVirtualMove( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition );
+        static void enterVirtualMove( NavMeshAgentComponent& agent, NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& currentPosition );
     };
 } // namespace sw

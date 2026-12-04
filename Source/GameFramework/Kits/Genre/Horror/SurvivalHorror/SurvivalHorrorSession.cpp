@@ -148,11 +148,11 @@ namespace sw
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         const hashed_string        orderKind( "Sequence" );
-        vector<SequenceRuntime>    listSequence( catalog.getSequenceDefs().size() );
+        vector<SequenceState>      listSequence( catalog.getSequenceDefs().size() );
         for ( size_t index = 0; index < listSequence.size(); ++index )
         {
             const GimmickDef& def     = catalog.getSequenceDefs()[index]._circuit;
-            SequenceRuntime&  runtime = listSequence[index];
+            SequenceState&    runtime = listSequence[index];
             ValidationContext context( def.describeSource() );
             if ( runtime._circuit.populate( def, registry, context ) == false )
             {
@@ -425,7 +425,7 @@ namespace sw
         const optional<int32> index = _pCatalog != nullptr ? _pCatalog->findSequenceIndex( puzzleID ) : nullopt;
         if ( index.has_value() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
-        SequenceRuntime&      runtime = _listSequence[static_cast<size_t>( *index )];
+        SequenceState&        runtime = _listSequence[static_cast<size_t>( *index )];
         Gimmick&              circuit = runtime._circuit;
         const optional<int32> button  = circuit.findNode( step );
         if ( button.has_value() == false || circuit.getKind( *button )._category != GimmickNodeCategory::Trigger )
@@ -474,7 +474,7 @@ namespace sw
         vector<uint8> listRead;
         if ( io.isReading() )
         {
-            for ( SequenceRuntime& runtime : _listSequence )
+            for ( SequenceState& runtime : _listSequence )
             {
                 runtime._circuit.resetToInitial();
             }

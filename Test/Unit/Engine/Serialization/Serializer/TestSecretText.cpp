@@ -94,15 +94,15 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
 
     left._password = "x";
     SW_EXPECT_TRUE( left._password.reveal() == "x" );
-    left._password.wipe();
-    left._digest.wipe();
+    left._password.secureZero();
+    left._digest.secureZero();
     SW_EXPECT_TRUE( left._password.empty() );
     SW_EXPECT_TRUE( left._digest.isEqual( Secret32{} ) );
 
     // 바이트 비밀을 글로 보는 길은 사본 없이 같은 바이트를 가리킨다(외부 로그인 제공자가 티켓 글을 읽는다)
     SW_EXPECT_TRUE( right._ticket.revealText() == "test-ticket" );
     SW_EXPECT_TRUE( reinterpret_cast<const uint8*>( right._ticket.revealText().data() ) == right._ticket.reveal().data() );
-    right._ticket.wipe();
+    right._ticket.secureZero();
     SW_EXPECT_TRUE( right._ticket.revealText().empty() );
 }
 

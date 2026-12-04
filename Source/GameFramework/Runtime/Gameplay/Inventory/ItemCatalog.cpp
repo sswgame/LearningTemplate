@@ -238,9 +238,9 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             def._stats.addAttributes( statNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 빈 스탯이다
-        bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& requiresNode, EquipmentCondition& outCondition )
+        bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
         {
-            return ItemCatalogInternal::readRequires( requiresNode, outCondition, context, pID );
+            return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
         } ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )

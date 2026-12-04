@@ -251,7 +251,7 @@ namespace sw
             if ( result == SocketReceiveResult::Received )
                 ++receivedCount; // 오류는 건너뛰고 다음 데이터그램을 본다(단건 받기와 같다)
             else
-                Memory::wipe( entry._pBuffer, static_cast<size_t>( entry._bufferSize ) ); // 너무 큰 데이터그램(WSAEMSGSIZE)은 칸을 채우고 오류다 — 같은 칸에 받을 다음 것이 꼬리를 남기지 않게
+                Memory::secureZero( entry._pBuffer, static_cast<size_t>( entry._bufferSize ) ); // 너무 큰 데이터그램(WSAEMSGSIZE)은 칸을 채우고 오류다 — 같은 칸에 받을 다음 것이 꼬리를 남기지 않게
         }
         return receivedCount;
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )

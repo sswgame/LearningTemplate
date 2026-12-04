@@ -183,7 +183,7 @@ namespace sw
 
     void HTTPHeader::encodeForm( const vector<HTTPHeader>& listPair, SecretBuffer& outBytes )
     {
-        outBytes.wipe();
+        outBytes.secureZero();
         for ( const HTTPHeader& pair : listPair )
         {
             if ( outBytes.empty() == false )
@@ -283,8 +283,8 @@ namespace sw
     void HTTPMessageParser::reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes )
     {
         _listHeader.clear();
-        _buffer.wipe();
-        _bodyBytes.wipe();
+        _buffer.secureZero();
+        _bodyBytes.secureZero();
         _target.clear();
         _failureText.clear();
         _remainingBytes = 0;
@@ -342,7 +342,7 @@ namespace sw
         _failureText   = pReason;
         _failureStatus = failureStatus;
         _state         = StreamParseResult::Failed;
-        _buffer.wipe();
+        _buffer.secureZero();
         return _state;
     }
 
@@ -545,13 +545,13 @@ namespace sw
                     if ( static_cast<int64>( _bodyBytes.size() + _buffer.size() ) > _maxBodyBytes )
                         return fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
                     _bodyBytes.append( _buffer.data(), _buffer.size() );
-                    _buffer.wipe();
+                    _buffer.secureZero();
                     bProgress = false;
                     break;
                 }
                 case Phase::Done:
                 {
-                    _buffer.wipe();
+                    _buffer.secureZero();
                     _state = StreamParseResult::Complete;
                     break;
                 }
@@ -563,7 +563,7 @@ namespace sw
     void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
         using Internal = HTTPMessageParserInternal;
-        outBytes.wipe();
+        outBytes.secureZero();
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
         Internal::appendText( outBytes, url._target );

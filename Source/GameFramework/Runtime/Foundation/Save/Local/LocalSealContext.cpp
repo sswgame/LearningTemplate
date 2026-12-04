@@ -68,10 +68,10 @@ namespace sw
                                       context._pSecurityProvider->computeHKDFSHA256( arrDeviceKey, ILocalStoreKeyProvider::kKeySize, nullptr, 0,
                                                                                      reinterpret_cast<const uint8*>( kKeyIDInfo ), sizeof( kKeyIDInfo ) - 1, arrKeyID,
                                                                                      static_cast<int32>( kKeyIDSize ) );
-                Memory::wipe( arrDeviceKey, sizeof( arrDeviceKey ) );
+                Memory::secureZero( arrDeviceKey, sizeof( arrDeviceKey ) );
                 if ( bDerived == false )
                 {
-                    Memory::wipe( outSealKey, sizeof( outSealKey ) ); // 첫 유도만 된 봉인 키를 남기지 않는다
+                    Memory::secureZero( outSealKey, sizeof( outSealKey ) ); // 첫 유도만 된 봉인 키를 남기지 않는다
                     return LocalStoreResult::IOError;
                 }
                 outKeyID = ByteReader( arrKeyID, sizeof( arrKeyID ) ).readUint64();
@@ -154,7 +154,7 @@ namespace sw
         const LocalStoreResult compressResult = Internal::compressBody( context, pBody, bodySize, params._compressionCodec, storedBody, header._codec );
         if ( compressResult != LocalStoreResult::Ok )
         {
-            Memory::wipe( arrSealKey, sizeof( arrSealKey ) ); // 위에서 유도한 봉인 키 — 여기서 수명이 끝난다
+            Memory::secureZero( arrSealKey, sizeof( arrSealKey ) ); // 위에서 유도한 봉인 키 — 여기서 수명이 끝난다
             return compressResult;
         }
         header._bodySize = storedBody.size();
@@ -171,7 +171,7 @@ namespace sw
         }
 
         unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, arrSealKey );
-        Memory::wipe( arrSealKey, sizeof( arrSealKey ) );
+        Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
         uint8 arrNonce[NetSecurityConstant::kAEADNonceSize] = {};
         if ( aead == nullptr || context._pSecurityProvider->fillRandomBytes( arrNonce, NetSecurityConstant::kAEADNonceSize ) == false )
             return LocalStoreResult::IOError;
@@ -247,11 +247,11 @@ namespace sw
                     return keyResult;
                 if ( keyID != header._keyID )
                 {
-                    Memory::wipe( arrSealKey, sizeof( arrSealKey ) );
+                    Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
                     return LocalStoreResult::WrongKey;
                 }
                 unique_ptr<INetAEAD> aead = context._pSecurityProvider->createAEAD( NetAEADAlgorithm::AES256Gcm, arrSealKey );
-                Memory::wipe( arrSealKey, sizeof( arrSealKey ) );
+                Memory::secureZero( arrSealKey, sizeof( arrSealKey ) );
                 if ( aead == nullptr )
                     return LocalStoreResult::IOError;
                 if ( header._seal == LocalStoreSeal::Authenticated )

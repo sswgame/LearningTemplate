@@ -12,7 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "DevTools/FileWatch/FileWatchService.h"
+#include "DevTools/FileWatch/FileChangeWatcher.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -111,7 +111,7 @@ namespace sw::editor
         /**
          * @brief 마지막으로 꺼낸(또는 버린) 뒤 바뀐 파일의 에셋 id(소문자)를 꺼내 비웁니다. 디스크 목록을 가진 화면이 바뀐 파일만 다시 읽게 합니다(언리얼 에셋 레지스트리의 증분 갱신).
          * @return 개별 파일을 모두 알면 true 입니다. 수가 `kMaxTrackedChangedPaths` 를 넘었으면 false 이며 호출한 쪽이 전체를 다시 읽어야 합니다(@p outListPath 는 비어 있다).
-         *         어느 쪽이든 기억은 비워진다. 폴더가 생기거나 사라지거나 옮겨지면 감시 창구가 안의 파일을 하나씩 알린다(`FileWatchService` 스냅숏) — 폴더 사건은 세지 않는다.
+         *         어느 쪽이든 기억은 비워진다. 폴더가 생기거나 사라지거나 옮겨지면 감시 창구가 안의 파일을 하나씩 알린다(`FileChangeWatcher` 스냅숏) — 폴더 사건은 세지 않는다.
          * @details 파일 추가 · 삭제도 id 로 올라온다 — 그것이 색인의 구조를 바꾸는지는 받는 쪽이 판단한다(저장은 새 이름으로 오므로 이름만으로는 알 수 없다).
          */
         [[nodiscard]] bool takeChangedPaths( vector<string>& outListPath );

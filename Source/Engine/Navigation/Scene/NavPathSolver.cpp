@@ -3,7 +3,7 @@
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 
 #include "Engine/Navigation/INavMesh.h"
-#include "Engine/Navigation/Scene/NavMeshRuntime.h"
+#include "Engine/Navigation/Scene/NavMeshState.h"
 #include "Engine/Navigation/Scene/NavStreamRoute.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 
@@ -13,7 +13,7 @@ namespace sw
     {
         for ( NavPathJob& job : inoutListJob )
         {
-            const NavMeshRuntime* pRuntime = _pNavigation->findRuntime( job._agentType );
+            const NavMeshState* pRuntime = _pNavigation->findRuntime( job._agentType );
             if ( pRuntime == nullptr || pRuntime->_pNavMesh == nullptr )
             {
                 job._pRuntime = nullptr;

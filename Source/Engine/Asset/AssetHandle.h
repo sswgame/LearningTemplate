@@ -97,7 +97,7 @@ namespace sw
          */
         static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement );
         /**
-         * @brief 에셋 읽기를 워커 태스크로 넘길 수 있으면 true 입니다. 엔진 태스크가 없거나(테스트 · 도구) 쿠킹 중(`CookJob::requiresCallingThreadRead`)이면 false 입니다.
+         * @brief 에셋 읽기를 워커 태스크로 넘길 수 있으면 true 입니다. 엔진 태스크가 없거나(테스트 · 도구) 쿠킹 중(`CookJob::needsCallingThreadRead`)이면 false 입니다.
          * @details 쿠킹 작업 범위는 스레드 지역 값이라 워커의 읽기는 작업의 입력에서 빠진다. 읽기를 워커로 보낼지 정하는 곳(`startLoad`, 오디오 디코드,
          *          스트리밍 큐)은 모두 이 값 하나로 정한다 — 엔진 서비스만 보고 정하면 쿠킹 중에 씬을 세울 때 그 읽기가 실패한다.
          */

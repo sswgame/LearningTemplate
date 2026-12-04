@@ -13,7 +13,7 @@
 // 깨진 글과 아주 깊은 중첩(믿을 수 없는 입력이 스택을 다 쓰는 모양), 잘못된 UTF-8 쓰기(예외 대신 오류 값)(nogpu).
 
 /**
- * @brief [JSONDocumentTest] 비밀 읽기는 글 멤버를 지우는 형식으로 바로 옮기고, 글이 아니거나 비면 false 다. `wipe` 뒤 문서는 비어 있다
+ * @brief [JSONDocumentTest] 비밀 읽기는 글 멤버를 지우는 형식으로 바로 옮기고, 글이 아니거나 비면 false 다. `secureZero` 뒤 문서는 비어 있다
  */
 SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
 {
@@ -28,7 +28,7 @@ SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
     SW_EXPECT_FALSE( root.readSecret( "count", secret ) );
     SW_EXPECT_FALSE( root.readSecret( "absent", secret ) );
 
-    document.wipe();
+    document.secureZero();
     SW_EXPECT_TRUE( document.getRoot().isNull() );
     SW_EXPECT_TRUE( document.parse( R"({"again": 1})" ) ); // 지운 뒤에도 다시 쓸 수 있다
     SW_EXPECT_EQUAL( 1, document.getRoot().get( "again" ).read<int32>().value_or( -1 ) );

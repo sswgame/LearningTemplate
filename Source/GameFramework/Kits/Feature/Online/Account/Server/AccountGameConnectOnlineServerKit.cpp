@@ -58,7 +58,7 @@ namespace sw
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
                 _ticketAuthority.initialize( &_crypto, arrTicketKey );
-                Memory::wipe( arrTicketKey, sizeof( arrTicketKey ) );
+                Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 return {};
             }
 

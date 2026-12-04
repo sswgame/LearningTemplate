@@ -82,7 +82,7 @@ namespace sw
 
     LocalDeviceKeyProvider::~LocalDeviceKeyProvider()
     {
-        Memory::wipe( _arrKey, sizeof( _arrKey ) );
+        Memory::secureZero( _arrKey, sizeof( _arrKey ) );
     }
 
     bool LocalDeviceKeyProvider::tryGetSealKey( uint8 ( &outKey )[kKeySize] )
@@ -120,7 +120,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::ExternalFailure, "Local store key file could not be read", _keyFilePath.str() } ); // 잠김 · 권한 — 다음 요청이 다시 읽는다
             if ( Internal::unprotectKey( bytes, _arrKey, kKeySize ) )
             {
-                Memory::wipe( bytes.data(), bytes.size() ); // DPAPI 가 없는 플랫폼에서는 파일 바이트가 곧 키다
+                Memory::secureZero( bytes.data(), bytes.size() ); // DPAPI 가 없는 플랫폼에서는 파일 바이트가 곧 키다
                 _bLoaded = SW_TRUE;
                 return {};
             }
@@ -129,7 +129,7 @@ namespace sw
             // 앞서 남긴 것도 지우지 않는다(번호를 붙인 새 이름). 새 키는 아래 쓰기가 원래 이름에 바꿔 끼운다.
             outSetAsidePath       = FileUtil::reserveUniquePath( _keyFilePath.appendSuffix( kUnreadableKeySuffix ), "", FileEntryKind::File );
             const bool bKeptAside = outSetAsidePath.empty() == false && ( bytes.empty() || FileUtil::writeFile( outSetAsidePath, bytes.data(), bytes.size(), FileWriteParams{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value() );
-            Memory::wipe( bytes.data(), bytes.size() ); // 다른 사용자의 키 파일일 수 있다
+            Memory::secureZero( bytes.data(), bytes.size() ); // 다른 사용자의 키 파일일 수 있다
             if ( bKeptAside == false )
             {
                 outSetAsidePath = {};
@@ -140,10 +140,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "Could not generate a local store key (no security provider or no random bytes)" } );
         vector<uint8> bytes;
         const bool    bWritten = Internal::protectKey( _arrKey, kKeySize, bytes ) && FileUtil::writeFile( _keyFilePath, bytes.data(), bytes.size(), FileWriteParams{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } ).has_value(); // 만들 때부터 0600
-        Memory::wipe( bytes.data(), bytes.size() );                                                                                                                                                                                      // DPAPI 가 없는 플랫폼에서는 파일에 쓴 바이트가 곧 키다
+        Memory::secureZero( bytes.data(), bytes.size() );                                                                                                                                                                                // DPAPI 가 없는 플랫폼에서는 파일에 쓴 바이트가 곧 키다
         if ( bWritten == false )
         {
-            Memory::wipe( _arrKey, sizeof( _arrKey ) ); // 쓰지 못한 키는 쓰이지 않는다 — 다음 요청이 새로 만든다
+            Memory::secureZero( _arrKey, sizeof( _arrKey ) ); // 쓰지 못한 키는 쓰이지 않는다 — 다음 요청이 새로 만든다
             return unexpected( Error{ ErrorKind::ExternalFailure, "Could not write the local store key file", _keyFilePath.str() } );
         }
         _bLoaded = SW_TRUE;

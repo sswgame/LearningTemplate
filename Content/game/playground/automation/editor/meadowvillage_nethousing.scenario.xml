@@ -9,7 +9,7 @@
   값은 감시 값 Editor.NetSimValue(target = 월드, key = MeadowNetSimGame 의 값 이름)다.
   실행: App -EnableEditor -scenario=game/playground/automation/editor/meadowvillage_nethousing.scenario.xml -unattended (체인: Scenario.playground.editor)
 -->
-<Scenario name="game.playground.meadowvillage_nethousing" requiresModule="GF_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
+<Scenario name="game.playground.meadowvillage_nethousing" needsModule="GF_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>

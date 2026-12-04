@@ -29,7 +29,7 @@
 - Engine 의 Serialization · Config · Content · Behavior 폴더에 남은 손 열거 이름 switch · 표 · 이름 함수를 `ENUM()` · `getEnumName` 으로 바꾼다(다른 폴더는 끝났다). 철자가 와이어 · 설정 · 데이터 · 명령 인자 · 바깥 표준 값이라 열거자 이름과 다른 것은 남긴다: HTTPMethod · HealthState · AudioSpeakerMode · AdminRole · ScheduleConditionClause · CrashReport 둘 · ContainerKind · FunctionNetRole, 명령 인자 NetEmulationDirection(`net.emulation up`) · UICorner(`hud corner topLeft`), 바깥 표준 PluralCategory(CLDR) · MetricRegistry 종류(Prometheus) · MaterialGraphValueKind(HLSL 형식), 와이어 SocialPresenceStatus(`in_game`).
 - 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로 바꾼다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
-- 이름 정리 남은 몫: `Memory::wipe` → `secureZero`(187), `…Unlocked` 9 를 `…Locked` 계약과 맞춘다, `FileWatchService` · `ShaderCookService` 개명, `…Runtime` 9 형식 → `…State`, `requires*` 10 함수 → `needs*` 로 바꾸고 `NamingWords.json` `_banned` 에 `requires` 를 올린다.
+- 이름 정리 남은 몫: `…Runtime` 4 형식(`EditorOverlayBarRuntime` · `FighterRuntime` · `HidingGhostRuntime` · `NodeRuntime`)은 `…State` 형식이 이미 있어 겹친다. 뜻을 가려 합치거나 다른 꼬리(`…Live` 가 아닌 업계 용어)로 바꾼다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 

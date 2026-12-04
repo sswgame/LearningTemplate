@@ -331,7 +331,7 @@ namespace sw
          */
         [[nodiscard]] static bool bringToForeground();
 
-        /** @brief 이 빌드에서 돌 수 없으면(`requiresModule` 의 모듈이 꺼짐, Shipping 의 `DevCommand`) 건너뜀(13)으로 끝내고 true 입니다. */
+        /** @brief 이 빌드에서 돌 수 없으면(`needsModule` 의 모듈이 꺼짐, Shipping 의 `DevCommand`) 건너뜀(13)으로 끝내고 true 입니다. */
         bool skipIfThisBuildCannotRun();
         /** @brief 시나리오가 선언한 사본 폴더(`<Scratch>`)를 새로 만듭니다. 하나라도 실패하면 읽기 오류(LoadError)로 끝내고 false 입니다 — 원본에 쓰며 돌지 않는다. */
         [[nodiscard]] bool prepareScratchFolders();

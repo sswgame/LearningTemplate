@@ -22,7 +22,7 @@ namespace sw
     class ContentFolderWatchService;
     class DevConsoleHost;
     class FileReadDiagnostics;
-    class FileWatchService;
+    class FileChangeWatcher;
     class InputSubsystem;
 
     /**
@@ -42,7 +42,7 @@ namespace sw
         static constexpr const utf8* kSubsystemName = "DevTools";
 
         /** @brief @p fileWatch 는 호스트 개발 계층의 파일 감시 창구입니다(이것보다 오래 산다). */
-        explicit DevToolsHostSubsystem( FileWatchService& fileWatch );
+        explicit DevToolsHostSubsystem( FileChangeWatcher& fileWatch );
         ~DevToolsHostSubsystem() override;
         DevToolsHostSubsystem( const DevToolsHostSubsystem& )            = delete;
         DevToolsHostSubsystem& operator=( const DevToolsHostSubsystem& ) = delete;
@@ -101,7 +101,7 @@ namespace sw
 
     public:
     private:
-        FileWatchService&                                   _fileWatch;
+        FileChangeWatcher&                                  _fileWatch;
         unique_ptr<DevConsoleHost>                          _pConsole; ///< `startConsole` 이 세운 콘솔(App 만 — 서버는 자기 명령 채널이 있다)
         unique_ptr<ContentFolderWatchService>               _pContentFolderWatch;
         unique_ptr<FileReadDiagnostics>                     _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다

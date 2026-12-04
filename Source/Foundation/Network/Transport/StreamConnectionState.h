@@ -112,7 +112,7 @@ namespace sw
         void discard( int32 receivedBytes )
         {
             const size_t count = static_cast<size_t>( receivedBytes > 0 ? receivedBytes : 0 );
-            Memory::wipe( _bytes.data(), count < _bytes.size() ? count : _bytes.size() );
+            Memory::secureZero( _bytes.data(), count < _bytes.size() ? count : _bytes.size() );
         }
 
     private:

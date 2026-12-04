@@ -128,8 +128,8 @@ class VerifyHistoryTest(unittest.TestCase):
             return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": kind, "step": step, "reason": reason}
         premise = fold_scenario_failures([make_report(backend, "Failed", "Assertion", "#3", "PiP equal") for backend in ("dx11", "dx12", "vk", "gl")])
         assert premise == [("Assertion", "PiP equal", "전제")], premise
-        # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(requiresModule 이 꺼진 모듈 — editor.netsequence 가 "통과" 로 적혔다)
-        skipped_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Skipped", "reason": "requiresModule: X is not loaded"}, "vk": {"result": "Skipped", "reason": "requiresModule: X is not loaded"}})
+        # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(needsModule 이 꺼진 모듈 — editor.netsequence 가 "통과" 로 적혔다)
+        skipped_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Skipped", "reason": "needsModule: X is not loaded"}, "vk": {"result": "Skipped", "reason": "needsModule: X is not loaded"}})
         assert [row.kind for row in skipped_rows] == ["NotRun"], skipped_rows
         partial_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Passed"}, "gl": {"result": "Skipped", "reason": "no GL"}})
         assert partial_rows[0].kind == "" and "건너뜀: gl" in partial_rows[0].reason, partial_rows

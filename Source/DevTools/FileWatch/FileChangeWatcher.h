@@ -1,5 +1,5 @@
 /**
- * @file FileWatchService.h
+ * @file FileChangeWatcher.h
  * @brief 프로세스의 파일 감시 창구 하나입니다. OS 감시자를 루트마다 하나씩 나눠 쓰고, 루트별로 변경이 잠잠해지면 한 묶음으로 접두사 · 확장자가 맞는 구독자에게 나눠 줍니다.
  * @details 감시자를 띄우는 열쇠(`FileWatcherKey`)는 이것만 만든다. 한 감시자는 OS 핸들 · 스레드 하나라, 이미 보는 트리 안의 폴더는 그 감시자를 같이 쓴다.
  *          네이티브 감시를 걸지 못하면 mtime 폴링으로 바꾸지 않는다(이유를 남기고 빈 구독).
@@ -55,10 +55,10 @@ namespace sw
     };
 
     /**
-     * @class FileWatchService
+     * @class FileChangeWatcher
      * @brief 파일 머리말 참고. 호스트 개발 계층(`HostDevLayer`)이 값으로 들고, 개발 도구가 프레임 끝에 `update` 를 한 번 부른다. 게임 스레드에서만 씁니다.
      */
-    class SW_DEVTOOLS_API FileWatchService
+    class SW_DEVTOOLS_API FileChangeWatcher
     {
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 에셋 리로드가 찾는다(`DevToolsHostBinding` 가 호스트 범위에 드러낸다)
@@ -67,11 +67,11 @@ namespace sw
         using CreateWatcherDelegate = Delegate<unique_ptr<FileWatcher>()>;
 
         /** @brief 이 플랫폼의 OS 감시자를 씁니다. 정책은 첫 감시를 걸 때 `FileWatchPolicy::kConfigFile` 에서 읽는다(호스트가 서기 전이라 프로젝트 뿌리를 아직 모른다). */
-        FileWatchService();
-        explicit FileWatchService( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy );
-        ~FileWatchService();
-        FileWatchService( const FileWatchService& )            = delete;
-        FileWatchService& operator=( const FileWatchService& ) = delete;
+        FileChangeWatcher();
+        explicit FileChangeWatcher( const CreateWatcherDelegate& createWatcher, const FileWatchPolicy& policy );
+        ~FileChangeWatcher();
+        FileChangeWatcher( const FileChangeWatcher& )            = delete;
+        FileChangeWatcher& operator=( const FileChangeWatcher& ) = delete;
 
         /**
          * @brief @p folder 아래에서 확장자가 맞는 변경이 있을 때 묶음마다 @p onMatch 를 한 번 부르게 하고 그 구독을 돌려줍니다. 구독이 사라지면 감시가 빠지고, 루트의 마지막 감시가 빠지면 감시자를 내립니다.
@@ -156,6 +156,6 @@ namespace sw
         IDAllocator<uint64>       _idAllocator;
         TaskStageHandle           _scanStage; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &FileWatchService::releaseWatch, this ) };
+        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &FileChangeWatcher::releaseWatch, this ) };
     };
 } // namespace sw

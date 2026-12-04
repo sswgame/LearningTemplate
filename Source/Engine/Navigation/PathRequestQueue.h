@@ -355,7 +355,7 @@ namespace sw
         vector<Job>                                               _listInFlightJob;       ///< 주인 스레드가 `launch` 에서 채우고 `complete` 에서 비운다. 그 사이 워커만 원소를 쓴다
         vector<PathRequestHandle>                                 _listInFlightHandle;    ///< `_listInFlightJob` 과 같은 순서의 핸들
         vector<ChunkTask>                                         _listChunk;
-        TaskStageHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshRuntime::_bakeStage` 와 같은 모양)
+        TaskStageHandle                                           _stage; ///< 이 줄이 낸 태스크 전부(주인 하나가 묶는다 — `NavMeshState::_bakeStage` 와 같은 모양)
         TSolver*                                                  _pSolver;
         uint64 _completedCount                                    SW_GUARDED_BY( _lock );
         uint64 _ticketCount                                       SW_GUARDED_BY( _lock ); ///< 쥐고 있는 표 수 — 줄이 사라질 때 0 이어야 한다

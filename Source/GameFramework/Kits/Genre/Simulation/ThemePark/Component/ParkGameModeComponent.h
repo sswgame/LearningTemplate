@@ -100,7 +100,7 @@ namespace sw
 
     private:
         /** @brief 건설한 코스터 하나입니다. 트랙은 열차가 가리키므로 힙에 둡니다(목록이 자라도 주소가 그대로입니다). */
-        struct CoasterRuntime
+        struct CoasterState
         {
             unique_ptr<CoasterTrack> _pTrack{};
             CoasterTrain             _train{};
@@ -116,7 +116,7 @@ namespace sw
          * @brief 배치의 코스터(트랙, 열차)를 만들고 테스트 운행 결과를 @p outStats 에 냅니다. 배치나 설계가 없으면 nullptr 을 반환합니다.
          * @details 건설(`buildPlacement`)과 복원이 같은 트랙을 만든다. 열차는 트랙을 가리키므로 트랙째 힙에 둔다.
          */
-        unique_ptr<CoasterRuntime> createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const;
+        unique_ptr<CoasterState> createCoaster( int32 placementIndex, CoasterRideStats& outStats ) const;
         /** @brief 설계도 하나를 건설합니다(돈이 모자라면 false). 모습은 클라이언트 뷰가 세웁니다. */
         bool buildPlacement( int32 placementIndex );
         /** @brief 아직 건설하지 않은 것 중 가장 싼 것을 건설합니다. */
@@ -151,7 +151,7 @@ namespace sw
         shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog; ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
         SW_CODEC_STATE ThemeParkRules          _settings;
         SW_CODEC_STATE vector<RidePlacement> _listPlacement;
-        SW_CODEC_STATE vector<unique_ptr<CoasterRuntime>> _listCoaster;
+        SW_CODEC_STATE vector<unique_ptr<CoasterState>> _listCoaster;
         PROPERTY( RuntimeState )
         float32               _autoBuildTimer{ 0.0f };
         SW_TRANSIENT float32  _parkYaw;      ///< `getParkYaw`

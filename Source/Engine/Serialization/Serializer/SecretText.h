@@ -45,7 +45,7 @@ namespace sw
         const uint8 ( &reveal() const )[kSize] { return _arrByte; }
         /** @brief 걸리는 시간이 값에 매이지 않는 비교입니다. */
         [[nodiscard]] bool isEqual( const Secret32& other ) const;
-        void               wipe();
+        void               secureZero();
 
     private:
         PROPERTY( Min = 0, Max = 255 )
@@ -83,7 +83,7 @@ namespace sw
         string_view reveal() const { return _text; }
         bool        empty() const { return _text.empty(); }
         size_t      size() const { return _text.size(); }
-        void        wipe();
+        void        secureZero();
 
     private:
         PROPERTY( MaxCount = SecretText::kMaxWireSize )
@@ -117,7 +117,7 @@ namespace sw
         string_view revealText() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
         bool        empty() const { return _bytes.empty(); }
         size_t      size() const { return _bytes.size(); }
-        void        wipe();
+        void        secureZero();
 
     private:
         PROPERTY( MaxCount = SecretBytes::kMaxWireSize, Min = 0, Max = 255 )

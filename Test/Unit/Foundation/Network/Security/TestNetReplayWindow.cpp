@@ -152,7 +152,7 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, arrShared, &secret, 1, 2, 3, keys ) );
     SW_EXPECT_TRUE( std::memcmp( provider._lastDeriveSalt.data(), secret._arrByte, sizeof( secret._arrByte ) ) == 0 );
 
-    keys.wipe();
+    keys.secureZero();
     SW_EXPECT_EQUAL( 0, static_cast<int32>( keys._serverToClient._arrIv[NetSecurityConstant::kAEADNonceSize - 1] ) );
 
     uint8 arrProofKey[NetSecurityConstant::kAEADKeySize];
