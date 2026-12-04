@@ -8,12 +8,12 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

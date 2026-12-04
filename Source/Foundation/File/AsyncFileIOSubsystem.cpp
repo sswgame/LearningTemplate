@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
@@ -8,7 +8,6 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IAsyncFileIOBackend.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -16,6 +15,9 @@
 #include "Core/Process/Process.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
+
+#include "Foundation/Base/FoundationThreadAccess.h"
+#include "Foundation/File/IAsyncFileIOBackend.h"
 
 #include <thread>
 
@@ -608,7 +610,7 @@ namespace sw
             _listThread.reserve( _threadCount );
             for ( uint32 index = 0; index < _threadCount; ++index )
             {
-                _listThread.emplace_back( ThreadCreationKey{}, &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
+                _listThread.emplace_back( FoundationThreadAccess::getKey(), &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
             }
             return true;
         }

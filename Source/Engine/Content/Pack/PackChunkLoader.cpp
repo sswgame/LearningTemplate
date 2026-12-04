@@ -4,12 +4,13 @@
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
+
+#include "Foundation/File/IContentFileSource.h"
 
 #if defined( SW_PLATFORM_WEB )
     #include "Engine/Content/Pack/Web/WebPackChunkSource.h"

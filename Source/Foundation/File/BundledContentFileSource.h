@@ -10,7 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/IContentFileSource.h"
+
+#include "Foundation/File/IContentFileSource.h"
 
 namespace sw
 {

@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/File/IAsyncFileIOBackend.h"
+#include "Foundation/File/IAsyncFileIOBackend.h"
 
 #if defined( SW_PLATFORM_WEB )
 namespace sw

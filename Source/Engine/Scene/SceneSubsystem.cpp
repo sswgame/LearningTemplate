@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/ScopedTimer.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -38,6 +37,8 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/ScenePlaySnapshot.h"
 #include "Engine/Scene/ScenePreloadList.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

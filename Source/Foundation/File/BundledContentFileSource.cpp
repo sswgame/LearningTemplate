@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/BundledContentFileSource.h"
+#include "Foundation/File/BundledContentFileSource.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"

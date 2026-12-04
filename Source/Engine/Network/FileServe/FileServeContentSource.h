@@ -17,12 +17,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Network/SecureURL.h"
+
+#include "Foundation/File/IContentFileSource.h"
 
 #include <condition_variable>
 

@@ -2,7 +2,9 @@
     "_comment": "code-patterns 규칙(Scripts/lint/rules/code_patterns.py)의 예외 — 칸은 갈래마다(손으로 적은 모양 · 결과 형식 · 가변 정적 · 스레드 주인 · 플랫폼 사슬), 줄마다 까닭을 적는다. [handWritten] Scripts/lint/code_patterns/hand_written_patterns.py 의 예외. 규칙마다 '자리' → 까닭이다. [resultTypes] 결과 형식 린트(Scripts/lint/code_patterns/result_types.py)의 예외 — `경로|종류` → 까닭. 모든 파일이 0 이어야 한다(기준선 래칫은 0 에 닿아 은퇴). [mutableStatics] Scripts/lint/code_patterns/mutable_statics.py 의 예외입니다. 주인 객체의 멤버로 둘 수 없는 가변 정적 저장소(정적 등록 틀과 서비스 표의 뿌리 · OS 와 외부 라이브러리 콜백이 문맥 없이 부르는 프로세스 바닥)와 그 까닭입니다. 키는 `경로|변수 이름`, 값은 까닭(필수)입니다. [threadOwners] 표준 · OS 함수(std::thread · std::async · CreateThread · pthread_create)로 스레드를 바로 만드는 파일과 그 까닭(Scripts/lint/code_patterns/thread_owners.py). _owners 의 키는 확장자 없는 경로(.h · .cpp 둘 다). 엔진 스레드(sw::thread · DedicatedWorker)의 주인은 형식이 막는다 — Core/Concurrency/thread.h 의 ThreadCreationKey 친구 목록. [platformChains] 플랫폼 #if 사슬 린트(Scripts/lint/code_patterns/platform_chains.py)의 예외. 예외가 아닌 곳은 빠진 플랫폼을 컴파일 오류로 낸다.",
     "_enumNameSwitch": {
         "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다",
-        "Source/Foundation/Network/Transport/StreamTransportDesc.cpp|StreamCloseReason": "Core 에서 옮겨 왔고 Foundation 에는 아직 ENUM() 생성 단계가 없다. 열거를 ENUM() 으로 바꿀 때 지운다(NEXT 0 절 나.)"
+        "Source/Foundation/Network/Transport/StreamTransportDesc.cpp|StreamCloseReason": "Core 에서 옮겨 왔고 Foundation 에는 아직 ENUM() 생성 단계가 없다. 열거를 ENUM() 으로 바꿀 때 지운다(NEXT 0 절 나.)",
+        "Source/Foundation/File/AsyncFileIOSubsystem.cpp|AsyncIOBackendKind": "Core 에서 옮겨 왔고 Foundation 에는 아직 ENUM() 생성 단계가 없다. 열거를 ENUM() 으로 바꿀 때 지운다(NEXT 0 절 나.)",
+        "Source/Foundation/File/AsyncFileIOSubsystem.cpp|AsyncIOStatus": "Core 에서 옮겨 왔고 Foundation 에는 아직 ENUM() 생성 단계가 없다. 열거를 ENUM() 으로 바꿀 때 지운다(NEXT 0 절 나.)"
     },
     "_firstComponent": {
         "Source/EngineDev/Automation/AutomationComponentWatch.h": "기반 자신이다"
@@ -168,7 +170,7 @@
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_previousAbortBehavior": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_reportThreadID": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
         "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp|s_reportingThreadID": "크래시 처리 — OS 예외 필터 · CRT 처리기는 문맥 인자 없이 불리고 죽는 중에는 할당 · 잠금 · 객체 찾기를 못 한다. 프로세스에 하나인 처리기의 상수 초기화 저장소다.",
-        "Source/Core/File/IContentFileSource.cpp|s_pContentFileSource": "파일 IO 바닥 — 콘텐츠 파일 원천 칸은 FileUtil 의 문맥 없는 읽기 입구가 읽는다(엔진이 팩을 걸고 내린다). 범위 아래 층(Core)이라 서비스로 둘 수 없다.",
+        "Source/Foundation/File/IContentFileSource.cpp|s_pContentFileSource": "파일 IO 바닥 — 콘텐츠 파일 원천 칸은 엔진 없이 도는 도구(쿠커)도 읽는다(엔진이 팩을 걸고 내린다). 서브시스템 범위 밖 프로세스 범위라 서비스로 둘 수 없다.",
         "Source/Core/File/FileUtil.cpp|s_writeCounters": "파일 IO 바닥 — FileUtil · PlatformFileUtil 은 문맥 없는 정적 함수로 모든 층(정적 초기화 · 도구 · 테스트)에서 불린다. 관찰자 칸 · 열기 수 · 임시 파일 번호 · 쓰기 가드는 그 입구가 읽는 프로세스 칸이다(언리얼 IPlatformFile 체인 자리).",
         "Source/Core/File/FileWritePolicy.cpp|s_policySlots": "파일 IO 바닥 — 쓰기 정책(게이트 · 새 이름 규칙 · 체크아웃 규칙)은 FileUtil 의 문맥 없는 바꾸는 입구가 모든 층(정적 초기화 · 도구 · 테스트)에서 읽는 ObserverSlot 칸 셋이다(언리얼 IPlatformFile 체인 자리).",
         "Source/Core/File/PlatformFileUtil.cpp|s_fileOpenCount": "파일 IO 바닥 — FileUtil · PlatformFileUtil 은 문맥 없는 정적 함수로 모든 층(정적 초기화 · 도구 · 테스트)에서 불린다. 관찰자 칸 · 열기 수 · 임시 파일 번호 · 쓰기 가드는 그 입구가 읽는 프로세스 칸이다(언리얼 IPlatformFile 체인 자리).",

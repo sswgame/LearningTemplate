@@ -9,6 +9,9 @@
 
 namespace sw
 {
+    class ThreadPoolAsyncFileIOBackend;
+    class IocpAsyncFileIOBackend;
+    class IOUringAsyncFileIOBackend;
     class IocpStreamTransport;
     class EpollStreamTransport;
     class DelayedStreamTransport;
@@ -18,10 +21,13 @@ namespace sw
     struct FoundationThreadAccess : private KeyIssuer<ThreadCreationKey>
     {
     private:
-        friend class IocpStreamTransport;    // 소켓 IOCP 완료 대기
-        friend class EpollStreamTransport;   // 소켓 epoll 대기
-        friend class DelayedStreamTransport; // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
-        friend class NetEndpointThread;      // 연결 하나의 소켓 대기 루프
+        friend class ThreadPoolAsyncFileIOBackend; // 위치 지정 읽기가 OS 에서 막힌다(io_uring 없는 리눅스 · 기타). 수는 동시 요청 수다
+        friend class IocpAsyncFileIOBackend;       // IOCP 완료 대기
+        friend class IOUringAsyncFileIOBackend;    // io_uring 완료 대기
+        friend class IocpStreamTransport;          // 소켓 IOCP 완료 대기
+        friend class EpollStreamTransport;         // 소켓 epoll 대기
+        friend class DelayedStreamTransport;       // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
+        friend class NetEndpointThread;            // 연결 하나의 소켓 대기 루프
 
         static ThreadCreationKey getKey() { return issueKey(); }
     };

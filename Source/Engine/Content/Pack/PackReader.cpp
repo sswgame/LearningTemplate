@@ -6,9 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/array.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -22,6 +20,8 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>

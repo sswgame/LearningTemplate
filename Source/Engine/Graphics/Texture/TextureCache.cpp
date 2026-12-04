@@ -12,7 +12,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -44,6 +43,8 @@
 #include "Engine/Graphics/Texture/TextureStreamingPool.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 #include <condition_variable>
 

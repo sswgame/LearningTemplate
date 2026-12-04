@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
@@ -32,6 +31,7 @@
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

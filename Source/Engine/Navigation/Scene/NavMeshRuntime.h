@@ -11,7 +11,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -31,6 +30,8 @@
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

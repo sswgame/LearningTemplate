@@ -10,7 +10,8 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/AsyncFileIOSubsystem.h"
+
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

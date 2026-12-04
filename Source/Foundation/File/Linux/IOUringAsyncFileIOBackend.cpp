@@ -3,7 +3,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/File/IAsyncFileIOBackend.h"
+
+#include "Foundation/Base/FoundationThreadAccess.h"
+#include "Foundation/File/IAsyncFileIOBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Concurrency/ThreadName.h"
@@ -187,7 +189,7 @@ namespace sw
                 return false;
             }
 
-            _thread = sw::thread( ThreadCreationKey{}, &IOUringAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), &IOUringAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
             return true;
         }
 

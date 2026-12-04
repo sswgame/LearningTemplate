@@ -3,7 +3,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/File/IAsyncFileIOBackend.h"
+
+#include "Foundation/Base/FoundationThreadAccess.h"
+#include "Foundation/File/IAsyncFileIOBackend.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Concurrency/ThreadName.h"
@@ -76,7 +78,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.CreateIoCompletionPortFailedError", "CreateIoCompletionPort failed (error %#)", static_cast<uint32>( GetLastError() ) );
                 return false;
             }
-            _thread = sw::thread( ThreadCreationKey{}, &IocpAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), &IocpAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
             return true;
         }
 

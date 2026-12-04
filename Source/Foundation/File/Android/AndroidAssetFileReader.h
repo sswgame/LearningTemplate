@@ -7,7 +7,7 @@
  *          (https://developer.android.com/ndk/reference/group/asset).
  */
 #pragma once
-#include "Core/File/BundledContentFileSource.h"
+#include "Foundation/File/BundledContentFileSource.h"
 
 struct AAssetManager;
 

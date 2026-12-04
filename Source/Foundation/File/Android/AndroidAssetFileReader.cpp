@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/Android/AndroidAssetFileReader.h"
+#include "Foundation/File/Android/AndroidAssetFileReader.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"

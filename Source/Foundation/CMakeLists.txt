@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Foundation/CMakeLists.txt
-# @brief Core 바로 위 공용 기반(압축 · 네트워크, 다음은 비동기 입출력 · 반사 몸통)을 짓는 OBJECT 묶음
+# @brief Core 바로 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기, 다음은 반사 몸통)을 짓는 OBJECT 묶음
 # @details
 # 언리얼 Core → CoreUObject → Engine 의 CoreUObject 자리다. Core 층 부분처럼 한 번만 컴파일해 Engine 이 오브젝트를 가져가 Engine.dll(SW_API)로 내보낸다.
 # ReflectionParser 는 링크하지 않는다(파서는 Core STATIC 만 링크한다). 그래서 반사 몸통이 Core 대신 여기에 선다.

@@ -316,7 +316,7 @@
     "openAndReadRange": "AsyncFileIOSubsystem::openAndRead( onOpen, ByteRange, priority, onComplete )",
     "readFileFuture": "AsyncFileIOSubsystem::readFuture( path, ByteRange::whole(), priority )",
     "readBinaryAssetRange": "AssetIO::readBinaryAsset( id, ByteRange{ offset, size }, outBytes ) — 동기 읽기도 전체와 구간을 ByteRange 인자 하나로 받는 입구 하나다",
-    "kWholeFile": "ByteRange::kToEnd · ByteRange::whole()(Core/File/AsyncFileIOSubsystem.h)",
+    "kWholeFile": "ByteRange::kToEnd · ByteRange::whole()(Core/File/ByteRange.h)",
     "AsyncIOPriority": "Priority(Core/Base/Priority.h) — IO · 태스크 · 스트리밍 우선순위는 열거 하나다(Critical → Highest)",
     "kAsyncIOPriorityCount": "PriorityInfo::kCount(Core/Base/Priority.h)",
     "TaskPriority": "Priority(Core/Base/Priority.h) — 태스크 큐는 TaskHandle::setPriority 가 세 줄로 접는다",

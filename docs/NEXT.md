@@ -7,7 +7,6 @@
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
 
 나. 이름 겹침 풀기와 Foundation 층
-- File 의 AsyncIO 묶음(약 13)을 Foundation 으로 옮긴다.
 - TypeRegistry 를 서브시스템 조회 대신 Foundation 이 가진 칸으로 찾게 하고(11 곳), EngineMinimal 의존 13 곳 · 프로파일 구간 2 곳을 끊고, ComponentHandle · GameObjectHandle 을 내린 뒤 반사 몸통 약 50 파일을 옮긴다. Foundation 반사 생성 단계를 둔다.
 - Foundation 으로 간 열거(CompressionCodecKind · Net 3 · AsyncIO 2)를 `ENUM()` 으로 바꾸고 손 switch · `CoreEnumReflectionInternal` 손 등록을 지운다. ShutdownSignal 구현 구역을 떼어 옮기고 ShutdownCause 도 바꾼다.
 - Engine 층 안 순환 5 곳과 파일 단위 층 예외 25 개를 끊고, 파서가 여는 Engine 헤더 허용 23 개를 지운다.

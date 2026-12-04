@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/IContentFileSource.h"
 
+#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
