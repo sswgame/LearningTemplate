@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.compile_database import validate_skipped, read_database  # noqa: E402
 from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache  # noqa: E402
-from lint.tidy import IncludeClosure, SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
+from common.include_closure import IncludeClosure  # noqa: E402
+from lint.tidy import SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
 
 
 class SelectEntriesTest(unittest.TestCase):

@@ -30,7 +30,7 @@ from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.paths import is_test_path
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
-from lint.parallel import flat_map_in_processes
+from common.parallel import flat_map_in_processes
 from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
 
 RULES_FOLDER = Path(__file__).resolve().parent / "rules"   # 규칙(`LintRule` 하위 클래스)만 둔다. 도우미 · 명령은 lint/ 에 남는다

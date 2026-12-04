@@ -45,19 +45,19 @@ from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER
                                      rewrite_command)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
-from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache
+from common.include_closure import IncludeClosure
+from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache, normalize_path
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
 from common.file_digest import file_sha256
-from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission, map_in_threads
+from common.parallel import map_in_threads
+from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
 from setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
 DEFAULT_PRESET = SANITIZER_PRESET
 #: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
-#: 캐시 키의 포함 닫힘을 훑는 꼴 — 따옴표 · 꺾쇠, 그리고 둘 다 아닌 매크로 포함(풀지 못해 그 TU 는 캐시하지 않는다).
-ANY_INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"]+)"|<([^>]+)>|(\S.*))', re.MULTILINE)
 #: 명령의 포함 폴더(-I · /I)와 강제 포함(/FI) — 붙여 쓴 꼴(`-ID:\…`)이다. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
 INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
 FORCE_INCLUDE_PATTERN = re.compile(r'(?:^|\s)[-/]FI("[^"]+"|\S+)')
@@ -136,86 +136,8 @@ def select_entries(list_entry: list[dict], list_file: list[Path], source_root: P
     return list(selected.values()), list_skipped
 
 
-def normalize(path: str) -> str:
-    return os.path.normcase(os.path.normpath(path))
-
-
 def unquote(text: str) -> str:
     return text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
-
-
-class IncludeClosure:
-    """TU 의 포함 닫힘을 (경로, 내용 해시) 목록으로 — 파일 읽기 · 포함 풀기 · 강제 포함(PCH 헤더)의 닫힘은 한 실행 안에서 한 번씩만 한다."""
-
-    def __init__(self) -> None:
-        self._map_digest: dict[str, str] = {}
-        self._map_include: dict[str, list[tuple[str, bool, bool]]] = {}   # 경로 → (글, 따옴표인가, 매크로인가)
-        self._map_dirs_id: dict[tuple[str, ...], int] = {}
-        self._map_children: dict[tuple[str, int], list[str] | None] = {}
-        self._map_root_closure: dict[tuple[str, int], frozenset[str] | None] = {}
-        self._map_is_file: dict[tuple[str, str], bool] = {}
-
-    def _is_file(self, directory: str, spec: str) -> bool:
-        """포함 폴더 @p directory 에 @p spec 이 있나. 헤더 · 포함 폴더 목록마다 같은 (폴더, 글) 을 다시 물어, 키 계산 시간의 절반 가까이가 파일 존재 확인이었다(TU 221 개에 72 만 번)."""
-        key = (directory, spec)
-        if key not in self._map_is_file:
-            self._map_is_file[key] = os.path.isfile(os.path.join(directory, spec))
-        return self._map_is_file[key]
-
-    def _children(self, path: str, include_dirs: tuple[str, ...], dirs_id: int) -> list[str] | None:
-        """@p path 가 포함하는 파일 중 포함 폴더에서 찾은 것. 매크로 포함이 있으면 None. 찾지 못한 것은 시스템 헤더(/imsvc · MSVC)로 본다."""
-        key = (path, dirs_id)
-        if key not in self._map_children:
-            if path not in self._map_digest:
-                data = Path(path).read_bytes()
-                self._map_digest[path] = hashlib.sha256(data).hexdigest()
-                self._map_include[path] = [(quoted or angled or other.strip(), bool(quoted), bool(other))
-                                           for quoted, angled, other in ANY_INCLUDE_PATTERN.findall(data.decode("utf-8", errors="replace"))]
-            list_child: list[str] | None = []
-            includer_dir = os.path.dirname(path)
-            for spec, quoted, is_macro in self._map_include[path]:
-                if is_macro:
-                    list_child = None
-                    break
-                candidates = ([includer_dir] if quoted else []) + list(include_dirs)
-                resolved = next((normalize(os.path.join(d, spec)) for d in candidates if self._is_file(d, spec)), None)
-                if resolved is not None:
-                    list_child.append(resolved)
-            self._map_children[key] = list_child
-        return self._map_children[key]
-
-    def _traverse(self, path: str, include_dirs: tuple[str, ...], dirs_id: int, seen: set[str]) -> bool:
-        """@p seen 에 @p path 의 닫힘을 더한다(이미 든 것 아래는 닫혀 있어 내려가지 않는다). 매크로 포함을 만나면 거짓."""
-        list_pending = [path]
-        while list_pending:
-            current = list_pending.pop()
-            if current in seen:
-                continue
-            seen.add(current)
-            list_child = self._children(current, include_dirs, dirs_id)
-            if list_child is None:
-                return False
-            list_pending.extend(child for child in list_child if child not in seen)
-        return True
-
-    def collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
-        """
-        TU(@p file_path)와 강제 포함(@p list_forced)의 닫힘을 (경로, 해시) 경로 순으로. 풀린 경로가 키에 들어가므로 앞 폴더에 같은 이름 헤더가
-        새로 생겨도 다음 실행의 키가 바뀐다. 매크로 포함을 만나면 None(풀 수 없어 키가 닫히지 않는다).
-        """
-        dirs_id = self._map_dirs_id.setdefault(include_dirs, len(self._map_dirs_id))
-        seen: set[str] = set()
-        for forced in map(normalize, list_forced):
-            key = (forced, dirs_id)
-            if key not in self._map_root_closure:
-                closure: set[str] = set()
-                self._map_root_closure[key] = frozenset(closure) if self._traverse(forced, include_dirs, dirs_id, closure) else None
-            if self._map_root_closure[key] is None:
-                return None
-            seen |= self._map_root_closure[key]
-        if not self._traverse(normalize(file_path), include_dirs, dirs_id, seen):
-            return None
-        return sorted((path, self._map_digest[path]) for path in seen)
 
 
 def make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, list_extra: list[str]) -> str:
@@ -250,7 +172,7 @@ def find_compiler(entry: dict) -> str:
 def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
-    include_dirs = tuple(normalize(os.path.join(directory, unquote(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
+    include_dirs = tuple(normalize_path(os.path.join(directory, unquote(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
     list_forced = [os.path.join(directory, unquote(f)) for f in FORCE_INCLUDE_PATTERN.findall(command)]
     list_file = closure.collect(entry["file"], list_forced, include_dirs)
     if list_file is None:

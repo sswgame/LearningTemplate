@@ -17,7 +17,7 @@ from common.paths import get_project_root
 from common.project_constants import CPP_ALL_EXTENSIONS, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
 from common.run_process import run_process
 from lint.lint_scope import LintScope
-from lint.parallel import run_until_non_zero
+from common.parallel import run_until_non_zero
 
 CPP_SUFFIXES = tuple(sorted(CPP_ALL_EXTENSIONS))
 SHADER_SUFFIXES = tuple(sorted(SHADER_SOURCE_EXTENSIONS))

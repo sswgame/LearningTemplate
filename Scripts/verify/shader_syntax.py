@@ -44,16 +44,17 @@ from common.compile_database import DEFAULT_BASE, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, list_tracked_files
-from common.verify_config import VERIFY_CONFIG_PATH, map_in_threads
+from common.parallel import map_in_threads
+from common.verify_config import VERIFY_CONFIG_PATH
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
-from common.result_cache import ResultCache
+from common.include_closure import IncludeClosure
+from common.result_cache import ResultCache, normalize_path
 from common.run_process import run_process
 
 DEFAULT_PRESET = RELEASE_PRESET
 DEFAULT_JOBS = 8
 SHADER_EXTENSIONS = {".hlsl", ".hlsli"}
-INCLUDE_PATTERN = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.MULTILINE)
 ERROR_PATTERN = re.compile(r"error", re.IGNORECASE)
 MAX_ERRORS_PER_VARIANT = 6
 #: vcpkg 가 dxc · tint 를 두는 자리(본 트리 `build/vcpkg_installed/<트리플릿>/tools/…`). 엔진이 싣는 dxcompiler 와 같은 판이다.
@@ -61,7 +62,7 @@ DXC_TOOL_PATH = Path("tools/directx-dxc") / executable_name("dxc")
 FXC_SDK_GLOB = "Windows Kits/10/bin/*/x64/fxc.exe"
 PLAN_TIMEOUT_SECONDS = 600
 #: 통과한 변형의 결과 캐시(`common.result_cache`, 본 트리 기준). 키는 도구 판(실행 파일과 옆 DLL 의 해시) · 명령 · Tint 인자, 항목은 읽은 셰이더 파일의 내용 해시다.
-#: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `collect_include_closure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
+#: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `include_search_folders` 차례로 푼 `IncludeClosure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
 CACHE_DIR = Path("Saved") / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
 #: 엔진이 받아 주는 경고 목록(`ShaderWarningPolicy`). 목록 밖 경고는 엔진에서 컴파일 실패라 여기서도 실패다.
@@ -102,49 +103,29 @@ def read_variants(plan: dict) -> list[ShaderVariant]:
     return list_variant
 
 
-def find_include(name: str, list_folder: list[Path]) -> Path | None:
-    """`#include "name"` 을 @p list_folder 차례로 찾는다. 없으면 None."""
-    for folder in list_folder:
-        candidate = folder / name
-        if candidate.is_file():
-            return candidate.resolve()
-    return None
-
-
-def collect_include_closure(source: Path, list_root: list[Path], cache: dict[Path, tuple[Path, ...]]) -> set[Path]:
-    """@p source 와 그것이 (거쳐서라도) include 하는 파일 모두. 찾는 차례는 include 한 파일의 폴더, 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것)다."""
-    list_search = [source.parent, *list_root]
-    visited: set[Path] = set()
-    list_pending = [source.resolve()]
-    while list_pending:
-        path = list_pending.pop()
-        if path in visited:
-            continue
-        visited.add(path)
-        if path not in cache:
-            text = path.read_text(encoding="utf-8", errors="replace")
-            found = (find_include(name, [path.parent, *list_search]) for name in INCLUDE_PATTERN.findall(text))
-            cache[path] = tuple(include for include in found if include is not None)
-        list_pending.extend(cache[path])
-    return visited
+def include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
+    """셰이더 include 를 찾는 폴더 차례: 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것). 따옴표 include 는 그 앞에 포함한 파일의 폴더를 본다."""
+    return [source.parent, *list_root]
 
 
 def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path], content_root: Path, list_root: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
-    """바뀐 파일을 (거쳐서라도) include 하는 진입점 셰이더의 변형. 둘째는 어느 요청에도 닿지 않은 바뀐 파일이다. 디스크에 없는 소스(생성 셰이더)는 뺀다."""
-    set_changed = {path.resolve() for path in list_changed}
-    cache: dict[Path, tuple[Path, ...]] = {}
-    map_closure: dict[str, set[Path]] = {}
+    """바뀐 파일을 (거쳐서라도) include 하는 진입점 셰이더의 변형. 둘째는 어느 요청에도 닿지 않은 바뀐 파일이다. 디스크에 없는 소스(생성 셰이더)는 뺀다.
+    닫힘을 풀 수 없는 소스(매크로 include)는 무엇이 바뀌어도 고른다."""
+    map_changed = {normalize_path(str(path.resolve())): path.resolve() for path in list_changed}
+    closure = IncludeClosure()
+    map_closure: dict[str, set[str] | None] = {}
     selected: list[ShaderVariant] = []
-    reached: set[Path] = set()
+    reached: set[str] = set()
     for variant in list_variant:
         if variant.source not in map_closure:
             source = content_root / variant.source
-            map_closure[variant.source] = collect_include_closure(source, list_root, cache) if source.is_file() else set()
-        touched = map_closure[variant.source] & set_changed
+            map_closure[variant.source] = closure.collect_paths(source, include_search_folders(source, list_root)) if source.is_file() else set()
+        set_path = map_closure[variant.source]
+        touched = set(map_changed) if set_path is None else set_path & map_changed.keys()
         if touched:
             selected.append(variant)
             reached |= touched
-    return selected, sorted(set_changed - reached)
+    return selected, sorted(path for key, path in map_changed.items() if key not in reached)
 
 
 def cover_variants(list_variant: list[ShaderVariant]) -> list[ShaderVariant]:
@@ -318,7 +299,7 @@ class ShaderSyntaxCommand(Command):
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)
-        map_closure: dict[Path, tuple[Path, ...]] = {}
+        closure = IncludeClosure()
         warning_policy = require_value(require_table(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
         list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
 
@@ -326,7 +307,8 @@ class ShaderSyntaxCommand(Command):
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
             source = command[-1]
             if tool == "fxc":
-                return [str(path) for path in collect_include_closure(Path(source), list_root, map_closure)]
+                set_path = closure.collect_paths(Path(source), include_search_folders(Path(source), list_root))
+                return None if set_path is None else sorted(set_path)
             dumped = run_process([*command[:-3], "-M", source])   # 끝의 `-Fo <산출> <원본>` 대신
             return read_dependency_dump(dumped.stdout) if dumped.return_code == 0 else None
 
