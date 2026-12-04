@@ -29,14 +29,9 @@ namespace sw
                 return false;
             }
 
-            /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩입니다. */
+            /** @brief `<Camp id at/>` · `<Beacon id at/>` 를 읽습니다. 한 지역에 하나씩이고, 두 번 적으면 원소 표(`once`)가 알린다. */
             [[nodiscard]] static bool readSite( const XMLNode& node, ValidationContext& context, AdventureSiteDef& outSite )
             {
-                if ( outSite.isSet() )
-                {
-                    context.addError( "Adventure.RegionSiteRepeated", "<%#> is written twice - a region has one", node.getName() );
-                    return false;
-                }
                 auto [def, bDefRead] = XMLFields::readProperties<AdventureSiteAttributeDef>( node, context );
                 if ( bDefRead == false )
                     return false;
@@ -57,6 +52,29 @@ namespace sw
                 outListSpawn.push_back( spawn );
                 return true;
             }
+
+            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
+            struct RegionReader
+            {
+                AdventureRegionDef& _region;
+
+                bool readCamp( const XMLNode& node, ValidationContext& context )
+                {
+                    return readSite( node, context, _region._camp ) && validateInside( _region, _region._camp._position, "camp", context );
+                }
+                bool readBeacon( const XMLNode& node, ValidationContext& context )
+                {
+                    return readSite( node, context, _region._beacon ) && validateInside( _region, _region._beacon._position, "beacon", context );
+                }
+                bool readHall( const XMLNode& node, ValidationContext& context )
+                {
+                    return readSpawn( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
+                }
+                bool readBoss( const XMLNode& node, ValidationContext& context )
+                {
+                    return readSpawn( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
+                }
+            };
         };
     } // namespace
 
@@ -99,30 +117,16 @@ namespace sw
         if ( attribute._startQuest.empty() == false )
             XMLReadUtil::parseNameList( attribute._startQuest.c_str(), context, region._listStartQuest );
 
-        for ( XMLNode child = node.findChild(); bValid && child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Camp" ) )
-            {
-                bValid = Internal::readSite( child, context, region._camp ) && Internal::validateInside( region, region._camp._position, "camp", context );
-            }
-            else if ( child.isNamed( "Beacon" ) )
-            {
-                bValid = Internal::readSite( child, context, region._beacon ) && Internal::validateInside( region, region._beacon._position, "beacon", context );
-            }
-            else if ( child.isNamed( "Hall" ) )
-            {
-                bValid = Internal::readSpawn( child, context, region._listHallSpawn ) && Internal::validateInside( region, region._listHallSpawn.back()._position, "hall spawn", context );
-            }
-            else if ( child.isNamed( "Boss" ) )
-            {
-                bValid = Internal::readSpawn( child, context, region._listBossSpawn ) && Internal::validateInside( region, region._listBossSpawn.back()._position, "boss spawn", context );
-            }
-            else
-            {
-                context.addError( "Adventure.RegionUnknownChild", "<Region id=\"%#\">: unknown child <%#>", pID, child.getName() );
-                bValid = false;
-            }
-        }
+        using Element                          = XMLCatalogElement<Internal::RegionReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::RegionReader::readCamp>( "Camp" ).once(),
+            Element::of<&Internal::RegionReader::readBeacon>( "Beacon" ).once(),
+            Element::of<&Internal::RegionReader::readHall>( "Hall" ),
+            Element::of<&Internal::RegionReader::readBoss>( "Boss" ),
+        };
+        Internal::RegionReader reader{ region };
+        // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.
+        bValid = bValid && XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean();
         // 한 자리는 한 지역이다 — 겹치면 어느 지역에 들어섰는지가 표 순서에 기댄다.
         const AdventureRegionDef* pOverlap = findIf( [&region]( const AdventureRegionDef& other )
         { return region._min._x < other._max._x && other._min._x < region._max._x && region._min._y < other._max._y && other._min._y < region._max._y; } );

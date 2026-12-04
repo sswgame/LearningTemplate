@@ -18,6 +18,39 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct MonsterCatalogInternal
+        {
+            [[nodiscard]] static bool readPrefab( MonsterDef& def, const XMLNode& node, ValidationContext& context )
+            {
+                optional<string> path;
+                if ( node.readAttribute( "path", Requirement::Required, path, context ) == false )
+                    return false;
+                def._prefabPath = *path;
+                return true;
+            }
+
+            /** @brief 속성 이름이 곧 보상 이름이다. 코드가 보상 종류를 알 필요가 없다. 수량은 0 이상의 정수여야 한다. */
+            [[nodiscard]] static bool readDrop( MonsterDef& def, const XMLNode& child, ValidationContext& context )
+            {
+                bool bValid = true;
+                for ( XMLAttribute attr = child.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
+                {
+                    const utf8* const pRewardID = attr.getName();
+                    int32             amount    = 0;
+                    if ( child.readAttributeInRange( pRewardID, Requirement::Required, 0, MathUtil::kMaxInt32, amount, context ) == false )
+                    {
+                        bValid = false;
+                        continue;
+                    }
+                    def._mapDrop.insert_or_assign( hashed_string( pRewardID ), amount );
+                }
+                return bValid;
+            }
+        };
+    } // namespace
+
     bool MonsterStatsDef::applyTo( AbilitySystemComponent& abilities ) const
     {
         // 최대 체력을 먼저 쓴다 — 체력은 최대 안으로 잘린다(`CombatAttributeSet::clampCombatValue`).
@@ -59,56 +92,17 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "%# <Monster id=\"%#\">", fileLabel, monsterDef._id.c_str() );
         context.setSource( 0, whereBuilder.view() );
-        for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Stats" ) )
-            {
-                auto [stats, bStatsRead] = XMLFields::readProperties<MonsterStatsDef>( child, context );
-                monsterDef._stats        = std::move( stats );
-                bValid                   = bStatsRead && bValid;
-            }
-            else if ( child.isNamed( "AI" ) )
-            {
-                auto [ai, bAIRead] = XMLFields::readProperties<MonsterAIDef>( child, context );
-                monsterDef._ai     = std::move( ai );
-                bValid             = bAIRead && bValid;
-            }
-            else if ( child.isNamed( "Shot" ) )
-            {
-                // 사격은 줄마다 한 발이다. 한 번에 쏘는 패턴(겨냥, 옆, 부채)을 코드 없이 적을 수 있다.
-                auto [shot, bShotRead] = XMLFields::readProperties<MonsterShotDef>( child, context );
-                bValid                 = bShotRead && bValid;
-                monsterDef._listShot.push_back( shot );
-            }
-            else if ( child.isNamed( "Prefab" ) )
-            {
-                optional<string> path;
-                if ( child.readAttribute( "path", Requirement::Required, path, context ) )
-                    monsterDef._prefabPath = *path;
-                else
-                    bValid = false;
-            }
-            else if ( child.isNamed( "Drop" ) )
-            {
-                // 속성 이름이 곧 보상 이름이다. 코드가 보상 종류를 알 필요가 없다. 수량은 0 이상의 정수여야 한다.
-                for ( XMLAttribute attr = child.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
-                {
-                    const utf8* const pRewardID = attr.getName();
-                    int32             amount    = 0;
-                    if ( child.readAttributeInRange( pRewardID, Requirement::Required, 0, MathUtil::kMaxInt32, amount, context ) == false )
-                    {
-                        bValid = false;
-                        continue;
-                    }
-                    monsterDef._mapDrop.insert_or_assign( hashed_string( pRewardID ), amount );
-                }
-            }
-            else
-            {
-                context.addError( "MonsterCatalog.UnknownChild", "unknown child <%#>", child.getName() );
-                bValid = false;
-            }
-        }
+        // 능력치 · AI · 프리팹은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게). 사격은 줄마다 한 발이라 패턴(겨냥, 옆, 부채)을 코드 없이 적는다.
+        using Internal                         = MonsterCatalogInternal;
+        using Element                          = XMLCatalogElement<MonsterDef>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&MonsterDef::_stats>( "Stats" ).once(),
+            Element::of<&MonsterDef::_ai>( "AI" ).once(),
+            Element::of<&MonsterDef::_listShot>( "Shot" ),
+            Element::of<&Internal::readPrefab>( "Prefab" ).once(),
+            Element::of<&Internal::readDrop>( "Drop" ),
+        };
+        bValid = XMLCatalogReadResult::readChildren( monsterDef, node, context, kArrElement ).isClean() && bValid;
         // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다).
         if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTimeSeconds <= Duration::zero() )
         {
