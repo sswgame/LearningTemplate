@@ -11,9 +11,6 @@ namespace sw
     {
         struct SceneViewQueryInternal
         {
-            /** @brief 클립 w 가 이보다 작으면 카메라 뒤(또는 눈 평면 위)로 봅니다 — 나누면 좌표가 뒤집히거나 무한대다. */
-            static constexpr float32 kMinClipW = 1e-5f;
-
             /** @brief NDC 점(깊이 @p ndcZ)을 월드로 되돌립니다. 동차 w 가 0 이면 false 입니다. */
             static bool unproject( const float4x4& inverseViewProj, float32 ndcX, float32 ndcY, float32 ndcZ, float3& outWorld )
             {
@@ -25,7 +22,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 클립 좌표를 w 로 나눠 화면 좌표로 옮깁니다(왼쪽 위가 @p screenOrigin). */
+            /** @brief 클립 좌표를 w 로 나눠 화면 좌표로 옮깁니다(왼쪽 위가 @p screenOrigin, NDC 는 y 위가 + · 화면은 y 아래가 +). 점 · 선분 · 개발 겹치기 · 에디터 기즈모의 한 벌이다. */
             static float2 toScreen( const float4& clip, const float2& screenOrigin, const float2& screenSize )
             {
                 const float32 invW = 1.0f / clip._w;
@@ -44,15 +41,19 @@ namespace sw
         return query;
     }
 
+    bool SceneViewQuery::projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenOrigin, const float2& screenSize, float2& outScreen )
+    {
+        // 근평면은 선분 자르기와 같은 w 다(예전 1e-5 는 근평면보다 가까운 점을 화면 밖 먼 좌표로 보냈다).
+        const float4 clip = float4::transform( float4{ world, 1.0f }, viewProj );
+        if ( clip._w <= kSegmentNearW )
+            return false;
+        outScreen = SceneViewQueryInternal::toScreen( clip, screenOrigin, screenSize );
+        return true;
+    }
+
     bool SceneViewQuery::projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenSize, float2& outScreen )
     {
-        const float4 clip = float4::transform( float4{ world._x, world._y, world._z, 1.0f }, viewProj );
-        if ( clip._w < SceneViewQueryInternal::kMinClipW )
-            return false;
-        // NDC(y 위가 +) → 화면(y 아래가 +, 왼쪽 위 원점).
-        const float32 inverseW = 1.0f / clip._w;
-        outScreen              = float2{ ( clip._x * inverseW * 0.5f + 0.5f ) * screenSize._x, ( 0.5f - clip._y * inverseW * 0.5f ) * screenSize._y };
-        return true;
+        return projectWorldToScreen( viewProj, world, float2{ 0.0f, 0.0f }, screenSize, outScreen );
     }
 
     bool SceneViewQuery::unprojectScreenToRay( const float4x4& inverseViewProj, const float2& screenPoint, const float2& screenSize, Ray& outRay )

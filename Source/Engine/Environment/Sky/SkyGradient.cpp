@@ -3,6 +3,7 @@
 #include "Engine/Environment/Sky/SkyGradient.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -120,22 +121,12 @@ namespace sw
                 return expNegative( depth );
             }
 
-            /** @brief 클램프 쌍선형 읽기입니다(텍셀 가운데가 (i + 0.5) / 크기 — GPU 엔진 텍스처 샘플러와 같다). */
+            /** @brief 행 우선 표의 클램프 쌍선형 읽기입니다(텍셀 가운데가 (i + 0.5) / 크기 — GPU 엔진 텍스처 샘플러와 같다). */
             static float3 sampleBilinear( const vector<float3>& listTexel, uint32 width, uint32 height, float32 u, float32 v )
             {
-                const float32 x     = u * static_cast<float32>( width ) - 0.5f;
-                const float32 y     = v * static_cast<float32>( height ) - 0.5f;
-                const float32 baseX = MathUtil::floor( x );
-                const float32 baseY = MathUtil::floor( y );
-                const int32   x0    = MathUtil::clamp( static_cast<int32>( baseX ), 0, static_cast<int32>( width ) - 1 );
-                const int32   x1    = MathUtil::clamp( static_cast<int32>( baseX ) + 1, 0, static_cast<int32>( width ) - 1 );
-                const int32   y0    = MathUtil::clamp( static_cast<int32>( baseY ), 0, static_cast<int32>( height ) - 1 );
-                const int32   y1    = MathUtil::clamp( static_cast<int32>( baseY ) + 1, 0, static_cast<int32>( height ) - 1 );
-                const auto    texel = [&]( int32 column, int32 row ) -> const float3&
-                { return listTexel[static_cast<size_t>( row ) * width + static_cast<size_t>( column )]; };
-                const float3 bottom = float3::lerp( texel( x0, y0 ), texel( x1, y0 ), x - baseX );
-                const float3 top    = float3::lerp( texel( x0, y1 ), texel( x1, y1 ), x - baseX );
-                return float3::lerp( bottom, top, y - baseY );
+                return ImageSample::sampleBilinearClamped( width, height, u * static_cast<float32>( width ) - 0.5f, v * static_cast<float32>( height ) - 0.5f,
+                                                           [&]( uint32 column, uint32 row ) -> const float3&
+                { return listTexel[static_cast<size_t>( row ) * width + column]; } );
             }
 
             /**

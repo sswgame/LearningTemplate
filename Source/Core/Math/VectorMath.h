@@ -584,6 +584,12 @@ namespace sw
         /** @brief from 에서 to 방향 성분을 뺀 나머지(to 에 수직인 성분)를 구합니다. */
         static float3 perpendicular( const float3& from, const float3& to ) noexcept;
 
+        /**
+         * @brief 단위 법선 @p normal 에 수직인 두 단위 축입니다(tangent × bitangent = normal). 면에 점을 눕히거나 2D 로 펼칠 때 씁니다.
+         * @details 보조 축은 +Y 이고, 법선이 Y 와 0.9 넘게 나란하면 +X 다(외적이 작아져 정밀도를 잃지 않게). 같은 법선이면 늘 같은 축이라 단면 UV 가 결정적이다.
+         */
+        static void makeTangentBasis( const float3& normal, float3& outTangent, float3& outBitangent ) noexcept;
+
         /** @brief 법선 normal 에 대해 입사 벡터 source 가 굴절률 refractionIndex 로 굴절된 벡터를 구합니다. */
         static float3 refract( const float3& source, const float3& normal, float32 refractionIndex ) noexcept;
 
@@ -782,6 +788,14 @@ namespace sw
     inline float3 float3::perpendicular( const float3& from, const float3& to ) noexcept
     {
         return from - project( from, to );
+    }
+
+    inline void float3::makeTangentBasis( const float3& normal, float3& outTangent, float3& outBitangent ) noexcept
+    {
+        constexpr float32 kMaxHelperAlignment = 0.9f;
+        const float3      helper              = MathUtil::abs( normal._y ) < kMaxHelperAlignment ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
+        outTangent                            = helper.cross( normal ).normalize();
+        outBitangent                          = normal.cross( outTangent );
     }
 
     inline float3 float3::cross( const float3& other ) const noexcept

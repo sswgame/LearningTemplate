@@ -98,21 +98,15 @@ namespace sw
                 return source;
             }
 
-            /** @brief 정수 넷을 float4 의 비트로 싣습니다(셰이더는 asuint 로 읽는다). */
-            static float4 packBits( uint32 x, uint32 y, uint32 z, uint32 w )
-            {
-                return float4{ BitUtil::bitsToFloat( x ), BitUtil::bitsToFloat( y ), BitUtil::bitsToFloat( z ), BitUtil::bitsToFloat( w ) };
-            }
-
             /** @brief 지우기 · 칠하기 일 하나의 앞 다섯 행(첫 스레드 · 토막 수 · 자리 · 격자 · 구간)을 붙입니다. 배치는 scene_voxelize.hlsl 머리 주석이다. */
             static void appendJobRows( const SceneVoxelPaintTarget& target, const SceneVoxelGrid::CellRange& range, uint32 firstThread, uint32 sliceCount, uint32 emissionRank, uint32 firstIndex,
                                        uint32 firstVertex, vector<float4>& inoutListRow )
             {
                 const SceneVoxelGrid& grid = target._pScene->_grid;
-                inoutListRow.push_back( packBits( firstThread, sliceCount, target._wordOffset, target._emissionOffset ) );
-                inoutListRow.push_back( packBits( grid._dimX, grid._dimY, grid._dimZ, emissionRank ) );
-                inoutListRow.push_back( packBits( range._arrFirst[0], range._arrFirst[1], range._arrFirst[2], firstIndex ) );
-                inoutListRow.push_back( packBits( range._arrLast[0], range._arrLast[1], range._arrLast[2], firstVertex ) );
+                inoutListRow.push_back( SceneVoxelizer::packBits( firstThread, sliceCount, target._wordOffset, target._emissionOffset ) );
+                inoutListRow.push_back( SceneVoxelizer::packBits( grid._dimX, grid._dimY, grid._dimZ, emissionRank ) );
+                inoutListRow.push_back( SceneVoxelizer::packBits( range._arrFirst[0], range._arrFirst[1], range._arrFirst[2], firstIndex ) );
+                inoutListRow.push_back( SceneVoxelizer::packBits( range._arrLast[0], range._arrLast[1], range._arrLast[2], firstVertex ) );
                 inoutListRow.push_back( float4{ grid._origin._x, grid._origin._y, grid._origin._z, grid._cellSize } );
             }
 
@@ -128,7 +122,7 @@ namespace sw
             /** @brief 되돌리기 일의 행렬 자리 — 첫 행에 정적 사본의 점유 · 발광 첫 단어, 나머지는 읽지 않는다. */
             static void appendRestoreRows( const SceneVoxelPaintTarget& target, vector<float4>& inoutListRow )
             {
-                inoutListRow.push_back( packBits( target._staticWordOffset, target._staticEmissionOffset, 0u, 0u ) );
+                inoutListRow.push_back( SceneVoxelizer::packBits( target._staticWordOffset, target._staticEmissionOffset, 0u, 0u ) );
                 inoutListRow.push_back( float4{} );
                 inoutListRow.push_back( float4{} );
                 inoutListRow.push_back( float4{} );
@@ -174,6 +168,11 @@ namespace sw
             static uint32 getEmission( const SceneVoxelSource& source ) { return source.isPainted() ? source._packedEmission : 0u; }
         };
     } // namespace
+
+    float4 SceneVoxelizer::packBits( uint32 x, uint32 y, uint32 z, uint32 w )
+    {
+        return float4{ BitUtil::bitsToFloat( x ), BitUtil::bitsToFloat( y ), BitUtil::bitsToFloat( z ), BitUtil::bitsToFloat( w ) };
+    }
 
     SceneVoxelizeInput SceneVoxelizer::makeScene( const PrimitiveRegistry& primitives, Material* pSceneDefault, const AABB& bounds, float32 cellSize )
     {
@@ -408,10 +407,10 @@ namespace sw
                 }
             }
         }
-        plan._listClearRow[0]   = Internal::packBits( clearJobCount, plan._clearThreadCount, kJobModeClear, kThreadsPerRow );
-        plan._listPaintRow[0]   = Internal::packBits( paintJobCount, plan._paintThreadCount, kJobModePaint, kThreadsPerRow );
-        plan._listRestoreRow[0] = Internal::packBits( restoreJobCount, plan._restoreThreadCount, kJobModeRestore, kThreadsPerRow );
-        plan._listMovingRow[0]  = Internal::packBits( movingJobCount, plan._movingThreadCount, kJobModePaint, kThreadsPerRow );
+        plan._listClearRow[0]   = packBits( clearJobCount, plan._clearThreadCount, kJobModeClear, kThreadsPerRow );
+        plan._listPaintRow[0]   = packBits( paintJobCount, plan._paintThreadCount, kJobModePaint, kThreadsPerRow );
+        plan._listRestoreRow[0] = packBits( restoreJobCount, plan._restoreThreadCount, kJobModeRestore, kThreadsPerRow );
+        plan._listMovingRow[0]  = packBits( movingJobCount, plan._movingThreadCount, kJobModePaint, kThreadsPerRow );
         return plan;
     }
 } // namespace sw

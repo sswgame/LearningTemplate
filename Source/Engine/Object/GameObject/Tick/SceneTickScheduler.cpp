@@ -422,7 +422,7 @@ namespace sw
         SW_ASSERT( itemCount == stage._listItem.size() ); // 간선 있는 스테이지는 항목마다 목록 하나다(`TickRegistry::refreshStageBatches`)
 
         // 위상 순서(Kahn). 간선은 레지스트리가 DAG 에서 지었고 편집은 빼거나 번호만 민다 — 순환이 생길 수 없다.
-        // 임시 배열은 멤버를 다시 채운다 — 간선 있는 스테이지마다 프레임마다 다섯 번 할당하지 않는다.
+        // 임시 배열은 멤버를 다시 채운다(간선 있는 스테이지마다 프레임마다 할당 0 번). `DependencyGraph` 는 정렬마다 간선 있는 노드 수에 비례해 할당하므로 프레임 길에 쓰지 않는다.
         vector<uint32>& listOffset = _stageOrderScratch._listOffset;
         listOffset.assign( itemCount + 1, 0 );
         for ( const TickStageEdge& edge : stage._listEdge )

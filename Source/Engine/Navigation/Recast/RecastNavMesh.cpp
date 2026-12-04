@@ -2,6 +2,7 @@
 
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 
+#include "Core/Container/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
 
@@ -753,20 +754,7 @@ namespace sw
             return listTileBase[tileIndex] + polyIndex;
         };
         // ② 같은 타일 자리 안의 이음(내부 이음 · 같은 자리의 링크)으로 덩어리를 묶는다(합집합 찾기).
-        vector<uint32> listParent( polyCount );
-        for ( uint32 polyIndex = 0; polyIndex < polyCount; ++polyIndex )
-        {
-            listParent[polyIndex] = polyIndex;
-        }
-        const auto findRoot = [&listParent]( uint32 polyIndex ) -> uint32
-        {
-            while ( listParent[polyIndex] != polyIndex )
-            {
-                listParent[polyIndex] = listParent[listParent[polyIndex]];
-                polyIndex             = listParent[polyIndex];
-            }
-            return polyIndex;
-        };
+        UnionFind              polySets( polyCount );
         vector<NavClusterLink> listCrossLink; // 다른 타일 자리로 가는 이음 — 아직 폴리곤 자리다. 덩어리를 매긴 뒤 클러스터 자리로 바꾼다
         uint32                 base = 0;
         for ( const dtMeshTile* pTile : listOrderedTile )
@@ -782,7 +770,7 @@ namespace sw
                         continue;
                     const uint32 source = base + static_cast<uint32>( polyIndex );
                     if ( pTarget->header->x == pTile->header->x && pTarget->header->y == pTile->header->y )
-                        listParent[findRoot( source )] = findRoot( target );
+                        polySets.unite( source, target );
                     else
                         listCrossLink.push_back( NavClusterLink{ source, target } );
                 }
@@ -813,7 +801,7 @@ namespace sw
                 {
                     const dtPoly& poly   = pTile->polys[polyIndex];
                     const uint32  global = base + static_cast<uint32>( polyIndex );
-                    const uint32  root   = findRoot( global );
+                    const uint32  root   = polySets.findRoot( global );
                     if ( listRootCluster[root] == kNoIndex )
                     {
                         listRootCluster[root] = static_cast<uint32>( listCluster.size() );

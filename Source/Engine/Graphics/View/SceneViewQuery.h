@@ -51,7 +51,7 @@ namespace sw
         /** @brief 경계 구의 화면 크기(지름 / 화면 높이)입니다. 절두체 밖이면 0 — LOD · 추가 뷰 보임과 같은 식(`LODView::computeScreenSize`)입니다. */
         float32 computeScreenSize( const float3& center, float32 radius ) const { return LODView::computeScreenSize( _view, center, radius ); }
 
-        /** @brief 월드 점의 화면 좌표입니다. 카메라 뒤(클립 w ≤ 0)면 false 입니다. 화면 밖 점은 true 이고 좌표가 [0, 크기] 밖입니다. */
+        /** @brief 월드 점의 화면 좌표입니다. 카메라 뒤(클립 w ≤ `kSegmentNearW`)면 false 입니다. 화면 밖 점은 true 이고 좌표가 [0, 크기] 밖입니다. */
         [[nodiscard]] bool worldToScreen( const float3& world, const float2& screenSize, float2& outScreen ) const
         {
             return projectWorldToScreen( _view._viewProj, world, screenSize, outScreen );
@@ -62,12 +62,14 @@ namespace sw
             return unprojectScreenToRay( _inverseViewProj, screenPoint, screenSize, outRay );
         }
 
-        /** @brief `worldToScreen` 의 몸통입니다(행렬만 가진 쪽 — 마커 · 디버그 그리기). */
+        /** @brief `worldToScreen` 의 몸통입니다(행렬만 가진 쪽 — 마커 · 디버그 그리기 · 에디터 기즈모). 화면 사각형의 왼쪽 위가 @p screenOrigin 입니다. */
+        [[nodiscard]] static bool projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenOrigin, const float2& screenSize, float2& outScreen );
+        /** @brief `projectWorldToScreen` 을 원점 (0, 0) 의 화면에 합니다. */
         [[nodiscard]] static bool projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenSize, float2& outScreen );
         /** @brief `screenToWorldRay` 의 몸통입니다(역행렬만 가진 쪽 — 월드 UI 포인터 · 에디터 피킹). 깊이 0(가까운 면) → 1(먼 면)을 잇습니다. */
         [[nodiscard]] static bool unprojectScreenToRay( const float4x4& inverseViewProj, const float2& screenPoint, const float2& screenSize, Ray& outRay );
 
-        /** @brief 선분을 자를 때 근평면으로 보는 클립 w 입니다. 이보다 작은 점은 카메라 뒤입니다. */
+        /** @brief 점 투영 · 선분 자르기가 근평면으로 보는 클립 w 입니다. 이보다 작은 점은 카메라 뒤입니다. */
         static constexpr float32 kSegmentNearW = 0.001f;
         /**
          * @brief 월드 선분을 근평면(`kSegmentNearW`)에서 잘라 화면 선분으로 옮깁니다. 점마다 투영하면 한쪽 끝이 카메라 뒤인 선분(카메라를 가로지르는 격자선)을 통째로 버립니다.

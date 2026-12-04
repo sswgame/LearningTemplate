@@ -140,14 +140,6 @@ namespace sw::editor
                 return isSamePoint( a, b ) == false && isSamePoint( b, c ) == false && isSamePoint( c, a ) == false;
             }
 
-            /** @brief 평면 기준 두 축입니다(u × v = n). */
-            static void makePlaneBasis( const float3& normal, float3& outU, float3& outV )
-            {
-                const float3 helper = MathUtil::abs( normal._y ) < 0.9f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                outU                = helper.cross( normal ).normalize();
-                outV                = normal.cross( outU );
-            }
-
             /** @brief 선분을 이어 닫힌 고리들을 만듭니다. 닫히지 않는 체인은 버리고 그 수를 반환합니다. */
             static uint32 linkSegments( const vector<Segment>& listSegment, vector<vector<float3>>& outListLoop )
             {
@@ -280,7 +272,7 @@ namespace sw::editor
 
                 float3 axisU{};
                 float3 axisV{};
-                makePlaneBasis( normal, axisU, axisV );
+                float3::makeTangentBasis( normal, axisU, axisV );
                 vector<float3>         listPoint3;
                 vector<float2>         listPoint2;
                 vector<vector<uint32>> listLoopIndex;
@@ -821,7 +813,7 @@ namespace sw::editor
                 const float3    normal{ sample._arrVertex[0]._arrNormal[0], sample._arrVertex[0]._arrNormal[1], sample._arrVertex[0]._arrNormal[2] };
                 float3          axisU{};
                 float3          axisV{};
-                makePlaneBasis( normal, axisU, axisV );
+                float3::makeTangentBasis( normal, axisU, axisV );
                 vector<float3>         listPoint3;
                 vector<float2>         listPoint2;
                 vector<vector<uint32>> listLoopIndex;

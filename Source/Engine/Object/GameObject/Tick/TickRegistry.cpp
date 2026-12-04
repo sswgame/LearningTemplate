@@ -7,6 +7,7 @@
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/DependencyGraph.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
@@ -19,7 +20,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
-#include <functional>
 
 namespace sw
 {
@@ -190,7 +190,6 @@ namespace sw
                 vector<uint32> _listOffset;
                 vector<uint32> _listTarget;
                 vector<uint8>  _listReadsWrites; ///< 간선마다(`_listTarget` 과 같은 자리) 쓰기를 보는 간선(`TickPrerequisiteKind::ReadsWrites`)이면 1 — 레벨을 하나 올린다
-                vector<uint32> _listInDegree;
             };
 
             /** @brief 선행 목록 원소 하나를 보통 길 그룹 칸들에 접습니다(가장 늦은 그룹, 쓰기를 보는 간선이면 쓰기 그룹도). */
@@ -247,7 +246,6 @@ namespace sw
             {
                 const size_t count = listCandidate.size();
                 outGraph._listOffset.assign( count + 1, 0 );
-                outGraph._listInDegree.assign( count, 0 );
                 vector<uint64> listEdge;       // (선행 후보 << 32) | 기다리는 후보
                 vector<uint8>  listReadsWrite; // listEdge 와 같은 자리의 간선 종류
                 for ( uint32 dependent = 0; dependent < count; ++dependent )
@@ -261,7 +259,6 @@ namespace sw
                         listEdge.push_back( ( static_cast<uint64>( source ) << 32 ) | dependent );
                         listReadsWrite.push_back( prerequisite._kind == TickPrerequisiteKind::ReadsWrites ? SW_TRUE : SW_FALSE );
                         ++outGraph._listOffset[source + 1];
-                        ++outGraph._listInDegree[dependent];
                     }
                 }
                 for ( size_t node = 0; node < count; ++node )
@@ -280,6 +277,32 @@ namespace sw
             }
 
             /**
+             * @brief 후보 @p listMember 사이에서 @p isEdge( 기다리는 후보 ) 가 참인 간선만으로 위상 순서를 냅니다(`DependencyGraph::sortInDataOrder`).
+             * @details 그래프 번호는 @p listMember 안 자리이고 @p inoutListLocal(후보 → 자리)에 적어 둔다. 준비된 것 가운데 자리가 앞인 것이 먼저다.
+             *          @p isEdge 는 @p listMember 안의 후보에만 참이어야 한다. 순환이면 `_listOrder` 는 순환 밖 후보만 담는다.
+             */
+            template <typename TIsEdge>
+            static DependencyOrder sortMembers( const vector<uint32>& listMember, const PrerequisiteGraph& graph, vector<uint32>& inoutListLocal, const TIsEdge& isEdge )
+            {
+                const uint32 count = static_cast<uint32>( listMember.size() );
+                for ( uint32 local = 0; local < count; ++local )
+                {
+                    inoutListLocal[listMember[local]] = local;
+                }
+                DependencyGraph dependencyGraph( count );
+                for ( uint32 local = 0; local < count; ++local )
+                {
+                    const uint32 member = listMember[local];
+                    for ( uint32 edge = graph._listOffset[member]; edge < graph._listOffset[member + 1]; ++edge )
+                    {
+                        if ( isEdge( graph._listTarget[edge] ) )
+                            dependencyGraph.addDependency( inoutListLocal[graph._listTarget[edge]], local );
+                    }
+                }
+                return dependencyGraph.sortInDataOrder();
+            }
+
+            /**
              * @brief 선행 조건이 뒤 그룹에 있는 후보를 그 그룹으로 옮깁니다. 사슬을 따라 옮깁니다(언리얼 `QueueTickFunction` 의 `ActualStartTickGroup`).
              * @details 보통 길의 선행 조건은 그 그룹(`_externalGroup`)으로 먼저 올리고, 후보 사이의 간선은 위상 순서(Kahn)로 걸으며 "내 그룹 =
              *          max(내 그룹, 선행의 그룹)" 을 적습니다. 앞 그룹의 선행 조건은 이미 끝났으므로 아무것도 바꾸지 않습니다. 순환에 걸린 후보(와 그
@@ -294,26 +317,22 @@ namespace sw
                         candidate._item._group = *candidate._externalGroup;
                 }
 
-                vector<uint32> listInDegree = graph._listInDegree;
-                vector<uint32> listReady;
-                listReady.reserve( count );
+                vector<uint32> listAll( count, 0 ); // 모든 후보라 그래프 번호가 곧 후보 번호다
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    if ( listInDegree[index] == 0 )
-                        listReady.push_back( index );
+                    listAll[index] = index;
                 }
-                for ( size_t cursor = 0; cursor < listReady.size(); ++cursor )
+                vector<uint32>        listLocal( count, 0 );
+                const DependencyOrder order = sortMembers( listAll, graph, listLocal, []( uint32 )
+                { return true; } );
+                for ( const uint32 current : order._listOrder )
                 {
-                    const uint32 current = listReady[cursor];
-                    const uint8  group   = listCandidate[current]._item._group;
+                    const uint8 group = listCandidate[current]._item._group;
                     for ( uint32 edge = graph._listOffset[current]; edge < graph._listOffset[current + 1]; ++edge )
                     {
-                        const uint32 next      = graph._listTarget[edge];
-                        uint8&       nextGroup = listCandidate[next]._item._group;
+                        uint8& nextGroup = listCandidate[graph._listTarget[edge]]._item._group;
                         if ( nextGroup < group )
                             nextGroup = group;
-                        if ( --listInDegree[next] == 0 )
-                            listReady.push_back( next );
                     }
                 }
             }
@@ -345,10 +364,9 @@ namespace sw
             public:
                 /** @brief 후보 @p candidateCount 개 · 후보를 낸 오브젝트 @p objectCount 개만큼 작업 칸을 잡습니다. */
                 StageBuilder( size_t candidateCount, uint32 objectCount )
-                    : _listInDegree( candidateCount, 0 )
-                    , _listVisited( candidateCount, 0 )
+                    : _listVisited( candidateCount, 0 )
                     , _listLevel( candidateCount, 0 )
-                    , _listRank( candidateCount, 0 )
+                    , _listLocal( candidateCount, 0 )
                     , _listMinSlot( candidateCount, 0 )
                     , _listAssignedSlot( candidateCount, 0 )
                     , _listPosition( candidateCount, 0 )
@@ -371,41 +389,26 @@ namespace sw
 
                     for ( const uint32 member : listGroupMember )
                     {
-                        _listInDegree[member] = 0;
-                        _listVisited[member]  = 0;
-                        _listLevel[member]    = 0;
+                        _listVisited[member] = 0;
+                        _listLevel[member]   = 0;
                     }
-                    for ( const uint32 member : listGroupMember )
-                    {
-                        for ( uint32 edge = graph._listOffset[member]; edge < graph._listOffset[member + 1]; ++edge )
-                        {
-                            const uint32 target = graph._listTarget[edge];
-                            if ( listCandidate[target]._item._group == group )
-                                ++_listInDegree[target];
-                        }
-                    }
+                    const DependencyOrder groupOrder = sortMembers( listGroupMember, graph, _listLocal, [&listCandidate, group]( uint32 target )
+                    { return listCandidate[target]._item._group == group; } );
 
                     vector<uint32> listOrder;
-                    listOrder.reserve( count );
-                    for ( const uint32 member : listGroupMember )
-                    {
-                        if ( _listInDegree[member] == 0 )
-                            listOrder.push_back( member );
-                    }
+                    listOrder.reserve( groupOrder._listOrder.size() );
                     uint32 maxLevel = 0;
-                    for ( size_t cursor = 0; cursor < listOrder.size(); ++cursor )
+                    for ( const uint32 local : groupOrder._listOrder )
                     {
-                        const uint32 current  = listOrder[cursor];
+                        const uint32 current  = listGroupMember[local];
                         _listVisited[current] = 1;
                         maxLevel              = MathUtil::max( maxLevel, _listLevel[current] );
+                        listOrder.push_back( current );
                         for ( uint32 edge = graph._listOffset[current]; edge < graph._listOffset[current + 1]; ++edge )
                         {
                             const uint32 next = graph._listTarget[edge];
-                            if ( listCandidate[next]._item._group != group )
-                                continue;
-                            _listLevel[next] = MathUtil::max( _listLevel[next], _listLevel[current] + graph._listReadsWrites[edge] );
-                            if ( --_listInDegree[next] == 0 )
-                                listOrder.push_back( next );
+                            if ( listCandidate[next]._item._group == group )
+                                _listLevel[next] = MathUtil::max( _listLevel[next], _listLevel[current] + graph._listReadsWrites[edge] );
                         }
                     }
 
@@ -444,7 +447,7 @@ namespace sw
             private:
                 /**
                  * @brief 한 레벨(@p listLevel — 같은 그룹 · 같은 레벨의 후보)을 오브젝트별 칸 스테이지로 붙이고, 같은 칸의 순서만 간선을 스테이지 간선으로 적습니다.
-                 * @details 레벨 안 간선은 모두 순서만이다(쓰기를 보는 간선은 레벨을 올린다). 순서 키 순위가 작은 것부터 위상 순(Kahn, 최소 힙)으로 걸으며 칸을 고른다 —
+                 * @details 레벨 안 간선은 모두 순서만이다(쓰기를 보는 간선은 레벨을 올린다). 순서 키 순위가 작은 것부터 위상 순(`DependencyGraph::sortInDataOrder`)으로 걸으며 칸을 고른다 —
                  *          칸 = max(그 오브젝트의 다음 칸, 순서만 선행이 든 칸). 그래서 같은 오브젝트는 칸이 갈리고(한 스테이지에 하나), 간선의 뒤쪽은 앞쪽과 같은 칸
                  *          (스테이지 간선 → 태스크 간선)이거나 뒤 칸(장벽)이다. 간선이 없으면 순서 키 순 그대로라 옛 `splitByObject` 와 같은 칸이 나온다.
                  *          칸 안의 항목은 자리 키 순(`isBefore`)으로 놓는다 — 일괄 목록이 같은 타입 · 서브틱 이웃을 묶는다.
@@ -453,38 +456,20 @@ namespace sw
                                         bool bWaits, vector<TickStage>& outListStage )
                 {
                     sortLevel( listCandidate, listLevel );
-                    for ( uint32 rank = 0; rank < listLevel.size(); ++rank )
+                    for ( const uint32 member : listLevel )
                     {
-                        const uint32 member       = listLevel[rank];
-                        _listRank[member]         = rank;
-                        _listInDegree[member]     = 0;
                         _listMinSlot[member]      = 0;
                         _listAssignedSlot[member] = 0;
                     }
                     const auto isLevelEdge = [this, &listCandidate, group, level]( uint32 target )
                     { return listCandidate[target]._item._group == group && _listVisited[target] != 0 && _listLevel[target] == level; };
-                    for ( const uint32 member : listLevel )
-                    {
-                        for ( uint32 edge = graph._listOffset[member]; edge < graph._listOffset[member + 1]; ++edge )
-                        {
-                            if ( isLevelEdge( graph._listTarget[edge] ) )
-                                ++_listInDegree[graph._listTarget[edge]];
-                        }
-                    }
-
-                    vector<uint32> listReady; // 순위의 최소 힙
-                    for ( const uint32 member : listLevel )
-                    {
-                        if ( _listInDegree[member] == 0 )
-                            listReady.push_back( _listRank[member] );
-                    }
-                    std::make_heap( listReady.begin(), listReady.end(), std::greater<uint32>{} );
+                    // 그래프 번호가 순서 키 순위라 "준비된 것 가운데 번호가 작은 것 먼저" 가 순위 순이다. 레벨 안은 위상 순서에 든 후보뿐이라 순환이 없다.
+                    const DependencyOrder levelOrder = sortMembers( listLevel, graph, _listLocal, isLevelEdge );
+                    SW_ASSERT( levelOrder.isSorted() );
                     vector<vector<uint32>> listSlotMember;
-                    while ( listReady.empty() == false )
+                    for ( const uint32 rank : levelOrder._listOrder )
                     {
-                        std::pop_heap( listReady.begin(), listReady.end(), std::greater<uint32>{} );
-                        const uint32 current = listLevel[listReady.back()];
-                        listReady.pop_back();
+                        const uint32 current       = listLevel[rank];
                         uint32&      nextSlot      = _listSlot[listCandidate[current]._objectOrdinal];
                         const uint32 slot          = MathUtil::max( nextSlot, _listMinSlot[current] );
                         nextSlot                   = slot + 1;
@@ -495,14 +480,8 @@ namespace sw
                         for ( uint32 edge = graph._listOffset[current]; edge < graph._listOffset[current + 1]; ++edge )
                         {
                             const uint32 next = graph._listTarget[edge];
-                            if ( isLevelEdge( next ) == false )
-                                continue;
-                            _listMinSlot[next] = MathUtil::max( _listMinSlot[next], slot );
-                            if ( --_listInDegree[next] == 0 )
-                            {
-                                listReady.push_back( _listRank[next] );
-                                std::push_heap( listReady.begin(), listReady.end(), std::greater<uint32>{} );
-                            }
+                            if ( isLevelEdge( next ) )
+                                _listMinSlot[next] = MathUtil::max( _listMinSlot[next], slot );
                         }
                     }
 
@@ -538,10 +517,9 @@ namespace sw
                 }
 
             private:
-                vector<uint32> _listInDegree;     ///< 같은 그룹 후보 사이의 진입 차수(레벨 안에서는 같은 레벨 간선만 다시 센다)
                 vector<uint8>  _listVisited;      ///< 위상 순서에 든 후보
                 vector<uint32> _listLevel;        ///< 후보의 레벨 — 쓰기를 보는 간선만 하나 올린다
-                vector<uint32> _listRank;         ///< 레벨 안 순서 키 순위(같은 레벨의 위상 순에서 작은 것이 먼저)
+                vector<uint32> _listLocal;        ///< 후보의 그래프 번호(`sortMembers` — 그룹 정렬에서는 그룹 안 자리, 레벨 정렬에서는 순서 키 순위)
                 vector<uint32> _listMinSlot;      ///< 같은 레벨 순서만 선행이 든 칸 중 가장 뒤 — 이보다 앞 칸에 들지 않는다
                 vector<uint32> _listAssignedSlot; ///< 후보가 든 레벨 안 칸
                 vector<uint32> _listPosition;     ///< 후보의 스테이지 안 자리(간선을 항목 번호로 바꿀 때)

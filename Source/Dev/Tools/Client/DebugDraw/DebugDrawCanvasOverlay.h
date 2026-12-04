@@ -36,8 +36,6 @@ namespace sw
         static constexpr float32 kLineWidthPixels = 1.5f;
         /** @brief 글자 크기(픽셀)입니다. */
         static constexpr float32 kTextFontSize = 14.0f;
-        /** @brief 이 w 보다 가까운(뒤쪽 포함) 점은 근평면으로 당깁니다. */
-        static constexpr float32 kNearW = 0.001f;
 
         /** @brief 게임 화면 겹치기가 켜져 있는가입니다(`-gv_debugDrawGameView`). */
         static bool isGameViewOverlayEnabled();

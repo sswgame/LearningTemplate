@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
@@ -16,7 +17,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Destruction/UnionFind.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 
 #include <algorithm>

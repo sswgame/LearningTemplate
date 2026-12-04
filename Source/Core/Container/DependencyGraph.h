@@ -26,7 +26,7 @@ namespace sw
     /** @brief 정렬 결과입니다. 성공하면 `_listOrder`, 실패하면 `_listCycle`(과 Kahn 이면 `_listUnsorted`)이 찹니다. */
     struct DependencyOrder
     {
-        vector<uint32> _listOrder;    ///< 위상 순서 — 의존이 먼저다(성공했을 때)
+        vector<uint32> _listOrder;    ///< 위상 순서(의존이 먼저). Kahn 이 실패하면 순환 밖 노드만의 순서이고(틱 선행 조건은 순환만 뒤로 보낸다), 깊이 우선이 실패하면 비어 있다
         vector<uint32> _listCycle;    ///< 순환 하나의 경로 `A, B, …, A` — A 가 B 를 기다리고 …(실패했을 때)
         vector<uint32> _listUnsorted; ///< 정렬하지 못한 노드 — 순환 안이나 순환에 매달린 노드(Kahn 이 실패했을 때)
 

@@ -34,14 +34,6 @@ namespace sw::editor
             static constexpr uint32  kGhostRingSegments = 24;
             /** @brief 고스트 법선 선의 길이(m)입니다. */
             static constexpr float32 kGhostNormalLength = 0.75f;
-
-            /** @brief @p normal 과 수직인 두 축입니다(고리를 그 면에 눕힌다). */
-            static void makeTangentBasis( const float3& normal, float3& outTangent, float3& outBitangent )
-            {
-                const float3 reference = MathUtil::abs( normal._y ) < 0.99f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                outTangent             = reference.cross( normal ).normalize();
-                outBitangent           = normal.cross( outTangent );
-            }
         };
     } // namespace
 
@@ -129,7 +121,7 @@ namespace sw::editor
         // 놓일 자리: 표면에 눕힌 고리 + 법선 선. 고리는 투영한 점을 잇는다(원근에 따라 타원이 된다)
         float3 tangent{};
         float3 bitangent{};
-        Internal::makeTangentBasis( hit._normal, tangent, bitangent );
+        float3::makeTangentBasis( hit._normal, tangent, bitangent );
         const ImU32        markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
         constexpr EditorPx kMarkerLineWidth{ 2.0f };
         const float32      lineWidth = kMarkerLineWidth.toScreen();

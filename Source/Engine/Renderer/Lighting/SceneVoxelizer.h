@@ -96,6 +96,8 @@ namespace sw
         {
             return DispatchSize{ threadCount < kThreadsPerRow ? threadCount : kThreadsPerRow, threadCount / kThreadsPerRow + ( threadCount % kThreadsPerRow != 0 ? 1u : 0u ) };
         }
+        /** @brief 정수 넷을 float4 행의 비트로 싣습니다(셰이더는 asuint 로 읽는다). 복셀 칠하기와 프로브 갱신의 입력 행이 같이 쓴다. */
+        [[nodiscard]] static float4 packBits( uint32 x, uint32 y, uint32 z, uint32 w );
 
         /**
          * @brief 상자 @p bounds 를 덮는 격자와 레지스트리의 메시를 모은 장면을 만듭니다.

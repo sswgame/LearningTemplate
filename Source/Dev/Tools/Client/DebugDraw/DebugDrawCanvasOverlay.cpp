@@ -31,13 +31,6 @@ namespace sw
             /** @brief 글자 그림자 색입니다(밝은 배경에서도 읽히게 — 에디터 씬 뷰와 같은 값). */
             static constexpr float4 kTextShadow{ 0.0f, 0.0f, 0.0f, 0.78f };
 
-            /** @brief clip 좌표를 w 로 나눠 화면 픽셀로 옮깁니다(왼쪽 위 원점). */
-            static float2 toScreen( const float4& clip, const float2& targetSize )
-            {
-                const float32 invW = 1.0f / clip._w;
-                return float2{ ( clip._x * invW * 0.5f + 0.5f ) * targetSize._x, ( 1.0f - ( clip._y * invW * 0.5f + 0.5f ) ) * targetSize._y };
-            }
-
             /** @brief 화면 선분 하나를 두께 있는 사각형으로 칠합니다 — 선 방향을 X 축으로 둔 변환 아래의 사각형이다. */
             static void fillSegment( CanvasPainter& painter, const float2& from, const float2& to, const float4& color )
             {
@@ -109,10 +102,9 @@ namespace sw
             return paintedCount;
         for ( const DebugText& text : queue.getVisibleTexts() )
         {
-            const float4 clip = float4::transform( float4{ text._position, 1.0f }, viewProj );
-            if ( clip._w <= kNearW )
+            float2 screen;
+            if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, targetSize, screen ) == false )
                 continue;
-            const float2     screen = DebugDrawCanvasInternal::toScreen( clip, targetSize );
             CanvasGlyphStyle style{};
             style._fontSize = kTextFontSize;
             style._color    = DebugDrawCanvasInternal::kTextShadow;

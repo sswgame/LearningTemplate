@@ -2,7 +2,7 @@
  * @file UnionFind.h
  * @brief 원소 수로 만드는 유니온 파인드(서로소 집합)입니다. 부모 배열을 형식이 소유해 "스스로가 루트" 로 채우는 시작 조건을 부르는 쪽이 지키지 않아도 된다.
  * @details 합칠 때 작은 번호를 루트로 삼아 결과가 합치는 순서에 좌우되지 않습니다(결정적). 찾기는 경로 압축을 한다.
- *          언리얼 `FDisjointSet` · Godot `DisjointSet` 처럼 배열을 형식 안에 둔다(예전 `UnionFindUtil` 은 바깥 배열 위의 정적 함수였다).
+ *          언리얼 `FDisjointSet` · Godot `DisjointSet` 처럼 배열을 형식 안에 둔다. 파괴 · 애니메이션 성분 · 렌더 그래프 별칭 · 내비 클러스터가 이 한 벌을 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -16,9 +16,12 @@ namespace sw
     {
     public:
         /** @brief 원소 @p elementCount 개를 저마다 따로인 집합으로 둡니다. */
-        explicit UnionFind( uint32 elementCount )
-            : _listParent( elementCount )
+        explicit UnionFind( uint32 elementCount = 0 ) { reset( elementCount ); }
+
+        /** @brief 원소 @p elementCount 개를 저마다 따로인 집합으로 다시 둡니다. 배열 할당은 재사용한다(다시 지을 때마다 부르는 쪽 · 애니메이션 성분 묶기). */
+        void reset( uint32 elementCount )
         {
+            _listParent.resize( elementCount );
             for ( uint32 index = 0; index < elementCount; ++index )
             {
                 _listParent[index] = index;
