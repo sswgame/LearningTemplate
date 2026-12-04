@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -30,6 +31,19 @@ namespace sw
 {
     namespace
     {
+        /** @brief 잔액(`ledger_balance`) 키 `<보유자 키>/<자산 id>` 입니다. 보유자의 잔액은 `<보유자 키>/` 로 열거한다. */
+        struct LedgerBalanceKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%s";
+        };
+        /** @brief 내역 색인(`ledger_history`) 키 `<보유자 키>/<이동 시각 16진>/<분개 키>` 입니다. 키 순서가 보유자 안 시각 순서다. */
+        struct LedgerHistoryKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%t/%s";
+        };
+        using LedgerBalanceKey = ServiceKey<LedgerBalanceKeyShape>;
+        using LedgerHistoryKey = ServiceKey<LedgerHistoryKeyShape>;
+
         /** @brief 지운 계정의 빚을 메워 0 으로 만드는 다리에 쓰는 정책입니다. 잔액이 0 까지만 올라 상한에 닿지 않는다. */
         class DebtClearLedgerPolicy final : public ILedgerPolicy
         {
@@ -164,7 +178,7 @@ namespace sw
                 {
                     if ( pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey )
                         continue;
-                    inoutTransaction.erase( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, entry._time.count(), journalKey ) );
+                    inoutTransaction.erase( Ledger::getHistoryTable(), LedgerHistoryKey{ delta._holderKey, entry._time, journalKey }.view() );
                     pLastHolderKey = &delta._holderKey;
                 }
             }
@@ -292,20 +306,6 @@ namespace sw
                 return bDebtAllowed && -LedgerConstant::kMaxBalance <= nextAmount;
             }
 
-            static string makeBalanceKey( const string& holderKey, string_view assetID )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#/%#", holderKey, assetID );
-                return string( key.view() );
-            }
-
-            static string makeHistoryKey( const string& holderKey, int64 timeMs, string_view journalKey )
-            {
-                StringBuilder<constant::buffer::kMax128> key; // 시각은 `ServiceKeyUtil::appendHex64` 와 같은 소문자 16 진 16자다
-                key.appendFormat( "%#/%016llx/%#", holderKey, static_cast<unsigned long long>( timeMs < 0 ? 0 : timeMs ), journalKey );
-                return string( key.view() );
-            }
-
             /** @brief 저장된 분개로 결과를 채웁니다(같은 내용이면 Ok + 다시 돌려줌, 다르면 JournalKeyReused). */
             static LedgerResult replayJournal( const ServiceRecord& journalRecord, const LedgerTransferRequest& request, LedgerTransferResult& outResult )
             {
@@ -386,9 +386,9 @@ namespace sw
                 }
                 for ( const Delta& delta : listDelta )
                 {
-                    const string             balanceKey = makeBalanceKey( delta._holderKey, delta._assetID.getText() );
+                    const LedgerBalanceKey   balanceKey{ delta._holderKey, delta._assetID.getText() };
                     ServiceRecord            balanceRecord;
-                    const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey, balanceRecord );
+                    const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey.view(), balanceRecord );
                     if ( balanceRead != ServiceStoreResult::Ok && balanceRead != ServiceStoreResult::NotFound )
                         return finish( outResult, LedgerResult::Unavailable );
                     int64 currentAmount = 0;
@@ -409,9 +409,9 @@ namespace sw
                     if ( delta._delta != 0 )
                     {
                         if ( nextAmount == 0 )
-                            pending.erase( Ledger::getBalanceTable(), balanceKey, balanceRecord._version );
+                            pending.erase( Ledger::getBalanceTable(), balanceKey.view(), balanceRecord._version );
                         else
-                            pending.put( Ledger::getBalanceTable(), balanceKey, LedgerBalanceRecord{ nextAmount, {} }, balanceRecord._version );
+                            pending.put( Ledger::getBalanceTable(), balanceKey.view(), LedgerBalanceRecord{ nextAmount, {} }, balanceRecord._version );
                     }
                     LedgerTransferResult::HolderBalance& holderBalance = outResult._listHolderBalance.emplace_back();
                     holderBalance._holder                              = delta._holder;
@@ -431,7 +431,7 @@ namespace sw
                     const bool bSameHolder = pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey;
                     if ( bSameHolder )
                         continue;
-                    pending.put( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, request._time.count(), request._journalKey ),
+                    pending.put( Ledger::getHistoryTable(), LedgerHistoryKey{ delta._holderKey, request._time, request._journalKey }.view(),
                                  ServiceRecord::kAbsentVersion );
                     pLastHolderKey = &delta._holderKey;
                 }
@@ -780,7 +780,7 @@ namespace sw
         if ( bInvalidBalanceQuery )
             return ServiceStoreResult::Invalid;
         ServiceRecord            record;
-        const ServiceStoreResult read = connection.readRecord( getBalanceTable(), LedgerInternal::makeBalanceKey( holder.makeKey(), assetID.getText() ), record );
+        const ServiceStoreResult read = connection.readRecord( getBalanceTable(), LedgerBalanceKey{ holder.makeKey(), assetID.getText() }.view(), record );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )

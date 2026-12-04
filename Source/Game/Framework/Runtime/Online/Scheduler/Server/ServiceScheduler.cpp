@@ -11,12 +11,19 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 일정 차지(`service_schedule`) 키 `<작업 id>/<회차 시각 16진>` 입니다. 회차마다 한 서버만 차지한다. */
+        struct ServiceScheduleRunKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%t";
+        };
+        using ServiceScheduleRunKey = ServiceKey<ServiceScheduleRunKeyShape>;
+
         struct ServiceSchedulerInternal
         {
             static constexpr Duration                kMinute         = Duration::fromSeconds( constant::time::kSecondsPerMinute );
@@ -29,14 +36,6 @@ namespace sw
             static constexpr ServiceScheduleRunState kStateFailed    = ServiceScheduleRunState::Failed;
 
             using RunRecord = ServiceScheduleRunRecord;
-
-            static string makeKey( string_view jobID, UnixMilliseconds occurrence )
-            {
-                string key{ jobID };
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, static_cast<uint64>( occurrence.count() ) );
-                return key;
-            }
 
             [[nodiscard]] static bool decode( const ServiceRecord& raw, RunRecord& outRecord ) { return ServiceScheduler::getTable().decode( raw, outRecord ); }
 
@@ -73,10 +72,10 @@ namespace sw
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID,
                                                                      UnixMilliseconds now, Duration lease )
     {
-        ClaimReport              attempt;
-        const string             key = ServiceSchedulerInternal::makeKey( jobID, occurrence );
-        ServiceRecord            record;
-        const ServiceStoreResult readResult = connection.readRecord( getTable(), key, record );
+        ClaimReport                 attempt;
+        const ServiceScheduleRunKey key{ jobID, occurrence };
+        ServiceRecord               record;
+        const ServiceStoreResult    readResult = connection.readRecord( getTable(), key.view(), record );
         if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
             return attempt;
         uint64 expectedVersion = ServiceRecord::kAbsentVersion;
@@ -103,7 +102,7 @@ namespace sw
         claim._serverID = serverID;
         claim._start    = now;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, key, claim, expectedVersion );
+        ServiceSchedulerInternal::stageRun( transaction, key.view(), claim, expectedVersion );
         ServiceCommitInfo        info;
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( connection, transaction, &info );
         if ( commitResult == ServiceStoreResult::Ok )
@@ -128,7 +127,7 @@ namespace sw
         finished._end      = now;
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrence ), finished, run._runToken );
+        ServiceSchedulerInternal::stageRun( transaction, ServiceScheduleRunKey{ run._jobID, run._occurrence }.view(), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 } // namespace sw

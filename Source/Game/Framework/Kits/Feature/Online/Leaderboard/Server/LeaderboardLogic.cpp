@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -61,7 +62,7 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
-    /** @brief 순위표가 캐시에 둔 표시 이름(키 `lb.name:<계정>`)입니다. 다시 만들 수 있는 캐시라 판이 다르면 없는 것으로 본다. */
+    /** @brief 순위표가 캐시에 둔 표시 이름(키 `lb/name/<계정 16진>`)입니다. 다시 만들 수 있는 캐시라 판이 다르면 없는 것으로 본다. */
     REFLECT()
     struct LeaderboardNameCacheRecord
     {
@@ -72,6 +73,25 @@ namespace sw
 
     namespace
     {
+        /** @brief 시즌 결과(`lb_season_result`) 키 `<보드>/<시즌 16진 8자>/<계정 16진>` 입니다. */
+        struct LeaderboardSeasonResultKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%s/%x";
+        };
+        /** @brief 캐시 표시 이름 키 `lb/name/<계정 16진>` 입니다. */
+        struct LeaderboardNameKeyShape
+        {
+            static constexpr const utf8* kLayout = "lb/name/%x";
+        };
+        /** @brief 캐시 순위가 다 채워졌다는 표시 키 `<순위 키>/ready` 입니다. */
+        struct LeaderboardReadyKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/ready";
+        };
+        using LeaderboardSeasonResultKey = ServiceKey<LeaderboardSeasonResultKeyShape>;
+        using LeaderboardNameKey         = ServiceKey<LeaderboardNameKeyShape>;
+        using LeaderboardReadyKey        = ServiceKey<LeaderboardReadyKeyShape>;
+
         struct LeaderboardLogicInternal
         {
             static constexpr int32       kRebuildBatch        = 256;
@@ -130,13 +150,6 @@ namespace sw
             /** @brief 시즌 id 를 16진 8자리 문자열로 만듭니다. 작업 id 와 우편 멱등 키를 64바이트 안에 두려는 것입니다. */
             static string makeSeasonHex( uint32 seasonID ) { return ServiceKeyUtil::makeHex64( seasonID ).substr( 8 ); }
 
-            static string makeSeasonResultKey( string_view boardID, uint32 seasonID, AccountID accountID )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#/%#/%#", boardID, makeSeasonHex( seasonID ), ServiceKeyUtil::makeHex64( accountID ) );
-                return string( key.view() );
-            }
-
             /** @brief 시즌 보드의 시즌 목록 규칙을 검사합니다. id 는 1 이상이고 유일해야 하며, 시작이 끝보다 앞서야 합니다. 보상 구간은 1 ≤ from ≤ to 이고 자산, 수량, 우편 제목이 있어야 합니다. */
             static bool isEverySeasonValid( const LeaderboardDef& definition )
             {
@@ -187,18 +200,6 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> prefix;
                 prefix.appendFormat( "%#/%#/", boardID, ServiceKeyUtil::makeHex64( periodID ) );
                 return string( prefix.view() );
-            }
-            static string makeNameKey( AccountID accountID )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "lb/name/%#", ServiceKeyUtil::makeHex64( accountID ) );
-                return string( key.view() );
-            }
-            static string makeReadyKey( const string& rankKey )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#/ready", rankKey );
-                return string( key.view() );
             }
             /** @brief 캐시 순위의 멤버입니다. 캐시가 같은 점수를 멤버 역순으로 세우므로 보수를 써서 계정 id 오름차순이 되게 합니다. */
             static string             makeRankMember( AccountID accountID ) { return ServiceKeyUtil::makeHex64( ~accountID ); }
@@ -777,16 +778,16 @@ namespace sw
             static bool stagePlayer( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, const LeaderboardDef& board, const LeaderboardSeason& season,
                                      const LeaderboardScoreRow& row, int32 rank, UnixMilliseconds now )
             {
-                using Internal               = LeaderboardLogicInternal;
-                const string             key = Internal::makeSeasonResultKey( board._boardID, season._seasonID, row._accountID );
-                ServiceRecord            existing;
-                const ServiceStoreResult read = connection.readRecord( LeaderboardLogic::getSeasonResultTable(), key, existing );
+                using Internal = LeaderboardLogicInternal;
+                const LeaderboardSeasonResultKey key{ board._boardID, Internal::makeSeasonHex( season._seasonID ), row._accountID };
+                ServiceRecord                    existing;
+                const ServiceStoreResult         read = connection.readRecord( LeaderboardLogic::getSeasonResultTable(), key.view(), existing );
                 if ( read == ServiceStoreResult::Ok )
                     return true; // 앞선 실행이 이미 정산했다
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
-                inoutTransaction.put( LeaderboardLogic::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key ),
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultTable(), key.view(), LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key.view() ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
@@ -987,9 +988,9 @@ namespace sw
                         erased = removeScore( board, season._seasonID );
                         if ( erased != ServiceStoreResult::Ok )
                             break;
-                        const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
-                        transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey );
-                        transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey ) );
+                        const LeaderboardSeasonResultKey resultKey{ board._boardID, Internal::makeSeasonHex( season._seasonID ), accountID };
+                        transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey.view() );
+                        transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey.view() ) );
                         erased = flush();
                     }
                     break;
@@ -1204,7 +1205,7 @@ namespace sw
         {
             CacheValue nameValue;
             if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.makeValue( LeaderboardNameCacheRecord{ string( displayName ) }, nameValue ) )
-                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeNameKey( accountID ), std::move( nameValue ), _nameCacheTTL ) );
+                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardNameKey{ accountID }.view(), std::move( nameValue ), _nameCacheTTL ) );
         }
     }
 
@@ -1302,7 +1303,7 @@ namespace sw
             waitIt->second.push_back( read ); // 다시 채우는 중이므로 대기시킨다
             return;
         }
-        _dependencies._pRouter->submit( CacheRequest::makeGet( LeaderboardLogicInternal::makeReadyKey( rankKey ) ), _replyOwner, [this, read]( const CacheReply& reply )
+        _dependencies._pRouter->submit( CacheRequest::makeGet( LeaderboardReadyKey{ rankKey }.view() ), _replyOwner, [this, read]( const CacheReply& reply )
         { onReadyReply( read, reply ); } );
     }
 
@@ -1382,7 +1383,7 @@ namespace sw
         const Duration expireAfter = pBoard != nullptr ? computeRankRetention( *pBoard, listWaiting.front()._periodID, listWaiting.front()._now ) : Duration::zero();
         if ( expireAfter > Duration::zero() )
             _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter ) );
-        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfter ) );
+        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardReadyKey{ rankKey }.view(), CacheValue::makeMarker(), expireAfter ) );
         // 캐시는 맡긴 순서대로 응답한다. 아래 읽기는 위 쓰기 뒤에 처리된다
         for ( const PendingRead& read : listWaiting )
         {
@@ -1447,7 +1448,7 @@ namespace sw
         query._outstandingNameCount = static_cast<int32>( listAccount.size() ); // 먼저 다 세 둔다 — 맡기지 못한 요청은 그 자리에서 끝나 질의를 마칠 수 있다
         for ( size_t entryIndex = 0; entryIndex < listAccount.size(); ++entryIndex )
         {
-            _dependencies._pRouter->submit( CacheRequest::makeGet( LeaderboardLogicInternal::makeNameKey( listAccount[entryIndex] ) ), _replyOwner, [this, queryID, entryIndex]( const CacheReply& nameReply )
+            _dependencies._pRouter->submit( CacheRequest::makeGet( LeaderboardNameKey{ listAccount[entryIndex] }.view() ), _replyOwner, [this, queryID, entryIndex]( const CacheReply& nameReply )
             { onNameReply( queryID, entryIndex, nameReply ); } );
         }
     }
@@ -1668,8 +1669,8 @@ namespace sw
             pushCompletion( requestTag, LeaderboardOperation::SeasonResult, pBoard == nullptr ? LeaderboardResult::UnknownBoard : LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        _store.submit( [key = LeaderboardLogicInternal::makeSeasonResultKey( pBoard->_boardID, seasonID, accountID ), accountID]( IServiceStoreConnection& connection )
-        { return LeaderboardStoreRun::readSeasonResult( connection, key, accountID ); },
+        _store.submit( [key = LeaderboardSeasonResultKey{ pBoard->_boardID, LeaderboardLogicInternal::makeSeasonHex( seasonID ), accountID }, accountID]( IServiceStoreConnection& connection )
+        { return LeaderboardStoreRun::readSeasonResult( connection, key.str(), accountID ); },
                        [this, requestTag, seasonID]( const LeaderboardRead<LeaderboardEntry>& read )
         { applySeasonResult( requestTag, seasonID, read._result, read._value ); } );
     }

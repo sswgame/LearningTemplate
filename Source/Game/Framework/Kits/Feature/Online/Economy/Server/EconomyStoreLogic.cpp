@@ -16,12 +16,20 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 계정별 구매 수(`econ_purchase`) 키 `<계정 16진>/<상품 id>` 입니다. */
+        struct EconomyPurchaseCountKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        using EconomyPurchaseCountKey = ServiceKey<EconomyPurchaseCountKeyShape>;
+
         struct EconomyStoreLogicInternal
         {
             static constexpr const utf8* kReceiptScopePrefix  = EconomyProtocol::kReceiptScopePrefix;
@@ -372,13 +380,6 @@ namespace sw
                 return probe;
             }
 
-            static string makePurchaseCountKey( uint64 accountID, string_view offerID )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), offerID );
-                return string( key.view() );
-            }
-
             /** @brief 가격 항목을 붙입니다. 가상 화폐이면 재원 잔액을 순서대로 씁니다. 모자라거나 재원에 빚이 있으면 `OnlineError::kInsufficientFunds` 입니다. */
             static EconomyServiceResult appendPriceLegs( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferPrice& price, int64 totalAmount,
                                                          const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
@@ -475,11 +476,11 @@ namespace sw
             {
                 if ( offer._limitPerAccount <= 0 )
                     return nullopt;
-                const int64                count    = input._count;
-                const string               countKey = makePurchaseCountKey( input._accountID, offer._id );
-                EconomyPurchaseCountRecord countRecord;
-                uint64                     countVersion = ServiceRecord::kAbsentVersion;
-                const ServiceStoreResult   read         = EconomyStoreLogic::getPurchaseCountTable().read( connection, countKey, countRecord, &countVersion );
+                const int64                   count = input._count;
+                const EconomyPurchaseCountKey countKey{ input._accountID, offer._id };
+                EconomyPurchaseCountRecord    countRecord;
+                uint64                        countVersion = ServiceRecord::kAbsentVersion;
+                const ServiceStoreResult      read         = EconomyStoreLogic::getPurchaseCountTable().read( connection, countKey.view(), countRecord, &countVersion );
                 if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
                 const int64 bought = read == ServiceStoreResult::Ok ? countRecord._count : 0; // 깨진 수(Corrupt)는 위에서 거절했다 — 0 으로 읽으면 계정 한도가 다시 열린다
@@ -487,7 +488,7 @@ namespace sw
                     return EconomyResult::LimitReached;
                 EconomyPurchaseCountRecord next;
                 next._count = bought + count;
-                inoutTransaction.put( EconomyStoreLogic::getPurchaseCountTable(), countKey, next, countVersion );
+                inoutTransaction.put( EconomyStoreLogic::getPurchaseCountTable(), countKey.view(), next, countVersion );
                 return nullopt;
             }
         };

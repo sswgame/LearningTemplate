@@ -12,31 +12,28 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 우편(`mail_item`) 키 `<받는 계정 16진>/<만든 시각 16진>.<멱등 키 해시 16진>` 입니다. `readSentTimeMs` 가 이 모양에서 시각을 읽는다. */
+        struct ServiceMailItemKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%t.%x";
+        };
+        /** @brief 보낸 기록(`mail_sent`) 키 `<받는 계정 16진>/<멱등 키>` 입니다. */
+        struct ServiceMailSentKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        using ServiceMailItemKey = ServiceKey<ServiceMailItemKeyShape>;
+        using ServiceMailSentKey = ServiceKey<ServiceMailSentKeyShape>;
+
         struct ServiceMailInternal
         {
-            static string makeMailKey( uint64 recipientAccountID, int64 createdMs, string_view idempotencyKey )
-            {
-                string key;
-                ServiceKeyUtil::appendHex64( key, recipientAccountID );
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, static_cast<uint64>( createdMs < 0 ? 0 : createdMs ) );
-                key.push_back( '.' );
-                ServiceKeyUtil::appendHex64( key, Hash::compute( idempotencyKey.data(), idempotencyKey.size(), TextCase::Exact ) );
-                return key;
-            }
-
-            static string makeSentKey( uint64 recipientAccountID, string_view idempotencyKey )
-            {
-                StringBuilder<constant::buffer::kMax128> key; // 계정은 `ServiceKeyUtil::appendHex64` 와 같은 소문자 16 진 16자다
-                key.appendFormat( "%016llx/%#", static_cast<unsigned long long>( recipientAccountID ), idempotencyKey );
-                return string( key.view() );
-            }
 
             static string makeMailToken( string_view mailKey )
             {
@@ -157,9 +154,9 @@ namespace sw
         if ( isValidMessage( message ) == false )
             return LedgerResult::Invalid;
 
-        const string             sentKey = ServiceMailInternal::makeSentKey( message._recipientAccountID, message._idempotencyKey );
+        const ServiceMailSentKey sentKey{ message._recipientAccountID, message._idempotencyKey };
         ServiceMailSentRecord    sentRecord;
-        const ServiceStoreResult sentRead = getSentTable().read( connection, sentKey, sentRecord );
+        const ServiceStoreResult sentRead = getSentTable().read( connection, sentKey.view(), sentRecord );
         if ( sentRead == ServiceStoreResult::Ok )
         {
             outMailKey   = std::move( sentRecord._mailKey );
@@ -169,9 +166,11 @@ namespace sw
         if ( sentRead != ServiceStoreResult::NotFound )
             return LedgerResult::Unavailable;
 
-        const string       mailKey = ServiceMailInternal::makeMailKey( message._recipientAccountID, message._created.count(), message._idempotencyKey );
-        ServiceTransaction pending;
-        const bool         bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
+        const ServiceMailItemKey mailItemKey{ message._recipientAccountID, message._created,
+                                              static_cast<uint64>( Hash::compute( message._idempotencyKey.data(), message._idempotencyKey.size(), TextCase::Exact ) ) };
+        const string&            mailKey = mailItemKey.str();
+        ServiceTransaction       pending;
+        const bool               bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
         if ( bEscrow )
         {
             LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy(); // 첨부는 맡김으로만 간다
@@ -199,8 +198,8 @@ namespace sw
         record._message = message;
         record._state   = ServiceMailState::Unread;
         pending.put( getMailTable(), mailKey, encodeRecord( record ), ServiceRecord::kAbsentVersion );
-        pending.put( getSentTable(), sentKey, ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
-        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey ), ServiceRecord::kAnyVersion );
+        pending.put( getSentTable(), sentKey.view(), ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
+        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created, sentKey.view() ), ServiceRecord::kAnyVersion );
         if ( message._expires.count() > 0 )
             pending.put( getExpiryTable(), makeExpiryKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
         pending.put( getNotificationTable(), makeExpiryKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다

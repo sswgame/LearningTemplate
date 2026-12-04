@@ -39,20 +39,19 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%x/%x";
         };
+        /** @brief 캐시 접속 상태 키 `social/rp/<계정 16진>` 입니다. */
+        struct SocialPresenceKeyShape
+        {
+            static constexpr const utf8* kLayout = "social/rp/%x";
+        };
         using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
         using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
+        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyShape>;
 
         struct SocialLogicInternal
         {
             static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
-
-            static string makePresenceKey( AccountID accountID )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "social/rp/%#", ServiceKeyUtil::makeHex64( accountID ) );
-                return string( key.view() );
-            }
 
             static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
             {
@@ -618,7 +617,7 @@ namespace sw
             _mapQuery[queryID]      = std::move( query );
             for ( const AccountID friendID : listCachedFriend )
             {
-                _dependencies._pRouter->submit( CacheRequest::makeGet( SocialLogicInternal::makePresenceKey( friendID ) ), _replyOwner, [this, queryID, friendID]( const CacheReply& reply )
+                _dependencies._pRouter->submit( CacheRequest::makeGet( SocialPresenceKey{ friendID }.view() ), _replyOwner, [this, queryID, friendID]( const CacheReply& reply )
                 { onPresenceReply( queryID, friendID, reply ); } );
             }
             return;
@@ -640,7 +639,7 @@ namespace sw
             localIt->second._activity.clear();
             publishPresence( accountID, localIt->second );
             if ( _dependencies._pRouter != nullptr )
-                _dependencies._pRouter->submit( CacheRequest::makeErase( SocialLogicInternal::makePresenceKey( accountID ) ) );
+                _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
         removeFriendWatcher( accountID, localIt->second._listLink );
         _mapAccountToLocal.erase( localIt );
@@ -728,7 +727,7 @@ namespace sw
             return false;
         if ( _dependencies._pRouter == nullptr )
             return true;
-        _dependencies._pRouter->submit( CacheRequest::makeSet( SocialLogicInternal::makePresenceKey( presence._accountID ), std::move( value ),
+        _dependencies._pRouter->submit( CacheRequest::makeSet( SocialPresenceKey{ presence._accountID }.view(), std::move( value ),
                                                                SocialLogicInternal::kPresenceTTL ) );
         return true;
     }

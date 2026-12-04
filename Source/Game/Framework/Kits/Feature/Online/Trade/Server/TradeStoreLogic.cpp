@@ -14,12 +14,20 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 서버별 열린 거래(`trade_owner`) 키 `<서버 16진>/<거래 16진>` 입니다. 서버가 죽으면 `<서버>/` 로 열거해 넘겨받는다. */
+        struct TradeOwnerKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%x";
+        };
+        using TradeOwnerKey = ServiceKey<TradeOwnerKeyShape>;
+
         struct TradeStoreLogicInternal
         {
             static constexpr uint64 kSettleAuditUnique = 0x5E771Eull; ///< 정산 감사 기록은 거래당 하나이다. 재시도가 둘을 만들지 않게 한다
@@ -75,14 +83,6 @@ namespace sw
             static uint64 mixSeed( uint64 value )
             {
                 return RandomMix::mix64( value + RandomMix::kGoldenRatio64 );
-            }
-
-            static string makeOwnerKey( uint64 serverID, uint64 tradeID )
-            {
-                string key = ServiceKeyUtil::makeHex64( serverID );
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, tradeID );
-                return key;
             }
 
             static TradeServiceResult toClosedResult( const TradeSnapshot& trade )
@@ -214,7 +214,7 @@ namespace sw
                     TradeStateMachine::close( closed, TradeState::Cancelled, TradeCloseReason::Timeout, now );
                     if ( Internal::stageSession( closed, stale._ownerServerID, stale._version, transaction ) == false )
                         return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-                    transaction.erase( getOwnerTable(), Internal::makeOwnerKey( stale._ownerServerID, closed._tradeID ) );
+                    transaction.erase( getOwnerTable(), TradeOwnerKey{ stale._ownerServerID, closed._tradeID }.view() );
                 }
             }
             TradeSnapshot trade;
@@ -229,7 +229,7 @@ namespace sw
             transaction.put( getActiveTable(), ServiceKeyUtil::makeHex64( toID ), tradeID, arrLinkVersion[1] );
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            transaction.put( getOwnerTable(), Internal::makeOwnerKey( _serverID, tradeID ), ServiceRecord::kAbsentVersion );
+            transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
             ServiceCommitInfo        info;
             const ServiceStoreResult committed = attempt.commit( transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
@@ -535,7 +535,7 @@ namespace sw
         {
             inoutTransaction.erase( getActiveTable(), ServiceKeyUtil::makeHex64( side._accountID ) );
         }
-        inoutTransaction.erase( getOwnerTable(), TradeStoreLogicInternal::makeOwnerKey( session._ownerServerID, closed._tradeID ) );
+        inoutTransaction.erase( getOwnerTable(), TradeOwnerKey{ session._ownerServerID, closed._tradeID }.view() );
         return true;
     }
 
