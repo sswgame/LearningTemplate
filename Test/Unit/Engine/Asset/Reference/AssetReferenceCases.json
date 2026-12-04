@@ -98,6 +98,20 @@
                     "_path": "game/x/maps/a.scene.xml"
                 }
             ]
+        },
+        {
+            "_syntax": "XML",
+            "_path": "Content/common/zones/a.zone.xml",
+            "_text": "<Zone>\n\t<ZoneCaseDef _do=\"object.replace(prefab=common/p/a.prefab.xml)\"/>\n</Zone>\n",
+            "_listReference": [
+                {
+                    "_line": 2,
+                    "_field": "_do",
+                    "_offset": 48,
+                    "_length": 21,
+                    "_path": "common/p/a.prefab.xml"
+                }
+            ]
         }
     ]
 }

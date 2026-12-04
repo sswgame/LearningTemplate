@@ -6,8 +6,10 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMap.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
@@ -259,9 +261,29 @@ namespace sw
         // 팩 데이터 규칙(게임 범위)은 경로가 있으면 선언된 것이다 — 없으면 아래가 이유를 알린다.
         const expected<void> path = _gamePack.makeRequiredDataPath( kind.view(), outPath );
         if ( path.has_value() )
+        {
+            if ( _catalogRule == CatalogRule::Declared )
+                return preferMinigameCatalog( kind, outPath );
             return true;
+        }
         SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %# (%#)", _name.c_str(), pKind, path.error().message(), path.error().detail() );
         return false;
+    }
+
+    bool GameFeatureScope::preferMinigameCatalog( const hashed_string& kind, string& inoutPath ) const
+    {
+        // 미니게임 하나만 쓰는 카탈로그는 그 미니게임 폴더(`<팩>/<미니게임>/data/…`)에 둔다 — 언리얼 Game Features 플러그인이 제 콘텐츠를 제 폴더에 두는 것과 같다.
+        string minigamePath;
+        if ( GamePackDataUtil::tryMakeKindPath( _gamePack.resolve( _name.view() ), kind.view(), minigamePath ).has_value() == false || AssetIO::hasAsset( AssetID{ minigamePath } ) == false )
+            return true; // 미니게임 폴더에 없으면 팩 공용 데이터다
+        if ( AssetIO::hasAsset( AssetID{ inoutPath } ) )
+        {
+            SW_LOG_ERROR_ID( "GameFeatureScope.CatalogInTwoPlaces", "Game feature scope '%#': catalog '%#' is both in the minigame folder (%#) and in the pack data (%#) - keep one", _name.c_str(),
+                             kind.c_str(), minigamePath.c_str(), inoutPath.c_str() );
+            return false;
+        }
+        inoutPath = std::move( minigamePath );
+        return true;
     }
 
     void GameFeatureScope::reportServiceConflict( uint64 typeHash ) const

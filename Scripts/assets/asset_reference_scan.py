@@ -29,7 +29,7 @@ CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
 CONTENT_FOLDER = "Content"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
-TOKEN_SEPARATORS = ",; \t\r\n#"  # `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`) - 참조는 앞의 파일이다
+TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 

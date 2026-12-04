@@ -255,6 +255,13 @@ namespace sw
                 merged._value = pCurrent->_value;
         }
         _listEntry = std::move( listMerged );
+        // 선언 전에 이름으로 쓴 값을 이제 적용한다 — 모르는 이름 · 트리거는 선언 뒤에 쓴 것과 같은 오류다.
+        vector<AnimationParameterEntry> listPending = std::move( _listPendingByName );
+        _listPendingByName.clear();
+        for ( const AnimationParameterEntry& pending : listPending )
+        {
+            bValid = setNumberByName( pending._name, pending._value ) && bValid;
+        }
         return bValid;
     }
 
@@ -317,7 +324,15 @@ namespace sw
     bool AnimationParameterSet::setNumberByName( const hashed_string& name, float32 value )
     {
         if ( _bDeclared == SW_FALSE )
-            return false; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
+        {
+            // 그래프를 읽는 중이다 — 이름 쓰기는 한 번 쓰는 값이라 보관했다가 `declare` 가 적용한다(같은 이름은 나중 값).
+            AnimationParameterEntry* pPending = VectorUtil::findBy<&AnimationParameterEntry::_name>( _listPendingByName, name );
+            if ( pPending != nullptr )
+                pPending->_value = value;
+            else
+                _listPendingByName.push_back( AnimationParameterEntry{ name, value, AnimationParameterKind::Float } );
+            return true;
+        }
         AnimationParameterEntry* pEntry = findEntryByName( name );
         if ( pEntry == nullptr || pEntry->_kind == AnimationParameterKind::Trigger )
         {

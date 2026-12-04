@@ -248,7 +248,11 @@ namespace sw
          */
         [[nodiscard]] bool declare( const vector<AnimationParameterEntry>& listDeclared );
         /** @brief 값을 모두 선언의 기본값으로 되돌립니다(풀 반환). 선언은 남습니다. */
-        void resetToDefaults() { _listEntry = _listDeclared; }
+        void resetToDefaults()
+        {
+            _listEntry = _listDeclared;
+            _listPendingByName.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
+        }
 
         void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterKind::Float, value ); }
         void    set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterKind::Bool, bValue ? 1.0f : 0.0f ); }
@@ -264,7 +268,10 @@ namespace sw
         float32 getValueByName( const hashed_string& name ) const;
         /** @brief 트리거 @p name 을 끕니다(전이가 썼다). */
         void consumeTriggerByName( const hashed_string& name );
-        /** @brief 수치 키(실수 · 불) @p name 에 @p value 를 둡니다(불은 0 이 아니면 1). 선언에 없거나 트리거면 오류를 남기고 false 입니다. 컴포넌트 데이터에 적힌 이름이 쓴다. */
+        /**
+         * @brief 수치 키(실수 · 불) @p name 에 @p value 를 둡니다(불은 0 이 아니면 1). 선언에 없거나 트리거면 오류를 남기고 false 입니다. 컴포넌트 데이터에 적힌 이름이 쓴다.
+         * @details 선언 전에 쓰면 값을 보관했다가 `declare` 가 적용하고 true 입니다 — 이름 쓰기는 스폰 때 한 번 쓰는 값이라(틱마다 다시 쓰는 형식 키와 달리) 버리면 영영 기본값에 남는다.
+         */
         [[nodiscard]] bool setNumberByName( const hashed_string& name, float32 value );
         /** @brief 선언한 키 목록입니다(값은 지금 값). 디버거가 읽는다. */
         const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
@@ -277,8 +284,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<AnimationParameterEntry> _listEntry;                 ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
-        SW_TRANSIENT vector<AnimationParameterEntry> _listDeclared; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
+        vector<AnimationParameterEntry> _listEntry;                      ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
+        SW_TRANSIENT vector<AnimationParameterEntry> _listDeclared;      ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
+        SW_TRANSIENT vector<AnimationParameterEntry> _listPendingByName; ///< 선언 전에 이름으로 쓴 수치(`setNumberByName`) — `declare` 가 적용하고 비운다
         /// 그래프가 선언을 마쳤는지(`declare`). 그래프는 시작에서 비동기로 읽혀 그 전의 틱도 값을 쓴다 — 그때 쓴 값은 버리고 오류로 보지 않는다(언리얼 AnimInstance 가 초기화 전 변수 쓰기를 무시하는 자리)
         SW_TRANSIENT uint8 _bDeclared{ SW_FALSE };
     };

@@ -16,7 +16,7 @@
 			</_listParam>
 			<_listCase>
 				<ZoneCaseDef _name="immune" _condition="tag(State.Fireproof)" _do="" />
-				<ZoneCaseDef _name="ignite" _condition="tag(Flammable)" _do="object.replace(prefab=game/playground/prefabs/zoneash.prefab.xml)" />
+				<ZoneCaseDef _name="ignite" _condition="tag(Flammable)" _do="object.replace(prefab=common/prefabs/zoneash.prefab.xml)" />
 				<ZoneCaseDef _name="burn" _condition="" _do="ability.applyEffect(effect=GE_LavaBurn, setByCaller=Data.Damage, value=damage); ability.applyEffect(effect=GE_Burning)" />
 			</_listCase>
 		</ZoneModuleDef>

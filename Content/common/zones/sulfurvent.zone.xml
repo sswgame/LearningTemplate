@@ -8,7 +8,7 @@
 		<ZoneModuleDef _name="spread" _kind="Action" _condition="tag(Character)">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
-				<ZoneParamDef _name="do" _value="object.spawn(prefab=game/playground/prefabs/zonegas.prefab.xml)" />
+				<ZoneParamDef _name="do" _value="object.spawn(prefab=common/prefabs/zonegas.prefab.xml)" />
 			</_listParam>
 		</ZoneModuleDef>
 	</_listModule>
