@@ -1235,6 +1235,14 @@ namespace sw
             context.addError( pLogID, "%#", XMLDocument::makeSourceError( _path, findLine( node ), message ) );
     }
 
+    void XMLSourceText::addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const
+    {
+        for ( const ValidationIssue& issue : issues.getIssues() )
+        {
+            addError( context, issue._pLogID, node, issue._message );
+        }
+    }
+
     XMLNode XMLDocument::getRoot( const utf8* pName ) const
     {
         if ( _impl == nullptr )

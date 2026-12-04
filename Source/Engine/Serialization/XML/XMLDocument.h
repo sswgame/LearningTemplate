@@ -489,5 +489,7 @@ namespace sw
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
         void addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const;
+        /** @brief 원문을 모르는 읽기(`XMLFields::readProperties`)가 @p issues 에 적은 결과를 id 그대로 @p node 의 줄에서 난 오류로 @p context 에 옮깁니다. */
+        void addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const;
     };
 } // namespace sw

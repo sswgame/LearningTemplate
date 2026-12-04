@@ -14,10 +14,13 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -25,6 +28,9 @@ namespace sw
     {
         struct LocalizationDocumentsInternal
         {
+            /** @brief 문서 읽기 오류의 로그 id 입니다. 공개 읽기는 오류를 모두 모아 `ValidationContext::toExpected` 로 돌려준다. */
+            static constexpr const utf8* kLogID = "Localization.InvalidDocument";
+
             /** @brief 목록 원소 요소의 이름입니다. */
             static constexpr const utf8* kItemTag = "item";
 
@@ -32,59 +38,71 @@ namespace sw
             static constexpr const utf8* kEntriesTag = "entries";
             static constexpr const utf8* kEntryTag   = "entry";
 
-            /** @brief 적힌 이름 @p pWritten 이 @p listKnown 에 있는지 XML 이름 규칙(`XMLNode::isSameName`)으로 봅니다. */
-            [[nodiscard]] static bool isKnown( const utf8* pWritten, std::initializer_list<string_view> listKnown )
+            /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 와 `경로:줄: 까닭` 으로 @p context 에 적고 false 입니다. */
+            template <typename... Args>
+            static bool fail( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, const utf8* pLogID, string_view format, Args&&... args )
             {
-                return VectorUtil::containsIf( listKnown, [pWritten]( string_view known )
-                { return hashed_string::matchesWrittenName( pWritten, known ); } );
+                StringBuilder<constant::buffer::kMax256> message;
+                message.appendFormat( format, std::forward<Args>( args )... );
+                source.addError( context, pLogID, node, message.view() );
+                return false;
             }
 
-            /** @brief 요소의 속성 · 자식 이름 가운데 알려지지 않은 첫 이름입니다(문서가 살아 있는 동안 유효). 모두 알려졌으면 없음입니다. */
-            [[nodiscard]] static optional<string_view> findUnknownName( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild )
+            /** @brief @p node 의 속성 가운데 @p listKnown 에 없는 것을 모두 `Xml.UnknownAttribute` 로 알립니다. 이름은 XML 이름 규칙(`hashed_string::matchesWrittenName`)으로 비교한다. */
+            static bool validateAttributes( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, std::initializer_list<string_view> listKnown )
             {
+                bool bKnown = true;
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    if ( isKnown( attribute.getName(), listAttribute ) == false )
-                        return string_view{ attribute.getName() };
+                    const utf8* const pName = attribute.getName();
+                    if ( VectorUtil::containsIf( listKnown, [pName]( string_view known )
+                    { return hashed_string::matchesWrittenName( pName, known ); } ) == false )
+                        bKnown = fail( context, source, node, "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", node.getName(), pName );
                 }
-                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
-                {
-                    if ( isKnown( child.getName(), listChild ) == false )
-                        return string_view{ child.getName() };
-                }
-                return nullopt;
+                return bKnown;
             }
 
-            /** @brief 목록 요소(`<origins><item>…</item></origins>`)를 읽습니다. 요소가 없으면 빈 목록입니다. 원소가 `<item>` 이 아니면 false 입니다. */
-            [[nodiscard]] static bool readStringList( const XMLNode& listNode, vector<string>& outList )
+            /** @brief 글을 파싱해 루트 @p pRootName 을 찾습니다. 구문이 틀리거나 루트가 다르면 더 읽을 것이 없어 바로 그 까닭입니다. */
+            [[nodiscard]] static expected<void> parseRoot( XMLDocument& document, string_view xmlText, string_view sourceName, const utf8* pRootName, XMLNode& outRoot )
             {
-                outList.clear();
-                if ( listNode.isValid() == false )
-                    return true;
-                for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
-                {
-                    if ( element.isNamed( kItemTag ) == false )
-                        return false;
-                    outList.push_back( string{ element.getText() } );
-                }
+                if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, pRootName, outRoot ) == XMLRootStatus::Found )
+                    return {};
+                if ( document.getLastError().empty() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
+            }
+
+            /** @brief 목록 원소(`<item>`) 하나를 @p inoutList 에 더합니다. */
+            [[nodiscard]] static bool readItem( vector<string>& inoutList, const XMLNode& item, ValidationContext& )
+            {
+                inoutList.push_back( string{ item.getText() } );
                 return true;
             }
 
-            /** @brief 경로 목록(`<item>`)을 읽습니다 — 글은 참조 글 처리기("DataPath")가 푼다. */
-            [[nodiscard]] static bool readPathList( const XMLNode& listNode, vector<DataPath>& outList )
+            /** @brief 목록 요소(`<origins><item>…</item></origins>`)를 읽습니다. `<item>` 이 아닌 원소는 `Xml.UnknownElement` 이고 false 입니다. */
+            [[nodiscard]] static bool readStringList( const XMLSourceText& source, const XMLNode& listNode, vector<string>& outList, ValidationContext& context )
+            {
+                using Element                          = XMLElementRow<vector<string>>;
+                static constexpr Element kArrElement[] = { Element::of<&readItem>( kItemTag ) };
+                outList.clear();
+                return XMLElementReadResult::readChildren( outList, listNode, context, kArrElement, source ).isClean();
+            }
+
+            /** @brief 경로 목록(`<item>`)을 읽습니다. 글은 참조 글 처리기("DataPath")가 풀고, 풀지 못한 글은 모두 알린다. */
+            [[nodiscard]] static bool readPathList( const XMLSourceText& source, const XMLNode& listNode, vector<DataPath>& outList, ValidationContext& context )
             {
                 vector<string> listText;
-                if ( readStringList( listNode, listText ) == false )
-                    return false;
+                bool           bRead = readStringList( source, listNode, listText, context );
                 outList.clear();
                 for ( const string& text : listText )
                 {
                     DataPath path;
-                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( "DataPath" ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
-                        return false;
-                    outList.push_back( std::move( path ) );
+                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( "DataPath" ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
+                        outList.push_back( std::move( path ) );
+                    else
+                        bRead = fail( context, source, listNode, kLogID, "<%#> item '%#' is not a data path", listNode.getName(), text );
                 }
-                return true;
+                return bRead;
             }
 
             static void writeStringList( const XMLNode& parent, const utf8* pName, const vector<string>& listValue )
@@ -96,62 +114,160 @@ namespace sw
                 }
             }
 
-            /** @brief 문서 @p sourceName 의 읽기 오류 @p error 의 대상 앞에 원본 이름을 붙입니다(`원본: 대상`). */
-            [[nodiscard]] static Error atSource( Error error, string_view sourceName )
+            /**
+             * @brief 원문 · 번역 표 문서 한 벌을 읽는 문맥입니다(@p TEntry 가 표의 항목 형식).
+             * @details 오류는 첫 것에서 멈추지 않고 문맥 하나에 모두 적는다. 오류가 없을 때만 읽은 표를 부르는 쪽에 옮긴다(틀린 파일은 지금 내용을 지킨다).
+             */
+            template <typename TEntry>
+            struct TableReader
             {
-                error.prependDetail( ": " ).prependDetail( sourceName );
-                return error;
-            }
+                XMLSourceText       _source;
+                map<string, TEntry> _mapEntry;
+                TEntry              _entry; ///< 읽는 중인 항목
 
-            /** @brief 문서 @p sourceName 의 항목 @p key 가 틀렸다는 오류입니다(대상 `원본: 키`). */
-            [[nodiscard]] static Error atEntry( string_view sourceName, string_view key, const utf8* pMessage )
-            {
-                return atSource( Error{ ErrorKind::InvalidArgument, pMessage, key }, sourceName );
-            }
-
-            /** @brief 문서 머리(루트의 `culture` 속성, `entries` 자식)를 읽습니다. 틀리면 그 까닭입니다. */
-            [[nodiscard]] static expected<void> readHeader( XMLDocument& document, string_view xmlText, string_view sourceName, const utf8* pRootName, string& outCulture, XMLNode& outEntries )
-            {
-                XMLNode root;
-                if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, pRootName, root ) != XMLRootStatus::Found )
+                /** @brief 루트 @p pRootName 의 표 글을 읽습니다. 오류가 없을 때만 @p outCulture · @p outMapEntry 를 바꾼다. */
+                [[nodiscard]] static expected<void> load( string_view xmlText, string_view sourceName, const utf8* pRootName, string& outCulture, map<string, TEntry>& outMapEntry )
                 {
-                    if ( document.getLastError().empty() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the root element is wrong", pRootName } );
-                }
-                const optional<string_view> unknown = findUnknownName( root, { "culture" }, { kEntriesTag } );
-                if ( unknown.has_value() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown field", *unknown } );
-                outCulture = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
-                outEntries = root.findChild( "entries" );
-                if ( outCulture.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs a \"culture\" attribute", pRootName } );
-                return {};
-            }
-
-            /** @brief 항목 요소 하나의 이름 · 키를 확인합니다. 키는 비지 않아야 한다. 틀리면 그 까닭입니다. */
-            [[nodiscard]] static expected<void> readEntryKey( const XMLNode& entryNode, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild, string& outKey )
-            {
-                if ( entryNode.isNamed( kEntryTag ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "<entries> holds only <entry> elements", entryNode.getName() } );
-                const optional<string_view> unknown = findUnknownName( entryNode, listAttribute, listChild );
-                if ( unknown.has_value() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "entry has an unknown field", *unknown } );
-                outKey = string{ entryNode.getAttributeText( "key" ) };
-                if ( outKey.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "entry needs a \"key\" attribute" } );
-                return {};
-            }
-
-            /** @brief 항목 속성을 새 리플렉션 스키마 @p TDef 로 읽습니다(`XMLFields::tryReadProperties`). 틀리면 첫 문제를 담은 오류입니다. */
-            template <typename TDef>
-            [[nodiscard]] static expected<TDef> readEntryProperties( const XMLNode& entryNode, string_view sourceName, string_view key )
-            {
-                expected<TDef> read = XMLFields::tryReadProperties<TDef>( entryNode, sourceName );
-                if ( read.has_value() )
+                    using Element                          = XMLElementRow<TableReader>;
+                    static constexpr Element kArrElement[] = { Element::template of<&TableReader::readEntries>( kEntriesTag ).once() };
+                    XMLDocument              document;
+                    XMLNode                  root;
+                    const expected<void>     parsed = parseRoot( document, xmlText, sourceName, pRootName, root );
+                    if ( parsed.has_value() == false )
+                        return parsed;
+                    ValidationContext context;
+                    TableReader       reader;
+                    reader._source = XMLSourceText{ sourceName, document.getSourceText() };
+                    (void)validateAttributes( context, reader._source, root, { "culture" } );
+                    const string culture = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
+                    if ( culture.empty() )
+                        (void)fail( context, reader._source, root, kLogID, "<%#> needs a \"culture\" attribute", pRootName );
+                    (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
+                    expected<void> read = context.toExpected();
+                    if ( read.has_value() )
+                    {
+                        outCulture  = culture;
+                        outMapEntry = std::move( reader._mapEntry );
+                    }
                     return read;
-                return unexpected( atSource( Error{ ErrorKind::InvalidArgument, "an entry field is missing or unreadable", key }.appendDetail( ": " ).appendDetail( read.error().detail() ), sourceName ) );
-            }
+                }
+
+                [[nodiscard]] bool readEntries( const XMLNode& entries, ValidationContext& context )
+                {
+                    using Element                          = XMLElementRow<TableReader>;
+                    static constexpr Element kArrElement[] = { Element::template of<&TableReader::readEntry>( kEntryTag ) };
+                    return XMLElementReadResult::readChildren( *this, entries, context, kArrElement, _source ).isClean();
+                }
+
+                [[nodiscard]] bool readEntry( const XMLNode& entryNode, ValidationContext& context )
+                {
+                    _entry = TEntry{};
+                    string key;
+                    if ( readEntryBody( entryNode, key, context ) == false )
+                        return false;
+                    if ( _mapEntry.find( key ) != _mapEntry.end() )
+                        return fail( context, _source, entryNode, kLogID, "entry '%#' is written twice", key );
+                    _mapEntry[key] = std::move( _entry );
+                    return true;
+                }
+
+                /** @brief 원문 항목의 `<origins>` 입니다. */
+                [[nodiscard]] bool readOrigins( const XMLNode& origins, ValidationContext& context ) { return readStringList( _source, origins, _entry._listOrigin, context ); }
+
+                /** @brief 항목 속성을 리플렉션 스키마 @p TDef 로 읽습니다(필수 칸 · 값 꼴 · 모르는 속성은 `XMLFields` 가 본다). 오류는 항목의 줄로 옮긴다. */
+                template <typename TDef>
+                [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& entryNode, ValidationContext& context ) const
+                {
+                    ValidationContext        issues;
+                    PropertyReadResult<TDef> result = XMLFields::readProperties<TDef>( entryNode, issues );
+                    _source.addIssues( context, entryNode, issues );
+                    return result;
+                }
+
+                /** @brief 항목 하나의 칸 · 자식을 `_entry` 에 읽고 키를 @p outKey 에 둡니다. 키는 비지 않아야 한다. */
+                [[nodiscard]] bool readEntryBody( const XMLNode& entryNode, string& outKey, ValidationContext& context )
+                {
+                    bool bRead = true;
+                    if constexpr ( std::is_same_v<TEntry, SourceTextEntry> )
+                    {
+                        using Element                        = XMLElementRow<TableReader>;
+                        static constexpr Element kArrChild[] = { Element::template of<&TableReader::readOrigins>( "origins" ).once() };
+                        bRead                                = XMLElementReadResult::readChildren( *this, entryNode, context, kArrChild, _source ).isClean();
+                        auto [def, bProperties]              = readProperties<SourceTextEntryDef>( entryNode, context );
+                        _entry._source                       = std::move( def._source );
+                        _entry._context                      = std::move( def._context );
+                        _entry._comment                      = std::move( def._comment );
+                        _entry._maxLength                    = def._maxLength;
+                        outKey                               = std::move( def._key );
+                        bRead                                = bProperties && bRead;
+                    }
+                    else
+                    {
+                        for ( XMLNode child = entryNode.findChild(); child.isValid(); child = child.findNextSibling() )
+                        {
+                            bRead = fail( context, _source, child, "Xml.UnknownElement", "<%#> has unknown element <%#>", entryNode.getName(), child.getName() );
+                        }
+                        auto [def, bProperties]   = readProperties<TranslationEntryDef>( entryNode, context );
+                        _entry._text              = std::move( def._text );
+                        _entry._translatorComment = std::move( def._translatorComment );
+                        _entry._bReview           = def._bReview;
+                        const bool bHashed        = def._sourceHash.empty() || Hash::tryParseText( def._sourceHash, _entry._sourceHash );
+                        if ( bHashed == false )
+                            bRead = fail( context, _source, entryNode, kLogID, "sourceHash '%#' must be 16 hex digits", def._sourceHash );
+                        outKey = std::move( def._key );
+                        bRead  = bProperties && bRead;
+                    }
+                    return bRead && ( outKey.empty() == false || fail( context, _source, entryNode, kLogID, "<entry> needs a non-empty key" ) );
+                }
+            };
+
+            /** @brief 프로젝트 문서 한 벌을 읽는 문맥입니다. 오류가 없을 때만 부르는 쪽이 `_project` 를 옮긴다. */
+            struct ProjectReader
+            {
+                XMLSourceText         _source;
+                LocalizationProject   _project;
+                LocalizationAssetRule _rule; ///< 읽는 중인 에셋 규칙
+
+                template <vector<string> LocalizationProject::* pList>
+                [[nodiscard]] bool readList( const XMLNode& listNode, ValidationContext& context )
+                {
+                    return readStringList( _source, listNode, _project.*pList, context );
+                }
+                template <vector<DataPath> LocalizationProject::* pList>
+                [[nodiscard]] bool readPaths( const XMLNode& listNode, ValidationContext& context )
+                {
+                    return readPathList( _source, listNode, _project.*pList, context );
+                }
+
+                [[nodiscard]] bool readAssetRules( const XMLNode& rules, ValidationContext& context )
+                {
+                    using Element                          = XMLElementRow<ProjectReader>;
+                    static constexpr Element kArrElement[] = { Element::of<&ProjectReader::readAssetRule>( "rule" ) };
+                    return XMLElementReadResult::readChildren( *this, rules, context, kArrElement, _source ).isClean();
+                }
+
+                [[nodiscard]] bool readRuleElements( const XMLNode& elements, ValidationContext& context ) { return readStringList( _source, elements, _rule._listElement, context ); }
+
+                [[nodiscard]] bool readAssetRule( const XMLNode& ruleNode, ValidationContext& context )
+                {
+                    using Element                                   = XMLElementRow<ProjectReader>;
+                    static constexpr Element kArrElement[]          = { Element::of<&ProjectReader::readRuleElements>( "elements" ).once() };
+                    _rule                                           = LocalizationAssetRule{};
+                    const bool bAttributes                          = validateAttributes( context, _source, ruleNode, { "files", "attribute", "kind", "context" } );
+                    const bool bChildren                            = XMLElementReadResult::readChildren( *this, ruleNode, context, kArrElement, _source ).isClean();
+                    _rule._fileSuffix                               = string{ ruleNode.getAttributeText( "files" ) };
+                    _rule._attribute                                = string{ ruleNode.getAttributeText( "attribute" ) };
+                    _rule._context                                  = string{ ruleNode.getAttributeText( "context" ) };
+                    const optional<LocalizationAssetValueKind> kind = tryParseEnum<LocalizationAssetValueKind>( ruleNode.getAttributeText( "kind" ) );
+                    _rule._kind                                     = kind.value_or( LocalizationAssetValueKind::Text );
+                    if ( kind.has_value() == false || _rule._fileSuffix.empty() || _rule._attribute.empty() || _rule._listElement.empty() )
+                        return fail( context, _source, ruleNode, kLogID, "an asset rule needs files, elements, attribute and kind (Text | Key)" );
+                    if ( bAttributes == false || bChildren == false )
+                        return false;
+                    _project._listAssetRule.push_back( std::move( _rule ) );
+                    return true;
+                }
+            };
 
             [[nodiscard]] static expected<void> readTextFile( const DiskPath& absolutePath, string& outText )
             {
@@ -192,39 +308,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> SourceStringTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        using Internal = LocalizationDocumentsInternal;
-        XMLDocument    document;
-        string         culture;
-        XMLNode        entries;
-        expected<void> header = Internal::readHeader( document, xmlText, sourceName, "SourceStringTable", culture, entries );
-        if ( header.has_value() == false )
-            return unexpected( Internal::atSource( std::move( header ).error(), sourceName ) );
-        map<string, SourceTextEntry> mapEntry;
-        for ( XMLNode entryNode = entries.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling() )
-        {
-            string         key;
-            expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "source", "context", "comment", "maxLength" }, { "origins" }, key );
-            if ( keyRead.has_value() == false )
-                return unexpected( Internal::atSource( std::move( keyRead ).error(), sourceName ) );
-            if ( mapEntry.find( key ) != mapEntry.end() )
-                return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
-            // 값은 리플렉션 칸이다 — 빠진 source · 숫자가 아닌 maxLength 는 XMLFields 가 이름과 함께 알린다.
-            expected<SourceTextEntryDef> propertiesRead = Internal::readEntryProperties<SourceTextEntryDef>( entryNode, sourceName, key );
-            if ( propertiesRead.has_value() == false )
-                return unexpected( std::move( propertiesRead ).error() );
-            SourceTextEntryDef& def = *propertiesRead;
-            SourceTextEntry     entry;
-            entry._source    = std::move( def._source );
-            entry._context   = std::move( def._context );
-            entry._comment   = std::move( def._comment );
-            entry._maxLength = def._maxLength;
-            if ( Internal::readStringList( entryNode.findChild( "origins" ), entry._listOrigin ) == false )
-                return unexpected( Internal::atEntry( sourceName, key, "origins must be <item> elements" ) );
-            mapEntry[key] = std::move( entry );
-        }
-        _culture  = culture;
-        _mapEntry = std::move( mapEntry );
-        return {};
+        return LocalizationDocumentsInternal::TableReader<SourceTextEntry>::load( xmlText, sourceName, "SourceStringTable", _culture, _mapEntry );
     }
 
     expected<void> SourceStringTable::loadFromFile( const DiskPath& absolutePath )
@@ -288,38 +372,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> TranslationTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        using Internal = LocalizationDocumentsInternal;
-        XMLDocument    document;
-        string         culture;
-        XMLNode        entries;
-        expected<void> header = Internal::readHeader( document, xmlText, sourceName, "TranslationTable", culture, entries );
-        if ( header.has_value() == false )
-            return unexpected( Internal::atSource( std::move( header ).error(), sourceName ) );
-        map<string, TranslationEntry> mapEntry;
-        for ( XMLNode entryNode = entries.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling() )
-        {
-            string         key;
-            expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "text", "sourceHash", "review", "translatorComment" }, {}, key );
-            if ( keyRead.has_value() == false )
-                return unexpected( Internal::atSource( std::move( keyRead ).error(), sourceName ) );
-            if ( mapEntry.find( key ) != mapEntry.end() )
-                return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
-            // 값은 리플렉션 칸이다 — 빠진 text · true/false 가 아닌 review 는 XMLFields 가 이름과 함께 알린다.
-            expected<TranslationEntryDef> propertiesRead = Internal::readEntryProperties<TranslationEntryDef>( entryNode, sourceName, key );
-            if ( propertiesRead.has_value() == false )
-                return unexpected( std::move( propertiesRead ).error() );
-            TranslationEntryDef& def = *propertiesRead;
-            TranslationEntry     entry;
-            entry._text              = std::move( def._text );
-            entry._translatorComment = std::move( def._translatorComment );
-            entry._bReview           = def._bReview;
-            if ( def._sourceHash.empty() == false && Hash::tryParseText( def._sourceHash, entry._sourceHash ) == false )
-                return unexpected( Internal::atEntry( sourceName, key, "sourceHash must be 16 hex digits" ) );
-            mapEntry[key] = std::move( entry );
-        }
-        _culture  = culture;
-        _mapEntry = std::move( mapEntry );
-        return {};
+        return LocalizationDocumentsInternal::TableReader<TranslationEntry>::load( xmlText, sourceName, "TranslationTable", _culture, _mapEntry );
     }
 
     expected<void> TranslationTable::loadFromFile( const DiskPath& absolutePath )
@@ -394,65 +447,49 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> LocalizationProject::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        using Internal = LocalizationDocumentsInternal;
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, "LocalizationProject", root ) != XMLRootStatus::Found )
-        {
-            if ( document.getLastError().empty() == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-            return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "root must be <LocalizationProject>" }, sourceName ) );
-        }
-        const optional<string_view> findUnknownNameResult = Internal::findUnknownName( root, { "name", "sourceCulture" }, { "cultures", "stagedCultures", "stringTables", "codeRoots", "assetRoots", "assetRules", "dependencies" } );
-        if ( findUnknownNameResult.has_value() )
-            return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "findUnknownNameResult field", *findUnknownNameResult }, sourceName ) );
+        using Internal                         = LocalizationDocumentsInternal;
+        using Reader                           = Internal::ProjectReader;
+        using Element                          = XMLElementRow<Reader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Reader::readList<&LocalizationProject::_listCulture>>( "cultures" ).once(),
+            Element::of<&Reader::readList<&LocalizationProject::_listStagedCulture>>( "stagedCultures" ).once(),
+            Element::of<&Reader::readList<&LocalizationProject::_listStringTable>>( "stringTables" ).once(),
+            Element::of<&Reader::readList<&LocalizationProject::_listCodeRoot>>( "codeRoots" ).once(),
+            Element::of<&Reader::readPaths<&LocalizationProject::_listAssetRoot>>( "assetRoots" ).once(),
+            Element::of<&Reader::readPaths<&LocalizationProject::_listDependency>>( "dependencies" ).once(),
+            Element::of<&Reader::readAssetRules>( "assetRules" ).once(),
+        };
+        XMLDocument          document;
+        XMLNode              root;
+        const expected<void> parsed = Internal::parseRoot( document, xmlText, sourceName, "LocalizationProject", root );
+        if ( parsed.has_value() == false )
+            return parsed;
+        ValidationContext context;
+        Reader            reader;
+        reader._source = XMLSourceText{ sourceName, document.getSourceText() };
+        (void)Internal::validateAttributes( context, reader._source, root, { "name", "sourceCulture" } );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
 
-        LocalizationProject loaded;
-        loaded._name          = string{ root.getAttributeText( "name" ) };
-        loaded._sourceCulture = CultureTable::normalizeCode( root.getAttributeText( "sourceCulture" ) );
-        const bool bListsRead = Internal::readStringList( root.findChild( "cultures" ), loaded._listCulture ) &&
-                                Internal::readStringList( root.findChild( "stagedCultures" ), loaded._listStagedCulture ) &&
-                                Internal::readStringList( root.findChild( "stringTables" ), loaded._listStringTable ) &&
-                                Internal::readStringList( root.findChild( "codeRoots" ), loaded._listCodeRoot ) &&
-                                Internal::readPathList( root.findChild( "assetRoots" ), loaded._listAssetRoot ) &&
-                                Internal::readPathList( root.findChild( "dependencies" ), loaded._listDependency );
-        size_t ruleIndex{ 0 };
-        for ( XMLNode ruleNode = root.findChild( "assetRules" ).findChild(); ruleNode.isValid(); ruleNode = ruleNode.findNextSibling(), ++ruleIndex )
-        {
-            LocalizationAssetRule       rule;
-            const optional<string_view> unknown             = Internal::findUnknownName( ruleNode, { "files", "attribute", "kind", "context" }, { "elements" } );
-            const bool                  bShape              = ruleNode.isNamed( "rule" ) && unknown.has_value() == false && Internal::readStringList( ruleNode.findChild( "elements" ), rule._listElement );
-            rule._fileSuffix                                = string{ ruleNode.getAttributeText( "files" ) };
-            rule._attribute                                 = string{ ruleNode.getAttributeText( "attribute" ) };
-            rule._context                                   = string{ ruleNode.getAttributeText( "context" ) };
-            const optional<LocalizationAssetValueKind> kind = tryParseEnum<LocalizationAssetValueKind>( ruleNode.getAttributeText( "kind" ) );
-            rule._kind                                      = kind.value_or( LocalizationAssetValueKind::Text );
-            const bool bInvalidAssetRule                    = bShape == false || kind.has_value() == false || rule._fileSuffix.empty() || rule._attribute.empty() || rule._listElement.empty();
-            if ( bInvalidAssetRule )
-            {
-                Error error{ ErrorKind::InvalidArgument, "an asset rule needs files, elements, attribute and kind (Text | Key)", "assetRules[" };
-                error.appendDetail( to_string( static_cast<uint64>( ruleIndex ) ) ).appendDetail( "]" );
-                if ( unknown.has_value() )
-                    error.appendDetail( " - unknown field " ).appendDetail( *unknown );
-                return unexpected( Internal::atSource( error, sourceName ) );
-            }
-            loaded._listAssetRule.push_back( std::move( rule ) );
-        }
-        const bool bMissingField = loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty() || bListsRead == false;
-        if ( bMissingField )
-            return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "needs \"name\", \"sourceCulture\", \"stringTables\" and string lists" }, sourceName ) );
+        LocalizationProject& loaded = reader._project;
+        loaded._name                = string{ root.getAttributeText( "name" ) };
+        loaded._sourceCulture       = CultureTable::normalizeCode( root.getAttributeText( "sourceCulture" ) );
+        if ( loaded._name.empty() || loaded._sourceCulture.empty() || loaded._listStringTable.empty() )
+            (void)Internal::fail( context, reader._source, root, Internal::kLogID, "<LocalizationProject> needs \"name\", \"sourceCulture\" and \"stringTables\"" );
         for ( string& culture : loaded._listCulture )
         {
             culture = CultureTable::normalizeCode( culture );
         }
+        const XMLNode stagedNode = root.findChild( "stagedCultures" );
         for ( string& culture : loaded._listStagedCulture )
         {
             culture = CultureTable::normalizeCode( culture );
             if ( VectorUtil::contains( loaded._listCulture, culture ) == false )
-                return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "a staged culture is not in cultures", culture }, sourceName ) );
+                (void)Internal::fail( context, reader._source, stagedNode, Internal::kLogID, "staged culture '%#' is not in cultures", culture );
         }
-        *this = std::move( loaded );
-        return {};
+        expected<void> read = context.toExpected();
+        if ( read.has_value() )
+            *this = std::move( loaded );
+        return read;
     }
 
     expected<void> LocalizationProject::loadFromFile( const DiskPath& absolutePath )
