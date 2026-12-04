@@ -344,7 +344,7 @@
     "Source/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h": {"mutable-query": 1},
     "Source/Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h": {"mutable-query": 2},
-    "Source/Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h": {"try-out": 4},
+    "Source/Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h": {"try-out": 2},
     "Source/Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.cpp": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.h": {"mutable-query": 1},

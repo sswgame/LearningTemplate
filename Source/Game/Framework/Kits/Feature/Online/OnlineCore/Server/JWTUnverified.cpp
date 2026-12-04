@@ -8,8 +8,25 @@
 #include "Core/Serialization/JSONWriter.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @brief `verify` 가 서명을 확인한 뒤 구조체로 읽는 등록 클레임(RFC 7519 4.1)입니다.
+     * @details aud 는 글이나 글 배열이라 `hasAudience` 가, exp · iat 는 소수 초도 되는 NumericDate 라 `findNumericDateMs` 가 따로 읽는다.
+     */
+    REFLECT()
+    struct JWTIssuerClaim
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "iss" )
+        string _issuer{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -140,11 +157,12 @@ namespace sw
         if ( rule._bCheckClaims == SW_FALSE )
             return verified;
         SW_ASSERT( rule._pListAudience != nullptr );
-        string           issuer;
-        UnixMilliseconds expiresAt{};
-        UnixMilliseconds issuedAt{};
-        bool             bAudience = false;
-        const bool       bIssuerOk = verified.findText( "iss", issuer ) && issuer == rule._issuer;
+        vector<string>                           listIgnoredKey;
+        const PropertyReadResult<JWTIssuerClaim> issuer = JSONFields::readExternal<JWTIssuerClaim>( verified.getClaims(), "jwt claims", listIgnoredKey );
+        UnixMilliseconds                         expiresAt{};
+        UnixMilliseconds                         issuedAt{};
+        bool                                     bAudience = false;
+        const bool                               bIssuerOk = issuer._bValid && issuer._value._issuer.empty() == false && issuer._value._issuer == rule._issuer; // 없거나 글이 아닌 iss 는 거절한다
         for ( const string& audience : *rule._pListAudience )
         {
             bAudience = bAudience || verified.hasAudience( audience );
@@ -158,15 +176,6 @@ namespace sw
         return verified;
     }
 
-    bool JWTVerified::findText( string_view claim, string& outValue ) const
-    {
-        const JSONValue value = _payload->getRoot().get( claim );
-        if ( value.isString() == false )
-            return false;
-        outValue = value.asString();
-        return true;
-    }
-
     JSONValue JWTVerified::getClaims() const
     {
         return _payload->getRoot();
@@ -175,16 +184,6 @@ namespace sw
     bool JWTVerified::hasClaim( string_view claim ) const
     {
         return _payload->getRoot().get( claim ).isValid();
-    }
-
-    bool JWTVerified::findInteger( string_view claim, int64& outValue ) const
-    {
-        using Internal                 = JSONWebTokenInternal;
-        const optional<float64> number = Internal::readBoundedNumber( _payload->getRoot().get( claim ), Internal::kMaxSafeInteger );
-        if ( number.has_value() == false || static_cast<float64>( static_cast<int64>( *number ) ) != *number )
-            return false; // 범위 밖이거나 소수다
-        outValue = static_cast<int64>( *number );
-        return true;
     }
 
     bool JWTVerified::findNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const
@@ -334,3 +333,5 @@ namespace sw
         return pEntry != nullptr ? &pEntry->_publicKey : nullptr;
     }
 } // namespace sw
+
+#include "JWTUnverified.cpp.gen.inl"

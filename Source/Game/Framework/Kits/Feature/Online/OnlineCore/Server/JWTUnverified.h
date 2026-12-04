@@ -79,17 +79,13 @@ namespace sw
         JWTVerified& operator=( const JWTVerified& ) = delete;
 
         const string& getKeyID() const { return _keyID; }
-        /** @brief 본문의 문자열 클레임을 읽습니다. 없거나 문자열이 아니면 false 를 반환합니다. */
-        [[nodiscard]] bool findText( string_view claim, string& outValue ) const;
         /**
-         * @brief 본문의 뿌리 객체입니다. 클레임이 여럿인 본문(스토어 서명 거래 · 알림)은 리플렉션 구조체로 읽는다(`JSONFields::readExternal`).
+         * @brief 본문의 뿌리 객체입니다. 이름이 정해진 클레임은 리플렉션 구조체로 읽고(`JSONFields::readExternal`), 설정이 고른 경로(로그인 주체)는 `JSONValue::findPathText` 로 읽는다.
          * @details 값은 이 객체가 쥔 문서를 가리킨다. 이 객체보다 오래 쓰지 않는다.
          */
         [[nodiscard]] JSONValue getClaims() const;
         /** @brief 클레임이 있으면(값의 종류는 묻지 않는다) true 입니다. */
         bool hasClaim( string_view claim ) const;
-        /** @brief 본문의 정수 클레임을 읽습니다. 없거나 숫자가 아니거나 소수이거나 ±2^53 밖이면 false 를 반환합니다(int64 로 옮길 수 없는 값을 받지 않는다). */
-        [[nodiscard]] bool findInteger( string_view claim, int64& outValue ) const;
         /** @brief 시각 클레임(NumericDate, 초 · 소수 허용)을 유닉스 시각으로 읽습니다. 없거나 숫자가 아니거나 밀리초가 ±2^53 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool findNumericDateMs( string_view claim, UnixMilliseconds& outTime ) const;
         /** @brief `aud` 가 @p audience 와 같거나 그것을 담은 배열이면 true 입니다. */

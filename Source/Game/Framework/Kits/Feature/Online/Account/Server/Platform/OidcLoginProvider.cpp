@@ -2,7 +2,24 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 
+#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
+
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 제공자와 상관없이 이름이 같은 ID 토큰 클레임(OpenID Connect Core 1.0 2절)입니다. 주체 · 표시 이름은 제공자마다 설정한 경로로 읽는다. */
+    REFLECT()
+    struct OidcNonceClaim
+    {
+        REFLECT_BODY();
+        PROPERTY( Name = "nonce" )
+        string _nonce{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -139,10 +156,17 @@ namespace sw
             outVerification._bRejected = SW_TRUE;
             return Decision::Done;
         }
+        const JSONValue claims   = token->getClaims();
+        bool            bNonceOk = _settings._bRequireNonce == SW_FALSE;
+        if ( bNonceOk == false && pending._nonce.empty() == false )
+        {
+            vector<string>                           listIgnoredKey;
+            const PropertyReadResult<OidcNonceClaim> nonce = JSONFields::readExternal<OidcNonceClaim>( claims, "oidc id token", listIgnoredKey );
+            bNonceOk                                       = nonce._bValid && nonce._value._nonce == pending._nonce;
+        }
+        // 주체 경로는 프로필 제공자와 같은 점 경로 규칙이다(`PlatformLoginProviderConfig::_subjectPath`).
         string     subject;
-        string     nonce;
-        const bool bNonceOk       = _settings._bRequireNonce == SW_FALSE || ( pending._nonce.empty() == false && token->findText( "nonce", nonce ) && nonce == pending._nonce );
-        const bool bSubjectOk     = token->findText( _settings._subjectPath, subject ) && subject.empty() == false;
+        const bool bSubjectOk     = claims.findPathText( _settings._subjectPath, subject ) && subject.empty() == false;
         const bool bTokenRejected = bNonceOk == false || bSubjectOk == false;
         if ( bTokenRejected )
         {
@@ -151,7 +175,9 @@ namespace sw
         }
         outVerification._subject = subject;
         if ( _settings._displayNamePath.empty() == false )
-            (void)token->findText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다 — 없으면 비워 둔다
+            (void)claims.findPathText( _settings._displayNamePath, outVerification._displayName ); // 선택 값이다. 없으면 비워 둔다
         return Decision::Done;
     }
 } // namespace sw
+
+#include "OidcLoginProvider.cpp.gen.inl"

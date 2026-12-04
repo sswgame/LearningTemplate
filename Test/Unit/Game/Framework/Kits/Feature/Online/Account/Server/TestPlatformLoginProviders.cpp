@@ -8,6 +8,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPServer.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
@@ -597,15 +598,14 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     JWTUnverified sameToken;
     SW_REQUIRE_TRUE( sameToken.parse( secret ) );
     SW_EXPECT_FALSE( std::move( sameToken ).verify( rig._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
-    string issuer;
-    string subject;
-    int64  issuedAt  = 0;
-    int64  expiresAt = 0;
-    SW_EXPECT_TRUE( claims->findText( "iss", issuer ) && issuer == "TEAM123" );
-    SW_EXPECT_TRUE( claims->findText( "sub", subject ) && subject == "com.example.game" );
+    const JSONValue root = claims->getClaims();
+    string          issuer;
+    string          subject;
+    SW_EXPECT_TRUE( root.findPathText( "iss", issuer ) && issuer == "TEAM123" );
+    SW_EXPECT_TRUE( root.findPathText( "sub", subject ) && subject == "com.example.game" );
     SW_EXPECT_TRUE( claims->hasAudience( "https://appleid.apple.com" ) );
-    SW_EXPECT_TRUE( claims->findInteger( "iat", issuedAt ) && issuedAt == kNow.toSeconds() );
-    SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNow.toSeconds() + constant::time::kSecondsPerDay );
+    SW_EXPECT_TRUE( root.get( "iat" ).read<int64>() == kNow.toSeconds() ); // 정수 초다(애플 문서)
+    SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
     constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
     SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 22 * kHour ) ); // 아직 23 시간 전이다
