@@ -218,7 +218,7 @@ namespace sw
         return unexpected( error );
     }
 
-    expected<void> AutomationStep::hasOnlyAttributes( std::initializer_list<string_view> listAllowed ) const
+    expected<void> AutomationStep::validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const
     {
         for ( const AutomationAttribute& attribute : _listAttribute )
         {
@@ -233,9 +233,9 @@ namespace sw
         return {};
     }
 
-    expected<void> AutomationStep::hasRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const
+    expected<void> AutomationStep::validateRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const
     {
-        const expected<void> allowed = hasOnlyAttributes( listAllowed );
+        const expected<void> allowed = validateAllowedAttributes( listAllowed );
         if ( allowed.has_value() == false )
             return allowed;
         for ( const string_view required : listRequired )

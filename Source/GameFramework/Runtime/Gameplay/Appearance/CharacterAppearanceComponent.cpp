@@ -1245,7 +1245,7 @@ namespace sw
         if ( part._rig.empty() )
         {
             // 군중 공유는 몸을 따른다 — 몸이 묶음을 나누면 부품도 같은 클립 · 위상의 자기 묶음을 나눈다(`AnimationCrowd::joinFollowerBucket`). 값의 기준은 몸 프리팹이다.
-            pSkinned->setShareCrowdPose( body.isShareCrowdPose() );
+            pSkinned->setShareCrowdPose( body.shouldShareCrowdPose() );
             pSkinned->setLeaderPose( manager.resolveComponent( bodyHandle ) );
         }
         else

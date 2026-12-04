@@ -170,7 +170,7 @@ namespace sw::editor
         /** @brief 입력란이 직접 고치는 타깃 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editTargetPrefabPath() { return _targetPrefabPath; }
         /** @brief 입력란의 타깃 경로를 확정하고 다음 `syncPlayback` 이 몸을 놓게 합니다. 빈 경로면 타깃을 치웁니다(효과는 원점에 선다). */
-        void spawnTargetFromField();
+        void commitTargetPrefabPath();
         /** @brief 놓은 타깃 몸이 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */
         [[nodiscard]] bool hasTarget( Scene* pScene ) const;
         /** @brief 타깃이 원을 따라 도는 자리입니다(반지름 `kTargetOrbitRadius`, 높이 0). 각은 라디안입니다. */

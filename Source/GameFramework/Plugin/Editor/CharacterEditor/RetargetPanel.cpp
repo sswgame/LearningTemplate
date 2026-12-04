@@ -482,7 +482,7 @@ namespace sw::editor
             refreshAfterEdit();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "HowRootAndPelvisMovementIsCarried" ) );
-        bool bMapSameNames = _model.getProfile().isMappingSameNames();
+        bool bMapSameNames = _model.getProfile().shouldMapSameNames();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
         {
             _model.setMapSameNames( bMapSameNames );

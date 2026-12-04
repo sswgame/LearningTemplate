@@ -325,7 +325,7 @@ namespace sw::editor
         // 창구
         // ------------------------------------------------------------------------------
         /** @brief 프로퍼티 타입별 그리기 확장 관리자입니다(에디터 범위 서브시스템). View 가 작업 공간 헤더를 보지 않고 찾는 길이다. */
-        static PropertyDrawerSubsystem& getPropertyManager();
+        static PropertyDrawerSubsystem& getPropertyDrawerSubsystem();
         /** @brief @p scope 씬의 오브젝트 @p objectID 입니다. 미리보기 범위는 지금 겨눈 미리보기 선택의 씬이고, 겨눈 창이 미리보기가 아니거나 없으면 nullptr 입니다. */
         static GameObject* findSceneObject( EditorPropertyGridScope scope, uint64 objectID );
         /** @brief 리플렉션 타입 레지스트리입니다. */

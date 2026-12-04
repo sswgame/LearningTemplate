@@ -163,9 +163,9 @@ namespace sw
         /** @brief 테이블의 `<FootContact>` 마다 발 본 높이로 닿음을 감지하고, 닿은 발의 알림을 처리기로 보냅니다(3D 만). */
         void processFootContacts( float32 deltaSeconds );
         /** @brief 테이블의 발 닿음 본을 같은 오브젝트 유닛의 본 LOD 핵심 본으로 알립니다 — 빠지면 발이 레퍼런스 포즈로 굳어 발소리가 나지 않는다. */
-        void requireFootBones();
+        void registerFootBones();
         /** @brief 테이블에 소켓으로 맞히는 처리기(`usesBonesForHitDetection`, `HitWindow`)가 있으면 유닛이 화면 밖에서도 본을 갱신하는지 봅니다(아니면 로드 오류). */
-        void requireBonesForHitDetection() const;
+        void validateBonesForHitDetection() const;
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )
@@ -183,7 +183,7 @@ namespace sw
         SW_TRANSIENT SceneTeleportCursor                 _teleport;            ///< 순간이동하면 열린 칼 궤적의 지난 자리를 잊는다
         SW_TRANSIENT float32                             _pendingDeltaSeconds; ///< 2D 에서 복사한 프레임의 이동 구간이다.
         SW_TRANSIENT AssetReloadWatch<AnimationNotifyTable> _tableReload;
-        Subscription                                        _boneRequirement;   ///< 발 닿음 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requireFootBones`)
+        Subscription                                        _boneRequirement;   ///< 발 닿음 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`registerFootBones`)
         SW_TRANSIENT uint8                                  _bPendingFrame;     ///< 2D: 처리를 기다리는 프레임이 있다
         SW_TRANSIENT uint8                                  _bPendingRestarted; ///< 2D: 베낀 프레임 중 재생할 것이 바뀐 것이 있었다
     };

@@ -3992,7 +3992,7 @@ namespace sw
         return static_cast<int32>( result );
     }
 
-    bool VulkanRHIDevice::isCopyQueueUpload( const VulkanTextureRecord& record ) const
+    bool VulkanRHIDevice::shouldUploadOnCopyQueue( const VulkanTextureRecord& record ) const
     {
         if ( _copyQueue == VK_NULL_HANDLE || record._transferSerials._lastSerial.load( std::memory_order_acquire ) != 0 )
             return false;

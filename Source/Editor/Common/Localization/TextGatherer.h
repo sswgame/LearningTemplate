@@ -112,7 +112,7 @@ namespace sw
         void addKeyReference( string_view key, string_view origin );
         void addIssue( string_view location, string_view message, LogLevel severity );
         /** @brief 훑은 파일 수를 셉니다(보고용). */
-        void countFile() { ++_fileCount; }
+        void recordScannedFile() { ++_fileCount; }
 
         /**
          * @brief 모은 텍스트를 수집 대상 테이블 @p inoutGatherTable 에 합칩니다. @p listOtherTable 은 같은 프로젝트의 다른(손으로 쓴) 원문 테이블이며 키를 찾기만 합니다.

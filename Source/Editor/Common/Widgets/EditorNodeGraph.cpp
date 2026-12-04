@@ -876,7 +876,7 @@ namespace sw::editor
             if ( findPin( pin._pinID, candidate ) == false || EditorNodeGraphRules::canConnect( _autoLinkPin, sourceInfo, pin._pinID, candidate, outFromPin, outToPin, pReason ) == false )
                 continue;
             _autoLinkPin = 0;
-            addAutoLinkCount();
+            recordAutoLink();
             return true;
         }
         // 새 노드가 아직 없거나(다음 프레임에 그린다) 맞는 핀이 없다 — 기다릴 프레임이 다하면 요청을 버린다.

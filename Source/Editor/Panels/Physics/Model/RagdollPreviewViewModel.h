@@ -107,7 +107,7 @@ namespace sw::editor
         void populateScene( Scene& scene );
 
         /** @brief 입력란의 몸 경로를 확정하고 다음 `syncBody` 가 몸을 다시 놓게 합니다(Spawn 단추). */
-        void spawnFromField();
+        void commitBodyPrefabPath();
         /** @brief 다음 `syncBody` 가 몸을 처음 자세로 다시 놓게 합니다(Reset · Reload). */
         void requestRespawn() { _spawnedPrefabPath.clear(); }
         /**

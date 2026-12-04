@@ -216,10 +216,10 @@ namespace sw
     int32 DestructionReplicationServer::broadcastMessage()
     {
         const int32 peerCount = _pHost->getInWorldCount();
-        return countBroadcast( peerCount, _writer.send( *_pHost, NetSendTarget::all() ) );
+        return recordBroadcast( peerCount, _writer.send( *_pHost, NetSendTarget::all() ) );
     }
 
-    int32 DestructionReplicationServer::countBroadcast( int32 connectedCount, int32 sentCount )
+    int32 DestructionReplicationServer::recordBroadcast( int32 connectedCount, int32 sentCount )
     {
         _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() ) * static_cast<uint64>( MathUtil::max( 0, sentCount ) );
         // 신뢰 창이 찬 연결은 거절한다(`NetConnection::kReliableWindow`). 그 클라이언트는 이벤트가 빠지지만 다음 해시 비교에서 스냅숏으로 바로잡힌다.

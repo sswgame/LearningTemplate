@@ -381,7 +381,7 @@ namespace sw
         /** @brief 요청을 서버에 보냅니다. 보낸 요청 번호(1 부터)이고 보내지 못했으면 0 입니다. */
         [[nodiscard]] uint32 sendEdit( const hashed_string& plotID, const HousingEditRequest& request );
         /** @brief 서버의 월드에 아직 한 번도 들어가지 않았으면 true 입니다 — 그동안 요청은 보내지 말고 들고 있는다(들어간 뒤 끊긴 것과 다르다, 그때는 답이 오지 않는다). */
-        bool isAwaitingServer();
+        bool pollAwaitingServer();
         /** @brief 서버의 새 월드에 들어왔습니다 — 앞 월드에서 모으던 조각 · 적용을 기다리던 것을 버립니다(서버가 부지 상태를 처음부터 보낸다). */
         void onWorldOpened( uint32 generation ) override;
         /** @brief 들어갔던 서버의 월드와 떨어져 있으면(끊김 · 다른 씬) true 입니다 — 보낸 요청의 답이 오지 않는다. */
@@ -462,6 +462,6 @@ namespace sw
         NetMessageWriter        _writer;
         INetPeers*              _pHost;
         IDAllocator<uint32>     _requestIDAllocator;
-        uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`isAwaitingServer`)
+        uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
     };
 } // namespace sw

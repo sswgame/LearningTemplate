@@ -40,7 +40,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorStateHashCompare::isSourceIndexValid( int32 sourceIndex )
+    bool EditorStateHashCompare::validateSourceIndex( int32 sourceIndex )
     {
         const bool bValid = 0 <= sourceIndex && sourceIndex < kSourceCount;
         if ( bValid == false )
@@ -60,7 +60,7 @@ namespace sw::editor
 
     bool EditorStateHashCompare::loadFromReport( int32 sourceIndex, string_view label, string_view reportText )
     {
-        if ( isSourceIndexValid( sourceIndex ) == false )
+        if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         vector<StateHashSample> listSample;
         if ( StateHashHistorySubsystem::parseReport( reportText, listSample ) == false )
@@ -93,7 +93,7 @@ namespace sw::editor
 
     bool EditorStateHashCompare::loadFromChannel( int32 sourceIndex, const NetAddress& remote, string_view token )
     {
-        if ( isSourceIndexValid( sourceIndex ) == false )
+        if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         DebugChannelClient client;
         if ( client.connect( remote, token, kChannelTimeout ) == false )
@@ -132,7 +132,7 @@ namespace sw::editor
 
     bool EditorStateHashCompare::readObjectsFromChannel( int32 sourceIndex, uint64& outTick, vector<SceneObjectHash>& outListObject )
     {
-        if ( isSourceIndexValid( sourceIndex ) == false )
+        if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         const ChannelOrigin& origin = _arrChannel[sourceIndex];
         if ( origin._bValid == false )
@@ -182,7 +182,7 @@ namespace sw::editor
 
     void EditorStateHashCompare::setClientOrigin( int32 sourceIndex, int32 processIndex )
     {
-        if ( isSourceIndexValid( sourceIndex ) )
+        if ( validateSourceIndex( sourceIndex ) )
             _arrClientProcess[sourceIndex] = processIndex;
     }
 
@@ -230,7 +230,7 @@ namespace sw::editor
 
     bool EditorStateHashCompare::loadFromFile( int32 sourceIndex, const AbsolutePath& path )
     {
-        if ( isSourceIndexValid( sourceIndex ) == false )
+        if ( validateSourceIndex( sourceIndex ) == false )
             return false;
         string text;
         if ( FileUtil::readTextFile( path, text ).has_value() == false )
@@ -255,7 +255,7 @@ namespace sw::editor
 
     void EditorStateHashCompare::clearSource( int32 sourceIndex )
     {
-        if ( isSourceIndexValid( sourceIndex ) == false )
+        if ( validateSourceIndex( sourceIndex ) == false )
             return;
         _arrSource[sourceIndex]        = EditorStateHashSource{};
         _arrChannel[sourceIndex]       = ChannelOrigin{};

@@ -105,7 +105,7 @@ namespace sw
     void GameModuleManager::beginFrame()
     {
         _frameState                  = ModuleFrameState{};
-        _frameState._bGameplayActive = queryGameplayActive() ? SW_TRUE : SW_FALSE;
+        _frameState._bGameplayActive = isGameplayActive() ? SW_TRUE : SW_FALSE;
         // 호스트 모듈(에디터)이 없으면 월드는 처음부터 플레이 중이다(에디터가 있으면 Play, Stop 이 정한다). 켜지 않으면 onBeginPlay 가 불리지 않는다.
         // 이미 켜져 있으면 아무 일도 없다.
         const bool bStartWorldPlay = _pSceneManager != nullptr && canControlWorldPlay() == false && _pSceneManager->isWorldPlaying() == false;

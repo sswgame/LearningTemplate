@@ -461,7 +461,7 @@ namespace sw
         return _boneRequirementSubscriptions.issue( id );
     }
 
-    bool SkeletalMeshComponent::requireBonesWhenNotRendered( string_view userName ) const
+    bool SkeletalMeshComponent::validateBonesWhenNotRendered( string_view userName ) const
     {
         if ( hasBonesWhenNotRendered() )
             return true;

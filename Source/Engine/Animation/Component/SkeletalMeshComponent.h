@@ -217,7 +217,7 @@ namespace sw
          *        (`AlwaysTickPose`) 데이터 오류를 남기고 false 입니다 — 화면 밖 판정이 마지막으로 보이던 포즈의 소켓으로 맞히지 않게.
          * @param userName 오류에 쓸 사용처 이름(컴포넌트 · 처리기)입니다.
          */
-        bool requireBonesWhenNotRendered( string_view userName ) const;
+        bool validateBonesWhenNotRendered( string_view userName ) const;
         /** @brief 미러 표를 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 `<이름>.mirrortable.xml` 을 본 LOD 와 같은 규칙으로 읽습니다). nullptr 이면 표 없음입니다. */
         void setMirrorTable( shared_ptr<const SkeletonMirrorTable> table ) { _mirrorBoneMap.setTable( std::move( table ) ); }
         /**
@@ -254,7 +254,7 @@ namespace sw
          *          (따르는 유닛도 공유를 켜야 한다).
          */
         void setShareCrowdPose( bool bShare );
-        bool isShareCrowdPose() const { return _bShareCrowdPose == SW_TRUE; }
+        bool shouldShareCrowdPose() const { return _bShareCrowdPose == SW_TRUE; }
         /** @brief 지금 군중 공유 상태를 반환합니다. */
         AnimationCrowdMode getCrowdMode() const { return _crowdMode; }
         /** @brief 나누는 묶음을 반환합니다(나누지 않으면 nullptr). */

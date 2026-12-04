@@ -148,7 +148,7 @@ namespace sw
          * @details `onAfterReload` 는 새 라이브러리의 코드가 처음 도는 지점(API 바인딩, 인스턴스 생성, 상태 복원)이라 `ModuleCallGuard` 로
          *          보호한다. 결함이 나면 그래프를 막고 `onReloadFault` 를 부른다.
          */
-        [[nodiscard]] Subscription setModuleClient( string_view moduleName, IReloadableModuleClient& client );
+        [[nodiscard]] Subscription registerModuleClient( string_view moduleName, IReloadableModuleClient& client );
 
         /**
          * @brief 연쇄 교체 대상이 모두 prepare 된 뒤 첫 commit 직전에 부를 콜백을 목록에 더합니다. 구독이 사라지면 그 항목만 빠집니다.
@@ -169,7 +169,7 @@ namespace sw
          * @details TaskSubsystem 만으로는 부족하다. RenderThread 는 App 소유라 Engine 에서 직접 볼 수 없으므로, 모듈 호스트가
          *          renderThread->waitIdle() 와 device.waitIdle() 을 여기에 연결해야 Present 훅이 실행 중인 라이브러리를 FreeLibrary 하지 않는다.
          */
-        [[nodiscard]] Subscription setFlushWorkers( FlushWorkersDelegate delegate );
+        [[nodiscard]] Subscription registerFlushWorkers( FlushWorkersDelegate delegate );
 
         /** @brief DLL 그래프가 섞인 상태로 보고 이후 리로드를 막습니다. 프로세스를 다시 시작해야 합니다. */
         void markGraphBroken( string_view reason );

@@ -589,7 +589,7 @@ namespace sw::editor
                 if ( readAbsolutePath.has_value() == false )
                     return DevCommandFailure::make( readAbsolutePath.error()._reason );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
-                if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
+                if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create prefab" ) == false ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
                 // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
                 GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();

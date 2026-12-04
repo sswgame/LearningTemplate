@@ -661,7 +661,7 @@ namespace sw
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       transferLock{ _transferMutex };
         // 처음 올리는 텍스처는 전송 전용 패밀리의 복사 큐로 낸다(언리얼 Vulkan RHI 의 전송 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 acquire 로 넘겨받는다.
-        const bool bCopyQueue = isCopyQueueUpload( *pRecord );
+        const bool bCopyQueue = shouldUploadOnCopyQueue( *pRecord );
         return RHITextureTransferDriver::runJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this, bCopyQueue]( VulkanRHIDevice::VulkanTransferJob& job )
         { return beginTransferJob( job, bCopyQueue ); },

@@ -238,7 +238,7 @@ namespace sw
                     return failConnection( "malformed PING" );
                 if ( ( header._flags & HTTP2FrameHeader::kFlagAck ) != 0 )
                     return {};
-                expected<void> counted = countControlReply( now );
+                expected<void> counted = recordControlReply( now );
                 if ( counted.has_value() == false )
                     return counted;
                 uint8 arrOpaque[kPingOpaqueSize];
@@ -279,7 +279,7 @@ namespace sw
         return {}; // 모르는 종류는 무시한다(RFC 9113 4.1)
     }
 
-    expected<void> HTTP2Connection::countControlReply( MonotonicMilliseconds now )
+    expected<void> HTTP2Connection::recordControlReply( MonotonicMilliseconds now )
     {
         // 답을 끌어내는 프레임은 상대가 공짜로 보내고 쓰기 비용은 우리가 치른다(nghttp2 · Go net/http2 도 답 프레임 수를 묶는다). 우리는 1 초 창으로 센다.
         if ( now - _controlWindowStart >= Duration::fromSeconds( 1 ) )
@@ -299,7 +299,7 @@ namespace sw
             return failConnection( "SETTINGS on a stream" );
         if ( ( header._flags & HTTP2FrameHeader::kFlagAck ) != 0 )
             return header._length == 0 ? expected<void>{} : failConnection( "SETTINGS acknowledgement has a body" );
-        expected<void> counted = countControlReply( now );
+        expected<void> counted = recordControlReply( now );
         if ( counted.has_value() == false )
             return counted;
         vector<HTTP2Setting> listSetting;

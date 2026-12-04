@@ -265,8 +265,8 @@ namespace sw
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
         /** @brief `prepareTextureFor*` 셋의 몸통입니다. 핸들을 보고 패스를 닫은 뒤 원소 하나짜리 `transitionTexturesNative` 로 낸다. */
         void prepareTexture( RHITextureHandle texture, RHITextureState state, const utf8* pOperation );
-        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIDevice::requireBufferKind`, 아니면 알리고 false). */
-        [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
+        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIDevice::validateBufferKind`, 아니면 알리고 false). */
+        [[nodiscard]] bool validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
         /** @brief 두 버퍼의 바이트 수(`findBufferBytes`)로 간접 인자의 범위 · 정렬을 봅니다(`RHICheckedIndirectArgs::check`). 개수 버퍼가 0 이면 그 칸은 보지 않는다. */
         [[nodiscard]] RHICheckedIndirectArgs validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
                                                                    uint32 countOffset, const utf8* pOperation ) const;

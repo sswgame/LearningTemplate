@@ -129,7 +129,7 @@ namespace sw
         return *passOrder > stopOrder || drawIndex > stopDraw;
     }
 
-    bool RenderDebugRegistrySubsystem::allowDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount )
+    bool RenderDebugRegistrySubsystem::recordDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount )
     {
         ScopedLock<mutex>      lock{ _frameMutex };
         const uint32           drawIndex = _mapPassDraw[passName]++;

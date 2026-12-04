@@ -36,7 +36,7 @@ namespace sw
         LocalDeviceKeyProvider( const AbsolutePath& keyFilePath, INetSecurityProvider* pSecurityProvider );
         ~LocalDeviceKeyProvider() override;
 
-        [[nodiscard]] bool getSealKey( uint8 ( &outKey )[kKeySize] ) override;
+        [[nodiscard]] bool tryGetSealKey( uint8 ( &outKey )[kKeySize] ) override;
 
     private:
         /**

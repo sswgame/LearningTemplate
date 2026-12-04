@@ -225,7 +225,7 @@ namespace sw
         GameObject*            pPawnOwner = pawn.getOwner();
         NavMeshAgentComponent* pAgent     = pPawnOwner != nullptr ? pPawnOwner->getComponent<NavMeshAgentComponent>() : nullptr;
         if ( pAgent != nullptr )
-            return computeAgentMoveDirection( *pAgent );
+            return updateAgentMoveDirection( *pAgent );
         if ( _bHasDestination == SW_FALSE )
             return float3{};
         const float32 deltaX   = _destination._x - pawnPosition._x;
@@ -240,7 +240,7 @@ namespace sw
         return float3{ deltaX / distance, 0.0f, deltaZ / distance };
     }
 
-    float3 AIControllerComponent::computeAgentMoveDirection( NavMeshAgentComponent& agent )
+    float3 AIControllerComponent::updateAgentMoveDirection( NavMeshAgentComponent& agent )
     {
         // 에이전트는 경로 · 군중 회피로 속도만 낸다(SteerOnly) — 그 속도를 이동 축으로 넣고, 움직이는 것은 플레이어와 같은 폰 이동이다.
         if ( agent.getDriveMode() != NavAgentDriveMode::SteerOnly && _bWarnedDriveMode == SW_FALSE )

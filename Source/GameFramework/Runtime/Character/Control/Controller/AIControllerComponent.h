@@ -137,7 +137,7 @@ namespace sw
         /** @brief 이번 틱에 갈 월드 방향(XZ, 길이 0..1)을 정합니다. 닿았으면 목적지를 지웁니다. */
         float3 computeMoveDirection( const PawnComponent& pawn, const float3& pawnPosition );
         /** @brief 내비 에이전트(SteerOnly)가 낸 속도를 이동 방향으로 씁니다. 목적지를 한 번 요청하고, 닿거나 경로가 없으면 목적지를 지웁니다. */
-        float3 computeAgentMoveDirection( NavMeshAgentComponent& agent );
+        float3 updateAgentMoveDirection( NavMeshAgentComponent& agent );
         /** @brief 트리를 처음 한 번 읽어 실행기를 준비합니다. 읽지 못하면 오류를 한 번 남기고 false 입니다(다시 읽지 않는다). 트리가 없고 필요도 없으면 false 입니다. */
         bool prepareBehaviorTree();
 

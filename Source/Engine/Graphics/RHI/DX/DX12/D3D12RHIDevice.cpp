@@ -163,7 +163,7 @@ namespace sw
     {
         // 전송 리스트의 복사는 추적 상태에서 잠시 @p detourState 로 갔다가 같은 상태로 돌아온다 — 추적 값은 바꾸지 않는다. 서브리소스마다 상태가 갈라졌으면
         // 서브리소스마다 배리어를 낸다(R-10). 추적하지 않는 텍스처는 COMMON 에서 출발한다.
-        // 복사 큐 리스트에는 배리어를 내지 않는다. 복사 큐는 COMMON 에서 시작한 리소스만 받고(isCopyQueueUpload 가 보장), 복사가 COPY_DEST · COPY_SOURCE 로
+        // 복사 큐 리스트에는 배리어를 내지 않는다. 복사 큐는 COMMON 에서 시작한 리소스만 받고(shouldUploadOnCopyQueue 가 보장), 복사가 COPY_DEST · COPY_SOURCE 로
         // 암시적 승격하며, ExecuteCommandLists 가 끝나면 COMMON 으로 감쇠한다. COPY_DEST 로 바꾸는 배리어는 디버그 레이어가 오류로 본다(enhanced barriers 의 복사 큐는
         // COMMON 레이아웃만 쓴다). https://learn.microsoft.com/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#implicit-state-transitions
         if ( pList->GetType() == D3D12_COMMAND_LIST_TYPE_COPY )
@@ -647,7 +647,7 @@ namespace sw
             return;
 
         // 손실을 처음 본 쪽이 `reportDeviceLost` 로 보고했다(브레드크럼 · DRED 는 `reportDeviceFaultInternal`). 여기서는 반복 로그만 막는다.
-        if ( isDeviceRemoved() )
+        if ( pollDeviceRemoved() )
             _bDeviceRemovedLogged.store( SW_TRUE, std::memory_order_relaxed );
     }
 
@@ -1793,7 +1793,7 @@ namespace sw
         return true;
     }
 
-    bool D3D12RHIDevice::isDeviceRemoved()
+    bool D3D12RHIDevice::pollDeviceRemoved()
     {
         if ( _device == nullptr || SUCCEEDED( _device->GetDeviceRemovedReason() ) )
             return false;
@@ -1803,7 +1803,7 @@ namespace sw
 
     bool D3D12RHIDevice::pollDeviceLost()
     {
-        return _transferSerials.isLost() || isDeviceRemoved();
+        return _transferSerials.isLost() || pollDeviceRemoved();
     }
 
     bool D3D12RHIDevice::waitForPreviousFrame()
@@ -1811,7 +1811,7 @@ namespace sw
         if ( _commandQueue == nullptr || _fence == nullptr || _idleFence == nullptr )
             return false;
 
-        if ( isDeviceRemoved() )
+        if ( pollDeviceRemoved() )
             return false;
 
         // 업로드 내보내기와 Signal · 올리기를 한 락 안에서 한다(`_fence` 의 설명). 기다리는 것은 락 밖에서다.
@@ -1842,18 +1842,18 @@ namespace sw
             return false;
         _frameFenceRing.markAllCompleted(); // 큐는 낸 차례대로 실행한다 — 방금 Signal 이 지났으면 앞서 낸 프레임도 모두 끝났다
 
-        if ( isDeviceRemoved() )
+        if ( pollDeviceRemoved() )
             return false;
         _swapChain.acquireNextImage();
         return true;
     }
 
-    void D3D12RHIDevice::waitForRingSlot()
+    void D3D12RHIDevice::acquireRecordingSlot()
     {
         if ( _fence == nullptr )
             return;
 
-        if ( isDeviceRemoved() )
+        if ( pollDeviceRemoved() )
             return;
 
         // 기록 칸을 앞 프레임이 아직 쓰면 그 프레임의 펜스 값(= 시리얼)을 기다린다. 기다리지 못했으면(시한 · 장치 제거) 칸을 GPU 가 아직 읽을 수 있어
@@ -1885,14 +1885,14 @@ namespace sw
         if ( FAILED( fence.SetEventOnCompletion( fenceValue, fenceEvent ) ) )
         {
             CloseHandle( fenceEvent );
-            return isDeviceRemoved() == false && fence.GetCompletedValue() >= fenceValue;
+            return pollDeviceRemoved() == false && fence.GetCompletedValue() >= fenceValue;
         }
         // 장치가 제거되면 모든 펜스가 UINT64_MAX 로 신호돼 이벤트도 깨어난다(ID3D12Device::GetDeviceRemovedReason 문서). 그래서 깨어난 뒤에도 제거 사유를 묻는다 —
         // 제거된 장치의 펜스 값은 GPU 가 그 지점을 지났다는 뜻이 아니다.
         const bool bReached = waitForGPU( pWhat, [this, &fence, fenceValue, fenceEvent]( Duration slice )
         {
             const bool bDone = WaitForSingleObject( fenceEvent, static_cast<DWORD>( slice.toMilliseconds() ) ) == WAIT_OBJECT_0 || fence.GetCompletedValue() >= fenceValue;
-            if ( isDeviceRemoved() )
+            if ( pollDeviceRemoved() )
                 return RHIFenceWaitStep::DeviceLost;
             return bDone ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
         } );
@@ -1905,7 +1905,7 @@ namespace sw
         if ( _commandQueue == nullptr || _fence == nullptr )
             return;
 
-        if ( isDeviceRemoved() )
+        if ( pollDeviceRemoved() )
             return;
 
         // Signal 과 올리기를 업로드 락 안에서 한 덩어리로 한다. 다른 스레드의 업로드가 그 사이에 기록 시리얼을 읽고 복사를 실행하면
@@ -2171,7 +2171,7 @@ namespace sw
             _pipelineCacheFile.saveIfDue( static_cast<uint64>( _pipelineLibrary->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
         if ( _frameStreamState._bRecording == SW_FALSE )
         {
-            waitForRingSlot();
+            acquireRecordingSlot();
             _allocator->SetCurrentFrameIndex( static_cast<UINT>( _frameFenceRing.getRecordingSerial() ) ); // 예산을 다시 읽는다
             D3D12MA::Budget localBudget{};
             D3D12MA::Budget nonLocalBudget{};
@@ -2823,7 +2823,7 @@ namespace sw
         ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? _listFreeCopyTransferJob : _listFreeTransferJob ).push_back( std::move( job ) );
     }
 
-    bool D3D12RHIDevice::isCopyQueueUpload( RHITextureHandle texture )
+    bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )
     {
         if ( _copyQueue == nullptr )
             return false;
@@ -2881,7 +2881,7 @@ namespace sw
         _mapTextureTransferMarks[texture].recordWrite( serial );
     }
 
-    uint64 D3D12RHIDevice::findTextureTransferSerial( RHITextureHandle texture )
+    uint64 D3D12RHIDevice::findTextureTransferSerial( RHITextureHandle texture ) const
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
         const auto        foundIt = _mapTextureTransferMarks.find( texture );

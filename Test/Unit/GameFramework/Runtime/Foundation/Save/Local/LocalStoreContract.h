@@ -29,7 +29,7 @@ namespace sw::test
     {
     public:
         uint8 _fillByte{ 0x5A };
-        bool  getSealKey( uint8 ( &outKey )[kKeySize] ) override
+        bool  tryGetSealKey( uint8 ( &outKey )[kKeySize] ) override
         {
             std::memset( outKey, _fillByte, kKeySize );
             return true;

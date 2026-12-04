@@ -40,7 +40,7 @@ namespace sw
 
         struct WesternHorseComponentAutomationStepsInternal
         {
-            static expected<void> validateFeedHorse( const AutomationStep& step ) { return step.hasRequiredAttributes( { "horse", "food" }, { "horse", "food" } ); }
+            static expected<void> validateFeedHorse( const AutomationStep& step ) { return step.validateRequiredAttributes( { "horse", "food" }, { "horse", "food" } ); }
 
             static bool runFeedHorse( IAutomationStepContext& context, const AutomationStep& step )
             {

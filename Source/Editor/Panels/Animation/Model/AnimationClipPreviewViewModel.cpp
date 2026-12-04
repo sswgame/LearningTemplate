@@ -57,7 +57,7 @@ namespace sw::editor
         _body = GameObjectHandle{};
     }
 
-    void AnimationClipPreviewViewModel::spawnFromField()
+    void AnimationClipPreviewViewModel::commitBodyPrefabPath()
     {
         _activePrefabPath = _bodyPrefabPath;
         _spawnedPrefabPath.clear(); // 다음 그리기가 몸을 다시 놓는다

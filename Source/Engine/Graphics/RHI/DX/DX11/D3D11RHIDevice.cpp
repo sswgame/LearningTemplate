@@ -836,7 +836,7 @@ namespace sw
         reportDeviceLost( cause.c_str() );
     }
 
-    bool D3D11RHIDevice::isDeviceRemoved()
+    bool D3D11RHIDevice::pollDeviceRemoved()
     {
         if ( _device == nullptr )
             return false;
@@ -849,7 +849,7 @@ namespace sw
 
     bool D3D11RHIDevice::pollDeviceLost()
     {
-        return _transferSerials.isLost() || isDeviceRemoved();
+        return _transferSerials.isLost() || pollDeviceRemoved();
     }
 
     bool D3D11RHIDevice::debugRemoveDevice()
@@ -864,11 +864,11 @@ namespace sw
 
     void D3D11RHIDevice::reportQueryFailure( HRESULT hr, const utf8* pStage )
     {
-        if ( isDeviceRemoved() == false )
+        if ( pollDeviceRemoved() == false )
             markDeviceLost( pStage, hr );
     }
 
-    bool D3D11RHIDevice::isEventQueryDone( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags )
+    bool D3D11RHIDevice::pollEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, UINT getDataFlags )
     {
         BOOL          bDone = FALSE;
         const HRESULT hr    = context->GetData( pQuery, &bDone, sizeof( bDone ), getDataFlags );
@@ -887,7 +887,7 @@ namespace sw
         return waitForGPU( pWhat, [this, &context, pQuery]( Duration slice )
         {
             (void)slice;
-            if ( isEventQueryDone( context, pQuery, 0 ) )
+            if ( pollEventQuery( context, pQuery, 0 ) )
                 return isDeviceLost() ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Reached; // 읽기 실패도 "끝남" 으로 온다
             ThreadUtil::yield();
             return RHIFenceWaitStep::Pending;
@@ -1149,7 +1149,7 @@ namespace sw
                 // 장치 제거 · 리셋은 markDeviceLost 한 입구로만 알린다(DX12 와 같다). 손실이 아닌 실패만 따로 한 번 남긴다.
                 if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET )
                     markDeviceLost( "Present", hr );
-                else if ( isDeviceRemoved() == false ) // 다른 실패 코드여도 제거 이유가 실패면 손실로 표시된다(DEVICE_HUNG 등)
+                else if ( pollDeviceRemoved() == false ) // 다른 실패 코드여도 제거 이유가 실패면 손실로 표시된다(DEVICE_HUNG 등)
                     SW_LOG_ERROR_ONCE_ID( "D3D11.PresentFailedHr", "Present failed hr=%#", static_cast<uint32>( hr ) );
             }
         }
@@ -1190,7 +1190,7 @@ namespace sw
             (void)_frameFenceRing.retire( [this, &context]( uint32 slot, uint64 serial )
             {
                 (void)serial;
-                return isEventQueryDone( context, _arrFrameDoneQuery[slot].Get(), D3D11_ASYNC_GETDATA_DONOTFLUSH );
+                return pollEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11_ASYNC_GETDATA_DONOTFLUSH );
             } );
         }
         // 콜백은 즉시 컨텍스트 잠금 밖에서 부른다 — 비동기 되읽기의 콜백이 같은 잠금을 잡고 Map 한다.

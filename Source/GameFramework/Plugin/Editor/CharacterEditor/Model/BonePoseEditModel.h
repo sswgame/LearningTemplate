@@ -2,7 +2,7 @@
  * @file BonePoseEditModel.h
  * @brief 스켈레톤(`.skeleton.xml`)을 읽어 본 목록 · 본 트리를 주고, 레퍼런스 포즈 덮어쓰기(`*.refpose.xml`)를 편집하는 모델입니다. ImGui 와 씬을 모릅니다.
  * @details 스켈레톤은 재임포트가 다시 쓰는 산출물이라 읽기만 한다. 편집은 `ReferencePoseOverride` 에만 쌓고 파일로 쓴다(적은 필드만 쓴다 — 위치만 고치면 회전 · 스케일은 임포트 값).
- *          본의 "지금 값"(`getEffectiveTransform`)은 스켈레톤의 레퍼런스 포즈 위에 덮어쓰기를 얹은 결과이다. 좌우 짝은 이름 규칙(`MirrorNameRules`)으로 찾아 쌍으로 등록한다.
+ *          본의 "지금 값"(`tryGetEffectiveTransform`)은 스켈레톤의 레퍼런스 포즈 위에 덮어쓰기를 얹은 결과이다. 좌우 짝은 이름 규칙(`MirrorNameRules`)으로 찾아 쌍으로 등록한다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -55,7 +55,7 @@ namespace sw::editor
         // --- 포즈 ----------------------------------------------------------------------------------------------------
 
         /** @brief 본의 지금 로컬 변환입니다 — 임포트 레퍼런스 위에 덮어쓰기를 얹은 값. 본이 없으면 false 입니다. */
-        [[nodiscard]] bool getEffectiveTransform( const hashed_string& bone, BoneTransform& outTransform ) const;
+        [[nodiscard]] bool tryGetEffectiveTransform( const hashed_string& bone, BoneTransform& outTransform ) const;
         /** @brief 본에 덮어쓰기가 있으면 true 입니다. */
         bool                         hasOverride( const hashed_string& bone ) const { return _override.findOverride( bone ) != nullptr; }
         const ReferencePoseOverride& getOverride() const { return _override; }

@@ -108,7 +108,7 @@ namespace sw::editor
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal = EditorSiblingOrderInternal;
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Move beside" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Move beside" ) == false )
             return false;
         const bool bInvalidDragTarget = pDragged == nullptr || pTarget == nullptr || pDragged == pTarget;
         if ( bInvalidDragTarget )
@@ -181,7 +181,7 @@ namespace sw::editor
 
     GameObject* EditorSiblingOrder::createFolder( GameObjectManager& manager, GameObject* pParent )
     {
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create folder" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create folder" ) == false )
             return nullptr;
         EditorTransaction transaction{ "Create Folder" };
         GameObject*       pFolder = EditorSceneCommands::create( transaction, &manager, pParent );

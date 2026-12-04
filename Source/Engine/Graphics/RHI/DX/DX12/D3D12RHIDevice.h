@@ -237,7 +237,7 @@ namespace sw
         void copyBindlessDescriptorToRingSlot( uint32 slot, RHIDescriptorIndex index );
         /** @brief 새 번호 @p index 의 디스크립터를 모든 링 사본에 씁니다(등록 · null 텍스처). */
         void copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex index );
-        /** @brief 링이 지금 슬롯에 들어온 직후(앞 사용의 펜스를 지난 뒤, 기록 전) 그 슬롯의 예약된 다시 쓰기를 사본에 씁니다. `waitForRingSlot` 이 부른다. */
+        /** @brief 링이 지금 슬롯에 들어온 직후(앞 사용의 펜스를 지난 뒤, 기록 전) 그 슬롯의 예약된 다시 쓰기를 사본에 씁니다. `acquireRecordingSlot` 이 부른다. */
         void flushBindlessRingSlot();
         /** @brief 스왑체인이 만든 백버퍼 포맷입니다. 백버퍼 PSO 의 렌더 타깃 포맷이 여기서 나옵니다. */
         RHIFormat     getBackBufferFormat() const override { return _swapChain.getFormat(); }
@@ -487,7 +487,7 @@ namespace sw
         using BindlessReadSlot     = RHIBindlessReadSlot;
 
         // 버퍼 갱신(updateBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
-        // 새로 만들지 않도록 재사용한다. 이 슬롯은 waitForRingSlot() 이 이미 보장한 프레임 링 안전성에
+        // 새로 만들지 않도록 재사용한다. 이 슬롯은 acquireRecordingSlot() 이 이미 보장한 프레임 링 안전성에
         // 편승한다(같은 인덱스를 다시 쓸 때는 constant::render::kMaxFrameCountInFlight 프레임 전 제출이 이미 GPU 에서 끝났다).
         // 텍스처 전송(submitTexture*)은 이 슬롯을 쓰지 않는다 — 전송 작업과 스테이징 링이 따로 있다(`D3D12TransferJob`, `D3D12StagingRing`).
         /**
@@ -589,7 +589,7 @@ namespace sw
         /**
          * @brief 기록 칸(`_frameFenceRing.getRecordingSlot`)을 앞 프레임이 아직 쓰면 그 프레임을 기다리고, 칸이 비면 칸의 상수 버퍼 · bindless 사본을 채웁니다.
          */
-        void waitForRingSlot();
+        void acquireRecordingSlot();
         /**
          * @brief @p fence 가 @p fenceValue 에 닿을 때까지 기다립니다(이미 지났으면 바로 true). 공통 GPU 대기(`IRHIDevice::waitForGPU`)를 쓴다.
          * @details 시한을 넘기거나 장치가 제거되면 장치 소실로 보고하고 false 다. Signal 하지 않은 값을 넘기면 시한까지 기다린 뒤 장치 소실이 된다.
@@ -696,7 +696,7 @@ namespace sw
          * @details 만들 때 크기를 넘는 쓰기는 자른다. 그대로 복사하면 다음 슬롯(다음 프레임의 값)까지 덮어쓴다.
          */
         void writeConstantBufferSlot( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size );
-        /** @brief 링이 넘어온 슬롯에 옛 값이 남은 상수 버퍼를 마지막 값으로 채웁니다(`RHIConstantBufferMirror`). `waitForRingSlot` 이 부릅니다. */
+        /** @brief 링이 넘어온 슬롯에 옛 값이 남은 상수 버퍼를 마지막 값으로 채웁니다(`RHIConstantBufferMirror`). `acquireRecordingSlot` 이 부릅니다. */
         void fillConstantBufferSlot();
         /**
          * @brief 디스크 파이프라인 라이브러리(`ID3D12PipelineLibrary`)를 읽어 엽니다 — Vulkan 파이프라인 캐시와 같은 자리 · 같은 파일 규칙(`RHIPipelineCacheFile`)입니다.
@@ -771,7 +771,7 @@ namespace sw
          * @details 복사 큐는 COMMON 상태로 시작하는 리소스만 받고 배리어 없이 COPY_DEST 로 암시적 승격한다. 첫 업로드 전에는 그래픽스 큐가 이 텍스처를 읽지 않는다(bindless 등록이 첫 업로드 완료를 기다린다,
          *          `RHITransferSerials::isFirstUploadComplete`). 두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
          */
-        [[nodiscard]] bool isCopyQueueUpload( RHITextureHandle texture );
+        [[nodiscard]] bool shouldUploadOnCopyQueue( RHITextureHandle texture );
         /**
          * @brief 그래픽스 큐가 지금까지 복사 큐에 낸 일을 GPU 에서 기다리게 합니다(`ID3D12CommandQueue::Wait`). 새로 낸 복사가 없으면 아무것도 하지 않습니다. 어느 스레드에서나 부릅니다.
          * @details 그래픽스 큐에 일을 내기 직전에 부른다(`flushPendingUploads` · 그래픽스 큐 전송 제출). 그 뒤에 낸 그리기 · 구간 쓰기 · 되읽기가 복사 큐의 첫 업로드를 앞지르지 않는다.
@@ -796,16 +796,16 @@ namespace sw
          * @details DXGI_ERROR_DEVICE_REMOVED · DEVICE_RESET · DEVICE_HUNG 등 제거 이유가 실패인 모든 경우가 이 한 곳으로 표시된다 — 호출 결과를 보는 자리마다 따로 표시하면 빠뜨린 자리의 티켓이
          *          손실 뒤에도 `Pending` 으로 남는다. 장치가 없으면 false 입니다.
          */
-        bool isDeviceRemoved();
+        bool pollDeviceRemoved();
         /**
-         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `isDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
+         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `pollDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
          * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
          */
         bool pollDeviceLost();
         /** @brief 이 텍스처에 마지막으로 제출한 전송(업로드 또는 읽기 원본)의 시리얼을 기록합니다(bindless 등록 보호와 파괴 지연이 읽는다). */
         void recordTextureTransfer( RHITextureHandle texture, uint64 serial );
         /** @brief 이 텍스처에 마지막으로 제출한 전송의 시리얼입니다. 없으면 0 입니다. */
-        [[nodiscard]] uint64 findTextureTransferSerial( RHITextureHandle texture );
+        [[nodiscard]] uint64 findTextureTransferSerial( RHITextureHandle texture ) const;
         /** @brief 텍스처의 첫 업로드가 끝났는지(또는 올린 적이 없는지) 봅니다(`IRHIDevice::describeTextureNative`). */
         [[nodiscard]] bool isTextureFirstUploadComplete( RHITextureHandle texture ) const;
         /** @brief 텍스처를 파괴할 때 전송 시리얼 칸을 지웁니다. */
@@ -992,7 +992,7 @@ namespace sw
         uint64                              _queueSyncValue;     ///< 마지막으로 신호한 포크 값(렌더 스레드만 올린다)
         uint64                              _computeFenceValue;  ///< 마지막으로 신호한 컴퓨트 값
         uint64                              _computeWaitedValue; ///< 그래픽스 큐가 이미 기다린 컴퓨트 값 — 프레임 끝이 그 위를 모두 기다린다
-        /// @brief 복사 큐(COPY)입니다. 처음 올리는 텍스처의 업로드를 낸다(`isCopyQueueUpload`). 만들지 못하면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
+        /// @brief 복사 큐(COPY)입니다. 처음 올리는 텍스처의 업로드를 낸다(`shouldUploadOnCopyQueue`). 만들지 못하면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
         Microsoft::WRL::ComPtr<ID3D12CommandQueue> _copyQueue;
         /// @brief 복사 큐가 작업마다 신호하는 펜스입니다. 전송 펜스와 따로다 — 두 큐가 한 펜스를 신호하면 늦게 낸 쪽의 값이 먼저 올라 앞선 제출이 끝난 것처럼 보인다.
         Microsoft::WRL::ComPtr<ID3D12Fence>               _copyFence;
@@ -1036,7 +1036,7 @@ namespace sw
 
         /**
          * @brief GPU 타임스탬프입니다. 링 슬롯마다 `constant::render::kMaxGPUTimestampSlot` 개의 슬롯을 씁니다.
-         * @details 읽기는 `waitForRingSlot()` 이 그 슬롯의 펜스를 통과시킨 직후에 한다. 그때가
+         * @details 읽기는 `acquireRecordingSlot()` 이 그 슬롯의 펜스를 통과시킨 직후에 한다. 그때가
          *          "그 프레임의 GPU 작업이 끝났음" 이 이미 보장된 유일한 지점이라, 측정하려고 파이프라인을
          *          멈춰 세우는 일이 없다.
          */

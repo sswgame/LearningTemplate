@@ -130,7 +130,7 @@ namespace sw::editor
             string     _token{};
             bool       _bValid{ false };
         };
-        [[nodiscard]] bool isSourceIndexValid( int32 sourceIndex );
+        [[nodiscard]] bool validateSourceIndex( int32 sourceIndex );
 
     private:
         EditorStateHashSource     _arrSource[kSourceCount];

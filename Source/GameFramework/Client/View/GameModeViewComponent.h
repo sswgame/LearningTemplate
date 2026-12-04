@@ -78,7 +78,7 @@ namespace sw
         static constexpr uint8 kMoveSlot = 0xFF;
 
         /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라면 nullptr 입니다. */
-        const Slot* findOrAssign( const hashed_string& action, Query query ) const;
+        const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
         /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */
         static float32& findValueSlot( ControlIntent& intent, uint8 index );
         static float32  readValueSlot( const ControlIntent& intent, uint8 index );

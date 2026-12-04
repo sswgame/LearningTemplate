@@ -566,7 +566,7 @@ namespace sw
         refreshTickEnabled();
 
         if ( pActiveEffect->_bInhibited == SW_FALSE )
-            engageActiveEffect( *pActiveEffect );
+            addActiveEffectGrants( *pActiveEffect );
         dispatchCues( pActiveEffect->_spec, AbilityPresentationPhase::Added, 1.0f );
         _effectAppliedMulticast.broadcast( *pActiveEffect );
 
@@ -587,13 +587,13 @@ namespace sw
 
         // 멈춘 이펙트는 이미 뗐다.
         if ( activeEffect._bInhibited == SW_FALSE )
-            disengageActiveEffect( activeEffect );
+            removeActiveEffectGrants( activeEffect );
         dispatchCues( activeEffect._spec, AbilityPresentationPhase::Removed, 0.0f );
         refreshTickEnabled();
         _effectRemovedMulticast.broadcast( activeEffect );
     }
 
-    void AbilitySystemComponent::engageActiveEffect( ActiveGameplayEffect& activeEffect )
+    void AbilitySystemComponent::addActiveEffectGrants( ActiveGameplayEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kGrantDelta );
         for ( const hashed_string& abilityID : activeEffect._spec._pDef->_listGrantedAbility )
@@ -608,7 +608,7 @@ namespace sw
         }
     }
 
-    void AbilitySystemComponent::disengageActiveEffect( ActiveGameplayEffect& activeEffect )
+    void AbilitySystemComponent::removeActiveEffectGrants( ActiveGameplayEffect& activeEffect )
     {
         _ownedTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kRevokeDelta );
         for ( const AbilitySpecHandle& handle : activeEffect._listGrantedAbilityHandle )

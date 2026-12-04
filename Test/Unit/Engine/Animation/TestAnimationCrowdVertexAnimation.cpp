@@ -144,7 +144,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
     SW_EXPECT_TRUE( pMesh->getSkinSourceMesh() == nullptr );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own );
     pMesh->updateCrowdMembership( crowd );
-    SW_EXPECT_TRUE( pMesh->isShareCrowdPose() );
+    SW_EXPECT_TRUE( pMesh->shouldShareCrowdPose() );
     pMesh->setMesh( rig._mesh );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 메시가 다시 오면 다시 판정에 든다

@@ -138,7 +138,7 @@ namespace sw
         /** @brief 실제 @p deltaTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다. */
         void update( GameSeconds frameTime );
         /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */
-        [[nodiscard]] bool perform( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
+        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
         void updateSeenByLaw( const float3& position, const vector<WesternWitness>& listCandidate );
 

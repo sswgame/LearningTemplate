@@ -86,9 +86,9 @@ namespace sw
         /** @brief 위치 없는 이유 글(`<문장>: <대상>`)입니다 — 위치를 스스로 붙이는 곳(`IAutomationStepContext::recordFailure`)에 넘긴다. */
         [[nodiscard]] static string describeReason( const Error& error );
         /** @brief 속성 이름이 모두 @p listAllowed 안에 있는지 봅니다. 아니면 모르는 속성 이름이 대상인 오류입니다. */
-        [[nodiscard]] expected<void> hasOnlyAttributes( std::initializer_list<string_view> listAllowed ) const;
-        /** @brief `hasOnlyAttributes` 에 더해 @p listRequired 의 속성이 모두 있는지 봅니다. 없으면 빠진 이름이 대상인 오류입니다. */
-        [[nodiscard]] expected<void> hasRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const;
+        [[nodiscard]] expected<void> validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const;
+        /** @brief `validateAllowedAttributes` 에 더해 @p listRequired 의 속성이 모두 있는지 봅니다. 없으면 빠진 이름이 대상인 오류입니다. */
+        [[nodiscard]] expected<void> validateRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const;
         /**
          * @brief 속성을 새 스키마 구조체 `TParams{}` 에 읽어 돌려줍니다(`XMLFields::readProperties` 와 같은 규칙 — 모르는 이름 · 필수 · 범위가 `PROPERTY` 에서 나온다). 틀리면 그 글이 대상인 오류입니다.
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다(`XMLFields::readProperties<TDef>` 와 같은 계약).

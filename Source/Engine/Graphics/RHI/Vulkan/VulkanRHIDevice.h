@@ -917,11 +917,11 @@ namespace sw
          */
         [[nodiscard]] uint64 submitTransferJob( VulkanTransferJob& job, const utf8* pWhere );
         /**
-         * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스가 UNDEFINED 이며, 앞선 쓰기 전송이 없을 때만 참입니다(DX12 `isCopyQueueUpload` 와 같은 범위).
+         * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스가 UNDEFINED 이며, 앞선 쓰기 전송이 없을 때만 참입니다(DX12 `shouldUploadOnCopyQueue` 와 같은 범위).
          * @details 처음 쓰는 이미지는 어느 패밀리든 이전 없이 소유할 수 있다(명세: 내용이 필요 없으면 이전을 건너뛴다). 그래서 복사 큐 쪽 release 하나와 그래픽스 큐 쪽 acquire 하나면 된다.
          *          두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
          */
-        [[nodiscard]] bool isCopyQueueUpload( const VulkanTextureRecord& record ) const;
+        [[nodiscard]] bool shouldUploadOnCopyQueue( const VulkanTextureRecord& record ) const;
         /** @brief 복사 큐의 풀과 두 타임라인 세마포어를 놓고 `_copyQueue` 를 비웁니다(없는 것은 건너뛴다). 만들다 실패했을 때와 `shutdownTransfers` 가 부른다. */
         void destroyCopyQueueObjects();
         /**
@@ -1015,7 +1015,7 @@ namespace sw
          */
         VkQueue _asyncComputeQueue;
         /**
-         * @brief 전송 전용 큐 패밀리(TRANSFER 만)의 큐입니다. 처음 올리는 텍스처의 전체 업로드를 낸다(`isCopyQueueUpload`).
+         * @brief 전송 전용 큐 패밀리(TRANSFER 만)의 큐입니다. 처음 올리는 텍스처의 전체 업로드를 낸다(`shouldUploadOnCopyQueue`).
          * @details 그런 패밀리 · 타임라인 세마포어 · `vkGetSemaphoreCounterValue` 가 없으면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
          *          다른 패밀리라 업로드마다 소유권을 넘긴다(복사 큐 release, 그래픽스 큐 acquire). 제출은 `_queueMutex` 아래다.
          */

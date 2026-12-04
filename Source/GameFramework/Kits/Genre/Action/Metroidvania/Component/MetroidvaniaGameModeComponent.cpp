@@ -238,13 +238,13 @@ namespace sw
     {
         StatBlock stats;
         _loadout.mergeStats( stats );
-        const float32 damage = _player.computeAttackDamage( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
+        const float32 damage = _player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
         (void)enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 막지 않는 적이라 결과는 체력으로 본다
         getSoundQueue().queueEvent( _enemyHitSound );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
         ItemStackList drops; // 전리품 표를 쓰지 않는 적이라 비어 있다
-        (void)_deathRest.registerKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
+        (void)_deathRest.recordKill( enemy._spawnID, enemy._enemyID, _flags, _random, drops );
     }
 
     void MetroidvaniaGameModeComponent::swing()

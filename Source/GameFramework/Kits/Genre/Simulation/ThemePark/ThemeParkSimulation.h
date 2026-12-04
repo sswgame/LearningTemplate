@@ -378,8 +378,10 @@ namespace sw
         void startWalking( ParkGuest& guest, const float3& destination );
         /** @brief @p to 까지의 다리 하나를 걷기 시작합니다. 아무리 짧아도 @p minSeconds 는 걸린다. */
         void startWalkLeg( ParkGuest& guest, const float3& to, Duration minSeconds ) const;
-        /** @brief 놀이기구 @p inoutRide 의 줄에서 앞에서 @p lineIndex 번째(0 부터) 손님의 자리입니다 — 입구에서 정문으로 가는 걷는 길을 따라 늘어서고 정문을 넘지 않는다. */
-        float3 computeQueuePosition( ParkRide& inoutRide, size_t lineIndex );
+        /** @brief 놀이기구 @p inoutRide 의 줄 길(입구에서 정문으로 가는 걷는 길)이 비었으면 채웁니다. `computeQueuePosition` 앞에 부릅니다. */
+        void ensureQueueRoute( ParkRide& inoutRide );
+        /** @brief 놀이기구 @p ride 의 줄에서 앞에서 @p lineIndex 번째(0 부터) 손님의 자리입니다. 줄 길을 따라 늘어서고 정문을 넘지 않는다. */
+        float3 computeQueuePosition( const ParkRide& ride, size_t lineIndex ) const;
         void   sendHome( ParkGuest& guest, ParkGuestThought thought );
         void   leaveQueue( ParkGuest& guest );
         void   updateParkRating();

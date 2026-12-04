@@ -165,7 +165,7 @@ namespace sw
 
     /**
      * @class RenderDebugRegistrySubsystem
-     * @brief 파일 머리말 참고. 요청 · 설정은 아무 스레드, `take…` · `publish…` · `beginFrame` · `allowDraw` · `endFrame` 은 렌더 스레드입니다.
+     * @brief 파일 머리말 참고. 요청 · 설정은 아무 스레드, `take…` · `publish…` · `beginFrame` · `recordDraw` · `endFrame` 은 렌더 스레드입니다.
      */
     class SW_API RenderDebugRegistrySubsystem : public Subsystem
     {
@@ -219,18 +219,18 @@ namespace sw
          * @details 설정을 이 프레임의 사본으로 옮기고 패스마다의 드로우 번호를 비운다. 기록할 일이 없으면(꺼짐 · 통계를 원하지 않음) `isRecording` 이 거짓이다.
          */
         void beginFrame( const vector<hashed_string>& listPassOrder );
-        /** @brief 이 프레임에 드로우를 기록하는가(렌더 스레드). 거짓이면 `allowDraw` 를 부를 까닭이 없다. */
+        /** @brief 이 프레임에 드로우를 기록하는가(렌더 스레드). 거짓이면 `recordDraw` 를 부를 까닭이 없다. */
         bool isRecording() const { return _bRecording.load( std::memory_order_relaxed ) != SW_FALSE; }
         /**
          * @brief 주 시점 씬 드로우 하나를 기록하고 그려도 되는지 답합니다(렌더 스레드 — 병렬 기록 워커에서도 부른다. 패스 하나는 한 스레드가 기록한다).
          * @return 멈춤 지점 뒤면 false — 부르는 쪽은 그 드로우를 내지 않는다.
          */
-        [[nodiscard]] bool allowDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount );
+        [[nodiscard]] bool recordDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount );
         /** @brief 프레임을 끝내고 기록 · 통계를 공개합니다(렌더 스레드). */
         void endFrame();
 
         /**
-         * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `allowDraw` 의 규칙(단위 테스트).
+         * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `recordDraw` 의 규칙(단위 테스트).
          * @details 멈춤 패스 앞의 패스는 모두 그리고, 멈춤 패스는 그 번호까지, 뒤의 패스는 그리지 않는다. 그래프에 없는 패스(@p passOrder 없음)는 그린다.
          */
         static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
@@ -305,7 +305,7 @@ namespace sw
         uint32 _pendingBufferSerial                SW_GUARDED_BY( _mutex ){ 0 }; ///< 0 이면 요청 없음
         uint32 _lastBufferRequestSerial            SW_GUARDED_BY( _mutex ){ 0 };
 
-        // 렌더 스레드의 이 프레임 상태 — 병렬 기록 워커도 `allowDraw` 로 오므로 `_frameMutex` 로 지킨다.
+        // 렌더 스레드의 이 프레임 상태 — 병렬 기록 워커도 `recordDraw` 로 오므로 `_frameMutex` 로 지킨다.
         mutable mutex                                        _frameMutex;
         FrameDebuggerSettings _frameSettings                 SW_GUARDED_BY( _frameMutex );
         unordered_map<hashed_string, uint32> _mapPassOrder   SW_GUARDED_BY( _frameMutex ); ///< 주 시점 뷰 그래프 실행 순서

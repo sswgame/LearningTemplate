@@ -37,7 +37,7 @@ namespace sw
         EditorModuleHeadlessSession& operator=( const EditorModuleHeadlessSession& ) = delete;
 
         /** @brief 에디터 모듈을 처음 부를 때 올려(정적 등록 · 타입 등록 · ABI 대조) API 표를 받습니다. 인스턴스 경로와 같은 표다. 실패하면 nullptr 이고 다시 올리려 하지 않는다. */
-        [[nodiscard]] const EditorAPI* findAPI( const utf8* pPurpose );
+        [[nodiscard]] const EditorAPI* acquireEditorAPI( const utf8* pPurpose );
         /** @brief 켜진 에디터 확장 모듈(`EditorExtension`)을 의존 순서로 올립니다(에디터 모듈 뒤 — 올린 것은 소멸이 거꾸로 내린다). 하나라도 못 올리면 false 입니다. */
         [[nodiscard]] bool loadExtensions();
         /** @brief 이 실행에서 모듈을 올린 횟수입니다(0 또는 1 — 테스트 · 로그용). */

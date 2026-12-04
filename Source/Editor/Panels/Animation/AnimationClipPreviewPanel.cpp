@@ -136,7 +136,7 @@ namespace sw::editor
         (void)EditorWidgets::drawTextField( "##clipPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationMarks::record( "clip.bodyField" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
-            _model.spawnFromField();
+            _model.commitBodyPrefabPath();
         EditorAutomationMarks::record( "clip.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewScene" ) );
 

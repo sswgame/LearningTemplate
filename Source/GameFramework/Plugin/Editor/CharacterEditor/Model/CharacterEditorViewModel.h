@@ -252,7 +252,7 @@ namespace sw::editor
         /** @brief 목록의 프리셋 @p name 을 선택으로 읽고 이름 칸에 둡니다. */
         void applyPreset( string_view name );
         /** @brief 이름 칸의 프리셋에 썸네일을 붙일 수 있으면 true 입니다. 프리셋을 먼저 저장해야 하고, 앞 저장이 끝나야 한다. 아니면 까닭을 남깁니다. */
-        [[nodiscard]] bool canAttachThumbnail();
+        [[nodiscard]] bool validateThumbnailTarget();
         /** @brief 미리보기 그림 @p pngBytes 를 프리셋 @p presetName 의 썸네일 슬롯에 쓰고, 끝나면 그 슬롯을 프리셋에 걸어 목록을 다시 씁니다. */
         void attachThumbnail( string_view presetName, vector<uint8> pngBytes );
         /** @brief 프리셋 슬롯 읽기 · 쓰기가 아직 끝나지 않았으면 true 입니다. */

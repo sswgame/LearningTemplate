@@ -65,7 +65,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DynamicGameModuleManager.KitModuleRegisterFailed", "Kit module register failed (%#)", moduleName );
                 return false;
             }
-            holdReloadSubscription( _reloadManager.setModuleClient( moduleName, _kitReloadClient ) );
+            holdReloadSubscription( _reloadManager.registerModuleClient( moduleName, _kitReloadClient ) );
             listGameModule.push_back( moduleName );
         }
 
@@ -79,7 +79,7 @@ namespace sw
             SW_LOG_ERROR_ID( "DynamicGameModuleManager.SWGameModuleRegisterFailed", "SWGame module register failed" );
             return false;
         }
-        holdReloadSubscription( _reloadManager.setModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
+        holdReloadSubscription( _reloadManager.registerModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
 
         if ( _reloadManager.isGraphBroken() )
         {
@@ -97,7 +97,7 @@ namespace sw
         _moduleCompiler = _reloadManager.createModuleCompiler(); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현
 
         // 매니저가 비우기를 부르는 것은 모듈을 내리기 직전(리로드)뿐이다 — 종료는 `shutdown` 이 이 콜백을 놓은 뒤 매니저를 내린다.
-        holdReloadSubscription( _reloadManager.setFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
+        holdReloadSubscription( _reloadManager.registerFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
         { flushRenderWorkers( FlushReason::Reload ); } ) ) );
 
         BLOCK( "SWGame 인스턴스 생성" )

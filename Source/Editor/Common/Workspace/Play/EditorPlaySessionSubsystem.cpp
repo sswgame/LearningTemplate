@@ -376,29 +376,29 @@ namespace sw::editor
         return EditorSessionPolicy::allowsSceneEdits( isStopped(), isSceneEditHeld() );
     }
 
-    bool EditorPlaySessionSubsystem::refuseSceneEdit( const utf8* pAction )
+    bool EditorPlaySessionSubsystem::validateSceneEdit( const utf8* pAction )
     {
         PlaySessionData* pData = findDataInternal();
         if ( allowsSceneEdits() )
         {
             if ( pData != nullptr )
                 pData->_lastRefusedAction.clear(); // 다시 허용되면 다음 거절은 새로 남긴다
-            return false;
+            return true;
         }
         // 서비스가 없으면 "정지" 이고 막는 작업도 없어 위에서 허용으로 반환했다. 여기에 오면 거절 상태(플레이 중이거나 막는 작업)가 있으니 서비스가 있다.
         SW_ASSERT( pData != nullptr );
         if ( pData == nullptr )
-            return true;
+            return false;
         const bool bHeld = isSceneEditHeld();
         // 매 프레임 부르는 경로(기즈모 드래그 등)가 줄마다 경고를 쏟지 않게, 같은 편집이 같은 이유로 연속 거절되면 첫 한 번만 남긴다.
         const bool bSameAsLast = pData->_lastRefusedAction == pAction && ( pData->_bLastRefusedByHold == SW_TRUE ) == bHeld;
         if ( bSameAsLast )
-            return true;
+            return false;
         pData->_lastRefusedAction  = pAction;
         pData->_bLastRefusedByHold = bHeld ? SW_TRUE : SW_FALSE;
         const utf8* pReason        = bHeld ? "a long-running task (light probe bake) holds scene edits" : "the play session is not stopped";
         SW_LOG_WARNING_ID( "Editor.SceneEditRefused", "%# refused: scene edits are not allowed - %#", pAction, pReason );
-        return true;
+        return false;
     }
 
     void EditorSceneEditHold::release()

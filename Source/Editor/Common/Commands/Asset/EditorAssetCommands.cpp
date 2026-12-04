@@ -110,7 +110,7 @@ namespace sw::editor
             return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
 
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn prefab" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn prefab" ) == false )
             return nullptr;
         GameObject* pSpawned = EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
         if ( pSpawned == nullptr )
@@ -123,7 +123,7 @@ namespace sw::editor
     GameObject* EditorAssetCommands::spawnSprite( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn sprite" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn sprite" ) == false )
             return nullptr;
         if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
             return nullptr;
@@ -164,7 +164,7 @@ namespace sw::editor
     GameObject* EditorAssetCommands::spawnMesh( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn mesh" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn mesh" ) == false )
             return nullptr;
         if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
             return nullptr;

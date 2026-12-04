@@ -70,7 +70,7 @@ namespace sw
         /** @brief 추가 뷰 갱신 주기를 처음부터 셉니다(`RenderPacketViewSetup::restartViewSchedule` — 렌더러가 뷰 대상을 버릴 때 `EngineRenderDriver::discardViewTargets`). */
         void restartViewSchedule() { _views.restartViewSchedule(); }
         /** @brief 씬 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). 백엔드 교체 뒤 로그가 읽습니다. */
-        bool isMergeBatchesAcrossMaterials() const;
+        bool shouldMergeBatchesAcrossMaterials() const;
 
         /** @brief 링에서 돌아온 저장소를 이번 프레임용으로 비우고 유효로 표시해 돌려줍니다. `isInitialized` 일 때만 부릅니다. */
         RenderFramePacket& beginPacket();

@@ -84,7 +84,7 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, FlipsOnlyUpperLeftOrigin )
     const uint8*  pByte = reinterpret_cast<const uint8*>( listWord.data() );
     vector<uint8> bytecode( pByte, pByte + listWord.size() * 4u );
 
-    SPIRVOpenGLPatch::useLowerLeftFragmentOrigin( bytecode );
+    SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( bytecode );
 
     const uint32* pWord = reinterpret_cast<const uint32*>( bytecode.data() );
     SW_EXPECT_EQUAL( static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft ), pWord[9] );

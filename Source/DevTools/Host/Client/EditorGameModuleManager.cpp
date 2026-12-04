@@ -97,14 +97,14 @@ namespace sw
     // 프레임 단위 처리
     // ======================================================================
 
-    bool EditorGameModuleManager::queryGameplayActive() const
+    bool EditorGameModuleManager::isGameplayActive() const
     {
         if ( hasEditor() == false || _editorAPI.isPlaying == nullptr )
             return true;
         return _editorAPI.isPlaying( _editor );
     }
 
-    bool EditorGameModuleManager::queryTickScene() const
+    bool EditorGameModuleManager::shouldTickScene() const
     {
         if ( hasEditor() == false )
             return true;
@@ -154,7 +154,7 @@ namespace sw
 
         // 명령을 적용한 뒤에 확정한다. Step 은 위에서 적용되고, 씬을 한 틱 진행한 다음 endHostModuleFrame 에서 소비된다.
         // 이 질의를 적용 앞으로 옮기면 Step 이 틱 없이 소비되어 아무 일도 일어나지 않는다.
-        getMutableFrameState()._bTickScene = queryTickScene() ? SW_TRUE : SW_FALSE;
+        getMutableFrameState()._bTickScene = shouldTickScene() ? SW_TRUE : SW_FALSE;
         sampleViewTargets();
         // 다시 그릴 까닭은 이번 프레임의 UI 를 다 돈 뒤에 묻는다(입력 · 잡은 항목 · 알림 · 패널 요청이 이 프레임 것으로 정해졌다).
         const bool bQuiet                    = _editorAPI.getRedrawReasons != nullptr && _editorAPI.getRedrawReasons( _editor ) == 0u;
@@ -356,7 +356,7 @@ namespace sw
         {
             const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
-            holdReloadSubscription( reloadManager.setModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
+            holdReloadSubscription( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
             holdReloadSubscription( reloadManager.addReloadHold( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadHoldDelegate, &EditorGameModuleManager::isEditorReloadHeld, this ) ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )

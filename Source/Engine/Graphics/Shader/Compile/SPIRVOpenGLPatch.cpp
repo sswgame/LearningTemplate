@@ -40,7 +40,7 @@ namespace sw
     {
         patchBuiltins( ioBytecode );
         nameStructMembers( ioBytecode );
-        useLowerLeftFragmentOrigin( ioBytecode );
+        patchFragmentOriginLowerLeft( ioBytecode );
     }
 
     void SPIRVOpenGLPatch::patchBuiltins( vector<uint8>& ioBytecode )
@@ -73,7 +73,7 @@ namespace sw
         }
     }
 
-    void SPIRVOpenGLPatch::useLowerLeftFragmentOrigin( vector<uint8>& ioBytecode )
+    void SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( vector<uint8>& ioBytecode )
     {
         const size_t wordCount = SPIRVOpenGLPatchInternal::countWords( ioBytecode );
         uint32*      pWord     = reinterpret_cast<uint32*>( ioBytecode.data() );

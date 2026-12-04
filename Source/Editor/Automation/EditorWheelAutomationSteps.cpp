@@ -34,7 +34,7 @@ namespace sw::editor
 
             static expected<void> validate( const AutomationStep& step )
             {
-                const expected<void> allowed = step.hasOnlyAttributes( { "dy" } );
+                const expected<void> allowed = step.validateAllowedAttributes( { "dy" } );
                 if ( allowed.has_value() == false )
                     return allowed;
                 const expected<float64> notches = readNotches( step );

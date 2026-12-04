@@ -247,7 +247,7 @@ namespace sw::editor
             {
                 EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
                 {
-                    if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Load Component Preset" ) ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
+                    if ( EditorPlaySessionSubsystem::validateSceneEdit( "Load Component Preset" ) == false ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
                         return;
                     Component* pComp = findPresetComponent( componentID );
                     if ( pComp != nullptr && EditorTransformCommands::loadComponentPreset( transaction, pComp, presetPath ) == false )

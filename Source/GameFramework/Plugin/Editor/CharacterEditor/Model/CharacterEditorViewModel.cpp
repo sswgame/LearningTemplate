@@ -603,7 +603,7 @@ namespace sw::editor
         _paths._presetName = name;
     }
 
-    bool CharacterEditorViewModel::canAttachThumbnail()
+    bool CharacterEditorViewModel::validateThumbnailTarget()
     {
         if ( _presetStore.findPresetByName( string_view( _paths._presetName.c_str() ) ) == nullptr )
         {

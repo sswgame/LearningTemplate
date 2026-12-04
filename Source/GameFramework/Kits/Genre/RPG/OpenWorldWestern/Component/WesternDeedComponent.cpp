@@ -111,7 +111,7 @@ namespace sw
         WesternDeedComponent*  pPicked = listDeed[static_cast<size_t>( *pick )];
         vector<WesternWitness> listWitness;
         WesternWitnessComponent::collect( manager, listWitness );
-        if ( outlaw.perform( pPicked->makeDeed( listCandidate[static_cast<size_t>( *pick )]._position ), listWitness ) == false )
+        if ( outlaw.commitDeed( pPicked->makeDeed( listCandidate[static_cast<size_t>( *pick )]._position ), listWitness ) == false )
             return nullptr;
         pPicked->markUsed();
         return pPicked;

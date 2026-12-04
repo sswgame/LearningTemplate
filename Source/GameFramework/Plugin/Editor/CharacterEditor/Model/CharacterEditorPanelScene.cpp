@@ -403,7 +403,7 @@ namespace sw::editor
         for ( size_t chainIndex = listChain.size(); chainIndex > 0; --chainIndex )
         {
             BoneTransform local{};
-            if ( pose.getEffectiveTransform( skeleton.getBone( static_cast<uint32>( listChain[chainIndex - 1] ) )._name, local ) == false )
+            if ( pose.tryGetEffectiveTransform( skeleton.getBone( static_cast<uint32>( listChain[chainIndex - 1] ) )._name, local ) == false )
                 return false;
             parentModel = boneModel;
             boneModel   = local.toMatrix() * boneModel;
@@ -573,7 +573,7 @@ namespace sw::editor
             _document.setStatus( "A thumbnail capture is still running" );
             return;
         }
-        if ( _document.canAttachThumbnail() == false )
+        if ( _document.validateThumbnailTarget() == false )
             return; // 까닭은 상태 줄에 남았다
         const string                             presetName = string{ _document.getPaths()._presetName.c_str() };
         StringBuilder<constant::buffer::kMax128> requestName;

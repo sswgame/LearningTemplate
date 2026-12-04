@@ -81,7 +81,7 @@ namespace sw::editor
             (void)EditorAssetCommands::openPath( assetPath ); // 놓을 수 없는 종류는 연다 — 고스트가 놓기 전에 그렇다고 알렸다. 실패는 openPath 가 알린다
             return EditorPlacementDropResult::Opened;
         }
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Viewport asset drop" ) )
+        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Viewport asset drop" ) == false )
             return EditorPlacementDropResult::Blocked; // 거절 이유가 경고 로그로 남는다
         if ( ghost._bFound == false )
         {

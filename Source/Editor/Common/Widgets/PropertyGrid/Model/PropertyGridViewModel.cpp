@@ -601,7 +601,7 @@ namespace sw::editor
             fillBuiltinRow( row, instance, prop, *pBuiltin, pDisplay );
             return;
         }
-        if ( getPropertyManager().find( prop._typeName.c_str() ) != nullptr )
+        if ( getPropertyDrawerSubsystem().find( prop._typeName.c_str() ) != nullptr )
         {
             // 확장(`IPropertyDrawer`)이 맡는 타입 — 값은 글로 넘긴다(확장이 자기 형식으로 읽는다).
             row._kind             = PropertyRowKind::Text;
@@ -1522,7 +1522,7 @@ namespace sw::editor
         return PropertyGridViewModelInternal::findObject( scope, objectID );
     }
 
-    PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyManager()
+    PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyDrawerSubsystem()
     {
         return editor::getSubsystem<PropertyDrawerSubsystem>();
     }

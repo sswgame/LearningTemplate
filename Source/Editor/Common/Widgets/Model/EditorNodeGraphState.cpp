@@ -62,7 +62,7 @@ namespace sw::editor
         EditorNodeGraphStateInternal::getDrawn()._commentCount = commentCount;
     }
 
-    void EditorNodeGraph::addAutoLinkCount()
+    void EditorNodeGraph::recordAutoLink()
     {
         ++EditorNodeGraphStateInternal::getDrawn()._autoLinkCount;
     }

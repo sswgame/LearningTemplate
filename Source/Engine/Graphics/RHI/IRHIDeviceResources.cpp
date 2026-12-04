@@ -289,7 +289,7 @@ namespace sw
         return RHIBufferHandle{ 0 };
     }
 
-    bool IRHIDevice::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
+    bool IRHIDevice::validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
     {
         constexpr uint32 kUnknownKind = 0xFF;
         RHIBufferKind    kind         = RHIBufferKind::Constant;
@@ -347,7 +347,7 @@ namespace sw
             return false;
         }
         // 종류 · 크기는 다섯 백엔드가 같이 여기서 본다(크기는 Vulkan 만 알리지 않고 false 였고, 종류는 백엔드마다 힙 형식 · 용도 비트로 따로 가렸다).
-        if ( requireBufferKind( readback, { RHIBufferKind::Readback }, "readReadbackBuffer" ) == false )
+        if ( validateBufferKind( readback, { RHIBufferKind::Readback }, "readReadbackBuffer" ) == false )
             return false;
         const uint64 bufferBytes = findBufferAccessBytesNative( readback );
         if ( sizeBytes > bufferBytes )
@@ -511,7 +511,7 @@ namespace sw
     {
         requireRegistryMutable( "registerBindlessBufferSRV" );
         // 읽기 자리는 구조 버퍼(t)와 상수 버퍼(b)가 같은 표를 쓴다. 정점 버퍼를 SRV 로 거는 곳은 없다(RHIStructuredBuffer · RHIConstantBuffer 만 부른다).
-        if ( requireBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
+        if ( validateBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
             return kInvalidDescriptorIndex;
         return IRHIDeviceResourcesInternal::validateIndex( registerBindlessBufferSRVNative( buffer ), "registerBindlessBufferSRV", buffer.getPacked() );
     }
@@ -545,7 +545,7 @@ namespace sw
     {
         requireRegistryMutable( "registerBindlessBufferUAV" );
         // 쓰기 자리에 거는 곳은 RHIStructuredBuffer 하나다. Vulkan 정점 버퍼에는 STORAGE 용도가 없다.
-        if ( requireBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
+        if ( validateBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
             return kInvalidDescriptorIndex;
         return IRHIDeviceResourcesInternal::validateIndex( registerBindlessBufferUAVNative( buffer ), "registerBindlessBufferUAV", buffer.getPacked() );
     }
@@ -590,7 +590,7 @@ namespace sw
     void IRHIDevice::writeConstantBufferSlice( const RHIResourceCreateKey&, const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
-        if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
+        if ( validateBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
             return;
         const uint64 pageBytes = findConstantPageBytes( slice._buffer );
         const uint64 sliceEnd  = static_cast<uint64>( slice._offset ) + slice._size;
@@ -612,7 +612,7 @@ namespace sw
             return RHISubmitResult::Rejected;
         // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
         const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
-        if ( requireBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
+        if ( validateBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
             return RHISubmitResult::Rejected;
         const uint64                  bufferBytes = findBufferAccessBytesNative( buffer );
         const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( buffer, bufferBytes, pBaseSource, pRegions, regionCount, "updateBufferRegions" );

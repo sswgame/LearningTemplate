@@ -526,7 +526,7 @@ namespace sw
         }
     }
 
-    Subscription ModuleHotReloadManager::setModuleClient( string_view moduleName, IReloadableModuleClient& client )
+    Subscription ModuleHotReloadManager::registerModuleClient( string_view moduleName, IReloadableModuleClient& client )
     {
         getOrCreateRecord( moduleName )._pClient = &client;
         return issueSlotSubscription( moduleName, CallbackSlot::ModuleClient );
@@ -542,7 +542,7 @@ namespace sw
         return _reloadHolds.add( delegate );
     }
 
-    Subscription ModuleHotReloadManager::setFlushWorkers( FlushWorkersDelegate delegate )
+    Subscription ModuleHotReloadManager::registerFlushWorkers( FlushWorkersDelegate delegate )
     {
         _flushWorkers = std::move( delegate );
         return issueSlotSubscription( string_view{}, CallbackSlot::FlushWorkers );

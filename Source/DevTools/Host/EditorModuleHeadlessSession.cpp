@@ -56,7 +56,7 @@ namespace sw
         }
     }
 
-    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* pPurpose )
+    const EditorAPI* EditorModuleHeadlessSession::acquireEditorAPI( const utf8* pPurpose )
     {
         if ( _bLoadAttempted == SW_FALSE )
         {
@@ -119,7 +119,7 @@ namespace sw
             template <typename TCall>
             [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
             {
-                const EditorAPI* const pAPI = session.findAPI( pPurpose );
+                const EditorAPI* const pAPI = session.acquireEditorAPI( pPurpose );
                 if ( pAPI == nullptr )
                     return false;
                 SubsystemCollection service;
@@ -166,7 +166,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EditorModuleCommandlets.EditorTestsNeedUnattended", "--test-editor needs -unattended - the editor instance would read and write the user's editor state" );
             return false;
         }
-        const EditorAPI* const pAPI = findAPI( "Editor unit tests" );
+        const EditorAPI* const pAPI = acquireEditorAPI( "Editor unit tests" );
         if ( pAPI == nullptr || loadExtensions() == false )
             return false;
         EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
@@ -208,7 +208,7 @@ namespace sw
 
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession() = default;
 
-    const EditorAPI* EditorModuleHeadlessSession::findAPI( const utf8* /*pPurpose*/ )
+    const EditorAPI* EditorModuleHeadlessSession::acquireEditorAPI( const utf8* /*pPurpose*/ )
     {
         return nullptr;
     }
