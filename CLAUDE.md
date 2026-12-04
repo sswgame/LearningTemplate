@@ -17,7 +17,7 @@
 
 훅이 강제한다. 규칙 데이터는 `.claude/hooks/` 의 `ToolPolicyRules.json` · `HookRules.json` 이고, 테스트는 `py -3 .claude/hooks/test_tool_policy.py` 다. 다음 호출은 거절되고 할 일이 안내된다.
 
-- 아래 스킬 · graphify 를 먼저 하지 않은 호출
+- 아래 스킬 · CodeGraph 를 먼저 하지 않은 호출
 - 금지 명령(git stash · 워크트리 빌드 · 폴링 루프 · `git mv` 로 소스 · 에셋 옮기기)
 - 생성물 · 기준선 손 편집
 - 작업 종류 표에 맞지 않거나 필수 문구가 빠진 작업자 호출
@@ -29,7 +29,7 @@
 | 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다) |
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
-| 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. graphify 는 워크트리에서 `--graph "$(git rev-parse --path-format=absolute --git-common-dir)/../graphify-out/graph.json"` 을 붙이고, 그래프 갱신은 Stop 훅이 한다. 작업자 보고에 찾은 범위를 한 줄 적는다 |
+| 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. 작업자 보고에 찾은 범위를 한 줄 적는다 |
 | 에디터 UI | `docs/agents/EditorUI.md`. 확인은 `editor/uicapture.scenario.xml` 스크린샷 |
 | 묶음 끝 검증 · push / Linux / 시나리오 실패 | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
 | 외부 API(RHI 백엔드 · Android · 웹) | `source-driven-development`. 그 판의 공식 문서를 먼저 찾는다 |
@@ -42,8 +42,7 @@
 
 | 묻는 것 | 먼저 쓸 도구 |
 | --- | --- |
-| 구조 · 주요 모듈 · 문서와 설계 결정 | Graphify(`graphify query` · `path` · `explain`) |
-| 심볼 정의 · 함수 몸통 · 호출하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_explore` — 줄 번호가 붙은 원문과 호출 경로를 함께 준다. 셸에서는 `codegraph query` · `callers` · `impact`) |
+| 구조 · 주요 모듈 · 심볼 정의 · 함수 몸통 · 호출하는 곳 · 바꿨을 때 영향 · 실행 경로 | CodeGraph(MCP `codegraph_explore` — 줄 번호가 붙은 원문과 호출 경로를 함께 준다. 셸에서는 `codegraph query` · `callers` · `impact`) |
 | 이름 바꾸기 | `py -3 -m Scripts rename-symbol`(옛 이름을 금지 표에 함께 올린다) |
 | 파일 읽기 · 고치기 · 만들기 | Read · Edit · Write |
 
@@ -51,7 +50,7 @@
 2. 대화에 이미 있는 결과는 다시 찾지 않는다.
 3. 그래프 질의로 관련 파일을 고를 수 있으면 저장소 전체를 훑지 않는다.
 4. 고치기 전에 `codegraph_explore` 로 그 심볼의 원문과 영향 범위를 한 번에 본다(그 원문으로 바로 Edit 한다).
-5. Graphify 는 구조 · 문서 맥락이 필요할 때만 쓴다. 코드 구조 질의는 CodeGraph 다.
+5. 문서 · 설계 결정은 docs 를 Grep 하고 `git log --grep` 으로 찾는다. Graphify 는 쓰지 않는다(Source 만 색인해 CodeGraph 와 범위가 겹치고, 턴마다 다시 짓는 비용만 남았다, 2026-12-05).
 
 전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. Grep 도구는 마지막 수단이고, 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)과 글자 모양 찾기(옛 이름 · 주석 꼴)는 Grep 이 맞는 도구다.
 

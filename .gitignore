@@ -144,9 +144,6 @@ Content/Config/Editor/
 !.claude/hooks/
 !.claude/settings.json
 
-# graphify 산출물(코드 그래프 · 로컬 캐시)
-graphify-out/
-
 # 옛 Serena 캐시(쓰지 않는다). CodeGraph 의 .codegraph/ 는 스스로 무시한다
 /.serena/
 

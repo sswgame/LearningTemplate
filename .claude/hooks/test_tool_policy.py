@@ -32,7 +32,6 @@ class ToolPolicyTest(unittest.TestCase):
     def test_reading_source_needs_symbol_tool_per_file(self):
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:\\P\\Source\\Engine\\A.h"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "sed -n 1,5p Source/Engine/A.h"}))
-        self.post("Bash", {"command": 'graphify query "x"'})   # graphify 는 Source 읽기를 풀지 않는다
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
         self.assertIn("codegraph-before-reading-source-file", self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
 
@@ -129,7 +128,7 @@ class ToolPolicyTest(unittest.TestCase):
                               ("Bash", "sed -i 's/a/b/' Source/A.h"), ("Bash", "ls; find . -name '*.h'"), ("Bash", "ls | xargs grep foo"),
                               ("Bash", "cat > msg.txt <<'EOF'\nx\nEOF"), ("PowerShell", "Select-String -Path a.h -Pattern x"), ("Monitor", "awk '{print}' a.log")):
             self.assertIn("no-shell-code-exploration", self.pre(tool, {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
-        for command in ("ctest -R foo | grep Passed", "git log --grep stash", "git cat-file -p HEAD", "git gc", "codegraph query Foo", 'graphify query "x"',
+        for command in ("ctest -R foo | grep Passed", "git log --grep stash", "git cat-file -p HEAD", "git gc", "codegraph query Foo",
                         "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 

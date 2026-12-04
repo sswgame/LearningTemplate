@@ -51,4 +51,3 @@
 ## 코드 인텔리전스 상태
 
 - CodeGraph 결과 머리에 "auto-sync is DISABLED" 가 뜨면 메인 폴더에서 `codegraph index`(2~3 분, 백그라운드)로 다시 짓는다. `sync` 는 같은 오류로 멈출 수 있다.
-- Graphify 그래프는 Source 만 본다(Scripts · cmake · Config · docs 는 Grep). Stop 훅 갱신이 죽어 남은 `graphify-out/.lock` 은 120 분 동안 갱신을 막는다. 결과에 파일이 없으면 `graph.json` 시각과 `.lock` 을 먼저 본다(로그 `graphify-out/update.log`).

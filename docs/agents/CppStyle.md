@@ -150,7 +150,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Existing facilities
 
-새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
+새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 CodeGraph 로 찾는다.
 
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |

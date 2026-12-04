@@ -1,9 +1,9 @@
-"""도구 사용 정책(PreToolUse · PostToolUse 훅) — 설치한 스킬 · graphify 를 그 일 앞에서 반드시 쓰게 한다.
+"""도구 사용 정책(PreToolUse · PostToolUse 훅) — 설치한 스킬 · CodeGraph 를 그 일 앞에서 반드시 쓰게 한다.
 
 CLAUDE.md 의 "보조 도구" 는 글로만 있어 세션마다 지켜지지 않았다(2026-11-08 사용자 지적). 에이전트의 행동은 형식으로 막을 수 없어
 정책으로 둔다: 규칙 표(`ToolPolicyRules.json` — 규칙은 데이터, 이 파일은 판정만)의 조건을 채우지 않은 호출은 거절하고 먼저 할 일을 알린다.
 
-PostToolUse 는 표지를 남긴다: `skill:<이름>`(Skill 도구), 그리고 규칙 표 `_markers` 의 표지(graphify · CodeGraph 호출). 표지 `never` 는 남지 않아
+PostToolUse 는 표지를 남긴다: `skill:<이름>`(Skill 도구), 그리고 규칙 표 `_markers` 의 표지(CodeGraph 호출). 표지 `never` 는 남지 않아
 그것을 요구하는 규칙은 언제나 거절한다(금지 명령 · 손으로 고치지 않는 파일). 상태는 에이전트마다(하위 에이전트는 agent_id, 아니면 session_id) 임시 폴더의 JSON 에 둔다.
 
 경로 규칙은 `stemTables` 로 린트 표를 읽어 파일 줄기도 볼 수 있다(`newFileOnly` 면 아직 없는 파일만): 금지 낱말 목록을 훅에 다시 적지 않고 린트와 한 표를 쓴다.
@@ -79,7 +79,7 @@ class ToolPolicy:
         return "/" + "/".join(parts).replace("\\", "/").lstrip("/")
 
     def shell_marker(self) -> str | None:
-        """셸 명령이 표지를 남기는 명령(graphify · codegraph CLI)이면 그 표지입니다."""
+        """셸 명령이 표지를 남기는 명령(codegraph CLI)이면 그 표지입니다."""
         if self._tool_name not in ("Bash", "PowerShell"):
             return None
         return next((entry["marker"] for entry in self._markers if entry.get("shell") and re.search(entry["shell"], self.command())), None)
