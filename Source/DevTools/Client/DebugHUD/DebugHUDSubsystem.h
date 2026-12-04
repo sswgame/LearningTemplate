@@ -3,18 +3,18 @@
  * @brief 런타임 디버그 오버레이 HUD 입니다(개발 도구 `DevTools` — 배포 빌드는 짓지 않는다). 게임 창, 에디터 게임 뷰, 모든 Dev 실행에서 런타임 UI 위에 그립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"

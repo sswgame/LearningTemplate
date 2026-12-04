@@ -11,7 +11,7 @@
 #include <cstring>
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
     #include <dpapi.h>
 #endif

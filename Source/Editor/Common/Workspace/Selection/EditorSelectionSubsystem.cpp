@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"

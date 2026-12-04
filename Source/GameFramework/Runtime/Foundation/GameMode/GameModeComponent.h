@@ -4,18 +4,18 @@
  * @details 언리얼의 `AGameModeBase` 와 `AGameStateBase` 에 해당한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"

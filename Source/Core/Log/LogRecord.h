@@ -6,10 +6,10 @@
  * 파사드를 include 하게 되어 의존 방향이 뒤집힙니다. `Logger.h` 가 이 헤더를 include 합니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"

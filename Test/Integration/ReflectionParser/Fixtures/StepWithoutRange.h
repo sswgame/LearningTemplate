@@ -1,6 +1,6 @@
 // EXPECT-ERROR: Step needs both Min and Max
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

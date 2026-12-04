@@ -6,13 +6,13 @@
  *          그래서 같은 시퀀스를 다른 씬 · 다른 캐릭터에 다시 쓰고, 오브젝트 이름을 바꿔도 연결이 끊기지 않는다. 바인딩 이름은 표시용이다(찾는 데 쓰지 않는다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"

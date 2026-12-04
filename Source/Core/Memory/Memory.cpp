@@ -8,7 +8,7 @@
 #include "Core/Memory/MemoryBackend.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h" // SecureZeroMemory
+    #include "Core/Base/PlatformOSHeaders.h" // SecureZeroMemory
 #endif
 
 #include <cstdio>

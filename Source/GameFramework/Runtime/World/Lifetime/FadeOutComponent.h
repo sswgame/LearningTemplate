@@ -1,6 +1,6 @@
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"

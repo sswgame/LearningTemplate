@@ -6,10 +6,10 @@
  *          언리얼의 타입 있는 `FDragDropOperation` 과 같은 선이다(기억).
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

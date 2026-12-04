@@ -8,8 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"

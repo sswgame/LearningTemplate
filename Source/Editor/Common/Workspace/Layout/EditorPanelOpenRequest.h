@@ -3,8 +3,8 @@
  * @brief 패널 열기 요청 하나의 값입니다(`EditorWorkspaceSubsystem` 가 쌓고 메뉴 막대가 꺼내 연다). 작업 공간 헤더 없이 읽히도록 값만 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 

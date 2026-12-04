@@ -3,9 +3,9 @@
  * @brief 화면 마커(월드를 따라가는 HUD 위젯)의 화면 핸들과 그리기 앵커 표입니다(`UIWidgetComponentSubsystem` 의 값 멤버).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"

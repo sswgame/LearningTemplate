@@ -9,11 +9,11 @@
  *          층 목록과 기록의 주인은 코어 범위의 콘텐츠 루트(`ContentRootSubsystem`)다 — 엔진 코드는 `engine::getSubsystem<AssetComposition>()` 로 닿는다(예전 함수 정적 상태는 감춘 싱글턴이었다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimePoint.h"

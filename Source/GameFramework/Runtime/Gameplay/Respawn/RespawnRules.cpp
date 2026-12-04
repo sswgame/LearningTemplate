@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

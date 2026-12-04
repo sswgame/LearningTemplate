@@ -9,10 +9,10 @@
  *          비용은 두 중심 사이 거리입니다 — 영역 비용 · 막힌 링크는 보지 않는다(세밀 경로가 본다. 막혀 있으면 다가가며 다시 계획한다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 namespace sw

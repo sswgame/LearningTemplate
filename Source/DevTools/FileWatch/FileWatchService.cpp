@@ -12,9 +12,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "EngineDev/Automation/AutomationStepRegistry.h"

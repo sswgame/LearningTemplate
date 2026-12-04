@@ -6,9 +6,9 @@
  *          프레임을 넘어 남아야 하는 것(장면 깊이 — 다음 프레임의 깊이 기록이 읽는다, TAA 기록)과 밖에서 보는 주 시점의 첨부는 빌리지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"

@@ -3,8 +3,8 @@
  * @brief 애셋 종류별 에디터 동작(썸네일, 열기, 뷰포트 배치)의 인터페이스입니다. 종류 등록(`EditorAssetTypeRegistration::_pActions`)이 가리킵니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

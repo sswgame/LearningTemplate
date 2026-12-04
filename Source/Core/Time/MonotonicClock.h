@@ -8,10 +8,10 @@
  *          (TargetLayers.toml 가드) — 게임 시한은 엔진 시계(`DeterministicRunSubsystem::getClock`)나 주입받은 `IClock` 으로 읽어 테스트 · 결정적 실행이 시각을 고정한다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

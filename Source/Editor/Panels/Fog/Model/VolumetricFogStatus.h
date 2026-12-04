@@ -3,7 +3,7 @@
  * @brief 볼륨 안개 창의 상태 풀이입니다 — 상태마다 한 문장 · 무게(보통 · 켜짐 · 문제), 진단 보기를 쓸 수 있는지. ImGui 를 모릅니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"

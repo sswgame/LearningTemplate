@@ -6,16 +6,16 @@
  *          음악의 박 · 마디 맞춤을 일반 이벤트 재생과 따로 두는 나눔이다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPublishedState.h"
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 
 namespace sw
 {

@@ -3,9 +3,9 @@
  * @brief 피해가 쌓이면 터져 반경 안에 피해를 주는 폭발 드럼통(연쇄 폭발)입니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"

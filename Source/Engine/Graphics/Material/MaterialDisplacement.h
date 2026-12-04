@@ -5,7 +5,7 @@
  *          언리얼(Nanite 이전의 테셀레이션 · 지금의 Nanite 변위)도 변 계수를 변의 두 끝점만으로 정해 이웃 패치가 같은 값을 낸다(기억에 의존한 비교).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 

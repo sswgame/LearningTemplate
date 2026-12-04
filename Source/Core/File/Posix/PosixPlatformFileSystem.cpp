@@ -6,8 +6,8 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/PlatformOSHeaders.h"
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     #include "Core/File/PlatformFileSystem.h"

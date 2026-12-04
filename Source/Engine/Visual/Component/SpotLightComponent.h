@@ -3,8 +3,8 @@
  * @brief 스포트라이트 하나입니다. 위치 · 방향 · 원뿔각 · 반경을 선언으로 다룹니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"

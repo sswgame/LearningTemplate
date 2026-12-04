@@ -7,12 +7,12 @@
  *          보이는 행 수에 비례하고 전체 행 수에 비례하지 않는다(언리얼 `STreeView` 의 가상화와 같은 몫).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/StepDirection.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StepDirection.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 

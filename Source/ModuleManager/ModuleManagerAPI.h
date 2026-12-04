@@ -9,7 +9,7 @@
  *          배포 호스트는 버려지는 `if constexpr` 갈래에서만 이름을 보고 DevTools 를 링크하지 않으므로, `DevTools/DevToolsAPI.h`(링크하지 않은 타깃이면 멈춘다)를 쓸 수 없다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #if defined( SW_MODULEMANAGER_EXPORTS )
     #define SW_MODULEMANAGER_API SW_DLL_EXPORT

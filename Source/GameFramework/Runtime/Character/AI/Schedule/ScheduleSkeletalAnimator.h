@@ -7,12 +7,12 @@
  *          그래프에 없는 상태는 재생하지 않고 횟수만 센다(`getFailedPlayCount`).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

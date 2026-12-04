@@ -3,8 +3,8 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 

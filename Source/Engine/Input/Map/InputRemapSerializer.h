@@ -6,9 +6,9 @@
  *          수정 키 이름(`Ctrl+Shift`)은 두 형식과 디버그 · 에디터 재배치 파일이 함께 쓰는 글자라 여기 하나에 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

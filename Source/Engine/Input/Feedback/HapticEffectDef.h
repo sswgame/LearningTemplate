@@ -5,18 +5,18 @@
  *          두 모터(저주파 · 고주파) 곡선을 키 사이 선형 보간으로 읽는다. 재생은 `HapticPlayback`(장치가 든다) 이고 출력은 `IInputFeedbackDevice` 다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

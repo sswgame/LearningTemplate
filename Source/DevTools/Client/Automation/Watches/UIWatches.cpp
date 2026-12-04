@@ -13,8 +13,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputGlyphStyle.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Reflection/HasStaticType.h"

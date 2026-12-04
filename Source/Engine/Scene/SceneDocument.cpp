@@ -3,9 +3,9 @@
 #include "Engine/Scene/SceneDocument.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StagedRead.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
@@ -13,10 +13,10 @@
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

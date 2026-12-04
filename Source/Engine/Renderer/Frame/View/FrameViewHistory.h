@@ -6,8 +6,8 @@
  *          흐름: 프레임 시작(`beginFrame`) → 이 프레임에 쓰는 패스가 정해지면 `markWritten` → 패스가 `getPrevious` 를 읽고 `getCurrent` 에 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 

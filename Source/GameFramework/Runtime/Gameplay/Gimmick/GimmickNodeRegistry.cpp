@@ -3,11 +3,11 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"

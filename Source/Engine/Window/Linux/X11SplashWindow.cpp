@@ -8,8 +8,8 @@
 #include "Engine/Window/WindowMonitor.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/PlatformOSHeaders.h"
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/X11Headers.h"
 
 namespace sw
 {

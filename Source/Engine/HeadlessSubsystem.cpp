@@ -8,9 +8,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettingsSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"

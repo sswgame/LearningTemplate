@@ -12,9 +12,9 @@
  *          지역 이름 알림 · 도착 할 일처럼 부활 · 불러오기 자리에서 다시 돌지 않을 영역은 켠다. 활성자 볼륨과 같은 판정으로 나타난 대상을 나갈 때까지 세지 않는다(`ZoneTracker`).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

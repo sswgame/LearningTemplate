@@ -6,8 +6,8 @@
  *          겹침 쌍은 밀어내지 않고 겹침 이벤트만 낸다(Jolt 센서 접촉 · Box2D 사용자 거름). 레이어 번호는 Jolt `ObjectLayer` 처럼 바디가 걸러지는 칸이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/AABB.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

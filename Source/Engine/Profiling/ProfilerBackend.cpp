@@ -6,10 +6,10 @@
 
 #include "Engine/Profiling/ProfilerBackend.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -17,7 +17,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw

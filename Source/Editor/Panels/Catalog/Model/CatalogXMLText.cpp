@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"

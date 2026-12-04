@@ -13,6 +13,8 @@
  *          - 전송의 `_ioThreadCount` 가 0이면(루프백 테스트) `pollReplies`, `pollMessages`, 구독 대기가 전송을 직접 돌린다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -20,8 +22,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"

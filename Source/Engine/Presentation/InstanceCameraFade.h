@@ -5,7 +5,7 @@
  *          (binding.hlsli 8-1 절). 불투명 패스에서 버리므로 투명 정렬 문제가 없다(언리얼 DitherTemporalAA 로 하는 카메라 가림 페이드와 같은 자리).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 

@@ -3,10 +3,10 @@
  * @brief Chase-Lev 방식의 lock-free 작업 훔치기(work-stealing) 데크입니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 

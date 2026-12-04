@@ -1,8 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/Component/Component.h"

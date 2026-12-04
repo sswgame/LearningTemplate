@@ -12,9 +12,9 @@
  * 이 기록 시각이 아니라 읽은 시각이라는 것 하나입니다(GPU 타임라인의 위치와 길이는 정확합니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Profiling/IProfilerGPUTimeline.h"
 

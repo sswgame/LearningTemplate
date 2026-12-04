@@ -8,10 +8,10 @@
  *          언리얼 DirectoryWatcher 모듈 + 설정 리로드와 같은 나눔이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 

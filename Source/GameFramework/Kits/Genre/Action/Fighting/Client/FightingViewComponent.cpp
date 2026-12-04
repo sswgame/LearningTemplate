@@ -1,13 +1,13 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

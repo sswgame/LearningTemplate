@@ -4,11 +4,11 @@
  * @details 연결 사건(열림, 닫힘)은 라우터(`NetMessageRouter`)가 메시지보다 먼저 처리기에 알린다. 그래서 키트는 수신 가드나 연결 수명을 직접 배선하지 않고 자기 종류만 읽으면 된다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Serialization/BitWriter.h"

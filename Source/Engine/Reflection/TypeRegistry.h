@@ -4,11 +4,11 @@
  * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `TypeRegistrar.h` 다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/EnumUtil.h"
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -232,7 +232,7 @@ namespace sw
          * @brief 템플릿 비트플래그 enum 에 대해 포함 여부를 검사합니다.
          * @details ENUM(Flags) 로 등록된 타입인지 런타임에 검증한다. 타입을 컴파일 타임에 알고
          *          있고 레지스트리 검증이 필요 없는 핫패스라면, 조회 없이 바로 계산하는
-         *          sw::EnumUtil::hasFlag(Core/Foundation/EnumUtil.h)를 대신 쓴다.
+         *          sw::EnumUtil::hasFlag(Core/Base/EnumUtil.h)를 대신 쓴다.
          *          실제 비트 연산 로직은 EnumUtil 에만 있고, 여기서는 넘기기만 한다.
          */
         template <typename E>

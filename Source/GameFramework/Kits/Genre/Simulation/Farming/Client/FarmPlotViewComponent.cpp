@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
@@ -9,8 +9,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"

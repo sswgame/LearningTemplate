@@ -5,14 +5,14 @@
  *          고르는 쪽에 플랫폼 `#if` 가 없고, 구현이 없는 플랫폼은 링크가 실패한다(mtime 폴링으로 대신하지 않는다). OS 감시가 없는 플랫폼(웹)은 그 사실을 nullptr 로 답한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

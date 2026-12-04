@@ -7,13 +7,13 @@
  *          창 시스템 객체를 스레드 사이에 나누지 않으므로(연결을 스레드 안에서 열고 닫는다) Xlib · libwayland 의 스레드 규칙은 "연결 하나를 한 스레드가 쓴다" 하나로 지켜진다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include <condition_variable>
 

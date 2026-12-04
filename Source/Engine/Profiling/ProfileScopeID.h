@@ -3,8 +3,8 @@
  * @brief 계측 지점 하나의 등록 결과(`ProfileScopeID`)입니다. 구간 값을 칸으로 드는 헤더는 `FrameProfilerSubsystem.h` 대신 이것만 include 합니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 
 /**
  * @brief 외부 프로파일러 출력이 이 빌드에 컴파일되는지 나타냅니다. Shipping 에서는 0 입니다(계측 매크로가 출력을 묻지도 않는다).

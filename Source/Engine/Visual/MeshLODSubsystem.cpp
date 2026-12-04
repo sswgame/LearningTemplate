@@ -6,9 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineParallel.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

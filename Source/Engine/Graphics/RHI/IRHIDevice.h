@@ -3,6 +3,9 @@
  * @brief RHI 디바이스 추상화입니다. 프레임 수명주기, 커맨드 리스트, 능력 조회, 네이티브 핸들을 담당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -10,9 +13,6 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/PhaseTimings.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"

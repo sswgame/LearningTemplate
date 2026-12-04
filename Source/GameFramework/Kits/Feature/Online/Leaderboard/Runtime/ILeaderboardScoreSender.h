@@ -6,8 +6,8 @@
  *          EOS 의 서버 신뢰 클라이언트 `IngestStat`, 유니티 Cloud Code 의 `LeaderboardsApi.AddLeaderboardPlayerScore`(서비스 토큰)에 해당한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/GUID/ID128.h"
 #include "Core/Time/TimePoint.h"
 

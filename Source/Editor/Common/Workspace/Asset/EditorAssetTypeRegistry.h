@@ -7,9 +7,9 @@
  *          코어 열거 값(`Data`)을 빌려 써야 해 종류를 더할 수 없었다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 

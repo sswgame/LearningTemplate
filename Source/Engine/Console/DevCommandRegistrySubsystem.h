@@ -7,19 +7,19 @@
  *          쓰는 명령만 그 기능의 `.cpp` 에 남는다 — 명령 하나 때문에 공개 API 를 늘리지 않는다.
  */
 #pragma once
+#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Module/ModuleEntryRegistrar.h"
 
 namespace sw

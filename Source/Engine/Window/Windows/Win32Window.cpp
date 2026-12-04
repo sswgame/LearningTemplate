@@ -2,7 +2,7 @@
 
 #include "Engine/Window/Windows/Win32Window.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Window/NativeWindowEvent.h"

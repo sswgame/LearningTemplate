@@ -5,10 +5,10 @@
  *          유니티처럼 짝은 사용자에게 남는다 — 패드가 끊겼다 돌아와도 같은 사용자다(연결 순서로 다시 짝지으면 두 사람의 캐릭터가 뒤바뀐다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

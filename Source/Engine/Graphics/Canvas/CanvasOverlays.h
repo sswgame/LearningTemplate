@@ -7,8 +7,8 @@
  *          게임 뷰 캡처에 들지 않는 것과 같다). 캡처가 확인 대상인 그림(캔버스 테스트 그림 — Canvas 패스 자체를 본다)만 주 출력 층이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

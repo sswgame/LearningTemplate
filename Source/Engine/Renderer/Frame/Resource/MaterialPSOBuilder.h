@@ -11,10 +11,10 @@
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/DedicatedWorker.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"

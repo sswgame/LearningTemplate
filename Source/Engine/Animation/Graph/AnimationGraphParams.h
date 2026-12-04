@@ -6,9 +6,9 @@
  *          칸 사이의 의미(블렌드 스페이스와 포즈 노드를 함께 적음, 레이어가 없는 마스크를 가리킴, inertialization 의 반감기)는 `AnimationGraphAsset` 이 본다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"

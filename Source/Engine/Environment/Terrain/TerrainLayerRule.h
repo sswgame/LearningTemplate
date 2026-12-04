@@ -7,8 +7,8 @@
  *          셰이더(`terrain.hlsl` 의 `applyLayerRule`)와 같은 식이다 — 바꾸면 둘을 함께 바꾼다(단위 테스트 `TerrainLayerRuleTest` 가 값을 박는다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 

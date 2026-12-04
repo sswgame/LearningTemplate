@@ -3,11 +3,11 @@
  * @brief 후처리 리그 에셋(`*.rig.xml`)입니다. 대상 목록과 순서 있는 노드 목록, 그리고 노드 종류 레지스트리(이름에서 생성 함수로)를 담습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"

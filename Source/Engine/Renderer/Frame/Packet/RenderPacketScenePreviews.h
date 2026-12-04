@@ -5,9 +5,9 @@
  *          언리얼 에디터 미리보기 씬(`FPreviewScene`)이 자기 `FScene` 을 갖는 것과 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/View/FrameViewports.h"

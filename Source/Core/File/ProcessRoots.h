@@ -6,7 +6,7 @@
  *          못 정하면(실행 파일 경로를 모름 · 위로 올라가도 `Content` 가 없음) 처음 묻는 자리에서 멈춘다(폴백 없음). 언리얼 `FPaths::ProjectSavedDir` 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

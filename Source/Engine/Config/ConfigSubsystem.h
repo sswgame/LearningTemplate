@@ -7,6 +7,11 @@
  *       이름의 해시를 키로 쓰면 이름이 달라도 해시가 같을 때 같은 항목을 가리킵니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
+#include "Core/Base/StagedRead.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -14,11 +19,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/ReadResult.h"
-#include "Core/Foundation/StagedRead.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

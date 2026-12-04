@@ -2,7 +2,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/String/StringUtil.h"

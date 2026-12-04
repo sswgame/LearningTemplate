@@ -14,20 +14,20 @@
  *          자른 차례로 다시 세운다(`GameObjectManager::recordDerivedSpawn` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 조각 칸 번호)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Fit/FitTables.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"

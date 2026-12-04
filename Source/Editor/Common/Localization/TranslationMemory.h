@@ -7,11 +7,11 @@
  *          유사도는 정규화한 글자열의 편집 거리(레벤슈타인, UTF-8 글자 단위)로 측정한다. 상용 CAT 도구(memoQ, Trados)의 퍼지 일치와 같은 생각이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorExports.h"

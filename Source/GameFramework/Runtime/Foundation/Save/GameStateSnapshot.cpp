@@ -8,8 +8,8 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

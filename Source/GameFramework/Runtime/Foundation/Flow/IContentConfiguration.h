@@ -6,9 +6,9 @@
  *          언리얼이 콘텐츠 해시를 넷 버전과 세이브 머리에 섞는 자리와 같다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

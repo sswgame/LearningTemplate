@@ -2,18 +2,18 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"

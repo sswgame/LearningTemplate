@@ -3,10 +3,10 @@
  * @brief Vulkan 1.2 RHI 백엔드 디바이스입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"

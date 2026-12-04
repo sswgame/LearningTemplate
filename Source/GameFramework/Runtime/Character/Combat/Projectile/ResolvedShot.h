@@ -3,9 +3,9 @@
  * @brief 무기 하나에 탄 하나와 수정자를 얹은 결과입니다. 장전 · 부착물이 바뀔 때 한 번 계산해 들고, 쏠 때마다 계산하지 않습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

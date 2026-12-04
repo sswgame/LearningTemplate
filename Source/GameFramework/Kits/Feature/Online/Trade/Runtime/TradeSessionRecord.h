@@ -7,9 +7,9 @@
  *          저장소의 거래 레코드는 다른 빌드가 읽으므로 자기 기술형이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

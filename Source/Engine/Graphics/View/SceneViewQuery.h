@@ -7,8 +7,8 @@
  *          그래픽스 층이라 오브젝트를 모른다 — 오브젝트의 렌더 경계로 묻는 것은 `CameraComponent::isObjectInFrustum` 이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"

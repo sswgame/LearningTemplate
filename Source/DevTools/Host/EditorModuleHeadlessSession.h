@@ -7,12 +7,12 @@
  *          모듈을 올리는 길의 정의는 동적 모듈 구성에만 있다(`EditorModuleHeadlessSession.cpp`). 부르는 자리가 `build::kStaticModules` 로 갈라 정적 구성(웹 · Android 개발)에서는 버려지는 갈래다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileWritePolicy.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/CommandletRegistration.h"
+#include "Engine/Base/CommandletRegistration.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
 

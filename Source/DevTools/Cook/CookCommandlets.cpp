@@ -22,6 +22,8 @@
 #include "DevTools/Cook/VertexAnimationCooker.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -31,8 +33,6 @@
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"

@@ -3,8 +3,8 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"

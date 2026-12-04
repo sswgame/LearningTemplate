@@ -17,11 +17,11 @@
  *          AtomicMonotonic 밖에는 잠금이 없습니다. 스레드 안전은 부르는 쪽 책임입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

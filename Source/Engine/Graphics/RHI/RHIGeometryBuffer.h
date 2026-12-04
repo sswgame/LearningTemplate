@@ -3,8 +3,8 @@
  * @brief 정점 · 인덱스 버퍼 하나의 소유자입니다(`RHIStructuredBuffer` 의 형제 — 뷰가 없다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 

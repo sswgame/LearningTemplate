@@ -12,11 +12,11 @@
  *          버스 구독은 서버 조립 단계(또는 `MatchmakingService`)가 `getAssignTopic` 으로 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

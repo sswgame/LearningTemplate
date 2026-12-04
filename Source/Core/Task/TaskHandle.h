@@ -3,10 +3,10 @@
  * @brief 만든 태스크 · 스테이지를 가리키는 핸들과 우선순위 · 실행 스레드 선택을 정의합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/Priority.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Priority.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/TaskDelegate.h"
 
 namespace sw

@@ -14,9 +14,9 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"

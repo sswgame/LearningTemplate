@@ -3,7 +3,7 @@
  * @brief GameObject 에 태그 집합을 붙이는 컴포넌트입니다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"

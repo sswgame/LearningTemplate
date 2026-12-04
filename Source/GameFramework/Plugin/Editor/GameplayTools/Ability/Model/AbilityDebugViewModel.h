@@ -4,11 +4,11 @@
  * @details 창(`AbilityDebugPanel`)은 `gather` 가 채운 값만 그리고 대상 고르기를 명령으로 넘긴다(`docs/agents/EditorUI.md` MVVM). 씬 · 선택 · 컴포넌트는 이 파일의 `.cpp` 만 본다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
 

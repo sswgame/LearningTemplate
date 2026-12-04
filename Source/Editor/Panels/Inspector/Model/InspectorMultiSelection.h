@@ -4,8 +4,8 @@
  * @details 공통 컴포넌트 모으기와 프로퍼티 입히기는 `EditorMultiEditGroup` 가 맡고, 여기는 그 위의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정입니다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 
 namespace sw
 {

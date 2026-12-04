@@ -10,7 +10,7 @@
  *          서비스 표가 서기 전에 쿠킹 축(`platform` · `target`)을 넣어야 해 코어 범위에 있다(언리얼 Device Profile 이 엔진 초기화 앞에 서는 것과 같은 자리).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Content/AssetPaths.h"

@@ -4,16 +4,16 @@
  *        좌석은 탈것 가속도(앞뒤 · 옆 G · 수직 충격)를 재어 탑승 가속감(탑승자 기울임 · 카메라 · 소리)을 냅니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Reflection/ReflectionMacros.h"

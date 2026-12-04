@@ -25,11 +25,11 @@
  * @note 게임 스레드에서만 부릅니다(물리 프레임 · 등록 · 해제). 틱 본문은 const 매니저만 받아 이 목록을 바꿀 수 없다(`TickContext`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 

@@ -4,8 +4,8 @@
  * @details 언리얼은 등급을 데이터 테이블 행으로, 유니티는 문턱 배열로 둔다. 표 순서와 상관없이 닿은 문턱 가운데 가장 높은 것이 이긴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 

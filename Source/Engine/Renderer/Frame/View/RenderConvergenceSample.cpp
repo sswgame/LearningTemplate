@@ -9,8 +9,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw

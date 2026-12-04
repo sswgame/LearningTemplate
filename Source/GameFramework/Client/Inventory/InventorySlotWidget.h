@@ -3,7 +3,7 @@
  * @brief 인벤토리 화면의 칸 단추입니다. 왼쪽 누름 · 끌어 놓기 · 오른쪽 누름 · 길게 누르기를 화면(`InventoryScreen`)에 알립니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Widgets/ButtonWidget.h"

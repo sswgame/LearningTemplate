@@ -4,9 +4,9 @@
  * @details `CanvasRenderer` 가 값으로 소유합니다. 텍스처는 캐시가 소유하고 여기는 빌린 기록만 듭니다(언리얼 Slate 의 리소스 매니저가 브러시 텍스처를 잡는 자리).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"

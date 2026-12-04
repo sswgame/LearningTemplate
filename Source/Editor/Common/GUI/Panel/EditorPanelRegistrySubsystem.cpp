@@ -3,10 +3,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"

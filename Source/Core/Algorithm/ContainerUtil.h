@@ -7,8 +7,8 @@
  *          못 받으면(C++17 해시 컨테이너) 키를 한 번 만들어 찾고, 키로 만들 수 없는 조회 형식이면 `key_eq` 로 차례로 훑는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 
 namespace sw
 {

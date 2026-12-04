@@ -1,0 +1,203 @@
+/**
+ * @file CharUtil.h
+ * @brief 글자 하나의 ASCII 판정 · 대소문자 변환과 16진수 글자 ↔ 값 변환입니다. 할당 · 로그가 없어 크래시 경로와 낮은 층도 씁니다.
+ * @details `Hash::compute` 의 대소문자 무시와 `StringUtil::toLowerChar` 가 같은 대소문자 정의를 쓴다. `string` 을 돌려주는 16진 편의는 `HexUtil`(층 4)에 있다.
+ *          언리얼 `TChar`, Godot `char_utils.h` 자리다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+
+namespace sw
+{
+    /** @brief 16진수 글자 `a`~`f` 의 대소문자입니다. */
+    enum class HexCase : uint8
+    {
+        Lower,
+        Upper,
+    };
+
+    /** @enum TextCase @brief 글을 견주거나 해시할 때 ASCII 대소문자를 어떻게 볼지입니다. `Hash::compute` 는 기본값을 두지 않는다(이름 · 경로는 무시, 다이제스트는 철자 그대로라 부르는 쪽이 고른다). */
+    enum class TextCase : uint8
+    {
+        Exact,      ///< 철자 그대로 본다(콘텐츠 · 설정 다이제스트)
+        IgnoreCase, ///< ASCII 대문자를 소문자로 보고 견준다(이름 · 경로 · 에셋 id)
+    };
+
+    /**
+     * @struct CharUtil
+     * @brief 글자 하나를 다루는 static 도우미입니다. 대소문자는 ASCII('A'~'Z')만 바꾸고 그 밖의 글자는 그대로 둔다(`utf8` · `utf16` 모두).
+     *        16진을 읽는 쪽은 대소문자를 가리지 않고, 실패하면 출력을 건드리지 않는다.
+     */
+    struct SW_API CharUtil
+    {
+        /** @brief 16진수 한 자리가 담는 비트 수입니다. */
+        static constexpr uint32 kBitsPerHexDigit = 4;
+
+        /** @brief `uint64` 가 담는 16진수 자리 수입니다. */
+        static constexpr uint32 kMaxHexDigitCount = 16;
+
+        /** @brief 십진 숫자 글자 수(`0`~`9`)입니다. 16진 글자 `a` 의 값이기도 하다. */
+        static constexpr uint32 kDecimalDigitCount = 10;
+
+        /** @brief ASCII 의 마지막 글자 값입니다. 이보다 큰 바이트는 UTF-8 다중 바이트 글자의 한 조각이다. */
+        static constexpr uint8 kMaxASCII = 0x7F;
+
+        // 판정은 모두 ASCII 만 본다(로캘을 타는 `std::isalpha` 류를 쓰지 않는다). `utf8` · `utf16` · 코드 포인트 모두 받는다.
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isDigit( const CharT ch ) noexcept
+        {
+            return CharT( '0' ) <= ch && ch <= CharT( '9' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isUpper( const CharT ch ) noexcept
+        {
+            return CharT( 'A' ) <= ch && ch <= CharT( 'Z' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isLower( const CharT ch ) noexcept
+        {
+            return CharT( 'a' ) <= ch && ch <= CharT( 'z' );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isAlpha( const CharT ch ) noexcept
+        {
+            return isUpper( ch ) || isLower( ch );
+        }
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isAlphaNumeric( const CharT ch ) noexcept
+        {
+            return isAlpha( ch ) || isDigit( ch );
+        }
+        /** @brief 16진 글자(`0`~`9` · `a`~`f` · `A`~`F`)인지입니다. 값이 필요하면 `tryParseHexDigit` 입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isHexDigit( const CharT ch ) noexcept
+        {
+            return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) ) || ( CharT( 'A' ) <= ch && ch <= CharT( 'F' ) );
+        }
+        /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept
+        {
+            return ch == CharT( ' ' ) || ch == CharT( '\t' ) || ch == CharT( '\r' ) || ch == CharT( '\n' );
+        }
+        /** @brief C 식별자의 첫 글자(영문자 · `_`)인지입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isIdentifierStart( const CharT ch ) noexcept
+        {
+            return isAlpha( ch ) || ch == CharT( '_' );
+        }
+        /** @brief C 식별자의 글자(영문자 · 숫자 · `_`)인지입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isIdentifierChar( const CharT ch ) noexcept
+        {
+            return isAlphaNumeric( ch ) || ch == CharT( '_' );
+        }
+
+        // 이름 글자 집합. 문법마다 식별자 글자에 문장 부호 몇 개를 더한 꼴이라, 표준이 있는 집합은 이름을 붙이고 나머지는 `isAnyOf` 로 더한다.
+        /** @brief @p set 에 든 글자인지입니다(식별자 글자에 문법의 문장 부호를 더할 때 — `isIdentifierChar( ch ) || isAnyOf( ch, ".:" )`). */
+        [[nodiscard]] static constexpr bool isAnyOf( const utf8 ch, const string_view set ) noexcept { return set.find( ch ) != string_view::npos; }
+        /**
+         * @brief XML 1.0 이름의 첫 바이트(NameStartChar)인지입니다 — ASCII 영문자 · `_` · `:` 과 UTF-8 의 비 ASCII 바이트.
+         * @details 비 ASCII 이름 글자는 바이트 단위로 받는다(글자마다 유니코드 범위를 가리지 않는다 — pugixml 과 같은 근사).
+         */
+        [[nodiscard]] static constexpr bool isXMLNameStartByte( const utf8 ch ) noexcept
+        {
+            return isAlpha( ch ) || ch == '_' || ch == ':' || static_cast<uint8>( ch ) > kMaxASCII;
+        }
+        /** @brief XML 1.0 이름의 바이트(NameChar)인지입니다 — 첫 바이트 집합에 숫자 · `-` · `.` 을 더한다. */
+        [[nodiscard]] static constexpr bool isXMLNameByte( const utf8 ch ) noexcept { return isXMLNameStartByte( ch ) || isDigit( ch ) || ch == '-' || ch == '.'; }
+        /** @brief HTTP 토큰 글자(RFC 9110 `tchar` — 영숫자와 ``!#$%&'*+-.^_`|~``)인지입니다. 헤더 이름 · 메서드가 이 집합이다. */
+        [[nodiscard]] static constexpr bool isHTTPTokenChar( const utf8 ch ) noexcept { return isAlphaNumeric( ch ) || isAnyOf( ch, "!#$%&'*+-.^_`|~" ); }
+
+        /** @brief ASCII 대문자를 소문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr CharT toLower( const CharT ch ) noexcept
+        {
+            return ( CharT( 'A' ) <= ch && ch <= CharT( 'Z' ) ) ? static_cast<CharT>( ch + ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+        }
+
+        /** @brief ASCII 소문자를 대문자로 바꿉니다. 그 밖의 글자는 그대로입니다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr CharT toUpper( const CharT ch ) noexcept
+        {
+            return ( CharT( 'a' ) <= ch && ch <= CharT( 'z' ) ) ? static_cast<CharT>( ch - ( CharT( 'a' ) - CharT( 'A' ) ) ) : ch;
+        }
+
+        /**
+         * @brief @p value 를 높은 자리부터 @p digitCount 글자로 @p pOut 에 씁니다(끝의 NUL 은 쓰지 않습니다).
+         * @details 값이 @p digitCount 자리보다 크면 낮은 자리만 남고, 16 자리보다 많이 요구하면 앞을 `0` 으로 채웁니다.
+         */
+        static void writeHexDigits( utf8* pOut, uint64 value, uint32 digitCount, HexCase hexCase ) noexcept
+        {
+            const utf8 letterBase = hexCase == HexCase::Upper ? 'A' : 'a';
+            for ( uint32 index = 0; index < digitCount; ++index )
+            {
+                const uint32 digitIndex = digitCount - 1 - index;
+                const uint32 digit      = digitIndex < kMaxHexDigitCount ? static_cast<uint32>( ( value >> ( digitIndex * kBitsPerHexDigit ) ) & 0xFu ) : 0u;
+                pOut[index]             = static_cast<utf8>( digit < kDecimalDigitCount ? '0' + digit : letterBase + ( digit - kDecimalDigitCount ) );
+            }
+        }
+
+        /** @brief 글자 하나(`0`~`9` · `a`~`f` · `A`~`F`)를 0~15 로 읽습니다. 그 밖의 글자면 false 입니다. */
+        [[nodiscard]] static constexpr bool tryParseHexDigit( utf8 digit, uint32& outValue ) noexcept
+        {
+            if ( '0' <= digit && digit <= '9' )
+            {
+                outValue = static_cast<uint32>( digit - '0' );
+                return true;
+            }
+            if ( 'a' <= digit && digit <= 'f' )
+            {
+                outValue = static_cast<uint32>( digit - 'a' ) + kDecimalDigitCount;
+                return true;
+            }
+            if ( 'A' <= digit && digit <= 'F' )
+            {
+                outValue = static_cast<uint32>( digit - 'A' ) + kDecimalDigitCount;
+                return true;
+            }
+            return false;
+        }
+
+        /** @brief 1~16 글자의 16진수 글자 전체를 값 하나로 읽습니다. 비었거나 16 글자를 넘거나 16진수가 아닌 글자가 있으면 false 이고 @p outValue 는 그대로입니다. */
+        [[nodiscard]] static constexpr bool tryParseHexFixed( string_view text, uint64& outValue ) noexcept
+        {
+            if ( text.empty() || text.size() > kMaxHexDigitCount )
+                return false;
+            uint64 value = 0;
+            for ( const utf8 character : text )
+            {
+                uint32 digit = 0;
+                if ( tryParseHexDigit( character, digit ) == false )
+                    return false;
+                value = ( value << kBitsPerHexDigit ) | digit;
+            }
+            outValue = value;
+            return true;
+        }
+
+        /**
+         * @brief 글자 두 개마다 바이트 하나로 읽어 @p pOut 에 @p byteCount 바이트를 씁니다. 글자 수가 `byteCount * 2` 가 아니거나 16진수가 아닌 글자가 있으면 false 이고, 뒤쪽에서 실패하면 앞 바이트는 이미 써 있습니다(성공한 때만 읽습니다).
+         * @note 층 0 이라 `span`(Container)을 받지 못해 포인터와 개수를 받습니다.
+         */
+        [[nodiscard]] static bool tryParseHexBytes( string_view text, uint8* pOut, uint32 byteCount ) noexcept
+        {
+            if ( text.size() != static_cast<size_t>( byteCount ) * 2 )
+                return false;
+            for ( size_t byteIndex = 0; byteIndex < byteCount; ++byteIndex )
+            {
+                const size_t textIndex = byteIndex * 2;
+                uint32       high      = 0;
+                uint32       low       = 0;
+                if ( tryParseHexDigit( text[textIndex], high ) == false || tryParseHexDigit( text[textIndex + 1], low ) == false )
+                    return false;
+                pOut[byteIndex] = static_cast<uint8>( ( high << kBitsPerHexDigit ) | low );
+            }
+            return true;
+        }
+    };
+
+    static_assert( CharUtil::toLower( 'Q' ) == 'q' && CharUtil::toLower( L'Q' ) == L'q' && CharUtil::toLower( '1' ) == '1', "ASCII 대문자만 소문자가 된다" );
+    static_assert( CharUtil::toUpper( 'q' ) == 'Q' && CharUtil::toUpper( L'q' ) == L'Q' && CharUtil::toUpper( '1' ) == '1', "ASCII 소문자만 대문자가 된다" );
+} // namespace sw

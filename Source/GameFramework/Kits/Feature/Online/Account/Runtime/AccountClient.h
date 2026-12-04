@@ -11,10 +11,10 @@
  *          - 모든 호출과 꺼내기는 `OnlineServiceClient::update` 을 부르는 스레드에서 한다. 응답은 `pollReplies` 큐로 간다(로그인 흐름이 틱마다 꺼낸다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"

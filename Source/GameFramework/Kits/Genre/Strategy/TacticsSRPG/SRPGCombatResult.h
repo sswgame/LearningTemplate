@@ -3,11 +3,11 @@
  * @brief 택틱스 SRPG 전투 계산(`SRPGBattlefield::compute*` · `execute*`)의 결과 형식입니다. 명중률, 피해, 크리티컬 예측(`computeForecast`), 반격, 지원 공격, 지원 방어, 동기 공격, 결정적 난수를 쓰는 실제 전투, MAP 병기를 다룹니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

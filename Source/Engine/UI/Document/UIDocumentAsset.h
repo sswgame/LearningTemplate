@@ -3,11 +3,11 @@
  * @brief 읽어 둔 UI 문서(`*.ui.xml`)입니다. 화면 서술, 스타일 시트 목록, 위젯 노드 트리를 가지며, 화면은 이 문서로 만듭니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 

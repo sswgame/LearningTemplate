@@ -7,8 +7,8 @@
  *          다른 에디터 확장도 로컬 슬롯이 필요해지면 이 주인을 공용 에디터 플러그인으로 옮긴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 

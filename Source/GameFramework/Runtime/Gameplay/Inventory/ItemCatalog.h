@@ -3,10 +3,10 @@
  * @brief 아이템 정의입니다. 분류, 겹침 수, 무게, 값, 희귀도, 장비 슬롯, 내구도, 태그, 능력치, 사용 효과와 키트가 붙이는 조각(`ItemFragmentType`)을 담습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"

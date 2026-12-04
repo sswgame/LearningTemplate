@@ -2,13 +2,13 @@
 
 #include "Engine/Window/Linux/X11InputMethod.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringUtil.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
 
     #include <clocale>
     #include <cwchar>

@@ -3,7 +3,7 @@
  * @brief 복제 키트 테스트가 쓰는 복제 타입 번호 표입니다. 테스트도 번호를 표(`NetObjectTypeTable`)에서만 받는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Network/NetTableID.h"
 

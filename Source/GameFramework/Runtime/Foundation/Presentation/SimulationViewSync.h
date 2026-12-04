@@ -3,10 +3,10 @@
  * @brief 규칙(시뮬레이션) 슬롯 → 뷰 오브젝트 동기화입니다. 틱(워커)이 슬롯마다 보일 id 를 알리고, 틱이 끝난 뒤(게임 스레드) 바뀐 슬롯만 지우고 다시 스폰합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw
 {

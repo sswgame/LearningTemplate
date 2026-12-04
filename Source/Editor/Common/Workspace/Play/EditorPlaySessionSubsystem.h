@@ -3,14 +3,14 @@
  * @brief 에디터 플레이(PIE) 세션과 씬 스냅샷 및 롤백을 관리합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

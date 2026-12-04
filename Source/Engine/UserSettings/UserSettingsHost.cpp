@@ -2,7 +2,7 @@
 
 #include "Engine/UserSettings/UserSettingsHost.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"

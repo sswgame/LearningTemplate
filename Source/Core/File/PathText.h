@@ -5,10 +5,10 @@
  *          글로 받는 입구라 형식 경로(`AbsolutePath`)에는 그 형식의 멤버를 먼저 쓴다. 맵 키에는 `normalizePath`, 파일 열기에는 `normalizeSeparators` 를 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/PathKey.h"
 
 namespace sw

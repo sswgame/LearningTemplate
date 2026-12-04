@@ -6,11 +6,11 @@
  *          에셋 수십만에서 쓸 수 없다. 판정은 읽은 머티리얼의 질의(`Material::isKeywordEnabled` · `isDrawnByPass`)와 같은 함수다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 

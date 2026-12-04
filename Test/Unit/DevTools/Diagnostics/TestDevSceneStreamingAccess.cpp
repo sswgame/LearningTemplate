@@ -3,8 +3,8 @@
 
 #include "Core/Container/span.h"
 
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"

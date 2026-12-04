@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Serialization/JSONWriter.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"

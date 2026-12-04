@@ -5,7 +5,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"

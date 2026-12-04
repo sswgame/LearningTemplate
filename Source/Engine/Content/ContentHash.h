@@ -8,6 +8,9 @@
  *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 언리얼 DDC 의 파일 해시 캐시(`FFileHashCache`)가 엔진 쪽 객체에 있는 자리.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -15,9 +18,6 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"

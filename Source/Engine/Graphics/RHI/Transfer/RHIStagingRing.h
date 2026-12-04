@@ -8,8 +8,8 @@
  *          Godot `RenderingDevice` 의 스테이징 블록 · 예산 한 벌과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"

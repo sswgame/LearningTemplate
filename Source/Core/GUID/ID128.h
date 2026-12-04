@@ -9,11 +9,11 @@
  *          - `GUID` 는 windows.h 의 전역 `GUID`(COM 의 `struct _GUID`)와 이름이 같다. sw 이름공간 안에서 Windows 형식을 쓰는 곳은 `::GUID` 로 적는다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/SecureRandom.h"
 
 namespace sw

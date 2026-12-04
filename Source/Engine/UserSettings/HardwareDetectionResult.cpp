@@ -2,16 +2,16 @@
 
 #include "Engine/UserSettings/HardwareDetectionResult.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 
 namespace sw

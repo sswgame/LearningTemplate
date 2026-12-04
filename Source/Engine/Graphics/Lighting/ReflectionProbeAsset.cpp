@@ -6,8 +6,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/EngineParallel.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 

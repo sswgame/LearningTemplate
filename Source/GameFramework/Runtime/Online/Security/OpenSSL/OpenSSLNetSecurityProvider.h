@@ -8,7 +8,7 @@
  *          모든 함수는 스레드 안전하다(컨텍스트를 호출마다 만들거나, 세션과 AEAD 는 한 스레드가 전담한다). 상태가 없다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 
 namespace sw

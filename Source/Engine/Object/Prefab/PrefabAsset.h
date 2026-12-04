@@ -4,11 +4,11 @@
  * @details 로드 캐시와 스폰은 `PrefabCache.h` 다(언리얼이 에셋 직렬화와 `SpawnActor` 를 가르는 나눔).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

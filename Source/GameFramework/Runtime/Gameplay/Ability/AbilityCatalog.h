@@ -3,14 +3,14 @@
  * @brief id 로 찾는 이펙트, 어빌리티, 어빌리티 세트의 정의(`AbilityCatalog`, 공유 데이터)와 이름으로 클래스를 만드는 레지스트리(`AbilityClassRegistry`, 게임 코드)입니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

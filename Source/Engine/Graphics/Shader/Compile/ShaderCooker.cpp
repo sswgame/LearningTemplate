@@ -3,11 +3,11 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"

@@ -14,10 +14,10 @@
  *       출처 이동은 한 스레드 형식(`MulticastDelegate` · `DelegateSlot`)만 한다 — 여러 스레드 출처는 이동이 지워져 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

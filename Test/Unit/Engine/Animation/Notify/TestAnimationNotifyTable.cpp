@@ -5,8 +5,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/Socket/SocketSet.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

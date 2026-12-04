@@ -2,13 +2,13 @@
 
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleBuildID.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 namespace sw

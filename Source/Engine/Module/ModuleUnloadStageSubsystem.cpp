@@ -5,7 +5,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"

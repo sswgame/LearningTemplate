@@ -16,7 +16,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"

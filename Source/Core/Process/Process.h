@@ -5,13 +5,13 @@
  *          `Posix/PosixProcess.cpp` · `Web/WebProcess.cpp`)이다. 표준 입력 읽기(`StandardInputReader.h`, 읽기 스레드를 쥔다)와 종료 신호(`ShutdownSignal.h`, 서버 메인 루프)는 따로 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

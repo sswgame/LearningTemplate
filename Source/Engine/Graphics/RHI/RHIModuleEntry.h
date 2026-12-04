@@ -3,8 +3,8 @@
  * @brief RHI 백엔드의 진입점을 한 줄로 구현하는 매크로입니다 — 동적 모듈이면 C-ABI 진입점, 정적 링크(배포)면 정적 등록자입니다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"

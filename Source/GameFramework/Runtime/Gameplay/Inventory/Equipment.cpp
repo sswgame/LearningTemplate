@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"

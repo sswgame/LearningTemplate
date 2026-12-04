@@ -3,9 +3,9 @@
  * @brief Win32 원시 마우스 보고(`RAWMOUSE`)를 픽셀 이동량으로 읽습니다(WM_INPUT).
  */
 #pragma once
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

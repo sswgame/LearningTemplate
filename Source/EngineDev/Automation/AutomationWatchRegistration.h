@@ -6,12 +6,12 @@
  *          배포는 EngineDev 를 짓지 않으므로 배포 TU 는 이 헤더를 include 할 수 없다(`EngineDevAPI.h`).
  */
 #pragma once
-#include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "EngineDev/Automation/AutomationReadSource.h"

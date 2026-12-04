@@ -4,7 +4,7 @@
  * @details 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 모듈의 정적 등록을 보지 못하므로 Engine 만 쓴다. 게임 · 키트 형식은 `Content/engine/settings/datacataloginheritance.xml` 의 `<Document>` 줄에 적는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"

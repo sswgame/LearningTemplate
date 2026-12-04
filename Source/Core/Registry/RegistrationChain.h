@@ -11,7 +11,7 @@
  *          스레드: 정적 초기화 · 모듈을 올리고 내리는 스레드만 만진다(잠금 없음).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

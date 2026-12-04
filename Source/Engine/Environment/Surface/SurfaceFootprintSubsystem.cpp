@@ -2,7 +2,7 @@
 
 #include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"

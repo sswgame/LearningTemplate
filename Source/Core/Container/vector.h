@@ -9,10 +9,10 @@
  *          아레나 할당자(`FrameAllocator`, LinearAllocator.h)를 준 `vector<T, FrameAllocator<T>>` 는 std 구성에서 그대로 `std::vector<T, FrameAllocator<T>>` 다(std::vector 는 상태 있는 할당자를 받는다).
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/InlineAllocator.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 

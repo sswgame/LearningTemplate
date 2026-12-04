@@ -6,12 +6,12 @@
  *          `editInputMap` 으로 넘기고, 문서 dirty 는 패널(`EditorPanel`)이 든다 — 명령은 바꿨으면 편집 알림 창구(`DocumentEditRecorder`)로 알리고 true 를 반환한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

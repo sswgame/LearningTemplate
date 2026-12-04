@@ -3,19 +3,19 @@
  * @brief Windows 전용(Win32 GDI 기반) SplashWindow 구현입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/SplashWindow.h"
 
 #include <condition_variable>
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Engine/Foundation/EnginePlatformHeaders.h"
+    #include "Engine/Base/EnginePlatformHeaders.h"
 #else
 using HWND    = void*;
 using UINT    = uint32;

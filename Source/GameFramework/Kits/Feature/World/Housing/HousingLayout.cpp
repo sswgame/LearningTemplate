@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/World/Housing/HousingLayout.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 

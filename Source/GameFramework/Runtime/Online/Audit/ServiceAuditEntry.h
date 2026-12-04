@@ -4,8 +4,8 @@
  * @details 쓰기 · 읽기(`ServiceAuditLog`)와 감사 붙은 쓰기(`ServiceAuditedWrite`)는 서버만 돌아 `Audit/Server/ServiceAuditLog.h` 에 있다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

@@ -7,12 +7,12 @@
  *          언리얼 Mutable 의 런타임 조립(부품 → 체형 → 병합 → LOD, 결과 캐시)과 같은 단계이고, 외형 컴포넌트는 입력을 모아 워커에 넘기고 결과를 걸기만 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

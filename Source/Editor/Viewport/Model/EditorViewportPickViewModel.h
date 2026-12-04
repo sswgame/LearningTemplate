@@ -5,8 +5,8 @@
  *          선택 트랜잭션으로 넘기는 가름이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"

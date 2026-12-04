@@ -10,6 +10,7 @@
  *          언리얼 FHttpModule 과 libcurl multi 처럼 비동기 요청과 완료 회수 구조다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
@@ -19,7 +20,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"

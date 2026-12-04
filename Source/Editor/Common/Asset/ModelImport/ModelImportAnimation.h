@@ -4,10 +4,10 @@
  * @note 임포터 내부 전용입니다. 공개 API 는 `ModelImporter.h` 입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Skeletal/Pose.h"

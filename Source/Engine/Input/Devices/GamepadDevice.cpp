@@ -2,7 +2,7 @@
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"

@@ -3,9 +3,9 @@
  * @brief 연결의 이쪽 역할 · 연결 상태 · 닫기 전 비우는 시간 · 끊긴 까닭을 정의합니다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

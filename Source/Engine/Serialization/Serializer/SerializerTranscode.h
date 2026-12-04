@@ -4,10 +4,10 @@
  * @details 세 형식 직렬화기(`BinarySerializer` · `JSONSerializer` · `XMLSerializer`)를 모두 부르므로 값 하나를 다루는 도우미(`ValueSerializer`)가 아니라 이 형식에 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

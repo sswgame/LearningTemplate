@@ -65,7 +65,7 @@ def make_game_mode_files(name: str, include: str) -> dict[str, str]:
  *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletingValue::take`.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -187,7 +187,7 @@ def make_files(name: str, group: str) -> dict[str, str]:
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -282,7 +282,7 @@ namespace sw
  * @brief {name} 카탈로그의 항목 하나를 씬에 둡니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

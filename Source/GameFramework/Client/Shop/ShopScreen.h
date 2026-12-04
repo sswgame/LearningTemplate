@@ -5,9 +5,9 @@
  *          (견본: `Content/common/ui/shop/shop.ui.xml`). 화면 스택 · 확인 대화 상자 · 패드 포커스는 엔진 런타임 UI 의 것을 그대로 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"

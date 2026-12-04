@@ -2,10 +2,10 @@
 
 #include "Engine/Config/PlatformConfigOverride.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 

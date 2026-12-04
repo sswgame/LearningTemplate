@@ -3,8 +3,8 @@
  * @brief 잠깐 보이는 탄착 · 터짐 구 하나 — 디렉터의 풀에 숨어 있다가 꺼내지고, 수명이 다하면 스스로 숨습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Object/Component/Component.h"

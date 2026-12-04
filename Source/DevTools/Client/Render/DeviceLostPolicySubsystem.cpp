@@ -9,9 +9,9 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Renderer/EngineRenderDriver.h"
 

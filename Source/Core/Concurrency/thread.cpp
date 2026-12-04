@@ -12,7 +12,7 @@
 #endif
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
     #include <sched.h>
     #include <sys/resource.h>

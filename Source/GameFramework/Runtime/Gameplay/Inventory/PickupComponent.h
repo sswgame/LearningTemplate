@@ -3,8 +3,8 @@
  * @brief 월드에 놓인 아이템(떨어뜨린 것 · 씬에 둔 것)입니다. 캐릭터 가방이 주워 가면 오브젝트가 사라지고, 가방에 자리가 없으면 그대로 남습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

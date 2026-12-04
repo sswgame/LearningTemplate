@@ -2,10 +2,10 @@
 
 #include "Engine/Window/Windows/Win32SplashWindow.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Window/Windows/Win32Window.h"
 
 #include <gdiplus.h>

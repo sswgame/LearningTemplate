@@ -14,9 +14,9 @@
  *          높이의 월드 값(최저와 최고)과 넓이는 에셋이 아니라 `TerrainComponent` 가 정한다(언리얼 랜드스케이프의 Z 스케일에 해당한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"

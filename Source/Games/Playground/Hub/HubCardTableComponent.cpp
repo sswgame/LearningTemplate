@@ -2,13 +2,13 @@
 
 #include "Games/Playground/Hub/HubCardTableComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"

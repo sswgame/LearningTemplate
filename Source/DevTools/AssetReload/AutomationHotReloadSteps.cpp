@@ -13,8 +13,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 

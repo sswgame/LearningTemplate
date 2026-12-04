@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"

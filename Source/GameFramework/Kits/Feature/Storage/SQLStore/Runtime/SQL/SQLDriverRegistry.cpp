@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 

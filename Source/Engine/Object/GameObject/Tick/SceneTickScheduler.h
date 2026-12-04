@@ -12,9 +12,9 @@
  *          순서만 간선(`TickStage::_listEdge`)이 있는 스테이지는 항목마다 태스크를 띄워 간선을 `TaskHandle::runAfter` 로 겁니다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Tick/FixedStepTickList.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"

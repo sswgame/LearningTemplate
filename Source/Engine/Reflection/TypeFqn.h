@@ -5,7 +5,7 @@
  *          (Linux clang 의 2단계 이름 찾기, Windows 는 같은 규칙을 컴파일러 플래그로 지킨다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 

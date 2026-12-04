@@ -5,9 +5,9 @@
  *          놓기는 명령 하나(`EditorAssetCommands::placeInViewport`)라 되돌리기 하나로 남는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

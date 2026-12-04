@@ -6,8 +6,8 @@
  *          상용 엔진 비교: 유니티 Memory Profiler 창, 언리얼 Memory Insights. 디자인: 강조색은 데이터(태그 막대 · 늘어남/줄어듦) · 고른 줄에만, 숫자 칸은 오른쪽 정렬.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

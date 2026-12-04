@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"

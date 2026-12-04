@@ -3,11 +3,11 @@
  * @brief 흐름장입니다. 목적지에서 거꾸로 퍼진 거리장과, 셀마다 "어느 쪽으로 가면 가까워지는가" 를 담습니다. 한 번 구하면 몇 마리가 써도 같은 값입니다. 목적지마다 흐름장 하나를 나눠 쓰는 캐시(`FlowFieldCache`)도 둡니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

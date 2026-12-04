@@ -19,12 +19,12 @@
  *          멤버로 쥔 쪽은 `SharedAssetRef` 로 쥐어 새 판을 읽고, 지어 둔 것(래그돌 · 알림 표 풀이)은 횟수가 바뀌면 다시 짓습니다(언리얼도 다시 읽기는 새 객체를 짓고 참조를 바꾼다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 

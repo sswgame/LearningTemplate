@@ -6,15 +6,15 @@
  *          규칙 모드는 Engine 의 배치 코어(`PlacementScatter`)를 쓰고, 영역 아래 지형(`TerrainComponent`)을 표면으로 읽는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Environment/Placement/PlacementRule.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Object/Component/Component.h"

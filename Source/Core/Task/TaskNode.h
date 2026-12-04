@@ -6,15 +6,15 @@
  *          같은 노드와 그 풀(`TaskNodePool` — 프레임이 안정되면 힙을 건드리지 않는다)을 다루므로, 셋이 공유하는 정의를 여기 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/Memory/MemoryTag.h"

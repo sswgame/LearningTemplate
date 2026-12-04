@@ -3,14 +3,14 @@
  * @brief 엔진이 등록하는 사용자 설정 핸들러(입력, 언어, 화면)와 화면 요청(`DisplaySettingsRequest`)을 정의합니다. 오디오(`audio.*`)는 오디오 폴더가 묶음으로 올린다(`AudioUserSettingsHandlers`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Window/GenericWindow.h"
 

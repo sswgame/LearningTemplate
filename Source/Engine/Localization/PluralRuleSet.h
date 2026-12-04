@@ -12,11 +12,11 @@
  *          손으로 고친 규칙이 CLDR plurals.xml 과 어긋나면 문화권 표가 읽히지 않는다(ICU 의 규칙 보기 검사와 같은 자리).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

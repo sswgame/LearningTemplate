@@ -6,9 +6,9 @@
  *          이 창은 사본을 두지 않고 안개 오브젝트를 골라 인스펙터가 고치게 한다(고르기도 문서 데이터가 아니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"

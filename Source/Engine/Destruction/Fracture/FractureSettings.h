@@ -5,10 +5,10 @@
  *          결과(Geometry Collection)는 런타임이 든다. 런타임은 구운 결과 `FractureAsset` 만 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 

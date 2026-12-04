@@ -14,12 +14,12 @@
  *          - 장치는 만든 스레드에서만 쓴다(브라우저 JS 객체). 병렬 기록 · 워커 생성은 없다(`RHIStaticCapabilities::makeWebGPUCapabilities`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"

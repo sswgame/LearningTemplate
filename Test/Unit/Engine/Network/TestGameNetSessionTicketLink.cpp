@@ -3,8 +3,8 @@
 
 #include "Core/Concurrency/thread.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"

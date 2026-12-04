@@ -2,13 +2,13 @@
 
 #include "Unit/Core/Network/LoopbackStreamNetwork.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
@@ -235,7 +235,7 @@ namespace sw
             }
 
             // 핸드셰이크 기한 · 주소당 상한은 흉내 내지 않는다(플랫폼 전송의 슬롯 표가 잰다 — TestStreamTransport).
-            void markHandshakeComplete( StreamConnectionHandle handle ) override { (void)handle; }
+            void               markHandshakeComplete( StreamConnectionHandle handle ) override { (void)handle; }
             [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
             {
                 (void)remote;

@@ -4,9 +4,9 @@
  * @details 서버가 돌려준 바이트와 호출한 쪽이 넘긴 값이 지나는 경계라 DB 없이 테스트한다. libpq 를 부르는 쪽은 `PostgresDriver.cpp` 하나다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 

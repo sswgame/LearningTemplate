@@ -2,7 +2,7 @@
 
 #include "DevTools/Client/Render/RHIBackendSwitchSubsystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -11,11 +11,11 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationBackendSteps.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"

@@ -6,9 +6,9 @@
  *          경로는 믿지 않는 바깥 입력이라 여기서는 옮기기만 하고 검사는 받는 쪽 모델이 한다(`ContentBrowserFileDropPlan`). 상태는 에디터 범위 상태 저장소가 든다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"

@@ -10,10 +10,10 @@
  *          잠금은 잎 잠금이다(결정 5-3) — 할당기 · 페이지 표만 그 안에서 고치고, RHI 호출(만들기 · 등록 · `releaseHandle`)과 로그는 잠금 밖에서 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"

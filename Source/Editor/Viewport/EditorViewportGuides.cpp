@@ -3,8 +3,8 @@
 #include "Editor/Viewport/EditorViewportGuides.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"

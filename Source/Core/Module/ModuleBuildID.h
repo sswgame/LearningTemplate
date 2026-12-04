@@ -6,11 +6,11 @@
  *          (덤프가 없는 리눅스는 이것으로 심볼을 찾는다), "같은 빌드인가" 는 이미지들의 열쇠를 접은 `foldBuildID` 가 답합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

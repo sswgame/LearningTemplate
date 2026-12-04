@@ -2,7 +2,7 @@
 
 #include "Engine/Observability/ProcessMetrics.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Observability/MetricRegistry.h"

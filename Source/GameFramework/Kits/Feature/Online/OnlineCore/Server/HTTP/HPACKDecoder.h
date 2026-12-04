@@ -8,11 +8,11 @@
  *          부호기는 허프만을 쓰지 않는다. 이 파일은 바이트만 다루고 네트워크를 모른다. 헤더 한 줄은 `HTTPHeader` 다(HTTP/2 는 이름이 소문자여야 한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 

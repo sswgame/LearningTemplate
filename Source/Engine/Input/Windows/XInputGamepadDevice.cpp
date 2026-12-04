@@ -2,8 +2,8 @@
 
 #include "Engine/Input/Windows/XInputGamepadDevice.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Module/DynamicLibrary.h"

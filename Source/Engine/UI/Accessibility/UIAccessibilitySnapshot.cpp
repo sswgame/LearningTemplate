@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Reflection/HasStaticType.h"

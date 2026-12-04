@@ -2,7 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"

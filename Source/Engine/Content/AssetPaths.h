@@ -16,12 +16,12 @@
  *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentFolderComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemSlot.h"

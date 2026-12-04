@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"

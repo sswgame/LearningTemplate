@@ -10,11 +10,11 @@
  *          - 씬이 바뀌면 월드 세대가 바뀌어 목록은 비고 다시 시작한다(`NetWorldMessageTable`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"

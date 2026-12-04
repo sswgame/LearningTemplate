@@ -2,7 +2,7 @@
 
 #include "Core/Diagnostics/CallStackCapture.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw

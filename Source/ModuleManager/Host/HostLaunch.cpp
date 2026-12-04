@@ -2,12 +2,12 @@
 
 #include "ModuleManager/Host/HostLaunch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/IGameRestarter.h"
 
 #include "ModuleManager/GameModuleManager.h"

@@ -13,8 +13,8 @@
  *       디바이스 헤더로 새지 않습니다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Window/IRenderSurface.h"

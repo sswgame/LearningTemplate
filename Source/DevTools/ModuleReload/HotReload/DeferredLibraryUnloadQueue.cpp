@@ -2,7 +2,7 @@
 
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"

@@ -4,7 +4,7 @@
  * @details 읽기 입구(`AssetIO` · `PackManager` · `AsyncFileIOSubsystem`)가 모두 쓰고 호출하는 곳이 많아 비동기 큐 헤더 밖에 둔다 — 값만 쓰는 쪽이 큐 헤더를 끌어오지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

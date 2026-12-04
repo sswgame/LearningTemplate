@@ -6,8 +6,8 @@
  *          렌더러가 서비스 헤더(`SurfaceDeformSubsystem.h`)를 보지 않도록 값 타입만 따로 둔다(`SkyGradient` 와 같다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Graphics/Texture/TextureCache.h"

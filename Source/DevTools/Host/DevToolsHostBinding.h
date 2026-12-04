@@ -6,8 +6,8 @@
  *          리로드 단축키는 리로드 구동기(`ModuleReloadDriver::pollReloadActions`), 백엔드 교체 · 장치 제거 시험은 기동 단계 서브시스템 `RHIBackendSwitchSubsystem`(`DevTools/Client/Render`)가 든다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "ModuleManager/Host/IHostDevLayer.h"
 

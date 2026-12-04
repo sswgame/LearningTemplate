@@ -3,10 +3,10 @@
  * @brief 외형 해석에 넘기는 슬롯 하나의 요청(낀 아이템 · 인스턴스 상태 · 보이는 외형 덮어쓰기)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"

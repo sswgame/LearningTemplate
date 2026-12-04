@@ -13,11 +13,11 @@
  *          유니티 잡 안전 시스템(`[ReadOnly]` 선언 · 경합 검출), 언리얼 Mass 처리기의 읽기 · 쓰기 요구 선언과 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 namespace sw

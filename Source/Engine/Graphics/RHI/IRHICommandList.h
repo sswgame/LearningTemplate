@@ -6,8 +6,8 @@
  *          기록 범위(`beginCommandList` · `closeCommandList`)는 리스트에만 뜻이 있다(언리얼 `FRHICommandList` → `IRHICommandContext` 한 단계).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"

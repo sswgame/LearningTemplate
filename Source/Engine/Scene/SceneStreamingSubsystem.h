@@ -65,14 +65,14 @@
  * 내린 적이 있는 셀은 떠 둔 상태를 들고 그것으로 짓는다(읽지 않는다). 쿠커가 메모리에서 나눈 문서(쿠커 · 테스트)는 셀 내용이 이미 메모리에 있어 읽기 없이 짓기로 간다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

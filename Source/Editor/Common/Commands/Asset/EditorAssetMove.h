@@ -4,9 +4,9 @@
  * @details 명령 헤더에서 값만 떼어 냈다 — MVVM View 가 명령 헤더를 보지 않고 계획을 그리게(`docs/agents/EditorUI.md` 'Model headers stay light').
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

@@ -3,11 +3,11 @@
  * @brief 유닛이 피해를 받았음을 알리는 이벤트입니다. 채널은 GameEventUtil.h 의 `gameEventChannel()`("game")입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Event/EventBase.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

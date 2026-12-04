@@ -2,10 +2,10 @@
 
 #include "DevTools/Material/MaterialGraphGeneratedPaths.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

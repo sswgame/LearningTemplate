@@ -6,7 +6,7 @@
     "Source/Engine/Asset/Cache/AssetCacheBase.h": {"non-pch": 1, "_reason": "리로드 함수 형식은 AssetID · ReloadResult 를 앞선 선언으로 쓰고, 등록 매크로 · 리로드 함수 고르기(getAssetCacheReloadFunction · BuildConfig.h)는 BuiltInAssetCache.h 에 둔다"},
     "Source/Engine/Asset/Cache/SharedAssetCache.h": {"non-pch": 2, "_reason": "acquire 반환형 SharedAssetRef · 판 WeakInternVersion · 로드 핸들 AssetHandle 은 앞선 선언 — acquire 를 부르는 TU 가 SharedAssetRef.h, 핸들을 들거나 request 를 부르는 TU 가 SharedAssetLoadOperation.h 를 읽는다"},
     "Source/Engine/Config/ConfigSubsystem.h": {"non-pch": 10, "_reason": "TypeInfo 는 앞선 선언(ReflectionFwd.h) — 설정 템플릿(getConfig · readConfig* · load*Config)을 인스턴스화하는 TU 가 TypeInfo.h 를 읽는다"},
-    "Source/Engine/Foundation/EngineSubsystems.h": {"non-pch": 5, "_reason": "묶기 결과 EngineSubsystemBindResult 를 앞 선언한다 — 엔진 등록 표 헤더를 포함하지 않는다"},
+    "Source/Engine/Base/EngineSubsystems.h": {"non-pch": 5, "_reason": "묶기 결과 EngineSubsystemBindResult 를 앞 선언한다 — 엔진 등록 표 헤더를 포함하지 않는다"},
     "Source/Engine/Graphics/RHI/RHIMinimal.h": {"non-pch": 20, "_reason": "묶음 헤더 — 형식마다 나눈 서술체 헤더(RHITextureDesc.h · RHIRenderPassInfo.h …)와 핸들 · 열거를 모두 들인다"},
     "Source/Engine/Graphics/Texture/TextureCache.h": {"non-pch": 9, "_reason": "AssetRefCache<Texture2D> 특수화는 기본 템플릿 선언만 있으면 된다 — AssetRef.h(공유 에셋 캐시 사슬)를 포함하지 않는다"},
     "Source/Engine/Object/Component/Component.h": {"non-pch": 10, "_reason": "틱 컨텍스트를 전방 선언으로 받는다(TickContext.h 사슬 다섯 개를 뺐다)"},

@@ -6,9 +6,9 @@
  *          바이너리마다 하나다 — 확장 DLL 과, 같은 소스를 직접 컴파일하는 EngineTest 가 각자 가진다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Module/ModuleObjectRegistrar.h"

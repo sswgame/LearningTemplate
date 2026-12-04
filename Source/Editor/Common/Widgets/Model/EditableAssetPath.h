@@ -15,8 +15,8 @@
  *            load( _documentPath.get() );
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -6,8 +6,8 @@
  *          `SceneNavigationSubsystem::update` 가 에이전트마다 게임 스레드에서 직접 부릅니다(가상 호출 없음).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

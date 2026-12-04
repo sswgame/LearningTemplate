@@ -5,9 +5,9 @@
  *          언리얼 Details 패널의 배열 칸(물려받은 원소를 보이고 다른 칸만 저장) · 유니티 Prefab Variant 의 Overrides 와 같은 일이다. 다만 원소를 번호가 아니라 열쇠로 짚어 부모가 끼워 넣어도 어긋나지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

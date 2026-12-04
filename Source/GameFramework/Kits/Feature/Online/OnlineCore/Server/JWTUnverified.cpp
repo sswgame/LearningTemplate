@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/JSONWriter.h"
 

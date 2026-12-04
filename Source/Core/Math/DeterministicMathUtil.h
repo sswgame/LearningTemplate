@@ -8,8 +8,8 @@
  *          언리얼 Chaos 도 같은 빌드 · 플랫폼 안의 결정성만 약속하고, 유니티 Burst `FloatMode.Deterministic` 은 수학 함수를 자체 구현으로 바꾸는 갈래다(기억에 의존).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

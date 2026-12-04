@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Modules/Model/ModulesViewModel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"

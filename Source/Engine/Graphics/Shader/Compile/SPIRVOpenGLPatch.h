@@ -4,9 +4,9 @@
  * @details DXC 는 Vulkan 용 SPIR-V 를 낸다 — GL 드라이버와 다른 둘을 여기서 맞춘다. 패치를 바꾸면 컴파일러 코드 지문(`CookCodeDigest`) 을 올린다(쿠킹한 GL 바이너리가 낡는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

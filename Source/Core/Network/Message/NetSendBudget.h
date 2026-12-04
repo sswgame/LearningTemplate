@@ -17,8 +17,8 @@
  * @endcode
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/Connection/NetConnection.h"
 
 namespace sw

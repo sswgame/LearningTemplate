@@ -4,8 +4,8 @@
  * @details 번역이 없으면 원문 그대로다(번역 없는 언어 · 원문 언어). 언어가 바뀌면 부르는 쪽이 현지화 글 판(`getEditorDataLocalizationRevision`)을 보고 다시 푼다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

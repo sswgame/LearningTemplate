@@ -7,12 +7,12 @@
  *          트랜스폼 기즈모(`EditorGizmoViewModel`)와 같은 모양이다 — 언리얼 컴포넌트 비주얼라이저가 끌기를 트랜잭션으로 감싸는 자리. ImGui 를 모릅니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Editor/Common/EditorExports.h"

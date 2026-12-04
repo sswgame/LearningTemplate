@@ -5,14 +5,14 @@
  *          끝을 알고, 지나간 알림을 고르는 일은 둘이 같으므로 여기에 한 벌만 둔다(`AnimationPlayer` 와 `AnimationGraphPlayer` 도 이것만 본다).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/AnimationNotifyPhase.h"
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/AnimationNotifyPhase.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

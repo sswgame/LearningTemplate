@@ -3,9 +3,9 @@
  * @brief 프로젝트 설정 창의 파일 하나와 그 편집 상태입니다. ImGui 없이 값만 다룹니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

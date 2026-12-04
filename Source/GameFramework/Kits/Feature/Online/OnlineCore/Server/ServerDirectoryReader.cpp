@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Cache/Server/CacheRecordTable.h"

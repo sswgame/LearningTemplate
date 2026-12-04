@@ -4,11 +4,11 @@
  * @details 시계열 · 세션을 모르는 값 헤더라 Profiler 탭의 ViewState 가 이 형식을 그대로 든다(`EditorNetProfilerHistory.h` 가 시계열을 들고 이 헤더를 include 한다).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetStatsReport.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

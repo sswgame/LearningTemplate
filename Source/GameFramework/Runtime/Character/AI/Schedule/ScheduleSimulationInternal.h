@@ -4,8 +4,8 @@
  * @details 계획과 디버그 설명이 같은 확률 키를 써야 해서 두 .cpp 가 한 정의를 나눈다. 모듈 밖에서는 포함하지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"

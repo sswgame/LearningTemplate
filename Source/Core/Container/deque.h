@@ -6,10 +6,10 @@
  *          두 구현의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다. 넣은 뒤에는 참조가 무효다. 용량(`capacity` · `reserve`)은 std::deque 에 없어 자체 링의 테스트만 쓴다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 

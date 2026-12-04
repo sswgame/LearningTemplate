@@ -3,8 +3,8 @@
  * @brief 씬 뷰의 트랜스폼 기즈모(ImGuizmo) View 입니다. 대상 스냅샷(`EditorGizmoViewState`)만 읽고, 조작은 명령(`EditorGizmoCommand`)으로 냅니다 — 적용과 되돌리기는 `EditorGizmoViewModel`(Model)이 합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

@@ -6,7 +6,7 @@
  *          `test::findRunningStepContext()->findTestState<T>()` 로 찾는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStepContext.h"

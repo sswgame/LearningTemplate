@@ -2,10 +2,10 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -25,11 +25,11 @@
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"

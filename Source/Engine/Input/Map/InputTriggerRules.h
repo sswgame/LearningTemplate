@@ -5,9 +5,9 @@
  *          (언리얼 Enhanced Input 의 `UInputTrigger` 가 값만 받아 상태를 판정하는 자리). 장치 · 레이어를 모르므로 테스트가 눌림 줄만으로 판정을 돌릴 수 있다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Config/InputSettings.h"

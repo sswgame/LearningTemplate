@@ -6,10 +6,10 @@
  *          원본 하나의 임포트는 자기 결과 자리에만 쓴다는 `IRawAssetImporter` 규칙의 유일한 예외다. 이름이 내용에서 나오므로 두 원본이 같은 자리를 쓰면 바이트도 같고, 쓰기는 임시 파일에 다 쓴 뒤 바꿔 끼운다(잠그지 않는다).
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

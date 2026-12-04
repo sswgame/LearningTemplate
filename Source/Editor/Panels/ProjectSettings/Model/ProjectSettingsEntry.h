@@ -3,9 +3,9 @@
  * @brief 프로젝트 설정 창이 고칠 수 있는 설정 파일의 목록입니다. 설정 테이블(`ConfigSubsystem`)이 파일에서 읽은 설정에서 만듭니다(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

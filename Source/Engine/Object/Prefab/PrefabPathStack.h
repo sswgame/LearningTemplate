@@ -3,9 +3,9 @@
  * @brief 지금 펼치는 중인 프리팹 경로의 스택(순환 검사)입니다. 에셋의 변형 읽기와 캐시의 로드 · 스폰 · 펼치기가 함께 씁니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

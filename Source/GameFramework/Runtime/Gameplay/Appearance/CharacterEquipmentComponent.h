@@ -3,11 +3,11 @@
  * @brief 캐릭터 장비 컴포넌트입니다. 장비 칸(`Equipment`)과 가방(`Inventory`)의 아이템 인스턴스(염색 · 피해 · 떨어져 나간 부품)를 들고, 같은 오브젝트의 외형에 장비를 빌려 줍니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/WeakRef.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"

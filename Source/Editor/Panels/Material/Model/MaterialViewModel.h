@@ -6,8 +6,8 @@
  *          메시 미리보기(`MeshPreviewViewModel`)와 같은 선이다(언리얼 머티리얼 인스턴스 에디터의 편집 사본과 디테일 뷰가 나뉜 것과 같다). 씬은 패널이 넘긴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"

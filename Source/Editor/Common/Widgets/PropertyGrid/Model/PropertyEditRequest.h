@@ -8,9 +8,9 @@
  *          끌기 중의 쓰기는 프레임마다 요청이고 되돌리기는 편집 구간(`PropertyEditSpanSet`)이 한 단계로 묶는다(언리얼 `InteractiveChange` 뒤 한 트랜잭션과 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 

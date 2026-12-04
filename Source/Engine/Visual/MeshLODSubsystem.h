@@ -12,12 +12,12 @@
  *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/View/LODView.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"

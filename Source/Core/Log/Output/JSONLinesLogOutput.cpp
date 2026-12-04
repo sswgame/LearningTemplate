@@ -2,9 +2,9 @@
 
 #include "Core/Log/Output/JSONLinesLogOutput.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

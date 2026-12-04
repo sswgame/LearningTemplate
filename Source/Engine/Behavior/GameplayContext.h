@@ -6,8 +6,8 @@
  *          언리얼 Gameplay Ability 의 `FGameplayEffectContext` 처럼 실행기마다 다른 문맥을 한 형식으로 넘기는 자리이고, 이름이 아니라 칸 형식으로 찾아 틀린 형식을 꺼낼 수 없다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 
 namespace sw

@@ -8,10 +8,10 @@
  *          (`FrameRecorder::registerViewResources` — 칸 0 이 지금 뷰, 이름은 `ViewGraphResource`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"

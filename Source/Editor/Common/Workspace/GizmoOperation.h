@@ -4,7 +4,7 @@
  * @details 언리얼 `UE::Widget::EWidgetMode`(Translate · Rotate · Scale), 유니티 Tool(Move · Rotate · Scale)과 같은 자리다. 감시 값 `Editor.GizmoOperation` 이 이름을 낸다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

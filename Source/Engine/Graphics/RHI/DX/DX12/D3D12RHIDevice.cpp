@@ -3,10 +3,10 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -20,9 +20,9 @@
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
+    #include "Engine/Base/EnginePlatformHeaders.h"
+    #include "Engine/Base/EngineSubsystems.h"
     #include "Engine/Config/EngineDefaultAssets.h"
-    #include "Engine/Foundation/EnginePlatformHeaders.h"
-    #include "Engine/Foundation/EngineSubsystems.h"
     #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
     #include "Engine/Graphics/RHI/DX/DXGIAdapter.h"
     #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"

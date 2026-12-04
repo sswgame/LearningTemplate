@@ -5,13 +5,13 @@
  *          픽셀 폭 · 배율만 들어온다. 긴 시간축 분석은 외부 Tracy 뷰어가 맡는다(언리얼 Insights · 유니티 Profiler Timeline 의 빠른 확인용 자리).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimePoint.h"
 

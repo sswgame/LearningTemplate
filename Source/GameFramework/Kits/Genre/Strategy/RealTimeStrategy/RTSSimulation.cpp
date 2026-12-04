@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/TimeRolloverUtil.h"

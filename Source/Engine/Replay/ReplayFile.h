@@ -16,11 +16,11 @@
  *          - 잘림 · CRC 틀림 · 끝 표시 없음 · 끝 뒤 바이트 · 모르는 트랙 · 덩이 수 틀림: `Replay.Truncated`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 

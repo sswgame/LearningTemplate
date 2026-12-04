@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 

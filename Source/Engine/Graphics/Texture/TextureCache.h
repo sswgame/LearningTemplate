@@ -2,30 +2,30 @@
  * @file TextureCache.h
  * @brief 경로를 키로 Texture2D 소유권을 관리합니다(MaterialCache 와 같은 구조).
  * @details 게임이 보는 헤더라 `Texture2D`(GPU 텍스처 · SRV)를 앞선 선언으로만 안다 — 텍스처 몸체가 필요한 쪽(렌더러 · 에디터)이 `Texture2D.h` 를 include 한다.
- *          SRV 번호 형식은 `Engine/Foundation/RHIDescriptorIndex.h` 에서 받는다 — 게임 타깃 가드가 `Engine/Graphics/RHI`(RHIHandles.h)를 막는다.
+ *          SRV 번호 형식은 `Engine/Base/RHIDescriptorIndex.h` 에서 받는다 — 게임 타깃 가드가 `Engine/Graphics/RHI`(RHIHandles.h)를 막는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/Priority.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Priority.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Base/IRenderTargetDeclarationSink.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
-#include "Engine/Foundation/RHIDescriptorIndex.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
 namespace sw
 {
     struct DDSImageData;
-    class FrameCountLimit; // 값은 Engine/Foundation/FrameTimeBudget.h — 부르는 쪽이 include 한다(이 헤더의 포함 상한)
+    class FrameCountLimit; // 값은 Engine/Base/FrameTimeBudget.h — 부르는 쪽이 include 한다(이 헤더의 포함 상한)
 
     /**
      * @brief 텍스처가 밉 스트리밍(아래쪽 밉 먼저 · 예산 내리기)을 받는가입니다 — 언리얼 `TextureGroup` · `NeverStream`, 유니티 `streamingMipmaps` 자리. 요청하는 쪽이 정한다(기본값 없음).

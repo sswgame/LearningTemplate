@@ -6,9 +6,9 @@
  *          아이템 표시는 "지도에 그려진 방", "아직 방문하지 않은 방", "아직 줍지 않은 것"을 모두 만족할 때만 나온다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

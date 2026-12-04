@@ -5,11 +5,11 @@
  *          `ViewDepth` 는 (방출기, 뷰)마다 구간 하나, 나이 순서는 방출기마다 하나다. 깊이 규칙은 메시 투명 정렬(`GPUTransparentSorter::makeTransparentSortKey`)과 같다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

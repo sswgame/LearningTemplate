@@ -5,12 +5,12 @@
  *          그리는 쪽은 `PropertyDrawerSubsystem.cpp` 의 `ComponentHandleProperty` 이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 
 namespace sw
 {

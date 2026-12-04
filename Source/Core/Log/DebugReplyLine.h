@@ -6,8 +6,8 @@
  *          길이가 열린 줄은 `makeCapped` 로, 길이가 정해진 줄은 `makeFixed` 로 만든다 — 개별 보고가 상한을 따로 지키지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include <limits>

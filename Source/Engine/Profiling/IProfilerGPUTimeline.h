@@ -5,9 +5,9 @@
  *          GPU 시각은 이미 끝난 프레임의 타임스탬프를 읽은 뒤에 내므로 begin · end 는 그 자리에서 짝을 맞춘다. 내보내는 쪽(`GPUTimelineExporter`)은 이것만 받는다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

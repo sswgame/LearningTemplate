@@ -2,10 +2,10 @@
 
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
 
-#include "Core/Foundation/expected.h"
+#include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyInfo.h"

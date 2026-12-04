@@ -3,12 +3,12 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/FrameTimeBudget.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"

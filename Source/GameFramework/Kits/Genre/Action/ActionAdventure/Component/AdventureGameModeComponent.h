@@ -8,9 +8,9 @@
  *          게이트가 닫힌다) 피해(`applyPlayerDamage`) · 보스 앞(`announceBoss`) · 클리어(`finishEncounter`)를 알린다. 도는 쪽이 없으면 게이트는 닫히지 않는다(탐험만 한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

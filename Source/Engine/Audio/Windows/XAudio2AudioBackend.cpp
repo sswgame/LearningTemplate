@@ -8,9 +8,9 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -21,8 +21,8 @@
 #include "Engine/Audio/AudioRenderThread.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EnginePlatformHeaders.h"
 
 namespace sw
 {

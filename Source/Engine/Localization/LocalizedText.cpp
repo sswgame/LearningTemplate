@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"

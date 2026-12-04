@@ -28,6 +28,9 @@
  *            서버가 검증해야 할 입력을 만들지 않는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/SlotHandle.h"
@@ -36,9 +39,6 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
@@ -50,7 +50,7 @@
 #include "Core/Network/Replication/NetPrioritizer.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"

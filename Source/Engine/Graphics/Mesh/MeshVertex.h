@@ -4,8 +4,8 @@
  * @details GPU 정점 배치(속성 스트림 · 형식)는 `RHIMeshVertexLayout.h` 다(언리얼 `FStaticMeshBuildVertex` 와 정점 버퍼 선언이 나뉜 자리).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 #include "binding_slots.hlsli"

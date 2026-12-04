@@ -2,12 +2,12 @@
 
 #include "ModuleManager/ModuleLibrary.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/EngineABIDigest.h"
 
 namespace sw

@@ -9,21 +9,21 @@
  *          좌표는 시뮬레이션 공간이고, 커브의 시간은 입자 수명의 비율(0..1)이다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/ProcessorKind.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
-#include "Engine/Foundation/ProcessorKind.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/VFX/GPUParticle.h"
@@ -32,7 +32,7 @@
 
 namespace sw
 {
-    enum class LoopMode : uint8; // 정의는 Engine/Foundation/LoopMode.h — 렌더러가 이 헤더를 끌어오는 사슬(FrameRecorder.h)의 포함 수를 늘리지 않는다. 쓰는 .cpp 가 정의를 포함한다
+    enum class LoopMode : uint8; // 정의는 Engine/Base/LoopMode.h — 렌더러가 이 헤더를 끌어오는 사슬(FrameRecorder.h)의 포함 수를 늘리지 않는다. 쓰는 .cpp 가 정의를 포함한다
     class Material;
     struct MeshAssetFormat;
     class Texture2D;

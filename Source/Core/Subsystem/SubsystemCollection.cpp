@@ -3,8 +3,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/DependencyGraph.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 

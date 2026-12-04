@@ -1,8 +1,8 @@
 // 문서 패널의 문서 상태 · 읽기 · 저장 · 되돌리기 · 자동 저장입니다(ImGui 없음). 그리기는 `EditorDocumentPanel.cpp`(MVVM View)다.
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 

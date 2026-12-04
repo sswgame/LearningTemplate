@@ -3,8 +3,8 @@
  * @brief 시각 형식(`TimePoint`)의 전방 선언과 구체 형식 별칭입니다. 리플렉션 내장 표(`ReflectedValue.h`)처럼 이름만 쓰는 헤더가 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
  * @brief 컴포넌트 타입 하나의 상태 코덱을 모든 게임에 올리는 정적 등록입니다. 컴포넌트를 정의한 .cpp 만 포함합니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"

@@ -5,8 +5,8 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

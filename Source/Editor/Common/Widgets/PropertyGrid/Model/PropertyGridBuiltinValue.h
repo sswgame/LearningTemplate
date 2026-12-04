@@ -5,10 +5,10 @@
  *          하나 늘어나면 그 줄의 Widget 칸으로 `PropertyGridWidgetFor` 특수화가 만들어진다. 그리는 쪽은 `PropertyDrawerSubsystem.cpp` 이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"

@@ -2,7 +2,7 @@
 
 #include "Core/Concurrency/ShardedCounter.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 namespace sw
 {

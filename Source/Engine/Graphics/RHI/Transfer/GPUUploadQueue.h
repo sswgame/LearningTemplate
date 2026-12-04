@@ -27,10 +27,10 @@
  *       WebGPU 는 큐가 요청을 받지 않고 렌더 스레드가 그 프레임에 만듭니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

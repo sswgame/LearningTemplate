@@ -21,10 +21,10 @@
  *          틱을 받으면 씨앗 · 도착처럼 틱 밖에서 오는 값을 아무 틱에나 적을 수 있다. 기록과 재생이 같은 자리에서 같은 틱을 읽어야 같은 틱에 돌려준다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Replay/ReplayFile.h"

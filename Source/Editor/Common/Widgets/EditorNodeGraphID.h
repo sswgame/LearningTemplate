@@ -10,7 +10,7 @@
  *       확장 모듈의 imgui-node-editor 사본과 섞여도 상관없습니다(사본 문제는 `EditorGraphDocumentPanel.h`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

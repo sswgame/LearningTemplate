@@ -6,12 +6,12 @@
  *          구매의 정본은 공급자다(온라인이면 서버 — 실패해도 클라이언트가 재화를 되돌리지 않는다). 구매는 비동기이며 답은 델리게이트로 정확히 한 번 온다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/WeakRef.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

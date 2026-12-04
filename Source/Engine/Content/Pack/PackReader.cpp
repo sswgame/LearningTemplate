@@ -3,6 +3,8 @@
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
@@ -10,8 +12,6 @@
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/IContentFileSource.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -19,7 +19,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 

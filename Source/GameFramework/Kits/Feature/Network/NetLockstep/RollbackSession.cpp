@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/RollbackSession.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"

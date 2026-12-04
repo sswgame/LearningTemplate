@@ -6,19 +6,19 @@
  *          그래서 테이블을 모프 결과 버퍼의 맨 앞 구간에 담습니다. 텍스처 바인딩이 새로 필요하지 않고 네 백엔드가 같은 경로를 탑니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw

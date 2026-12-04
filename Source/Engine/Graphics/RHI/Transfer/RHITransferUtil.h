@@ -8,9 +8,9 @@
  *          `AsyncLoadState` 와도 섞이지 않는다). 기다리는 동안은 몇 번 `yield` 한 뒤 짧게 잔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"

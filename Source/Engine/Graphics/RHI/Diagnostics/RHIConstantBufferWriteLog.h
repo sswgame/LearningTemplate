@@ -3,10 +3,10 @@
  * @brief 상수 버퍼 쓰기(기록 경로 · 페이지 구간)가 한 프레임에 같은 구간을 두 번 쓰는지 봅니다(개발 구성).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 

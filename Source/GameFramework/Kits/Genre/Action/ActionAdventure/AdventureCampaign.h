@@ -8,8 +8,8 @@
  *          보상은 퀘스트 단계 보상의 값 이름이 정한다 — `gold`(지갑의 기본 통화) · `heart`(하트 그릇). 모르는 이름은 경고한다(데이터 오타가 보상을 조용히 지우지 않게).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

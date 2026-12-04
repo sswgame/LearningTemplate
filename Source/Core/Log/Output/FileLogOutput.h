@@ -3,10 +3,10 @@
  * @brief 파일 로그 장치입니다. `Saved/Logs` 폴더에 쓰고, 시간과 세션마다 파일을 바꿉니다. 경로를 받으면 그 파일 하나에 씁니다(`-log-file`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Output/ILogOutput.h"
 #include "Core/Path/AbsolutePath.h"
 

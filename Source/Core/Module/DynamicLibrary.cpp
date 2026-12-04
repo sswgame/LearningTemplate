@@ -2,10 +2,10 @@
 
 #include "Core/Module/DynamicLibrary.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

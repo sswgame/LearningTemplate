@@ -6,8 +6,8 @@
  *          사각형 구조 버퍼(`CanvasQuadBuffer`), 화면 마커 투영(`CanvasMarkerProjection`). 이 클래스는 그 순서와 드로우 기록만 갖습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Renderer/Canvas/CanvasGlyphAtlasTexture.h"
 #include "Engine/Renderer/Canvas/CanvasMarkerProjection.h"

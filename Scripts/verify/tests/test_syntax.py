@@ -496,10 +496,10 @@ class CommandTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
             write(tree_root / "Source/Core/Old.h")
-            layer_pch = write(main_root / "build/X/Source/Core/pch/layer3/pch.h", '#include "Core/Old.h"\n#include "Core/Foundation/PassKey.h"\n#include <vector>\n')
+            layer_pch = write(main_root / "build/X/Source/Core/pch/layer3/pch.h", '#include "Core/Old.h"\n#include "Core/Base/PassKey.h"\n#include <vector>\n')
             commands = [f"cl /FI{layer_pch.as_posix()} /FI{(tree_root / 'Source/Engine/pch.h').as_posix()} -TP"]
-            self.assertEqual(find_missing_forced_headers(commands, main_root, tree_root), ["Source/Core/Foundation/PassKey.h", "Source/Engine/pch.h"])
-            write(tree_root / "Source/Core/Foundation/PassKey.h")
+            self.assertEqual(find_missing_forced_headers(commands, main_root, tree_root), ["Source/Core/Base/PassKey.h", "Source/Engine/pch.h"])
+            write(tree_root / "Source/Core/Base/PassKey.h")
             write(tree_root / "Source/Engine/pch.h")
             self.assertEqual(find_missing_forced_headers(commands, main_root, tree_root), [])
 

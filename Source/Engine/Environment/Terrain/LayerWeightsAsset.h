@@ -15,9 +15,9 @@
  *          클라이언트의 GPU 텍스처는 지형이 읽은 뒤 이 바이트로 만든다(`TerrainComponent`, `TextureCache::createCPUTexture`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"

@@ -10,13 +10,13 @@
  *          언리얼에서는 캐릭터 블루프린트 · 애님 BP · 머티리얼 파라미터 콜렉션이 나눠 하는 일을, 데이터 프로필 하나와 이 컴포넌트로 모았다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"

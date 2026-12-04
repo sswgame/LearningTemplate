@@ -3,8 +3,8 @@
  * @brief 모듈 이미지의 정적 등록자 가운데 레지스트리가 엔진 밖(편집기 · 키트)에 있는 것의 공통 바탕입니다 — 모듈을 올릴 때 붙고 내리기 전에 떨어집니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationChain.h"
 
 namespace sw

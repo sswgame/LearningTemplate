@@ -6,9 +6,9 @@
  *          행은 빈틈없이 이어져야 하고, 4 로 나누어떨어지지 않는 가장자리 블록은 마지막 화소를 되풀이해 채운다(`RHITextureMipSpan::computeLayout` 과 같은 블록 수).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 

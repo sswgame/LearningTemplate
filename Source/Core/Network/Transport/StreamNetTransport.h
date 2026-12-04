@@ -8,12 +8,12 @@
  *          암호화 · 접속 티켓은 위 층(`NetEndpoint`)이 데이터그램 안에서 한다 — 이 전송은 바이트만 나른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/NetProtocol.h"

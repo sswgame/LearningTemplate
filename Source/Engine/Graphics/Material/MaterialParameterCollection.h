@@ -12,9 +12,9 @@
  *          세대를 올려, 묶은 머티리얼이 다음 프레임에 다시 패킹한다. 공유 캐시(`SharedAssetCache`)는 `const` 에셋을 나눠 주는데 묶음은 런타임에 값을 바꾸므로 쓰지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

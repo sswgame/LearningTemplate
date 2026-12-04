@@ -7,8 +7,8 @@
  *          필수 값이 없으면 멈춘다: 쓸 장치가 없거나 모듈을 다시 세우지 못하면 게임 인스턴스 없이 돌지 않고 종료를 요청한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "ModuleManager/ModuleManagerAPI.h"
 

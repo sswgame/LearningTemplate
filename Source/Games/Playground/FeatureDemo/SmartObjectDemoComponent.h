@@ -5,8 +5,8 @@
  *          시나리오: `game/playground/automation/smartobject.scenario.xml`(무대 maps/smartobject).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"

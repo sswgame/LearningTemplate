@@ -5,9 +5,9 @@
  *          색 이름은 테마 색 키 `Component.<이름>`(`*.tokens.json`)이다. 둘 다 없으면 Missing 아이콘 · 마젠타와 오류다(`EditorComponentIconRow`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Content/AssetID.h"

@@ -7,11 +7,11 @@
  *          언리얼 데디케이티드 서버의 NullAudioDevice 자리를 "칸이 비었다" 로 둔다 — 서버는 오디오 코드를 싣지 않는다(기억).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/TypedID.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/TypedID.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"

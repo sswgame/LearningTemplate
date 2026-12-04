@@ -4,8 +4,8 @@
  * @details 네 백엔드의 입력 레이아웃과 메시 업로드만 읽는다 — 서술체 묶음(`RHITypes.h`)에서 떼어 half · 메시 정점 헤더를 그 몇 곳만 끈다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/PackedValues.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"

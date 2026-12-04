@@ -2,8 +2,8 @@
 
 #include "Core/Network/Security/NetPacketSealer.h"
 
+#include "Core/Base/expected.h"
 #include "Core/Container/SecretBuffer.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/BitWriter.h"

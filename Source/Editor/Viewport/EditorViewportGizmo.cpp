@@ -2,7 +2,7 @@
 
 #include "Editor/Viewport/EditorViewportGizmo.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"

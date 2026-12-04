@@ -3,8 +3,8 @@
  * @brief 시드 고정 노이즈(1D · 2D · 3D 값 노이즈와 1D 펄린)입니다. 지형 높이, 바이옴, 구름, 바람, 카메라 흔들림, 메시 변형처럼 부드럽게 변하는 절차 값을 만듭니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 
 namespace sw

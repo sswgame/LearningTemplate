@@ -10,9 +10,9 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetHandle.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

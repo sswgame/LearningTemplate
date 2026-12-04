@@ -7,7 +7,7 @@
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
 [layer]
 # 0 — 엔진 바닥: 공용 형식
-Foundation = 0
+Base = 0
 Compression = 0
 "pch.h" = 0
 "pch.cpp" = 0
@@ -106,7 +106,7 @@ Module = 11
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
-"0" = "EngineMinimal.h ↔ Foundation(1/1) — 묶음 헤더끼리. Foundation.h 가 EngineMinimal.h 를 묶는 쪽 하나로 정하면 끊긴다"
+"0" = "EngineMinimal.h ↔ Base(1/1) — 묶음 헤더끼리. EngineSharedPch.h 가 EngineMinimal.h 를 묶는 쪽 하나로 정하면 끊긴다"
 "1" = "Reflection · Serialization · Config · Content · Profiling · Behavior 가 서로 읽는다(Reflection↔Serialization 21/48, Config↔Serialization 17/2, Config↔Content 10/5 …) — 기반 층을 리플렉션 → 직렬화 → 콘텐츠 → 설정 단으로 가르는 일이 남았다"
 "2" = "Localization ↔ Text(1/5) — 현지화 테스트가 리치 텍스트 파서를 읽는다. 테스트를 Text 로 옮기면 끊긴다"
 "3" = "Input ↔ Window(17/1) — 창 테스트(TestWindowTextInput)가 입력 매니저를 읽는다. 테스트를 Input 으로 옮기면 끊긴다"

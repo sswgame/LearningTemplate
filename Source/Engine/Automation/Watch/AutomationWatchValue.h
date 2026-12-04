@@ -6,11 +6,11 @@
  *          (언리얼도 자동화 테스트 실행기는 Developer 모듈에 둔다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Reflection/TypeFqn.h"
 
 #include <type_traits>

@@ -4,8 +4,8 @@
  * @details 언리얼 `FEditorViewportClient` 가 뷰 값(`FSceneView`)을 받아 그리고 편집은 모드 · 트랜잭션에 넘기는 가름이다. 클라이언트는 이 값과 명령만 쓰고 씬 헤더를 보지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Editor/Common/EditorExports.h"

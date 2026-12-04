@@ -6,10 +6,10 @@
  *          데이터가 쓰는 이름이 표에 없으면 Missing 아이콘을 그리고 이름마다 한 번 오류를 남긴다. 등록 줄 · 상수 표는 글리프가 아니라 이름(`SW_EDITOR_ICON_NAME`)을 들고 그릴 때 찾는다 — 정적 초기화는 표를 읽기 전이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Config/EditorIconName.h"

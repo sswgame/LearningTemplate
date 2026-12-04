@@ -7,9 +7,9 @@
 #include "Core/Spatial/PositionWelder.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 

@@ -6,9 +6,9 @@
  *          이제 문서 없는 패널은 미저장을 표시할 수 없고(`EditorPanel` 에 없다), 문서 패널은 저장 · 되돌리기를 반드시 구현한다(순수 가상).
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"

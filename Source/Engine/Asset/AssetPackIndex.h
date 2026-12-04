@@ -7,11 +7,11 @@
  *          줄은 GUID 순이다(같은 입력은 같은 바이트 — 팩 쿠킹의 재사용 판정이 바이트로 본다). 한 팩 안에서 GUID · 경로가 겹치면 쓰지도 읽지도 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIndex.h"

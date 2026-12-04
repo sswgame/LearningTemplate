@@ -6,9 +6,9 @@
  *          컨테이너 층(Container)보다 아래라 정렬된 범위(`size()` 와 `operator[]` 가 있는 것)를 형식 인자로 받는다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 namespace sw
 {

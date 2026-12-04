@@ -5,9 +5,9 @@
  *          유니티 `SceneRoots` 목록 · Godot 파일 순서와 달리 프리팹 변형의 칸 단위 차이로 적히고 다른 오브젝트를 옮긴 두 사람의 병합이 충돌하지 않는다(설계 E-6).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw::editor
 {

@@ -2,15 +2,15 @@
 
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/ModuleBuildID.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/CoreSubsystems/CommandLineSubsystem.h"
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
 namespace sw

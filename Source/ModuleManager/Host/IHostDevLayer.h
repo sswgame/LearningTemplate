@@ -8,14 +8,14 @@
  *          빈 구현 파일을 두지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`). 언리얼이 Developer · Editor 모듈을 배포 타깃에 링크하지 않는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 
 #include "ModuleManager/Host/IServerDebugControl.h"
 #include "ModuleManager/ModuleManagerAPI.h"

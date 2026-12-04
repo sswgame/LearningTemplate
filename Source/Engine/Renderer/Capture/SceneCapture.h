@@ -10,10 +10,10 @@
  *          함께 쓰는 창 백버퍼였다(백버퍼를 거치는 순서가 다른 DX11 에서 배경만 읽었다). 출력은 언제나 이 객체의 렌더 타깃이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 

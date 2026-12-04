@@ -3,10 +3,10 @@
  * @brief 시설을 구현합니다. 시드로 방 그래프(정문, 방, 문, 잠긴 문, 고리 통로, 화재 출구)를 만들어 기반 `AreaGraph` 에 담고, 고철(가치, 무게, 양손)을 방마다 놓습니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

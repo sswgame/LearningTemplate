@@ -7,8 +7,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"

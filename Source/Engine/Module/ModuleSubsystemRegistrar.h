@@ -9,8 +9,8 @@
  *          스레드: 모듈을 올리고 내리는 스레드만 부른다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/Subsystem.h"

@@ -3,8 +3,8 @@
  * @brief 씬을 비동기로 바꾸는 동안의 로딩 화면 인터페이스입니다(구현은 클라이언트 전용 `LoadingScreenSubsystem`, 세우는 쪽은 `IGameInstanceClientHook`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 namespace sw
 {

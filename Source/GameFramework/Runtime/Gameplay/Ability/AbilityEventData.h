@@ -10,12 +10,12 @@
  *          쓰러짐은 `AbilityOwnerDiedEvent` 로 알린다. `CombatAttributeSet` 이 체력이 0 에 닿는 순간 한 번 낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Event/EventBase.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/TagContainer.h"
 
 #include "GameFramework/GameFrameworkExports.h"

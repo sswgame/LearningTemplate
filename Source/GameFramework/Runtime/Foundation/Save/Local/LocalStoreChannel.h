@@ -6,12 +6,12 @@
  *          언리얼 `UGameplayStatics::AsyncSaveGameToSlot`(완료 델리게이트)의 자리다. 주인(서브시스템)은 프레임마다 `update` 를 부르고, 내릴 때 `drain` → `close` 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

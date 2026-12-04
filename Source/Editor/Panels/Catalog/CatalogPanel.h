@@ -9,9 +9,9 @@
  *          예전에는 목록 클릭만 여는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었고, 다른 파일을 고르면 미저장 편집을 확인 없이 버릴 수 있었다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"

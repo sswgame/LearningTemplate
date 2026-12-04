@@ -1,11 +1,11 @@
 #include "pch.h"
 
+#include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Foundation/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"

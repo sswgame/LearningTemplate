@@ -7,8 +7,8 @@
  *          언리얼의 오디오 임포트 후처리(사운드 웨이브에서 립싱크 시퀀스를 굽는 플러그인)와 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileWritePolicy.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

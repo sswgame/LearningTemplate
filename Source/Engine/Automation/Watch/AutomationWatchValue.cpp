@@ -2,7 +2,7 @@
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Reflection/EnumNameCache.h"

@@ -7,8 +7,8 @@
  *          GoogleTest 의 `EXPECT_EVENTUALLY` · Catch2 의 대기 도우미와 같은 자리.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 namespace sw::test

@@ -5,9 +5,9 @@
  *          씬(`GPUScene` 의 `MaterialFallbackBufferManager`)이 쥔다 — 언리얼이 글로벌 셰이더 PSO 와 머티리얼 PSO(`FPipelineStateCache` · 프리캐싱)를 나누는 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 

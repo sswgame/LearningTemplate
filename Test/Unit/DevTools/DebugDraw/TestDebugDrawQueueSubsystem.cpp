@@ -6,7 +6,7 @@
 
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 
 #include "Framework/TestCaseRegistration.h"
 

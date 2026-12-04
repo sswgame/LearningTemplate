@@ -6,10 +6,10 @@
  *          상용 엔진 비교: 유니티 Memory Profiler 의 스냅숏(표 여럿 · 두 스냅숏 비교), 언리얼 `memreport -full` 의 표 묶음(`obj list` · `ListTextures` · `rhi.DumpMemory`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

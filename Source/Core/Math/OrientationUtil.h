@@ -4,7 +4,7 @@
  * @details 옛 GameFramework OrientationUtil 과 Core YawUtil 을 합쳤다 — 같은 일(요 규칙 atan2( x, z ))이 두 타깃에 있었다(언리얼 FRotator · FRotationMatrix 가 한 자리).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"

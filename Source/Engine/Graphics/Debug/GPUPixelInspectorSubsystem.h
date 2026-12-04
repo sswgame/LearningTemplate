@@ -7,11 +7,11 @@
  *          상태는 서비스 범위의 서브시스템이 든다(개발 명령은 게임 스레드, 읽는 쪽은 렌더 스레드 — 원자 값과 잠금 하나).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

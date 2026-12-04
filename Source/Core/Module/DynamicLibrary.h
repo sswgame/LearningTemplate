@@ -6,10 +6,10 @@
  *          프로세스 끝까지 두는 곳은 `leakForProcessLifetime` 으로 그 자리에 드러난다. 이름 · 경로 규칙과 이미지 조회도 정적 멤버로 여기 있다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

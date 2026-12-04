@@ -5,8 +5,8 @@
  *          (`<Pass/>` · `<EditorWaitStable/>`)이 남은 쓰기를 기다린다. 에디터 Memory 창은 자기 백그라운드 잡(`EditorBackgroundJob`)으로 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"

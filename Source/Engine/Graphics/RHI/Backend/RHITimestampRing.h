@@ -7,8 +7,8 @@
  *          WebGPU 도 칸마다 되읽기 버퍼 하나(풀이 → 복사 → 매핑을 그 프레임 완료에 넣는다)라 같은 표를 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 

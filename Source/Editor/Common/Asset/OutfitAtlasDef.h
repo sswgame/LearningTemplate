@@ -21,10 +21,10 @@
  *          결과 메시는 구간 하나(그룹 이름)이고, 그 구간을 그리는 머티리얼이 아틀라스 텍스처를 가리킨다(손으로 만든다). 0..1 밖 UV(타일링)를 가진 부품은 아틀라스에 앉힐 수 없어 굽기를 거절한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"

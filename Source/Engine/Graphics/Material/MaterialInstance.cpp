@@ -7,7 +7,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"

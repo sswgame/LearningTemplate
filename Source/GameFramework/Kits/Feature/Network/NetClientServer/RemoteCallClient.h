@@ -3,15 +3,15 @@
  * @brief 반사 함수 원격 호출의 클라이언트 쪽입니다 — `Server` 함수를 부르고 `Client` · `Multicast` 함수를 받는다(메시지 표 · 대상 표 · 호출 정책은 `RemoteCallServer.h`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"

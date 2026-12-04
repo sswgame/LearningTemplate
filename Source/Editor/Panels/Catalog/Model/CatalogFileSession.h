@@ -6,9 +6,9 @@
  *          저장은 언리얼 · Godot 처럼 파일이 밖에서 바뀌었으면 말없이 덮어쓰지 않는다: 첫 저장은 알리고 멈추고, 같은 글에서 다시 저장하면 덮어쓴다(되돌리기 단추에 밖의 글이 남는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"

@@ -10,9 +10,9 @@
  *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `tick` 이 false 다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"

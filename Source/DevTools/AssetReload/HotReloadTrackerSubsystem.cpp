@@ -3,14 +3,14 @@
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "DevTools/AssetReload/HotReloadKind.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"

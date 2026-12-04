@@ -5,8 +5,8 @@
  *          시계를 함수 포인터 · `std::chrono` 로 우회했다. 프레임 루프에는 넣지 않는다(스코프마다 한 줄, `FrameProfilerSubsystem` 참고).
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 

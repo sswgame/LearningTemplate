@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/MathUtil.h"

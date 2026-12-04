@@ -3,11 +3,11 @@
  * @brief 스타일 시트(`*.uistyle.xml`)를 정의합니다. 선택자, 특정도, 규칙, 변수로 이루어지며 유니티 USS 에 해당하고 형식은 엔진 XML 입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"

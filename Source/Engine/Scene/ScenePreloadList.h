@@ -11,14 +11,14 @@
  *          쿠킹은 씬 하나마다 작업 둘을 돈다(`SceneCooker::cookAllScenes`) — 쿠킹 기록은 작업 하나에 출력 하나라, 씬 쿠킹본(SCN1)에 목록을 싣는 대신 옆 파일을 따로 굽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw

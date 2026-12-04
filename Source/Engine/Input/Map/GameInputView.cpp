@@ -2,7 +2,7 @@
 
 #include "Engine/Input/Map/GameInputView.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/Map/InputMap.h"
 

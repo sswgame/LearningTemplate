@@ -2,10 +2,10 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -24,10 +24,10 @@
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"

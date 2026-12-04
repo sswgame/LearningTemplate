@@ -3,9 +3,9 @@
  * @brief 서버의 오프라인 푸시 포트입니다 — 접속하지 않은 계정의 기기에 알림을 보낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

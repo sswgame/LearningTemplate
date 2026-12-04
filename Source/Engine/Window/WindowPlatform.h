@@ -5,7 +5,7 @@
  *          언리얼 `FPlatformApplicationMisc::CreateApplication` 이 플랫폼 파일에 있는 것과 같은 자리다(기억). 창이 없는 구성(리눅스 전용 서버)은 등록하지 않아 `find` 가 nullptr 이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

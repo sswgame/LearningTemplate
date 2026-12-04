@@ -3,9 +3,9 @@
  * @brief 청크 하나를 삼각형 목록으로 만듭니다. 드러난 면만 만들고, 같은 블록 면은 사각형 하나로 합치며(그리디 메싱), 타일 칸 UV, 면 밝기, 꼭짓점 그늘(AO)을 넣습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "GameFramework/GameFrameworkExports.h"

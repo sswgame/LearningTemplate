@@ -5,7 +5,7 @@
  *          허브 게임(Playground)으로 옮길 때 이 컴포넌트를 그대로 옮긴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"

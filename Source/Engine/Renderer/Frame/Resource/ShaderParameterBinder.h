@@ -13,7 +13,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 namespace sw

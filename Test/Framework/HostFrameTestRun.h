@@ -8,9 +8,9 @@
  *          언리얼 Automation 은 latent command 를 엔진 틱에서 부르고 테스트 본문은 게임 스레드에서 돈다. 여기서도 본문은 호스트 스레드에서만 돈다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Framework/TestRunner.h"

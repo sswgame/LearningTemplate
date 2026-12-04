@@ -14,7 +14,7 @@
 #define SW_ENGINE_SHADERSHARED_HLSLI
 
 #if defined( __cplusplus )
-    #include "Core/Foundation/TypeAliases.h"
+    #include "Core/Base/TypeAliases.h"
     #define SW_SHADER_SHARED_DEFINITION inline // 헤더의 바깥 정의라 번역 단위마다 한 벌
     #define SW_SHADER_SHARED_BEGIN \
         namespace sw::shadermath   \

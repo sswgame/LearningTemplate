@@ -6,8 +6,8 @@
  *          (데스크톱 단위 테스트가 덮는다) 하나다. 언리얼 `FJavaHelper::FStringFromLocalRef` 도 UTF-16 으로 받는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include <jni.h>
 

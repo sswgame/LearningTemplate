@@ -15,12 +15,12 @@
  *          쉬기와 되감기는 무엇을 언제 시뮬레이션할지만 바꾼다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"

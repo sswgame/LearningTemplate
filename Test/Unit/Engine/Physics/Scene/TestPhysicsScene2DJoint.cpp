@@ -1,7 +1,7 @@
 // PhysicsScene2DJointTest — Box2D 백엔드 입구의 관절 값 검사. 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSubsystem.h"

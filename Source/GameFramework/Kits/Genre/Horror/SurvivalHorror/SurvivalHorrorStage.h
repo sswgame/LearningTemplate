@@ -4,8 +4,8 @@
  * @details 자리는 절대 자리(월드 원점 0 기준)의 XZ 평면이고 방은 방 그래프(`AreaGraph`)의 것이다. 무엇을 하는지는 카탈로그 id 와 종류가 정한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

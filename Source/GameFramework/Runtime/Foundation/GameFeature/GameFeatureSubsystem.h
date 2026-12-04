@@ -9,9 +9,9 @@
  *          등록부는 GameFramework 의 모듈 서브시스템(엔진 범위)이고, 키트의 등록자는 모듈을 올릴 때 붙고 내리기 전에 떨어진다(`ModuleEntryRegistrar` — 개발 명령과 같은 길).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"

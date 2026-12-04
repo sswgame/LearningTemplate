@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Progression/RunMap.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"

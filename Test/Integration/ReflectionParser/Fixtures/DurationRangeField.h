@@ -1,8 +1,8 @@
 // EXPECT-GEN: LayoutBound::field( 0u, offsetof( ::sw::fixture::DurationRangeFieldType, _fastSeconds )
 // EXPECT-GEN: PropertyMetadata::toRangeNumber< 1000000000 >( static_cast<const Self*>( pInstance )->_fastSeconds )
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

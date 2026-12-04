@@ -7,7 +7,7 @@
  *          기대 목록과 대조할 수 있습니다. 줄 모양은 `EditorExtensionRegistry|<종류>|<id>|...` 로 고정입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

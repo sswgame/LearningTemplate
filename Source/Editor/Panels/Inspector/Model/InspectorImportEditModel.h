@@ -7,9 +7,9 @@
  *          서술 쓰기는 되돌리기 한 단계다(서술 글 전 · 후, 데이터 단계 `restoreMetaText` — 되돌려도 다시 임포트한다). 씬은 dirty 가 아니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

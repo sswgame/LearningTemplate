@@ -9,10 +9,10 @@
  *          셀과 같은 모델이다: 문서는 씬 오브젝트 목록이고, 문서를 나눈 조각을 `Scene::instantiateNodes` 한 길로 짓는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 

@@ -17,10 +17,10 @@
  *          층을 쓴다 — 여럿이 같은 표에 얹어도 서로를 지우지 않는다. 언리얼 Game Feature 플러그인이 데이터 레지스트리에 행을 더하는 자리다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

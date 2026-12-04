@@ -9,9 +9,9 @@
  * 라이브러리 타입을 하나도 쓰지 않으므로 Tracy 를 다른 뷰어로 바꿔도 호출부는 그대로입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Profiling/IProfilerGPUTimeline.h"
 

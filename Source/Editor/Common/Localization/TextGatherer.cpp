@@ -3,8 +3,8 @@
 #include "Editor/Common/Localization/TextGatherer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/set.h"
-#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"

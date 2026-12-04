@@ -7,8 +7,8 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

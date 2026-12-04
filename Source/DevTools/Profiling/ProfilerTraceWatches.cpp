@@ -6,7 +6,7 @@
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"

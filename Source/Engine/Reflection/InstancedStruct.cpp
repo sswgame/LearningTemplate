@@ -2,7 +2,7 @@
 
 #include "Engine/Reflection/InstancedStruct.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 

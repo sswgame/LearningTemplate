@@ -6,9 +6,9 @@
  *          줄 모양: `[시각] [태그] [호출자] [수준] [tick=N] 문맥 - [id:영역.사건] 본문` (호출자 · tick · 문맥 · id 칸은 없을 수 있다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 namespace sw

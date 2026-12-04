@@ -3,8 +3,8 @@
  * @brief 지형 · 식생 · 물 컴포넌트가 캐시에서 잡은 머티리얼과 컴포넌트 몫의 인스턴스입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

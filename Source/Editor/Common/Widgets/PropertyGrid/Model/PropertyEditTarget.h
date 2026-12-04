@@ -7,10 +7,10 @@
  *          구간 표(`PropertyEditSpanSet`)는 그리드 모델이 하나씩 들어 인스펙터 창마다 따로 닫히고, 찍기 · 기록(`PropertyEditSpan::capture*` · `commit`)은 서비스를 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

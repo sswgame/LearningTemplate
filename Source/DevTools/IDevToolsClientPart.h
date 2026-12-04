@@ -6,7 +6,7 @@
  *          DevTools 는 리로드하지 않는 공유 라이브러리라 등록은 이미지 수명 동안 하나다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 

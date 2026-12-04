@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"

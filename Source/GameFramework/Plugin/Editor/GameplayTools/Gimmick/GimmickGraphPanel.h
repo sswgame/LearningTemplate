@@ -7,9 +7,9 @@
  *          컴포넌트가 바깥에서 바뀌면(되돌리기, 인스펙터) 저장 목록의 서명이 달라지는 것으로 알아보고 모델을 다시 읽는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -17,7 +17,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"

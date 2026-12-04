@@ -9,10 +9,10 @@
  *          읽기는 잠그지 않고 기다리지 않는다. 쓰는 쪽이 도중에 멈춘 채 크래시 처리기 · 행 감시가 읽어도 실패로 돌아올 뿐이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

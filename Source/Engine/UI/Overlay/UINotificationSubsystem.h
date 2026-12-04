@@ -3,17 +3,17 @@
  * @brief 알림과 토스트입니다. "저장했습니다", "다시 시작하면 적용됩니다", 퀘스트 갱신, 튜토리얼 힌트를 오버레이 레이어에 최대 셋까지 쌓아 보여 줍니다(들어올 때와 나갈 때 페이드).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Presentation/IPlayerNotificationSink.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"

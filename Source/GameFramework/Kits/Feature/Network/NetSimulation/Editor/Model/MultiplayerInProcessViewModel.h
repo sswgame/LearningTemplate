@@ -5,10 +5,10 @@
  *          재생 세션이지 씬 문서가 아니라 되돌리기에 남지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 namespace sw::editor

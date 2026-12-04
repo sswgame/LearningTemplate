@@ -3,9 +3,9 @@
  * @brief PSO 하나의 소유자입니다(`RHIGeometryBuffer` 의 형제).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 

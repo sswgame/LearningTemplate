@@ -71,10 +71,10 @@ game = ["Engine/Graphics/DebugDraw", "EngineDev"]
 [allow]
 reflectionparser = [
 	"Engine/EngineMinimal.h",
-	"Engine/Foundation/CoordinateAxis.h",
-	"Engine/Foundation/EngineConstants.h",
-	"Engine/Foundation/Foundation.h",
-	"Engine/Foundation/ProcessorKind.h",
+	"Engine/Base/CoordinateAxis.h",
+	"Engine/Base/EngineConstants.h",
+	"Engine/Base/EngineSharedPch.h",
+	"Engine/Base/ProcessorKind.h",
 	"Engine/Reflection/ContainerKind.h",
 	"Engine/Reflection/EnumInfo.h",
 	"Engine/Reflection/FunctionInfo.h",

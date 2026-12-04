@@ -3,11 +3,11 @@
  * @brief 공원 배치 데이터(`<ParkLayout>`)를 읽는 정의입니다. 정문, 입장료, 시작 자금, 평지 놀이기구, 코스터 배치를 담습니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"

@@ -5,11 +5,11 @@
  *          칸 구조체의 함수는 등록한 이미지의 코드이므로 값은 그 이미지보다 오래 살 수 없다(`BehaviorTree` 의 함수 포인터와 같은 규칙 — 핫 리로드 뒤에는 다시 읽는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

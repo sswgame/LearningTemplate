@@ -3,7 +3,7 @@
  * @brief 오브젝트 검증의 구현 창구 `IObjectValidator` 입니다. 엔진은 입구(`ObjectValidation`)만 부르고 구현은 EngineDev 의 정적 등록 하나다(배포에는 창구가 없다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/EngineMinimal.h"

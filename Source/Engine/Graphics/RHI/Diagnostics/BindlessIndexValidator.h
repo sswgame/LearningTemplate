@@ -7,12 +7,12 @@
  *          Engine 의 전역 변수를 읽지 못한다. 수준은 진단 정책(`RenderDiagnosticsPolicy::_bindlessIndexCheck`)이 정한다 — 개발 도구의 `-gv_validateBindlessIndex`(Off · DeadIndex(Debug 기본) · TraceAbsent).
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 
 namespace sw
 {

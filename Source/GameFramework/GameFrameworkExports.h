@@ -4,9 +4,9 @@
  * @details 정의는 이 층이 가진다 — 계약 층(ModuleAPI)은 위층 이름을 모른다(예전 `ModuleAPI/Export/GameFrameworkAPI.h`).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
-// 플랫폼 갈래는 `Core/Foundation/Macros.h` 의 원시 매크로(SW_DLL_*)에 있다. 여기서는 정의로 하나를 고른다.
+// 플랫폼 갈래는 `Core/Base/Macros.h` 의 원시 매크로(SW_DLL_*)에 있다. 여기서는 정의로 하나를 고른다.
 #if defined( SW_GF_EXPORTS )
     #define SW_GF_API SW_DLL_EXPORT
     /** @brief GameFramework.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다(`SW_API_EXTERN_TEMPLATE` 와 같다). */

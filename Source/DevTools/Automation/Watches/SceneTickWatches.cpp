@@ -3,10 +3,10 @@
 // 스케줄러 · 매니저는 시간 칸 · 읽기 함수를 들지 않아 배포에 재는 일도 읽는 API 도 없다.
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 

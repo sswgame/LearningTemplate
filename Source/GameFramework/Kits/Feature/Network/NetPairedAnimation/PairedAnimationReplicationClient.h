@@ -3,20 +3,20 @@
  * @brief 페어드 애니메이션 복제의 클라이언트 쪽입니다 — 서버가 보낸 세션 상태로 같은 페어드 애니메이션을 틀고 끝낸다(메시지 표 · 선 상태는 `PairedAnimationReplicationServer.h`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetProtocol.h"
 
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/NetObjectID.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/NetObjectID.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

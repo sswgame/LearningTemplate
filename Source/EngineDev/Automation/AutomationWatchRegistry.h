@@ -5,10 +5,10 @@
  *          이 헤더는 실행기와 질의 감시 값을 적는 소스만 include 한다(등록만 하는 소스는 등록 헤더로 충분하다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"

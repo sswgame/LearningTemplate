@@ -10,8 +10,8 @@
  *          갱신 기록(델타)이 아니라 상태를 싣는 이유: 그리지 않고 버려지는 패킷이 있어도 다음 패킷이 같은 상태를 다시 싣는다.
  */
 #pragma once
+#include "Core/Base/PassKey.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/PassKey.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Material/MaterialRenderBinding.h"

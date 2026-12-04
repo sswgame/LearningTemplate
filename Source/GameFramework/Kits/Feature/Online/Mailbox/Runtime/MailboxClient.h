@@ -7,13 +7,13 @@
  *          - 수령을 재시도할 때는 같은 멱등 키(결과의 `_idempotencyKey`)를 쓴다. 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"

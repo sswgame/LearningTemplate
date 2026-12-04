@@ -6,8 +6,8 @@
  *          (언리얼 RDG 가 패스 앞 전이를 한 배치로 내는 것과 같은 자리, 기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 

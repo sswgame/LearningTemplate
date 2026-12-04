@@ -6,7 +6,7 @@
  *          판정이 행 단위라 위젯 여럿으로 된 행(벡터 축 셋 · 색 고르기)도 행 하나다. 예전에는 행의 마지막 위젯만 보아 X 축을 끌면 기록이 빠졌다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

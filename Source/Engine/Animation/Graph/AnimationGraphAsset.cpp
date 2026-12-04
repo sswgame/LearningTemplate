@@ -3,15 +3,15 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

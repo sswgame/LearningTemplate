@@ -2,8 +2,8 @@
 
 #include "Engine/Animation/AnimationSet.h"
 
+#include "Core/Base/StagedRead.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -12,9 +12,9 @@
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"

@@ -2,8 +2,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Character/CharacterDataCache.h"

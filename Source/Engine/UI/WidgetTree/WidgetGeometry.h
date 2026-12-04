@@ -4,8 +4,8 @@
  * @details 좌표는 UI 단위(UI 배율을 곱하기 전, 1080p 기준 픽셀과 같은 크기)이고 원점은 화면 왼쪽 위이며 y 는 아래가 + 이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
@@ -28,7 +28,7 @@ namespace sw
     // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/Presentation/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
 } // namespace sw
 
-// 흐름 방향은 `TextDirection`(Engine/Foundation), 커서 모양은 `CursorShape`(Engine/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
+// 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
 
 namespace sw
 {

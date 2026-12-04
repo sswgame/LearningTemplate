@@ -6,7 +6,7 @@
  *          같은 모듈(GF_Server_Economy) 안에서만 쓴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

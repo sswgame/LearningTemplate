@@ -3,9 +3,9 @@
  * @brief 활성 이펙트와 어빌리티 스펙을 가리키는 발급 핸들입니다(0 은 무효, 한 번 쓴 id 는 다시 쓰지 않는다). 언리얼 `FActiveGameplayEffectHandle` · `FGameplayAbilitySpecHandle` 자리.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

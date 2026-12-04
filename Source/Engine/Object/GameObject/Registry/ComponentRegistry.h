@@ -24,14 +24,14 @@
  *       목록이 바뀌는 등록 · 해제는 틱 밖(구조 변경은 틱 뒤로 미뤄진다)에서만 일어나므로 병렬 틱 중의 조회와 겹치지 않습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 
 namespace sw
 {

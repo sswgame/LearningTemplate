@@ -8,11 +8,11 @@
  *          실제 장치로는 확인하지 않았다(합성 패킷 테스트만). 언리얼 Live Link Face · ARKit `ARFaceAnchor.blendShapes` 에 해당한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"

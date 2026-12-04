@@ -5,10 +5,10 @@
  *          발하임은 조각마다 스냅 점, 언리얼 Fortnite 건축은 칸 격자 + 조각 종류다(기억에 의존한 비교). 첫 판은 칸 격자 + 부품의 스냅 지점(소켓) 둘을 함께 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

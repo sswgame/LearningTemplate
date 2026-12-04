@@ -7,9 +7,9 @@
  *          접힌 글은 열쇠일 뿐이다 — 에셋을 읽을 때는 원래 표기(`AssetID`)를 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineMinimal.h"

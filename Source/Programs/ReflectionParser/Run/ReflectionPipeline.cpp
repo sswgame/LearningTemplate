@@ -3,10 +3,10 @@
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

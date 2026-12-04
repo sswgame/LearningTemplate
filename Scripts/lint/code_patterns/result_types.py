@@ -1,7 +1,7 @@
 """
 Scripts/lint/code_patterns/result_types.py
 
-결과 형식 래칫. 값 또는 실패 이유는 `sw::expected<T, E>` 한 벌(`Core/Foundation/expected.h`, "없음이 정상" 은 `sw::optional<T>`)로 돌려준다 —
+결과 형식 래칫. 값 또는 실패 이유는 `sw::expected<T, E>` 한 벌(`Core/Base/expected.h`, "없음이 정상" 은 `sw::optional<T>`)로 돌려준다 —
 규칙은 `docs/agents/CppStyle.md Errors`. 이 검사는 옛 모양 넷을 센다:
 
 - `std-optional`: `std::optional` · `std::nullopt` 직접 사용(주석 · 문자열 · 전처리 줄은 세지 않는다).
@@ -164,9 +164,9 @@ class ResultTypesPart(RulePart):
         value_output = "bool readTextFile( const Path& path, string& outText ) { outText.clear(); if ( open( path ) == false ) return false; if ( read( path, outText ) == false ) { outText.clear(); return false; } return true; }"
         assert count_text(value_output) == {}, "a value output cleared or passed to a reader before `return false` is not counted"
         assert count_text("bool load( string& outText ) { if ( readAll( outText ) == false ) return false; outText += \"\\n\"; return true; }") == {}, "a value output written only on success is not counted"
-        exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/expected.h|std-optional": "bridge"})
+        exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Base/expected.h|std-optional": "bridge"})
         assert find_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
         assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"
         assert len(find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions, False)) == 1, "any count in Core fails"
-        assert find_problems({"Source/Core/Foundation/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
-        assert len(find_problems({"Source/Core/Foundation/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"
+        assert find_problems({"Source/Core/Base/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
+        assert len(find_problems({"Source/Core/Base/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"

@@ -3,11 +3,11 @@
  * @brief 씬 컴포넌트 트랜스폼 값(로컬 TRS, 월드 행렬, LWC)의 전역 저장소입니다. 값마다 연속 배열이고, 컴포넌트는 슬롯 번호와 페이지만 가집니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"

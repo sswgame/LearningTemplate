@@ -3,9 +3,9 @@
  * @brief 문서 패널의 Model 이 편집을 알리는 창구입니다 — 문서 패널(`EditorDocumentPanel`)이 만들어 Model 에 넘기고, 알림은 그 패널의 문서 되돌리기 · dirty 로 간다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Editor/Common/EditorExports.h"
 

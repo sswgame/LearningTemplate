@@ -4,7 +4,7 @@
  * @details 언리얼 뷰포트 배치(커서 아래 표면에 놓고 격자 스냅을 따른다)와 같은 자리다. 표면을 찾지 못하면 놓지 않는다 — 예전에는 원점에 놓았다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 

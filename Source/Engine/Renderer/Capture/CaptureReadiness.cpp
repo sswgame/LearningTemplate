@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"

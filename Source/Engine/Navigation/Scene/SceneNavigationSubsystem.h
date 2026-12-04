@@ -25,14 +25,14 @@
  *          `NavAgentCrowdSync`, 디버그 그리기는 `NavDebugView`(값 멤버)입니다. 모두 비가상 직접 호출입니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -40,8 +40,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/NavPath.h"

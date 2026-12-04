@@ -2,18 +2,18 @@
 
 #include "Engine/Graphics/RHI/GL/Platform/GLXPlatformContext.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
     #include "Core/Log/Logger.h"
 
     #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 
     #define GLX_GLXEXT_LEGACY
-    #include <GL/glx.h>
+    #include "Core/Base/X11MacroUndef.h"
 
-    #include "Core/Foundation/X11MacroUndef.h"
+    #include <GL/glx.h>
 
     #define GLX_CONTEXT_MAJOR_VERSION_ARB    0x2091
     #define GLX_CONTEXT_MINOR_VERSION_ARB    0x2092

@@ -5,10 +5,10 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"

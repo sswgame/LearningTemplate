@@ -3,8 +3,8 @@
  * @brief 씬 뷰의 클릭 선택 · 상자 선택 · 호버 강조 View 입니다. 마우스 · 수정 키 · 호버 빈도만 다루고, 판정과 선택 적용은 `EditorViewportPickViewModel`(Model)이 id 로 합니다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Viewport/Model/EditorViewportPickViewModel.h"

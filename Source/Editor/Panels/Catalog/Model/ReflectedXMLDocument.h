@@ -8,10 +8,10 @@
  *          되돌리기는 문서 패널의 원문 단계다(`getText` · `applyText`, 편집 알림은 `DocumentEditRecorder`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 

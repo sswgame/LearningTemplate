@@ -6,10 +6,10 @@
  *          무엇을 다시 그릴지는 데이터 규칙 하나(`update`)가 정하고 GPU 없이 테스트한다. 그리는 쪽은 `FrameRecorder::drawLocalShadowTiles` 다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"

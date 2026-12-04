@@ -5,10 +5,10 @@
  *          (`AnimationGraphPreviewViewModel`)와 같은 선이다. 그래프는 부를 때 넘긴다(모델은 문서를 갖지 않는다). 다음 노드는 러너와 같은 `DialogueCursor::step` 이 정한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

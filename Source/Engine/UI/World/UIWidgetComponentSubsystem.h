@@ -3,10 +3,10 @@
  * @brief 위젯 컴포넌트(`WidgetComponent`)의 UI 쪽 서비스입니다 — 등록 목록, 화면 마커(HUD 마커 화면 · 앵커 표), World 위젯의 광선 입력과 렌더 텍스처 목록(엔진 범위 서브시스템 `UIWidgetComponents`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
@@ -14,7 +14,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenMarkers.h"
 #include "Engine/UI/WidgetTree/UIReply.h"

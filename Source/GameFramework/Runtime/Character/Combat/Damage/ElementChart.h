@@ -5,11 +5,11 @@
  *          같은 속성 보너스(포켓몬 STAB: 기술 속성이 쓰는 쪽의 타입과 같으면 1.5 배)는 쓰는 쪽의 속성이 필요하므로 테이블이 아니라 키트가 곱합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"

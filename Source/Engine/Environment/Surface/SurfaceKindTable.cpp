@@ -8,9 +8,9 @@
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

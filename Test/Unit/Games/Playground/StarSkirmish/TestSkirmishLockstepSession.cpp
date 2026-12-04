@@ -4,8 +4,8 @@
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 

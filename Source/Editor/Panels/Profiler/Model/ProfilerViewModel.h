@@ -7,10 +7,10 @@
  *          아무것도 문서 데이터를 바꾸지 않으므로 되돌리기를 남기지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"

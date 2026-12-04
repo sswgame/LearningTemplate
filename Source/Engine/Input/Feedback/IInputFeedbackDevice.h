@@ -5,8 +5,8 @@
  *          시간에 따른 진동(`*.haptic.xml`)은 장치가 든 `HapticPlayback` 이 매 프레임 이 출력으로 보낸다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

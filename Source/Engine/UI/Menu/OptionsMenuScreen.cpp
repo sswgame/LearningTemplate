@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetTags.h"

@@ -3,7 +3,7 @@
  * @brief 방어(고정, 비율, 최소)를 적용합니다. 한 발의 피해(거리 감쇠 · 머리 배율)는 장전한 조합이 계산합니다(`ResolvedShot::computeDamage`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

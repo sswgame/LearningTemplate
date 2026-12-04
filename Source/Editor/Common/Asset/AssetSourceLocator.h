@@ -6,10 +6,10 @@
  *          내용이 주소와 맞는지는 저장소에 넣고 받는 도구가 본다(Git LFS 의 clean · smudge 와 같다). 로컬 저장소에 없으면 임포트 오류다 — 다른 원본이나 빈 결과로 대신하지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetDatabase.h"

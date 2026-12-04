@@ -5,8 +5,8 @@
  *          대상 명령을 패널이 키를 직접 읽어 처리했다(`docs/agents/EditorUI.md` 입력 절). ImGui 를 쓰지 않는다(EditorTest 가 테스트한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

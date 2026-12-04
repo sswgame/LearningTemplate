@@ -5,10 +5,10 @@
  *          (언리얼 콘솔 변수 편집기의 변수 목록과 Slate 행이 나뉜 것과 같다). 값 자체는 `GlobalVariableManager` 가 들고 창은 바로 고친다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

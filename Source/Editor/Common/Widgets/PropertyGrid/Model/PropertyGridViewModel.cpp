@@ -3,8 +3,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringBuilder.h"
@@ -31,10 +31,10 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Object/Component/Component.h"

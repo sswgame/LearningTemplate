@@ -7,10 +7,10 @@
  *          재질은 이름으로 씬의 재질 테이블에서 찾고(`PhysicsSettings`, 없으면 오류를 남기고 만들지 않는다), 레이어는 번호다(`PhysicsSettings::findLayerIndex`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"

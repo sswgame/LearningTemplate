@@ -7,7 +7,7 @@
  *          고정 크기 칸에 실으면 긴 확정 글이 잘린다(감사 P-4).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

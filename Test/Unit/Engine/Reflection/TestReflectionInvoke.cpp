@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedValue.h"

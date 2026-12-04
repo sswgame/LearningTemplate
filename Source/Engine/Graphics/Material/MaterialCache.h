@@ -3,16 +3,16 @@
  * @brief 경로를 키로 Material 소유권을 관리합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/Material/MaterialChangeLog.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 

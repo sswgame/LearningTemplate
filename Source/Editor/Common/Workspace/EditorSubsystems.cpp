@@ -3,9 +3,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Config/EditorToolDefaults.h"

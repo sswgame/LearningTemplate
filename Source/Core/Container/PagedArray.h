@@ -5,12 +5,12 @@
  *          `TChunkedArray`(끝에 붙이는 줄) 두 형식으로 두고, 여기서는 청크 배치를 정책 인자로 받아 한 이름으로 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

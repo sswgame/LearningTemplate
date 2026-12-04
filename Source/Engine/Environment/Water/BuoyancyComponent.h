@@ -3,12 +3,12 @@
  * @brief 같은 오브젝트의 강체(`RigidBodyComponent`)를 물(`WaterBodyComponent`) 위에 띄웁니다. 언리얼 Water 플러그인의 BuoyancyComponent(폰툰)에 해당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/PhysicsSettings.h"

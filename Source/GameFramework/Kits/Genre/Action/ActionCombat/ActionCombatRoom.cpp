@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/TypeFqn.h"

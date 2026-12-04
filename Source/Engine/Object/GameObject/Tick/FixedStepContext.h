@@ -8,8 +8,8 @@
  *          언리얼 틱 그룹 대 물리 서브스텝 콜백과 같은 나눔이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw

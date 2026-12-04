@@ -7,9 +7,9 @@
  *          테스트 순서)도 써서 여기 둡니다. 단위 구 점은 이것을 상속하는 쪽(`DestructionRandom`)에 둡니다. 비밀 · 겹치면 안 되는 값은 `SecureRandom` 입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Hash/RandomMix.h"
 
 #include <type_traits>

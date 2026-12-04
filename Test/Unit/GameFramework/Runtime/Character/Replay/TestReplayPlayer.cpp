@@ -2,7 +2,7 @@
 // 세계는 상태가 64 비트 값 하나인 가짜다(순서만 본다). 장면 · 물리 세계로 같은 것을 보는 일은 시나리오 몫이다(NEXT 0.5 테스트 줄).
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"

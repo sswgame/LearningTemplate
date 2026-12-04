@@ -5,9 +5,9 @@
  *          엔진 기본 설정 표(`EngineDefaultSettings<T, kPath>` 로 기본값을 얻는 형식)와 프로세스 설정(`EngineStartupSettings<T, kLoad>`)도 여기서 게임 스레드가 한 번에 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"

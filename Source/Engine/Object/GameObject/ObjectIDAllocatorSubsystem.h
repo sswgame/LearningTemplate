@@ -3,9 +3,9 @@
  * @brief 오브젝트 id 와 컴포넌트 id 를 내는 번호 공간입니다. 엔진 범위가 하나 들고 그 엔진의 모든 씬 · 오브젝트 매니저가 같이 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

@@ -10,11 +10,11 @@
  *          `IModuleStateTable` 와 같은 자리다. 언리얼의 `IOnlineSubsystem::Get()` 을 서버 모듈에서 부르는 것과 같은 쓰임이다. App(클라이언트)에는 칸이 없다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include <tuple>

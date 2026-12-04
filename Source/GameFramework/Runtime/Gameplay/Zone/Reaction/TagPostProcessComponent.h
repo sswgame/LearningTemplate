@@ -9,8 +9,8 @@
  *          보기는 지역 프레임 시스템(`ZoneSystem`)이 틱 뒤 게임 스레드에서 한 번에 한다 — 컴포넌트는 칸과 등록만 든다(디렉터 목록을 보는 일은 틱 밖이다).
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/Graphics/View/PostProcessValues.h"

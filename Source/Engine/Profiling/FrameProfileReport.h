@@ -6,9 +6,9 @@
  *          판정(예산 · 기준선 비교)은 이 파일을 읽는 쪽의 일이다 — 기기 편차가 큰 시간보다 할당 수 · 히치 수 같은 안정된 카운터부터 본다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

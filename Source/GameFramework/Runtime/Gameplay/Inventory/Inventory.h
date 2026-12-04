@@ -3,10 +3,10 @@
  * @brief 슬롯 인벤토리입니다. 겹치기, 무게 한도, 슬롯 옮기기, 나누기, 정렬, 내구도를 다룹니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"

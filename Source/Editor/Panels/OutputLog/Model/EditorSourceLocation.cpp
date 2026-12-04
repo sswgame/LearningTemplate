@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"

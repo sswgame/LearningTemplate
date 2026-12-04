@@ -3,7 +3,7 @@
  * @brief 리플렉션 컨테이너 종류 열거입니다. 프로퍼티 기술(`PropertyInfo.h`)이 값으로 들어 래퍼 템플릿(`ReflectionContainers.h`)과 나눴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

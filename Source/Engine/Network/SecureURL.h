@@ -5,10 +5,10 @@
  *          층마다 주소 규칙을 따로 두면 한쪽만 평문을 받는 틈이 생기므로 아래 층(엔진)에 하나로 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

@@ -4,7 +4,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Engine/Audio/AudioPublishedState.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Overlay/UITooltipSubsystem.h"

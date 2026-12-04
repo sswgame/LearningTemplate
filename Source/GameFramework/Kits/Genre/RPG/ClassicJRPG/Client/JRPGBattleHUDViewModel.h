@@ -3,8 +3,8 @@
  * @brief 클래식 JRPG HUD 문서가 보이는 값(파티 · 명령 멤버 · 고른 적 · 돈 · 단계마다의 묶음 보임)입니다 — `JRPGAvatarComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"

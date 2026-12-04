@@ -6,7 +6,7 @@
 
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {

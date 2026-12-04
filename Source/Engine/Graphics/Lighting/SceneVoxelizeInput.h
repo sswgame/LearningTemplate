@@ -5,9 +5,9 @@
  *          CPU 정점을 읽지 않으므로 메시가 CPU 정점을 놓아도 된다(`MeshCPUAccess`, R-15). 만든 뒤에는 바뀌지 않는 공유 값이다(컴포넌트가 캐시로, 렌더 스레드가 지난 장면으로 든다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/IdentityToken.h"

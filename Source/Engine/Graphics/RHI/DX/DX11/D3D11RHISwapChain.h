@@ -3,9 +3,9 @@
  * @brief 창 하나에 붙는 D3D11 백버퍼입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DXGISwapChain.h"
 
 #if defined( SW_PLATFORM_WINDOWS )

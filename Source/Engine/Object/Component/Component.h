@@ -3,18 +3,18 @@
  * @brief GameObject 에 붙는 컴포넌트의 기반 클래스와 TickGroup, TickPhase 정의입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/AnimationNotifyPhase.h"
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/PhysicsHandle.h"
+#include "Engine/Base/AnimationNotifyPhase.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeCastHeader.h"
 

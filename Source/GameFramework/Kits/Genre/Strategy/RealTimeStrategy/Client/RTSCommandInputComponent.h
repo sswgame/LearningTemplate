@@ -9,13 +9,13 @@
  *          락스텝 체크섬과 전용 서버의 판 상태에는 없다. 유닛 id 는 그 판의 것이라 판의 정체(`SkirmishGameModeComponent::getMatchID`)를 함께 싣고, 열린 판의 정체와 다르면(세이브 판이 맞지 않아 새로 연 판 · 다시 연 판) 버린다. 죽은 id 는 다음 프레임이 걸러 낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"

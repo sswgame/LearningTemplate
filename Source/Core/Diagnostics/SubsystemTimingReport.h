@@ -7,9 +7,9 @@
  *          (예전 자리 Engine/Profiling 은 엔진 루프가 개발 보고를 이름으로 부르는 모양으로 보였다 — 이것은 보고 도구가 아니라 시계 걸기와 한 줄 요약이다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw

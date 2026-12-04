@@ -1,8 +1,8 @@
 // 씬 뷰 카메라의 값 · 계산 · 씬 카메라 쓰기 · 북마크 저장입니다(ImGui 없음). 입력 읽기는 `EditorViewportCamera.cpp`(MVVM View)다.
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"

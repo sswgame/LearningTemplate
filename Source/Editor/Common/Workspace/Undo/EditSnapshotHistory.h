@@ -7,9 +7,9 @@
  *          언리얼 트랜잭션 버퍼 · 유니티 Undo 는 프로세스에 하나, Godot `EditorUndoRedoManager` 는 문서(씬 · 리소스)마다 history 를 둔다 — 문서 스택에 묶는 Godot 쪽을 따른다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Workspace/Undo/UndoRecorder.h"

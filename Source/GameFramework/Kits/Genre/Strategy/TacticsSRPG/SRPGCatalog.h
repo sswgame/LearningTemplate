@@ -4,11 +4,11 @@
  *        기체(HP, EN, 이동력, 이동 타입, 지형 적성, 크기, 무기, 개발 트리), 파일럿(능력치, 성장, 경험치 곡선)을 정의합니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

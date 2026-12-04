@@ -7,8 +7,8 @@
  * @note Math 층이라 `span` 을 받지 못해(Container 가 위 층) 포인터와 바이트 수를 받습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

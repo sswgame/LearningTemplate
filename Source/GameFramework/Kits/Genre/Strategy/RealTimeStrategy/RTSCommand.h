@@ -7,9 +7,9 @@
  *          - 적용은 명령을 낸 플레이어의 유닛에만 한다(`RTSSimulation::applyCommand` 가 주인을 본다). 망을 건너온 입력이 남의 유닛을 움직이지 못한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

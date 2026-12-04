@@ -7,10 +7,10 @@
  *          언리얼 `WITH_METADATA`(UMetaData 를 패키지 옆 표에 두고 배포에서 뺀다)와 같은 자리다 — 다만 `#if` 로 칸을 가르지 않고 빌드 단위로 가른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 

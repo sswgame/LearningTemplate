@@ -4,8 +4,8 @@
  * @details 값만 둔다: 백그라운드 잡(`EditorAssetIndexJob.h`)과 패널 Model 이 목록을 값으로 들 때 디스크 동작을 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

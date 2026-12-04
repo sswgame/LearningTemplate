@@ -1,9 +1,9 @@
 // PhysicsReadScopeTest — 물리 읽기 구간은 스텝 밖에서 열고, 닫아 받은 증표(`WorkerReadFence`)가 있어야 씬을 고친다(nogpu).
 #include "pch.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
-#include "Engine/Foundation/WorkerReadFence.h"
+#include "Engine/Base/WorkerReadFence.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 

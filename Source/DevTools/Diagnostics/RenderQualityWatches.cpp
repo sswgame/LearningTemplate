@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 

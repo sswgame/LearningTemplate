@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/TypeFqn.h"

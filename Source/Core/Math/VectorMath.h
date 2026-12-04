@@ -5,9 +5,9 @@
  *          성분마다 같은 연산(사칙 · 내적 · 길이 · 보간 · 비교)은 `VectorBase` 한 벌이고, 형식마다 다른 것(외적 · 투영 · 굴절 · 행렬 변환 · 상수)만 각 형식에 둔다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw

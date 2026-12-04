@@ -2,21 +2,21 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"

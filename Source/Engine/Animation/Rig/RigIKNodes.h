@@ -3,7 +3,7 @@
  * @brief 엔진 리그의 IK 노드(`TwoBoneIK`, `FABRIKChain`, `CCDChain`, `Aim`, `FootPlacement`, `StrideWarping`, `FullBodyIK`)입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

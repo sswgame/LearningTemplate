@@ -5,9 +5,9 @@
  *          RHI 장치 초기화(`IRHIDevice::markInitPhase`)와 호스트 기동이 같은 표를 쓴다. 단계 수가 작고 고정이라 고정 배열에 이름 포인터(정적 글)만 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

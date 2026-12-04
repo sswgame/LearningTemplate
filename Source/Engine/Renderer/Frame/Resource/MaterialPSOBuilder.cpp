@@ -2,14 +2,14 @@
 
 #include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Foundation/EngineThreadAccess.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
+#include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 
 namespace sw

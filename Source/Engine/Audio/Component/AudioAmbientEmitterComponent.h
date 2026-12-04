@@ -6,8 +6,8 @@
  *          이벤트는 루프(`LoopMode::Loop`)로 만들고 `ambient` 버스로 보냅니다. 레이캐스트 가림은 기본으로 끕니다(영역 소리는 벽을 넘어 번진다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Object/Component/VolumeShape.h"

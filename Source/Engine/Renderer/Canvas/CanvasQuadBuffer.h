@@ -4,9 +4,9 @@
  * @details `CanvasRenderer` 가 값으로 소유합니다. 같은 프레임에 같은 버퍼를 두 번 갱신하지 않으려고 모든 목록을 한 번에 올립니다(언리얼 Slate 의 `FSlateElementBatcher` 정점 버퍼 자리).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 

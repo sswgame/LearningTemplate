@@ -6,14 +6,14 @@
  *          값은 게임 스레드에서 평가 밖에서만 바꾼다(노드 조절 `setNodeControl` 과 같은 규약). 충격은 게임 스레드가 쌓고 준비 단계(`RigInstance::prepare`)가 이번 프레임 값으로 옮긴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

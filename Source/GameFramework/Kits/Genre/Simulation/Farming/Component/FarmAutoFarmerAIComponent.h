@@ -3,13 +3,13 @@
  * @brief 자동 농부 — 농부 폰에 빙의하는 AI 조종자입니다. 자동 플레이 스위치(`-gv_playgroundAutoPlay`)를 켜면 디렉터가 이것을 농부에 빙의시키고, 끄면 플레이어 조종자가 되찾습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

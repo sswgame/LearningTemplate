@@ -6,9 +6,9 @@
  *          언리얼 `FScopedTransaction` 이 `UTransBuffer` 하나에만 쓰고, 유니티가 `Undo.RecordObject` 로만 기록하는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"

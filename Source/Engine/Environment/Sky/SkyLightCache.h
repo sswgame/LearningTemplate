@@ -14,9 +14,9 @@
  *          (시간대 · 날씨) `SkyLightSettings::_captureIntervalFrames` 에 한 번이다(언리얼 Real Time Capture 의 주기 자리). 하늘이 그대로인 프레임의 비용은 값 견주기 한 번이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/SH9Color.h"
 
 #include "Engine/Environment/Sky/SkyGradient.h"

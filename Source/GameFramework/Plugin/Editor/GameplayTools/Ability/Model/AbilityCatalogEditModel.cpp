@@ -2,9 +2,9 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 

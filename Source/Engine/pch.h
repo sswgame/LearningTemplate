@@ -11,6 +11,6 @@
 #include "Core/Concurrency/SeqlockCell.h" // 반사 형식마다 타입 캐시 칸(`TypeLookupCache`)이 끌어 엔진 TU 는 어차피 모두 읽는다. Core 전용 TU 는 쓰는 곳만 include
 #include "Core/CoreMinimal.h"
 
+#include "Engine/Base/CompareOp.h" // EngineMinimal 은 리플렉션 파서도 읽어 그 타깃 가드가 연 헤더만 둔다. 엔진 · 게임 TU 만 받는 공통 열거는 여기 둔다
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/EngineMinimal.h"
-#include "Engine/Foundation/CompareOp.h" // EngineMinimal 은 리플렉션 파서도 읽어 그 타깃 가드가 연 헤더만 둔다. 엔진 · 게임 TU 만 받는 공통 열거는 여기 둔다
-#include "Engine/Foundation/Foundation.h"

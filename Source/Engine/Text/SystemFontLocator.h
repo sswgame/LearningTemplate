@@ -3,12 +3,12 @@
  * @brief OS 시스템 폰트 폴더와 그 안의 폰트 파일을 찾습니다(런타임 텍스트와 에디터 ImGui 가 함께 씁니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

@@ -3,10 +3,10 @@
  * @brief 거절 시나리오(`panel.lockSaveFiles` · `panel.unlockSaveFiles`)가 읽기 전용으로 잠근 파일을 기억하고 반드시 되돌리는 자리입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

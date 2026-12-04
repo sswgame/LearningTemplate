@@ -3,8 +3,8 @@
  * @brief 렌더러가 소유하는 2D 텍스처 하나와 그 bindless 뷰(SRV · RW)입니다 — 만들기 · 다시 만들기 · 놓기를 한 곳에 모읍니다(`RHIStructuredBuffer` 의 텍스처 짝).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"

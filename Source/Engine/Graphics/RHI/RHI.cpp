@@ -8,7 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBackendRegistrySubsystem.h"

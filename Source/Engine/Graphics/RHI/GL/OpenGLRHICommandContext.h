@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 

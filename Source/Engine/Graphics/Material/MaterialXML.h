@@ -3,8 +3,8 @@
  * @brief 머티리얼 XML 의 필드 · 프로퍼티 · 블렌드 모드 · 품질 · 퍼뮤테이션 노드를 읽고 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"

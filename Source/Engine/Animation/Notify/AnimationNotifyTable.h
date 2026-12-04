@@ -16,11 +16,11 @@
  *          @endcode
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
@@ -30,9 +30,9 @@
 
 #include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

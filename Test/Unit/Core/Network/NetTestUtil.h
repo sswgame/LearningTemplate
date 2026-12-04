@@ -3,8 +3,8 @@
  * @brief 네트워크 단위 테스트가 함께 쓰는 도우미 — 주소마다 오간 바이트를 세는 전송, 손으로 만든 패킷, 번호를 담은 메시지, 자리마다 다른 바이트 덩어리, 서버가 받은 메시지 꺼내기. 조건 대기는 `test::waitUntil`(Framework/TestWait.h).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Serialization/BitWriter.h"

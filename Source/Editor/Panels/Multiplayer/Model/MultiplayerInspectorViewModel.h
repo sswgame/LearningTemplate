@@ -5,10 +5,10 @@
  *          원격 서버를 읽고 명령을 보낼 뿐 씬 문서가 아니라 되돌리기에 남지 않는다. 감시 값 `Editor.NetPlayInspectorObjects` 와 개발 명령 `netplay.inspect` 도 이 .cpp 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

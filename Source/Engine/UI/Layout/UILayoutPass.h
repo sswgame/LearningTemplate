@@ -3,11 +3,11 @@
  * @brief 레이아웃의 두 순회를 정의합니다. measure(아래에서 위로, 가용 크기를 받음)와 arrange(위에서 아래로, 슬롯을 적용)입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Foundation/TextDirection.h"
+#include "Engine/Base/TextDirection.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 

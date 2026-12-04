@@ -3,9 +3,9 @@
  * @brief 에디터 전역의 참조 역색인을 `Content/` 변경에 맞춰 최신으로 유지합니다. 핫 리로드의 연쇄(`AssetReloadCascade`)와 콘텐츠 브라우저의 참조 찾기 · 옮기기가 같은 색인을 읽습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 

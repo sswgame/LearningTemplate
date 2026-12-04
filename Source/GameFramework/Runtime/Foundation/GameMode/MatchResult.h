@@ -6,7 +6,7 @@
  *          감시 값이 이름을 내고 상태(세이브 · 넷 스냅샷)가 번호로 저장하므로 뒤에만 추가한다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

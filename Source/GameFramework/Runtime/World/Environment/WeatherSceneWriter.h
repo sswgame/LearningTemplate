@@ -7,8 +7,8 @@
  *          소리는 소리 창구(`ISoundPlayer`)로 낸다 — 전용 서버는 창구가 없어 아무것도 내지 않는다. 듣는 자리의 하늘 열림은 주 시점에서 잰다(`WeatherShelter`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

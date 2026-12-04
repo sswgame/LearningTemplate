@@ -6,10 +6,10 @@
  *          단계 문맥(`IAutomationStepContext::getFrameStats`)은 앞 선언만 보고 참조를 돌려준다. 두 단계는 개발 도구(`AutomationFrameStatsSteps.cpp`)가 등록하므로 배포가 짓지 않는 EngineDev 에 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "EngineDev/EngineDevAPI.h"

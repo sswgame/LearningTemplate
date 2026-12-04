@@ -10,8 +10,8 @@
  *          구운 메시도 창구도 없으면(배포의 쿠킹하지 않은 길) 오류를 남기고 짓지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Registry/RegistrationList.h"

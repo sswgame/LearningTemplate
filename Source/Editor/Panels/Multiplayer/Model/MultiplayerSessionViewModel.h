@@ -6,11 +6,11 @@
  *          세션 감시 값(`Editor.NetPlay*`)과 개발 명령(`netplay.start` · `stop` · `wait` · `server`)도 이 .cpp 에 있다 — 창이 닫혀 있어도 자동화가 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"
 
 #include "Editor/Common/EditorExports.h"

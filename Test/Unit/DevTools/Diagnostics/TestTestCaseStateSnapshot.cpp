@@ -6,7 +6,7 @@
 
 #include "DevTools/Diagnostics/TestCaseStateSnapshot.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -3,10 +3,10 @@
  * @brief 수량 대화 상자입니다. 1 ~ 최대 사이의 수를 슬라이더(패드 좌우 · 마우스)로 고르고 [확인] · [취소] 로 답합니다(엔진 문서 `EngineDefaultAssets::_uiQuantityDialog`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIViewModel.h"

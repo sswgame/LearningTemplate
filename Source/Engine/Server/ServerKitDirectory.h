@@ -6,9 +6,9 @@
  *          - 게임 모듈은 이 형식을 모른다(`Server/` 폴더는 클라이언트 구성이 짓지 않는다). 호스트가 `IServerKitLocator`(ModuleAPI)로 감싸 게임 모듈 범위에 걸고, 게임 모듈은 형식 목록 묶음(`ServerKitDependencies`)으로만 받는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw

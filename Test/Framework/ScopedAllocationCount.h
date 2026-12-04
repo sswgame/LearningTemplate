@@ -5,8 +5,8 @@
  *          할당 관찰자 칸을 빌리지 않는다 — 예전에는 관찰자를 덮어써 프로파일러(Tracy) 관찰자를 지웠다. 가드는 겹쳐 걸어도 된다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw::test

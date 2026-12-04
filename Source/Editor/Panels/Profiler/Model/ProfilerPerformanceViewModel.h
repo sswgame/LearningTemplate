@@ -3,8 +3,8 @@
  * @brief 프로파일러 패널 Performance 탭의 상태입니다 — 벽시계 프레임 시간 기록과 그 통계, 에셋 종류별 개수 잡(ImGui 없음).
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"

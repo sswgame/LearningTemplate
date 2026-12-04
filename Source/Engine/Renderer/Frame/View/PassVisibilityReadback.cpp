@@ -2,7 +2,7 @@
 
 #include "Engine/Renderer/Frame/View/PassVisibilityReadback.h"
 
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 

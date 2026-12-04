@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 
 namespace sw

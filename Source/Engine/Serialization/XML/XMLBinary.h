@@ -9,9 +9,9 @@
  *          - 리틀 엔디언이다. 글(원소 글 · 속성 값)은 `XMLDocument` 가 읽은 뒤의 값(다듬은 글)이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 

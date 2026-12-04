@@ -17,9 +17,9 @@
  *          - `static Payload takePayload( Entry& )`
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

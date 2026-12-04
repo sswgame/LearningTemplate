@@ -6,10 +6,10 @@
  *          패널(`TileSetPanel`)은 그리기와 dirty · 되돌리기 기록만 한다(스프라이트 클립 창과 같은 선). 편집 명령은 바뀌었으면 true 를 돌려준다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"

@@ -9,9 +9,9 @@
  *          언리얼 · 유니티 백엔드 SDK 의 페이지 토큰(PlayFab `ContinuationToken` · Nakama `cursor`)과 같은 계약이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 

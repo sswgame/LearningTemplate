@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"

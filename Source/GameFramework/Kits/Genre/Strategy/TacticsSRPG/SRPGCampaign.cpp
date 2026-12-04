@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 
 #include "Engine/Reflection/TypeFqn.h"

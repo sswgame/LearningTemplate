@@ -7,8 +7,8 @@
 #include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineParallel.h"
 #include "Engine/Environment/Surface/SurfaceStampDef.h"
-#include "Engine/Foundation/EngineParallel.h"
 
 namespace sw
 {

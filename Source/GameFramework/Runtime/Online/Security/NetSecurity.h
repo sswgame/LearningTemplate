@@ -9,8 +9,8 @@
  *          구성(배포)은 오류다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

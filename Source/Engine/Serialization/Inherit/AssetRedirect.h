@@ -6,10 +6,10 @@
  *          저작 색인(`AssetDatabase`)과 팩 색인(`AssetPackIndex`)이 이 줄을 들고 런타임 색인(`AssetIndex`)이 GUID 를 찾지 못할 때만 따라간다 — 살아 있는 에셋이 먼저다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetIndex.h"
 

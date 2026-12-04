@@ -3,8 +3,8 @@
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw

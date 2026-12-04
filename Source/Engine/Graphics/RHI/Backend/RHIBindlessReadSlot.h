@@ -3,8 +3,8 @@
  * @brief 기록 경로가 bindless 번호로 락 없이 읽는 값 한 칸입니다(DX12 — 번호마다 한 칸, 표 크기는 고정).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 

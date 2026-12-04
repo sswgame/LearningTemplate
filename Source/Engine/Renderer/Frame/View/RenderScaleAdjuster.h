@@ -4,9 +4,9 @@
  * @details 입력은 GPU 프레임 시간(`GPUFrameClock` 의 표본)이다 — 벽시계는 vsync 에 묶여 여유가 서지 않아 내려간 배율이 돌아오지 않았다(언리얼 Dynamic Resolution 도 GPU 시간으로 판단한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Config/RenderScaleAdjusterSettings.h"
 #include "Engine/EngineMinimal.h"

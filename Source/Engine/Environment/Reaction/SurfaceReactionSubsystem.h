@@ -12,20 +12,20 @@
  *          보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 돌지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Presentation/ISoundPlayer.h"

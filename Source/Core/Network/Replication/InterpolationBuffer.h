@@ -10,10 +10,10 @@
  *          유니티 Netcode for GameObjects 의 `BufferedLinearInterpolator<T>` 에 해당한다. 스레드 안전하지 않다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/deque.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 

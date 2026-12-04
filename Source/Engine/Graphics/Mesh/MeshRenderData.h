@@ -5,8 +5,8 @@
  *          정점이 바뀌면(`Mesh::setGeometry` · `setLODs`) 메시가 `releaseBuffers` 로 버퍼를 놓아 다음 `initRHI` 가 새 내용을 올린다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"

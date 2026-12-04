@@ -2,8 +2,8 @@
 
 #include "Engine/Localization/StringTable.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 

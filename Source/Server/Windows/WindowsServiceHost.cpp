@@ -2,9 +2,9 @@
 
 #include "Server/Windows/WindowsServiceHost.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Process/ShutdownSignal.h"
 
 #include "Server/ServerEntry.h"

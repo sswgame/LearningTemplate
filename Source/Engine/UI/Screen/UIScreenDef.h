@@ -3,9 +3,9 @@
  * @brief 화면을 가리키는 번호 · 명령 함수 형식 · 화면 성질(`UIScreenDef`)입니다. 화면을 번호로만 들고 있는 쪽(서비스 · 컨트롤러 · 패널)이 `UIScreen.h`(위젯 트리 · 애니메이션 · 바인딩)를 끌지 않게 뗐다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/TypedID.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/TypedID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UILayer.h"

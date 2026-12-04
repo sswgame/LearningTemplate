@@ -9,8 +9,8 @@
  *          루트는 `XMLCatalogLoader` 가 만들어 넘긴다. 카탈로그를 거치지 않고 자기 문서를 여는 읽기(`XMLReadUtil::loadRoot`)는 이 형식을 만들어 표를 돌린다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"

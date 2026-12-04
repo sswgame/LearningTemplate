@@ -10,9 +10,9 @@
  *          조합을 그리는 일은 받는 쪽이 한다(`XIMPreeditCallbacks`). 입력기가 그 방식을 내지 않으면 입력기가 스스로 그리고(`XIMPreeditNothing`) 조합 글은 오지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/WindowTextInputEvent.h"
 

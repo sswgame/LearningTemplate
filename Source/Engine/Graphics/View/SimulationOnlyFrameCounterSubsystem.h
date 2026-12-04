@@ -8,10 +8,10 @@
  *          GPU 입자는 누적 단계 요청이라 그리는 프레임이 따라잡고, 다 따라잡을 때까지 캡처 준비(`CaptureReadiness`)가 남은 일로 센다 — 따라잡기 전 그림을 찍지 않는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

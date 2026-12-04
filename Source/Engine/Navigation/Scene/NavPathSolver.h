@@ -5,8 +5,8 @@
  *          일은 거름을 사본으로 들어, 워커가 도는 동안 게임 스레드가 종류의 거름을 바꿔도(`setAgentAreaCost`) 이 질의는 넘길 때의 값으로 끝난다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

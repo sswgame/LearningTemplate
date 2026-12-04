@@ -9,9 +9,9 @@
  *          수명: 서버의 대상은 흐름 · 세계를 빌린다(`_pFlow` · `_context`) — 게임이 걸음마다 세계 칸을 갱신하고, 흐름보다 먼저 등록을 푼다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

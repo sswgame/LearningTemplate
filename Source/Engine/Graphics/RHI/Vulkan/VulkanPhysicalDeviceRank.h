@@ -5,7 +5,7 @@
  *          내장 GPU 보다 먼저 나와 소프트웨어로 그린다. 그래서 종류 전체에 순서를 준다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

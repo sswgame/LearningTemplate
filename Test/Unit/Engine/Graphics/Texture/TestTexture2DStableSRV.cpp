@@ -11,7 +11,7 @@
 
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"

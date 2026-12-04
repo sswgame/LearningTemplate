@@ -6,8 +6,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
 namespace sw

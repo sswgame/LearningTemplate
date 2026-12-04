@@ -7,10 +7,10 @@
  *          상자 → 화면 사각형은 GPU 컬링과 같은 `HZBScreenRect::projectBox` 이고, 타일은 HZB 피라미드의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

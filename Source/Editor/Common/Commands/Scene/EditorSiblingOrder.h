@@ -4,9 +4,9 @@
  * @details ImGui 를 쓰지 않으므로 EditorTest 가 테스트한다.
  */
 #pragma once
+#include "Core/Base/StepDirection.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StepDirection.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

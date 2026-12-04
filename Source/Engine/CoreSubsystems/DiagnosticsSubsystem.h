@@ -8,7 +8,7 @@
  *          시작 인자 `-deadlock-detection`(배포가 아닌 모든 구성 — `mutex` 잠금까지 추적한다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 

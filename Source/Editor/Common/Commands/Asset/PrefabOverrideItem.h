@@ -4,8 +4,8 @@
  * @details 값만 둔다: 프리팹 창 Model 이 목록을 값으로 들 때 도구 문서 커맨드를 끌어오지 않게 가른다(MVVM View include 계약, `docs/agents/EditorUI.md`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

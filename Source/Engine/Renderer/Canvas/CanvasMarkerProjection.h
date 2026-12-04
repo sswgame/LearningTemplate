@@ -4,9 +4,9 @@
  * @details `CanvasRenderer` 가 값으로 소유합니다. 컴퓨트는 사각형 버퍼(`CanvasQuadBuffer`) 맨 앞의 앵커 원소를 화면 좌표 · 배율로 덮어씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"

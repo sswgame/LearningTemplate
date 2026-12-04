@@ -5,9 +5,9 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2D.h"

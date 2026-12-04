@@ -7,9 +7,9 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/WorldOrigin.h"
 
 namespace sw
 {

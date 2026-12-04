@@ -15,12 +15,12 @@
  *            · 200 인데 결과 글이 성공 값과 다르거나 주체가 없으면 거절이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 

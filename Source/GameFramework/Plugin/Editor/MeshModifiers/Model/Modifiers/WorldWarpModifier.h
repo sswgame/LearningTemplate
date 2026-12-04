@@ -3,7 +3,7 @@
  * @brief 씬의 워프 오브젝트 하나에 묶인 공유 모디파이어 스택(월드 공간 워프)을 이 메시에 거는 모디파이어입니다(MegaFiers World Space Warp, 블렌더 변형자의 기준 오브젝트).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"

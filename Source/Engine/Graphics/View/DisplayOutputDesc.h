@@ -6,8 +6,8 @@
  *          출력 종류는 스왑체인 색 공간(`RHIColorSpace`) 그대로다. 출력 종류 열거를 따로 두면 1:1 변환 표와 비트 순서 맞추기가 따라붙는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Reflection/ReflectionMacros.h"

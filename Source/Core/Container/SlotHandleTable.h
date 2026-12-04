@@ -9,6 +9,8 @@
  *          칸 번호를 표가 내지 않고 바깥이 정한 영속 키(게임 오브젝트 id)로 고르는 포인터 표는 핸들 자리에 `SlotKeyedBy` 를 주는 특수화다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -16,8 +18,6 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

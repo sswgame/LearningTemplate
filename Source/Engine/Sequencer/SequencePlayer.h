@@ -3,12 +3,12 @@
  * @brief SequenceAsset 타임라인을 정수 틱으로 재생합니다. 속도 · 방향 · 반복 방식 · 재생 범위 · 끝으로 건너뛰기를 다룬다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/PlaybackSegment.h"
 
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw

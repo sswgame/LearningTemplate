@@ -11,11 +11,11 @@
  *          격리 케이스(`._bIsolated`)는 이 실행 파일을 자식으로 다시 띄워(`--test-isolated-case`) 돌린다 — 크래시 · 교착 · 강제 종료가 그 케이스의 실패로 남고 나머지는 이어진다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

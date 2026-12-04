@@ -6,9 +6,9 @@
  *          (`AnimationClipPreviewViewModel`)와 같은 선이다(언리얼 AnimBP 에디터의 미리보기 인스턴스와 그래프 패널이 나뉜 것과 같다). 그래프는 부를 때 넘긴다(모델은 문서를 갖지 않는다).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"

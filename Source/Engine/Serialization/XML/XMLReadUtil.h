@@ -7,11 +7,11 @@
  *          (언리얼 `FDataValidationContext` 와 같은 자리). 한 읽기 안에서 바로 로그와 문맥이 섞이지 않게, 문맥을 받지 않는 알리는 읽기는 두지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"

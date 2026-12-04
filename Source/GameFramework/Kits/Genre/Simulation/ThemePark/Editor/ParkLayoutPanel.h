@@ -3,7 +3,7 @@
  * @brief Park Layout 패널을 구현합니다. 배치 파일의 놀이기구 표(비용, 정원, 시간, 탑승료, 배치 문제)를 거르고 정렬해 보여 주며, 더블클릭하면 에디터 카메라를 그 놀이기구로 옮깁니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

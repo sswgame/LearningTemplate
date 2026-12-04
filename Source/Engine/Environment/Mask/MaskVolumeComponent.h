@@ -7,10 +7,10 @@
  *          게임 질의(`findChannelsAt`) · 식생 · 소품 배치(`collectPlacedShapes`) · 셰이더는 같은 단위 모양 행(`PlacedVolumeShape`)을 읽는다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/SceneComponent.h"

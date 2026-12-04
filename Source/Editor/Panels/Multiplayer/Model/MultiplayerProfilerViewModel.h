@@ -6,10 +6,10 @@
  *          감시 값(`Editor.NetPlayProfiler*`)과 개발 명령 `netplay.profile` 도 이 .cpp 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Network/Message/NetStatsReport.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h"

@@ -16,10 +16,10 @@
  * 캐스케이드 상수를, 점광과 스폿은 빛 뒤에 붙은 타일 원소(`_params.w` 가 첫 타일의 상대 번호)를 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 

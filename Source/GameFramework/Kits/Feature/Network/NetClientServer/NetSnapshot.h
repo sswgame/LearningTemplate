@@ -4,9 +4,9 @@
  * @details 서버와 클라이언트가 같은 코드로 쓰고 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 

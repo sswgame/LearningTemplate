@@ -11,9 +11,9 @@
  *          핸들은 ActiveEffectHandle.h, 발동 실패 이유는 AbilityActivationResult.h, 레벨 수치는 ScalableFloat.h 다. 이 파일들은 다른 어빌리티 헤더를 include 하지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

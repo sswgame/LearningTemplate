@@ -5,8 +5,8 @@
  *          들고, 프레임마다 바뀐 월드 행렬을 명령 하나로 보낸다. 적용 · 기록은 메인 스레드의 이 쪽이 한다(부르는 쪽이 View 그리기 뒤에 `apply`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw::editor
 {

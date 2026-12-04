@@ -5,10 +5,10 @@
  *          예전에는 같은 목록을 팩 설정과 게임마다의 모드 설정이 따로 들어 한쪽만 고칠 수 있었다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"

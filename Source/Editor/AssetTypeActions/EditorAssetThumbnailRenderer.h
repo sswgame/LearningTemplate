@@ -3,7 +3,7 @@
  * @brief 에셋 종류별 콘텐츠 브라우저 카드 썸네일 그리기입니다(MVVM View — `EditorAssetThumbnailRenderer.cpp` 만 ImGui 를 쓴다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 struct ImDrawList;
 

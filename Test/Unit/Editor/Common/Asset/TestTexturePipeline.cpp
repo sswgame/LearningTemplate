@@ -1,9 +1,9 @@
 // TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)와, 임포터 형식 번호가 로더 표에 있는지를 본다.
 #include "pch.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"

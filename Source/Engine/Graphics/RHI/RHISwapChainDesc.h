@@ -3,7 +3,7 @@
  * @brief 스왑체인 서술체와 HDR 표시 메타데이터, 색 공간에 맞는 백버퍼 포맷입니다.
  */
 #pragma once
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 #include "Engine/Reflection/ReflectionMacros.h"

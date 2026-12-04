@@ -8,8 +8,8 @@
  *          여기 묶지 않고, 문맥이 내장형 색인으로 고른다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

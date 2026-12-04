@@ -19,15 +19,15 @@
  *          잡기는 씬 전체를 돌아 순회 열쇠를 받는다. 넷 키트는 GameFramework 넷 세션 컴포넌트(`NetSessionComponent`)의 시작 훅이 넘긴 열쇠를 쓴다(틱에서는 열쇠가 없다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/NetObjectID.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw

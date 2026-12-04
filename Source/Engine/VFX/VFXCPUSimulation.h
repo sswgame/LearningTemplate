@@ -3,9 +3,9 @@
  * @brief 방출기 하나의 CPU 입자 시뮬레이션(`VFXCPUSimulation`)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/VectorMath.h"
 

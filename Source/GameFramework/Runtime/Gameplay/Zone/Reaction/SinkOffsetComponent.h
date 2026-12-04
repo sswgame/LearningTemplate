@@ -8,12 +8,12 @@
  *          키는 `_capsuleStep` 단위로 바꾼다(가라앉는 동안 프레임마다 캡슐을 다시 짓지 않게). 외형이 다시 조립되어 메시 수가 바뀌면 원래 자리를 다시 적는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/MeshComponent.h"

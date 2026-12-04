@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 

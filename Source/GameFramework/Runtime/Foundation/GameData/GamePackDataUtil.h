@@ -7,8 +7,8 @@
  *          폴더 종류(접미가 확장자뿐이고 포함 규칙이 폴더인 것, 예를 들어 외형 `"/data/appearance/"`)는 팩 루트에 포함 규칙을 붙인 폴더다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

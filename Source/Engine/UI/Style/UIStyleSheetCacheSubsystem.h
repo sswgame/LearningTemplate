@@ -3,15 +3,15 @@
  * @brief 읽어 둔 스타일 시트를 경로별로 나눠 주는 캐시입니다(에셋 종류 `UIStyleSheet`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/UI/Document/UITextAssetCache.h"
 
 namespace sw

@@ -2,8 +2,8 @@
 
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -11,7 +11,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {

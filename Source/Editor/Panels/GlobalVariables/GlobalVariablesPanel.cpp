@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/GlobalVariables/GlobalVariablesPanel.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/fixed_string.h"

@@ -8,8 +8,8 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

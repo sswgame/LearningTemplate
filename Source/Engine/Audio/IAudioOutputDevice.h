@@ -7,8 +7,8 @@
  *          장치가 없는 구성(전용 서버 · 테스트)은 장치를 두지 않는다 — 서비스가 `update` 에서 오프라인으로 렌더한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
 

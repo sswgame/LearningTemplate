@@ -7,13 +7,13 @@
  *          게임 스레드에서만 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 

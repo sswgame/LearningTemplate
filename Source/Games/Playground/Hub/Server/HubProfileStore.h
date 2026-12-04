@@ -10,12 +10,12 @@
  *          - 일의 완료(`complete`)는 저장소를 거두는 쪽(온라인 조립)이 부른다. 일은 이 객체가 아니라 함께 드는 받은 편지함(`Inbox`)에 결과를 둔다 — 링크가 먼저 내려가도 일이 매달리지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"

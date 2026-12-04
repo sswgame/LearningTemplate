@@ -9,11 +9,11 @@
  *          세대 칸이 힙 버퍼를 따라가므로 컨테이너를 옮기거나 맞바꿔도 std 처럼 이터레이터가 산다. 배포 구성은 `T*` 하나다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
     #error "SortedContainerBase is the native sorted container: include Core/Container/map.h or set.h (std aliases under SW_ENABLE_STL_CONTAINER)"

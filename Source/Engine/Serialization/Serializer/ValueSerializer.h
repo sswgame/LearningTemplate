@@ -3,7 +3,7 @@
  * @brief 값 하나(프로퍼티 오프셋을 더한 주소)를 바이너리 · 글로 쓰고 읽습니다. 직렬화기 셋(Binary · JSON · XML) · diff · 아카이브가 함께 쓰는 값 경로입니다.
  */
 #pragma once
-#include "Core/Foundation/expected.h"
+#include "Core/Base/expected.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/PropertyMetadata.h"

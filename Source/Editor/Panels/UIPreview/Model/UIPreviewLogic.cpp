@@ -3,8 +3,8 @@
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"

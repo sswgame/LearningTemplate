@@ -1,7 +1,7 @@
 // X11InputMethodTest — XIM 조합 글(multi_byte)은 로캘 인코딩이라 로캘 변환으로 UTF-8 로 바꾼다(nogpu, Linux 클라이언트 빌드만).
 #include "pch.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 
 #include "Engine/Window/Linux/X11InputMethod.h"
 

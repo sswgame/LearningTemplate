@@ -3,8 +3,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"

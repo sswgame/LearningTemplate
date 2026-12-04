@@ -3,9 +3,9 @@
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
+    #include "Core/Base/X11Headers.h"
     #include "Core/Container/string.h"
     #include "Core/Container/vector.h"
-    #include "Core/Foundation/X11Headers.h"
     #include "Core/String/StringUtil.h"
     #include "Core/Time/MonotonicClock.h"
 

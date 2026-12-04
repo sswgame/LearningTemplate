@@ -3,9 +3,9 @@
  * @brief 렌더 스레드가 경로로 빌린 텍스처 묶음입니다 — 경로마다 `TextureCache` 에 비동기 로드를 청해 핸들을 쥐고, 다 읽힌 것만 내줍니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Texture/TextureCache.h"

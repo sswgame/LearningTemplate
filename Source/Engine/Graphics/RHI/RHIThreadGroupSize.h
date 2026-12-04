@@ -3,7 +3,7 @@
  * @brief 컴퓨트 셰이더의 축마다 스레드 수입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

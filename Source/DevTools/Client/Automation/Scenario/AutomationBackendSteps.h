@@ -4,11 +4,11 @@
  * @details 교체기의 단계 등록(`SW_AUTOMATION_STEP`)이 이 검사 함수를 받는다. Shipping 에는 단계도 검사도 없다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "DevTools/DevToolsAPI.h"
 

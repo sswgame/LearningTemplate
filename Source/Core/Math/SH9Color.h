@@ -9,7 +9,7 @@
  *          (유니티 ShadeSH9 의 SHAr..SHC 배치와 같다 — 마지막 원소의 w 는 0).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 

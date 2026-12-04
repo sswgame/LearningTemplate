@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

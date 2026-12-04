@@ -8,7 +8,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX )
     #include <gnu/libc-version.h>
 #elif defined( SW_PLATFORM_ANDROID )

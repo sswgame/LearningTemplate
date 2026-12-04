@@ -6,8 +6,8 @@
  *          2D 물리 세계는 월드의 XY 평면이라(Z 는 레이어) 2D 씬이면 리스너와 에미터의 XY 만 쓰고 좌우는 평면 안에서 벌립니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"

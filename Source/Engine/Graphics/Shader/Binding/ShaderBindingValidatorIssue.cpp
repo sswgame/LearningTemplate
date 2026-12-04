@@ -3,11 +3,11 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

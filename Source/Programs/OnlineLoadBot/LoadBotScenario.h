@@ -8,11 +8,11 @@
  *            k6 의 같은 이름 실행기 · Gatling `constantUsersPerSec`)를 고른다. 도착률이면 `_arrivalRatePerSecond` · `_gracefulStopMs` 가 필수다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"

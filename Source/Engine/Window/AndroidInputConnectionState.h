@@ -6,10 +6,10 @@
  *          `deleteSurroundingText` 는 명세대로 조합 구간을 빼고 커서 앞뒤를 지운다 — 조합은 그대로 두고 지우기 키만 낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

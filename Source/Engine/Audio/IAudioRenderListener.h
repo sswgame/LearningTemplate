@@ -6,8 +6,8 @@
  *          `ISubmixBufferListener`(마스터 서브믹스 출력에 붙는 관찰자 등록)와 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"

@@ -7,9 +7,9 @@
  *          언리얼 PIE 가 서버 모듈이 실린 에디터에서만 전용 서버를 띄우는 것과 같은 갈림이다(`WITH_SERVER_CODE`, 기억).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 

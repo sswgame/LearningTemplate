@@ -3,8 +3,8 @@
  * @brief 게임 입력 맵을 읽되, 먼저 가져간 입력(`IInputCaptureQuery` — 런타임 UI 가 먹은 입력, 모달 · 로딩 화면)을 걸러서 돌려주는 읽기 전용 창구입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

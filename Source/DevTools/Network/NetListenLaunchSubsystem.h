@@ -3,7 +3,7 @@
  * @brief 게임 네트워크 세션의 리슨 포트 덮어쓰기(`-gv_netListenPort` · `-gv_netLoopbackOnly`)입니다(개발 도구 `DevTools` — 배포 빌드는 짓지 않는다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"

@@ -5,11 +5,11 @@
  *          델타, 병합된 형상)를 다시 GPU 쪽에 싣는다. 그래서 이 폴더의 계산은 GPU 나 씬 없이 테스트할 수 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"

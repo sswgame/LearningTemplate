@@ -3,7 +3,7 @@
  * @brief 스폰한 오브젝트가 상태인지, 세운 쪽이 다시 세우는 모습인지입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

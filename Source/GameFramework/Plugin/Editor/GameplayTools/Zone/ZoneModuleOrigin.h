@@ -3,8 +3,8 @@
  * @brief 지역 볼륨의 모듈 한 줄이 어디서 왔는지(물려받음 · 바꿈 · 통째로 바꿈 · 더함 · 뺌)입니다 — 인스펙터 구역(`ZoneVolumeInspector`)이 글로 붙인다. ImGui 를 모릅니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

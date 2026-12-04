@@ -5,13 +5,13 @@
  *          (언리얼 `UStaticMesh` ↔ `FStaticMeshRenderData`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/IdentityToken.h"

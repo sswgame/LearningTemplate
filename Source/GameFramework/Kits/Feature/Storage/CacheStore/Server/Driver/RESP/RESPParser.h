@@ -6,11 +6,11 @@
  *          - 상한은 벌크 1 MiB, 줄 64 KiB, 배열 원소 2^20, 중첩 8이다. 넘으면 `Failed` 를 반환하고 연결을 닫는다(이후 `next` 도 Failed). 계약의 값 상한 64 KiB 보다 충분히 크다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Network/StreamParseResult.h"
 

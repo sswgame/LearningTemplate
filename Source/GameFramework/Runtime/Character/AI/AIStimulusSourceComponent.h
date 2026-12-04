@@ -3,10 +3,10 @@
  * @brief AI 감각에 닿는 자극 원천입니다. 등록하면 팀 · 자극 종류로 나눈 씬 공간 색인(`SceneSpatialGridSubsystem` 층)에 오르고, 감각(`AIPerception::sense` 씬 판)이 그 색인을 직접 묻습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"

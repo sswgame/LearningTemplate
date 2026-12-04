@@ -2,16 +2,16 @@
 
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"

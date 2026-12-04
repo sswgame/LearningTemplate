@@ -4,11 +4,11 @@
  * @details `CanvasRenderer` 가 값으로 소유합니다. 언리얼 Slate 의 `FSlateFontAtlasRHI`(폰트 아틀라스의 GPU 쪽)에 해당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Text/GlyphAtlas.h"

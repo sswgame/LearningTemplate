@@ -6,9 +6,9 @@
  *          자손까지는 "roots" 항목, 이 본 하나는 "bones" 항목이다(`AnimationBoneMask.h` 의 형식).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

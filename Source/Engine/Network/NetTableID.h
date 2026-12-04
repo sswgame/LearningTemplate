@@ -9,8 +9,8 @@
  *          여기는 번호를 사람이 적은 표에 두어 겹침을 실행 중 해시 충돌로 찾지 않고 컴파일에서 잡는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Network/NetProtocol.h"
 
 #include <cstddef>

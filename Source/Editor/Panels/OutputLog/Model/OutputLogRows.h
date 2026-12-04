@@ -3,9 +3,9 @@
  * @brief Output Log 의 행 접기와 자동 스크롤을 판단합니다. ImGui 에 의존하지 않습니다. 행 선택은 `ListSelection` 이 맡습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 namespace sw::editor

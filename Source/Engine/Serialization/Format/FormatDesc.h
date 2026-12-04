@@ -8,10 +8,10 @@
  *          리플렉션 본문의 판은 타입(`REFLECT( Version )`)이고 거절 로그는 같다(`FormatUpgrade.h`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/fixed_string.h"
 
 namespace sw

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 

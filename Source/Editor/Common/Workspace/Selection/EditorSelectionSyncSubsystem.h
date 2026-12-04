@@ -9,11 +9,11 @@
  *          쓰는 곳은 둘이다 — 모든 오브젝트 선택 변경이 모이는 `EditorSelectionSubsystem::notifyChanged` 가 자기 문맥(메인 · 미리보기)으로, 콘텐츠 브라우저의 고르기(`ContentBrowserViewModel::selectAsset`)가 자기 문맥으로 알린다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"

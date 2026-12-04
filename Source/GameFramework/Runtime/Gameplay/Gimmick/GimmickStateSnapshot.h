@@ -12,9 +12,9 @@
  *          허브 · 사격장 서버가 틱마다 모아 스냅샷에 싣고, 클라이언트는 새 스냅샷마다 적용한다. 회로가 많은 씬이 생기면 그 워크로드로 크기와 시간을 다시 측정한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 

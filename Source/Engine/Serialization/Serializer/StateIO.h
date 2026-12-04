@@ -3,10 +3,10 @@
  * @brief 런타임 상태(세이브 · 핫 리로드 · 스냅숏)를 함수 하나로 쓰고 읽는 양방향 직렬화 입구를 정의합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePointFwd.h"

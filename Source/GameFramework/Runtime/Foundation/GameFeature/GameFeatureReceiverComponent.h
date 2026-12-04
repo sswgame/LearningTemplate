@@ -3,11 +3,11 @@
  * @brief 이 오브젝트가 켜진 게임 기능의 컴포넌트를 받습니다 — 키트를 켜면 그 키트의 컴포넌트가 이름이 맞는 오브젝트에 붙고, 끄면 떨어집니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

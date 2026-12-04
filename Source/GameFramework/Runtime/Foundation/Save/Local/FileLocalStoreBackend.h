@@ -7,8 +7,8 @@
  *          직전 세대는 바꿔 끼우기 전에 지금 파일을 복사해 둔다. 직전 세대는 fsync 하지 않는다 — 지금 파일이 이미 Durable 로 쓰였다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "GameFramework/GameFrameworkExports.h"

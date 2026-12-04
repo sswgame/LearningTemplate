@@ -3,10 +3,10 @@
  * @brief 텔레메트리 사건 하나 — 사건 id 와 타입이 붙은 필드 값입니다. 스키마 대조는 `TelemetrySubsystem::record` 가 합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Telemetry/TelemetrySchema.h"

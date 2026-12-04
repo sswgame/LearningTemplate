@@ -8,9 +8,9 @@
  *          창구를 DevTools 헤더에 두면 배포 서버가 include 부터 막힌다(`DevToolsAPI.h`). 빈 구현 파일을 두지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

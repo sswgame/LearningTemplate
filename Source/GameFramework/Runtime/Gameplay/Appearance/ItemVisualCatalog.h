@@ -3,10 +3,10 @@
  * @brief 아이템 외형입니다. 게임플레이 정의(`ItemDef`)와 따로 둔 부품 목록, 상태별 소켓 배치, 피해 단계를 담습니다. `ItemDef` 는 이 외형의 id 만 가리킵니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

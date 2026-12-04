@@ -4,8 +4,8 @@
  * @details 언리얼 `ComputeBoundsScreenSize` 처럼 화면 크기는 뷰의 일이라 그래픽스 층에 둔다 — 메시 LOD(오브젝트 층)가 애니메이션(기능 층)을 include 하지 않게.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"

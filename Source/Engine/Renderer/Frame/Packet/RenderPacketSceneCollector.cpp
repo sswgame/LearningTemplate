@@ -6,10 +6,10 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

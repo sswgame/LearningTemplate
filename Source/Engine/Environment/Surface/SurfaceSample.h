@@ -11,8 +11,8 @@
  *          읽기만 하고 아무것도 바꾸지 않는다 — 발걸음마다 높이장이나 충돌 형상을 다시 만들지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

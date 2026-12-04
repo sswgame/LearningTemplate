@@ -6,10 +6,10 @@
  *          고침은 문서 데이터라 되돌리기 한 단계를 남긴다(`MapCheckFixCommands`). 고르기 · 초점 · 거르기는 보기만 바꾼다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
 

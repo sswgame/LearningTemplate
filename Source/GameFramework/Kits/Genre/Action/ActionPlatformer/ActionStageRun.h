@@ -5,9 +5,9 @@
  *          체크포인트는 공통 `CheckpointState`(앞으로만 · 한 번뿐, 순번은 스테이지 목록 자리)다 — 부활 자리 고르기(`RespawnFlow` 의 `LastCheckpoint`)가 그 기록을 그대로 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

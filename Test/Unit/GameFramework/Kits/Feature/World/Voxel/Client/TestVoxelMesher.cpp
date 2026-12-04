@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/set.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"

@@ -9,11 +9,11 @@
  *          읽은 뒤 밖에서(다른 사람의 커밋 · 다른 에디터) 바뀐 파일은 바뀐 항목만 얹어 쓰고, 같은 항목을 밖에서도 고쳤으면 덮지 않고 거절한다(`saveFile`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

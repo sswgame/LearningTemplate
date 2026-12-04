@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 

@@ -8,8 +8,8 @@
  *          파이프라인 XML 밖의 그래프 밖 출력이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Graphics/View/DisplayOutputDesc.h"

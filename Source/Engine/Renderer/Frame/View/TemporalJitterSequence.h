@@ -3,8 +3,8 @@
  * @brief TAA 의 서브픽셀 지터(`TemporalJitterSequence`)입니다 — 프레임마다 Halton(2, 3) 표본 하나만큼 투영을 옮겨, 시간 누적이 픽셀 안의 여러 자리를 모으게 합니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

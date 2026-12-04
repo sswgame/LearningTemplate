@@ -7,10 +7,10 @@
  * @note 목록은 `RenderTargetRegistrySubsystem` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"

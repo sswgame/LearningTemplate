@@ -5,11 +5,11 @@
  * @details 모든 난수는 시드 하나로 만든 `GameRandom` 에서 나온다. 시드와 명령이 같으면 같은 전투가 된다(리플레이, 테스트, 넷 턴 릴레이).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

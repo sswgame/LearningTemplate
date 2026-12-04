@@ -8,8 +8,8 @@
  *          그래서 백엔드마다 이 루프를 지나는 멤버 하나(Vulkan `waitForFence`, DX12 `waitForFenceValue`, DX11 `waitForEventQuery`, GL `waitForSync`, WebGPU `waitForFuture`)만 부른다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 namespace sw

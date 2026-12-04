@@ -11,9 +11,9 @@
  *          제품 이름(`steam` · `google` · `apple`)은 이 설정의 `kind` 값과 `Provider/<제품>/` 안에만 쓴다. 애플은 응답 JWS 의 `x5c` 사슬을 설정의 루트 인증서 파일까지 이어 확인한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

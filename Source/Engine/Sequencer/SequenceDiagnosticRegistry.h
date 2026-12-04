@@ -8,11 +8,11 @@
  *          소멸자가 빼낸다 — 내려간 DLL 의 함수 포인터가 목록에 남지 않는다(`SW_AUTOMATION_WATCH` 와 같은 수명). 별도 키트 로더를 두지 않는다(`ModuleCatalog` 가 이미 정한다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/fixed_string.h"
 

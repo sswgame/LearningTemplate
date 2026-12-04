@@ -7,7 +7,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_POSIX )
     #include <csignal>
 #else

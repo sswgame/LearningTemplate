@@ -1,16 +1,16 @@
 // 씬 상태 해시 — 컴포넌트가 접는 상태(회전 · 리플렉션 상태 칸), 실수 정규화(-0.0 · NaN), 순회 순서와 무관한 정렬(NaN 이 있어도).
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/fixed_string.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

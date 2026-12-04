@@ -6,11 +6,11 @@
  *          어떤 오브젝트가 어느 NPC 인지는 기본으로 오브젝트의 `NPCScheduleComponent` 가 든 id 이고, 다르게 이어야 하면 `setNPCResolver` 로 바꾼다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

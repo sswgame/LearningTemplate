@@ -4,8 +4,8 @@
  * @details 체력 읽기(지금, 최대, 쓰러짐)와 받는 쪽에 알리기를 한곳에 둡니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

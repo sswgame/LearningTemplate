@@ -9,9 +9,9 @@
  *          교체된 리소스가 로드 축 태그에 기대면 그 태그가 바뀔 때 쥔 공유 캐시가 다시 읽는다(`AssetComposition`). GPU 캐시(텍스처)는 다음 읽기가 새 파일을 본다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 

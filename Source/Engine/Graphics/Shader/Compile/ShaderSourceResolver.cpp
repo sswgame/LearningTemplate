@@ -8,10 +8,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/CookJob.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
 namespace sw

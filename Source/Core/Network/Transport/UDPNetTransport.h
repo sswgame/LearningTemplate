@@ -7,8 +7,8 @@
  *          받는 소켓 자신에게 보내지 않는 까닭: 포트 샤딩(`SO_REUSEPORT`)에서는 커널이 그 데이터그램을 다른 샤드의 소켓에 줄 수 있다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"

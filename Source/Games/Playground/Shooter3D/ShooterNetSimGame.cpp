@@ -10,16 +10,16 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

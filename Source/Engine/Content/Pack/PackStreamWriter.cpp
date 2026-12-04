@@ -14,9 +14,9 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineParallel.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Foundation/EngineParallel.h"
 
 namespace sw
 {

@@ -5,7 +5,7 @@
  *          (언리얼 `UPrimitiveComponent` 가 값만 두고 GPU 칸은 프록시가 채우는 자리 — 기억). 머티리얼 인스턴스가 아니라 인스턴스에 싣는 까닭은 `GPUSpriteInstanceData` 머리말.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

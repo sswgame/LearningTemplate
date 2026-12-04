@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 

@@ -5,12 +5,12 @@
  *          float64 · 수학 타입 · 열거형 · 비트 플래그 · 글 · vector · array · 펼친 중첩 타입(바깥 필드가 범위) · 다른 스키마(검증 함수가 있어 펼치지 않는다) · 기반 클래스.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 

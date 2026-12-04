@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"

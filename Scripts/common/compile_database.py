@@ -61,7 +61,7 @@ def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_r
     """워크트리에서 고쳐 쓴 명령(`rewrite_command`)의 강제 포함이 끌어오는 저장소 헤더 가운데 이 트리에 없는 것(정렬).
 
     PCH 를 푼 헤더와 빌드가 만든 층 pch(`<빌드>/…/pch.h`)는 본 트리를 구성한 커밋의 헤더를 적는다. 워크트리가 그보다 옛 커밋이면
-    새 헤더(예: `Core/Foundation/PassKey.h`)가 이 트리에 없어 TU 마다 같은 이유로 진다 — 돌기 전에 한 번 보고 멈추게 한다.
+    새 헤더(예: `Core/Base/PassKey.h`)가 이 트리에 없어 TU 마다 같은 이유로 진다 — 돌기 전에 한 번 보고 멈추게 한다.
     """
     source_dir = tree_root / "Source"
     set_top = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()

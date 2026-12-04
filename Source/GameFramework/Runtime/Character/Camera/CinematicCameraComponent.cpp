@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Camera/CinematicCameraComponent.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

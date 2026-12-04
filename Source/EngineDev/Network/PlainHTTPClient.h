@@ -10,9 +10,9 @@
  *          EngineDev 라 배포 구성은 짓지 않는다. 언리얼 쿡 데이터 네트워크 파일(`FNetworkPlatformFile`)의 개발 전용 전송 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Network/IHTTPClient.h"

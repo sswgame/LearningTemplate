@@ -11,8 +11,8 @@
  *          `string` 이라 판정에 들어가지 않는다(컴파일 오류). 디스크 경로는 `ComparableDiskPath` 끼리, 에셋 id 는 `PathKey` 와 id 구간 상수로 견준다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
 
 #include <type_traits>
 

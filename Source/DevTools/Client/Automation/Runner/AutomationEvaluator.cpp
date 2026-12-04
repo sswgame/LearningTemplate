@@ -20,12 +20,12 @@
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 #include "DevTools/DevToolsAssetWriteAccess.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"

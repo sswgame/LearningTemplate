@@ -3,7 +3,7 @@
  * @brief 원격 호출 메시지 본문의 인자 꼴 · 함수 찾기 · 대상 번호입니다. 서버(`RemoteCallServer.cpp`)와 클라이언트(`RemoteCallClient.cpp`)가 같은 꼴을 읽고 쓴다 — 모듈 안에서만 쓴다(내보내지 않는다).
  */
 #pragma once
-#include "Core/Foundation/ReadResult.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"

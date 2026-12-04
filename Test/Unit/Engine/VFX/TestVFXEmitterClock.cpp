@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"

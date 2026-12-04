@@ -2,7 +2,7 @@
 
 #include "Engine/Network/SecureURL.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

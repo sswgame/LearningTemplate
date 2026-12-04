@@ -18,17 +18,17 @@
  *          - 순서: 질의 결과는 항목을 올린 순서다(격자 칸 번호를 다시 쓰므로 번호 순서는 뜻이 없다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Foundation/CoordinateAxis.h"
+#include "Engine/Base/CoordinateAxis.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 

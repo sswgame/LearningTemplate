@@ -4,11 +4,11 @@
  * @details 업적 정의도 같은 파일에 둡니다(`<Achievement id stat threshold>`) — 스팀 앱 설정의 "Stats & Achievements" 가 한 표인 것과 같다. 푸는 일은 `AchievementTracker` 가 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"

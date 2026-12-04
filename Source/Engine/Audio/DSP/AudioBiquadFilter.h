@@ -4,8 +4,8 @@
  * @details 버스 이펙트(LowPass, HighPass, BandPass, Peaking, 셸빙)와 보이스의 가림, 거리 로우패스가 함께 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 

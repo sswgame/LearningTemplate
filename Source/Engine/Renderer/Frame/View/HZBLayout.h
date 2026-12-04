@@ -8,9 +8,9 @@
  *          텍스처 밉 사슬이 아니라 구조 버퍼인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트가 밉마다 UAV 를 걸거나 샘플 텍스처를 읽지 못한다 — 버퍼는 다섯 백엔드가 같은 길이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

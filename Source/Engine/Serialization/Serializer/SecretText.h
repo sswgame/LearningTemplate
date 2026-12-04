@@ -9,10 +9,10 @@
  *          바이너리(`BinarySerializer` · `LayoutSerializer`)는 값을 싣는다 — 저장 레코드와 암호화된 연결의 메시지가 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

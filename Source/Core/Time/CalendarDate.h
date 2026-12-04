@@ -4,7 +4,7 @@
  * @details Howard Hinnant 의 days_from_civil · civil_from_days(C++20 `std::chrono::year_month_day` 와 같은 식). 시간대 표 · 스토어 시각 · HTTP 날짜가 같은 식을 각자 적던 것을 모았다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

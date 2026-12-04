@@ -3,10 +3,10 @@
  * @brief Test Runner 창의 고르기 상태입니다 — 체크 · 검색 · 묶음 나누기 · 실행 패턴 만들기(자체 테스트 · 단위 테스트), 시나리오 목록과 고른 시나리오(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

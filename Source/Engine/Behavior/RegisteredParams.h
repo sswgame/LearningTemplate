@@ -6,9 +6,9 @@
  *          언리얼도 핫 리로드의 옛 UClass 인스턴스를 바로 지우지 않고 남겨 두었다가 다시 인스턴스로 바꾼다). 줄이 살아 있는지는 등록 목록이 답한다(`LockedRegistrationListBase`).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

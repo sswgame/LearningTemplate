@@ -5,10 +5,10 @@
  * @details 지도는 기반 `AreaGraph` 의 지역 공개(`discoverRegion`)로 드러낸다. 그릇 교환 결과는 `AdventureVitals` 에 준다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"

@@ -5,7 +5,7 @@
  *          표 헤더(RenderPassKindInfo.h)를 끌어오지 않도록 열거만 둔다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <limits>
 

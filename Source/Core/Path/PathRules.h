@@ -6,9 +6,9 @@
  *          로그 · 디스크를 쓰지 않는 순수 함수다. 언리얼 `FPaths` 의 내부 규칙(`GetPath` · `GetExtension`)을 한 곳에 두는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

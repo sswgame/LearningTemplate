@@ -2,8 +2,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"

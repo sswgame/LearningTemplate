@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Progression/ReputationComponent.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/GameObject/GameObject.h"

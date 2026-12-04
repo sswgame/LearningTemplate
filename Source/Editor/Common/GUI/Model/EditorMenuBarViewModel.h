@@ -4,10 +4,10 @@
  * @details 메뉴 막대 View 는 작업 공간 · 씬 헤더를 보지 않는다(`docs/agents/EditorUI.md` MVVM). 메뉴 막대가 프레임 사이에 기억하는 보기 값은 `EditorMenuBarUIState` 로 이 모델이 든다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"

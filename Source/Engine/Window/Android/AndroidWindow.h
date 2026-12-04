@@ -8,8 +8,8 @@
  *          `InputSubsystem.InputDeviceListener` 뿐) 주기적으로 `InputDevice.getDeviceIds()` 를 JNI 로 읽어 칸과 대조한다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Window/CallbackInputWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"

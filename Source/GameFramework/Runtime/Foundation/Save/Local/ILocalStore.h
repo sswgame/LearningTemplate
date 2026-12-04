@@ -11,10 +11,10 @@
  *          - 서버 계약(`ServiceStore`: 64 KiB 레코드, 여러 키 트랜잭션)은 쓰지 않는다. 파일 저장소가 지킬 수 없는 약속이기 때문이다. 경쟁 데이터의 원본은 서버이다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

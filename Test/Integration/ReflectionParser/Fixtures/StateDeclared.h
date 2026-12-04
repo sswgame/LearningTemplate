@@ -2,8 +2,8 @@
 // EXPECT-NOT-GEN: _listScratch
 // EXPECT-TYPE: sw::fixture::StateDeclaredType
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

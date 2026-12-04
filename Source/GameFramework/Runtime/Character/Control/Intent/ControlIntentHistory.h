@@ -4,17 +4,17 @@
  * @details 폰마다 틱별 `ControlIntent` 고리를 둔다. 게임플레이 리플레이, 킬캠, 버그 재현이 행동 층을 이 기록에 적는다. 파일은 `.swreplay` 의 `Intent` 덩이다(`ReplayRecorder`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/ComponentHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"

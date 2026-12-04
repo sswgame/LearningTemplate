@@ -6,9 +6,9 @@
  *          언리얼 Water 의 수면 메시를 쿠킹 때 굽는 자리다. 깊이(정점 색 알파)는 쿠킹 씬의 지형(길 높이 레이어까지 얹힌 값)에서 굽는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"

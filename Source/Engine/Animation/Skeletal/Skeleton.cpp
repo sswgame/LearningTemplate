@@ -3,9 +3,9 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StagedRead.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

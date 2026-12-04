@@ -2,14 +2,14 @@
 
 #include "GameFramework/Runtime/World/Land/PropScatterComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

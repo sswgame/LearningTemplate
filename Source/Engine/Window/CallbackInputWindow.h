@@ -6,9 +6,9 @@
  *          수명 이벤트(표면 · 앱 멈춤)도 같은 곳에서 낸다. 크기 변경은 `applyPlatformResize` 하나로 모은다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/GenericWindow.h"

@@ -7,7 +7,7 @@
  *          링크가 없는 월드(혼자 하는 게임)는 훅을 부르지 않는다. 언리얼은 `BeginPlay` 에서 `GetNetMode()` 로 가르는 일을 액터마다 적는다. 여기서는 그 갈림과 열쇠 넘기기를 바탕에 한 번 둔다.
  */
 #pragma once
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

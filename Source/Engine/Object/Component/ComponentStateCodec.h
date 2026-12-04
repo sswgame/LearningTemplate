@@ -15,9 +15,9 @@
  *          읽은 뒤에는 두 길 모두 `Component::onStateApplied` 가 불린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"

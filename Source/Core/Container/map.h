@@ -6,10 +6,10 @@
  *          std 에 없는 연산(C++17 에 없는 `contains`, 정렬 벡터의 `reserve`)은 멤버로 두지 않는다(vector.h 머리말과 같은 까닭).
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )

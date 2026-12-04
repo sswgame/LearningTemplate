@@ -4,12 +4,12 @@
  * @details 받는 쪽이 대상 하나뿐인 효과(발사 · 부스트 · 아이템 지급 · 피해)는 이벤트를 내지 않고 장치가 그 컴포넌트를 직접 부른다(피해는 맞음 길 `CharacterRayHit::deliverHit`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Event/EventBase.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

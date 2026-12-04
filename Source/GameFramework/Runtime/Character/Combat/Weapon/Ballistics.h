@@ -4,8 +4,8 @@
  * @details 날아가는 탄의 걸음은 단일 발사체 시뮬레이션(`ProjectileSimulation`)이 한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

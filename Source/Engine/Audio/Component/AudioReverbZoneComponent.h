@@ -7,8 +7,8 @@
  *          그래서 우선순위가 높은 동굴 존 안에서는 낮은 홀 존의 리버브가 그만큼 빠진다(언리얼은 가장 높은 존 하나만 건다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioSpatializer.h"

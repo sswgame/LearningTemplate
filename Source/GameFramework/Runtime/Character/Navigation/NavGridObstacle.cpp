@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Navigation/NavGridObstacle.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 

@@ -5,11 +5,11 @@
  *          언리얼 `FGenericPlatformHttp::UrlEncode` · Godot `String::uri_encode` 자리다. 글자 ↔ 니블은 `CharUtil` 이 정한다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -4,7 +4,7 @@
  * @details 언리얼 `EKeys::Touch1` … 처럼 손가락을 키로 둔다(기억). 새 바인딩 종류를 더하지 않아 충돌 검사 · 재바인딩 · 저장이 그대로 돈다. 모바일 · 웹 창이 `RawInputEventKind::Touch*` 를 낸다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/IInputDevice.h"

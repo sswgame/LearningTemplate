@@ -8,10 +8,10 @@
  *          방 · 포털 그래프는 소리가 문을 돌아 오는 길(겉보기 위치, 회절)도 낸다(`AudioPropagation`). 엔진은 겉보기 위치로 방향 · 거리를, 회절로 볼륨 · 컷오프를 더 정한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

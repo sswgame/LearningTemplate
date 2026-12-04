@@ -6,9 +6,9 @@
  *          되돌리기는 문서 패널의 원문 단계다(`captureText` · `applyText`, 편집 알림은 `DocumentEditRecorder`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 

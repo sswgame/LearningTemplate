@@ -6,11 +6,11 @@
  *          켜면 아직 짓지 않은 묶음을 짓는다. 씬이 열릴 때 켜질지(`setLayerInitiallyActive`)는 씬 파일에 적히는 문서 데이터라 되돌리기를 거친다(`EditorSceneSettingsCommands`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

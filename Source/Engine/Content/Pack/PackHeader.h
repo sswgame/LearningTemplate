@@ -16,11 +16,11 @@
  *          FNV-1a 64(`Hash::compute`, `TextCase::IgnoreCase`)입니다. `PackLayoutMode` 는 페이로드 자리 규칙일 뿐이다(구역 순서는 같다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Compression/CompressionCodecKind.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

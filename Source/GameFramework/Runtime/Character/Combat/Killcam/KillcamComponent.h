@@ -7,9 +7,9 @@
  *          배치: 씬에 카메라(`CameraComponent`, 역할 Custom)와 이 컴포넌트를 단 오브젝트 하나 — 카메라가 없으면 재생은 오류로 멈춘다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

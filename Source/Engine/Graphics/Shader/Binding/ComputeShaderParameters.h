@@ -8,10 +8,10 @@
  *          언리얼 셰이더 매개변수 구조체(`BEGIN_SHADER_PARAMETER_STRUCT` + `FShaderParameterBindings`)와 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw

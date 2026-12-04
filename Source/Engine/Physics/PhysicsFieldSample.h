@@ -8,7 +8,7 @@
  *          받는 쪽은 프레임마다 다시 받아야 이어진다(`applyPhysicsField`) — 지역을 나가면 다음 물리 프레임부터 중립이다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 

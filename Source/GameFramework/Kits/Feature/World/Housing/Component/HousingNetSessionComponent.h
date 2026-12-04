@@ -7,10 +7,10 @@
  *          `Gameplay.md` 규칙 6 의 프레임 시스템이 큐에 거는 한 일과 같은 자리). 판정 · 방송 규칙은 `NetHousingMessage.h` 를 보세요.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

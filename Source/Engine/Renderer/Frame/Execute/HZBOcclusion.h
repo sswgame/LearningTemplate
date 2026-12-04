@@ -10,7 +10,7 @@
  *          명령 리스트 · 디바이스 · PSO 는 실행기(`FramePassRecorder`)가 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 

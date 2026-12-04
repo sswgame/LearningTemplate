@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 

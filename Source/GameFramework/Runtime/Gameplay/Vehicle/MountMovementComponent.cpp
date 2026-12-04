@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 

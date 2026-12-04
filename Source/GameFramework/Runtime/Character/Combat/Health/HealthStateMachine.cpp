@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/TypeFqn.h"

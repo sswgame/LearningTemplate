@@ -4,9 +4,9 @@
  * @details 쿠킹 재사용 판단에 쿠커 번호를 사람이 올리지 않는다 — 언리얼 DDC 의 손 버전(`DDC_VER`)은 올리는 것을 잊으면 옛 결과를 쓴다. 코드가 바뀌면 지문이 바뀌어 저절로 다시 굽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

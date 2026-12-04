@@ -4,7 +4,7 @@
  * @details 값은 테스트가 기대하는 숫자라 여기에 적는다. 엔진 설정 파일(`Config/Engine/EngineConfig.json` 의 `_input`)을 읽지 않으므로 그 파일을 고쳐도 단위 테스트의 판정은 그대로다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
 #include "Engine/Config/InputSettings.h"
 
@@ -17,20 +17,20 @@ namespace sw::test
         static InputSettings makeSettings()
         {
             InputSettings settings{};
-            settings._doubleClickSeconds     = Duration::fromSeconds( 0.35 );
-            settings._doubleClickMaxDistance = 6.0f;
-            settings._dragThreshold          = 6.0f;
-            settings._holdThresholdSeconds   = Duration::fromSeconds( 0.4 );
-            settings._tapMaxSeconds          = Duration::fromSeconds( 0.2 );
-            settings._pulseIntervalSeconds   = Duration::fromSeconds( 0.1 );
-            settings._navRepeatDelaySeconds  = Duration::fromSeconds( 0.4 );
-            settings._navRepeatRateSeconds   = Duration::fromSeconds( 0.08 );
-            settings._stickDeadzone          = 0.15f;
-            settings._triggerDeadzone        = 0.05f;
-            settings._triggerPressThreshold  = 0.5f;
-            settings._virtualCursorSpeed     = 900.0f;
-            settings._virtualCursorDeadzone  = 0.2f;
-            settings._virtualCursorExponent  = 2.0f;
+            settings._doubleClickSeconds           = Duration::fromSeconds( 0.35 );
+            settings._doubleClickMaxDistance       = 6.0f;
+            settings._dragThreshold                = 6.0f;
+            settings._holdThresholdSeconds         = Duration::fromSeconds( 0.4 );
+            settings._tapMaxSeconds                = Duration::fromSeconds( 0.2 );
+            settings._pulseIntervalSeconds         = Duration::fromSeconds( 0.1 );
+            settings._navRepeatDelaySeconds        = Duration::fromSeconds( 0.4 );
+            settings._navRepeatRateSeconds         = Duration::fromSeconds( 0.08 );
+            settings._stickDeadzone                = 0.15f;
+            settings._triggerDeadzone              = 0.05f;
+            settings._triggerPressThreshold        = 0.5f;
+            settings._virtualCursorSpeed           = 900.0f;
+            settings._virtualCursorDeadzone        = 0.2f;
+            settings._virtualCursorExponent        = 2.0f;
             settings._activeDeviceStickMagnitude   = 0.2f;
             settings._activeDeviceTriggerMagnitude = 0.1f;
             settings._uiNavigationAxisMagnitude    = 0.5f;

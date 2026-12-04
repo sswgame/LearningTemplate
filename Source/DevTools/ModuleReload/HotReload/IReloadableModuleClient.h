@@ -7,7 +7,7 @@
  *          구현은 셋(게임 · 키트 · 에디터)이고 모두 DevTools 의 모듈 관리자(`DynamicGameModuleManager` · `EditorGameModuleManager`)에 있다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 
 namespace sw

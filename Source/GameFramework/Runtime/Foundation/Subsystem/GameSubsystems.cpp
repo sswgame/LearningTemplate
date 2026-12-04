@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
-#include "Engine/Foundation/EngineScope.h"
+#include "Engine/Base/EngineScope.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"

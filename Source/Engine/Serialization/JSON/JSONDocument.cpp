@@ -2,9 +2,9 @@
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"

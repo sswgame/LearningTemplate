@@ -3,10 +3,10 @@
  * @brief D3D11 즉시 컨텍스트를 런타임 임계 구역과 함께 소유하고, 잠근 가드로만 꺼내 줍니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

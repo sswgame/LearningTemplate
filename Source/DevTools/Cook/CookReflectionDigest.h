@@ -3,7 +3,7 @@
  * @brief 리플렉션 표의 지문입니다 — 씬 · 프리로드 목록 · 프리팹 · 내비메시처럼 리플렉션으로 읽거나 쓰는 쿠킹 작업의 설정 해시(`CookJobDesc::_settingsHash`)입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

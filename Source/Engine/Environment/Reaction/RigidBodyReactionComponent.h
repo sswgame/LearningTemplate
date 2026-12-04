@@ -3,8 +3,8 @@
  * @brief 이 오브젝트의 강체 접촉이 끌림 · 구름 반응을 내게 유지 사건을 켭니다(충돌 반응은 붙이지 않아도 난다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

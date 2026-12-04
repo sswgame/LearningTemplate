@@ -9,11 +9,11 @@
  *          볼륨의 격자(위치 · 크기 · 간격)와 파일의 격자가 다르면 그 파일은 다른 볼륨의 베이크다 — 읽는 쪽이 오류로 멈추고 쓰지 않는다(다시 베이크한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"

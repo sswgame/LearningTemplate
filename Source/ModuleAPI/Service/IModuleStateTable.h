@@ -6,9 +6,9 @@
  *          호스트(App · Server — `HostLaunch::initializeHostScope` 의 `ModuleStateTable`)가 구현해 호스트 범위에 이 인터페이스 형으로 건다. 모듈은 `findSubsystem<IModuleStateTable>()` 로 찾는다(없으면 넘기지 않는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

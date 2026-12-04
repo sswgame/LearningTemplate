@@ -2,9 +2,9 @@
 
 #include "Engine/Config/GameSelection.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringUtil.h"

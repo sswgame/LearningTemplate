@@ -1,7 +1,7 @@
 // EXPECT-ERROR: MaxCount constant 'kNotDeclared' is not declared
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

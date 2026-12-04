@@ -8,8 +8,8 @@
 
 #include "Core/Log/ScopedDeferredLog.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/TypeInfo.h"
 

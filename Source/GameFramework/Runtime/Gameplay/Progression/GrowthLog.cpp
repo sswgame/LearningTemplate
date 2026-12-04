@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Progression/GrowthLog.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"

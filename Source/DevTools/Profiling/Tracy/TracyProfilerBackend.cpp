@@ -8,9 +8,9 @@
 
 #include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,7 +20,7 @@
 #include "Engine/Profiling/ProfilerBackend.h"
 
 #if defined( SW_PROFILER_TRACY )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
     #include <tracy/TracyC.h>
 #endif

@@ -3,9 +3,9 @@
  * @brief 장치 하나가 지금 재생하는 진동 효과(`HapticEffectDef`)들의 시간 진행과 합성입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 

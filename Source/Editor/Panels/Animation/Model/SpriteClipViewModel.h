@@ -5,9 +5,9 @@
  *          (유니티 Sprite Editor 의 데이터 제공자와 창이 나뉜 것과 같다). 편집한 명령은 true 를 반환한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Foundation/CoordinateAxis.h"
+#include "Engine/Base/CoordinateAxis.h"
 
 namespace sw::editor
 {

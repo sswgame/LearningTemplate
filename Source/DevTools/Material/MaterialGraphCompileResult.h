@@ -5,10 +5,10 @@
  *          편집기는 고칠 때마다 부르므로 문제를 로그로 내지 않고 노드에 붙인다 — 로그는 쿠킹 · 저장(`MaterialGraphGeneratedPaths`)이 남긴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 #include "DevTools/Material/MaterialGraphDef.h"

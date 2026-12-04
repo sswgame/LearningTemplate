@@ -8,10 +8,10 @@
  *          마스크 · 참조 값이 면마다 있지 않고 하나인 것은 D3D 가 그렇기 때문이다(언리얼 · 유니티도 같다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/CompareOp.h"
+#include "Engine/Base/CompareOp.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

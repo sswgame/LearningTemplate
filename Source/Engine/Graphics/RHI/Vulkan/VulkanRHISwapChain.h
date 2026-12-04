@@ -3,8 +3,8 @@
  * @brief 창 하나에 붙는 Vulkan 서피스 + 스왑체인입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"

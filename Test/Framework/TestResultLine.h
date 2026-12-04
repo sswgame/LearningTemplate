@@ -6,7 +6,7 @@
  *          GoogleTest 는 끝 요약을 사람이 읽는 글로만 내고, 언리얼 Automation 은 결과를 보고 JSON 으로만 낸다 — 여기서는 보고가 없는 끝(크래시 · 시한)도 읽히게 줄 하나를 더 낸다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 

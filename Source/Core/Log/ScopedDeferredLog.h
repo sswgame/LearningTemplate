@@ -3,10 +3,10 @@
  * @brief 잠금을 쥔 동안 이 스레드가 남기는 로그를 모았다가 놓은 뒤에 쓰는 범위입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 namespace sw

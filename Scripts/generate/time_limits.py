@@ -48,7 +48,7 @@ def make_header_text(sections: dict) -> str:
             else:
                 list_line.append(f"    inline constexpr float64 {to_constant_name(key)} = {value!r};")
     body = "\n".join(list_line)
-    return make_generated_header("time_limits", f"{TIME_LIMITS_PATH.as_posix()} (`_scenario` · `_devTools`)", f"""#include "Core/Foundation/TypeAliases.h"
+    return make_generated_header("time_limits", f"{TIME_LIMITS_PATH.as_posix()} (`_scenario` · `_devTools`)", f"""#include "Core/Base/TypeAliases.h"
 
 namespace sw::TimeLimitConfig
 {{

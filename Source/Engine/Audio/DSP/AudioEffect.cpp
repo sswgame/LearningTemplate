@@ -2,7 +2,7 @@
 
 #include "Engine/Audio/DSP/AudioEffect.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"

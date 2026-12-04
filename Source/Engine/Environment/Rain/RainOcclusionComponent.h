@@ -3,7 +3,7 @@
  * @brief 씬에 비 가림 맵을 켭니다 — 지붕 아래의 표면은 젖지 않고 GPU 강수가 들지 않습니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/Object/Component/Component.h"

@@ -3,9 +3,9 @@
  * @brief ContainerKind / FunctionNetRole 과 식별자 문자열 사이의 변환입니다(원본은 Predefined*.xxx).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/ReflectionConstants.h"

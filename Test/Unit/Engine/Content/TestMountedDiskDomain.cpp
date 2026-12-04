@@ -3,12 +3,12 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/CookJob.h"
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

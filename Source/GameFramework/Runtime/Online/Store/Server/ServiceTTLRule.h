@@ -32,10 +32,10 @@
  *          MongoDB TTL 인덱스 · DynamoDB TTL 과 같은 자리다 — 테이블 주인이 기간을 정하고 저장소가 시각 순으로 지운다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"

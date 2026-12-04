@@ -3,9 +3,9 @@
  * @brief 요구 태그를 모두 가진 것이 가까이 오면 열리는 문입니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"

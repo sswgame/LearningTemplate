@@ -8,8 +8,8 @@
  *          가리키는 창구 · 라우터는 소유하지 않는다 — 올린 쪽이 월드보다 오래 살거나 월드를 비우기 전에 `unbind` 한다. 세션만 닫히면(객체는 남는다) 링크는 저절로 빈 것이 된다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/NetConnectionState.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"

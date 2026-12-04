@@ -12,8 +12,8 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/Base/EngineScope.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Foundation/EngineScope.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"

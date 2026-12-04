@@ -12,10 +12,10 @@
  *          같은 씬 · 같은 볼륨이면 결과가 같습니다(방향 수열이 결정적이다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

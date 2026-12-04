@@ -3,7 +3,7 @@
  * @brief ImGui 의 그리기 목록(메인 · 보조 창 · UI 캡처 합본)을 클론해 렌더 스레드가 UI 스레드와 겹쳐 그리게 합니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 struct ImDrawData;

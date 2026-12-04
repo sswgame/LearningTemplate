@@ -1,15 +1,16 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
 #if defined( SW_PLATFORM_LINUX )
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h"
     #include "Core/Concurrency/atomic.h"
-    #include "Core/Foundation/X11Headers.h"
 
     #include "Engine/Input/Devices/GamepadDevice.h"
     #include "Engine/Input/Devices/KeyboardDevice.h"
@@ -24,8 +25,6 @@
 
     #include <X11/XKBlib.h>
     #include <linux/input-event-codes.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 
 namespace sw
 {

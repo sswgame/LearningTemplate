@@ -5,8 +5,8 @@
  *          플레이 멈춤 · 탐색기 열기는 문서를 바꾸지 않아 되돌리기에 남지 않는다(유니티 Console 의 Error Pause 와 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

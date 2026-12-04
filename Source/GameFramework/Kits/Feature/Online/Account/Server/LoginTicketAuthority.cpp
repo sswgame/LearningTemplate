@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"

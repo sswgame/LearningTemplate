@@ -9,11 +9,11 @@
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

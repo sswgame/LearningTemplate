@@ -3,9 +3,9 @@
 #include "Engine/Module/ModuleCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

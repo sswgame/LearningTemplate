@@ -4,8 +4,8 @@
  * @details 씬을 모르는 순수 상태라 GPU 없이 테스트한다. 디렉터 컴포넌트가 프레임마다 가린 물체 id 를 넣고, 나온 값을 메시에 준다(`MeshComponent::setCameraFadeOnObject`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/InstanceCameraFade.h"
 

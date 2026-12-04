@@ -6,8 +6,8 @@
  *          한도의 명세 최솟값: https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"

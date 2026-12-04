@@ -4,8 +4,8 @@
  * @details 필수 칸이 바뀌면 이 헤더만 고친다. 테스트마다 설정 글을 베껴 두면 베낀 곳마다 읽기가 거절돼 테스트가 진다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw::test

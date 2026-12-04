@@ -20,9 +20,9 @@
  *       보고되지 않습니다. 여기서 말하는 것은 정말로 여러 스레드가 동시에 들어오는 경우입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
 namespace sw

@@ -12,9 +12,9 @@
  *            원본은 사용자가 저장할 때만 바뀌고, 되돌리기 기록은 새 씬과 같이 빈 채로 시작한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

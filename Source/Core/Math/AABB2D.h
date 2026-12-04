@@ -3,7 +3,7 @@
  * @brief 2 차원 축 정렬 경계 상자입니다(3 차원 `AABB` 의 짝).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 

@@ -4,7 +4,7 @@
  * @details 언리얼 Automation 의 `AddExpectedError` + "경고를 실패로", GoogleTest 의 `ScopedMockLog` 기대와 같은 자리다. 선언 목록을 어디서 모으는지(케이스 매크로 · 시나리오 파일)만 다르고 판정은 같다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 namespace sw

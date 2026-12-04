@@ -7,13 +7,13 @@
  *          쿠킹 끝의 확인(`findUncovered`)이 실제로 쓴 팩 몫에서 씬이 닿는 에셋마다 그 청크가 기동 필수거나 그 씬의 청크인지 본다 — 빠지면 쿠킹 오류다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 

@@ -5,7 +5,7 @@
  *          둘 다 없으면 EngineDev 를 링크하지 않은 타깃(엔진 · 배포 타깃)이라 여기서 컴파일이 멈춘다. 정적 모듈 구성(`SW_STATIC_MODULES`)은 매크로가 빈다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #if !defined( SW_ENGINE_DEV_EXPORTS ) && !defined( SW_ENGINE_DEV_IMPORTS )
     #error "EngineDev headers are only for targets that link EngineDev - the engine and shipping targets do not know the engine dev library"

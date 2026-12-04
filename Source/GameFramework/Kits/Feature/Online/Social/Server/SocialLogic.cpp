@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 

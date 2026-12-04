@@ -3,11 +3,11 @@
  * @brief 여러 스레드가 쌓고 한 스레드가 통째로 가져가는 잠금 큐입니다(명령 큐 · 완료 큐의 몸통).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 
 namespace sw
 {

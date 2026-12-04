@@ -6,9 +6,9 @@
 
 #include "DevTools/Cook/PackPatchBuilder.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"

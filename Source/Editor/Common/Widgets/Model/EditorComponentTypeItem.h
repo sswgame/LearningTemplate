@@ -3,8 +3,8 @@
  * @brief "Add Component" 목록 한 줄(컴포넌트 종류와 그 표시 값)입니다. ImGui 를 모른다. 그리기는 `EditorComponentMenu` 가 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw::editor

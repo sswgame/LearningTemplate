@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/Foundation/EngineParallel.h"
+#include "Engine/Base/EngineParallel.h"
 
 namespace sw
 {

@@ -8,10 +8,10 @@
  *          멤버로 든 `ILedgerPolicy`(`getLedgerPolicy`)로 계정 상한을 답한다(`cap`, 0이면 원장 상한만 적용한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"

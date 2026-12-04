@@ -6,14 +6,14 @@
  *          HarfBuzz 는 같은 계약으로 끼운다(런 하나이며, 같은 폰트 바이트 `IFontRasterizer::findFaceBytes` 로 `hb_face` 를 만든다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/TextDirection.h"
+#include "Engine/Base/TextDirection.h"
 #include "Engine/Text/FontFaceMetrics.h"
 
 namespace sw

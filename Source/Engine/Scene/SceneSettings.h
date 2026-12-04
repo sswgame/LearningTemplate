@@ -15,10 +15,10 @@
  * 적지 않은 씬은 레이어가 없다 — 이미 있는 씬은 그대로 읽힌다. 형식 판을 올리지 않는 까닭이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"

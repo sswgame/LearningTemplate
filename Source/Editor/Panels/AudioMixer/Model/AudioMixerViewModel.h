@@ -6,9 +6,9 @@
  *          유니티 Audio Mixer 창의 그룹 목록과 뷰가 나뉜 것과 같다). 볼륨 · 음소거 · 솔로를 고치는 일은 엔진 명령이라 패널이 바로 부른다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Selection/ListSelection.h"

@@ -2,10 +2,10 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationHangWatchdog.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Process/Process.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"

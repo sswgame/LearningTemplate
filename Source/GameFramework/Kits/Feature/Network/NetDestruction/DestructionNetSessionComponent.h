@@ -23,15 +23,15 @@
  *            로그 매크로를 쓰므로 Shipping 에는 줄이 없다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneObjectHash.h"
 

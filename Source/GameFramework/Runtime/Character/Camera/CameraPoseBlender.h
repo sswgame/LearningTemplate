@@ -3,8 +3,8 @@
  * @brief 두 카메라 포즈 사이 전환의 진행 상태입니다(섞기는 `CameraPose::blend`). 곡선, 길이, 가중치는 엔진의 `BlendCurveDef` 와 `BlendCurveDef::evaluateWeight`(`Engine/Curve/BlendCurve.h`)를 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Curve/BlendCurve.h"
 

@@ -5,9 +5,9 @@
  *          저쪽 입력은 요청 목록입니다(언리얼도 머티리얼 · 버텍스 팩토리가 셰이더 맵을 정하고 컴파일 관리자는 받은 작업만 돈다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"

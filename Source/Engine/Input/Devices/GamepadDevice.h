@@ -3,10 +3,10 @@
  * @brief 모든 플랫폼 게임패드 구현이 함께 쓰는 추상 기반 클래스입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Input/Feedback/HapticPlayback.h"

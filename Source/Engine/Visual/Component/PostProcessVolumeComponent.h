@@ -3,8 +3,8 @@
  * @brief 후처리 볼륨 — 카메라가 안에(또는 블렌드 반경 안에) 서면 덮어쓴 후처리 칸을 우선순위 순으로 카메라 값 위에 섞습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/View/PostProcessValues.h"

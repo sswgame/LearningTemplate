@@ -9,12 +9,12 @@
  *          Origin 은 보지 않는다 — 이 프로토콜은 쿠키 같은 주변 자격이 없고 로그인 토큰을 스트림 안에서 주고받아, 다른 출처 페이지가 사용자 자격을 빌릴 길이 없다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"

@@ -3,9 +3,9 @@
  * @brief 규칙 id → 뷰(메시 에셋 · 모델 폭) 카탈로그입니다. 시뮬레이션 규칙(유닛 · 건물 id)이 어떤 모델로 보이는지를 데이터로 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"

@@ -6,11 +6,11 @@
  *          자식 프로세스의 회선이지 씬 문서가 아니라 되돌리기에 남지 않는다. 감시 값(`Editor.NetPlayResentMessages` …)과 개발 명령(`netplay.command` · `stats` · `waitResent`)도 이 .cpp 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Panels/Multiplayer/Model/EditorNetEmulationParams.h"
 

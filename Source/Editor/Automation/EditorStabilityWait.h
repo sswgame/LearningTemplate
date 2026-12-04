@@ -7,8 +7,8 @@
  *          언리얼 Automation 의 `FlushAsyncLoading` + Driver 의 "안정될 때까지", Playwright 의 "networkidle" + actionability("stable")와 같은 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/Client/Automation/Scenario/ScreenStabilityState.h"
 

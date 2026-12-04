@@ -11,7 +11,7 @@
 #include "shader_shared.hlsli"
 
 #if defined( __cplusplus )
-    #include "Core/Foundation/Constants.h"
+    #include "Core/Base/Constants.h"
     #include "Core/Math/VectorMath.h"
 #endif
 

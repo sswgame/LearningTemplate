@@ -290,11 +290,11 @@
       "tools": [
         "Write"
       ],
-      "path": "/Source/(?!Core/Foundation/Constants\\.h$|Engine/Reflection/ReflectionConstants\\.h$|Engine/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
+      "path": "/Source/(?!Core/Base/Constants\\.h$|Engine/Reflection/ReflectionConstants\\.h$|Engine/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
       "requiresAny": [
         "never"
       ],
-      "hint": "폴더마다 `*Constants.h` 를 새로 만들지 않는다 — 한 모듈 상수는 주인 형식(`MeshAssetFormat::kExtension`)이나 그 모듈 형식 헤더의 이름공간에, 모듈 사이 계약은 층마다 하나인 파일(`Core/Foundation/Constants.h` 등)에 둔다(docs/agents/CppStyle.md Constants)."
+      "hint": "폴더마다 `*Constants.h` 를 새로 만들지 않는다 — 한 모듈 상수는 주인 형식(`MeshAssetFormat::kExtension`)이나 그 모듈 형식 헤더의 이름공간에, 모듈 사이 계약은 층마다 하나인 파일(`Core/Base/Constants.h` 등)에 둔다(docs/agents/CppStyle.md Constants)."
     },
     {
       "name": "no-banned-header-name",

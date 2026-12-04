@@ -3,8 +3,8 @@
  * @brief 3D 빛 하나의 그림자 모양 값입니다 — 빛 원천 크기(PCSS 반그림자)와 접촉 그림자 길이를 담습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

@@ -4,8 +4,8 @@
  * @details 언리얼 나이아가라가 시스템 프록시로 렌더러에 내는 자리와 같습니다(기억). 입자 형식 자체(`VFXParticle.h`)는 렌더러의 VFX 절반(`Renderer/VFX`)과 함께 읽습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

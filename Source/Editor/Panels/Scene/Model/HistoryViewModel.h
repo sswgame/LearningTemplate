@@ -5,9 +5,9 @@
  *          명령은 되돌리기 스택 자체를 움직이는 일이라 스스로 기록을 남기지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

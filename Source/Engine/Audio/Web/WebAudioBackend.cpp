@@ -10,13 +10,13 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -24,7 +24,7 @@
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 
 #include <emscripten/atomic.h>
 #include <emscripten/em_macros.h>

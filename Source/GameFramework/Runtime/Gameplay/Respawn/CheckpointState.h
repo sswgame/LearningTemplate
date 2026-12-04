@@ -7,9 +7,9 @@
  *          칸 사이 규칙(자리 범위 · 겹친 id · 앞으로만의 순번)은 주인이 읽은 뒤 `isConsistent` 로 본다(안쪽 반사 구조체는 범위만 검사된다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

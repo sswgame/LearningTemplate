@@ -3,9 +3,9 @@
  * @brief 에디터의 도크스페이스, 기본 레이아웃, imgui.ini 와 패널 가시성(windows.json)의 저장과 복원을 담당합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Layout/EditorPanelVisibility.h"

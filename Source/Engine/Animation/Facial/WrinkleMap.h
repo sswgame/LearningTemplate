@@ -6,14 +6,14 @@
  *          가중치 = saturate( 강도 × Σ 출처 가중치 × 표정 가중치 ). 표정 이름은 얼굴 리그(`.facial.xml`)의 표정이다 — 애니메이터의 같은 이름 커브와 실시간 입력이 이미 더해진 값이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

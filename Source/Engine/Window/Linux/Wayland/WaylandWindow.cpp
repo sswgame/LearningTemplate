@@ -3,9 +3,9 @@
 #include "Engine/Window/Linux/Wayland/WaylandWindow.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 #include "Core/Time/IClock.h"

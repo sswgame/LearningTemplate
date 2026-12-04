@@ -5,7 +5,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/ModuleObjectRegistrar.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"

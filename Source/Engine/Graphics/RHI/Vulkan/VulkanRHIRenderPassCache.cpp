@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Hash/RandomMix.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"

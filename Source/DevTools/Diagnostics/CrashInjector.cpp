@@ -2,9 +2,9 @@
 
 #include "DevTools/Diagnostics/CrashInjector.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 

@@ -5,7 +5,7 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
 
-#include "Engine/Foundation/CommandletRegistration.h"
+#include "Engine/Base/CommandletRegistration.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Framework/TestCaseRegistration.h"

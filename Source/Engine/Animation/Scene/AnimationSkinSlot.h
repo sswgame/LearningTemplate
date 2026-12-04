@@ -9,11 +9,11 @@
  *          번호 + 세대(`AnimationSkinSlotKey`)로 짝을 짓는다(Godot `RID`, 언리얼 `FPrimitiveComponentId` 를 다시 쓸 때의 일련번호와 같은 자리).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

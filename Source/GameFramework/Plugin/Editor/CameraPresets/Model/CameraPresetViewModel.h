@@ -5,8 +5,8 @@
  *          에디터 VFX · 메시 미리보기 `Model/` 과 같은 선이다(Cinemachine 의 프리셋 데이터와 Scene 뷰 미리보기가 나뉜 것과 같다). 씬은 패널이 넘긴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"

@@ -3,7 +3,7 @@
  * @brief 선택 상자 시각화(뷰포트 시각화 하나, 등록은 cpp)가 바깥에 보이는 상태 — 지난 프레임에 그린 상자 수, 씬 뷰가 알린 호버 오브젝트입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

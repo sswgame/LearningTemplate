@@ -5,9 +5,9 @@
  *          엔진 설정 서비스가 없는 개발 도구(넷 시뮬레이션 하네스 · 부하 봇)는 `loadFromEngineConfigFile` 로 디스크의 바탕 층에서 받는다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/Connection/NetSendThrottle.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

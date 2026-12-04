@@ -10,8 +10,8 @@
  *          획득 · 표시 · 재생성은 백엔드의 구체 클래스(`<백엔드>RHISwapChain`)가 하고, 이 인터페이스는 바깥이 알아야 할 크기만 보인다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 

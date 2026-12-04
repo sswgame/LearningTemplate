@@ -2,13 +2,13 @@
 
 #include "Engine/Physics/Jolt/JoltJobManager.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 #include <algorithm>
 #include <cstdlib>

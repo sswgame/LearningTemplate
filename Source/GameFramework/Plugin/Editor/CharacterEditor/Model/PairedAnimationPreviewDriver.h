@@ -4,16 +4,16 @@
  * @details 씬 · 오브젝트 · 애니메이터는 이 파일의 `.cpp` 만 본다(창 View 는 씬 헤더를 보지 않는다 — `docs/agents/EditorUI.md` MVVM). 씬은 창(`EditorPreviewPanel`)이 쥐고 넘긴다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw
 {

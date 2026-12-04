@@ -3,7 +3,7 @@
  * @brief UI 가 낸 게임 상태 명령(인벤토리 조작 · 제작 · 구매)을 받는 컴포넌트가 내보내는 리플렉션 인터페이스와, 명령 입구를 지났다는 증표입니다. 리플레이 재생이 기록된 명령을 이 계약으로 다시 냅니다.
  */
 #pragma once
-#include "Core/Foundation/PassKey.h"
+#include "Core/Base/PassKey.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

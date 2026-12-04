@@ -3,9 +3,9 @@
  * @brief 첫 실행에 그래픽 품질 프리셋을 고르려고 읽는 하드웨어 사양입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 

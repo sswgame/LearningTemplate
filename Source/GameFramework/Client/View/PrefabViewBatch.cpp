@@ -3,7 +3,7 @@
 #include "GameFramework/Client/View/PrefabViewBatch.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"

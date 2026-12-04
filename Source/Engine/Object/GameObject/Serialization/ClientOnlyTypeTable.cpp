@@ -1,13 +1,13 @@
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultSettings.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"

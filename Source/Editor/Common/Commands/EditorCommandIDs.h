@@ -5,7 +5,7 @@
  *          (`EditorShortcutMap`). 언리얼 `TCommands<>` 처럼 명령마다 형식을 두지는 않는다 — C++ 에서 이름으로 부르는 자리가 몇 곳뿐이라 상수로 충분하다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor::editorcommand
 {

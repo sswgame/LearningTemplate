@@ -9,11 +9,11 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationSlot.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"

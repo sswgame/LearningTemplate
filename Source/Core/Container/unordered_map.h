@@ -17,12 +17,12 @@
  *    C++17 std 에 없는 연산(`contains` · 키로 바뀌지 않는 이종 키 조회)은 공개 멤버로 두지 않고 `ContainerUtil`(`Core/Algorithm/ContainerUtil.h`)에 둡니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 

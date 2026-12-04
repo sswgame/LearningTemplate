@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/DelayedStreamTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"

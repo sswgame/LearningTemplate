@@ -9,12 +9,12 @@
  *          체액은 울기 · 침 단추로, 구간 별칭은 뷰포트에서 구간을 집어(`BodySurfacePick`) 고르고 드라이브의 include · exclude 가 고르는 구간을 강조한다(언리얼 페르소나의 미리보기 · 검은사막 커스터마이즈의 "동작 보기" 자리).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

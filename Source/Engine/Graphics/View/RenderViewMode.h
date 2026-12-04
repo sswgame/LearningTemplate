@@ -3,9 +3,9 @@
  * @brief 뷰의 보기 모드(`RenderViewMode`)와 그 표입니다 — 값과 이름 · define 뿐이라 RHI · 머티리얼 형식을 읽지 않는 에디터 확장 플러그인 · 툴바도 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

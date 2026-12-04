@@ -6,8 +6,8 @@
  *          가상(virtual) 보이스는 섞지 않고 재생 위치만 진행한다. 다시 들리게 되면 그 시각의 위치에서 이어서 재생한다(Wwise 의 "virtual voice").
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioBinauralFilter.h"
@@ -17,7 +17,7 @@
 #include "Engine/Audio/AudioPanDirection.h"
 #include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 
 namespace sw
 {

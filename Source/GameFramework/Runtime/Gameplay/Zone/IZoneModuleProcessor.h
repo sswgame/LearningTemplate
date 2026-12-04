@@ -8,10 +8,10 @@
  *          모두 지난다(`ZoneTracker`). 새 효과는 처리기 하나 — `SW_ZONE_MODULE` 한 줄로 오른다(언리얼 GAS 이펙트 Component · 유니티 Volume Override 의 자리, 기억).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/ByteOrderCodec.h"

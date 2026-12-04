@@ -3,10 +3,10 @@
  * @brief 콘텐츠 브라우저의 파일 작업입니다. 새로 만들기, 복제, 이름 바꾸기, 옮기기, 삭제와 그 사이에 기다리는 상태를 가집니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetMove.h"

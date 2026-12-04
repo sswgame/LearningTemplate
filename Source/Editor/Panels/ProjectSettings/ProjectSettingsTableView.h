@@ -3,10 +3,10 @@
  * @brief 프로젝트 설정 창의 표 페이지(반사 형식 없는 설정 JSON)를 그립니다. 키 열 + 값 칸은 프로퍼티 그리드와 같은 모양이고, 배열은 `+ Add` · `x`, 객체는 키 칸에 치고 Enter 로 더합니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 namespace sw::editor

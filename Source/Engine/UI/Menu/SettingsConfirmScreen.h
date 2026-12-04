@@ -3,8 +3,8 @@
  * @brief 설정 확인 카운트다운 창입니다. 화면 방식이나 해상도처럼 `confirmSeconds` 가 있는 설정을 적용한 뒤 "유지할까요? 0:15" 를 보여 줍니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIViewModel.h"

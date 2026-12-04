@@ -5,10 +5,10 @@
  *          언리얼 Details 패널이 아키타입과 같은 칸을 표시하고 다른 칸만 저장하는 것과 같은 일이다. 합치기는 엔진의 `DataCatalogInheritance` 하나이며 여기서 다시 적지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"

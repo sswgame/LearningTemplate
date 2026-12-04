@@ -6,13 +6,13 @@
  *          타일 하나에 닿는 삼각형은 XZ 셀 색인(`rebuildSpatialIndex`)으로 찾는다. 타일마다 전체를 훑지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Navigation/NavPath.h"
 
 namespace sw

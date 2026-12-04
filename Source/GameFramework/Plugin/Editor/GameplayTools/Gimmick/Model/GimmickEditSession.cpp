@@ -2,7 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"

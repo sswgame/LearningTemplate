@@ -2,7 +2,7 @@
 
 #include "Engine/Input/Devices/PlatformGamepadLayout.h"
 
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 
 namespace sw
 {

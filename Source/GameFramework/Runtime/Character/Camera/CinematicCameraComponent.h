@@ -5,14 +5,14 @@
  *          이 컴포넌트가 들어서 디렉터를 움직인다. 언리얼 Sequencer 의 Camera Cut 트랙이 PlayerCameraManager 에 뷰 타깃을 넣는 것에 해당한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

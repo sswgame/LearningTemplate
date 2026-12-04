@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"

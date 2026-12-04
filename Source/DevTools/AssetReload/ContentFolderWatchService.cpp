@@ -7,8 +7,8 @@
 
 #include "DevTools/FileWatch/FileWatchService.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

@@ -2,11 +2,11 @@
 
 #include "Engine/CoreSubsystems/DiagnosticsSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Diagnostics/DeadlockDetector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/BuildConfig.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {

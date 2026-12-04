@@ -12,8 +12,8 @@
  *          프리패스 뒤 HZB · 가림을 렌더러 안에서 부르는 자리와 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIConstantBuffer.h"

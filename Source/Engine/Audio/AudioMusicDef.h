@@ -7,18 +7,18 @@
  *          바꾸고, 그 위치에서 스팅어를 낸다. 클립은 구간 길이(마디 × 박자 × 박 길이)에 맞춰 만든다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"

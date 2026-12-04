@@ -3,14 +3,14 @@
 #include "Engine/Renderer/Frame/Resource/MaterialPSOVariantManager.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

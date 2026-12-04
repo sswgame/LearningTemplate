@@ -1,8 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/DataRaceReporter.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"

@@ -3,10 +3,10 @@
  * @brief 여러 파일을 바꾸는 에디터 연산(에셋 옮기기 · 임포트 산출물 교체)을 디스크 저널로 묶어, 도중에 지거나 프로세스가 죽어도 시작 전 상태로 되돌립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorExports.h"

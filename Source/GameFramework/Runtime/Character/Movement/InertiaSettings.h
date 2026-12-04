@@ -6,7 +6,7 @@
  *          (언리얼 Chaos Vehicle 의 엔진 토크 곡선 · 유니티 WheelCollider motorTorque 와 같은 자리를 바디 없는 모델에서는 일률 하나로 둔다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

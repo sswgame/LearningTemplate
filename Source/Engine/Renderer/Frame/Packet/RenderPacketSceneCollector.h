@@ -6,9 +6,9 @@
  *          예전에는 미리보기 · 캡처의 채우기(`RenderPacketSceneFill`)가 같은 단계를 따로 적어 서로 갈라질 수 있었다 — 단계는 여기 한 벌이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 

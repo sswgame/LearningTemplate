@@ -10,13 +10,13 @@
  *          한 스레드가 쓴다(`HTTP2Client` 가 잠금 안에서 부른다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPMessageParser.h"

@@ -3,10 +3,10 @@
  * @brief 프로퍼티 타입명 → IPropertyDrawer (에디터 범위 소유)
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 

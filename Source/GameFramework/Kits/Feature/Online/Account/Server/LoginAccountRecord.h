@@ -3,8 +3,8 @@
  * @brief 계정 키트의 저장소 레코드 형식입니다(`ServiceRecordTable` — 판은 형식의 `REFLECT( Version )`, 모르는 칸 보존). 비밀 칸은 `Secret32` 라 글 덤프 · 로그에 나가지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Security/NetSecurity.h"
 #include "Core/Time/TimePoint.h"
 

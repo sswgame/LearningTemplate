@@ -10,8 +10,8 @@
  *          열거자 값이 `0..N-1` 로 빈틈없으면 이름도 목록 인덱스로 찾습니다(`EnumInfo::_listDenseName`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/EnumInfo.h"

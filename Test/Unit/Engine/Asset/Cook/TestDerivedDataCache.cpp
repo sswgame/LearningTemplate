@@ -1,8 +1,8 @@
 // DerivedDataCacheTest — DDC 층 목록: 뒤(공유) 층 히트는 앞(로컬) 층에 채우고, 키 서술이 다르거나 본문이 깨진 항목은 미스이며, 읽기 전용 층에는 쓰지 않으며, 정리는 오래 안 쓴 항목부터 지운다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
 

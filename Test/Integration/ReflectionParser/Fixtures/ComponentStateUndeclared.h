@@ -1,6 +1,6 @@
 // EXPECT-ERROR: 'sw::fixture::UndeclaredStateComponent::_stamina' has no state declaration
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

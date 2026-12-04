@@ -5,10 +5,10 @@
  *          파쇄 경로를 비우면 오브젝트 메시의 `_meshID`(`a/b.mesh`)에서 `a/b.fracture` 를 찾는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"

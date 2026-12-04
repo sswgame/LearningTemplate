@@ -6,8 +6,8 @@
  *          장르 키트도 팀을 이 번호로 두고 역할 이름은 상수로 붙인다(`kSRPGEnemyTeam`, `kConquestPlayerTeam`, `kJRPGEnemyTeam`, `MonsterBattle::kFoeTeam`). 키트마다 팀 enum 을 따로 두지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 
 #include "Core/Network/Transport/UDPNetTransport.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 

@@ -17,12 +17,12 @@
  *          행 순서는 네 백엔드가 같다(0 행이 위) — RHI 렌더러가 그리고 GL 도 FBO 의 클립 원점을 위로 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

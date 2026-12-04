@@ -3,11 +3,11 @@
  * @brief 오버월드 타일맵입니다. Engine 의 타일맵 스키마(`TileMapXMLData`) 위에서 걷기, 조우, 통과, 워프 타일을 조회합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/TileMap/TileMapXMLData.h"
 

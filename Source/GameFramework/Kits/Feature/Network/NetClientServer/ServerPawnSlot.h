@@ -7,13 +7,13 @@
  *          허브 폰(`HubPawnReplicationComponent`)과 사격장 몸(`ShooterNetPawnComponent`)이 같은 칸 · 같은 꺼내기 고리를 따로 적었다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"

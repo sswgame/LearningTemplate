@@ -7,7 +7,7 @@
 #include "Core/Process/Process.h"
 
 #include "Engine/Audio/AudioEngine.h"
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 
 namespace sw
 {

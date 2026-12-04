@@ -1,11 +1,11 @@
 // RingBuffer 정책마다 — 단일 스레드(덮어쓰기 · 첨자 · 순회), 단일 생산자 · 단일 소비자(넘치면 거절 · 감김 · 두 스레드), seqlock(덮어쓰기 · 찢어진 값 건너뛰기).
 #include "pch.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

@@ -10,10 +10,10 @@
  *          언리얼은 코드가 쓰는 에셋을 설정의 소프트 경로(`DefaultEngine.ini`)나 Directories to Always Cook 으로 쿠커에 알린다 — 여기는 상수 곁의 등록이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw

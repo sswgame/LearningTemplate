@@ -5,9 +5,9 @@
  *          `Identity/Server/IAccountDirectory.h` 등에 있다 — 클라이언트 구성은 그 폴더를 짓지도 읽지도 않는다. 언리얼 `FUniqueNetId`(값)와 `IOnlineIdentity`(창구)의 갈림과 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

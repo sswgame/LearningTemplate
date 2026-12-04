@@ -6,9 +6,9 @@
  *          받는 일은 호스트 글과 포트뿐이라 이 스레드에서 다른 코드는 결과 알림 하나만 돈다. 결과는 해석 스레드에서 `ResolvedDelegate` 로 알린다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Task/DedicatedWorker.h"
 

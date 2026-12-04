@@ -3,10 +3,10 @@
  * @brief 쿠킹이 한 소스의 변형 모두를 한 파일에 적는 컴파일 기록입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/CookJob.h"
 

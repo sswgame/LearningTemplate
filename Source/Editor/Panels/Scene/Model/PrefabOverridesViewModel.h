@@ -6,9 +6,9 @@
  *          대상 인스턴스는 메인 씬 선택의 첫 오브젝트다. 명령은 `EditorToolAssetCommands` 를 부르고 결과를 로그에 남긴 뒤 목록을 다시 훑는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
 

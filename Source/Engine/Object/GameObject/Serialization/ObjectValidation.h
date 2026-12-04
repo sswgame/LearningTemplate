@@ -8,8 +8,8 @@
  *          입구는 인라인 함수라 배포에서는 빈 함수다. 배포에서도 도는 읽기 검사는 `REFLECT( ReadValidate )`(`ReflectionValidation::validateRead`)다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/EngineMinimal.h"
 

@@ -3,10 +3,10 @@
  * @brief 들어온 것을 다른 자리로 순간이동시키는 볼륨입니다(텔레포터 · 포털 · 층 이동 문).
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

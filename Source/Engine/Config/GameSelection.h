@@ -1,6 +1,6 @@
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
 
 namespace sw
 {

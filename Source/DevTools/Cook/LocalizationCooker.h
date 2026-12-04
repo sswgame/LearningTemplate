@@ -5,10 +5,10 @@
  *          언리얼 `.locres` 와 같은 자리다 — 낡은 · 검토 번역은 쿠킹이 미리 뺀다. 출력 이름은 `LocalizationProject::makeCookedTablePath` 하나가 정한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"

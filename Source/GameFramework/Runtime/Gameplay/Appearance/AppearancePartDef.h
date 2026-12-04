@@ -3,10 +3,10 @@
  * @brief 외형 부품의 저작 정의(`AppearancePartDef` 와 구간 · 변형 · 모프 · 채널 머티리얼 · 상태 · 피해 단계)입니다. 아이템 외형(`ItemVisualDef`)이 이것을 묶는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

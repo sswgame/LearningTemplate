@@ -3,8 +3,8 @@
  * @brief 내장 타입 한 줄의 모양(`ReflectBuiltinLayout`) · 역할(`ReflectBuiltinRole`)입니다. 값만 있는 헤더라 ReflectionParser 도 엔진 값 형식 없이 이것만 읽는다.
  */
 #pragma once
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

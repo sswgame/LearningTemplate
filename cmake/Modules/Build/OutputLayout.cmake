@@ -69,12 +69,12 @@ if(SW_FLAG_LIBRARIES)
 	target_link_libraries(sw_global_options INTERFACE ${SW_FLAG_LIBRARIES})
 endif()
 
-# 빌드 구성 이름(sw::build::kConfigName, Core/Foundation/BuildConfig.h) — Shipping 이면 "Shipping", 아니면 실제 구성 이름.
+# 빌드 구성 이름(sw::build::kConfigName, Core/Base/BuildConfig.h) — Shipping 이면 "Shipping", 아니면 실제 구성 이름.
 # 생성기 식이라 다중 구성 생성기에서도 그 구성의 이름이 된다.
 target_compile_definitions(sw_global_options INTERFACE "SW_BUILD_CONFIG_NAME=\"$<IF:$<BOOL:${SW_SHIPPING_BUILD}>,Shipping,$<CONFIG>>\"")
 
 # 빌드 타깃 종류(SW_TARGET_TYPE) — 코드는 이름 글(`SW_TARGET_NAME`)에서 만든 상수 `sw::build::kTargetName` · `kWithClientCode` · `kWithServerCode` 만 읽는다
-# (`Core/Foundation/BuildConfig.h`). 전처리 갈래용 매크로(예전 `SW_WITH_CLIENT_CODE` · `SW_WITH_SERVER_CODE`)는 두지 않는다 — `#if` 구역은 서버가 짓지 않는
+# (`Core/Base/BuildConfig.h`). 전처리 갈래용 매크로(예전 `SW_WITH_CLIENT_CODE` · `SW_WITH_SERVER_CODE`)는 두지 않는다 — `#if` 구역은 서버가 짓지 않는
 # 헤더를 서버 가드(`serverbuild`) 밖에 숨겨, 클라이언트 일은 폴더(`Client/` · `SW_EXCLUDED_ENGINE_FOLDERS`)와 모듈(`_listTarget`)로 가른다. 상수 갈래(`if constexpr`)는
 # 두 갈래가 모든 구성에서 컴파일되므로 가드를 비켜 가지 못한다. 옛 이름은 GCC · Clang 이 독으로 막는다(`TargetMacroCheck.h`).
 target_compile_definitions(sw_global_options INTERFACE "SW_TARGET_NAME=\"${SW_TARGET_TYPE}\"")
@@ -88,7 +88,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	target_link_options(sw_global_options INTERFACE "$<$<NOT:$<BOOL:$<TARGET_PROPERTY:SW_FUZZ_TARGET>>>:LINKER:--exclude-libs,ALL>")
 endif()
 
-# 정적 모듈 구성 — C++ 는 `SW_WITH_DYNAMIC_MODULES` · `build::kStaticModules`(Core/Foundation/BuildConfig.h)로 읽는다.
+# 정적 모듈 구성 — C++ 는 `SW_WITH_DYNAMIC_MODULES` · `build::kStaticModules`(Core/Base/BuildConfig.h)로 읽는다.
 if(SW_STATIC_MODULES)
 	target_compile_definitions(sw_global_options INTERFACE SW_STATIC_MODULES)
 	if(NOT SW_SHIPPING_BUILD)
@@ -127,7 +127,7 @@ if(SW_ENABLE_STL_CONTAINER)
 	target_compile_definitions(sw_global_options INTERFACE SW_ENABLE_STL_CONTAINER)
 	message(STATUS "[BuildConfig] SW_ENABLE_STL_CONTAINER=ON -> Container storage and allocator are the std ones")
 endif()
-# 검사 끄기도 헤더(해시 표의 이터레이터 세대 칸 · 레이스 칸)의 배치를 바꾸므로 모든 타겟에 같이 건다(Core/Foundation/Macros.h).
+# 검사 끄기도 헤더(해시 표의 이터레이터 세대 칸 · 레이스 칸)의 배치를 바꾸므로 모든 타겟에 같이 건다(Core/Base/Macros.h).
 if(SW_DISABLE_CHECKS)
 	target_compile_definitions(sw_global_options INTERFACE SW_NO_CHECKS)
 	message(STATUS "[BuildConfig] SW_DISABLE_CHECKS=ON -> SW_DO_CHECKS off outside Shipping (bench configuration)")

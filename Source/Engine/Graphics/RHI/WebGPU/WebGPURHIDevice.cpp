@@ -3,8 +3,8 @@
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"

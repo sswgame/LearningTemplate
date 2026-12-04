@@ -4,8 +4,8 @@
  * @details 값은 수렴 값과 같은 엔진 범위 서브시스템이 든다. 정의는 `RenderConvergence.cpp` 에 있다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -7,8 +7,8 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"

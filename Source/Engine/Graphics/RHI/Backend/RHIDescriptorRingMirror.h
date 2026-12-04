@@ -3,11 +3,11 @@
  * @brief 산 bindless 번호의 디스크립터를 다시 쓸 때, 프레임 링 슬롯마다의 디스크립터 사본에 그 슬롯의 차례에 한 번씩 쓰도록 예약합니다(감사 R-6).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
 namespace sw

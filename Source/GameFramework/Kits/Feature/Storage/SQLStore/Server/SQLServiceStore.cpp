@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Server/SQLServiceStore.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/LogContext.h"
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"

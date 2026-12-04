@@ -3,8 +3,8 @@
  * @brief 디렉터가 쥐는 배속 · 일시정지 하나입니다. 시뮬레이션(도시 · RTS 판 · 공유 시계)은 이 값을 받아 걸음 수로 돈다(`FixedStepTimer::consumeScaled`).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

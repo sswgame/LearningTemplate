@@ -21,20 +21,20 @@
  *          언리얼 `UNavigationSystemV1::FindPathAsync`(배치 · `AbortAsyncFindPathRequest`) · 유니티 `NavMeshQuery` 잡(`JobHandle` 완료 뒤 결과)의 자리입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Foundation/WorkerReadFence.h"
+#include "Engine/Base/WorkerReadFence.h"
 
 namespace sw
 {

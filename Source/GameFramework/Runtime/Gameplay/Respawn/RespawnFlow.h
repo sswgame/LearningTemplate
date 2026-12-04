@@ -7,11 +7,11 @@
  *          시간은 `update` 로만 흐르고(고정 걸음이면 결정적이다), 몸을 옮기는 일은 게임이 `update` 의 결과(`RespawnSpawn`)로 한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"

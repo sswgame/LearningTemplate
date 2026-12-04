@@ -6,10 +6,10 @@
  *          경로는 믿지 않는 바깥 입력이다. 받는 쪽이 정규화 · 확장자 · 크기를 검사한다(에디터 `ContentBrowserFileDropPlan`). 원시 입력 큐(`RawInputEvent`)에 싣지 않는다. 길이가 정해지지 않은 글이고 리플레이 대상이 아니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

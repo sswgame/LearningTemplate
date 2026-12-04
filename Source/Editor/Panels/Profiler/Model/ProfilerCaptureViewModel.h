@@ -4,10 +4,10 @@
  * @details 그리기는 `ProfilerPanel` 이 하고, 단추는 이 클래스의 명령만 부른다. 유니티 Profiler 의 Record 끄기 · 프레임 선택, 언리얼 stat hitches · Save/Load 에 해당한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"

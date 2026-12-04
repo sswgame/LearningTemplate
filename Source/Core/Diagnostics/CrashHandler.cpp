@@ -2,13 +2,13 @@
 
 #include "Core/Diagnostics/CrashHandler.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandlerProcessHook.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Process/Process.h"

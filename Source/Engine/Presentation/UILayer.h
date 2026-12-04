@@ -4,9 +4,9 @@
  * @details UI 폴더가 아니라 표현 폴더(`Engine/Presentation`, 게임 코드가 UI 없이 아는 표현의 낱말)에 둔다. 게임 창 위에 겹치는 층의 이름이라 UI 를 짓지 않는 구성(전용 서버)의 게임 데이터도 이 형식을 칸으로 든다(`IUILayerVisibility`).
  */
 #pragma once
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

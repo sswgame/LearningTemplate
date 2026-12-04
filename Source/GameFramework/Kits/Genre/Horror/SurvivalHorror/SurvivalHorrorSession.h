@@ -5,12 +5,12 @@
  * @details 시간은 `update` 로만 흐르고 난수를 쓰지 않는다(결정적). 지도는 게임이 가진 `AreaGraph` 를 빌려 쓴다(방문 상태는 그쪽에 남는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 

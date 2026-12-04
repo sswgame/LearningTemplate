@@ -6,11 +6,11 @@
  *          글자 하나 ↔ 니블은 할당 없는 바닥(`CharUtil`, 층 0) 하나가 정하고 이 파일은 그 위의 `string` · `vector` 편의만 둔다(글자표를 따로 두지 않는다).
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

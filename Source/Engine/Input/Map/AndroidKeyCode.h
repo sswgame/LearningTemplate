@@ -5,7 +5,7 @@
  *          하나씩 같은지 `static_assert` 로 본다(Input/Android/InputKeyTableAndroid.cpp) — 데스크톱 단위 테스트(PlatformInputTest)가 표를 보고, Android 빌드가 값을 본다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

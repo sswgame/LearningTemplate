@@ -14,9 +14,9 @@
  * 빌더가 타입을 가르는 법을 함께 정해야 합니다(조용히 잘못된 캐스트가 되지 않습니다).
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"

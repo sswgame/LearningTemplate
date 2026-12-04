@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModResolver.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
 
 namespace sw

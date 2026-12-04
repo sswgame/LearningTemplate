@@ -10,11 +10,11 @@
  *          이름 바꾸기)에 굳힌다(`freezeLocalIDs`). 코드가 붙인 것(`GameObject::addComponent`)은 같은 값을 붙일 때 적는다(`freezeLocalID`). 난수 id 는 에디터 복사만 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

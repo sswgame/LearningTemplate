@@ -10,9 +10,9 @@
  *          - 값은 BitStream 으로 버전 1, 문자열 여섯 개(instigator, action, subject, before, after, memo), 시각을 담는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/Name/hashed_string.h"

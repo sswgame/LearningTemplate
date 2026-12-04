@@ -16,17 +16,17 @@
  *          평가 함수는 게임 모듈의 코드일 수 있으므로 핫 리로드 뒤에는 식을 다시 컴파일한다(`BehaviorTree` 의 함수 포인터와 같은 규칙).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/CompareOp.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Behavior/RegisteredParams.h"
-#include "Engine/Foundation/CompareOp.h"
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

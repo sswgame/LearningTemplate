@@ -12,12 +12,12 @@
  *          보조 창의 생성 · 크기 · 파괴는 ImGui 가 UI 스레드에서 부르고, 낸 스냅샷이 다 그려진 뒤(`DrawSnapshotHandoff::waitForIdle`) 디바이스가 렌더 스레드와 GPU 를 비우고 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
+#include "Engine/Base/IRenderTargetDeclarationSink.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw

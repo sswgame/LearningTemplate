@@ -3,10 +3,10 @@
  * @brief JSON lines 로그 장치입니다. 한 줄에 JSON 객체 하나를 표준 출력에 씁니다(컨테이너 · 로그 수집기가 그대로 먹는 모양).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Log/Output/ILogOutput.h"
 

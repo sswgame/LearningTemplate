@@ -8,13 +8,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
@@ -1011,8 +1011,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedComputeBindingTakesValues )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     RenderPipelineAsset rejected;
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "Role", "<item>A</item>", 1, "Compute" ) ) ); // 값은 이름 바인딩만
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "Role", threeInputs, 0, "Compute" ) ) );      // RW 칸 바인딩은 입력 둘 · 깊이 없음
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "Role", "<item>A</item>", 1, "Compute" ) ) );                                    // 값은 이름 바인딩만
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "Role", threeInputs, 0, "Compute" ) ) );                                         // RW 칸 바인딩은 입력 둘 · 깊이 없음
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "Name", "<item>A</item>", shaderslot::kRootConstantDwords - 3u, "Compute" ) ) ); // 크기 둘 + 출력 + 입력 하나 + 값이 블록보다 한 칸 많다
 }
 

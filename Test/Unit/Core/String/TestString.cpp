@@ -3,8 +3,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

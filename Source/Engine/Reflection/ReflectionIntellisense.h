@@ -16,7 +16,7 @@
  *          빌드에는 영향이 없습니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/AnnotationKey.h"
 

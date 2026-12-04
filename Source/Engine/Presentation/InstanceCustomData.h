@@ -12,7 +12,7 @@
  *          칸 수는 언리얼의 36 실수보다 적다: 인스턴스 원소가 모든 인스턴스에 드는 비용이라 원소 안에 둘만 둔다. 더 필요해지면 번호로 가리키는 별도 버퍼를 둔다(슬롯을 쓰는 변경이다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

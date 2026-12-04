@@ -8,12 +8,12 @@
  *          버스마다 채널 구성이 있다(`AudioBusDef::_channels`): 출력 레이아웃이거나 두 채널이다. 이펙트는 버스의 레이아웃으로 만들고, 채널 수가 다른 버스로 갈 때만 `accumulateBus` 가 바꾼다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
