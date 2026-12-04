@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -73,17 +74,12 @@ namespace sw
                 auto [region, bRegionRead] = AppearanceXMLUtil::readProperties<WrinkleRegionDef>( node, context, sourceName );
                 if ( bRegionRead == false )
                     return;
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-                {
-                    if ( child.isNamed( "Source" ) == false )
-                    {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
-                        continue;
-                    }
-                    auto [source, bSourceRead] = AppearanceXMLUtil::readProperties<WrinkleSourceDef>( child, context, sourceName );
-                    if ( bSourceRead )
-                        region._listSource.push_back( source );
-                }
+                using Element                          = XMLCatalogElement<WrinkleReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&WrinkleReader::readSource>( "Source" ),
+                };
+                WrinkleReader reader{ region, sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
                 if ( VectorUtil::containsBy<&WrinkleRegionDef::_region>( inoutProfile._listWrinkle, region._region ) )
                     context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats wrinkle region '%#'", sourceName, inoutProfile._id.c_str(), region._region.c_str() );
                 else
@@ -94,52 +90,85 @@ namespace sw
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
                 (void)AppearanceXMLUtil::overlayProperties( node, outProfile, context, sourceName, { "id" } );
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-                {
-                    const utf8* pName = child.getName();
-                    if ( XMLNode::isSameName( pName, "BodyChannel" ) )
-                    {
-                        auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<BodyChannelLayerDef>( child, context, sourceName );
-                        if ( bLayerRead )
-                            outProfile._listChannel.push_back( layer );
-                    }
-                    else if ( XMLNode::isSameName( pName, "Jiggle" ) )
-                    {
-                        auto [group, bRead] = AppearanceXMLUtil::readProperties<RigJiggleGroupParams>( child, context, sourceName );
-                        if ( bRead && VectorUtil::containsBy<&RigJiggleGroupParams::_group>( outProfile._listJiggle, group._group ) )
-                            context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", sourceName, outProfile._id.c_str(), group._group.c_str() );
-                        else if ( bRead )
-                            outProfile._listJiggle.push_back( group );
-                    }
-                    else if ( XMLNode::isSameName( pName, "ActionScale" ) )
-                    {
-                        auto [scale, bScaleRead] = AppearanceXMLUtil::readProperties<BodyActionScaleDef>( child, context, sourceName );
-                        if ( bScaleRead )
-                            outProfile._listActionScale.push_back( scale );
-                    }
-                    else if ( XMLNode::isSameName( pName, "Wrinkle" ) )
-                    {
-                        readWrinkle( child, outProfile, context, sourceName );
-                    }
-                    else if ( XMLNode::isSameName( pName, "Pupil" ) )
-                    {
-                        auto [pupil, bPupilRead] = AppearanceXMLUtil::readProperties<BodyPupilDef>( child, context, sourceName );
-                        outProfile._pupil        = std::move( pupil );
-                        outProfile._bHasPupil    = bPupilRead ? SW_TRUE : SW_FALSE;
-                        const bool bInvalidPupil = outProfile._pupil._minSize > outProfile._pupil._maxSize || outProfile._pupil._darkLuminance >= outProfile._pupil._brightLuminance;
-                        if ( bInvalidPupil )
-                            context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", sourceName, outProfile._id.c_str() );
-                    }
-                    else if ( XMLNode::isSameName( pName, "Fluid" ) )
-                    {
-                        readFluid( child, outProfile, context, sourceName );
-                    }
-                    else
-                    {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
-                    }
-                }
+                // 동공은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게).
+                using Element                          = XMLCatalogElement<ProfileReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&ProfileReader::readChannel>( "BodyChannel" ),
+                    Element::of<&ProfileReader::readJiggle>( "Jiggle" ),
+                    Element::of<&ProfileReader::readActionScale>( "ActionScale" ),
+                    Element::of<&ProfileReader::readWrinkle>( "Wrinkle" ),
+                    Element::of<&ProfileReader::readPupil>( "Pupil" ).once(),
+                    Element::of<&ProfileReader::readFluid>( "Fluid" ),
+                };
+                ProfileReader reader{ outProfile, sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
             }
+
+            /** @brief 주름 영역의 `<Source>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            struct WrinkleReader
+            {
+                WrinkleRegionDef& _region;
+                string_view       _sourceName;
+
+                bool readSource( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [source, bSourceRead] = AppearanceXMLUtil::readProperties<WrinkleSourceDef>( node, context, _sourceName );
+                    if ( bSourceRead )
+                        _region._listSource.push_back( source );
+                    return true;
+                }
+            };
+
+            /** @brief 몸 프로필 하나의 자식을 읽는 쪽입니다. 줄은 늘 true 다(위와 같은 까닭). */
+            struct ProfileReader
+            {
+                CharacterBodyProfileDef& _profile;
+                string_view              _sourceName;
+
+                bool readChannel( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<BodyChannelLayerDef>( node, context, _sourceName );
+                    if ( bLayerRead )
+                        _profile._listChannel.push_back( layer );
+                    return true;
+                }
+                bool readJiggle( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [group, bRead] = AppearanceXMLUtil::readProperties<RigJiggleGroupParams>( node, context, _sourceName );
+                    if ( bRead && VectorUtil::containsBy<&RigJiggleGroupParams::_group>( _profile._listJiggle, group._group ) )
+                        context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", _sourceName, _profile._id.c_str(), group._group.c_str() );
+                    else if ( bRead )
+                        _profile._listJiggle.push_back( group );
+                    return true;
+                }
+                bool readActionScale( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [scale, bScaleRead] = AppearanceXMLUtil::readProperties<BodyActionScaleDef>( node, context, _sourceName );
+                    if ( bScaleRead )
+                        _profile._listActionScale.push_back( scale );
+                    return true;
+                }
+                bool readWrinkle( const XMLNode& node, ValidationContext& context )
+                {
+                    BodyProfileInternal::readWrinkle( node, _profile, context, _sourceName );
+                    return true;
+                }
+                bool readPupil( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [pupil, bPupilRead] = AppearanceXMLUtil::readProperties<BodyPupilDef>( node, context, _sourceName );
+                    _profile._pupil          = std::move( pupil );
+                    _profile._bHasPupil      = bPupilRead ? SW_TRUE : SW_FALSE;
+                    const bool bInvalidPupil = _profile._pupil._minSize > _profile._pupil._maxSize || _profile._pupil._darkLuminance >= _profile._pupil._brightLuminance;
+                    if ( bInvalidPupil )
+                        context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", _sourceName, _profile._id.c_str() );
+                    return true;
+                }
+                bool readFluid( const XMLNode& node, ValidationContext& context )
+                {
+                    BodyProfileInternal::readFluid( node, _profile, context, _sourceName );
+                    return true;
+                }
+            };
         };
     } // namespace
 } // namespace sw
@@ -212,25 +241,34 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
+        struct CatalogReader
         {
-            if ( node.isNamed( "BodyProfile" ) == false )
+            CharacterBodyProfileCatalog& _catalog;
+            string_view                  _sourceName;
+
+            bool readProfile( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
-                continue;
+                CharacterBodyProfileDef profile;
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, _sourceName );
+                if ( profile._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                if ( _catalog.findProfile( profile._id ) != nullptr )
+                {
+                    context.addError( "Appearance.IDDuplicate", "%#: <BodyProfile> has a duplicate id '%#'", _sourceName, profile._id.c_str() );
+                    return true;
+                }
+                BodyProfileInternal::readProfile( node, profile, context, _sourceName );
+                _catalog._listProfile.push_back( std::move( profile ) );
+                return true;
             }
-            CharacterBodyProfileDef profile;
-            AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, sourceName );
-            if ( profile._id.empty() )
-                continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
-            if ( findProfile( profile._id ) != nullptr )
-            {
-                context.addError( "Appearance.IDDuplicate", "%#: <BodyProfile> has a duplicate id '%#'", sourceName, profile._id.c_str() );
-                continue;
-            }
-            BodyProfileInternal::readProfile( node, profile, context, sourceName );
-            _listProfile.push_back( std::move( profile ) );
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readProfile>( "BodyProfile" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }
 

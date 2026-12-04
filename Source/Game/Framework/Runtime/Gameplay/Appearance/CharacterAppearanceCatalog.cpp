@@ -12,6 +12,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
@@ -125,6 +126,57 @@ namespace sw
                 }
             }
 
+            /** @brief `<Equip slot>` 의 `<Value>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            struct SlotReader
+            {
+                CharacterAppearanceSlotDef& _slot;
+                const hashed_string&        _presetID;
+                string_view                 _sourceName;
+
+                bool readValue( const XMLNode& node, ValidationContext& context )
+                {
+                    readItemValue( node, _slot, context, _sourceName, _presetID );
+                    return true;
+                }
+            };
+
+            /** @brief 프리셋 하나의 자식(`<Value>` · `<Equip>` · `<SkinLayer>` · `<SocketOverride>`)을 읽는 쪽입니다. 줄은 늘 true 다(위와 같은 까닭). */
+            struct PresetReader
+            {
+                CharacterAppearanceDef& _def;
+                string_view             _sourceName;
+
+                bool readValue( const XMLNode& node, ValidationContext& context )
+                {
+                    CharacterAppearanceInternal::readValue( node, _def, context, _sourceName );
+                    return true;
+                }
+                bool readEquip( const XMLNode& node, ValidationContext& context )
+                {
+                    CharacterAppearanceInternal::readEquip( node, _def, context, _sourceName );
+                    return true;
+                }
+                bool readSkinLayer( const XMLNode& node, ValidationContext& context )
+                {
+                    SkinLayerValue layer;
+                    if ( layer.readFromXML( node, context, _sourceName ) )
+                        _def._listSkinLayer.push_back( layer );
+                    return true;
+                }
+                bool readSocketOverride( const XMLNode& node, ValidationContext& context )
+                {
+                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSocketAttribute, context, _sourceName );
+                    AppearanceSocketOverride socketOverride;
+                    AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, socketOverride._name, context, _sourceName );
+                    AppearanceXMLUtil::readPlacement( node, "parent", socketOverride._placement, context, _sourceName );
+                    if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
+                        context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", _sourceName, _def._id.c_str() );
+                    else
+                        _def._listSocketOverride.push_back( socketOverride );
+                    return true;
+                }
+            };
+
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, context, sourceName );
@@ -145,13 +197,12 @@ namespace sw
                 (void)XMLReadUtil::readAttribute( node, "visible", Requirement::Optional, context, slot._visibleVisual );
                 (void)XMLReadUtil::readAttribute( node, "state", Requirement::Optional, context, slot._state );
                 AppearanceXMLUtil::readAttributeInRange( node, "damage", Requirement::Optional, 0.0f, 1.0f, slot._damage, context, sourceName );
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-                {
-                    if ( child.isNamed( "Value" ) )
-                        readItemValue( child, slot, context, sourceName, inoutDef._id );
-                    else
-                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
-                }
+                using Element                          = XMLCatalogElement<SlotReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&SlotReader::readValue>( "Value" ),
+                };
+                SlotReader reader{ slot, inoutDef._id, sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
                 if ( slot._slot.empty() )
                 {
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", sourceName, inoutDef._id.c_str() );
@@ -173,39 +224,15 @@ namespace sw
                 // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
                 (void)AppearanceXMLUtil::overlayProperties( node, outDef, context, sourceName, { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags );
-                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-                {
-                    const utf8* pName = child.getName();
-                    if ( XMLNode::isSameName( pName, "Value" ) )
-                    {
-                        readValue( child, outDef, context, sourceName );
-                    }
-                    else if ( XMLNode::isSameName( pName, "Equip" ) )
-                    {
-                        readEquip( child, outDef, context, sourceName );
-                    }
-                    else if ( XMLNode::isSameName( pName, "SkinLayer" ) )
-                    {
-                        SkinLayerValue layer;
-                        if ( layer.readFromXML( child, context, sourceName ) )
-                            outDef._listSkinLayer.push_back( layer );
-                    }
-                    else if ( XMLNode::isSameName( pName, "SocketOverride" ) )
-                    {
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, context, sourceName );
-                        AppearanceSocketOverride socketOverride;
-                        AppearanceXMLUtil::readAttribute( child, "name", Requirement::Required, socketOverride._name, context, sourceName );
-                        AppearanceXMLUtil::readPlacement( child, "parent", socketOverride._placement, context, sourceName );
-                        if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
-                            context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", sourceName, outDef._id.c_str() );
-                        else
-                            outDef._listSocketOverride.push_back( socketOverride );
-                    }
-                    else
-                    {
-                        AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
-                    }
-                }
+                using Element                          = XMLCatalogElement<PresetReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&PresetReader::readValue>( "Value" ),
+                    Element::of<&PresetReader::readEquip>( "Equip" ),
+                    Element::of<&PresetReader::readSkinLayer>( "SkinLayer" ),
+                    Element::of<&PresetReader::readSocketOverride>( "SocketOverride" ),
+                };
+                PresetReader reader{ outDef, sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
             }
 
             // --- 쓰기 — 위 읽기와 같은 형식(이름 목록은 쉼표, 색은 공백으로 나눈 rgba, 색 목록은 ;) -----------------------------------------
@@ -490,26 +517,35 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
+        struct CatalogReader
         {
-            if ( node.isNamed( "CharacterAppearance" ) == false )
+            CharacterAppearanceCatalog& _catalog;
+            string_view                 _sourceName;
+
+            bool readPreset( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
-                continue;
+                CharacterAppearanceDef def;
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, def._id, context, _sourceName );
+                if ( def._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                if ( _catalog.findPreset( def._id ) != nullptr )
+                {
+                    context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", _sourceName, def._id.c_str() );
+                    return true;
+                }
+                def._source = string( _sourceName );
+                CharacterAppearanceInternal::readPreset( node, def, context, _sourceName );
+                _catalog._listPreset.push_back( def );
+                return true;
             }
-            CharacterAppearanceDef def;
-            AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, def._id, context, sourceName );
-            if ( def._id.empty() )
-                continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
-            if ( findPreset( def._id ) != nullptr )
-            {
-                context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", sourceName, def._id.c_str() );
-                continue;
-            }
-            def._source = string( sourceName );
-            CharacterAppearanceInternal::readPreset( node, def, context, sourceName );
-            _listPreset.push_back( def );
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readPreset>( "CharacterAppearance" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }
 

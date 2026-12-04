@@ -61,8 +61,6 @@ namespace sw
             return reportUnknownAttributes( node, arrKnown, static_cast<uint32>( Count ), context, sourceName );
         }
         static bool reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnownName, uint32 knownCount, ValidationContext& context, string_view sourceName );
-        /** @brief "알 수 없는 원소" 오류를 추가합니다. */
-        static void reportUnknownChild( const XMLNode& parent, const XMLNode& child, ValidationContext& context, string_view sourceName );
 
         /**
          * @brief 속성 하나를 공용 읽기(`XMLReadUtil::readAttribute`)로 읽습니다. 없을 때 · 깨졌을 때의 규칙은 공용 읽기와 같고, 오류 글 머리에 @p sourceName 을 답니다.

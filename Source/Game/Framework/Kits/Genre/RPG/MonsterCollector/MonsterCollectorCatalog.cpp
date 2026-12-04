@@ -227,22 +227,13 @@ namespace sw
         }
         bValid = Internal::readStats( node, "stats", Requirement::Required, 1, context, def._arrBaseStat ) && bValid;
         bValid = Internal::readStats( node, "evYield", Requirement::Optional, 0, context, def._arrEvYield ) && bValid;
-        for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Learn" ) )
-            {
-                bValid = GameDataXML::readInto( child, context, def._listLearn ) && bValid;
-            }
-            else if ( child.isNamed( "Evolve" ) )
-            {
-                bValid = GameDataXML::readInto( child, context, def._listEvolution ) && bValid;
-            }
-            else
-            {
-                context.addError( "MonsterCollectorCatalog.SpeciesUnknownChild", "species '%#' has an unknown child <%#>", def._id.c_str(), child.getName() );
-                bValid = false;
-            }
-        }
+
+        using Element                          = XMLCatalogElement<MonsterSpeciesDef>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&MonsterSpeciesDef::_listLearn>( "Learn" ),
+            Element::of<&MonsterSpeciesDef::_listEvolution>( "Evolve" ),
+        };
+        bValid = XMLCatalogReadResult::readChildren( def, node, context, kArrElement ).isClean() && bValid;
         if ( bValid == false )
             return false;
         // 레벨 순서가 흐트러져 있어도 "그 레벨까지 배운 마지막 네 개"가 맞게 나오도록 정렬한다. 같은 레벨은 적힌 순서를 지킨다.

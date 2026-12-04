@@ -95,11 +95,6 @@ namespace sw
         return false;
     }
 
-    void AppearanceXMLUtil::reportUnknownChild( const XMLNode& parent, const XMLNode& child, ValidationContext& context, string_view sourceName )
-    {
-        context.addError( "Appearance.UnknownElement", "%#: <%#> has unknown element <%#>", sourceName, parent.getName(), child.getName() );
-    }
-
     void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, hashed_string& inoutValue, ValidationContext& context,
                                            string_view sourceName )
     {

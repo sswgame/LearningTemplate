@@ -59,19 +59,32 @@ namespace sw
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLCatalogReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
         {
-            XMLCatalogReadResult result = validateNames( root._node, context, arrElement );
-            for ( XMLNode node = root._node.findChild(); node; node = node.findNextSibling() )
+            XMLCatalogReadResult result = readChildren( catalog, root._node, context, arrElement );
+            reportIfEmpty( root._node, context, result, arrElement );
+            return result;
+        }
+
+        /**
+         * @brief 원소 @p parent 의 자식(정의 안의 섹션 · 목록 원소)을 같은 표로 적힌 순서대로 읽습니다. 루트 읽기와 달리 빈 경고는 없습니다(자식은 없어도 된다).
+         * @details 표에 없는 이름은 `Xml.UnknownElement`, `once` 줄을 두 번 적으면 `Xml.RepeatedElement` 이고 모두 실패로 셉니다. 유니티 `[XmlElement]` · 언리얼 `UPROPERTY` 처럼 자식 이름을 칸에 붙인다.
+         *          @p sourceLabel 을 주면 이름 오류를 그 출처로 적는다. 한 문맥에 여러 파일을 모으는 읽기(외형)가 파일 이름을 넘긴다.
+         */
+        template <typename TReader, size_t Count>
+        [[nodiscard]] static XMLCatalogReadResult readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const XMLCatalogElement<TReader> ( &arrElement )[Count],
+                                                                string_view sourceLabel = {} )
+        {
+            XMLCatalogReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            for ( XMLNode node = parent.findChild(); node; node = node.findNextSibling() )
             {
-                for ( const XMLCatalogElement<TCatalog>& element : arrElement )
+                for ( const XMLCatalogElement<TReader>& element : arrElement )
                 {
                     if ( node.isNamed( element._pName ) )
                     {
-                        addResult( result, element, element._pRead( catalog, node, context ) );
+                        addResult( result, element, element._pRead( reader, node, context ) );
                         break;
                     }
                 }
             }
-            reportIfEmpty( root._node, context, result, arrElement );
             return result;
         }
 
@@ -79,33 +92,78 @@ namespace sw
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLCatalogReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
         {
-            XMLCatalogReadResult result = validateNames( root._node, context, arrElement );
-            for ( const XMLCatalogElement<TCatalog>& element : arrElement )
+            XMLCatalogReadResult result = readChildrenInTableOrder( catalog, root._node, context, arrElement );
+            reportIfEmpty( root._node, context, result, arrElement );
+            return result;
+        }
+        /** @brief `readChildren` 의 표 순서 버전입니다. 뒤 줄이 앞 줄의 결과를 찾아보는 정의(부품 → 상태)가 씁니다. */
+        template <typename TReader, size_t Count>
+        [[nodiscard]] static XMLCatalogReadResult readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context, const XMLCatalogElement<TReader> ( &arrElement )[Count],
+                                                                            string_view sourceLabel = {} )
+        {
+            XMLCatalogReadResult result = validateNames( parent, context, arrElement, sourceLabel );
+            for ( const XMLCatalogElement<TReader>& element : arrElement )
             {
-                for ( XMLNode node = root._node.findChild( element._pName ); node; node = node.findNextSibling( element._pName ) )
+                for ( XMLNode node = parent.findChild( element._pName ); node; node = node.findNextSibling( element._pName ) )
                 {
-                    addResult( result, element, element._pRead( catalog, node, context ) );
+                    addResult( result, element, element._pRead( reader, node, context ) );
                 }
             }
-            reportIfEmpty( root._node, context, result, arrElement );
+            return result;
+        }
+
+        /**
+         * @brief 원소 @p node 하나를 표에서 이름이 같은 줄로 읽습니다. 부모 없이 받은 원소(문서 루트 이름으로 데이터 종류를 고르는 묶음)가 씁니다.
+         * @details 표에 없는 이름은 `Xml.UnknownElement` 이고 실패로 셉니다. @p sourceLabel 은 `readChildren` 과 같습니다.
+         */
+        template <typename TReader, size_t Count>
+        [[nodiscard]] static XMLCatalogReadResult readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLCatalogElement<TReader> ( &arrElement )[Count],
+                                                               string_view sourceLabel = {} )
+        {
+            XMLCatalogReadResult result;
+            for ( const XMLCatalogElement<TReader>& element : arrElement )
+            {
+                if ( node.isNamed( element._pName ) )
+                {
+                    addResult( result, element, element._pRead( reader, node, context ) );
+                    return result;
+                }
+            }
+            reportUnknownElement( context, node.getName(), sourceLabel );
+            ++result._failedCount;
             return result;
         }
 
     private:
-        /** @brief 표에 없는 이름의 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
+        /** @brief 표에 없는 이름의 원소와 두 번 적은 `once` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TCatalog, size_t Count>
-        [[nodiscard]] static XMLCatalogReadResult validateNames( const XMLNode& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
+        [[nodiscard]] static XMLCatalogReadResult validateNames( const XMLNode& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count],
+                                                                 string_view sourceLabel = {} )
         {
             const utf8* arrName[Count];
             for ( size_t index = 0; index < Count; ++index )
             {
                 arrName[index] = arrElement[index]._pName;
             }
+            const string previousLabel = context.getSourceLabel();
+            if ( sourceLabel.empty() == false )
+                context.setSource( 0, sourceLabel );
             vector<const utf8*>  listUnknown;
             XMLCatalogReadResult result;
             result._failedCount = root.collectUnknownChildren( arrName, static_cast<uint32>( Count ), listUnknown );
             if ( result._failedCount > 0 )
                 (void)root.reportUnknownChildren( arrName, static_cast<uint32>( Count ), context );
+            for ( const XMLCatalogElement<TCatalog>& element : arrElement )
+            {
+                const XMLNode first = element._bOnce == SW_TRUE ? root.findChild( element._pName ) : XMLNode{};
+                if ( first && first.findNextSibling( element._pName ) )
+                {
+                    reportRepeated( context, root.getName(), element._pName );
+                    ++result._failedCount;
+                }
+            }
+            if ( sourceLabel.empty() == false )
+                context.setSource( 0, previousLabel );
             return result;
         }
         template <typename TCatalog>
@@ -133,6 +191,10 @@ namespace sw
         }
         /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 호출한 쪽은 0 을 실패로 받습니다. */
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
+        /** @brief 한 번만 적는 원소를 되풀이했다고 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다. */
+        static void reportRepeated( ValidationContext& context, const utf8* pParentName, const utf8* pName );
+        /** @brief 부모 없이 받은 원소 @p pName 이 표에 없다고 @p context 에 오류로 적습니다(`Xml.UnknownElement`). */
+        static void reportUnknownElement( ValidationContext& context, const utf8* pName, string_view sourceLabel );
     };
 } // namespace sw
 
@@ -140,8 +202,9 @@ namespace sw
 {
     /**
      * @struct XMLCatalogElement
-     * @brief 카탈로그 루트의 원소 한 종류입니다. `of` 가 칸의 형식으로 읽기를 고릅니다.
-     * @details `GameCatalog` · `vector` 칸은 항목을 더하고(`GameDataXML::readInto`), 그 밖의 칸은 설정 하나(`readValue` — 읽기에 성공해야 바꾼다), `bool ( const XMLNode&, ValidationContext& )` 멤버 함수는 손 읽기다.
+     * @brief 카탈로그 루트나 정의 원소 아래의 원소 한 종류입니다. `of` 가 칸의 형식으로 읽기를 고릅니다.
+     * @details `GameCatalog` · `vector` 칸은 항목을 더하고(`GameDataXML::readInto`), 그 밖의 칸은 설정 하나(`readValue` — 읽기에 성공해야 바꾼다)다.
+     *          `bool ( const XMLNode&, ValidationContext& )` 멤버 함수와 `bool ( TCatalog&, const XMLNode&, ValidationContext& )` 함수는 손 읽기다.
      */
     template <typename TCatalog>
     struct XMLCatalogElement
@@ -151,21 +214,24 @@ namespace sw
         const utf8*            _pName;
         ReadFunction           _pRead;
         uint8                  _bCounted : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
+        uint8                  _bOnce    : 1;
+        [[maybe_unused]] uint8 _reserved : 6;
 
-        /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 멤버 함수를 읽는 줄입니다. */
+        /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
         template <auto pFirst, auto... listRest>
         [[nodiscard]] static constexpr XMLCatalogElement of( const utf8* pName )
         {
-            return XMLCatalogElement{ pName, &readThrough<pFirst, listRest...>, SW_TRUE, 0 };
+            return XMLCatalogElement{ pName, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, 0 };
         }
         /** @brief 루트 읽기가 표 앞에서 이미 읽은 원소의 이름입니다(규칙을 한 번에 조립하는 카탈로그). 모르는 원소로 알리지 않고 세지 않습니다. */
         [[nodiscard]] static constexpr XMLCatalogElement known( const utf8* pName )
         {
-            return XMLCatalogElement{ pName, &readNothing, SW_FALSE, 0 };
+            return XMLCatalogElement{ pName, &readNothing, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 읽어도 항목 수로 세지 않는 줄입니다(규칙 · 곡선처럼 그것만 있으면 빈 파일인 원소). */
-        [[nodiscard]] constexpr XMLCatalogElement uncounted() const { return XMLCatalogElement{ _pName, _pRead, SW_FALSE, 0 }; }
+        [[nodiscard]] constexpr XMLCatalogElement uncounted() const { return XMLCatalogElement{ _pName, _pRead, SW_FALSE, _bOnce, 0 }; }
+        /** @brief 한 번만 적는 줄입니다(섹션 하나). 두 번 적으면 표가 오류로 알린다(`Xml.RepeatedElement`). */
+        [[nodiscard]] constexpr XMLCatalogElement once() const { return XMLCatalogElement{ _pName, _pRead, _bCounted, SW_TRUE, 0 }; }
 
     private:
         [[nodiscard]] static bool readNothing( TCatalog&, const XMLNode&, ValidationContext& ) { return true; }
@@ -176,6 +242,11 @@ namespace sw
             {
                 static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
                 return ( catalog.*pFirst )( node, context );
+            }
+            else if constexpr ( std::is_member_object_pointer_v<decltype( pFirst )> == false )
+            {
+                static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
+                return pFirst( catalog, node, context );
             }
             else
             {

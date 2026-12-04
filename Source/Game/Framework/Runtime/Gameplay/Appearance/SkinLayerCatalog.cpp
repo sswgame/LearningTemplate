@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -290,26 +291,35 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+        struct CatalogReader
         {
-            if ( node.isNamed( "SkinLayer" ) == false )
+            SkinLayerCatalog& _catalog;
+            string_view       _sourceName;
+
+            bool readLayer( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
-                continue;
+                auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<SkinLayerDef>( node, context, _sourceName );
+                if ( bLayerRead == false )
+                    return true;
+                const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
+                if ( bInvalidRegion )
+                    context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", _sourceName, layer._id.c_str() );
+                if ( _catalog.findLayer( layer._id ) != nullptr )
+                {
+                    context.addError( "Appearance.IDDuplicate", "%#: <SkinLayer> has a duplicate id '%#'", _sourceName, layer._id.c_str() );
+                    return true;
+                }
+                _catalog._listLayer.push_back( layer );
+                return true;
             }
-            auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<SkinLayerDef>( node, context, sourceName );
-            if ( bLayerRead == false )
-                continue;
-            const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
-            if ( bInvalidRegion )
-                context.addError( "Appearance.SkinLayerRegionInvalid", "%#: skin layer '%#' needs regionMin < regionMax", sourceName, layer._id.c_str() );
-            if ( findLayer( layer._id ) != nullptr )
-            {
-                context.addError( "Appearance.IDDuplicate", "%#: <SkinLayer> has a duplicate id '%#'", sourceName, layer._id.c_str() );
-                continue;
-            }
-            _listLayer.push_back( layer );
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readLayer>( "SkinLayer" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }
 

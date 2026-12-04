@@ -84,6 +84,35 @@ namespace sw
                 }
                 return bValid;
             }
+
+            /** @brief `<Interaction>` 의 `<Step>` 을 읽는 쪽입니다. 단계는 루트에 적은 첫 단계 칸에서 시작한다. */
+            struct InteractionReader
+            {
+                InteractionDef&           _def;
+                const InteractionStepDef& _rootStep;
+
+                bool readStepElement( const XMLNode& node, ValidationContext& context )
+                {
+                    InteractionStepDef step  = _rootStep;
+                    const bool         bRead = readStep( node, step, context, nullptr );
+                    _def._listStep.push_back( step );
+                    return bRead;
+                }
+            };
+
+            /** @brief `<SmartObject>` 의 `<Slot>` 을 읽는 쪽입니다. 각은 도(±360)로 적는다(PROPERTY 가 본다). */
+            struct SmartObjectReader
+            {
+                SmartObjectDef& _def;
+
+                bool readSlot( const XMLNode& node, ValidationContext& context )
+                {
+                    auto [slot, bSlotRead] = XMLFields::readProperties<SmartObjectSlotDef>( node, context, { "tags" } );
+                    readTags( node.getAttributeText( "tags" ), slot._tags );
+                    _def._listSlot.push_back( slot );
+                    return bSlotRead;
+                }
+            };
         };
 
     } // namespace
@@ -120,20 +149,14 @@ namespace sw
         Internal::readTags( node.getAttributeText( "forbiddenTags" ), def._forbiddenTags );
 
         InteractionStepDef rootStep;
-        read._bValid  = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && read._bValid;
-        XMLNode child = node.findChild();
-        for ( ; child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Step" ) == false )
-            {
-                context.addWarning( "InteractionCatalog.UnknownElementInteraction", "unknown element <%#> in <Interaction>", child.getName() );
-                read._bValid = false;
-                continue;
-            }
-            InteractionStepDef step = rootStep;
-            read._bValid            = Internal::readStep( child, step, context, nullptr ) && read._bValid;
-            def._listStep.push_back( step );
-        }
+        read._bValid = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && read._bValid;
+
+        using Element                          = XMLCatalogElement<Internal::InteractionReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::InteractionReader::readStepElement>( "Step" ),
+        };
+        Internal::InteractionReader reader{ def, rootStep };
+        read._bValid = XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
         if ( def._listStep.empty() )
             def._listStep.push_back( rootStep );
         for ( const InteractionStepDef& step : def._listStep )
@@ -147,19 +170,12 @@ namespace sw
     {
         using Internal                          = InteractionCatalogInternal;
         PropertyReadResult<SmartObjectDef> read = XMLFields::readProperties<SmartObjectDef>( node, context );
-        for ( XMLNode slotNode = node.findChild(); slotNode; slotNode = slotNode.findNextSibling() )
-        {
-            if ( slotNode.isNamed( "Slot" ) == false )
-            {
-                context.addWarning( "InteractionCatalog.UnknownElementSmartObject", "unknown element <%#> in <SmartObject>", slotNode.getName() );
-                read._bValid = false;
-                continue;
-            }
-            auto [slot, bSlotRead] = XMLFields::readProperties<SmartObjectSlotDef>( slotNode, context, { "tags" } ); // 각은 도(±360)로 적는다 — PROPERTY 가 본다
-            read._bValid           = bSlotRead && read._bValid;
-            Internal::readTags( slotNode.getAttributeText( "tags" ), slot._tags );
-            read._value._listSlot.push_back( slot );
-        }
+        using Element                           = XMLCatalogElement<Internal::SmartObjectReader>;
+        static constexpr Element kArrElement[]  = {
+            Element::of<&Internal::SmartObjectReader::readSlot>( "Slot" ),
+        };
+        Internal::SmartObjectReader reader{ read._value };
+        read._bValid = XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
         return read;
     }
 

@@ -221,25 +221,19 @@ namespace sw
         return bValid;
     }
 
+    template <ElementStepRuleKind Kind>
+    bool ElementRuleCatalog::loadStepRule( const XMLNode& node, ValidationContext& context )
+    {
+        ElementStepRule rule;
+        rule._kind = Kind;
+        if ( readStepRule( node, rule, context ) == false )
+            return false;
+        addStepRule( rule );
+        return true;
+    }
+
     bool ElementRuleCatalog::readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const
     {
-        if ( node.isNamed( "Expire" ) )
-        {
-            outRule._kind = ElementStepRuleKind::Expire;
-        }
-        else if ( node.isNamed( "Convert" ) )
-        {
-            outRule._kind = ElementStepRuleKind::Convert;
-        }
-        else if ( node.isNamed( "Spread" ) )
-        {
-            outRule._kind = ElementStepRuleKind::Spread;
-        }
-        else
-        {
-            context.addWarning( "ElementRuleCatalog.UnknownStepRuleExpire", "unknown step rule <%#> (Expire, Convert, Spread)", node.getName() );
-            return false;
-        }
         auto [params, bValid] = XMLFields::readProperties<ElementStepRuleParams>( node, context ); // 상태 필수 · 형태는 ENUM() 이름 · after >= 0
         bValid                = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
         bValid                = readIndex( params._neighbor, node, "neighbor", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
@@ -345,16 +339,13 @@ namespace sw
 
     bool ElementRuleCatalog::loadStep( const XMLNode& stepNode, ValidationContext& context )
     {
-        bool bValid = true;
-
-        for ( XMLNode ruleNode = stepNode.findChild(); ruleNode; ruleNode = ruleNode.findNextSibling() )
-        {
-            ElementStepRule rule;
-            if ( readStepRule( ruleNode, rule, context ) )
-                addStepRule( rule );
-            else
-                bValid = false;
-        }
-        return bValid;
+        // 규칙은 적힌 순서대로 모으고 적용한다(문서 순서).
+        using Element                          = XMLCatalogElement<ElementRuleCatalog>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Expire>>( "Expire" ),
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Convert>>( "Convert" ),
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Spread>>( "Spread" ),
+        };
+        return XMLCatalogReadResult::readChildren( *this, stepNode, context, kArrElement ).isClean();
     }
 } // namespace sw

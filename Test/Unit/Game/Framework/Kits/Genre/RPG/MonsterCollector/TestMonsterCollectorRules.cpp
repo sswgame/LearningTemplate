@@ -1481,7 +1481,6 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveSetsStatusBut" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveCannotChangeHP" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus" );
-    SW_EXPECT_LOG( "MonsterCollectorCatalog.SpeciesUnknownChild" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
