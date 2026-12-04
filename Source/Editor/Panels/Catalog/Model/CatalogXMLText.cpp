@@ -3,7 +3,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Core/Base/CharUtil.h"
-#include "Core/String/StringBuilder.h"
+#include "Core/String/TextCursor.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
@@ -20,24 +20,8 @@ namespace sw::editor
 
             static bool startsWithAt( string_view text, size_t position, string_view literal ) { return text.compare( position, literal.size(), literal ) == 0; }
 
-            static uint32 computeLineNumber( string_view text, size_t offset )
-            {
-                uint32 line = 1;
-                for ( size_t index = 0; index < offset && index < text.size(); ++index )
-                {
-                    if ( text[index] == '\n' )
-                        ++line;
-                }
-                return line;
-            }
-
-            /** @brief 읽기 오류입니다 — 문장은 무엇이 틀렸는지(리터럴), 대상은 `line N`. */
-            static Error fail( string_view text, size_t offset, const utf8* pWhat )
-            {
-                StringBuilder<constant::buffer::kMax64> lineBuilder;
-                lineBuilder.appendFormat( "line %#", computeLineNumber( text, offset ) );
-                return Error{ ErrorKind::InvalidArgument, pWhat, lineBuilder.view() };
-            }
+            /** @brief @p offset 자리의 읽기 오류입니다. 문장은 무엇이 틀렸는지(리터럴), 대상은 `line N, column M` 이다. */
+            static Error fail( string_view text, size_t offset, const utf8* pWhat ) { return TextCursor{ text, offset }.makeError( pWhat ); }
 
             /** @brief @p offset 가 있는 줄의 앞쪽 공백(들여쓰기)입니다. */
             static string readLineIndent( string_view text, size_t offset )
@@ -132,83 +116,62 @@ namespace sw::editor
                 return {};
             }
 
-            static void skipSpaces( string_view text, size_t& inoutCursor )
+            /** @brief 시작 태그 안의 속성 하나(`이름 = "값"`)를 @p cursor 에서 읽습니다. */
+            [[nodiscard]] static expected<void> readAttribute( TextCursor& cursor, CatalogXMLAttribute& outAttribute )
             {
-                while ( inoutCursor < text.size() && CharUtil::isSpace( text[inoutCursor] ) )
-                {
-                    ++inoutCursor;
-                }
-            }
-
-            /** @brief 시작 태그 안의 속성 하나(`이름 = "값"`)를 @p inoutCursor 에서 읽습니다. */
-            [[nodiscard]] static expected<void> readAttribute( string_view text, size_t& inoutCursor, CatalogXMLAttribute& outAttribute )
-            {
-                const size_t size       = text.size();
-                size_t       cursor     = inoutCursor;
-                outAttribute._nameBegin = static_cast<uint32>( cursor );
-                while ( cursor < size && isNameChar( text[cursor] ) )
-                {
-                    ++cursor;
-                }
-                if ( cursor == outAttribute._nameBegin )
-                    return unexpected( fail( text, cursor, "unexpected character in a start tag" ) );
-                outAttribute._name = string( text.substr( outAttribute._nameBegin, cursor - outAttribute._nameBegin ) );
-                skipSpaces( text, cursor );
-                if ( cursor >= size || text[cursor] != '=' )
-                    return unexpected( fail( text, cursor, "attribute without a value" ) );
-                ++cursor;
-                skipSpaces( text, cursor );
-                if ( cursor >= size || ( text[cursor] != '"' && text[cursor] != '\'' ) )
-                    return unexpected( fail( text, cursor, "attribute value must be quoted" ) );
-                const utf8   quote      = text[cursor];
-                const size_t valueBegin = cursor + 1;
-                const size_t valueEnd   = text.find( quote, valueBegin );
-                if ( valueEnd == string_view::npos )
-                    return unexpected( fail( text, cursor, "unterminated attribute value" ) );
+                outAttribute._nameBegin = static_cast<uint32>( cursor.getPosition() );
+                outAttribute._name      = string( cursor.readWhile( isNameChar ) );
+                if ( outAttribute._name.empty() )
+                    return unexpected( cursor.makeError( "unexpected character in a start tag" ) );
+                cursor.skipSpace();
+                if ( cursor.consume( '=' ) == false )
+                    return unexpected( cursor.makeError( "attribute without a value" ) );
+                cursor.skipSpace();
+                const utf8 quote = cursor.peek();
+                if ( quote != '"' && quote != '\'' )
+                    return unexpected( cursor.makeError( "attribute value must be quoted" ) );
+                const size_t closeOffset = cursor.getRest().find( quote, 1 );
+                if ( closeOffset == string_view::npos )
+                    return unexpected( cursor.makeError( "unterminated attribute value" ) );
+                const size_t valueBegin  = cursor.getPosition() + 1;
+                const size_t valueEnd    = cursor.getPosition() + closeOffset;
                 outAttribute._valueBegin = static_cast<uint32>( valueBegin );
                 outAttribute._valueEnd   = static_cast<uint32>( valueEnd );
-                outAttribute._value      = XMLDocument::unescapeString( text.substr( valueBegin, valueEnd - valueBegin ) );
-                inoutCursor              = valueEnd + 1;
+                outAttribute._value      = XMLDocument::unescapeString( cursor.getText().substr( valueBegin, valueEnd - valueBegin ) );
+                cursor.setPosition( valueEnd + 1 );
                 return {};
             }
 
             /** @brief `<이름 속성…>` 또는 `<이름 속성…/>` 시작 태그를 읽어 @p outElement 에 채웁니다. */
             [[nodiscard]] static expected<void> readStartTag( string_view text, size_t lessThan, CatalogXMLElement& outElement )
             {
-                const size_t size      = text.size();
-                outElement._begin      = static_cast<uint32>( lessThan );
-                size_t       cursor    = lessThan + 1;
-                const size_t nameBegin = cursor;
-                while ( cursor < size && isNameChar( text[cursor] ) )
-                {
-                    ++cursor;
-                }
-                if ( cursor == nameBegin )
+                outElement._begin = static_cast<uint32>( lessThan );
+                TextCursor cursor{ text, lessThan + 1 };
+                outElement._name = string( cursor.readWhile( isNameChar ) );
+                if ( outElement._name.empty() )
                     return unexpected( fail( text, lessThan, "element without a name" ) );
-                outElement._name = string( text.substr( nameBegin, cursor - nameBegin ) );
 
                 while ( true )
                 {
-                    skipSpaces( text, cursor );
-                    if ( cursor >= size )
+                    cursor.skipSpace();
+                    if ( cursor.isAtEnd() )
                         return unexpected( fail( text, lessThan, "unterminated start tag" ) );
-                    const utf8 ch = text[cursor];
-                    if ( ch == '>' )
+                    if ( cursor.consume( '>' ) )
                     {
-                        outElement._startTagEnd = static_cast<uint32>( cursor + 1 );
+                        outElement._startTagEnd = static_cast<uint32>( cursor.getPosition() );
                         return {};
                     }
-                    if ( ch == '/' )
+                    if ( cursor.peek() == '/' )
                     {
-                        if ( cursor + 1 >= size || text[cursor + 1] != '>' )
-                            return unexpected( fail( text, cursor, "stray '/' in a start tag" ) );
+                        if ( cursor.consume( "/>" ) == false )
+                            return unexpected( cursor.makeError( "stray '/' in a start tag" ) );
                         outElement._bSelfClosing = true;
-                        outElement._startTagEnd  = static_cast<uint32>( cursor + 2 );
+                        outElement._startTagEnd  = static_cast<uint32>( cursor.getPosition() );
                         return {};
                     }
 
                     CatalogXMLAttribute  attribute;
-                    const expected<void> read = readAttribute( text, cursor, attribute );
+                    const expected<void> read = readAttribute( cursor, attribute );
                     if ( read.has_value() == false )
                         return read;
                     outElement._listAttribute.push_back( std::move( attribute ) );

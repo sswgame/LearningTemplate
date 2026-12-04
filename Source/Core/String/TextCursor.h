@@ -34,6 +34,8 @@ namespace sw
         [[nodiscard]] bool isAtEnd() const { return _position >= _text.size(); }
         /** @brief 지금 위치부터 끝까지입니다. */
         [[nodiscard]] string_view getRest() const { return _text.substr( _position ); }
+        /** @brief @p start 부터 지금 위치 앞까지입니다(읽어 온 조각 — 원문 그대로 다시 쓸 때). */
+        [[nodiscard]] string_view sliceFrom( size_t start ) const { return start < _position ? _text.substr( start, _position - start ) : string_view{}; }
         /** @brief 지금 위치에서 @p ahead 글자 뒤의 바이트입니다. 글 밖이면 `'\0'` 입니다. */
         [[nodiscard]] utf8 peek( size_t ahead = 0 ) const { return ahead < _text.size() - _position ? _text[_position + ahead] : '\0'; }
         [[nodiscard]] bool startsWith( string_view literal ) const { return _text.substr( _position, literal.size() ) == literal; }

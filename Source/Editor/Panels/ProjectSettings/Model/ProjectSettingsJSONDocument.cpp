@@ -7,6 +7,7 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -100,15 +101,6 @@ namespace sw::editor
                 return false;
             }
 
-            static size_t skipSpace( string_view text, size_t position )
-            {
-                while ( position < text.size() && CharUtil::isSpace( text[position] ) )
-                {
-                    ++position;
-                }
-                return position;
-            }
-
             /** @brief 여는 따옴표 @p position 의 글 끝(닫는 따옴표 다음)입니다. 닫히지 않으면 npos 입니다. */
             static size_t skipString( string_view text, size_t position )
             {
@@ -122,15 +114,8 @@ namespace sw::editor
                 return string_view::npos;
             }
 
-            /** @brief 수 · 참거짓 · null 글의 끝입니다. */
-            static size_t skipScalar( string_view text, size_t position )
-            {
-                while ( position < text.size() && CharUtil::isSpace( text[position] ) == false && text[position] != ',' && text[position] != ']' && text[position] != '}' )
-                {
-                    ++position;
-                }
-                return position;
-            }
+            /** @brief 수 · 참거짓 · null 글의 글자입니다(공백 · `,` · `]` · `}` 앞까지). */
+            static bool isScalarChar( utf8 ch ) { return CharUtil::isSpace( ch ) == false && CharUtil::isAnyOf( ch, ",]}" ) == false; }
 
             /** @brief 마지막 줄바꿈 뒤의 공백(@p text 안에 줄바꿈이 없으면 빈 글)입니다 — 그 줄의 들여쓰기다. */
             static string_view getIndentAfterLastBreak( string_view text )
@@ -138,8 +123,7 @@ namespace sw::editor
                 const size_t lineBreak = text.rfind( '\n' );
                 if ( lineBreak == string_view::npos )
                     return {};
-                const string_view rest = text.substr( lineBreak + 1 );
-                return rest.substr( 0, skipSpace( rest, 0 ) );
+                return TextCursor{ text.substr( lineBreak + 1 ) }.readWhile( CharUtil::isSpace<utf8> );
             }
 
             /** @brief @p position 가 든 줄의 들여쓰기입니다. */
@@ -222,8 +206,11 @@ namespace sw::editor
         _readOnlyReason   = StringUtil::endsWith( absolutePath.str(), Internal::kGeneratedSuffix ) ? ProjectSettingsReadOnlyReason::Generated : ProjectSettingsReadOnlyReason::None;
         _sourceText       = string( text );
         (void)appendNode( document.getRoot(), {} ); // 첫 노드가 루트(`kRootNode`)다
-        size_t sourcePosition = 0;
-        if ( recordSourceSpans( kRootNode, sourcePosition ) == false || Internal::skipSpace( text, sourcePosition ) != text.size() )
+        size_t     sourcePosition = 0;
+        const bool bRecorded      = recordSourceSpans( kRootNode, sourcePosition );
+        TextCursor trailing{ text, sourcePosition };
+        trailing.skipSpace();
+        if ( bRecorded == false || trailing.isAtEnd() == false )
         {
             for ( ProjectSettingsJSONNode& node : _listNode )
             {
@@ -464,67 +451,68 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::recordSourceSpans( uint32 node, size_t& inoutPosition )
     {
-        using Internal             = ProjectSettingsJSONDocumentInternal;
-        const string_view text     = _sourceText;
-        size_t            position = Internal::skipSpace( text, inoutPosition );
-        if ( position >= text.size() )
+        using Internal         = ProjectSettingsJSONDocumentInternal;
+        const string_view text = _sourceText;
+        TextCursor        cursor{ text, inoutPosition };
+        cursor.skipSpace();
+        if ( cursor.isAtEnd() )
             return false;
         // 아래 재귀는 노드 배열을 늘리지 않으므로 참조가 그대로다
         ProjectSettingsJSONNode& value   = _listNode[node];
         const bool               bObject = value._type == JSONType::Object;
-        value._source._valueBegin        = static_cast<uint32>( position );
+        value._source._valueBegin        = static_cast<uint32>( cursor.getPosition() );
         if ( bObject || value._type == JSONType::Array )
         {
-            if ( text[position] != ( bObject ? '{' : '[' ) )
+            if ( cursor.consume( bObject ? '{' : '[' ) == false )
                 return false;
-            position = Internal::skipSpace( text, position + 1 );
+            cursor.skipSpace();
             for ( size_t index = 0; index < value._listChild.size(); ++index )
             {
                 if ( index > 0 )
                 {
-                    if ( position >= text.size() || text[position] != ',' )
+                    if ( cursor.consume( ',' ) == false )
                         return false;
-                    position = Internal::skipSpace( text, position + 1 );
+                    cursor.skipSpace();
                 }
-                ProjectSettingsJSONNode& child = _listNode[value._listChild[index]];
-                child._source._memberBegin     = static_cast<uint32>( position );
+                ProjectSettingsJSONNode& child    = _listNode[value._listChild[index]];
+                const size_t             position = cursor.getPosition();
+                child._source._memberBegin        = static_cast<uint32>( position );
                 if ( bObject )
                 {
-                    const size_t keyEnd = position < text.size() && text[position] == '"' ? Internal::skipString( text, position ) : string_view::npos;
+                    const size_t keyEnd = cursor.peek() == '"' ? Internal::skipString( text, position ) : string_view::npos;
                     if ( keyEnd == string_view::npos )
                         return false;
                     const string_view rawKey = text.substr( position + 1, keyEnd - position - 2 );
                     if ( rawKey.find( '\\' ) == string_view::npos && rawKey != child._key ) // 겹친 키는 트리에 하나만 남아 차례가 어긋난다
                         return false;
                     child._source._keyEnd = static_cast<uint32>( keyEnd );
-                    position              = Internal::skipSpace( text, keyEnd );
-                    if ( position >= text.size() || text[position] != ':' )
+                    cursor.setPosition( keyEnd );
+                    cursor.skipSpace();
+                    if ( cursor.consume( ':' ) == false )
                         return false;
-                    ++position;
                 }
-                if ( recordSourceSpans( value._listChild[index], position ) == false )
+                size_t childPosition = cursor.getPosition();
+                if ( recordSourceSpans( value._listChild[index], childPosition ) == false )
                     return false;
-                position = Internal::skipSpace( text, position );
+                cursor.setPosition( childPosition );
+                cursor.skipSpace();
             }
-            if ( position >= text.size() || text[position] != ( bObject ? '}' : ']' ) )
+            if ( cursor.consume( bObject ? '}' : ']' ) == false )
                 return false;
-            ++position;
         }
         else if ( value._type == JSONType::String )
         {
-            position = text[position] == '"' ? Internal::skipString( text, position ) : string_view::npos;
-            if ( position == string_view::npos )
+            const size_t end = cursor.peek() == '"' ? Internal::skipString( text, cursor.getPosition() ) : string_view::npos;
+            if ( end == string_view::npos )
                 return false;
+            cursor.setPosition( end );
         }
-        else
+        else if ( cursor.readWhile( Internal::isScalarChar ).empty() )
         {
-            const size_t end = Internal::skipScalar( text, position );
-            if ( end == position )
-                return false;
-            position = end;
+            return false;
         }
-        value._source._valueEnd = static_cast<uint32>( position );
-        inoutPosition           = position;
+        value._source._valueEnd = static_cast<uint32>( cursor.getPosition() );
+        inoutPosition           = cursor.getPosition();
         return true;
     }
 
