@@ -30,4 +30,5 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/Countdown.h"   // 쿨다운 · 반복 간격 칸 — 손 타이머 대신 게임 · 입력 · UI 헤더가 상태 칸으로 넓게 쓴다
 #include "Core/Time/TimeSeconds.h" // 시계별 시간 길이 — 프레임 시간을 받는 거의 모든 헤더가 쓴다

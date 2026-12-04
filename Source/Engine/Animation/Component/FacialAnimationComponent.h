@@ -13,6 +13,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Facial/VisemeTrack.h"
@@ -194,11 +195,11 @@ namespace sw
         SW_TRANSIENT float2                                      _saccadeOffset;
         SW_TRANSIENT float32                                     _speechTime;
         SW_TRANSIENT uint32                                      _speechSampleRate;
-        SW_TRANSIENT float32                                     _blinkTimer;   ///< 다음 깜빡임까지 남은 시간
+        SW_TRANSIENT Countdown                                   _blinkTimer;   ///< 다음 깜빡임까지 남은 시간
         SW_TRANSIENT float32                                     _blinkElapsed; ///< 깜빡이는 중 지난 시간(음수 = 깜빡이지 않음)
         SW_TRANSIENT float32                                     _blinkAmount;
-        SW_TRANSIENT float32                                     _saccadeTimer;
-        SW_TRANSIENT DeterministicRandom32                       _random; ///< 깜빡임 · 사카드 박자(씨앗은 주인의 이름)
+        SW_TRANSIENT Countdown                                   _saccadeTimer; ///< 다음 사카드까지 남은 시간
+        SW_TRANSIENT DeterministicRandom32                       _random;       ///< 깜빡임 · 사카드 박자(씨앗은 주인의 이름)
         PROPERTY( Category = "Facial", DisplayName = "Blink", Tooltip = "Blink automatically with the rig's interval and duration" )
         uint8 _bBlink : 1;
         PROPERTY( Category = "Facial", DisplayName = "Saccades", Tooltip = "Add small random eye jumps while looking at a target" )

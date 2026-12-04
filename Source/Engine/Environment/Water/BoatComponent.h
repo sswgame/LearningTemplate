@@ -9,6 +9,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
@@ -101,7 +102,7 @@ namespace sw
 
     private:
         /** @brief 기울기 최댓값 창을 넘기고 지금 값을 더합니다. */
-        void recordTilt( float32 roll, float32 pitch, float32 deltaTime );
+        void recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime );
 
     private:
         PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm" )
@@ -123,8 +124,8 @@ namespace sw
 
         SW_TRANSIENT BoatHelmInput _input;
         SW_TRANSIENT BoatState     _state;
-        SW_TRANSIENT float32       _arrRollPeak[2];    ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
-        SW_TRANSIENT float32       _arrPitchPeak[2];   ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
-        SW_TRANSIENT float32       _peakWindowElapsed; ///< 지금 창에서 흐른 시간(초)
+        SW_TRANSIENT float32       _arrRollPeak[2];  ///< [지난 창, 지금 창] 옆 기울기 크기 최댓값
+        SW_TRANSIENT float32       _arrPitchPeak[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
+        SW_TRANSIENT Countdown     _peakWindow;      ///< 지금 창이 끝날 때까지 남은 시간
     };
 } // namespace sw

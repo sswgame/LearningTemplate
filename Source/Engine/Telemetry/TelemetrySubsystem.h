@@ -19,6 +19,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/DedicatedWorker.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/ExponentialBackoff.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -273,7 +274,7 @@ namespace sw
         string _currentScene                SW_GUARDED_BY( _mutex );
         float64 _sessionSeconds             SW_GUARDED_BY( _mutex );
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
-        float32 _flushTimer                 SW_GUARDED_BY( _mutex );
+        Countdown _flushTimer               SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
         uint32 _sequence                    SW_GUARDED_BY( _mutex );
         uint32 _breadcrumbHead              SW_GUARDED_BY( _mutex );
         uint8                               _bInitialized    : 1 SW_GUARDED_BY( _mutex );

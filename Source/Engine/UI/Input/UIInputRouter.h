@@ -11,6 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
@@ -165,10 +166,10 @@ namespace sw
         Subscription                 _textCompositionSubscription; ///< 입력 관리자의 UI 포커스 조합 글자 칸 구독
         Subscription                 _keyboardFocus;               ///< 글자 위젯이 포커스를 가진 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
         float2                       _lastPointerPosition;
-        int2                         _lastMousePixel;     ///< 입력 방식을 정할 때 본 마지막 커서 위치입니다(창 픽셀).
-        float32                      _stickRepeatSeconds; ///< 스틱 탐색의 다음 반복까지 남은 시간입니다.
-        float32                      _inputDeltaSeconds;  ///< 이번 `processInput` 의 프레임 시간입니다(액션 이벤트에 싣습니다).
-        UINavigationDirection        _stickDirection;     ///< 스틱이 지금 가리키는 탐색 방향입니다(기울이지 않았으면 Next 이며 쓰지 않는 값입니다).
+        int2                         _lastMousePixel;    ///< 입력 방식을 정할 때 본 마지막 커서 위치입니다(창 픽셀).
+        RealCountdown                _stickRepeat;       ///< 스틱 탐색의 다음 반복까지 남은 시간입니다.
+        float32                      _inputDeltaSeconds; ///< 이번 `processInput` 의 프레임 시간입니다(액션 이벤트에 싣습니다).
+        UINavigationDirection        _stickDirection;    ///< 스틱이 지금 가리키는 탐색 방향입니다(기울이지 않았으면 Next 이며 쓰지 않는 값입니다).
         UIInputMode                  _inputMode;
         uint8                        _bPointerKnown       : 1; ///< 마우스 위치를 한 번 읽었는지 나타냅니다(첫 프레임의 Move 기준).
         uint8                        _bTouchActive        : 1; ///< 첫 손가락이 닿아 있습니다(`processTouch` — 끌기 Move 를 보낸다).

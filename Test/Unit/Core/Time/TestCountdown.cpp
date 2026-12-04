@@ -14,6 +14,28 @@ using namespace sw;
 static_assert( std::is_invocable_v<decltype( &Countdown::update ), Countdown&, GameSeconds> && std::is_invocable_v<decltype( &Countdown::update ), Countdown&, StepSeconds>, "game time and one fixed step flow a countdown" );
 static_assert( std::is_invocable_v<decltype( &Countdown::update ), Countdown&, RealSeconds> == false && std::is_invocable_v<decltype( &Countdown::update ), Countdown&, float32> == false, "wall clock time or a bare float does not" );
 static_assert( std::is_invocable_v<decltype( &Countdown::start ), Countdown&, float32> == false && std::is_constructible_v<Countdown, float32> == false, "a deadline length is a Duration, not bare float seconds" );
+static_assert( std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, RealSeconds> && std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, GameSeconds> == false &&
+                   std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, float32> == false,
+               "a real-time countdown takes only real time" );
+
+/**
+ * @brief [CountdownTest] `updateRepeatCount` 는 한 걸음에 밀린 간격 수만큼(상한까지) 내고, 상한을 넘은 밀림은 버린다
+ * @details 0.25 초 간격을 1 초 걸음으로 돌리면 걸음마다 넷이고, 상한 3 이면 셋 뒤 남은 시간은 0 이라 다음 걸음에 다시 낸다.
+ */
+SW_TEST_CASE( CountdownTest, CountdownRepeatCountCatchesUpToTheCap )
+{
+    const Duration interval = Duration::fromMilliseconds( 250 );
+    Countdown      pool;
+    pool.start( interval );
+    SW_EXPECT_EQUAL( 0, pool.updateRepeatCount( GameSeconds{ 0.2f }, interval, 8 ) );
+    SW_EXPECT_EQUAL( 1, pool.updateRepeatCount( GameSeconds{ 0.1f }, interval, 8 ) ); // 0.3 초 — 늦은 0.05 를 다음 간격에서 뺀다
+    SW_EXPECT_NEAR( 0.2f, pool.getRemaining(), 1.0e-5f );
+    SW_EXPECT_EQUAL( 4, pool.updateRepeatCount( GameSeconds{ 1.0f }, interval, 8 ) );
+    SW_EXPECT_EQUAL( 3, pool.updateRepeatCount( GameSeconds{ 10.0f }, interval, 3 ) );
+    SW_EXPECT_NEAR( 0.0f, pool.getRemaining(), 1.0e-6f ); // 넘친 밀림은 버렸다
+    SW_EXPECT_EQUAL( 0, pool.updateRepeatCount( GameSeconds{ 0.0f }, interval, 3 ) );
+    SW_EXPECT_EQUAL( 1, pool.updateRepeatCount( GameSeconds{ 0.01f }, interval, 3 ) );
+}
 
 namespace
 {

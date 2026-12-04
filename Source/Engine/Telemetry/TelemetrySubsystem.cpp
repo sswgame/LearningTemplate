@@ -192,7 +192,7 @@ namespace sw
         , _currentScene{}
         , _sessionSeconds{ 0.0 }
         , _lastSubmittedJob{ 0 }
-        , _flushTimer{ 0.0f }
+        , _flushTimer{}
         , _sequence{ 0 }
         , _breadcrumbHead{ 0 }
         , _bInitialized{ SW_FALSE }
@@ -254,9 +254,9 @@ namespace sw
         _sequence       = 0;
         _breadcrumbHead = 0;
         _sessionSeconds = 0.0;
-        _flushTimer     = 0.0f;
-        _bConsent       = SW_FALSE;
-        _bInitialized   = SW_TRUE;
+        _flushTimer.start( _schema.getSettings()._flushSeconds ); // 첫 flush 도 한 간격 뒤다
+        _bConsent     = SW_FALSE;
+        _bInitialized = SW_TRUE;
         _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
         _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( Hash::compute( _context->_sessionID, TextCase::IgnoreCase ) ) ) ? SW_TRUE : SW_FALSE;
 
@@ -624,10 +624,9 @@ namespace sw
         _sessionSeconds += static_cast<float64>( deltaSeconds );
         if ( _bConsent == SW_FALSE )
             return;
-        _flushTimer += deltaSeconds;
-        if ( _flushTimer < _schema.getSettings()._flushSeconds.toSecondsFloat32() )
+        // 프레임 문맥의 시간은 게임 시간이다(`EngineFrameContext::_deltaSeconds`).
+        if ( _flushTimer.updateRepeat( GameSeconds{ deltaSeconds }, _schema.getSettings()._flushSeconds, true ) == false )
             return;
-        _flushTimer = 0.0f;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
     }
 
