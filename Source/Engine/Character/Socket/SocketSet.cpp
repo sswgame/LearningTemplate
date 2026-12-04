@@ -3,7 +3,6 @@
 #include "Engine/Character/Socket/SocketSet.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -61,28 +60,12 @@ namespace sw
     bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
-        return StagedRead::into( *this, [&]( SocketKindTable& staged )
-        {
-            CharacterDataReader reader( sourceName );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.parseRoot( document, xmlText, "SocketKinds", root ) )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadFromAsset( const AssetID& assetID )
     {
-        return StagedRead::into( *this, [&assetID]( SocketKindTable& staged )
-        {
-            CharacterDataReader reader( assetID.view() );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.loadRoot( document, assetID, "SocketKinds", root ) )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
     }
 
     bool SocketKindTable::loadDefault()
@@ -144,28 +127,17 @@ namespace sw
 {
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "SocketSet", root );
-        return StagedRead::into( *this, [&]( SocketSet& staged )
-        {
-            staged._baseID = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
-            if ( bRoot )
-                staged.readRoot( root, kinds, reader );
-            return staged.finishLoad( reader, pBones );
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this,
+                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readLoaded( root, xmlText, kinds, pBones, reader ); } );
     }
 
-    bool SocketSet::finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones ) const
+    void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
     {
+        _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
+        readRoot( root, kinds, reader );
         if ( pBones != nullptr )
-        {
-            ValidationContext boneIssues;
-            if ( validateBones( *pBones, &boneIssues ) == false )
-                reader.addIssues( boneIssues );
-        }
-        return reader.finish();
+            (void)validateBones( *pBones, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
     bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
@@ -178,17 +150,9 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseAssetRoot( document, text, assetID, "SocketSet", root );
-        return StagedRead::into( *this, [&]( SocketSet& staged )
-        {
-            staged._baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
-            if ( bRoot )
-                staged.readRoot( root, kinds, reader );
-            return staged.finishLoad( reader, pBones );
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this,
+                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readLoaded( root, text, kinds, pBones, reader ); } );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const

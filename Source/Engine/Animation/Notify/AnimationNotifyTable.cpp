@@ -3,7 +3,6 @@
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -142,30 +141,16 @@ namespace sw
 {
     bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "AnimationNotifies", root );
-        return StagedRead::into( *this, [&]( AnimationNotifyTable& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, registry, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "AnimationNotifies", *this,
+                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readRoot( root, registry, reader ); } );
     }
 
     bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, "AnimationNotifies", root );
-        return StagedRead::into( *this, [&]( AnimationNotifyTable& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, registry, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "AnimationNotifies", *this,
+                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readRoot( root, registry, reader ); } );
     }
 
     const AnimationNotifyEntry* AnimationNotifyTable::findEntry( const hashed_string& notify ) const

@@ -472,39 +472,24 @@ namespace sw::editor
 
             /** @brief 텍스처 임포트 규칙을 읽습니다. 없거나 깨졌으면 로드가 오류를 남기고 false 다 — 기본 규칙으로 굽지 않는다(결과가 말없이 바뀐다). */
             [[nodiscard]] static bool loadTextureConfig( TextureImportConfig& outConfig ) { return outConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ); }
+
+            /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽고 검사합니다(`CharacterDataReader::loadStaged` 의 읽기 함수). */
+            static void readLoaded( OutfitAtlasDef& staged, const XMLNode& root, CharacterDataReader& reader )
+            {
+                staged = readRoot( root, reader );
+                validateDef( staged, reader );
+            }
         };
     } // namespace
 
     bool OutfitAtlasDef::loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
     {
-        return StagedRead::into( outDef, [&]( OutfitAtlasDef& staged )
-        {
-            CharacterDataReader reader( sourceName );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.parseRoot( document, xmlText, "OutfitAtlas", root ) )
-            {
-                staged = OutfitAtlasBakerInternal::readRoot( root, reader );
-                OutfitAtlasBakerInternal::validateDef( staged, reader );
-            }
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "OutfitAtlas", outDef, &OutfitAtlasBakerInternal::readLoaded );
     }
 
     bool OutfitAtlasDef::loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef )
     {
-        return StagedRead::into( outDef, [&]( OutfitAtlasDef& staged )
-        {
-            CharacterDataReader reader( assetID.view() );
-            XMLDocument         document;
-            XMLNode             root;
-            if ( reader.loadRoot( document, assetID, "OutfitAtlas", root ) )
-            {
-                staged = OutfitAtlasBakerInternal::readRoot( root, reader );
-                OutfitAtlasBakerInternal::validateDef( staged, reader );
-            }
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "OutfitAtlas", outDef, &OutfitAtlasBakerInternal::readLoaded );
     }
 
     AbsolutePath OutfitAtlasDef::makeImportedPath( const AbsolutePath& defFile )

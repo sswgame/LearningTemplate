@@ -3,7 +3,6 @@
 #include "Engine/Character/Fit/FitTables.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -61,30 +60,16 @@ namespace sw
 {
     bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "FitTables", root );
-        return StagedRead::into( *this, [&]( FitTables& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, operators, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "FitTables", *this,
+                                                [&operators]( FitTables& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readRoot( root, operators, reader ); } );
     }
 
     bool FitTables::loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators )
     {
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, "FitTables", root );
-        return StagedRead::into( *this, [&]( FitTables& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, operators, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "FitTables", *this,
+                                                [&operators]( FitTables& staged, const XMLNode& root, CharacterDataReader& reader )
+        { staged.readRoot( root, operators, reader ); } );
     }
 
     void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )

@@ -2,7 +2,6 @@
 
 #include "Engine/Character/Fit/FitPartDef.h"
 
-#include "Core/Base/StagedRead.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -32,35 +31,17 @@ namespace sw
 {
     bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "PartFit", root );
-        return StagedRead::into( *this, [&]( FitPartDef& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "PartFit", *this, &FitPartDef::readRoot );
     }
 
     bool FitPartDef::loadFromAsset( const AssetID& assetID )
     {
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, "PartFit", root );
-        return StagedRead::into( *this, [&]( FitPartDef& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "PartFit", *this, &FitPartDef::readRoot );
     }
 
     void FitPartDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        // 새 값에만 부른다(StagedRead::into) — 칸을 비우지 않고 더한다.
+        // 새 값에만 부른다(`CharacterDataReader::loadStaged`). 칸을 비우지 않고 더한다.
         FitPartRootParams rootParams = reader.readProperties<FitPartRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
         _layer                       = rootParams._layer;
         _profile                     = rootParams._profile;

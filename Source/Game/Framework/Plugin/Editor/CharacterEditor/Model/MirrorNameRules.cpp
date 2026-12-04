@@ -49,7 +49,7 @@ namespace sw::editor
             }
 
             /** @brief `<Pair>` 원소마다 쌍을 읽어 @p inoutRules 에 더합니다. 잘못된 쌍은 오류로 남깁니다. */
-            static void readRoot( const XMLNode& root, CharacterDataReader& reader, MirrorNameRules& inoutRules )
+            static void readRoot( MirrorNameRules& inoutRules, const XMLNode& root, CharacterDataReader& reader )
             {
                 reader.reportUnexpectedAttributes( root );
                 for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
@@ -74,31 +74,12 @@ namespace sw::editor
 {
     bool MirrorNameRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        MirrorNameRules     loaded;
-        if ( reader.parseRoot( document, xmlText, "MirrorNames", root ) )
-            MirrorNameRulesInternal::readRoot( root, reader, loaded );
-        if ( reader.finish() == false )
-            return false;
-        *this = std::move( loaded );
-        return true;
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
     }
 
     bool MirrorNameRules::loadFromAsset( const AssetID& assetID )
     {
-        const string_view   path = assetID.view();
-        CharacterDataReader reader( path );
-        XMLDocument         document;
-        XMLNode             root;
-        MirrorNameRules     loaded;
-        if ( reader.loadRoot( document, AssetID{ path }, "MirrorNames", root ) )
-            MirrorNameRulesInternal::readRoot( root, reader, loaded );
-        if ( reader.finish() == false )
-            return false;
-        *this = std::move( loaded );
-        return true;
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
     }
 
     string MirrorNameRules::saveToString() const

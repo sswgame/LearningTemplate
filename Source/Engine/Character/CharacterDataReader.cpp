@@ -15,24 +15,32 @@
 namespace sw
 {
     CharacterDataReader::CharacterDataReader( string_view sourceName )
-        : _sourceName{ sourceName.empty() ? string_view( "<memory>" ) : sourceName }
-        , _issues{}
+        : _issues{ sourceName.empty() ? string_view( "<memory>" ) : sourceName }
     {
+    }
+
+    bool CharacterDataReader::readDocument( const CharacterDataSource& source, const utf8* pRootName, const void* pRead, RootReadFunction pfnRead )
+    {
+        CharacterDataReader reader( source._sourceName );
+        XMLDocument         document;
+        XMLNode             root;
+        if ( reader.openRoot( document, source, pRootName, root ) )
+            pfnRead( pRead, root, reader );
+        return reader.finish();
+    }
+
+    bool CharacterDataReader::openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot )
+    {
+        if ( source._bHasText == false )
+            return reportRootStatus( outDocument, XMLReadUtil::loadRoot( outDocument, *source._pAssetID, pRootName, outRoot ), pRootName );
+        if ( source._pAssetID != nullptr )
+            return reportRootStatus( outDocument, XMLReadUtil::parseAssetRoot( outDocument, source._text, *source._pAssetID, pRootName, outRoot ), pRootName );
+        return parseRoot( outDocument, source._text, pRootName, outRoot );
     }
 
     bool CharacterDataReader::parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot )
     {
-        return reportRootStatus( outDocument, XMLReadUtil::parseRoot( outDocument, xmlText, _sourceName, pRootName, outRoot ), pRootName );
-    }
-
-    bool CharacterDataReader::parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot )
-    {
-        return reportRootStatus( outDocument, XMLReadUtil::parseAssetRoot( outDocument, xmlText, assetID, pRootName, outRoot ), pRootName );
-    }
-
-    bool CharacterDataReader::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot )
-    {
-        return reportRootStatus( outDocument, XMLReadUtil::loadRoot( outDocument, assetID, pRootName, outRoot ), pRootName );
+        return reportRootStatus( outDocument, XMLReadUtil::parseRoot( outDocument, xmlText, _issues.getSourceLabel(), pRootName, outRoot ), pRootName );
     }
 
     bool CharacterDataReader::reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName )
@@ -61,33 +69,17 @@ namespace sw
 
     void CharacterDataReader::addError( const utf8* pID, const XMLNode& node, string_view message )
     {
-        StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: <%#> %#", _sourceName, node.isValid() ? node.getName() : "?", message );
-        _issues.addError( pID, "%#", text.view() );
+        _issues.addElementError( pID, node.isValid() ? node.getName() : "", message );
     }
 
     bool CharacterDataReader::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead )
     {
-        // 모은 결과의 다른 글은 파일 이름을 이미 담는다 — 칸 읽기 동안만 출처 이름을 이 파일로 둔다.
-        _issues.setSource( 0, _sourceName );
-        const bool bRead = XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues, listHandRead );
-        _issues.setSource( 0, {} );
-        return bRead;
+        return XMLFields::readProperties( node, pInstance, pDefaults, typeInfo, _issues, listHandRead );
     }
 
     void CharacterDataReader::addError( const utf8* pID, string_view message )
     {
-        StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: %#", _sourceName, message );
-        _issues.addError( pID, "%#", text.view() );
-    }
-
-    void CharacterDataReader::addIssues( const ValidationContext& issues )
-    {
-        for ( const ValidationIssue& issue : issues.getIssues() )
-        {
-            addError( issue._pLogID, string_view( issue._message.c_str(), issue._message.size() ) );
-        }
+        _issues.addError( pID, "%#", message );
     }
 
     void CharacterDataReader::reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnown, size_t knownCount )
@@ -110,9 +102,7 @@ namespace sw
     template <typename T>
     void CharacterDataReader::readAttribute( const XMLNode& node, const utf8* pName, Requirement requirement, T& inoutValue )
     {
-        ValidationContext issues;
-        (void)XMLReadUtil::readAttribute( node, pName, requirement, issues, inoutValue ); // 실패는 아래에서 이 읽개의 오류로 옮기고 `finish` 가 낸다
-        addIssues( issues );
+        (void)XMLReadUtil::readAttribute( node, pName, requirement, _issues, inoutValue ); // 실패는 이 읽개의 문맥에 쌓이고 `finish` 가 낸다
     }
 
     template SW_API void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, int32& );

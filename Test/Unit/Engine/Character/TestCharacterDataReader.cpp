@@ -151,3 +151,49 @@ SW_TEST_CASE( CharacterDataReaderTest, FormatsRoundTrip )
     SW_EXPECT_NEAR( 1.0f, MathUtil::abs( dot ), 1.0e-4f );
     SW_EXPECT_FALSE( reader.hasError() );
 }
+
+/** @brief [CharacterDataReaderTest] 원소 오류: 글 앞에 원소 이름이 붙고(무효 노드는 `?`), 출처 이름은 문맥이 따로 든다 */
+SW_TEST_CASE( CharacterDataReaderTest, ElementErrorNamesElement )
+{
+    XMLDocument         document;
+    XMLNode             root;
+    CharacterDataReader reader( "test" );
+    SW_REQUIRE_TRUE( reader.parseRoot( document, "<C/>", "C", root ) );
+    reader.addError( "Character.TestElementError", root, "is wrong" );
+    reader.addError( "Character.TestElementError", XMLNode{}, "is wrong" );
+    const vector<ValidationIssue>& listIssue = reader.getIssues().getIssues();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listIssue.size() );
+    SW_EXPECT_EQUAL( string( "<C> is wrong" ), listIssue[0]._message );
+    SW_EXPECT_EQUAL( string( "<?> is wrong" ), listIssue[1]._message );
+    SW_EXPECT_EQUAL( string( "test" ), listIssue[0]._sourceLabel );
+}
+
+namespace
+{
+    /** @brief `loadStaged` 테스트가 읽는 값입니다. */
+    struct StagedLoadTarget
+    {
+        int32 _value{ 0 };
+    };
+} // namespace
+
+/** @brief [CharacterDataReaderTest] 한 길 로드: 읽으면 옮기고, 읽기 오류나 다른 루트면 앞 값 그대로다 */
+SW_TEST_CASE( CharacterDataReaderTest, StagedLoadKeepsValueOnError )
+{
+    SW_EXPECT_LOG( "Character.ElementUnknown" );
+    SW_EXPECT_LOG( "Character.RootMissing" );
+    const auto fnRead = []( StagedLoadTarget& staged, const XMLNode& root, CharacterDataReader& reader )
+    {
+        reader.readAttribute( root, "value", Requirement::Required, staged._value );
+        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        {
+            reader.reportUnknownElement( child );
+        }
+    };
+    StagedLoadTarget target;
+    SW_EXPECT_TRUE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<T value=\"3\"/>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_EQUAL( 3, target._value );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<T value=\"5\"><X/></T>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_FALSE( CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( "<Other value=\"5\"/>", "test" ), "T", target, fnRead ) );
+    SW_EXPECT_EQUAL( 3, target._value );
+}

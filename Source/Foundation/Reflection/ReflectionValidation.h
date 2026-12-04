@@ -79,6 +79,11 @@ namespace sw
         {
             addFormatted( LogLevel::Error, pLogID, format, std::forward<Args>( args )... );
         }
+        /**
+         * @brief 문서 안 위치(원소 이름)가 붙은 오류를 적습니다. 글은 `<원소> 글` 꼴이고, @p elementName 이 비면 `<?>` 입니다. @p pLogID 는 위와 같다.
+         * @details 데이터 파일을 손으로 읽는 곳(XML 원소)이 어느 원소에서 틀렸는지 보이려고 둔다. 문맥은 문서 형식을 모르므로 이름만 받는다.
+         */
+        void addElementError( const utf8* pLogID, string_view elementName, string_view message );
         /** @brief id 가 붙은 경고를 적습니다(규칙은 위와 같다). */
         template <typename... Args>
         void addWarning( const utf8* pLogID, string_view format, Args&&... args )

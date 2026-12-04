@@ -3,7 +3,6 @@
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -189,33 +188,16 @@ namespace sw
 
     bool PairedAnimationDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, PairedAnimationDefInternal::kRootName, root );
-        return StagedRead::into( *this, [&]( PairedAnimationDef& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), PairedAnimationDefInternal::kRootName, *this, &PairedAnimationDef::readRoot );
     }
 
     bool PairedAnimationDef::loadFromAsset( const AssetID& assetID )
     {
-        const string_view   path = assetID.view();
-        CharacterDataReader reader( path );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, PairedAnimationDefInternal::kRootName, root );
-        return StagedRead::into( *this, [&]( PairedAnimationDef& staged )
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), PairedAnimationDefInternal::kRootName, *this,
+                                                [&assetID]( PairedAnimationDef& staged, const XMLNode& root, CharacterDataReader& reader )
         {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            if ( reader.finish() == false )
-                return false;
-            staged._sourcePath = string{ path };
-            return true;
+            staged.readRoot( root, reader );
+            staged._sourcePath = string{ assetID.view() }; // 읽기가 지면 새 값째 버려진다
         } );
     }
 

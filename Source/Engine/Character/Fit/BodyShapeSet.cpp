@@ -3,7 +3,6 @@
 #include "Engine/Character/Fit/BodyShapeSet.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -169,30 +168,12 @@ namespace sw
 {
     bool BodyShapeSet::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.parseRoot( document, xmlText, "BodyShapeSet", root );
-        return StagedRead::into( *this, [&]( BodyShapeSet& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
     }
 
     bool BodyShapeSet::loadFromAsset( const AssetID& assetID )
     {
-        CharacterDataReader reader( assetID.view() );
-        XMLDocument         document;
-        XMLNode             root;
-        const bool          bRoot = reader.loadRoot( document, assetID, "BodyShapeSet", root );
-        return StagedRead::into( *this, [&]( BodyShapeSet& staged )
-        {
-            if ( bRoot )
-                staged.readRoot( root, reader );
-            return reader.finish();
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "BodyShapeSet", *this, &BodyShapeSet::readRoot );
     }
 
     void BodyShapeSet::readRoot( const XMLNode& root, CharacterDataReader& reader )
