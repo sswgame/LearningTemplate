@@ -8,7 +8,6 @@
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
@@ -84,7 +83,7 @@ namespace sw
                 static_assert( SW_COUNT_OF( kArrBlend ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBlend must have one row per ReflectBuiltins.xxx type" );
                 if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )
                     return nullptr;
-                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = prop.resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrBlend[static_cast<size_t>( builtinIndex )] : nullptr;
             }
         };

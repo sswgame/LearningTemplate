@@ -6,8 +6,8 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/CoreMinimal.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/TextAddress.h"
 
 namespace sw

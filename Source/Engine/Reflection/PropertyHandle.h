@@ -9,8 +9,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-
-#include "Engine/EngineMinimal.h"
+#include "Core/CoreMinimal.h"
 
 namespace sw
 {

@@ -15,7 +15,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
@@ -39,7 +38,7 @@ namespace sw
         /** @brief 묶음이 있고 @p registry 가 엔진 레지스트리면 묶음에서, 아니면 이름으로 찾습니다 — 묶음은 엔진 레지스트리 세대의 사실이라 다른 레지스트리의 답을 담지 않는다. */
         ReflectValueFacts resolvePropertyFacts( const ReflectValueBinding* pBinding, const hashed_string& typeName, const TypeRegistry& registry )
         {
-            if ( pBinding != nullptr && engine::findSubsystem<TypeRegistry>() == &registry )
+            if ( pBinding != nullptr && TypeRegistry::findBound() == &registry )
                 return pBinding->resolve( typeName, registry );
             return ReflectValueFacts::find( typeName, registry );
         }

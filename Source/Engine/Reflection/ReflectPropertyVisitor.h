@@ -13,11 +13,11 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/CoreMinimal.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"

@@ -7,7 +7,6 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/IPropertyNameCheck.h"
@@ -319,17 +318,17 @@ namespace sw
 
     uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, engine::getSubsystem<TypeRegistry>() );
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound() );
     }
 
     uint32 ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance, ValidationContext& context )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, true, 0, engine::getSubsystem<TypeRegistry>() );
+        return ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound() );
     }
 
     bool ReflectionValidation::hasValidator( const TypeInfo& type )
     {
-        return ReflectionValidationInternal::hasAnyValidator( type, engine::getSubsystem<TypeRegistry>() );
+        return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
     }
 
     SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion, true )

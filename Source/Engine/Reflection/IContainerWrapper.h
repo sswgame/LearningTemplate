@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/CoreMinimal.h"
 
-#include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ContainerKind.h"
 
 namespace sw
