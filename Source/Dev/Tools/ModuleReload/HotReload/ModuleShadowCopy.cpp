@@ -135,7 +135,7 @@ namespace sw
         {
             if ( FileUtil::readFile( path, outBytes ).has_value() )
                 return true;
-            ThreadUtil::sleep( Duration::fromMilliseconds( 100 ) );
+            ThreadUtil::sleep( Duration::fromMilliseconds( 100 ) ); // 재시도 간격: 링커 · 백신이 막 쓴 모듈 파일을 잠깐 쥔다(잠금이 풀렸다는 OS 알림이 없다)
         }
         return false;
     }
