@@ -11,7 +11,8 @@
  *   - 비교와 맵 키에는 PathText::normalizePath(전체 경로)를 씁니다.
  *   - 상태(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)는 이 객체 하나가 가진다 — 프로세스 정적이 아니다. 엔진에서는 콘텐츠 루트 서브시스템
  *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
- *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 합성 기록(`AssetComposition`)과 같은 주인이다 — 도메인을 떼면 그 도메인의 기록도 함께 지운다.
+ *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 도메인을 떼면 `onDiskDomainUnmounted` 를 알리고, 합성 기록(`AssetComposition`, 직렬화 층)은
+ *     같은 주인(`ContentRootSubsystem`)이 이 알림에 묶어 그 도메인의 기록을 지운다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가
  *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentFolderComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
@@ -28,8 +29,6 @@
 
 namespace sw
 {
-    class AssetComposition;
-
     /** @brief 붙인 디스크 도메인을 뗐다는 알림입니다(인자는 정규화한 도메인 이름). 에셋 매니저가 받아 그 도메인 id 를 쥔 캐시 칸을 뗀다(`AssetPaths::onDiskDomainUnmounted`). */
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
@@ -78,11 +77,8 @@ namespace sw
          */
         static bool isExcludedForTarget( string_view buildTargetName, string_view assetPath );
 
-        /**
-         * @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다.
-         * @param composition 이 경로로 읽은 합성의 기록(이 객체보다 오래 산다). 디스크 도메인을 떼면 그 도메인의 기록도 지운다(`unmountDiskDomain`).
-         */
-        explicit AssetPaths( AssetComposition& composition );
+        /** @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다. */
+        AssetPaths();
         ~AssetPaths();
 
         AssetPaths( const AssetPaths& )            = delete;
@@ -179,7 +175,7 @@ namespace sw
          */
         [[nodiscard]] bool mountDiskDomain( string_view domainName, const AbsolutePath& diskFolder );
         /**
-         * @brief `mountDiskDomain` 으로 붙인 도메인을 뗍니다(푼 경로 캐시와 그 도메인의 합성 기록도 지운다). 붙인 쪽이 범위를 끝낼 때 부릅니다(테스트 픽스처 · 도구 작업).
+         * @brief `mountDiskDomain` 으로 붙인 도메인을 뗍니다(푼 경로 캐시를 비우고, 합성 기록은 떼기 알림을 받는 쪽이 지운다). 붙인 쪽이 범위를 끝낼 때 부릅니다(테스트 픽스처 · 도구 작업).
          * @details 뗀 뒤 `onDiskDomainUnmounted` 를 알린다. 같은 이름을 다른 폴더에 다시 붙이면 같은 id 가 다른 파일을 가리키므로 앞 폴더에서 읽은 캐시 칸이 남으면 안 된다.
          * @return 그 이름이 붙어 있지 않았으면 false 입니다 — 짝이 맞지 않는 떼기는 부른 쪽의 결함이다.
          */
@@ -245,7 +241,6 @@ namespace sw
 
     private:
         unique_ptr<State> _pState;
-        AssetComposition& _composition;
 
         SW_SUBSYSTEM_SLOT( AssetPaths, Required );
     };

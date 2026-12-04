@@ -22,7 +22,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 
 #include "Foundation/Compression/CompressionCodecKind.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

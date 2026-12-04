@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"

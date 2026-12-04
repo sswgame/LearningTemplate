@@ -10,8 +10,8 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"

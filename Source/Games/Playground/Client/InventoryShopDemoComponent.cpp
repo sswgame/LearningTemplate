@@ -5,9 +5,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/UISubsystem.h"

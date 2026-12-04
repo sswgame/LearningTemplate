@@ -19,7 +19,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/World/Housing/HousingLayout.h"

@@ -17,11 +17,11 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

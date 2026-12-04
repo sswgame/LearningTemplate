@@ -5,11 +5,11 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractableComponent.h"

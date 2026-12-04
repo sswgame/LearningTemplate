@@ -10,8 +10,8 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

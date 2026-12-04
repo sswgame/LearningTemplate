@@ -16,10 +16,10 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

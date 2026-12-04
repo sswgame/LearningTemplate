@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
@@ -14,7 +15,6 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {

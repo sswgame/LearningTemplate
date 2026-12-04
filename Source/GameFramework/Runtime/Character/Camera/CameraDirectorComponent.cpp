@@ -8,6 +8,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Input/IInputCaptureQuery.h"
@@ -23,7 +24,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 

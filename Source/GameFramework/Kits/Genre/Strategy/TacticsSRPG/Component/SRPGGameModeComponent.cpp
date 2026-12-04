@@ -6,7 +6,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"

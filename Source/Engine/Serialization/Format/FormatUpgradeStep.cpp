@@ -6,10 +6,46 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw
 {
+    // 바이트 형식의 판 올림이다. 단계가 `Archive` 를 받으므로 형식(층 0)이 아니라 이 층에서 정의한다(`FormatDesc.h`).
+    bool FormatDesc::raise( uint32 fromVersion, vector<uint8>& inoutBody ) const
+    {
+        if ( fromVersion == _version )
+            return true;
+        if ( fromVersion > _version || _pSteps == nullptr )
+        {
+            reportCannotRaise( makeTagText().view(), fromVersion, _version );
+            return false;
+        }
+        for ( uint32 version = fromVersion; version < _version; ++version )
+        {
+            if ( runStep( _pSteps[version], inoutBody ) == false )
+            {
+                SW_LOG_ERROR_ID( "FormatUpgrade.StepFailed", "%# format upgrade %# -> %# failed", makeTagText(), version, version + 1 );
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool FormatDesc::runStep( FormatStep pStep, vector<uint8>& inoutBody )
+    {
+        Archive oldBody( inoutBody.data(), inoutBody.size() );
+        Archive newBody;
+        if ( pStep( oldBody, newBody ) == false || oldBody.isError() || newBody.isError() )
+            return false;
+        // 단계가 읽지 않은 꼬리(바깥 형식의 칸)는 그대로 옮긴다.
+        const uint64 tailSize = oldBody.getRemainingBytes();
+        if ( tailSize > 0 )
+            newBody.writeBytes( inoutBody.data() + oldBody.getOffset(), tailSize );
+        newBody.writeData( inoutBody );
+        return true;
+    }
+
     namespace
     {
         struct FormatUpgradeInternal

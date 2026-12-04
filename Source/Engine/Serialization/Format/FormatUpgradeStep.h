@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw

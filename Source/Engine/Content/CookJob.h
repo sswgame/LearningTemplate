@@ -24,8 +24,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

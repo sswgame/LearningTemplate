@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include <cstring>
 #include <recastnavigation/DetourAlloc.h>

@@ -3,11 +3,11 @@
 
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -3,7 +3,7 @@
 
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
 #include "Framework/TestCaseRegistration.h"

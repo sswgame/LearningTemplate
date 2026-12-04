@@ -11,7 +11,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 
 namespace sw
 {

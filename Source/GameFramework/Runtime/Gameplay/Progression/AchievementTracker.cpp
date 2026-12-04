@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Base/FormatDesc.h"
 
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "GameFramework/Runtime/Online/Platform/IPlatformServices.h"

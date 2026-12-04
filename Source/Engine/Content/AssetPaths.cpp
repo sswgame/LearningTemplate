@@ -22,7 +22,6 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -516,9 +515,8 @@ namespace sw
 
 namespace sw
 {
-    AssetPaths::AssetPaths( AssetComposition& composition )
+    AssetPaths::AssetPaths()
         : _pState{ make_unique<State>() }
-        , _composition{ composition }
     {
     }
 
@@ -901,7 +899,6 @@ namespace sw
             return false;
         }
         clearPathCache();
-        _composition.removeDomain( domain );
         state._onDiskDomainUnmounted.broadcast( domain );
         return true;
     }
