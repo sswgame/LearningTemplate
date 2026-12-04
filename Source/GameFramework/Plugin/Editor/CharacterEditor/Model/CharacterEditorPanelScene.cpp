@@ -445,7 +445,7 @@ namespace sw::editor
             {
                 // 부모 월드의 역으로 본의 로컬을 구해 레퍼런스 포즈 덮어쓰기에 넣는다(끄는 동안은 한 되돌리기 단계).
                 BonePoseEditModel&   pose    = _document.getPoseModel();
-                const BoneTransform  local   = BoneTransform::makeFromMatrix( world * parentWorld.invert() );
+                const BoneTransform  local   = BoneTransform::makeFromMatrix( world * parentWorld.inverse() );
                 const float3         degrees = local._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
                 const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation );
                 const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees );

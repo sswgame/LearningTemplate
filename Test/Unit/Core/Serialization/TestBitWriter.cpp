@@ -47,13 +47,13 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     float32 readQuantized{ 0.0f };
     SW_EXPECT_EQUAL( 73, reader.readInt( 0, 100 ) );
     SW_EXPECT_EQUAL( -5, reader.readInt( -10, 10 ) );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
     readQuantized = reader.readQuantizedFloat( -100.0f, 100.0f, 0.01f );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_NEAR( 12.345f, readQuantized, 0.006f );
     float32 readFloatValue{ 0.0f };
     readFloatValue = reader.readFiniteFloat();
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_NEAR( 3.25f, readFloatValue, 1.0e-6f );
     SW_EXPECT_EQUAL( 300, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_EQUAL( -70000, static_cast<int32>( reader.readVarInt() ) );
@@ -61,15 +61,15 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     uint8 arrRead[3] = {};
     SW_EXPECT_TRUE( reader.readBytes( arrRead, 3 ) );
     SW_EXPECT_EQUAL( 250, arrRead[2] );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( reader.readBits( 32 ) ) );
-    SW_EXPECT_TRUE( reader.hasOverflowed() );
+    SW_EXPECT_TRUE( reader.hasFailed() );
 
     // 끝나지 않는 가변 정수.
     const uint8 arrBroken[2] = { 0xFF, 0xFF };
     BitReader   broken( arrBroken, 2 );
     (void)broken.readVarUint(); // 넘침을 일으키는 것이 목적이다 — 아래 단언이 본다
-    SW_EXPECT_TRUE( broken.hasOverflowed() );
+    SW_EXPECT_TRUE( broken.hasFailed() );
 }
 
 /**
@@ -87,18 +87,18 @@ SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint3
         float32   value{ 7.0f };
         value = finite.readFiniteFloat();
         SW_EXPECT_EQUAL( 0.0f, value ); // 실패하면 0 이다 — 유한하지 않은 값이 새지 않는다
-        SW_EXPECT_TRUE( finite.hasOverflowed() );
+        SW_EXPECT_TRUE( finite.hasFailed() );
 
         BitReader bits( writer.getBytes().data(), writer.getByteCount() );
         SW_EXPECT_EQUAL( BitUtil::floatToBits( nonFinite ), BitUtil::floatToBits( bits.readFloatBits() ) ); // 비트 그대로
-        SW_EXPECT_FALSE( bits.hasOverflowed() );
+        SW_EXPECT_FALSE( bits.hasFailed() );
     }
 
     // 모자란 비트도 실패다.
     const uint8 arrShort[2] = { 0, 0 };
     BitReader   shortReader( arrShort, 2 );
     SW_EXPECT_EQUAL( 0.0f, shortReader.readFiniteFloat() );
-    SW_EXPECT_TRUE( shortReader.hasOverflowed() );
+    SW_EXPECT_TRUE( shortReader.hasFailed() );
 
     // 10번째 묶음에 64 비트를 넘는 비트가 켜진 가변 정수 — 예전에는 시프트로 버려 UINT64_MAX 로 받았다.
     BitWriter tooWideWriter;
@@ -112,19 +112,19 @@ SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint3
     maxValueWriter.writeBits( 0x01u, 8 );
     BitReader tooWide( tooWideWriter.getBytes().data(), tooWideWriter.getByteCount() );
     SW_EXPECT_EQUAL( uint64( 0 ), tooWide.readVarUint() );
-    SW_EXPECT_TRUE( tooWide.hasOverflowed() );
+    SW_EXPECT_TRUE( tooWide.hasFailed() );
     BitReader maxValue( maxValueWriter.getBytes().data(), maxValueWriter.getByteCount() );
     SW_EXPECT_EQUAL( std::numeric_limits<uint64>::max(), maxValue.readVarUint() );
-    SW_EXPECT_FALSE( maxValue.hasOverflowed() );
+    SW_EXPECT_FALSE( maxValue.hasFailed() );
 
     BitWriter varWriter;
     varWriter.writeVarUint( 0xFFFFFFFFull );
     varWriter.writeVarUint( 0x100000005ull ); // 잘라 읽으면 5 가 된다
     BitReader varReader( varWriter.getBytes().data(), varWriter.getByteCount() );
     SW_EXPECT_EQUAL( 0xFFFFFFFFu, varReader.readVarUint<uint32>() );
-    SW_EXPECT_FALSE( varReader.hasOverflowed() );
+    SW_EXPECT_FALSE( varReader.hasFailed() );
     SW_EXPECT_EQUAL( 0u, varReader.readVarUint<uint32>() );
-    SW_EXPECT_TRUE( varReader.hasOverflowed() );
+    SW_EXPECT_TRUE( varReader.hasFailed() );
 }
 
 /**
@@ -149,7 +149,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRejectsBitCountsAboveOneCall )
 
     BitReader reader( writer.getBytes().data(), writer.getByteCount() );
     SW_EXPECT_EQUAL( 0u, reader.readBits( BitMath::kMaxBitsPerCall + 1 ) );
-    SW_EXPECT_TRUE( reader.hasOverflowed() );
+    SW_EXPECT_TRUE( reader.hasFailed() );
     if ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, assertCapture.getCount() );
 }
@@ -180,7 +180,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedValuesFailInsteadOfClamping )
     int32     readValue{ 42 };
     readValue = reader.readInt( 0, 100 );
     SW_EXPECT_EQUAL( 0, readValue ); // 실패하면 범위의 최솟값이다
-    SW_EXPECT_TRUE( reader.hasOverflowed() );
+    SW_EXPECT_TRUE( reader.hasFailed() );
 
     // 0..20 을 0.001 간격이면 칸은 0..20000 이고 15 비트다. 32767 칸은 범위 밖이다.
     BitReader quantizedReader( rawWriter.getBytes().data(), rawWriter.getByteCount() );
@@ -188,7 +188,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedValuesFailInsteadOfClamping )
     float32 readQuantized{ 0.5f };
     readQuantized = quantizedReader.readQuantizedFloat( 0.0f, 20.0f, 0.001f );
     SW_EXPECT_EQUAL( 0.0f, readQuantized ); // 실패하면 범위의 최솟값이다
-    SW_EXPECT_TRUE( quantizedReader.hasOverflowed() );
+    SW_EXPECT_TRUE( quantizedReader.hasFailed() );
 }
 
 /**
@@ -220,7 +220,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedIntRoundTripsInt64Width )
     SW_EXPECT_EQUAL( kAbove32, reader.readInt( int64{ 0 }, kAbove32 ) );
     SW_EXPECT_EQUAL( kAbove32 - 1, reader.readInt( int64{ 0 }, kAbove32 ) );
     SW_EXPECT_EQUAL( kBelowNeg, reader.readInt( kBelowNeg, int64{ 0 } ) );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 
     // 32 비트 이하 범위는 예전 `writeBits` 한 번과 같은 바이트다.
     BitWriter widened;
@@ -236,7 +236,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedIntRoundTripsInt64Width )
     rawWriter.writeBits64( ( uint64{ 1 } << 33 ) - 1u, 33 );
     BitReader corruptReader( rawWriter.getBytes().data(), rawWriter.getByteCount() );
     SW_EXPECT_EQUAL( int64{ 0 }, corruptReader.readInt( int64{ 0 }, kAbove32 ) );
-    SW_EXPECT_TRUE( corruptReader.hasOverflowed() );
+    SW_EXPECT_TRUE( corruptReader.hasFailed() );
 }
 
 /**
@@ -256,14 +256,14 @@ SW_TEST_CASE( BitStreamTest, SkippedBytesLeaveTheFollowingPropertiesInPlace )
     const int32 byteCount = static_cast<int32>( reader.readVarUint() );
     SW_REQUIRE_TRUE( reader.skipBytes( byteCount ) );
     SW_EXPECT_EQUAL( 4242, static_cast<int32>( reader.readVarUint() ) );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 
     // 남은 것보다 많이 넘기라면 거부하고 자리를 지킨다.
     BitReader   shortReader( writer.getBytes().data(), 2 );
     const int32 position = shortReader.getBitPosition();
     SW_EXPECT_FALSE( shortReader.skipBytes( 3 ) );
     SW_EXPECT_EQUAL( position, shortReader.getBitPosition() );
-    SW_EXPECT_TRUE( shortReader.hasOverflowed() );
+    SW_EXPECT_TRUE( shortReader.hasFailed() );
 }
 
 /**
@@ -293,14 +293,14 @@ SW_TEST_CASE( BitStreamTest, BlobRoundTripsAndRejectsOversize )
     SW_EXPECT_TRUE( blob == largeBlob );
     SW_REQUIRE_TRUE( reader.skipBlob( 0 ) );
     SW_EXPECT_EQUAL( 4242, static_cast<int32>( reader.readVarUint() ) );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 
     // 상한을 넘는 길이는 자르지 않고 거부한다 — 넘침으로 남아 뒤를 읽지 않는다.
     BitReader oversize( writer.getBytes().data(), writer.getByteCount() );
     (void)oversize.readBool(); // 앞의 bool 칸을 건너뛴다 — 뒤는 아래 단언이 본다
     SW_REQUIRE_TRUE( oversize.readBlob( blob, 255 ) );
     SW_EXPECT_FALSE( oversize.readBlob( blob, 255 ) );
-    SW_EXPECT_TRUE( oversize.hasOverflowed() );
+    SW_EXPECT_TRUE( oversize.hasFailed() );
     SW_EXPECT_TRUE( blob.empty() );
 
     // 비트로 바꾸면 int32 를 넘는 길이 — 남은 바이트보다 많으니 거부하고 자리를 지킨다.
@@ -343,7 +343,7 @@ SW_TEST_CASE( BitStreamTest, WriterReusesTheGivenBufferAndReleasesItWithoutCopyi
     BitReader reader( slot.data(), static_cast<int32>( slot.size() ) );
     SW_EXPECT_EQUAL( 77, static_cast<int32>( reader.readVarUint() ) );
     SW_EXPECT_EQUAL( 0xA5A5A5A5u, reader.readUint32() );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 }
 
 /**
@@ -396,7 +396,7 @@ SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
     secret.writeUint32( 0xA5A5A5A5u );
     BitReader reader( secret.getBytes().data(), secret.getByteCount() );
     SW_EXPECT_EQUAL( 0xA5A5A5A5u, reader.readUint32() );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 }
 
 /** @brief [BitStreamTest] 비밀 쓰개의 바이트를 지우지 않는 vector 로 넘기는 `releaseBytes` 는 단언으로 멈춘다 */
@@ -500,7 +500,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
             }
             SW_REQUIRE_TRUE( reader.readBits( arrWidth[field] ) == arrValue[field] );
         }
-        SW_REQUIRE_FALSE( reader.hasOverflowed() );
+        SW_REQUIRE_FALSE( reader.hasFailed() );
         SW_EXPECT_TRUE( reader.getBitsRemaining() < 8 );
     }
 }
@@ -528,11 +528,11 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     BitReader         enumReader( writer.getBytes().data(), writer.getByteCount() );
     BitStreamTestKind kind = BitStreamTestKind::First;
     kind                   = enumReader.readEnum<BitStreamTestKind>( 2 );
-    SW_EXPECT_FALSE( enumReader.hasOverflowed() );
+    SW_EXPECT_FALSE( enumReader.hasFailed() );
     SW_EXPECT_TRUE( kind == BitStreamTestKind::Third );
     kind = enumReader.readEnum<BitStreamTestKind>( 2 );
     SW_EXPECT_TRUE( kind == BitStreamTestKind::First ); // 실패하면 0 번 열거자다 — 등록 밖 값이 새지 않는다
-    SW_EXPECT_TRUE( enumReader.hasOverflowed() );
+    SW_EXPECT_TRUE( enumReader.hasFailed() );
 
     writer.clear();
     writer.writeVarUint( 8u );
@@ -540,10 +540,10 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     BitReader countReader( writer.getBytes().data(), writer.getByteCount() );
     uint32    count = 0;
     count           = countReader.readCount( 8 );
-    SW_EXPECT_FALSE( countReader.hasOverflowed() );
+    SW_EXPECT_FALSE( countReader.hasFailed() );
     SW_EXPECT_EQUAL( 8u, count );
     SW_EXPECT_EQUAL( 0u, countReader.readCount( 8 ) );
-    SW_EXPECT_TRUE( countReader.hasOverflowed() );
+    SW_EXPECT_TRUE( countReader.hasFailed() );
 
     // 다 읽었으면 참, 한 바이트가 남거나 채움 비트가 0 이 아니면 거짓이다.
     writer.clear();
@@ -555,7 +555,7 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     BitReader trailingReader( writer.getBytes().data(), writer.getByteCount() );
     (void)trailingReader.readVarUint();
     SW_EXPECT_FALSE( trailingReader.readEnd() );
-    SW_EXPECT_TRUE( trailingReader.hasOverflowed() );
+    SW_EXPECT_TRUE( trailingReader.hasFailed() );
     writer.clear();
     writer.writeBits( 0x7u, 3 );
     BitReader paddingReader( writer.getBytes().data(), writer.getByteCount() );

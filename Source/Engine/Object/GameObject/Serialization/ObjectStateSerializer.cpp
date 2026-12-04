@@ -787,7 +787,7 @@ namespace sw
         ByteReader         reader( pData, size );
         const uint32       bodySize = reader.readPod<uint32>();
         const uint8* const pBody    = reader.readView( bodySize ); // 크기는 뺄셈으로 견준다 — 더해 견주면 32 비트 size_t(웹)에서 넘친다
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return 0;
 
         const bool bLoaded = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
@@ -852,7 +852,7 @@ namespace sw
         uint32     componentCount{ 0 };
         const auto loadedObjectID = reader.readPod<decltype( outIdentity._objectID )>();
         componentCount            = reader.readPod<uint32>();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return 0;
         outIdentity._objectID = loadedObjectID;
 
@@ -870,7 +870,7 @@ namespace sw
             typeName              = reader.readString();
             entry._componentID    = reader.readPod<decltype( entry._componentID )>();
             entry._stableKey      = reader.readString();
-            const bool bEntryRead = reader.hasOverflowed() == false;
+            const bool bEntryRead = reader.hasFailed() == false;
             if ( bEntryRead == false )
                 return 0;
             entry._typeFqn = hashed_string( typeName.data(), static_cast<uint32>( typeName.size() ) );

@@ -112,7 +112,7 @@ namespace sw
                 _bStayDirty = SW_TRUE;
         }
 
-        /** @brief `setStayListener` 가 바꾼 듣기를 닿아 있는 쌍에 다시 적용합니다. 바뀐 것이 없으면 아무것도 하지 않습니다. step 앞(백엔드)과 `finishStep` 이 부릅니다. */
+        /** @brief `setStayListener` 가 바꾼 듣기를 닿아 있는 쌍에 다시 적용합니다. 바뀐 것이 없으면 아무것도 하지 않습니다. step 앞(백엔드)과 `flushEvents` 이 부릅니다. */
         void refreshStayPairs()
         {
             if ( _bStayDirty == SW_FALSE )
@@ -126,7 +126,7 @@ namespace sw
 
         /**
          * @brief 바디 쌍이 유지를 내는지 반환합니다. 모르는 쌍이면 false 입니다.
-         * @note 백엔드 잡 스레드가 step 동안 함께 읽는다(Jolt `OnContactPersisted`) — 쓰기는 step 사이(`flush` · `finishStep` · `refreshStayPairs`)에만 난다.
+         * @note 백엔드 잡 스레드가 step 동안 함께 읽는다(Jolt `OnContactPersisted`) — 쓰기는 step 사이(`flush` · `flushEvents` · `refreshStayPairs`)에만 난다.
          */
         bool isStayReported( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
         {
@@ -198,7 +198,7 @@ namespace sw
 
         /**
          * @brief 쉬는 셰이프 쌍이 있는 바디 쌍 가운데 @p isAsleep( first, second ) 가 거짓인(깨어난) 쌍의 쉼을 지웁니다 — 깨어 다시 닿은 것은 이번 step 의
-         *        알림이 이미 접촉으로 돌렸으니, 남은 쉼은 깨어 보니 떨어진 것이다. 백엔드가 이번 step 의 알림을 넣은 뒤 `finishStep` 앞에서 부릅니다.
+         *        알림이 이미 접촉으로 돌렸으니, 남은 쉼은 깨어 보니 떨어진 것이다. 백엔드가 이번 step 의 알림을 넣은 뒤 `flushEvents` 앞에서 부릅니다.
          */
         template <typename TPredicate>
         void resumeSubContacts( const TPredicate& isAsleep )
@@ -210,7 +210,7 @@ namespace sw
             }
         }
 
-        /** @brief 바디들이 사라졌습니다. 그 바디가 낀 쌍은 다음 `finishStep` 에서 끝납니다. 한 번 훑습니다(대량 파괴에 바디마다 훑지 않는다). */
+        /** @brief 바디들이 사라졌습니다. 그 바디가 낀 쌍은 다음 `flushEvents` 에서 끝납니다. 한 번 훑습니다(대량 파괴에 바디마다 훑지 않는다). */
         void removeBodies( span<const PhysicsBodyHandle> listBody )
         {
             if ( listBody.empty() || _mapPair.empty() )
@@ -236,7 +236,7 @@ namespace sw
 
         /**
          * @brief 바디 @p body 의 셰이프를 갈았습니다(`setBodyShape`) — 그 바디가 낀 쌍의 셰이프 쌍 수를 0 으로 돌리고 쌍은 남깁니다.
-         * @details 새 셰이프가 다음 step 에 다시 닿으면 쌍은 이어지고(끝 · 시작 없음), 닿지 않으면 그 `finishStep` 에서 끝난다. 백엔드는 옛 셰이프의 끝 알림을
+         * @details 새 셰이프가 다음 step 에 다시 닿으면 쌍은 이어지고(끝 · 시작 없음), 닿지 않으면 그 `flushEvents` 에서 끝난다. 백엔드는 옛 셰이프의 끝 알림을
          *          버려야 한다(Box2D 는 셰이프 → 바디 표에서 먼저 뺀다). 셰이프 쌍 수를 백엔드가 스스로 맞추는 Jolt(바디 id 가 그대로라 옛 쌍의 제거와 새 쌍의
          *          추가가 짝을 이룬다)는 부르지 않는다.
          */
@@ -253,7 +253,7 @@ namespace sw
         }
 
         /** @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다. */
-        void finishStep( vector<Event>& outListEvent )
+        void flushEvents( vector<Event>& outListEvent )
         {
             const size_t firstNew = outListEvent.size();
             _listRestartEnd.clear();
@@ -362,7 +362,7 @@ namespace sw
         {
             _mapPair.clear();
             const uint32 pairCount = reader.readCount( kMinPairBytes );
-            for ( uint32 pairIndex = 0; pairIndex < pairCount && reader.hasOverflowed() == false; ++pairIndex )
+            for ( uint32 pairIndex = 0; pairIndex < pairCount && reader.hasFailed() == false; ++pairIndex )
             {
                 PhysicsContactBody first;
                 PhysicsContactBody second;
@@ -371,7 +371,7 @@ namespace sw
                 const Vector       normal          = reader.template readPod<Vector>();
                 const int32        subContactCount = static_cast<int32>( reader.readUint32() );
                 const int32        suspendedCount  = static_cast<int32>( reader.readUint32() );
-                if ( bResolved == false || reader.hasOverflowed() || subContactCount < 0 || suspendedCount < 0 || subContactCount + suspendedCount == 0 )
+                if ( bResolved == false || reader.hasFailed() || subContactCount < 0 || suspendedCount < 0 || subContactCount + suspendedCount == 0 )
                     break;
                 // A · B 는 지금 씬의 핸들 차례로 다시 정한다. 다시 지은 씬은 핸들 크기 차례가 뜰 때와 다를 수 있다.
                 const bool bSwap       = second._body < first._body;
@@ -385,7 +385,7 @@ namespace sw
                 state._bWasActive      = true;
                 state._bReportStay     = isStayListener( state._first ) || isStayListener( state._second );
             }
-            if ( reader.hasOverflowed() || _mapPair.size() != pairCount )
+            if ( reader.hasFailed() || _mapPair.size() != pairCount )
             {
                 _mapPair.clear();
                 return false;
@@ -413,7 +413,7 @@ namespace sw
             outBody._surface      = hashed_string{ reader.readStringView() };
             outBody._bTrigger     = ( flags & 1u ) != 0;
             outBody._bOverlapOnly = ( flags & 2u ) != 0;
-            return reader.hasOverflowed() == false && resolveBody( index, outBody );
+            return reader.hasFailed() == false && resolveBody( index, outBody );
         }
 
         struct PairKey
@@ -490,7 +490,7 @@ namespace sw
 
     private:
         PairMap               _mapPair;
-        vector<Event>         _listRestartEnd;  ///< `finishStep` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
+        vector<Event>         _listRestartEnd;  ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
         unordered_set<uint64> _setStayUserData; ///< 유지를 듣는 사용자 값(`setStayListener`)
         uint8                 _bStayDirty : 1;  ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
     };

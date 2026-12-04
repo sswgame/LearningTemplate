@@ -240,7 +240,7 @@ namespace sw
         }
         if ( io.check( bValid ) == false )
             return;
-        // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`getUp` 과 같다).
+        // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`startGetUp` 과 같다).
         if ( state == RagdollState::Ragdoll && _state != RagdollState::Ragdoll )
             startRagdoll( float3{}, nullopt );
         else if ( state != RagdollState::Ragdoll )
@@ -673,7 +673,7 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const int32    parent = listParent[boneIndex];
-            const float4x4 local  = parent < 0 ? _listPhysicsModel[boneIndex] : _listPhysicsModel[boneIndex] * _listPhysicsModel[static_cast<size_t>( parent )].invert();
+            const float4x4 local  = parent < 0 ? _listPhysicsModel[boneIndex] : _listPhysicsModel[boneIndex] * _listPhysicsModel[static_cast<size_t>( parent )].inverse();
             _physicsPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
         }
         Pose& pose = unit.getLocalPose();
@@ -691,7 +691,7 @@ namespace sw
         Pose::blendMasked( pose, _physicsPose, 1.0f, _listBoneWeight.data(), pose );
     }
 
-    bool RagdollComponent::getUp()
+    bool RagdollComponent::startGetUp()
     {
         GameObject*                pOwner                  = getOwner();
         SceneComponent*            pRoot                   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
@@ -752,7 +752,7 @@ namespace sw
         pRoot->setLocalRotation( rotation.getEulerAngles() );
 
         // 래그돌 자세를 새 오브젝트 위치 기준으로 옮겨 둔다. 그 자세에서 클립으로 섞는다.
-        const float4x4 newUnitInverse = _pUnit->getWorldMatrix().invert();
+        const float4x4 newUnitInverse = _pUnit->getWorldMatrix().inverse();
         for ( float4x4& model : _listPhysicsModel )
         {
             model = model * oldUnitWorld * newUnitInverse;
@@ -943,7 +943,7 @@ namespace sw
         _sleepElapsed = maxSpeed < _sleepSpeed ? _sleepElapsed + _lastDeltaSeconds : 0.0f;
         _bAsleep      = _sleepElapsed >= _sleepSeconds.toSecondsFloat32();
         if ( _bAsleep && _bAutoGetUp )
-            (void)getUp();
+            (void)startGetUp();
     }
 
     void RagdollComponent::releasePhysics( ScenePhysicsSubsystem& physics )

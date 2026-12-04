@@ -122,8 +122,8 @@ namespace sw
         void retire() { _onRetiring.broadcast(); }
 
         /** @brief 암호용 난수(CSPRNG)로 채웁니다. */
-        [[nodiscard]] virtual bool fillRandomBytes( uint8* pOut, int32 size )        = 0;
-        [[nodiscard]] virtual bool makeX25519KeyPair( NetX25519KeyPair& outKeyPair ) = 0;
+        [[nodiscard]] virtual bool fillRandomBytes( uint8* pOut, int32 size )           = 0;
+        [[nodiscard]] virtual bool tryMakeX25519KeyPair( NetX25519KeyPair& outKeyPair ) = 0;
         /** @brief X25519 공유 비밀 32 바이트입니다. 작은 차수 점(공유 비밀이 0)이면 false. */
         [[nodiscard]] virtual bool computeX25519SharedSecret( const uint8* pPrivateKey, const uint8* pPeerPublicKey, uint8* pOutSecret ) = 0;
         /** @brief HKDF-SHA256(RFC 5869) — 소금 · 정보는 비워도 된다(크기 0). */
@@ -141,7 +141,7 @@ namespace sw
         /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorKind::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
         virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) = 0;
         /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. */
-        [[nodiscard]] virtual bool createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) = 0;
+        [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) = 0;
         /** @brief PEM 인증서(첫 장)의 DER SHA-256 을 소문자 16 진 64 자로 줍니다. */
         [[nodiscard]] virtual bool computeCertificateSHA256( const string& certificatePem, string& outHex ) = 0;
         /** @brief SHA-256 다이제스트(32 B)입니다 — PKCE 코드 확인 · 내용 해시. */
@@ -152,7 +152,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) = 0;
         /** @brief 서명 키 쌍을 만듭니다 — 비밀 키는 PEM(PKCS#8), 공개 키는 구성 요소. 테스트의 가짜 발급자 · 개발 서버가 쓴다. */
-        [[nodiscard]] virtual bool createSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) = 0;
+        [[nodiscard]] virtual bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) = 0;
         /** @brief PEM 비밀 키로 서명합니다(ES256 은 r ‖ s 64 B) — 클라이언트 비밀 JWT(애플) · 테스트 발급자. 키는 보기로 받아 지우는 형식(`SecretText`)에서 사본 없이 넘긴다. */
         [[nodiscard]] virtual bool signData( NetSignatureAlgorithm algorithm, string_view privateKeyPem, const uint8* pData, int32 dataSize, vector<uint8>& outSignatureBytes ) = 0;
         /**
@@ -175,7 +175,7 @@ namespace sw
          * @brief 루트 → 중간 → 리프(EC P-256) 인증서 사슬과 리프의 서명 키를 만듭니다 — 사슬을 확인하는 코드의 테스트가 가짜 스토어의 서명자로 씁니다.
          * @param outListChainPem 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
          */
-        [[nodiscard]] virtual bool createTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
+        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPem, string& outLeafPrivateKeyPem )
         {
             (void)validDays;
             (void)leafOid;

@@ -127,7 +127,7 @@ namespace sw
                 ByteReader  reader( packetBytes.data() + 7, size - 7 );
                 string_view text;
                 text = reader.readStringView();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 const uint32 commentCount = reader.readUint32();
                 if ( reader.canHold( commentCount, sizeof( uint32 ) ) == false )
@@ -135,7 +135,7 @@ namespace sw
                 for ( uint32 commentIndex = 0; commentIndex < commentCount; ++commentIndex )
                 {
                     text = reader.readStringView();
-                    if ( reader.hasOverflowed() )
+                    if ( reader.hasFailed() )
                         return false;
                 }
                 return true;

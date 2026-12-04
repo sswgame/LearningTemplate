@@ -125,7 +125,7 @@ namespace sw
             ReplayRawInputFrame frame{};
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
-            const bool   bRead      = chunk._tick == listFrame.size() && reader.hasOverflowed() == false && reader.readPodList( frame._listRawEvent, eventCount ) &&
+            const bool   bRead      = chunk._tick == listFrame.size() && reader.hasFailed() == false && reader.readPodList( frame._listRawEvent, eventCount ) &&
                                reader.getRemainingByteCount() == 0;
             if ( bRead == false )
             {

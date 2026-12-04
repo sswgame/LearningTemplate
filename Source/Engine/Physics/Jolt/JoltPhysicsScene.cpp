@@ -380,7 +380,7 @@ namespace sw
             {
                 const uint32 byteCount = reader.readUint32();
                 const uint8* pBytes    = reader.readView( byteCount );
-                return reader.hasOverflowed() ? span<const uint8>{} : span<const uint8>{ pBytes, byteCount };
+                return reader.hasFailed() ? span<const uint8>{} : span<const uint8>{ pBytes, byteCount };
             }
 
             /** @brief `readRecorded` 의 바이트로 Jolt 객체(`Constraint` · `CharacterVirtual`)를 되돌립니다. 바이트가 모자라면 false 입니다. */
@@ -1681,7 +1681,7 @@ namespace sw
         _listContactReport.clear();
         _contactTracker.resumeSubContacts( [this]( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         { return isPairAsleep( bodyA, bodyB ); } );
-        _contactTracker.finishStep( _listContactEvent );
+        _contactTracker.flushEvents( _listContactEvent );
         // 상대 속도는 스텝 뒤 바디 상태로 채운다 — 2D 백엔드와 같은 때라 두 차원의 강체 반응이 같은 값을 본다. 잠금 없는 바디 창구(스텝 밖)다.
         const JPH::BodyInterface& bodies = _system.GetBodyInterfaceNoLock();
         for ( PhysicsContactEvent3D& event : _listContactEvent )
@@ -1969,7 +1969,7 @@ namespace sw
     {
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 savedCount = reader.readCount( kSimulationBodyEntryBytes );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
@@ -2000,7 +2000,7 @@ namespace sw
             listSaved[index]._savedIndex = index;
             listSaved[index]._bodyID     = JPH::BodyID{ reader.readUint32() };
         }
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
@@ -2283,7 +2283,7 @@ namespace sw
                                                      vector<SavedSimulationSoftBody>& outListSaved, vector<uint32>& outListLiveIndex )
     {
         const uint32 savedCount = reader.readCount( kSimulationSoftBodyEntryBytes );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
@@ -2301,7 +2301,7 @@ namespace sw
             saved._ordinal  = reader.readUint32();
             saved._bActive  = reader.readUint8() != 0;
             saved._bytes    = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
                 return false;
@@ -2359,7 +2359,7 @@ namespace sw
                                                       vector<uint32>& outListSolveOrder )
     {
         const uint32 savedCount = reader.readCount( kSimulationConstraintEntryBytes );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
@@ -2381,7 +2381,7 @@ namespace sw
             const uint32 ordinal    = reader.readUint32();
             const uint32 solveOrder = reader.readUint32();
             outListBytes[index]     = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
                 return false;
@@ -2409,7 +2409,7 @@ namespace sw
                                                      vector<SavedSimulationCharacter>& outListSaved, vector<uint32>& outListLiveIndex )
     {
         const uint32 savedCount = reader.readCount( kSimulationCharacterEntryBytes );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
             return false;
@@ -2433,7 +2433,7 @@ namespace sw
             }
             saved._groundYawRate = reader.readFloat32();
             saved._bytes         = JoltPhysicsSceneInternal::readRecorded( reader );
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
                 return false;

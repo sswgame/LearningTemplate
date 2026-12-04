@@ -120,7 +120,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
         CookRecord record;
         {
             CookJob job( Internal::makeDesc() );
-            CookJob::allowMissingRead( ScopedScratchDomain::makeID( "late.txt" ) );
+            CookJob::recordMissingRead( ScopedScratchDomain::makeID( "late.txt" ) );
             record = Internal::roundTrip( job, recordPath );
         }
         Internal::expectFreshSingleInput( record, CookInputKind::Asset );

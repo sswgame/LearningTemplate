@@ -78,7 +78,7 @@ namespace sw
         size_t getCount() const { return _listArgument.size(); }
 
     private:
-        TextArgument& getOrAddArgument( string_view name );
+        TextArgument& getOrCreateArgument( string_view name );
 
     private:
         vector<TextArgument> _listArgument;

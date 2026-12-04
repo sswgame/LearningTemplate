@@ -3,7 +3,7 @@
  * @brief "같은 일은 한 번만 알린다" 경고의 상태입니다. 상태는 범위(scope)에 속하고, 범위를 새로 열면 지금까지 알린 키를 잊습니다.
  * @details 함수 안 정적 집합으로 "한 번만"을 지키면 그 상태가 프로세스 끝까지 남습니다. 그러면 같은 테스트가 혼자 돌 때는 경고를 내고 다른 테스트
  *          뒤에 돌 때는 내지 않아, 로그를 세는 판정(`CaseLogJudge`)의 결과가 테스트 순서에 따라 바뀝니다. 상태를 여기 한 곳에 두고 테스트 하니스가
- *          케이스마다 `beginScope` 를 불러 범위를 케이스로 맞춥니다. 게임 · 에디터 · 서버는 범위를 열지 않으므로 프로세스가 하나의 범위입니다.
+ *          케이스마다 `clearClaims` 를 불러 범위를 케이스로 맞춥니다. 게임 · 에디터 · 서버는 범위를 열지 않으므로 프로세스가 하나의 범위입니다.
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
@@ -66,11 +66,11 @@ namespace sw
         [[nodiscard]] static bool tryClaim( LogOnceKind kind, uint64 key );
         /**
          * @brief `tryClaim` 을 @p kind 로 부른 횟수입니다(처음이 아니라 알리지 않은 것도 셉니다). 거절 · 버림을 세는 지표로 씁니다.
-         * @details 프로세스(엔진 수명 범위)가 사는 동안 쌓이고 `beginScope` 가 지우지 않는다 — 범위를 새로 열어도 센 횟수는 남는다.
+         * @details 프로세스(엔진 수명 범위)가 사는 동안 쌓이고 `clearClaims` 가 지우지 않는다 — 범위를 새로 열어도 센 횟수는 남는다.
          */
         [[nodiscard]] static uint64 getAttemptCount( LogOnceKind kind );
         /** @brief 새 범위를 엽니다 — 모든 종류의 알린 키를 잊습니다. 테스트 하니스가 케이스마다 부릅니다. */
-        static void beginScope();
+        static void clearClaims();
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
         [[nodiscard]] static constexpr uint64 makeSiteKey( const utf8* pFile, size_t fileLength, int32 line ) noexcept
         {

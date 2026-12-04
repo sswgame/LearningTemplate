@@ -412,7 +412,7 @@ namespace sw
         uint32 ackBits = 0;
         for ( int32 bitIndex = 0; bitIndex < 32; ++bitIndex )
         {
-            if ( _receivedPackets.exists( static_cast<uint16>( ack - 1 - bitIndex ) ) )
+            if ( _receivedPackets.contains( static_cast<uint16>( ack - 1 - bitIndex ) ) )
                 ackBits |= 1u << bitIndex;
         }
         return ackBits;
@@ -615,7 +615,7 @@ namespace sw
             uint8* const pBody = message._buffer.appendForWrite( static_cast<size_t>( size ) ); // 받은 줄의 버퍼는 지운 빈 것이다
             if ( size > 0 && reader.readBytes( pBody, size ) == false )
                 return false;
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
                 return false;
         }
         return true;
@@ -631,7 +631,7 @@ namespace sw
                 // 이미 넘긴 것과 창 밖의 것은 버린다. 신뢰 순서는 슬롯에 두었다가 순서대로 넘기고(`deliverReliable`), 신뢰 순서 없음은 앞의 신뢰 메시지를
                 // 기다리지 않고 받는 대로 넘기되 슬롯에 "넘겼다" 표시만 남겨 순서 커서가 지나가게 하고 늦게 온 중복을 거른다.
                 const int32 ahead                           = NetSequence::computeDifference( message._id, _nextReliableReceiveID );
-                const bool  bReliableOutOfWindowOrDuplicate = ahead < 0 || ahead >= kReliableWindow || _incomingReliable.exists( message._id );
+                const bool  bReliableOutOfWindowOrDuplicate = ahead < 0 || ahead >= kReliableWindow || _incomingReliable.contains( message._id );
                 if ( bReliableOutOfWindowOrDuplicate )
                     return;
                 IncomingReliable* pIncoming = _incomingReliable.insert( message._id );
@@ -688,9 +688,9 @@ namespace sw
         const uint16 sequence = static_cast<uint16>( reader.readBits( 16 ) );
         const uint16 ack      = static_cast<uint16>( reader.readBits( 16 ) );
         const uint32 ackBits  = reader.readBits( 32 );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
-        if ( _receivedPackets.exists( sequence ) || _receivedPackets.isStale( sequence ) )
+        if ( _receivedPackets.contains( sequence ) || _receivedPackets.isStale( sequence ) )
             return false; // 중복이거나 너무 오래된 패킷.
 
         // 메시지를 먼저 모두 읽어서 깨진 패킷이면 아무것도 넣지 않는다. 시퀀스도 본문을 다 읽은 뒤에 기록한다.
@@ -698,7 +698,7 @@ namespace sw
         if ( parseMessages( reader ) == false )
             return false;
         const bool bAckRequested = reader.readBool();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
 
         ReceivedPacket* pReceived = _receivedPackets.insert( sequence );
@@ -810,7 +810,7 @@ namespace sw
         }
         detectLostPackets( ack );
         // 가장 오래된 미확인 신뢰 ID를 앞으로 옮긴다.
-        while ( _oldestUnackedReliableID != _nextReliableSendID && _outgoingReliable.exists( _oldestUnackedReliableID ) == false )
+        while ( _oldestUnackedReliableID != _nextReliableSendID && _outgoingReliable.contains( _oldestUnackedReliableID ) == false )
         {
             ++_oldestUnackedReliableID;
         }
@@ -819,7 +819,7 @@ namespace sw
     void NetConnection::detectLostPackets( uint16 ack )
     {
         // 확인된 가장 새 패킷보다 kFastResendGap 개를 넘게 앞서는데 확인이 없는 패킷은 잃은 것으로 본다(그 사이의 순서 바뀜은 기다린다). 확인 비트(32) 안만 본다.
-        if ( _sentPackets.exists( ack ) == false || _sentPackets.find( ack )->_bAcked == SW_FALSE )
+        if ( _sentPackets.contains( ack ) == false || _sentPackets.find( ack )->_bAcked == SW_FALSE )
             return;
         for ( int32 offset = kFastResendGap; offset <= 33; ++offset )
         {

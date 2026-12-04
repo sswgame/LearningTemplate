@@ -86,7 +86,7 @@ namespace sw::test
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             const AccountID accountID = body.readVarUint();
-            if ( body.hasOverflowed() || accountID == kInvalidAccountID )
+            if ( body.hasFailed() || accountID == kInvalidAccountID )
             {
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;

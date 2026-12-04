@@ -115,21 +115,21 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
     grid.clearDirtyRect();
     const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
     grid.applyStamp( def, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f );
-    SW_EXPECT_TRUE( grid.findHeightAt( 0.0f, 0.0f ) < -0.04f );
+    SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < -0.04f );
     SW_EXPECT_TRUE( grid.computeMaxDepth() > 0.04f );
     SW_EXPECT_TRUE( grid.countActiveTexels() > 0 );
     SW_EXPECT_TRUE( grid.hasDirtyRect() );
 
     // 옆에 찍은 발자국의 테두리가 첫 자국 자리에 닿아도 자국은 그대로 꺼져 있다.
-    const float32 before = grid.findHeightAt( 0.09f, 0.0f );
+    const float32 before = grid.getHeightAt( 0.09f, 0.0f );
     grid.applyStamp( def, 0.22f, 0.0f, 0.0f, 0.0f, 0.0f );
-    SW_EXPECT_TRUE( grid.findHeightAt( 0.09f, 0.0f ) <= before );
+    SW_EXPECT_TRUE( grid.getHeightAt( 0.09f, 0.0f ) <= before );
 
     // 깊이 0.05 m · 0.01 m/s → 5 초면 모두 평평하다(테두리 0.01 은 1 초).
     grid.fill( 2.0f );
-    SW_EXPECT_TRUE( grid.findHeightAt( 0.0f, 0.0f ) < 0.0f );
+    SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < 0.0f );
     grid.fill( 3.5f );
-    SW_EXPECT_NEAR( 0.0f, grid.findHeightAt( 0.0f, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 0.0f, 0.0f ), 1.0e-6f );
     SW_EXPECT_EQUAL( 0u, grid.countActiveTexels() );
     SW_EXPECT_NEAR( 0.0f, grid.computeMaxDepth(), 1.0e-6f );
 }
@@ -147,12 +147,12 @@ SW_TEST_CASE( SurfaceDeformGridTest, RecenterKeepsMarksInWorldPlace )
     def._rimWidth       = 0.0f;
     grid.applyStamp( def, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
     grid.applyStamp( def, -3.5f, 0.0f, 0.0f, 0.0f, 0.0f );
-    const float32 kept = grid.findHeightAt( 1.0f, 1.0f );
+    const float32 kept = grid.getHeightAt( 1.0f, 1.0f );
     SW_REQUIRE_TRUE( kept < 0.0f );
 
     SW_EXPECT_TRUE( grid.recenter( 2.0f, 0.0f ) ); // 창 [-2, 6)
-    SW_EXPECT_NEAR( kept, grid.findHeightAt( 1.0f, 1.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, grid.findHeightAt( -3.5f, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( kept, grid.getHeightAt( 1.0f, 1.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( -3.5f, 0.0f ), 1.0e-6f );
     SW_EXPECT_NEAR( -2.0f, grid.getOrigin()._x, 1.0e-5f );
     SW_EXPECT_FALSE( grid.recenter( 2.01f, 0.0f ) ); // 한 칸이 안 되면 그대로다
     // 둘레 찾기는 그 사각형 안 자국만 본다.
@@ -208,7 +208,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
         deform.update( 1.0f / 60.0f );
     }
     // 2 초 지나도(메움 0.5 m/s 면 0.6 초에 평평) 붙잡은 깔때기는 깊다 — 가운데 칸은 홈 사이 둔덕이어도 0.3 × 0.95 × 0.7 m 보다 깊다.
-    SW_EXPECT_TRUE( deform.findHeightAt( 3.0f, -2.0f ) < -0.19f );
+    SW_EXPECT_TRUE( deform.getHeightAt( 3.0f, -2.0f ) < -0.19f );
     SW_EXPECT_TRUE( deform.movePersistentStamp( handle, float3{ 3.5f, 0.0f, -2.0f }, 0.0f ) );
 
     deform.removePersistentStamp( handle );
@@ -245,10 +245,10 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     wheel._depth     = 0.03f;
     wheel._fillSpeed = 0.01f;
     deform.applySegmentStamp( wheel, float3{ -1.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( deform.findHeightAt( -0.8f, 0.0f ) < -0.02f );
-    SW_EXPECT_TRUE( deform.findHeightAt( 0.0f, 0.0f ) < -0.02f );
-    SW_EXPECT_TRUE( deform.findHeightAt( 0.8f, 0.0f ) < -0.02f );
-    SW_EXPECT_NEAR( 0.0f, deform.findHeightAt( 0.0f, 0.5f ), 1.0e-6f );
+    SW_EXPECT_TRUE( deform.getHeightAt( -0.8f, 0.0f ) < -0.02f );
+    SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 0.0f ) < -0.02f );
+    SW_EXPECT_TRUE( deform.getHeightAt( 0.8f, 0.0f ) < -0.02f );
+    SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 0.5f ), 1.0e-6f );
 
     const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
@@ -259,12 +259,12 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     SurfaceFootprintSubsystem& footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), 0.0f, 0 );
     SW_EXPECT_EQUAL( 0u, footprints.getPlacedCount() );
-    SW_EXPECT_NEAR( 0.0f, deform.findHeightAt( 0.0f, 2.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 2.0f ), 1.0e-6f );
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), 0.0f, 0 );
     SW_EXPECT_EQUAL( 1u, footprints.getPlacedCount() );
     const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
-    SW_EXPECT_TRUE( deform.findHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
+    SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
     SW_EXPECT_EQUAL( 1u, footprints.getFootstepCount( hashed_string( "Snow" ) ) );
 }
 
@@ -298,14 +298,14 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
         footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 0.0f, 0.0f, 1.0f + static_cast<float32>( step ) }, 0.0f ), 0.0f, ownerObjectID );
     }
     SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, footprints.getWetPrintCount() );
-    const float32 first = deform.getGrid().findWetnessAt( 0.0f, 1.0f );
-    const float32 later = deform.getGrid().findWetnessAt( 0.0f, 2.0f );
+    const float32 first = deform.getGrid().getWetnessAt( 0.0f, 1.0f );
+    const float32 later = deform.getGrid().getWetnessAt( 0.0f, 2.0f );
     SW_EXPECT_TRUE( first > 0.0f );
     SW_EXPECT_TRUE( 0.0f < later && later < first );
-    SW_EXPECT_NEAR( 0.0f, deform.getGrid().findWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
     // 모르는 오브젝트(id 0)는 젖은 발이 없다.
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), 0.0f, 0 );
-    SW_EXPECT_NEAR( 0.0f, deform.getGrid().findWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, deform.getGrid().getWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
     // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 뒤면 마른다.
     const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
     for ( uint32 frame = 0; frame < frames; ++frame )
@@ -323,7 +323,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, WetPrintsEncodeInBlueAndMoveWithTheWindow )
     SurfaceDeformGrid grid;
     grid.reset( 16, 1.6f, 0.0f, 0.0f ); // 텍셀 0.1 m
     grid.applyWetPrint( 0.05f, 0.05f, 0.0f, float2{ 0.6f, 0.6f }, 1.0f, 0.5f );
-    SW_EXPECT_NEAR( 1.0f, grid.findWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
     vector<uint8> listByte;
     grid.writeTexels( SurfaceDeformGrid::TexelRect{ 8, 8, 9, 9 }, 0.1f, listByte );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[0] ) );
@@ -331,9 +331,9 @@ SW_TEST_CASE( SurfaceDeformGridTest, WetPrintsEncodeInBlueAndMoveWithTheWindow )
     grid.writeTexels( SurfaceDeformGrid::TexelRect{ 0, 0, 1, 1 }, 0.1f, listByte );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( listByte[2] ) );
     SW_EXPECT_TRUE( grid.recenter( 0.5f, 0.0f ) );
-    SW_EXPECT_NEAR( 1.0f, grid.findWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-6f );
     grid.fill( 1.0f ); // 0.5 /초 — 1 초면 절반
-    SW_EXPECT_NEAR( 0.5f, grid.findWetnessAt( 0.05f, 0.05f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, grid.getWetnessAt( 0.05f, 0.05f ), 1.0e-5f );
     grid.fill( 1.0f );
     SW_EXPECT_EQUAL( 0u, grid.countWetTexels() );
 }
@@ -365,7 +365,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
     vector<float32> listWet;
     for ( const float2& point : listPoint )
     {
-        listWet.push_back( grid.findWetnessAt( point._x, point._y ) );
+        listWet.push_back( grid.getWetnessAt( point._x, point._y ) );
     }
     for ( uint32 step = 0; step < 5; ++step )
     {
@@ -373,7 +373,7 @@ SW_TEST_CASE( SurfaceDeformGridTest, ParallelFillMatchesPerCellMath )
         for ( size_t index = 0; index < listPoint.size(); ++index )
         {
             listWet[index] = MathUtil::max( listWet[index] - kDrySpeed * kStepTime, 0.0f );
-            SW_EXPECT_EQUAL( listWet[index], grid.findWetnessAt( listPoint[index]._x, listPoint[index]._y ) );
+            SW_EXPECT_EQUAL( listWet[index], grid.getWetnessAt( listPoint[index]._x, listPoint[index]._y ) );
         }
     }
     for ( uint32 step = 0; step < 20; ++step )
@@ -389,9 +389,9 @@ SW_TEST_CASE( SurfaceDeformGridTest, OriginShiftKeepsTracksInPlace )
     SurfaceDeformGrid grid;
     grid.reset( 64, 8.0f, 0.0f, 0.0f );
     grid.applyStamp( SurfaceDeformTestUtil::makePrint(), 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
-    const float32 depth = grid.findHeightAt( 1.0f, 1.0f );
+    const float32 depth = grid.getHeightAt( 1.0f, 1.0f );
     SW_REQUIRE_TRUE( depth < 0.0f );
     grid.shiftOrigin( -100.0f, -40.0f );
-    SW_EXPECT_NEAR( depth, grid.findHeightAt( -99.0f, -39.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, grid.findHeightAt( 1.0f, 1.0f ), 1e-6f );
+    SW_EXPECT_NEAR( depth, grid.getHeightAt( -99.0f, -39.0f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 1.0f, 1.0f ), 1e-6f );
 }

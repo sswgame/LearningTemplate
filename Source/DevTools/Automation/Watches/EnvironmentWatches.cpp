@@ -272,7 +272,7 @@ namespace sw
                     outValue.setText( "key must be 'x z' (world meters)" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( -pSystem->findHeightAt( arrPoint[0], arrPoint[1] ) ) );
+                outValue.setNumber( static_cast<float64>( -pSystem->getHeightAt( arrPoint[0], arrPoint[1] ) ) );
                 return true;
             }
 
@@ -340,7 +340,7 @@ namespace sw
                     outValue.setText( "key must be 'x z' (world meters)" );
                     return false;
                 }
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().findWetnessAt( arrPoint[0], arrPoint[1] ) ) );
+                outValue.setNumber( static_cast<float64>( pSystem->getGrid().getWetnessAt( arrPoint[0], arrPoint[1] ) ) );
                 return true;
             }
 

@@ -213,7 +213,7 @@ namespace sw
             *_lastCameraPosition += delta;
     }
 
-    float32 SceneAudioSubsystem::findZoneIntensity( const hashed_string& snapshot ) const
+    float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const ZoneValue& value : _listZoneValue )

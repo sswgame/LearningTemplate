@@ -82,7 +82,7 @@ namespace sw
         bool applyWetPrint( const float3& point, float32 yaw, const float2& size, float32 wetness, float32 drySpeed );
 
         /** @brief 월드 (@p x, @p z) 의 변형 높이(m, 음수 = 꺼짐)입니다. 창 밖이나 찍은 적이 없으면 0 이다. */
-        float32 findHeightAt( float32 x, float32 z ) const { return _grid.findHeightAt( x, z ); }
+        float32 getHeightAt( float32 x, float32 z ) const { return _grid.getHeightAt( x, z ); }
         /** @brief 이 씬에서 찍은 도장 수입니다(누적 — 한 번 찍기 · 띠 · 붙잡기). */
         uint32 getStampCount() const { return _stampCount; }
         /** @brief 지금 붙잡힌 도장 수입니다. */

@@ -97,7 +97,7 @@ namespace sw
         // 시선 목표를 모델 공간으로 옮겨 둔다(게임 스레드 — 트랜스폼을 읽는다). 다음 프레임의 후처리가 쓴다.
         if ( _bLookAt == SW_TRUE )
         {
-            _lookAtModel       = float3::transform( _lookAtWorld, skeletalMesh.getWorldMatrix().invert() );
+            _lookAtModel       = float3::transform( _lookAtWorld, skeletalMesh.getWorldMatrix().inverse() );
             _bLookAtModelReady = SW_TRUE;
         }
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
@@ -291,7 +291,7 @@ namespace sw
         _bLookAt     = SW_TRUE;
         if ( _pSkeletalMesh != nullptr )
         {
-            _lookAtModel       = float3::transform( worldPosition, _pSkeletalMesh->getWorldMatrix().invert() );
+            _lookAtModel       = float3::transform( worldPosition, _pSkeletalMesh->getWorldMatrix().inverse() );
             _bLookAtModelReady = SW_TRUE;
         }
     }
@@ -692,7 +692,7 @@ namespace sw
                 continue;
             // 부모 공간에서 돌린다 — 지금 로컬 회전의 앞 방향을 목표 방향으로 돌리는 가장 작은 회전을 최대 각으로 자르고 로컬 회전 뒤에 붙인다.
             const int32    parentIndex = listParent[boneIndex];
-            const float4x4 toParent    = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )].invert() : float4x4::Identity;
+            const float4x4 toParent    = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )].inverse() : float4x4::Identity;
             const float3   eyePosition = listModel[boneIndex].getTranslation();
             float3         desired     = float3::transformVector( _lookAtModel - eyePosition, toParent );
             if ( desired.getLengthSquared() <= MathUtil::kEpsilon )

@@ -469,7 +469,7 @@ namespace sw
         /** @brief 파라미터를 이 블록만큼 목표로 옮깁니다. */
         void updateParameters();
         /** @brief 이 에미터에서 본 파라미터 값을 반환합니다. 에미터 값, 전역 값, 0 순서로 찾습니다. */
-        float32 findParameterValue( AudioEmitterID emitterID, const hashed_string& name ) const;
+        float32 getParameterValue( AudioEmitterID emitterID, const hashed_string& name ) const;
         /** @brief 인스턴스의 들림과 거리를 모으고, 보이스가 없는 인스턴스를 비웁니다. */
         void updateInstances();
         /** @brief 빈 인스턴스 슬롯을 잡습니다. 모두 쓰는 중이면 비어 있습니다. */
@@ -477,7 +477,7 @@ namespace sw
 
         // AudioEngine.cpp: 음악 플레이어에게 내주는 보이스 풀의 창(`IAudioMusicVoices`)
         uint64             getMusicClock() const override { return _musicFrameCount; }
-        float32            findMusicParameter( const hashed_string& name ) const override { return getParameterValue( name ); }
+        float32            getMusicParameter( const hashed_string& name ) const override { return getParameterValue( name ); }
         [[nodiscard]] bool startMusicVoice( const AudioMusicVoiceRequest& request ) override;
         void               fadeMusicVoices( AudioPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames ) override;
         void               freeMusicVoices( AudioPlayingID playingID, int32 segment ) override;

@@ -879,7 +879,7 @@ namespace sw
         entry._definition._bOverride = SW_FALSE;
         entry._generation            = ++_nextGeneration;
         _def._mapAction.erase( it );
-        (void)VectorUtil::removeFirst( _def._listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
+        (void)VectorUtil::removeSingle( _def._listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
         return true;
     }
 
@@ -1147,7 +1147,7 @@ namespace sw
             return;
         if ( bToggle == false )
         {
-            (void)VectorUtil::removeFirst( _listToggleAction, action ); // 없으면 지울 것이 없다
+            (void)VectorUtil::removeSingle( _listToggleAction, action ); // 없으면 지울 것이 없다
             return;
         }
         VectorUtil::addUnique( _listToggleAction, action );

@@ -56,7 +56,7 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
     pPad->setAxis( 2, 0.1f );
     cursor.emitFrame( pPad, sw::int2{ 100, 100 }, TestVirtualCursorInternal::kClientSize, 0.01f, listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
-    SW_EXPECT_FALSE( cursor.didEmitLastFrame() );
+    SW_EXPECT_FALSE( cursor.hasEmittedLastFrame() );
 
     // 오른쪽 끝까지 민다: 1000 px/s × 0.01 s = 10 px
     pPad->setAxis( 2, 1.0f );
@@ -65,7 +65,7 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
     SW_EXPECT_TRUE( listEvent[0]._type == sw::RawInputEventKind::MouseMove );
     SW_EXPECT_EQUAL( 110, listEvent[0]._payload._mouseData._x );
     SW_EXPECT_EQUAL( 100, listEvent[0]._payload._mouseData._y );
-    SW_EXPECT_TRUE( cursor.didEmitLastFrame() );
+    SW_EXPECT_TRUE( cursor.hasEmittedLastFrame() );
 
     // 이어서 위로 민다: 스틱 위(+y)는 화면 위(-y)다. 지난 프레임에 낸 위치(110, 100)에서 이어 움직인다.
     listEvent.clear();

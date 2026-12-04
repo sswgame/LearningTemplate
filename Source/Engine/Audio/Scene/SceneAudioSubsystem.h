@@ -87,7 +87,7 @@ namespace sw
         /** @brief 마지막 프레임의 첫 리스너 자리입니다(앰비언트 가장 가까운 점 · 리버브 존 판정). */
         const float3& getPrimaryListenerPosition() const { return _primaryListenerPosition; }
         /** @brief 지난 프레임에 리버브 존들이 스냅샷 @p snapshot 에 건 세기(0..1)입니다. 거는 존이 없으면 0 입니다. */
-        float32 findZoneIntensity( const hashed_string& snapshot ) const;
+        float32 getZoneIntensity( const hashed_string& snapshot ) const;
 
         // 두 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다. 리버브 존은 컴포넌트 레지스트리에서 찾는다(후처리 볼륨과 같은 볼륨 규칙).
         /** @brief 리스너 컴포넌트를 올립니다. */

@@ -81,7 +81,7 @@ namespace sw
             {
                 receiveInput( player, frame, neutralInput );
             }
-            (void)_sendWindow.push( static_cast<uint32>( frame ), &neutralInput, 1 );
+            (void)_sendWindow.tryAppend( static_cast<uint32>( frame ), &neutralInput, 1 );
         }
         return true;
     }
@@ -224,7 +224,7 @@ namespace sw
         if ( _pGame == nullptr )
             return false;
         receiveInput( _localPlayer, _frame + _settings._inputDelay, localInput );
-        (void)_sendWindow.push( static_cast<uint32>( _frame + _settings._inputDelay ), &localInput, 1 ); // 멈춘 프레임에 다시 내면 처음 값이 남는다
+        (void)_sendWindow.tryAppend( static_cast<uint32>( _frame + _settings._inputDelay ), &localInput, 1 ); // 멈춘 프레임에 다시 내면 처음 값이 남는다
         sendLocalInputs();
         if ( _pendingRollbackFrame >= 0 )
         {
@@ -263,7 +263,7 @@ namespace sw
         const uint32 matchID     = body.readVarUint<uint32>();
         const int32  player      = body.readVarUint<int32>();
         const int32  remoteFrame = body.readVarUint<int32>();
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
             return NetHandleResult::Malformed;
         if ( matchID != _settings._matchID )
             return NetHandleResult::Handled; // 지난 판의 늦은 메시지다 — 프레임 창 밖이라고 상대를 끊지 않는다
@@ -292,7 +292,7 @@ namespace sw
             return NetHandleResult::Malformed;
         // 입력 묶음이 손상됐으면 하나도 넣지 않는다. 창 밖이거나 이미 받은 프레임은 버퍼가 버린다.
         NetInputReceiveBuffer& buffer = _listReceive[static_cast<size_t>( player )];
-        if ( body.hasOverflowed() || buffer.read( body, &_listNewFrameScratch ) == false )
+        if ( body.hasFailed() || buffer.read( body, &_listNewFrameScratch ) == false )
             return NetHandleResult::Malformed; // 번들은 메시지 끝이다 — 잘림 · 남는 바이트면 하나도 넣지 않는다
         PeerState& peer = _listPeer[static_cast<size_t>( player )];
         // 확인은 늘어나기만 한다. 비신뢰 채널이라 늦게 도착한 오래된 메시지가 있을 수 있다. 내가 아직 만들지 않은 프레임은 확인할 수 없다.

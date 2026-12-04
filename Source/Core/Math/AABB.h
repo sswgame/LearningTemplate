@@ -1,7 +1,7 @@
 /**
  * @file AABB.h
  * @brief 축 정렬 경계 상자(AABB)입니다. 물리 · 공간 분할 · 렌더 · 내비가 함께 쓰는 수학 타입입니다.
- * @details 충돌 레이어를 고려한 겹침 질의(`queryOverlaps`)는 물리 쪽 `CollisionLayers.h` 에 있습니다.
+ * @details 충돌 레이어를 고려한 겹침 질의(`isOverlapping`)는 물리 쪽 `CollisionLayers.h` 에 있습니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"

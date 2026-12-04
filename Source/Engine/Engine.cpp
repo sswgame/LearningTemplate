@@ -180,7 +180,7 @@ namespace sw
         RenderDiagnostics::publish();
         // 크래시 보고 프로세스(`-crash-reporter=<폴더>`)는 헤드리스다 — 공용 · 기동 단계를 세우지 않고 App 이 묶음을 보내고 끝낸다.
         // 이 모드에서는 크래시 핸들러(죽으면 보고 프로세스를 또 띄운다) · 콘텐츠 루트를 세우지 않았다.
-        if ( crashHandler.isCrashReporterRun() )
+        if ( crashHandler.isCrashReporterProcess() )
         {
             _hostRole = role;
             _headlessState.enterHeadless();

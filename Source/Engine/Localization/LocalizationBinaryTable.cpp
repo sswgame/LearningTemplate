@@ -89,13 +89,13 @@ namespace sw
 
         string_view cultureView;
         cultureView = reader.readStringView();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres culture is out of range" } );
         string culture( cultureView );
 
         const uint32 entryCount = reader.readUint32();
         const uint32 blobBytes  = reader.readUint32();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres header is truncated" } );
 
         const uint64 tableBytes = static_cast<uint64>( entryCount ) * Internal::kEntryBytes;

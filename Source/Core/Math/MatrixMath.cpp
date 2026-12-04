@@ -795,7 +795,7 @@ namespace sw
         return float4x4{ _11, _21, _31, _41, _12, _22, _32, _42, _13, _23, _33, _43, _14, _24, _34, _44 };
     }
 
-    float4x4 float4x4::invert() const noexcept
+    float4x4 float4x4::inverse() const noexcept
     {
         // 뒤집을 수 없으면 항등 행렬이다(언리얼 FMatrix::Inverse 와 같은 규칙: 행렬식이 정확히 0 이거나 수가 아닐 때).
         // 주의: |det| < 1e-7 같은 절대 임계값을 쓰면 균일 스케일 0.004 이하의 부모(det 6.4e-8)나 높이 200 인 직교 카메라의

@@ -77,7 +77,7 @@ namespace sw::test
      * @details 난수(`_bRandomOk`, 셈 값으로 채운다), AEAD(`_bAEADOk`, `FakeAEAD`), SHA-256(`_bHashOk`, `computeFakeDigest`), 키 교환(`_bKeyExchangeOk`),
      *          HKDF(`_bDeriveOk`, `deriveFakeKey`)는 켠 테스트만 쓴다. 기본은 실패라 쓰지 않는 테스트의 길이 바뀌지 않는다.
      *          Core · Engine 단위 테스트는 OpenSSL(GameFramework)을 링크하지 못해 이 가짜 하나를 함께 쓴다. 서명 · 사슬을 보는 테스트는
-     *          GameFramework 에서 실제 제공자와 `createSigningKeyPair` · `createTestCertificateChain` 의 진짜 키 · 사슬을 쓴다(꾸민 성공은 검증 코드를 시험하지 못한다).
+     *          GameFramework 에서 실제 제공자와 `tryMakeSigningKeyPair` · `tryMakeTestCertificateChain` 의 진짜 키 · 사슬을 쓴다(꾸민 성공은 검증 코드를 시험하지 못한다).
      */
     class SW_API FakeNetSecurityProvider final : public INetSecurityProvider
     {
@@ -105,7 +105,7 @@ namespace sw::test
             }
             return true;
         }
-        bool makeX25519KeyPair( NetX25519KeyPair& outKeyPair ) override
+        bool tryMakeX25519KeyPair( NetX25519KeyPair& outKeyPair ) override
         {
             if ( _bKeyExchangeOk == SW_FALSE )
                 return false;
@@ -175,7 +175,7 @@ namespace sw::test
             (void)settings;
             return unexpected( Error{ ErrorKind::Unsupported, "not supported" } );
         }
-        bool createSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override
+        bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override
         {
             (void)commonName;
             (void)validDays;
@@ -217,7 +217,7 @@ namespace sw::test
             (void)signatureSize;
             return false;
         }
-        bool createSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) override
+        bool tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) override
         {
             (void)algorithm;
             (void)outPrivateKeyPem;

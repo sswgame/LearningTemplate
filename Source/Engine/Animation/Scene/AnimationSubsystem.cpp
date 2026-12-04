@@ -194,7 +194,7 @@ namespace sw
         };
         vector<RestoredPhase> listPhase; // 다 읽고 맞춘 뒤에 입힌다(깨진 키가 반만 바꾸지 않게)
         listPhase.reserve( unitCount );
-        for ( uint32 unitIndex = 0; unitIndex < unitCount && reader.hasOverflowed() == false; ++unitIndex )
+        for ( uint32 unitIndex = 0; unitIndex < unitCount && reader.hasFailed() == false; ++unitIndex )
         {
             const uint64 savedID        = reader.readUint64();
             const uint64 componentIndex = reader.readUint64();

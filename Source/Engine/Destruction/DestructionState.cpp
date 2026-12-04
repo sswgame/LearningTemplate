@@ -85,11 +85,11 @@ namespace sw
                     index += step;
                     float32 value{ 0.0f };
                     value = reader.readFiniteFloat();
-                    if ( reader.hasOverflowed() )
+                    if ( reader.hasFailed() )
                         return false;
                     outListValue[static_cast<size_t>( index )] = value;
                 }
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             }
 
             /** @brief 오름차순 목록에서 값의 인덱스를 반환합니다. 없으면 비어 있습니다. */
@@ -483,7 +483,7 @@ namespace sw
         return bBroke;
     }
 
-    bool DestructionState::relieveOverload( const vector<uint32>& listNode, DestructionChange& outChange )
+    bool DestructionState::breakOverloadedLinks( const vector<uint32>& listNode, DestructionChange& outChange )
     {
         OverloadGraph graph;
         computeOverloadGraph( listNode, graph );
@@ -516,7 +516,7 @@ namespace sw
                     {
                         bAnchored = bAnchored || hasAnchoredLeaf( node );
                     }
-                    if ( bAnchored && relieveOverload( component, outChange ) )
+                    if ( bAnchored && breakOverloadedLinks( component, outChange ) )
                         bBroke = true;
                 }
                 if ( bBroke == false )
@@ -695,7 +695,7 @@ namespace sw
             group._bAnchored         = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             const uint64 activeCount = reader.readVarUint();
             // 그룹 찾기는 번호 오름차순에 기대므로(`findGroupIndex`) 그 순서가 아니면 받지 않는다. 번호 0 도 여기서 걸린다.
-            const bool bBadGroup = reader.hasOverflowed() || activeCount == 0 || activeCount > graph._listNode.size() || group._id <= previousGroupID || group._id >= nextGroupID;
+            const bool bBadGroup = reader.hasFailed() || activeCount == 0 || activeCount > graph._listNode.size() || group._id <= previousGroupID || group._id >= nextGroupID;
             if ( bBadGroup )
                 return false;
             previousGroupID = group._id;
@@ -705,7 +705,7 @@ namespace sw
                 // 활성 노드도 오름차순이다(`openNode` · `splitComponents` 의 이분 탐색). 더해 보고 비교하면 큰 간격이 uint64 를 감아 앞 노드로 돌아온다.
                 const uint64 step       = reader.readVarUint();
                 const bool   bValidStep = ( entry == 0 || step > 0 ) && step < static_cast<uint64>( graph._listNode.size() ) - node;
-                if ( bValidStep == false || reader.hasOverflowed() )
+                if ( bValidStep == false || reader.hasFailed() )
                     return false;
                 node += step;
                 const FractureNode& data = graph._listNode[static_cast<size_t>( node )];
@@ -721,7 +721,7 @@ namespace sw
             }
             listGroup.push_back( std::move( group ) );
         }
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
         for ( const uint32 active : listLeafActive )
         {

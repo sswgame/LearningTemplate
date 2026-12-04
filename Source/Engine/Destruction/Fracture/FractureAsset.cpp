@@ -290,7 +290,7 @@ namespace sw
             staged._seed             = reader.readUint64();
             staged._boundsMin        = FractureAssetInternal::readFloat3( reader );
             staged._boundsMax        = FractureAssetInternal::readFloat3( reader );
-            if ( reader.hasOverflowed() )
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "FractureAsset.FractureAssetTruncated", "Fracture asset is truncated or its header holds a non-finite value" );
                 return false;

@@ -80,10 +80,10 @@ namespace sw
         int32 steer{ 0 };
         throttle = reader.readInt( -127, 127 );
         steer    = reader.readInt( -127, 127 );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
         const uint8 buttons = static_cast<uint8>( reader.readBits( KartGhostInternal::kButtonBits ) );
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
         outFrame._throttle = static_cast<int8>( throttle );
         outFrame._steer    = static_cast<int8>( steer );
@@ -143,13 +143,13 @@ namespace sw
         startYaw           = reader.readFiniteFloat();
         step               = reader.readFiniteFloat();
         finishTime         = reader.readFiniteFloat();
-        const bool bFinite = reader.hasOverflowed() == false;
+        const bool bFinite = reader.hasFailed() == false;
         if ( bFinite == false )
             return false;
         const uint64 frameCount        = reader.readVarUint();
         const int32  frameBits         = 8 + 8 + KartGhostInternal::kButtonBits;
         const bool   bCountFits        = frameCount <= static_cast<uint64>( reader.getBitsRemaining() / frameBits );
-        const bool   bInvalidGhostData = reader.hasOverflowed() || bCountFits == false || step <= 0.0f || finishTime < 0.0f;
+        const bool   bInvalidGhostData = reader.hasFailed() || bCountFits == false || step <= 0.0f || finishTime < 0.0f;
         if ( bInvalidGhostData )
             return false;
         vector<KartGhostFrame> listFrame;

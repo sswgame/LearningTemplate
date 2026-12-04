@@ -74,7 +74,7 @@ namespace sw::editor
                 PropertyShapeHandleEdit::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
                 const bool bAvailable = session._state._bAvailable && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
-                const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPosition, args._canvasSize, ray );
+                const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
                 const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._listCommand );
                 if ( session._listCommand.empty() == false )
                 {

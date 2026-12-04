@@ -607,7 +607,7 @@ namespace sw
 
 namespace sw
 {
-    TextArgument& TextArgumentList::getOrAddArgument( string_view name )
+    TextArgument& TextArgumentList::getOrCreateArgument( string_view name )
     {
         for ( TextArgument& argument : _listArgument )
         {
@@ -621,7 +621,7 @@ namespace sw
 
     TextArgumentList& TextArgumentList::addText( string_view name, string_view value )
     {
-        TextArgument& argument = getOrAddArgument( name );
+        TextArgument& argument = getOrCreateArgument( name );
         argument._kind         = TextArgumentKind::Text;
         argument._text         = string( value );
         return *this;
@@ -629,7 +629,7 @@ namespace sw
 
     TextArgumentList& TextArgumentList::addInteger( string_view name, int64 value )
     {
-        TextArgument& argument = getOrAddArgument( name );
+        TextArgument& argument = getOrCreateArgument( name );
         argument._kind         = TextArgumentKind::Integer;
         argument._integer      = value;
         argument._text         = to_string( value );
@@ -638,7 +638,7 @@ namespace sw
 
     TextArgumentList& TextArgumentList::addDecimal( string_view name, float64 value )
     {
-        TextArgument& argument = getOrAddArgument( name );
+        TextArgument& argument = getOrCreateArgument( name );
         argument._kind         = TextArgumentKind::Decimal;
         argument._decimal      = value;
         argument._minFraction  = 0;
@@ -649,7 +649,7 @@ namespace sw
     TextArgumentList& TextArgumentList::addDecimal( string_view name, float64 value, uint32 fractionDigits )
     {
         (void)addDecimal( name, value );
-        TextArgument& argument = getOrAddArgument( name );
+        TextArgument& argument = getOrCreateArgument( name );
         argument._minFraction  = static_cast<uint8>( fractionDigits );
         argument._maxFraction  = static_cast<uint8>( fractionDigits );
         return *this;
@@ -657,7 +657,7 @@ namespace sw
 
     TextArgumentList& TextArgumentList::addDateTime( string_view name, const TextDateTime& value )
     {
-        TextArgument& argument = getOrAddArgument( name );
+        TextArgument& argument = getOrCreateArgument( name );
         argument._kind         = TextArgumentKind::DateTime;
         argument._dateTime     = value;
         return *this;

@@ -853,7 +853,7 @@ namespace sw
         vector<float4x4> listRebind( _listInverseBind.size() );
         for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
         {
-            listRebind[boneIndex] = _listInverseBind[boneIndex] * target._listInverseBind[boneIndex].invert();
+            listRebind[boneIndex] = _listInverseBind[boneIndex] * target._listInverseBind[boneIndex].inverse();
         }
         return listRebind;
     }

@@ -312,7 +312,7 @@ namespace sw
         return true;
     }
 
-    void GenericWindow::requestClose()
+    void GenericWindow::forceClose()
     {
         _bShouldClose = SW_TRUE;
     }

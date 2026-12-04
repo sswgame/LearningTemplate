@@ -1229,7 +1229,7 @@ namespace sw::test
                     state._bIsolatedRun      = bIsolatedRun;
                     state._bActive           = SW_TRUE;
                 }
-                LogOnce::beginScope(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
+                LogOnce::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
                 Internal::writeLine( arrBuffer );
                 if ( params._pCrashHandler != nullptr )

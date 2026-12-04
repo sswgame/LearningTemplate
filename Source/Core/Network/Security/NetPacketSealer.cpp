@@ -160,7 +160,7 @@ namespace sw
                                             uint64 clientSalt, uint64 serverSalt, uint32 protocolID, NetSlotSecurity& outSecurity )
     {
         uint8      arrShared[NetSecurityConstant::kX25519KeySize]{};
-        const bool bKeys = provider.makeX25519KeyPair( outSecurity._keyPair ) &&
+        const bool bKeys = provider.tryMakeX25519KeyPair( outSecurity._keyPair ) &&
                            provider.computeX25519SharedSecret( outSecurity._keyPair._arrPrivateKey, pClientPublicKey, arrShared ) &&
                            NetSessionKeys::computeSessionKeys( provider, arrShared, pSecret, clientSalt, serverSalt, protocolID, outSecurity._keys );
         Memory::wipe( arrShared, sizeof( arrShared ) );

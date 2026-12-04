@@ -34,7 +34,7 @@ SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
     SW_EXPECT_TRUE( reader.readBytes( arrRead, sizeof( arrRead ) ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 3 ), arrRead[2] );
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), reader.getRemainingByteCount() );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 }
 
 /**
@@ -96,7 +96,7 @@ SW_TEST_CASE( ByteStreamTest, ListReadsRefuseCraftedCountsAndTruncation )
         SW_EXPECT_FALSE( reader.readCountedList( listValue, sizeof( uint32 ), [&]( uint32& outValue )
         { readValue( reader, outValue ); } ) );
         SW_EXPECT_TRUE( listValue.empty() );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
     }
     // 위조된 개수: 원소를 부르기 전에 멈춘다(할당하지 않는다).
     {
@@ -158,7 +158,7 @@ SW_TEST_CASE( ByteStreamTest, FloatReadRefusesNonFinite )
         ByteReader reader{ bytes.data(), bytes.size() };
         SW_REQUIRE_TRUE( reader.skipBytes( skip * 4 ) );
         SW_EXPECT_EQUAL( 0.0f, reader.readFloat32() );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
     }
     ByteReader reader{ bytes.data(), bytes.size() };
     SW_REQUIRE_TRUE( reader.skipBytes( 12 ) );
@@ -171,7 +171,7 @@ SW_TEST_CASE( ByteStreamTest, ShortReadOverflowsWithoutMoving )
     const uint8 arrByte[3] = { 0x01, 0x02, 0x03 };
     ByteReader  reader{ arrByte, sizeof( arrByte ) };
     SW_EXPECT_EQUAL( 0u, reader.readUint32() ); // 3 바이트뿐이라 읽지 않는다
-    SW_EXPECT_TRUE( reader.hasOverflowed() );
+    SW_EXPECT_TRUE( reader.hasFailed() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), reader.getOffset() );
     SW_EXPECT_EQUAL( static_cast<uint16>( 0x0201u ), reader.readUint16() ); // 남은 바이트 안의 읽기는 이어서 된다
     SW_EXPECT_FALSE( reader.skipBytes( 2 ) );
@@ -180,7 +180,7 @@ SW_TEST_CASE( ByteStreamTest, ShortReadOverflowsWithoutMoving )
     ByteReader emptyReader{ nullptr, 16 }; // 데이터가 없으면 길이를 믿지 않는다
     SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), emptyReader.getRemainingByteCount() );
     SW_EXPECT_EQUAL( 0.0f, emptyReader.readFloat32() );
-    SW_EXPECT_TRUE( emptyReader.hasOverflowed() );
+    SW_EXPECT_TRUE( emptyReader.hasFailed() );
 }
 
 /**
@@ -211,22 +211,22 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     Header            header{};
     SW_EXPECT_EQUAL( 7u, reader.readUint32() );
     unsignedValue = reader.readVarUint();
-    SW_REQUIRE_FALSE( reader.hasOverflowed() );
+    SW_REQUIRE_FALSE( reader.hasFailed() );
     signedValue = reader.readVarInt<int32>();
-    SW_REQUIRE_FALSE( reader.hasOverflowed() );
+    SW_REQUIRE_FALSE( reader.hasFailed() );
     text = reader.readString();
-    SW_REQUIRE_FALSE( reader.hasOverflowed() );
+    SW_REQUIRE_FALSE( reader.hasFailed() );
     listByte = reader.readByteVector();
-    SW_REQUIRE_FALSE( reader.hasOverflowed() );
+    SW_REQUIRE_FALSE( reader.hasFailed() );
     header = reader.readPod<Header>();
-    SW_REQUIRE_FALSE( reader.hasOverflowed() );
+    SW_REQUIRE_FALSE( reader.hasFailed() );
     SW_EXPECT_EQUAL( uint64{ 300 }, unsignedValue );
     SW_EXPECT_EQUAL( -5, signedValue );
     SW_EXPECT_TRUE( text == "hello" );
     SW_EXPECT_EQUAL( size_t{ 3 }, listByte.size() );
     SW_EXPECT_EQUAL( 0xABCDu, header._magic );
     SW_EXPECT_EQUAL( 2.5f, header._scale );
-    SW_EXPECT_FALSE( reader.hasOverflowed() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
     SW_EXPECT_EQUAL( size_t{ 0 }, reader.getRemainingByteCount() );
 
     sw::vector<uint8> truncated;
@@ -235,7 +235,7 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     truncated.resize( truncated.size() - 2 );
     sw::ByteReader shortReader{ truncated.data(), truncated.size() };
     text = shortReader.readString();
-    SW_EXPECT_TRUE( shortReader.hasOverflowed() );
+    SW_EXPECT_TRUE( shortReader.hasFailed() );
     SW_EXPECT_TRUE( text.empty() ); // 실패한 읽기는 빈 값이다 — 옛 값이 남지 않는다
 }
 
@@ -294,7 +294,7 @@ SW_TEST_CASE( ByteStreamTest, FinishReportsStickyFailureAndTrailingBytes )
         (void)reader.readUint8();
         reader.markFailed(); // 값이 형식에 맞지 않을 때 부르는 쪽이 세운다 — 같은 깃발이다
         SW_EXPECT_FALSE( reader.finish().has_value() );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
     }
 }
 
@@ -333,18 +333,18 @@ SW_TEST_CASE( ByteStreamTest, ValueReadsPastTheEndReturnEmptyAndFail )
     {
         ByteReader reader{ bytes.data(), bytes.size() };
         SW_EXPECT_EQUAL( 0u, reader.readCount( 4 ) );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
     }
     {
         ByteReader reader{ bytes.data(), bytes.size() };
         SW_EXPECT_EQUAL( uint64( 0 ), reader.readPod<uint64>() );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
         SW_EXPECT_EQUAL( size_t( 0 ), reader.getOffset() ); // 모자란 읽기는 자리를 옮기지 않는다
     }
     {
         ByteReader reader{ bytes.data(), bytes.size() };
         SW_EXPECT_TRUE( reader.readString().empty() ); // 길이 백만, 내용 없음
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
         SW_EXPECT_FALSE( reader.finish().has_value() );
     }
     {
@@ -352,6 +352,6 @@ SW_TEST_CASE( ByteStreamTest, ValueReadsPastTheEndReturnEmptyAndFail )
         SW_EXPECT_TRUE( reader.readView( 5 ) == nullptr );
         SW_EXPECT_TRUE( reader.readByteVector().empty() ); // 실패 뒤의 읽기도 빈 값이다
         SW_EXPECT_EQUAL( uint64( 0 ), reader.readVarUint() );
-        SW_EXPECT_TRUE( reader.hasOverflowed() );
+        SW_EXPECT_TRUE( reader.hasFailed() );
     }
 }

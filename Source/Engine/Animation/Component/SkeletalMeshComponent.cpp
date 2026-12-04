@@ -657,7 +657,7 @@ namespace sw
     {
         if ( pUpstream == nullptr )
             return;
-        if ( VectorUtil::removeFirst( _listDependency, TComponentHandle<SkeletalMeshComponent>{ pUpstream } ) == 0 )
+        if ( VectorUtil::removeSingle( _listDependency, TComponentHandle<SkeletalMeshComponent>{ pUpstream } ) == 0 )
             return;
         notifyOrderChanged();
     }

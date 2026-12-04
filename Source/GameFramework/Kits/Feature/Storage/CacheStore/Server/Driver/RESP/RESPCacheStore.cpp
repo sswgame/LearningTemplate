@@ -178,7 +178,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            if ( VectorUtil::removeFirst( _listChannel, channel ) == 0 )
+            if ( VectorUtil::removeSingle( _listChannel, channel ) == 0 )
                 return;
             if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
                 return;

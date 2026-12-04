@@ -304,7 +304,7 @@ namespace sw::editor
         // 마우스 아래 바닥(Y = 0)의 점이 자의 엔드포인트다.
         Ray    mouseRay{};
         float3 groundPt{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPosition, canvasSize, mouseRay ) &&
+        if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay ) &&
              EditorViewportRayPick::rayHitsAxisPlane( mouseRay, 1, groundPt ) )
         {
             if ( EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )

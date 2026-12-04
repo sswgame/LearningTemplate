@@ -82,7 +82,7 @@ namespace sw
         ScopedDeferredLog::flushForCrash();
         ILogBackend* pBackend = s_globalBackend.get();
         if ( pBackend != nullptr )
-            pBackend->waitUpToCrash();
+            pBackend->flushForCrash();
     }
 
     void Logger::setRuntimeVerbosity( LogLevel level )

@@ -41,7 +41,7 @@ namespace sw
             {
                 int32 step{ 0 };
                 step = reader.readInt( -maxStep, maxStep );
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 outValue = computeValue( step, stepsPerUnit );
                 return true;
@@ -73,7 +73,7 @@ namespace sw
                 int32 stepY{ 0 };
                 stepX = reader.readInt( -kAxisMaxStep, kAxisMaxStep );
                 stepY = reader.readInt( -kAxisMaxStep, kAxisMaxStep );
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 if ( isMoveStepInside( stepX, stepY ) == false )
                     return false;
@@ -257,7 +257,7 @@ namespace sw
         _viewTick   = ControlViewTick::read( reader );
         _listTrigger.clear();
         const uint32 triggerCount = reader.readCount( static_cast<uint32>( kMaxTriggers ) ); // 상한을 넘는 수는 깨진 것이다(할당하지 않는다)
-        for ( uint32 triggerIndex = 0; bRead && reader.hasOverflowed() == false && triggerIndex < triggerCount; ++triggerIndex )
+        for ( uint32 triggerIndex = 0; bRead && reader.hasFailed() == false && triggerIndex < triggerCount; ++triggerIndex )
         {
             const int32 buttonIndex = reader.readInt( 0, kButtonCount - 1 );
             float32     yaw         = 0.0f;
@@ -276,7 +276,7 @@ namespace sw
         _listCommandByte.clear();
         if ( bRead && reader.readBool() )
             bRead = reader.readBlob( _listCommandByte, kMaxCommandBytes );
-        if ( bRead == false || reader.hasOverflowed() )
+        if ( bRead == false || reader.hasFailed() )
         {
             *this = ControlIntent{};
             return false;

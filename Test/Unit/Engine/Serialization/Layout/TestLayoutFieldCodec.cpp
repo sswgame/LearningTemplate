@@ -56,7 +56,7 @@ SW_TEST_CASE( LayoutFieldCodecTest, BoundsComeBeforeText )
     const vector<uint8> bytes = writer.getBytes();
     BitReader           reader( bytes.data(), 2 ); // 글자 중간에서 끊겼다
     SW_EXPECT_TRUE( LayoutFieldCodec::readString( reader, 64, read ) == LayoutReadResult::Ok );
-    SW_EXPECT_TRUE( reader.hasOverflowed() ); // 끊김은 코덱 끝의 넘침 검사가 Truncated 로 돌려준다
+    SW_EXPECT_TRUE( reader.hasFailed() ); // 끊김은 코덱 끝의 넘침 검사가 Truncated 로 돌려준다
 }
 
 /**

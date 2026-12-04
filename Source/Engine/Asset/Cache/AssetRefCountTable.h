@@ -69,7 +69,7 @@ namespace sw
         size_t         size() const { return _map.size(); }
 
         /** @brief 칸을 찾고 없으면 빈 칸(참조 0)을 만듭니다. 참조는 세지 않는다(`addReference`). */
-        Slot& findOrAdd( const string& key ) { return _map[key]; }
+        Slot& getOrCreate( const string& key ) { return _map[key]; }
 
         /** @brief 참조를 하나 셉니다. */
         void addReference( Slot& slot ) { ++slot._refCount; }

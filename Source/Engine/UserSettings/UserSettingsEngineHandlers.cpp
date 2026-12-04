@@ -115,7 +115,7 @@ namespace sw
 
     void UserSettingsEngineHandlers::removeBindingInputMap( const InputMap& inputMap )
     {
-        VectorUtil::removeFirst( _listBindingInputMap, &inputMap );
+        VectorUtil::removeSingle( _listBindingInputMap, &inputMap );
     }
 
     InputMap* UserSettingsEngineHandlers::findBindingInputMap( const hashed_string& action ) const

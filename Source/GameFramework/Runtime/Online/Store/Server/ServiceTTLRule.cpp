@@ -37,7 +37,7 @@ namespace sw
                     return;
                 ByteReader   reader( itState->_listBinary.data(), itState->_listBinary.size() );
                 const uint32 valueHash = reader.readUint32();
-                if ( reader.hasOverflowed() == false && valueHash == hashed_string( "Done" ).getHash() )
+                if ( reader.hasFailed() == false && valueHash == hashed_string( "Done" ).getHash() )
                     inoutProgress._bDone = true;
                 listField.erase( itState );
             }

@@ -194,7 +194,7 @@ namespace sw
             static quaternion makeRotationZ( float32 angle ) { return quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, angle ); }
 
             /** @brief 역회전을 반환합니다. const 로 불러 값을 받으며, 제자리에서 뒤집지 않습니다. */
-            static quaternion invert( const quaternion& rotation ) { return rotation.inverse(); }
+            static quaternion inverse( const quaternion& rotation ) { return rotation.inverse(); }
         };
 
         /** @brief 3D(Jolt) 어댑터입니다. */
@@ -813,7 +813,7 @@ namespace sw
 
     float3 FractureBaseComponent::toMeshSpace( const FractureGroupRuntime& runtime, const float3& worldPoint ) const
     {
-        return float3::transform( worldPoint - runtime._position, FractureComponentBaseInternal::invert( runtime._rotation ) ) / _objectScale;
+        return float3::transform( worldPoint - runtime._position, FractureComponentBaseInternal::inverse( runtime._rotation ) ) / _objectScale;
     }
 
     void FractureBaseComponent::convertWorldDamage( const FracturePendingDamage& pending, vector<DestructionDamageEvent>& outListEvent ) const
@@ -827,8 +827,8 @@ namespace sw
             if ( readObjectPose( position, rotation, scale ) == false )
                 return; // 배율 0 — 메시 공간으로 옮길 수 없다(`readWorldPose` 가 알렸다)
             DestructionDamageEvent event = pending._event;
-            event._position              = float3::transform( pending._worldPoint - position, FractureComponentBaseInternal::invert( rotation ) ) / scale;
-            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::invert( rotation ) );
+            event._position              = float3::transform( pending._worldPoint - position, FractureComponentBaseInternal::inverse( rotation ) ) / scale;
+            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( rotation ) );
             event._radius                = pending._event._radius / scale;
             if ( pending._kind == FracturePendingDamage::Kind::WorldPoint && pending._event._kind == DestructionDamageKind::Impact )
                 event._radius = getProfile()._impactRadius / scale;
@@ -855,7 +855,7 @@ namespace sw
                 return;
             DestructionDamageEvent event = pending._event;
             event._position              = toMeshSpace( *pRuntime, pending._worldPoint );
-            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::invert( pRuntime->_rotation ) );
+            event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( pRuntime->_rotation ) );
             event._groupID               = pRuntime->_groupID;
             event._radius                = pending._event._kind == DestructionDamageKind::Impact ? getProfile()._impactRadius / _objectScale : pending._event._radius / _objectScale;
             outListEvent.push_back( event );
@@ -1364,7 +1364,7 @@ namespace sw
 
     void FractureBaseComponent::writePiecePoses()
     {
-        const quaternion inverseObject = FractureComponentBaseInternal::invert( _objectRotation );
+        const quaternion inverseObject = FractureComponentBaseInternal::inverse( _objectRotation );
         float32          maxOffset     = 0.0f;
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( _listPiecePose.size() ); ++leaf )
         {

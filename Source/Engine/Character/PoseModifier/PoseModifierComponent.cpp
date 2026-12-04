@@ -489,7 +489,7 @@ namespace sw
         return pManager->findGameObjectByName( objectName );
     }
 
-    bool PoseModifierComponent::wouldCreateCycle( const SkeletalMeshComponent* pUpstream ) const
+    bool PoseModifierComponent::hasCycleWith( const SkeletalMeshComponent* pUpstream ) const
     {
         const GameObjectManager* pManager = ( getOwner() != nullptr ) ? getOwner()->getManager() : nullptr;
         if ( pManager == nullptr || pUpstream == nullptr )
@@ -657,7 +657,7 @@ namespace sw
                 external._bBound = SW_TRUE; // 프레임 시작에 기록해 자기 본에 적용한다. 의존은 등록하지 않는다.
                 continue;
             }
-            if ( wouldCreateCycle( pTargetUnit ) )
+            if ( hasCycleWith( pTargetUnit ) )
             {
                 SW_LOG_ERROR_ID( "PoseModifier.RigTargetUnitWould", "Rig '%#': target '%#' on skeletalMesh '%#' would create an animation dependency cycle - the target is disabled", label, def._name.c_str(),
                                  pTargetUnit->getOwner() != nullptr ? pTargetUnit->getOwner()->getName().c_str() : "" );
@@ -731,7 +731,7 @@ namespace sw
 
         _pFrameAnimator                         = ( getOwner() != nullptr ) ? getOwner()->getComponent<SkeletalAnimatorComponent>() : nullptr;
         _worldFromModel                         = skeletalMesh.getWorldMatrix();
-        const float4x4           modelFromWorld = _worldFromModel.invert();
+        const float4x4           modelFromWorld = _worldFromModel.inverse();
         const GameObjectManager* pManager       = ( getOwner() != nullptr ) ? getOwner()->getManager() : nullptr;
         const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )

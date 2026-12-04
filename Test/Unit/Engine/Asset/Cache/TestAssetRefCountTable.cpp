@@ -33,7 +33,7 @@ namespace
     /** @brief 캐시의 `acquire` 와 같은 길입니다(없으면 값을 만들고 참조를 하나 센다). */
     int32* acquireFake( FakeTable& table, const sw::string& key, int32 value )
     {
-        FakeTable::Slot& slot = table.findOrAdd( key );
+        FakeTable::Slot& slot = table.getOrCreate( key );
         if ( slot._value == nullptr )
             slot._value = sw::make_unique<int32>( value );
         table.addReference( slot );
@@ -74,7 +74,7 @@ SW_TEST_CASE( AssetRefCountTableTest, OverReleaseDoesNotWrap )
 {
     FakeTable        table;
     const sw::string key{ "game/x/b.material.xml" };
-    FakeTable::Slot& slot = table.findOrAdd( key ); // 고정한 칸(CPU 텍스처)처럼 참조 없이 만든다
+    FakeTable::Slot& slot = table.getOrCreate( key ); // 고정한 칸(CPU 텍스처)처럼 참조 없이 만든다
     slot._bPinned         = true;
     sw::unique_ptr<int32> pErased;
     SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::OverReleased );

@@ -2,6 +2,7 @@
 
 #include "Engine/Text/TextLayoutEngine.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -589,7 +590,7 @@ namespace sw
         }
     }
 
-    bool TextLayoutEngine::resolveGlyphLevels( string_view text, TextDirection paragraphDirection )
+    void TextLayoutEngine::resolveGlyphLevels( string_view text, TextDirection paragraphDirection )
     {
         // 수준은 원문 코드 포인트로 정한다. 셰이퍼가 버린 폭 없는 방향 제어(RLO, PDF)도 수준을 바꾼다. 글리프는 클러스터(원문 바이트)로 짝짓는다.
         _listGlyphLevelScratch.assign( _listShapedScratch.size(), 0 );
@@ -603,14 +604,13 @@ namespace sw
             _listCodepointScratch.push_back( codepoint );
         }
         if ( bAnyRightToLeft == false )
-            return false; // LTR 문단에 RTL 문자나 RLO 가 없으면 모든 수준이 0 이다
+            return; // LTR 문단에 RTL 문자나 RLO 가 없으면 모든 수준이 0 이다
         TextBidi::resolveLevels( _listCodepointScratch, paragraphDirection, _listLevelScratch );
 
         // 클러스터는 논리 순서라 줄어들지 않는다. 코드 포인트를 앞으로만 민다. codepointEnd 는 지금 코드 포인트 다음 바이트다.
         size_t codepointIndex = 0;
         size_t codepointEnd   = 0;
         (void)StringUtil::decodeUTF8( text, codepointEnd );
-        bool bAnyLevel = false;
         for ( size_t glyphIndex = 0; glyphIndex < _listShapedScratch.size(); ++glyphIndex )
         {
             const uint32 cluster = _listShapedScratch[glyphIndex]._cluster;
@@ -619,11 +619,8 @@ namespace sw
                 (void)StringUtil::decodeUTF8( text, codepointEnd );
                 ++codepointIndex;
             }
-            const uint8 level                  = _listLevelScratch[codepointIndex];
-            _listGlyphLevelScratch[glyphIndex] = level;
-            bAnyLevel                          = bAnyLevel || level != 0;
+            _listGlyphLevelScratch[glyphIndex] = _listLevelScratch[codepointIndex];
         }
-        return bAnyLevel;
     }
 
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan )
@@ -640,8 +637,10 @@ namespace sw
         if ( chain._faceCount == 0 )
             return;
         shapeText( text, style, chain, pListSpan );
-        const uint32               glyphCount     = static_cast<uint32>( _listShapedScratch.size() );
-        const bool                 bReorder       = resolveGlyphLevels( text, style._paragraphDirection );
+        const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
+        resolveGlyphLevels( text, style._paragraphDirection );
+        const bool                 bReorder       = VectorUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
+                              { return level != 0; } ); // 모두 0 이면 줄 안 재배열을 건너뛴다
         const uint8                paragraphLevel = TextBidi::getParagraphLevel( style._paragraphDirection );
         const bool                 bWrap          = style._bWrap && maxWidth > 0.0f;
         const Internal::ShapedView view{ _listShapedScratch, _listWidthScratch, _listSizeScratch, _listColorScratch, _listFauxScratch, _listBreakScratch, _listGlyphLevelScratch };

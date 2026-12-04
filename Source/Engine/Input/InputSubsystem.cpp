@@ -559,7 +559,7 @@ namespace sw
         }
 
         // 패드가 낸 마우스 이벤트는 마우스를 만졌다는 뜻이 아니다 — 글리프는 패드로 남긴다.
-        if ( _virtualCursor.didEmitLastFrame() )
+        if ( _virtualCursor.hasEmittedLastFrame() )
             setActiveGlyphStyle( InputGlyphStyle::GamepadXbox );
 
         // 5) 통합 InputMap 을 이번 프레임 입력으로 갱신한다(게임플레이가 읽는 맵). 갱신은 맵의 주인이 한다.

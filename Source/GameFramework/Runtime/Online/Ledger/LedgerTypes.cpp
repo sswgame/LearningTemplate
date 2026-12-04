@@ -278,7 +278,7 @@ namespace sw
             if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxStoredTextSize, outHolder._escrowToken ) == false )
                 return false;
         }
-        return reader.hasOverflowed() == false && outHolder.isValid();
+        return reader.hasFailed() == false && outHolder.isValid();
     }
 
     void LedgerPosting::write( BitWriter& outWriter, const LedgerPosting& posting )
@@ -301,6 +301,6 @@ namespace sw
             return false;
         outPosting._assetID = std::move( *assetID );
         outPosting._amount  = reader.readVarInt();
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 } // namespace sw

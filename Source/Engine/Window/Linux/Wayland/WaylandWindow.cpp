@@ -262,7 +262,7 @@ namespace sw
             if ( bDown )
                 (void)VectorUtil::addUnique( _listPressedButton, button );
             else
-                (void)VectorUtil::removeFirst( _listPressedButton, button );
+                (void)VectorUtil::removeSingle( _listPressedButton, button );
             WaylandInputEvent event;
             event._kind   = bDown ? WaylandInputKind::PointerDown : WaylandInputKind::PointerUp;
             event._button = button;

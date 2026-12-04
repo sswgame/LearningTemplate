@@ -74,7 +74,7 @@ namespace sw::editor
 
         // 판정 · 놓기(Model) — 커서 레이와 스냅 간격만 넘긴다.
         Ray                  mouseRay{};
-        const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPosition, canvasSize, mouseRay );
+        const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.inverse(), canvasPosition, canvasSize, mouseRay );
         EditorPlacementGhost ghost{};
         if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, overlayBars._viewDimension, overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f, ghost ) == false )
             return;

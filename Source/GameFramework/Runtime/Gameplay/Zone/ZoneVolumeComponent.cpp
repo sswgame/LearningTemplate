@@ -197,7 +197,7 @@ namespace sw
         if ( pScene == nullptr )
             return false;
         const float4x4 world = pScene->getWorldMatrix();
-        return sampleInWorld( world, world.invert(), position, bodyHeight, outSample );
+        return sampleInWorld( world, world.inverse(), position, bodyHeight, outSample );
     }
 
     bool ZoneVolumeComponent::sampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
@@ -292,7 +292,7 @@ namespace sw
         {
             // 후보는 회전 · 배율을 든 월드 경계 상자의 수평 사각형으로 받는다.
             world                  = pScene->getWorldMatrix();
-            worldInverse           = world.invert();
+            worldInverse           = world.inverse();
             const float3  half     = computeLocalHalfExtents();
             const AABB    worldBox = AABB{ -half, half }.transformedBy( world );
             const float32 halfZ    = _shape == ZoneVolumeShape::Box ? _halfExtents._z : _halfExtents._x;

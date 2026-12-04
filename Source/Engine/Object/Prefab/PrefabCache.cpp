@@ -297,8 +297,8 @@ namespace sw
 
     expected<void> PrefabLoadOperation::runLoad()
     {
-        // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `loadAndCache` 의 끝).
-        _pAsset = _pCache->loadAndCache( getPath() );
+        // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `acquireOnCallingThread` 의 끝).
+        _pAsset = _pCache->acquireOnCallingThread( getPath() );
         if ( _pAsset == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
         return {};
@@ -328,7 +328,7 @@ namespace sw
         return requestWith( assetRelativePath, ExecutionPlacement::CallingThread ).wait();
     }
 
-    shared_ptr<const PrefabAsset> PrefabCache::loadAndCache( string_view assetRelativePath )
+    shared_ptr<const PrefabAsset> PrefabCache::acquireOnCallingThread( string_view assetRelativePath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string          resolvedPath = string( assetRelativePath );
@@ -410,8 +410,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "PrefabAsset.CircularNestedPrefabReference", "Circular nested prefab reference: '%#' places '%#', which is already being loaded", asset.getName(), childPath );
                     continue;
                 }
-                // 원본은 이 스레드에서 읽는다(`loadAndCache`) — 다른 스레드의 로드 작업을 기다리면 순환한 두 프리팹을 두 워커가 읽을 때 서로를 기다린다.
-                const bool bLoadFailed = loadAndCache( childPath ) == nullptr;
+                // 원본은 이 스레드에서 읽는다(`acquireOnCallingThread`) — 다른 스레드의 로드 작업을 기다리면 순환한 두 프리팹을 두 워커가 읽을 때 서로를 기다린다.
+                const bool bLoadFailed = acquireOnCallingThread( childPath ) == nullptr;
                 if ( bLoadFailed && cycleFloor > depth )
                     SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabCouldNot2", "Nested prefab '%#' in '%#' could not be loaded - that instance is skipped when spawning", childPath, asset.getName() );
             }

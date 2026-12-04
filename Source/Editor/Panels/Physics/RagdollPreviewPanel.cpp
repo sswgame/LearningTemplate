@@ -272,7 +272,7 @@ namespace sw::editor
         _model.gatherShapeHandles( getPreviewScene(), _listShapeHandle );
         const bool bAvailable = _handleTracker.isDragging() || _listShapeHandle.empty() == false;
         Ray        ray{};
-        const bool bRay = bAvailable && EditorViewportProjectionUtil::makeMouseRay( viewProjection.invert(), imagePosition, imageSize, ray );
+        const bool bRay = bAvailable && EditorViewportProjectionUtil::makeMouseRay( viewProjection.inverse(), imagePosition, imageSize, ray );
         _listHandleCommand.clear();
         const bool bWasDragging = _handleTracker.isDragging();
         (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _listHandleCommand ); // 이어지는지는 isDragging 이 답한다

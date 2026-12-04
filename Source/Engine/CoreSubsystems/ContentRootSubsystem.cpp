@@ -19,7 +19,7 @@ namespace sw
 
     SubsystemInitResult ContentRootSubsystem::initializeSubsystem()
     {
-        if ( _crashHandler.isCrashReporterRun() )
+        if ( _crashHandler.isCrashReporterProcess() )
             return SubsystemInitResult::Succeeded;
         if ( _assetPaths.initialize() == false )
         {

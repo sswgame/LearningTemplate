@@ -160,7 +160,7 @@ namespace sw
                 continue;
             const float3 shapedPoint = SurfaceBinding::evaluatePoint( shapedGeometry, slot._surfaceBinding );
             const float3 delta       = shapedPoint - slot._surfacePointBind;
-            slot._shapeOffsetLocal   = float3::transformVector( delta, slot._bindParentModel.invert() );
+            slot._shapeOffsetLocal   = float3::transformVector( delta, slot._bindParentModel.inverse() );
         }
     }
 

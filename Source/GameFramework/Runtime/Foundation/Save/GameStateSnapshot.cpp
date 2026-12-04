@@ -656,7 +656,7 @@ namespace sw
         ByteReader                  reader{ inoutBytes.data(), inoutBytes.size() };
         const uint32                tag     = reader.readUint32();
         const uint32                version = reader.readUint32();
-        if ( reader.hasOverflowed() || tag != kFormat._tag || version >= kFormat._version )
+        if ( reader.hasFailed() || tag != kFormat._tag || version >= kFormat._version )
             return true; // 잘린 봉투 · 다른 바이트 · 새 판은 읽기가 까닭을 남긴다
         vector<uint8> body( inoutBytes.begin() + static_cast<ptrdiff_t>( reader.getOffset() ), inoutBytes.end() );
         if ( kFormat.raise( version, body ) == false )

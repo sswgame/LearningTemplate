@@ -145,7 +145,7 @@ namespace sw
         /** @brief 폰트 파일 하나를 엽니다. 등록한 메모리 파일, 에셋, 절대 경로 순서로 찾습니다. 같은 (경로, 면 번호)는 한 번만 엽니다. */
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
-        bool markWarnedOnce( const string& key );
+        [[nodiscard]] bool tryClaimWarning( const string& key );
 
     private:
         unique_ptr<IFontRasterizer> _rasterizer;

@@ -34,7 +34,7 @@ namespace sw
         _bHasEntry               = SW_FALSE;
     }
 
-    bool NetInputSendWindow::push( uint32 tick, const uint8* pData, int32 byteCount )
+    bool NetInputSendWindow::tryAppend( uint32 tick, const uint8* pData, int32 byteCount )
     {
         const bool bValidData        = _format.isValidEntrySize( byteCount ) && ( byteCount == 0 || pData != nullptr );
         const bool bCannotStoreInput = _listEntry.getCapacity() == 0 || bValidData == false || tick == KeyedRingBuffer<NetInputEntry>::kEmpty;
@@ -117,7 +117,7 @@ namespace sw
     void NetInputSendWindow::writeEntry( BitWriter& writer, const NetInputEntry& entry ) const
     {
         if ( _format._fixedEntryBytes > 0 )
-            writer.writeBytes( entry._bytes.data(), _format._fixedEntryBytes ); // 크기는 `push` 가 맞췄다
+            writer.writeBytes( entry._bytes.data(), _format._fixedEntryBytes ); // 크기는 `tryAppend` 가 맞췄다
         else
             writer.writeBlob( entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) );
     }
@@ -186,7 +186,7 @@ namespace sw
         const uint64 count      = reader.readVarUint();
         const uint64 maxCount   = static_cast<uint64>( MathUtil::max( 0, _format._maxEntryCount ) );
         const uint64 tickLimit  = static_cast<uint64>( kNoWindowEnd );
-        const bool   bValidHead = reader.hasOverflowed() == false && first <= tickLimit && count <= maxCount && first + count <= tickLimit;
+        const bool   bValidHead = reader.hasFailed() == false && first <= tickLimit && count <= maxCount && first + count <= tickLimit;
         if ( bValidHead == false )
             return false;
         // 먼저 끝까지 훑는다 — 앞 항목만 넣고 뒤에서 깨지면 받은 쪽은 메시지를 깨짐으로 세는데 앞 입력은 이미 들어가 있다.
@@ -215,7 +215,7 @@ namespace sw
                 pOutListNewTick->push_back( tick );
         }
         advanceFirstMissingTick();
-        return reader.hasOverflowed() == false;
+        return reader.hasFailed() == false;
     }
 
     const NetInputEntry* NetInputReceiveBuffer::find( uint32 tick ) const

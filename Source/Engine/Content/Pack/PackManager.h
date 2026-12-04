@@ -144,7 +144,7 @@ namespace sw
         ContentSource getContentSource() const;
 
         /** @brief 낱개 파일(소스 트리)을 읽는지 반환합니다(`ContentSource::Source`). */
-        bool isAllowLooseFiles() const { return getContentSource() == ContentSource::Source; }
+        bool allowsLooseFiles() const { return getContentSource() == ContentSource::Source; }
 
         /** @brief 현재 마운트된 팩 개수를 반환합니다. */
         size_t getMountedPackCount() const;

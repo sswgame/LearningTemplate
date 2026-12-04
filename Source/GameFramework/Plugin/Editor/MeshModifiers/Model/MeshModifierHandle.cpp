@@ -70,8 +70,8 @@ namespace sw::editor
                 evaluation._pInputs              = &session.getModifierInputs();
                 const float4x4 localToModifier   = modifier.computeLocalToModifier( evaluation );
                 _pModifier                       = &modifier;
-                _modifierToWorld                 = localToModifier.invert() * evaluation._meshToWorld;
-                _worldToModifier                 = _modifierToWorld.invert();
+                _modifierToWorld                 = localToModifier.inverse() * evaluation._meshToWorld;
+                _worldToModifier                 = _modifierToWorld.inverse();
                 _centerWorld                     = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, _modifierToWorld );
                 _axisIndex                       = MathUtil::min( modifier.getGizmo()._axisIndex, 2u );
                 const MeshModifierBounds& source = session.getSourceBounds();

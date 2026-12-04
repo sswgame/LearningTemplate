@@ -64,6 +64,6 @@ namespace sw
         float3 transformDirection( const float3& direction ) const;
 
         /** @brief 두 변환을 선형 결합한 뒤 정규화(DLB)해 최단 경로 스크루 보간을 만듭니다. */
-        static DualQuaternion dlb( const DualQuaternion& a, const DualQuaternion& b, float32 t );
+        static DualQuaternion blend( const DualQuaternion& a, const DualQuaternion& b, float32 t );
     };
 } // namespace sw

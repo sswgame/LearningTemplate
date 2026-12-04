@@ -279,7 +279,7 @@ namespace sw
             else
             {
                 const NetHandleResult result = handler.receive( TMessage{}, context, body );
-                return result == NetHandleResult::Handled && body.hasOverflowed() ? NetHandleResult::Malformed : result;
+                return result == NetHandleResult::Handled && body.hasFailed() ? NetHandleResult::Malformed : result;
             }
         }
     };

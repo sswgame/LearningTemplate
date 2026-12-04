@@ -99,7 +99,7 @@ namespace sw::editor
                     const size_t              entry           = emitter._cursor++;
                     const MeshModifierBounds& bounds          = ( *emitter._pBounds )[entry];
                     const float4x4            levelToModifier = pModifier->computeLocalToModifier( evaluation );
-                    const float4x4            modifierToLevel = levelToModifier.invert();
+                    const float4x4            modifierToLevel = levelToModifier.inverse();
                     const MeshModifierStack*  pChild          = pModifier->getGPUChildStack();
                     if ( pChild != nullptr )
                     {
@@ -110,7 +110,7 @@ namespace sw::editor
                         continue;
                     }
                     const float4x4 localToModifier       = localToLevel * levelToModifier;
-                    const float4x4 modifierToLocal       = localToModifier.invert();
+                    const float4x4 modifierToLocal       = localToModifier.inverse();
                     const float4x4 localToModifierNormal = modifierToLocal.transpose(); // 법선은 역전치로 옮긴다
                     const float4x4 modifierToLocalNormal = localToModifier.transpose();
 
@@ -134,7 +134,7 @@ namespace sw::editor
                     context._axisIndex       = MathUtil::min( pModifier->getGizmo()._axisIndex, 2u );
                     context._vertexCount     = emitter._vertexCount;
                     context._modifierToWorld = modifierToLevel * evaluation._meshToWorld;
-                    context._worldToModifier = context._modifierToWorld.invert();
+                    context._worldToModifier = context._modifierToWorld.inverse();
                     if ( pModifier->packGPUInputs( context, program ) == false )
                         return false;
                     emitter._bNeedsUV = emitter._bNeedsUV || pModifier->needsGPUVertexUV();

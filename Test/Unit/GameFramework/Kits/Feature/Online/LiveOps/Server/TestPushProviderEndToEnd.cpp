@@ -1,7 +1,6 @@
 // PushProviderEndToEndTest — 설정이 고른 실제 푸시 제공자를 로컬 가짜 끝점까지 잇는다. 제공자 파일 → 환경 변수 비밀 → 발송기 → FCM(실제 HTTP/1.1 · OpenSSL 서명) · APNs(실제 HTTP/2 · TLS ALPN h2 · ES256) → 가짜 서버 → 결과.
 // 키는 케이스마다 새로 만들고 실제 계정은 쓰지 않는다. APNs 는 이 파일의 가짜 서버가 처음으로 전송까지 지난다 - `TestPushProviders.cpp` 는 HTTP/2 서버가 없어 요청 만들기 · 응답 분류만 본다(nogpu).
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Container/unordered_map.h"
 #include "Core/File/ProcessRoots.h"
@@ -11,6 +10,7 @@
 #include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -75,7 +75,7 @@ namespace
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
             settings._alpnProtocol = "h2";
-            SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
+            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
             _trustFile                                = test::writeScratchText( "apns-trust.pem", settings._certificatePem );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
@@ -297,8 +297,8 @@ namespace
             string                fcmKey;
             string                apnsKey;
             NetPublicKey          publicKey;
-            SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, fcmKey, publicKey ) );
-            SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
+            SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, fcmKey, publicKey ) );
+            SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
             StringBuilder<constant::buffer::kMax4096> fcmJSON;
             fcmJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( fcmKey ) );
             _fcmEnv  = make_unique<test::ScopedEnvironmentVariable>( kFCMEnv, fcmJSON.view() );
@@ -490,7 +490,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     apns.start();
     string       apnsKey;
     NetPublicKey publicKey;
-    SW_REQUIRE_TRUE( game::getSubsystem<INetSecurityProvider>().createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
+    SW_REQUIRE_TRUE( game::getSubsystem<INetSecurityProvider>().tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
     textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMinSeconds":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );

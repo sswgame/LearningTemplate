@@ -260,7 +260,7 @@ namespace sw
                 return chain._arrFace[index];
             }
         }
-        if ( TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false && markWarnedOnce( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
+        if ( TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
         {
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );
@@ -339,7 +339,7 @@ namespace sw
             opened = OpenedFamilyFace{};
             // 카탈로그의 시스템 패밀리는 설치가 기계마다 다르다. 없으면 대체 연쇄의 다음 패밀리를 쓰는 것이 정상이라 Info 로 남긴다.
             // 카탈로그에 없거나 저장소 폰트를 열지 못한 것은 데이터 잘못이라 Warning 으로 남긴다.
-            if ( markWarnedOnce( FontSubsystemInternal::makeFamilyWarningKey( family ) ) )
+            if ( tryClaimWarning( FontSubsystemInternal::makeFamilyWarningKey( family ) ) )
             {
                 if ( pSystemFamily != nullptr )
                 {
@@ -392,7 +392,7 @@ namespace sw
         return face;
     }
 
-    bool FontSubsystem::markWarnedOnce( const string& key )
+    bool FontSubsystem::tryClaimWarning( const string& key )
     {
         return _warnedOnce.tryClaim( Hash::compute( key, TextCase::Exact ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
     }

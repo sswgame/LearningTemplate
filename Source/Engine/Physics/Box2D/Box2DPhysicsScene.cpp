@@ -1190,7 +1190,7 @@ namespace sw
             _contactTracker.endSubContact( findHandleOfShape( event.sensorShapeId ), findHandleOfShape( event.visitorShapeId ) );
         }
 
-        _contactTracker.finishStep( _listContactEvent );
+        _contactTracker.flushEvents( _listContactEvent );
         // 유지의 충격량은 그 스텝에 푼 접촉 충격량이다(쉬는 상자는 무게 × 스텝). 3D(Jolt 의 유지 어림값)와 같은 의미다.
         for ( PhysicsContactEvent2D& event : _listContactEvent )
         {

@@ -38,7 +38,7 @@ SW_TEST_CASE( DualQuaternionTest, SingleBoneMatchesMatrix )
 
 /**
  * @brief [DualQuaternionTest] 180 도 비튼 두 본을 반씩 섞으면 DQ 는 축에서 거리를 지키고 선형은 축으로 무너진다(캔디 래퍼)
- * @details mesh_skin.hlsl 의 DQ 경로는 첫 본에 부호를 맞춘 가중 합 → 정규화다. 두 본이면 `DualQuaternion::dlb` 와 같은 식이다.
+ * @details mesh_skin.hlsl 의 DQ 경로는 첫 본에 부호를 맞춘 가중 합 → 정규화다. 두 본이면 `DualQuaternion::blend` 와 같은 식이다.
  */
 SW_TEST_CASE( DualQuaternionTest, TwistKeepsVolume )
 {
@@ -50,7 +50,7 @@ SW_TEST_CASE( DualQuaternionTest, TwistKeepsVolume )
     const float3 linear = ( float3::transform( point, float4x4::Identity ) + float3::transform( point, twisted ) ) * 0.5f;
     SW_EXPECT_NEAR( 0.0f, linear.getLength(), 1e-4f );
 
-    const float3 blended = DualQuaternion::dlb( rest, twist, 0.5f ).transformPoint( point );
+    const float3 blended = DualQuaternion::blend( rest, twist, 0.5f ).transformPoint( point );
     SW_EXPECT_NEAR( 1.0f, blended.getLength(), 1e-4f );
     SW_EXPECT_NEAR( 0.0f, blended._x, 1e-4f );
 }

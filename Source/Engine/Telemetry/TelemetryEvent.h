@@ -51,7 +51,7 @@ namespace sw
         const TelemetryValue*         findValue( const hashed_string& name ) const;
 
     private:
-        TelemetryValue& acquireValue( const hashed_string& name, TelemetryFieldKind type );
+        TelemetryValue& emplaceValue( const hashed_string& name, TelemetryFieldKind type );
 
     private:
         vector<TelemetryValue> _listValue;

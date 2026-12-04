@@ -36,7 +36,7 @@ namespace sw
         if ( MathUtil::abs( quadWorld.determinant() ) < Internal::kMinDeterminant )
             return false;
         // 광선을 사각형의 로컬 공간으로 옮긴다. 아핀 변환이라 매개변수 t 가 그대로 월드 거리다(방향은 길이 1).
-        const float4x4 inverse        = quadWorld.invert();
+        const float4x4 inverse        = quadWorld.inverse();
         const float3   localOrigin    = float3::transform( ray._origin, inverse );
         const float3   localDirection = float3::transformVector( ray._direction, inverse );
         if ( MathUtil::abs( localDirection._z ) < Internal::kMinParallel )

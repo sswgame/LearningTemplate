@@ -145,7 +145,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         ThreadState&      state = _mapThreadState[tid];
 
-        VectorUtil::removeFirst( state._listHeldLock, pLock );
+        VectorUtil::removeSingle( state._listHeldLock, pLock );
         state._mapAcquiredCallStack.erase( pLock );
 
         _mapLockOwner.erase( pLock );

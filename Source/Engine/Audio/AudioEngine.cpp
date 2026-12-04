@@ -1289,7 +1289,7 @@ namespace sw
             {
                 for ( const AudioParameterMapping& mapping : pEvent->_listParameterMap )
                 {
-                    const float32 output = AudioCurvePoint::evaluate( mapping._listPoint, findParameterValue( slot._emitterID, mapping._parameter ) ).value_or( 0.0f );
+                    const float32 output = AudioCurvePoint::evaluate( mapping._listPoint, getParameterValue( slot._emitterID, mapping._parameter ) ).value_or( 0.0f );
                     switch ( mapping._target )
                     {
                         case AudioParameterTarget::Volume:
@@ -1322,7 +1322,7 @@ namespace sw
             const vector<hashed_string>& listParameterName = pClip->_pGraph->getParameterNames();
             for ( uint32 inputIndex = 0; inputIndex < listParameterName.size(); ++inputIndex )
             {
-                slot._voice.setGraphParameter( inputIndex, findParameterValue( slot._emitterID, listParameterName[inputIndex] ) );
+                slot._voice.setGraphParameter( inputIndex, getParameterValue( slot._emitterID, listParameterName[inputIndex] ) );
             }
         }
         // 패닝은 보이스가 가는 버스의 레이아웃으로 한다(두 채널 버스의 3D 소리는 스테레오 팬, 출력이 바이노럴이어도 HRTF 없음).
@@ -1877,7 +1877,7 @@ namespace sw
         }
     }
 
-    float32 AudioEngine::findParameterValue( AudioEmitterID emitterID, const hashed_string& name ) const
+    float32 AudioEngine::getParameterValue( AudioEmitterID emitterID, const hashed_string& name ) const
     {
         if ( emitterID.isValid() )
         {

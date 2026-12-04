@@ -110,7 +110,7 @@ namespace sw
         ByteReader          reader{ bytes.data(), bytes.size() };
         const uint32        appliedCommandBytes = reader.readUint32();
         const vector<uint8> snapshot            = reader.readByteVector();
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
         {
             SW_LOG_ERROR_ID( "ControlSceneRewindWorld.KeyTruncated", "Rewind to tick %#: the key bytes are truncated", keyTick );
             return false;

@@ -305,7 +305,7 @@ namespace sw::editor
 
             Ray          mouseRay{};
             const uint32 planeAxis        = _overlayBars._viewDimension == ViewDimension::Flat2D ? 2u : 1u; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
-            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.invert(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
+            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.inverse(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
                                             EditorViewportRayPick::rayHitsAxisPlane( mouseRay, planeAxis, _contextMenuWorldPosition );
         }
 

@@ -139,7 +139,7 @@ namespace sw
         }
         ByteReader   reader{ bytes.data(), bytes.size() };
         const uint32 agentCount = reader.readUint32();
-        for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasOverflowed() == false; ++agentIndex )
+        for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasFailed() == false; ++agentIndex )
         {
             const uint64 savedID  = reader.readUint64();
             const auto   mappedIt = mapObjectID.find( savedID );

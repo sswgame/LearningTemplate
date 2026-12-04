@@ -1,5 +1,5 @@
 /**
- * @file WindowTextInput.h
+ * @file WindowTextInputEvent.h
  * @brief 플랫폼 공통 입력기(IME) 인터페이스의 값입니다 - 창이 내는 조합 · 확정 글(`WindowTextInputEvent`)과, 입력기 프로토콜의 모양을 맞추는 버퍼 둘입니다.
  * @details 모양은 창 시스템마다 같다. 받는 쪽이 글을 원하는지 알리고(`GenericWindow::requestTextInput`, Win32 `ImmAssociateContextEx` · X11 `XSetICFocus` · Wayland `zwp_text_input_v3.enable` ·
  *          모바일이면 화면 키보드 올리기) 후보 창 자리를 알리면(`GenericWindow::setTextInputArea`), 창이 조합 중 글과 확정 글을 낸다. SDL `SDL_StartTextInput` · 언리얼 `ITextInputMethodSystem` · Godot `window_set_ime_active` 와 같은 자리다.

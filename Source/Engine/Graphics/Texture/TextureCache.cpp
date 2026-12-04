@@ -553,7 +553,7 @@ namespace sw
                     pFailed->markFailedWithoutLoad( "the CPU texture was already released by its owner" );
                     return TextureHandle{ std::move( pFailed ) };
                 }
-                Impl::Entry& entry    = _impl->_entryTable.findOrAdd( key );
+                Impl::Entry& entry    = _impl->_entryTable.getOrCreate( key );
                 entry._texture        = make_unique<Texture2D>();
                 entry._bLoading       = true;
                 entry._streamingGroup = group;
@@ -603,7 +603,7 @@ namespace sw
             source = TextureLoadOperation::Source::CPUBytes;
         shared_ptr<TextureLoadOperation> pOperation = sw::make_shared<TextureLoadOperation>( key, pDevice, source, pTexture, _impl );
         // 비동기 로드(씬의 머티리얼)는 아래쪽 밉부터 — 위쪽 밉은 렌더 스레드가 뒤에 업로드한다. 동기 로드(도구 · 미리보기)는 받는 자리에서 밉 전부를 쓴다.
-        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_entryTable.findOrAdd( key )._streamingGroup == TextureStreamingGroup::Streamable;
+        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_entryTable.getOrCreate( key )._streamingGroup == TextureStreamingGroup::Streamable;
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
@@ -616,7 +616,7 @@ namespace sw
             }
         }
         reserveStableSRV( *pTexture );
-        _impl->_entryTable.findOrAdd( key )._pLoadOperation = pOperation;
+        _impl->_entryTable.getOrCreate( key )._pLoadOperation = pOperation;
         lock.unlock();
 
         AssetLoadOperation::startLoad( pOperation, placement );
@@ -1248,7 +1248,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         if ( _impl->_entryTable.find( key ) != _impl->_entryTable.end() )
             return false;
-        Impl::Entry& entry = _impl->_entryTable.findOrAdd( key );
+        Impl::Entry& entry = _impl->_entryTable.getOrCreate( key );
         entry._texture     = make_unique<Texture2D>();
         entry._texture->setCPUBytes( key, width, height, std::move( rgbaBytes ) );
         entry._bPublished = true;

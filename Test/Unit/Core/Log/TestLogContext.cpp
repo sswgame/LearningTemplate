@@ -191,10 +191,10 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
  */
 SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndKind )
 {
-    LogOnce::beginScope();
+    LogOnce::clearClaims();
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
     SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
-    LogOnce::beginScope();
+    LogOnce::clearClaims();
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
 }

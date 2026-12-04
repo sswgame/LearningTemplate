@@ -11,7 +11,7 @@ namespace sw
     {
         BitReader    reader{ record._bytes.data(), static_cast<int32>( record._bytes.size() ) };
         const uint64 id = reader.readVarUint();
-        if ( reader.hasOverflowed() || id == 0 )
+        if ( reader.hasFailed() || id == 0 )
         {
             SW_LOG_ERROR_ID( "ServiceLinkTable.LinkRecordUnreadable", "The link record '%#' of table %# holds no id (%# bytes) - requests that follow it fail until the record is fixed", key,
                              _name.c_str(), static_cast<uint64>( record._bytes.size() ) );

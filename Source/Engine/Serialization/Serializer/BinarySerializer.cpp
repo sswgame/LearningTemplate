@@ -87,7 +87,7 @@ namespace sw
             {
                 outPayload._byteCount = reader.readPod<uint32>();
                 outPayload._pBytes    = reader.readView( outPayload._byteCount );
-                return reader.hasOverflowed() == false;
+                return reader.hasFailed() == false;
             }
 
             /**
@@ -101,7 +101,7 @@ namespace sw
             {
                 uint32 header{ 0 };
                 header = reader.readPod<uint32>();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 const uint32 versionByte       = header >> kTaggedVersionShift;
                 outbSchemaLayout               = context.usesSchemaLayout() && ( versionByte & kSchemaLayoutBit ) != 0;
@@ -241,7 +241,7 @@ namespace sw
             [[nodiscard]] static FieldReadResult readSchemaLayout( TaggedReadState& state, ByteReader& reader, const uint32 propCount )
             {
                 const uint32 writtenKey = reader.readPod<uint32>();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return FieldReadResult::FieldFailed;
                 if ( writtenKey != state._typeInfo.getSchemaLayoutHash() )
                 {
@@ -403,7 +403,7 @@ namespace sw
                     return {};
                 ByteReader   reader( pData, dataSize );
                 const uint32 readVersion = reader.readPod<uint32>();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return {};
                 const uint8* pBody    = pData + reader.getOffset();
                 const size_t bodySize = dataSize - reader.getOffset();
@@ -458,7 +458,7 @@ namespace sw
                 ByteReader reader( pData, dataSize );
                 uint32     header{ 0 };
                 header = reader.readPod<uint32>();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 const uint32 propCount     = header & kTaggedCountMask;
                 const bool   bSchemaLayout = ( ( header >> kTaggedVersionShift ) & kSchemaLayoutBit ) != 0;
@@ -470,7 +470,7 @@ namespace sw
                     if ( bSchemaLayout == false && reader.skipBytes( sizeof( uint32 ) * 2 ) == false )
                         return false;
                     const uint32 payloadSize = reader.readPod<uint32>();
-                    if ( reader.hasOverflowed() || reader.skipBytes( payloadSize ) == false )
+                    if ( reader.hasFailed() || reader.skipBytes( payloadSize ) == false )
                         return false;
                 }
                 outStreamSize = reader.getOffset();

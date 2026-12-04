@@ -37,7 +37,7 @@ namespace sw
                 _listConnection.push_back( connectionID );
         }
         /** @brief 아직 받지 못한 채 떠난 연결을 뺍니다. */
-        void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeFirst( _listConnection, connectionID ); }
+        void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeSingle( _listConnection, connectionID ); }
         void clear() { _listConnection.clear(); }
 
         [[nodiscard]] bool   empty() const { return _listConnection.empty(); }

@@ -40,7 +40,7 @@ namespace sw
             struct State
             {
                 OnceKeySet     _arrClaimed[kKindCount];
-                atomic<uint64> _arrAttemptCount[kKindCount]{}; ///< `tryClaim` 을 부른 횟수 — `beginScope` 가 지우지 않는다
+                atomic<uint64> _arrAttemptCount[kKindCount]{}; ///< `tryClaim` 을 부른 횟수 — `clearClaims` 가 지우지 않는다
             };
 
             /**
@@ -71,7 +71,7 @@ namespace sw
         return pState != nullptr ? pState->_arrAttemptCount[kindIndex].load( std::memory_order_relaxed ) : 0u; // 상태가 없으면 아무도 부르지 않았다
     }
 
-    void LogOnce::beginScope()
+    void LogOnce::clearClaims()
     {
         LogOnceInternal::State* const pState = LogOnceInternal::s_state.find();
         if ( pState == nullptr )

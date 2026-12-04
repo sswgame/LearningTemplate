@@ -339,7 +339,7 @@ namespace sw
         pair<iterator, bool> emplace( Args&&... args )
         {
             SW_SCOPED_RACE_WRITE();
-            this->check_expand();
+            this->reserveForInsert();
             // 키를 알려면 일단 만들어야 한다(표준 emplace 도 제자리에서 생성한다).
             // 밀집 배열 끝에 만든 뒤, 키가 이미 있으면 뗀다(`linkAppendedNode`).
             this->_listDenseData.push_back( { pair<Key, T>( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );

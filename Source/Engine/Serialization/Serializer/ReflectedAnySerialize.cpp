@@ -41,7 +41,7 @@ namespace sw
                 ByteReader        reader( pData + offset, size - offset );
                 const string_view typeName = reader.readStringView();
                 vector<uint8>     bytes    = reader.readByteVector();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 // 찾기만 한다. 모르는 타입이면 None 으로 남는다(그 값은 어차피 풀 수 없다) — 파일의 이름을 intern 하지 않는다.
                 any._typeFqn = hashed_string::findInterned( typeName );

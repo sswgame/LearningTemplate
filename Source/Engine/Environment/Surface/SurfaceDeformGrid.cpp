@@ -301,13 +301,13 @@ namespace sw
         return true;
     }
 
-    float32 SurfaceDeformGrid::findHeightAt( float32 x, float32 z ) const
+    float32 SurfaceDeformGrid::getHeightAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
         return findIndexAt( x, z, index ) ? _listHeight[index] : 0.0f;
     }
 
-    float32 SurfaceDeformGrid::findWetnessAt( float32 x, float32 z ) const
+    float32 SurfaceDeformGrid::getWetnessAt( float32 x, float32 z ) const
     {
         uint32 index = 0;
         return findIndexAt( x, z, index ) ? _listWet[index] : 0.0f;

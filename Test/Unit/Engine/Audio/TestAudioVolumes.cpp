@@ -57,7 +57,7 @@ SW_TEST_CASE( AudioVolumesTest, ReverbZoneWeightFallsOffOutsideItsBoundary )
     SW_EXPECT_NEAR( 1.0f, pZone->computeWeight( float3{ 5.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면 위
     SW_EXPECT_NEAR( 0.5f, pZone->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면에서 1 m 밖
     SW_EXPECT_NEAR( 0.0f, pZone->computeWeight( float3{ 7.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 끝
-    SW_EXPECT_NEAR( 0.0f, manager.getSubsystem<SceneAudioSubsystem>().findZoneIntensity( hashed_string( "Cave" ) ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, manager.getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string( "Cave" ) ), 0.0f );
 }
 
 /**
@@ -106,15 +106,15 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
 
     // 홀 1 → 동굴 반 무게(홀 0.5 · 동굴 0.5) → 굴 반 무게(홀 0.25 · 동굴 0.25 · 굴 0.5).
     sceneAudio.update( 0.016f, nullptr, nullptr );
-    SW_EXPECT_NEAR( 0.25f, sceneAudio.findZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, sceneAudio.findZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
 
     // 굴을 가장 낮게 — 굴 0.5 를 홀(무게 1)이 다 덮고 동굴이 반을 가져간다.
     pTunnel->setVolume( VolumeShape::makeSphere( 1.0f ), 0.0f, 0.5f, -1.0f );
     sceneAudio.update( 0.016f, nullptr, nullptr );
-    SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.0f, sceneAudio.findZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
     sceneAudio.setAudioEngine( nullptr );
 }

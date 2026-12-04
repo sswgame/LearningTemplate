@@ -986,7 +986,7 @@ namespace sw
             uniqueSeen.insert( text._key );
             if ( pEntry == nullptr )
             {
-                SourceTextEntry& added = inoutGatherTable.getOrAddEntry( text._key );
+                SourceTextEntry& added = inoutGatherTable.getOrCreateEntry( text._key );
                 added._source          = text._source;
                 added._context         = text._context;
                 added._maxLength       = text._maxLength;

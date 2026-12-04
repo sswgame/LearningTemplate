@@ -150,9 +150,9 @@ namespace sw
         }
         else
         {
-            VectorUtil::removeFirst( _listHandler, pHandler );
+            VectorUtil::removeSingle( _listHandler, pHandler );
         }
-        VectorUtil::removeFirst( _listNewHandler, pHandler );
+        VectorUtil::removeSingle( _listNewHandler, pHandler );
         rebuildKindTable();
     }
 
@@ -228,14 +228,14 @@ namespace sw
         BitReader               body( pData + 1, size - 1 );
         const uint64            count = body.readVarUint();
         vector<PeerWireVersion> listPeer;
-        for ( uint64 index = 0; body.hasOverflowed() == false && index < count && count <= kMaxRangeCount; ++index )
+        for ( uint64 index = 0; body.hasFailed() == false && index < count && count <= kMaxRangeCount; ++index )
         {
             PeerWireVersion entry;
             entry._rangeBase   = static_cast<uint8>( body.readBits( 8 ) );
             entry._wireVersion = body.readUint32();
             listPeer.push_back( entry );
         }
-        if ( body.hasOverflowed() || count > kMaxRangeCount )
+        if ( body.hasFailed() || count > kMaxRangeCount )
         {
             _malformedCount.add();
             SW_LOG_WARNING_ID( "Net.RouterTableVersionMalformed", "NetMessageRouter: connection %# sent a broken message table version notice - disconnecting it", connectionID );
@@ -362,7 +362,7 @@ namespace sw
         }
         BitReader   body( pData + 1, size - 1 );
         const uint8 generation = static_cast<uint8>( body.readBits( 8 ) );
-        if ( body.hasOverflowed() )
+        if ( body.hasFailed() )
         {
             refuseMalformed( peers, connectionID, pData[0] );
             return;
@@ -406,7 +406,7 @@ namespace sw
         BitReader    body( pData + 1, size - 1 );
         const uint8  generation = static_cast<uint8>( body.readBits( 8 ) );
         const uint64 sceneID    = body.readVarUint();
-        if ( body.hasOverflowed() || generation == 0 )
+        if ( body.hasFailed() || generation == 0 )
         {
             refuseMalformed( peers, connectionID, pData[0] );
             return;
@@ -451,7 +451,7 @@ namespace sw
         BitReader    body( pData + 1, size - 1 );
         const uint8  generation = static_cast<uint8>( body.readBits( 8 ) );
         const uint32 serverTick = body.readVarUint<uint32>();
-        if ( body.hasOverflowed() || generation == 0 )
+        if ( body.hasFailed() || generation == 0 )
         {
             refuseMalformed( peers, connectionID, pData[0] );
             return;
@@ -551,7 +551,7 @@ namespace sw
         const uint8  kind   = static_cast<uint8>( body.readBits( 8 ) );
         const uint32 reason = body.readBits( 2 );
         const uint64 key    = body.readVarUint();
-        if ( body.hasOverflowed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
+        if ( body.hasFailed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
         {
             _malformedCount.add();
             SW_LOG_WARNING_ID( "Net.RouterDeliveryFailedMalformed", "NetMessageRouter: connection %# sent a broken undelivered notice - disconnecting it", connectionID );

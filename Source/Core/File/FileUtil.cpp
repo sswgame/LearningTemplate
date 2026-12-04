@@ -24,7 +24,7 @@ namespace sw
         enum class AtomicWriteResult : uint8
         {
             Written,       ///< 바꿔 끼웠다
-            Refused,       ///< 쓰기 게이트(`FileWritePolicy::requireWriteAllowed` — 거절은 그쪽이 오류를 남긴다)나 읽기 전용 대상이 막았다
+            Refused,       ///< 쓰기 게이트(`FileWritePolicy::validateWriteAllowed` — 거절은 그쪽이 오류를 남긴다)나 읽기 전용 대상이 막았다
             WriteFailed,   ///< 임시 파일을 열거나 다 쓰지 못했다(디스크 가득 · 권한)
             ReplaceFailed, ///< 임시 파일은 썼는데 대상과 바꿔 끼우지 못했다(다른 프로세스 · 스레드가 쥐고 있거나 막 바꿨다)
         };
@@ -57,7 +57,7 @@ namespace sw
                 return failIO( pOperation, path );
             }
             /** @brief 있는 대상을 바꿔도 되는지 봅니다 — 없는 대상을 지우는 정리는 바꾸는 것이 아니라 값이다. */
-            static expected<void> requireChangeAllowed( const AbsolutePath& path ) { return FileUtil::exists( path ) ? FileWritePolicy::requireWriteAllowed( path ) : expected<void>{}; }
+            static expected<void> validateChangeAllowed( const AbsolutePath& path ) { return FileUtil::exists( path ) ? FileWritePolicy::validateWriteAllowed( path ) : expected<void>{}; }
             /** @brief 안쪽 단계의 bool 결과를 디스크 입구 결과로 옮깁니다. */
             static expected<void> toIOResult( bool bSucceeded, const utf8* pOperation, string_view path )
             {
@@ -127,7 +127,7 @@ namespace sw
                 SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", path );
             }
 
-            /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::requireWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
+            /** @brief `writeAtomically` 의 본체입니다 — 실패를 로그 없이 결과로 돌려준다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다). 설명은 `writeAtomically`. */
             [[nodiscard]] static AtomicWriteResult writeAtomicallyQuiet( const AbsolutePath& fileName, const void* pData, size_t size, FileSyncMode durability,
                                                                          FileCreateAccess access = FileCreateAccess::Default )
             {
@@ -155,7 +155,7 @@ namespace sw
             /** @brief 거절 · 교체 실패를 오류로 남깁니다(로그 있는 입구 `writeAtomically` · `AtomicFileWriter` · `FileUtil::replaceFile` 이 함께 쓴다). 쓰기 실패는 부르는 쪽이 크기와 함께 남긴다. */
             static void logWriteResult( AtomicWriteResult result, const AbsolutePath& fileName )
             {
-                // 읽기 전용이 아닌 거절은 쓰기 게이트(`FileWritePolicy::requireWriteAllowed`)가 이미 남겼다
+                // 읽기 전용이 아닌 거절은 쓰기 게이트(`FileWritePolicy::validateWriteAllowed`)가 이미 남겼다
                 if ( result == AtomicWriteResult::Refused && FileUtil::isReadOnlyFile( fileName ) )
                     SW_LOG_ERROR_ID( "File.WriteReadOnly", "Refused to replace the read-only file %# - make it writable (check it out) first", fileName.str() );
                 else if ( result == AtomicWriteResult::ReplaceFailed )
@@ -164,11 +164,11 @@ namespace sw
 
             /**
              * @brief 원자적 쓰기의 앞 절반입니다. 쓰기 게이트 · 읽기 전용을 보고 같은 폴더의 임시 경로를 정합니다(로그는 `beginAtomicWrite` 가 남긴다).
-             * @return 쓸 수 없는 대상이면 false 입니다(게이트 거절은 `FileWritePolicy::requireWriteAllowed` 가 남긴다).
+             * @return 쓸 수 없는 대상이면 false 입니다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다).
              */
             [[nodiscard]] static bool prepareAtomicWrite( const AbsolutePath& filePath, AbsolutePath& outTempPath )
             {
-                if ( FileWritePolicy::requireWriteAllowed( filePath ).has_value() == false )
+                if ( FileWritePolicy::validateWriteAllowed( filePath ).has_value() == false )
                     return false;
                 // 읽기 전용 대상은 어느 플랫폼에서도 바꿔 끼우지 않는다 — POSIX `rename` 은 대상 권한을 보지 않아 버전 관리 잠금(git LFS lockable)이 조용히 뚫리고,
                 // Windows 는 바꿔 끼우기가 져 아래 재시도(20 ms × 10)를 헛되이 잔다. 언리얼 `IFileManager::Move` 도 읽기 전용 대상은 덮지 않는다(EvenIfReadOnly 를 따로 받는다).
@@ -235,7 +235,7 @@ namespace sw
              */
             [[nodiscard]] static expected<void> appendBytes( const AbsolutePath& fileName, const void* pData, const size_t size, const FileSyncMode durability )
             {
-                const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName );
+                const expected<void> allowed = FileWritePolicy::validateWriteAllowed( fileName );
                 if ( allowed.has_value() == false )
                     return allowed;
                 requireDiskIOAllowed( fileName.str() );
@@ -636,7 +636,7 @@ namespace sw
     {
         for ( const AbsolutePath& path : listPath )
         {
-            const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+            const expected<void> allowed = FileUtilInternal::validateChangeAllowed( path );
             if ( allowed.has_value() == false )
                 return allowed;
         }
@@ -828,7 +828,7 @@ namespace sw
 
         const AbsolutePath folder = folderPath.join( {} );
         // 새 폴더도 새 자리라 이름 규칙(콘텐츠 트리는 소문자)을 지난다. 자동화 쓰기 게이트는 보지 않는다. 이미 있는 폴더에 흔히 부르는 입구다(`FileWritePolicy::registerWriteFilter`).
-        const expected<void> allowed = FileWritePolicy::requireCreateAllowed( folder );
+        const expected<void> allowed = FileWritePolicy::validateCreateAllowed( folder );
         if ( allowed.has_value() == false )
             return allowed;
         if ( FileUtilInternal::createFolderTree( folder ) )
@@ -860,7 +860,7 @@ namespace sw
                 path = path.appendSuffix( arrNumber );
             }
             path = path.appendSuffix( extension );
-            if ( FileWritePolicy::requireWriteAllowed( path ).has_value() == false )
+            if ( FileWritePolicy::validateWriteAllowed( path ).has_value() == false )
                 return {};
             if ( kind == FileEntryKind::Folder )
             {
@@ -969,7 +969,7 @@ namespace sw
 
     expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
     {
-        const expected<void> allowed = FileWritePolicy::requireWriteAllowed( destination );
+        const expected<void> allowed = FileWritePolicy::validateWriteAllowed( destination );
         if ( allowed.has_value() == false )
             return allowed;
         if ( PlatformFileSystem::copyFileOverwrite( source.str(), destination.str() ) == false )
@@ -1029,7 +1029,7 @@ namespace sw
     {
         if ( path.empty() )
             return {};
-        const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+        const expected<void> allowed = FileUtilInternal::validateChangeAllowed( path );
         if ( allowed.has_value() == false )
             return allowed;
         // 지우기의 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
@@ -1050,7 +1050,7 @@ namespace sw
     {
         if ( path.empty() )
             return true;
-        if ( FileUtilInternal::requireChangeAllowed( path ).has_value() == false )
+        if ( FileUtilInternal::validateChangeAllowed( path ).has_value() == false )
             return false;
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
@@ -1065,12 +1065,12 @@ namespace sw
     {
         if ( from.empty() || to.empty() || exists( to ) )
             return FileUtilInternal::failIO( "renamePath", from.str() );
-        const expected<void> allowed = FileWritePolicy::requireWriteAllowed( from );
+        const expected<void> allowed = FileWritePolicy::validateWriteAllowed( from );
         if ( allowed.has_value() == false )
             return allowed;
-        const expected<void> requireWriteAllowedResult = FileWritePolicy::requireWriteAllowed( to );
-        if ( requireWriteAllowedResult.has_value() == false )
-            return requireWriteAllowedResult;
+        const expected<void> targetAllowed = FileWritePolicy::validateWriteAllowed( to );
+        if ( targetAllowed.has_value() == false )
+            return targetAllowed;
         if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
             return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
@@ -1083,7 +1083,7 @@ namespace sw
     {
         if ( path.empty() )
             return {};
-        const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+        const expected<void> allowed = FileUtilInternal::validateChangeAllowed( path );
         if ( allowed.has_value() == false )
             return allowed;
 

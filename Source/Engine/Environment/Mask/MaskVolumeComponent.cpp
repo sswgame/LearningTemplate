@@ -23,7 +23,7 @@ namespace sw
         if ( half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f || world.determinant() == 0.0f )
             return false;
         // 행 벡터 규약이라 월드 → 로컬 → 단위 모양은 역행렬 뒤에 배율을 곱한다. 셰이더는 열을 행으로 받아 dot 하나로 축 하나를 구한다.
-        const float4x4 unit = world.invert() * float4x4::makeScale( 1.0f / half._x, 1.0f / half._y, 1.0f / half._z );
+        const float4x4 unit = world.inverse() * float4x4::makeScale( 1.0f / half._x, 1.0f / half._y, 1.0f / half._z );
         outShape._arrRow[0] = float4{ unit._11, unit._21, unit._31, unit._41 };
         outShape._arrRow[1] = float4{ unit._12, unit._22, unit._32, unit._42 };
         outShape._arrRow[2] = float4{ unit._13, unit._23, unit._33, unit._43 };

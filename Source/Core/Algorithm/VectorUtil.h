@@ -141,7 +141,7 @@ namespace sw
          * @details 찾아서 지우는 `find` + `erase( it )` 손 코드를 대신합니다. 지운 개수는 알림이라 버려도 됩니다(`[[nodiscard]]` 가 아닙니다). 순서가 상관없으면 `removeSingleSwap` 이 원소를 덜 옮깁니다.
          */
         template <typename TVector, typename TValue>
-        static size_t removeFirst( TVector& list, const TValue& value )
+        static size_t removeSingle( TVector& list, const TValue& value )
         {
             const optional<size_t> index = findIndex( list, value );
             if ( index.has_value() == false )

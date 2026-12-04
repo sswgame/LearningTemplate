@@ -657,7 +657,7 @@ namespace sw
         vector<uint8> buildBytes;
         const bool    bBuildRead = reader.readBlob( buildBytes, OnlineProtocolConstant::kMaxBuildTextSize );
         (void)reader.readBits( 8 ); // 플랫폼. 최소 빌드 버전 확인은 계정 키트 담당
-        if ( bBuildRead == false || reader.hasOverflowed() )
+        if ( bBuildRead == false || reader.hasFailed() )
         {
             (void)respondError( context._token, OnlineError::kInvalidRequest );
             _endpoint.close( context._token._handle, StreamCloseMode::Graceful ); // 해시는 같은데 몸이 깨졌다. 클라이언트도 실패로 끝내므로 연결을 남기지 않는다

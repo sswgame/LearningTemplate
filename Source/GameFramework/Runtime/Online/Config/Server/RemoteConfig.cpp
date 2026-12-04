@@ -56,7 +56,7 @@ namespace sw
                 const int64 rollout          = reader.readVarInt();
                 outValue._bClientVisible     = reader.readBool() ? SW_TRUE : SW_FALSE;
                 outValue._rolloutBasisPoints = static_cast<int32>( rollout );
-                return reader.hasOverflowed() == false && isValidValue( outValue );
+                return reader.hasFailed() == false && isValidValue( outValue );
             }
 
             static bool isValidValue( const RemoteConfigValue& value )
@@ -282,7 +282,7 @@ namespace sw
                 return false;
             mapEntry[key] = std::move( entry );
         }
-        if ( reader.hasOverflowed() )
+        if ( reader.hasFailed() )
             return false;
         _mapEntry.swap( mapEntry );
         computeSnapshotHash();

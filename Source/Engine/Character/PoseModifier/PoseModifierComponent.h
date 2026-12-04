@@ -221,7 +221,7 @@ namespace sw
         /** @brief 이름의 오브젝트(명시 → 매니저)입니다. */
         GameObject* findObjectByName( const hashed_string& objectName ) const;
         /** @brief @p pUpstream 을 의존으로 걸면 고리가 생기는지입니다. */
-        bool wouldCreateCycle( const SkeletalMeshComponent* pUpstream ) const;
+        bool hasCycleWith( const SkeletalMeshComponent* pUpstream ) const;
         /** @brief 물리 에셋의 구와 캡슐을 스프링 공유 충돌체로 옮깁니다. */
         void loadSharedColliders();
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 따로 맡는다.

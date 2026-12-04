@@ -72,9 +72,9 @@ namespace sw
         void fill( float32 deltaTime );
 
         /** @brief 월드 (@p x, @p z) 가 든 칸의 높이(m, 음수 = 꺼짐)입니다. 창 밖은 0 이다. */
-        float32 findHeightAt( float32 x, float32 z ) const;
+        float32 getHeightAt( float32 x, float32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸의 젖음(0..1)입니다. 창 밖은 0 이다. */
-        float32 findWetnessAt( float32 x, float32 z ) const;
+        float32 getWetnessAt( float32 x, float32 z ) const;
         /** @brief 높이가 0 이 아닌 칸 수입니다. */
         uint32 countActiveTexels() const;
         /** @brief 젖음이 0 이 아닌 칸 수입니다. */

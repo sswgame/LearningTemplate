@@ -72,7 +72,7 @@ namespace
             sw::ByteReader reader( bytes.data(), bytes.size() );
             const uint64   state = reader.readUint64();
             const uint32   tick  = reader.readUint32();
-            if ( reader.hasOverflowed() || tick != keyTick )
+            if ( reader.hasFailed() || tick != keyTick )
                 return false;
             _state = state;
             _tick  = keyTick;

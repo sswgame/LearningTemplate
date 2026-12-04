@@ -366,7 +366,7 @@ namespace sw
         shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const;
         void                            collectDebugState( AnimationDebugState& inoutState ) const;
         /** @brief 루트 모션 수정자 등록의 구독이 풀렸습니다. 그 수정자를 뺍니다(주소로만 찾는다). */
-        void releaseRootMotionModifier( IRootMotionModifier* pModifier ) { VectorUtil::removeFirst( _listRootMotionModifier, pModifier ); }
+        void releaseRootMotionModifier( IRootMotionModifier* pModifier ) { VectorUtil::removeSingle( _listRootMotionModifier, pModifier ); }
         /** @brief 시퀀서 덮어쓰기 자리의 구독이 풀렸습니다. 그 자리만 뺍니다. */
         void closeSequencerOverride( uint64 overrideID );
         /** @brief 지금 섞는 시퀀서 덮어쓰기가 있으면 true 입니다. */

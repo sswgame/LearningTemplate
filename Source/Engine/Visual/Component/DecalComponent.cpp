@@ -134,7 +134,7 @@ namespace sw
     void DecalComponent::writeDrawData( DecalDrawData& outData ) const
     {
         outData._world        = getWorldMatrix();
-        outData._worldToLocal = outData._world.invert();
+        outData._worldToLocal = outData._world.inverse();
         outData._color        = _color.toLinear();
         outData._color._w *= computeOpacityScale();
         outData._surface         = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, DecalComponentInternal::kMaxFadeStartCosine ) };

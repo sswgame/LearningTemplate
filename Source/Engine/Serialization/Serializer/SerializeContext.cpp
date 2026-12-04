@@ -101,7 +101,7 @@ namespace sw
                 if ( reader.skipBytes( offset ) == false )
                     return false;
                 string text = reader.readString(); // 실패하면 칸을 건드리지 않는다 — 읽은 뒤에만 옮긴다
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 *static_cast<string*>( pPointer ) = std::move( text );
                 offset                            = reader.getOffset();
@@ -121,7 +121,7 @@ namespace sw
                     return false;
                 string_view text;
                 text = reader.readStringView();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 *static_cast<hashed_string*>( pPointer ) = hashed_string( text.data(), static_cast<uint32>( text.size() ) );
                 offset                                   = reader.getOffset();
@@ -158,7 +158,7 @@ namespace sw
                     return false;
                 string_view text;
                 text = reader.readStringView();
-                if ( reader.hasOverflowed() )
+                if ( reader.hasFailed() )
                     return false;
                 if ( text.empty() )
                     *static_cast<TagID*>( pPointer ) = TagID{};

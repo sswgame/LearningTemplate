@@ -60,7 +60,7 @@ namespace
         /** @brief 클라이언트와 서버의 암호 상태를 같은 키로 만듭니다. */
         static bool makeKeyedPair( test::FakeNetSecurityProvider& provider, NetSlotSecurity& outClient, NetSlotSecurity& outServer )
         {
-            if ( provider.makeX25519KeyPair( outClient._keyPair ) == false )
+            if ( provider.tryMakeX25519KeyPair( outClient._keyPair ) == false )
                 return false;
             if ( NetPacketSealer::deriveServerKeys( provider, NetAEADAlgorithm::AES256Gcm, outClient._keyPair._arrPublicKey, nullptr, kClientSalt, kServerSalt, kProtocolID,
                                                     outServer ) == false )

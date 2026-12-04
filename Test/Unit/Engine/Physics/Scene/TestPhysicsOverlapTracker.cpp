@@ -56,7 +56,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ManyBodiesEnterAndExitOnce )
     {
         tracker.record( Internal::makeEvent( Internal::kHero, body, 100, PhysicsContactPhase::Begin ) );
     }
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._phase == PhysicsContactPhase::Begin );
     SW_EXPECT_EQUAL( Internal::kTrigger, listTransition[0]._objectA ); // 작은 id 가 A 다
@@ -64,10 +64,10 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ManyBodiesEnterAndExitOnce )
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 2, 100, PhysicsContactPhase::End ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_EXPECT_TRUE( listTransition.empty() );
     tracker.record( Internal::makeEvent( Internal::kHero, 3, 100, PhysicsContactPhase::End ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_EQUAL( 0u, tracker.getOverlapCount( Internal::kHero ) );
@@ -81,11 +81,11 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ExitComesBeforeEnterInOneFrame )
     vector<PhysicsOverlapEvent> listTransition;
     vector<PhysicsOverlapEvent> listStay;
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
 
     tracker.record( Internal::makeEvent( Internal::kCrate, 2, 100, PhysicsContactPhase::Begin ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._phase == PhysicsContactPhase::End );
     SW_EXPECT_EQUAL( Internal::kHero, listTransition[0]._objectB );
@@ -102,7 +102,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, PassThroughAndRebuildInOneFrame )
     vector<PhysicsOverlapEvent> listStay;
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );
-    tracker.finishFrame( listTransition, listStay, true );
+    tracker.flushEvents( listTransition, listStay, true );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._phase == PhysicsContactPhase::Begin );
     SW_EXPECT_TRUE( listTransition[1]._phase == PhysicsContactPhase::End );
@@ -110,10 +110,10 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, PassThroughAndRebuildInOneFrame )
     SW_EXPECT_EQUAL( 0u, tracker.getOverlapCount( Internal::kHero ) );
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );   // 옛 바디가 지워지고
     tracker.record( Internal::makeEvent( Internal::kHero, 7, 100, PhysicsContactPhase::Begin ) ); // 새 바디가 같은 자리에서 닿는다
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_EXPECT_TRUE( listTransition.empty() );
     SW_EXPECT_EQUAL( 1u, tracker.getBodyPairCount( Internal::kHero, Internal::kTrigger ) );
 }
@@ -126,12 +126,12 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, TriggerAndBodyAreCountedApart )
     vector<PhysicsOverlapEvent> listTransition;
     vector<PhysicsOverlapEvent> listStay;
     tracker.record( Internal::makeEvent( Internal::kHero, 5, 100, PhysicsContactPhase::Begin, true ) ); // 범위
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_TRUE( listTransition[0]._bTriggerB ); // 대상 쪽(B — 큰 id) 이 트리거다
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) ); // 몸
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_FALSE( listTransition[0]._bTriggerB );
     SW_EXPECT_EQUAL( 2u, tracker.getOverlapCount( Internal::kTrigger ) ); // 범위 쌍과 몸 쌍
@@ -147,26 +147,26 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, StayOncePerPairPerFrame )
     vector<PhysicsOverlapEvent> listStay;
     tracker.record( Internal::makeEvent( Internal::kCrate, 9, 100, PhysicsContactPhase::End ) );  // 모르는 쌍
     tracker.record( Internal::makeEvent( Internal::kCrate, 9, 100, PhysicsContactPhase::Stay ) ); // 유지 알림은 세지 않는다
-    tracker.finishFrame( listTransition, listStay, true );
+    tracker.flushEvents( listTransition, listStay, true );
     SW_EXPECT_TRUE( listTransition.empty() );
     SW_EXPECT_TRUE( listStay.empty() );
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 2, 100, PhysicsContactPhase::Begin ) );
     tracker.record( Internal::makeEvent( Internal::kCrate, 3, 100, PhysicsContactPhase::Begin ) );
-    tracker.finishFrame( listTransition, listStay, true );
+    tracker.flushEvents( listTransition, listStay, true );
     SW_EXPECT_EQUAL( 2u, Internal::count( listTransition, PhysicsContactPhase::Begin ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listStay.size() ) );
     SW_EXPECT_EQUAL( Internal::kTrigger, listStay[0]._objectA ); // 열쇠 순서 — (10, 20) 다음 (10, 30)
     SW_EXPECT_EQUAL( Internal::kHero, listStay[0]._objectB );
     SW_EXPECT_EQUAL( Internal::kCrate, listStay[1]._objectB );
 
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_EXPECT_TRUE( listStay.empty() );
-    tracker.finishFrame( listTransition, listStay, true ); // 알림 없는 프레임에도 안에 있으면 유지
+    tracker.flushEvents( listTransition, listStay, true ); // 알림 없는 프레임에도 안에 있으면 유지
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listStay.size() ) );
     tracker.clear();
-    tracker.finishFrame( listTransition, listStay, true );
+    tracker.flushEvents( listTransition, listStay, true );
     SW_EXPECT_TRUE( listTransition.empty() && listStay.empty() );
 }
 
@@ -183,16 +183,16 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, EntryCarriesTheFirstBeginStep )
     second._step                      = 8;
     tracker.record( first );
     tracker.record( second );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_EQUAL( uint64{ 7 }, listTransition[0]._step );
 
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::End ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 2, 100, PhysicsContactPhase::End ) );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     first._step = 12;
     tracker.record( first );
-    tracker.finishFrame( listTransition, listStay, false );
+    tracker.flushEvents( listTransition, listStay, false );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTransition.size() ) );
     SW_EXPECT_EQUAL( uint64{ 12 }, listTransition[0]._step );
 }

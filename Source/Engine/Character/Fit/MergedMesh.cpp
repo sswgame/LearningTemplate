@@ -149,7 +149,7 @@ namespace sw
         if ( range._socketBone.has_value() == false )
             return true;
         // 강체 부품은 쉬는 변환의 역으로 부품 공간에 되돌려 놓고 소켓 본 연결을 푼다.
-        const float4x4 inverseRest = range._restTransform.invert();
+        const float4x4 inverseRest = range._restTransform.inverse();
         for ( float3& position : outGeometry._listPosition )
         {
             position = float3::transform( position, inverseRest );

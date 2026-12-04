@@ -150,7 +150,7 @@ namespace sw
         /** @brief 활성 노드들을 연결로 이어진 덩어리들로 나눕니다. 덩어리마다 가장 작은 노드 순으로 정렬합니다. */
         void splitComponents( const vector<uint32>& listNode, vector<vector<uint32>>& outListComponent ) const;
         /** @brief 붙은 덩어리의 하중을 앵커 쪽으로 흘려 지지 세기를 넘는 연결을 끊습니다. 끊었으면 true 입니다. */
-        bool relieveOverload( const vector<uint32>& listNode, DestructionChange& outChange );
+        bool breakOverloadedLinks( const vector<uint32>& listNode, DestructionChange& outChange );
         /** @brief 이웃한 활성 노드 하나와 맞닿은 지지 세기입니다. 같은 쌍의 연결들은 `_pairIndex` 로 묶입니다. */
         struct OverloadNeighbor
         {

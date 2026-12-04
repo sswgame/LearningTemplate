@@ -32,7 +32,7 @@ namespace sw
             {
                 ByteReader reader( chunk._bytes.data(), chunk._bytes.size() );
                 outHash = reader.readUint64();
-                return reader.hasOverflowed() == false && reader.getRemainingByteCount() == 0;
+                return reader.hasFailed() == false && reader.getRemainingByteCount() == 0;
             }
 
             /** @brief @p file 의 상태 해시를 틱 오름차순으로 모으고 같은 틱은 처음 것만 남깁니다. 깨진 덩이가 있으면 그 틱을 @p outBadTick 에 두고 false 입니다. */
@@ -105,7 +105,7 @@ namespace sw
             {
                 ByteReader    reader( chunk._bytes.data(), chunk._bytes.size() );
                 const float32 seconds = reader.readFloat32();
-                if ( reader.hasOverflowed() || reader.getRemainingByteCount() != 0 || ( seconds > 0.0f ) == false )
+                if ( reader.hasFailed() || reader.getRemainingByteCount() != 0 || ( seconds > 0.0f ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMalformed", "Replay player: refused to open - the frame delta chunk of tick %# is not one positive finite f32 (%# byte(s))", chunk._tick, chunk._bytes.size() );
                     return false;
@@ -123,7 +123,7 @@ namespace sw
                 const uint32 keyTick = reader.readUint32();
                 const auto   found   = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
                     { return key._tick == chunk._tick; } );
-                if ( reader.hasOverflowed() || reader.getRemainingByteCount() != 0 || keyTick != chunk._tick || found == listKey.rend() )
+                if ( reader.hasFailed() || reader.getRemainingByteCount() != 0 || keyTick != chunk._tick || found == listKey.rend() )
                 {
                     // shortcut: 앞 틱의 키로 되감는 표시(기록 중 되감기)는 같은 틱의 dt 를 두 번 적어 아래 dt 검사에서도 거절된다. 그런 기록을 만드는 기능이 생기면 Restore 뒤 구간을 따로 읽는다.
                     SW_LOG_ERROR_ID( "ReplayPlayer.RestoreUnsupported", "Replay player: refused to open - the restore chunk of tick %# does not return to a key captured at that tick", chunk._tick );

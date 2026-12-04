@@ -50,7 +50,7 @@ namespace sw
             VFXPhysicsCollisionScene( const IPhysicsScene3D& scene, const float4x4& world )
                 : _scene{ scene }
                 , _world{ world }
-                , _inverseWorld{ world.invert() }
+                , _inverseWorld{ world.inverse() }
                 , _normalToLocal{ world.transpose() }
             {
             }
@@ -194,7 +194,7 @@ namespace sw
         }
         const IPhysicsScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
-        const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.invert() : float4x4{};
+        const float4x4 emitterToFrame = bAnyWorldSpace ? getWorldMatrix() * _worldSpaceFrame.inverse() : float4x4{};
 
         bool bAllFinished = true;
         for ( uint32 emitterIndex = 0; emitterIndex < static_cast<uint32>( _listSimulation.size() ); ++emitterIndex )

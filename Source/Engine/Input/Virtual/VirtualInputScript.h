@@ -91,7 +91,7 @@ namespace sw
     public:
     private:
         /** @brief @p frameIndex 까지 더한 마지막 커서 위치(`addMousePosition`)입니다. 없으면 (0, 0) 입니다. */
-        int2 findPointerPosition( uint32 frameIndex ) const;
+        int2 getPointerPosition( uint32 frameIndex ) const;
 
     private:
         vector<VirtualInputScriptEntry> _listEntry; ///< 프레임 번호 순(같은 프레임은 더한 순)으로 정렬한 목록입니다. `addEvent` 가 위치를 찾아 넣습니다.
