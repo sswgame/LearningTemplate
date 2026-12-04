@@ -4,10 +4,10 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"

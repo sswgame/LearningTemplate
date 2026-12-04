@@ -2,12 +2,12 @@
 
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

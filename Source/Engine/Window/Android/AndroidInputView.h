@@ -7,9 +7,9 @@
  *          Java 클래스는 앱의 dex 에 있어 액티비티의 클래스 로더로 찾는다(붙인 네이티브 스레드의 `FindClass` 는 시스템 로더라 찾지 못한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Window/AndroidInputConnectionState.h"
 

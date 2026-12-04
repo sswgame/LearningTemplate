@@ -3,9 +3,9 @@
  * @brief 문서 편집 하나의 상호작용 구간(위젯 활성 ~ 해제)입니다 — 구간 전 글을 쥐고 끝에 (전, 후)를 한 번 냅니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"

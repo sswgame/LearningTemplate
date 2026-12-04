@@ -6,15 +6,15 @@
  *          기록 · 훑기는 진단이라 되돌리기 · 씬 dirty 에 남지 않는다. 감시 값(`Editor.AnimationRewind*`)도 여기(.cpp)서 읽는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Animation/Scene/AnimationDebugState.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 
 namespace sw::editor
 {

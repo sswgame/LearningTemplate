@@ -10,11 +10,11 @@
  *          한 벌을 세션(`AutomationSessionSubsystem`)이 들고 단계의 판정(`AutomationEvaluator`)과 에디터 콘솔이 함께 읽는다 — 선언한 줄을 게이트는 통과시키고 콘솔은 흐리게 그린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 #include "DevTools/DevToolsAPI.h"

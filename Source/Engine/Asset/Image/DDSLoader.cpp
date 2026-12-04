@@ -2,8 +2,8 @@
 
 #include "Engine/Asset/Image/DDSLoader.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -11,9 +11,9 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

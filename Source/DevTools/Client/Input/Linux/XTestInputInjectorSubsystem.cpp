@@ -9,17 +9,17 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/LifetimeScope.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {
@@ -63,12 +63,11 @@ namespace sw
 
 #if defined( SW_WITH_XTEST )
 
-    #include "Core/Foundation/PlatformOSHeaders.h"
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h" // XTest 헤더 뒤에 X11 매크로를 다시 지운다
 
     #include <X11/extensions/XTest.h>
-
-    #include "Core/Foundation/X11MacroUndef.h" // XTest 헤더 뒤에 X11 매크로를 다시 지운다
 
 namespace sw
 {

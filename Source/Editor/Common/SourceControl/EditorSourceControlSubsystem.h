@@ -3,10 +3,10 @@
  * @brief 에디터의 체크아웃(잠금)을 담당합니다. 공급자를 고르고, 잠금 목록을 보관하며, 사용자가 선택한 파일만 잠그거나 풉니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

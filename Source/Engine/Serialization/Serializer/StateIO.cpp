@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"

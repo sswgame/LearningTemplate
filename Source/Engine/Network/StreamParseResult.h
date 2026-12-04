@@ -4,7 +4,7 @@
  * @details 받은 바이트를 넣고 끝날 때까지 다시 부르는 파서가 함께 쓴다. llhttp · picohttpparser 의 "더 받아야 함 / 끝 / 오류" 셋과 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

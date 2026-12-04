@@ -3,11 +3,11 @@
  * @brief 크래시 시점에 할당 없이 읽을 수 있도록 미리 채워 두는 저장소(키-값 · 최근 사건)입니다. 크래시 처리기(`CrashHandler`)가 하나씩 들고 있습니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 namespace sw

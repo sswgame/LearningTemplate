@@ -11,8 +11,8 @@
  *          개발 명령 `hub.*` 과 감시 값 `Hub.*` 가 시나리오의 손이다(`game/playground/automation/hubserver_* · netpair/`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"

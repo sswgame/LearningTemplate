@@ -24,12 +24,12 @@
  * @endcode
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

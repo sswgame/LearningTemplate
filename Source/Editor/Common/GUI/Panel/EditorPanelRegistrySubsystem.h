@@ -3,9 +3,9 @@
  * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"

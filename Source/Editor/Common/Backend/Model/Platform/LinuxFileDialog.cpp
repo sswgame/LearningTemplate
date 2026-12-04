@@ -2,10 +2,10 @@
 
 #include "Editor/Common/Backend/Model/Platform/LinuxFileDialog.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
@@ -15,7 +15,7 @@
 #include "Editor/Common/Backend/Model/FileDialog.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
 namespace sw
 {

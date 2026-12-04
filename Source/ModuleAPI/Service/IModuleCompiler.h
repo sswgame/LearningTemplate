@@ -7,9 +7,9 @@
  *       `ABI/` 쪽의 함수 포인터 테이블뿐입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -10,9 +10,9 @@
  * `SW_PROFILER_BACKEND_COMPILED` 가 0 이라 계측 매크로가 지점을 등록하지도, 출력에 묻지도 않습니다. 개발 도구가 없어 출력도 없습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Task/TaskProfileHook.h"
 
 #include "Engine/Profiling/IProfilerBackend.h"

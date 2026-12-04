@@ -15,11 +15,11 @@
  *          그 사이 다른 스레드가 옛 판을 읽던 중이어도, 날 포인터를 빌린 쪽이 한 틱 안에 다시 짓기 전이어도 끊기지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

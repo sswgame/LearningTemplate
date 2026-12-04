@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

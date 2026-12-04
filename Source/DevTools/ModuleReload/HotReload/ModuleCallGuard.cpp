@@ -2,8 +2,8 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleCallGuard.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <csetjmp>

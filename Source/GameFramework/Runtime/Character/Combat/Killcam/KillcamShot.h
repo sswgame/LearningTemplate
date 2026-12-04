@@ -6,15 +6,15 @@
  *          시간표는 순수 함수다(`KillcamShot`) — 언리얼 리플레이 킬캠 · 스나이퍼 엘리트의 총알 카메라처럼 "탄 따라가기 → 명중 클로즈업 → 다음 명중" 이고, 길이는 상한에서 자른다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

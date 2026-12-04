@@ -2,7 +2,7 @@ $Banner
 // Source: $SourcePath
 
 #include "pch.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"

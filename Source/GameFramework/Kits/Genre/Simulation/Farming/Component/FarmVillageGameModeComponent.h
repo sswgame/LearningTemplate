@@ -12,15 +12,15 @@
  *          자동화는 `Schedule.*` 감시 값(NPC id)과 `Object.*` 감시 값(`Villager.<id>`)으로 본다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"

@@ -4,10 +4,10 @@
  * @details 우편 넣기 · 레코드 형식(`ServiceMail`)과 보낼 우편 · 저장 레코드 · 알림 형식은 서버만 돌아 `Mail/Server/ServiceMail.h` 에 있다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

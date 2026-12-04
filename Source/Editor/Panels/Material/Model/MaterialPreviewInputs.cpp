@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Material/Model/MaterialPreviewInputs.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

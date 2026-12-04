@@ -8,10 +8,10 @@
  *          적용(엔진 상태를 실제로 바꾸는 쪽)은 `applyDue` · `EditorUICommand::apply` 이고 본문(.cpp)만 엔진을 본다 — 이 헤더는 값과 큐만 안다(큐는 엔진 없이 테스트한다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"

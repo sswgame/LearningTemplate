@@ -11,9 +11,9 @@
  * @endcode
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"

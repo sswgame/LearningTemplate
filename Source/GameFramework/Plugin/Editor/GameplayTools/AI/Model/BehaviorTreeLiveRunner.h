@@ -3,8 +3,8 @@
  * @brief 행동 트리 창이 플레이 중 "running" 을 표시할 실행기를 선택한 오브젝트에서 찾습니다. 씬 · 컴포넌트는 이 파일의 `.cpp` 만 본다(창 View 는 작업 공간 · 씬 헤더를 보지 않는다 — `docs/agents/EditorUI.md` MVVM).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

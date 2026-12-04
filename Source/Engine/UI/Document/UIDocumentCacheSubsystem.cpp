@@ -4,8 +4,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 
 namespace sw

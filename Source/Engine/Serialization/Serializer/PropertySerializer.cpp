@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"

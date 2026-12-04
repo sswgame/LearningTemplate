@@ -3,10 +3,10 @@
  * @brief 강체(3D · 2D)의 바디 핸들 · 스텝 자세 · 속도 · 명령과 캐릭터 컨트롤러(3D · 2D)의 입력 대기를 칸 SoA 로 두는 저장소입니다(`ComponentDataPool` 의 물리 사용자).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

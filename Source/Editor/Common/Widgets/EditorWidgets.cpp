@@ -3,12 +3,12 @@
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
+#include "Core/Base/Duration.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

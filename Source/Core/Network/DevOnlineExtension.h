@@ -9,9 +9,9 @@
  *          - 칸은 상수 초기화(constexpr 생성자)라 정적 초기화 순서와 무관하고, 정적 초기화(등록자) 뒤에는 읽기만 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Registry/RegistrationSlot.h"
 
 namespace sw

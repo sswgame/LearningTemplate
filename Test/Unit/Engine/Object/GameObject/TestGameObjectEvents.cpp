@@ -2,9 +2,9 @@
 // 컴포넌트가 사라지면 구독이 풀린다. 듣는 쪽이 없는 오브젝트는 묶음을 만들지 않는다(nogpu, 물리 없음).
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"

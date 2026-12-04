@@ -6,7 +6,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

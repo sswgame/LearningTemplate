@@ -4,10 +4,10 @@
  * @details 선언은 이동기(캐릭터 층)가 읽는 자리라 캐릭터 층이고(`GameFrameworkLayers.toml`), 구현(.cpp)은 기믹 트리거를 보는 Gameplay 층이다 — `MovementConstraint` 와 같은 나눔.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

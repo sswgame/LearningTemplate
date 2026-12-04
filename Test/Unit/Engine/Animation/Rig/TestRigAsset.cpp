@@ -9,7 +9,7 @@
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

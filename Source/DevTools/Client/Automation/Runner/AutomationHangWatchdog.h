@@ -6,12 +6,12 @@
  *          스냅샷으로 보고 JSON 을 쓰고 종료 코드 12 로 프로세스를 끝낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "DevTools/DevToolsAPI.h"

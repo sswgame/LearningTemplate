@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"

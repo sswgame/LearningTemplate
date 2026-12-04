@@ -2,8 +2,8 @@
 
 #include "Editor/Common/Workspace/HotReload/AssetReferenceTracker.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Task/TaskSubsystem.h"
 

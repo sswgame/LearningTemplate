@@ -6,9 +6,9 @@
  *          적용은 Build(매니페스트가 구성 의존이라 ninja 가 다시 구성한다) 뒤 다시 시작이다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"

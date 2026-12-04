@@ -8,10 +8,10 @@
  *          언리얼 CharacterMovement 의 `MovementBase`(서버 · 클라이언트가 같은 시각의 바닥 위에서 움직임을 푼다) · 물리 예측 무버 자리다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Physics/IPhysicsSceneFwd.h"

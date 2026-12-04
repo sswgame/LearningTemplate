@@ -3,10 +3,10 @@
  * @brief 콘텐츠 트리를 애셋 종류 등록로 분류합니다 — 퀵 런처 항목과 에셋 종류별 개수(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"

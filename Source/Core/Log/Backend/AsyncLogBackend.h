@@ -3,6 +3,10 @@
  * @brief 기본 로그 백엔드입니다. 포맷 · 리스너 · 비동기 큐를 맡고, 한 줄은 출력 장치(`ILogOutput`)에 넘깁니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -11,10 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"

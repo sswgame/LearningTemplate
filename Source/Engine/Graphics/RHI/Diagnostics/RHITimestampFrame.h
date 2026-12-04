@@ -5,10 +5,10 @@
  *          (가장 이른 시각이지 번호가 낮은 슬롯이 아닙니다) 기록되지 않은 슬롯을 음수로 표시하는 규칙은 네 백엔드가 같으므로 여기 한 벌만 둡니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
 

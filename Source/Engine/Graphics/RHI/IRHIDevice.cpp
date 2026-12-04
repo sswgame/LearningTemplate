@@ -2,19 +2,19 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"

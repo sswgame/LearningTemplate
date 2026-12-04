@@ -9,10 +9,10 @@
  *          결과는 실행기의 케이스 줄 꼴(`[       OK ] <이름>`, `[  FAILED  ] <이름> - <이유>`)로 로그에 남기고, 끝에 끝 줄 `EDITOR_TEST_RESULT=<결과> run=… failed=… skipped=…`(`test::TestResultLine`)을 남긴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

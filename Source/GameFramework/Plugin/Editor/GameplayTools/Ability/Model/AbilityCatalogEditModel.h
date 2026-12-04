@@ -7,10 +7,10 @@
  *          `<AbilityPresentation>` 으로 이어지며 없어도 이벤트만 나가므로 문제가 아니다. 언리얼 GAS 의 GameplayEffect · Ability 에셋 편집기와 Reference Viewer 를 한 화면에 둔 것과 같다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"

@@ -4,10 +4,10 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 

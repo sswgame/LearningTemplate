@@ -8,9 +8,9 @@
  *          같은 입력이면 같은 결과가 나오는 결정적 계산이라서 고정 스텝 무버가 기댈 수 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

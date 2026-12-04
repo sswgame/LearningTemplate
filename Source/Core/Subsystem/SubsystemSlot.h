@@ -5,7 +5,7 @@
  * @details 언리얼 `GEngine->GetEngineSubsystem<T>()` 처럼 타입으로 찾되, 부를 때마다 표를 찾지 않도록 타입마다 칸 하나를 둡니다.
  *          - 선언: 타입의 클래스 본문 안(접근 구역은 상관없다 — 창구는 friend 다)에 `SW_SUBSYSTEM_SLOT( Type, Required );` 한 줄. 필수 여부와
  *            const 여부는 부르는 쪽 TU 가 컴파일 때 알아야 하므로(비어 있을 수 있는 칸에 `getSubsystem` 을 쓰면 컴파일 오류) 형식에 둔다.
- *          - 정의와 등록: 그 객체를 범위에 넣는 .cpp 의 등록 줄(`SW_ENGINE_SUBSYSTEM_SLOT*`, `Engine/Foundation/EngineSubsystemRegistration.h`)이
+ *          - 정의와 등록: 그 객체를 범위에 넣는 .cpp 의 등록 줄(`SW_ENGINE_SUBSYSTEM_SLOT*`, `Engine/Base/EngineSubsystemRegistration.h`)이
  *            칸을 정의하고 엔진의 등록 목록에 단다. 중앙 목록은 없다 — 줄이 둘이면 링크 오류(칸 정의가 둘), 줄이 없으면 그 칸을 읽는 쪽이 링크 오류다.
  *          칸은 그 타입의 정적 데이터 멤버라 Engine 이미지에 하나뿐이다 — 타입을 `SW_API` 로 내보낸다(내보낸 클래스의 멤버에 `SW_API` 를 또 붙이면 clang 이 멈춘다).
  *          헤더 템플릿의 정적 데이터(인라인 변수)는 Windows 에서 DLL 마다 따로 생겨 칸으로 쓰지 않는다. Core 는 칸의 모양만 안다 — 무엇을 묶고 누구에게 보이는지는 엔진의 등록이 정한다.
@@ -15,9 +15,9 @@
  *          칸을 선언하지 않은 타입은 기본 템플릿(`kRegistered == false`)이고, 창구는 범위를 올라가며 찾는다(`engine::findSubsystem<T>()`).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/Requirement.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/Requirement.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <type_traits>
 

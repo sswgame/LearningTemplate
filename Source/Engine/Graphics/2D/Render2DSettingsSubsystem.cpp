@@ -3,7 +3,7 @@
 #include "Engine/Graphics/2D/Render2DSettingsSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 
 namespace sw

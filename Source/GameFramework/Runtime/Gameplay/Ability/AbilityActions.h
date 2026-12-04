@@ -7,8 +7,8 @@
  *          언리얼 GAS 의 Apply/Remove GameplayEffect · Give/TryActivate Ability 노드의 자리다(기억).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

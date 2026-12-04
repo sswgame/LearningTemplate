@@ -4,9 +4,9 @@
  * @details 앞으로의 차례는 상태 칸 `_orderText`(행위자 번호를 쉼표로 이은 글)로 보인다. 시나리오: `game/playground/automation/turnorder.scenario.xml`(무대 maps/turnorder).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

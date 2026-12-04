@@ -1,12 +1,12 @@
 #include "pch.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Input/Map/InputKeyTable.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
 
     #include <linux/input-event-codes.h>
 

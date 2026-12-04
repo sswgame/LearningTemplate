@@ -4,8 +4,8 @@
  * @details 언리얼 `EMouseCursor` 하나를 창 · Slate 위젯이 함께 쓰는 자리다. 위젯의 "부모를 따름" 은 열거에 넣지 않고 `optional<CursorShape>` 로 둔다(창에 풀리지 않은 값이 닿지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 

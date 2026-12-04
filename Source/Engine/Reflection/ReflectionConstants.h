@@ -3,7 +3,7 @@
  * @brief Reflection 서브시스템이 쓰는 상수 · 데이터 테이블입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::constant::reflection
 {

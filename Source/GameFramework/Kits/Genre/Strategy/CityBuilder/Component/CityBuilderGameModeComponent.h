@@ -6,10 +6,10 @@
  *          파생은 둘이다: 공유 땅 · 지갑 · 시계 위의 도시(`CityGameModeComponent`)와, 자기 땅 · 금고 · 달력을 가진 디렉터(Playground 의 나일 도시 미니게임 `NileGameModeComponent`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"

@@ -12,12 +12,12 @@
  *          입력 행 배치(`probe_update.hlsl` 의 kRow*)는 `makeParamRows` 가 한 곳에서 짠다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

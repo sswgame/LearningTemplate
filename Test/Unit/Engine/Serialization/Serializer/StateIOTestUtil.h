@@ -5,8 +5,8 @@
  *          고쳐 다른 까닭으로 거절되며 거짓 통과한다. 그래서 깨진 바이트는 늘 `writeState` 로 쓴 바이트 위에 값을 덮어써 만들고, 자리는 리플렉션 본문의 길이에서 센다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/AbilityArena/Client/ArenaProjectileComponent.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"

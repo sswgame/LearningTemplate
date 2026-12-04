@@ -13,9 +13,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"

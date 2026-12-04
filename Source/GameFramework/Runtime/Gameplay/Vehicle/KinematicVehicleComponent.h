@@ -4,16 +4,16 @@
  *        땅 높이는 물리 광선, 표면(구름 저항 · 그립)은 공통 표면 질의(`SurfaceSample` — 표면 종류 표)에서 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"

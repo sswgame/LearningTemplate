@@ -2,12 +2,12 @@
 
 #include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "DevTools/Client/Shader/ShaderRecompiler.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"

@@ -8,9 +8,9 @@
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

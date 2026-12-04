@@ -7,7 +7,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/Navigation/INavMesh.h"

@@ -9,10 +9,10 @@
  *          만들기는 이 키트의 모듈 서브시스템(`ICacheStoreDriver` 로 공개, CacheEndpoint.cpp)이 하고, 서버 조립은 그 타입으로 찾는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 

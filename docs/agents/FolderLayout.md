@@ -22,6 +22,8 @@
 | `Host` | App · Server · ModuleManager · ModuleAPI |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
+층 바닥 폴더는 `Core/Base` · `Engine/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다. Foundation 을 층 이름으로만 쓰려고 고른 이름이다(Chromium `base/` · O3DE `AzCore/base.h`, 언리얼 `EngineSharedPCH.h`. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
+
 ## 1 타깃
 
 | 타깃 | 두는 것 | 두지 않는 것 |
@@ -52,7 +54,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 - C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다(`Source/` 안에 있으면 배포에 든 것처럼 보인다). 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`, 도우미 헤더는 `Unit/<모듈 경로>/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/`.
 - 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다.
-- 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py).
+- 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Base/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py).
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다(사용자 결정 ffdb3912e4). 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
 - 돌리고 뺄 테스트 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
@@ -70,7 +72,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | 실행 중 바꾸기 · 핫스왑은 개발, 기동 때 고르기는 제품 | 언리얼도 RHI · 모듈 교체는 재시작 |
 | 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset`)에 두고 뿌리에는 에디터 컨텍스트 · `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`), 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
 | 층 경계는 실제 순환 · 독립 배포 요구가 확인된 층만 별도 링크 타깃으로 나눈다 | 타깃 수만 는다 |
-| 옮기지 않는 것: `Core/Foundation/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitch`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
+| 옮기지 않는 것: `Core/Base/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitch`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
 
 ## 5 콘텐츠
 

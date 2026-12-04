@@ -15,10 +15,10 @@
  *          조건 상한(`ServiceTransaction::kMaxConditionCount`)에 든다 — 넘으면 저장소가 `Invalid` 를 돌려준다(조건을 빼고 쓰지 않는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

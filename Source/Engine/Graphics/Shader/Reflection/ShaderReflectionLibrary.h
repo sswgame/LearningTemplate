@@ -3,12 +3,12 @@
  * @brief 오프라인에서 쿠킹된 셰이더 리플렉션 매니페스트입니다(RHI 별 파일 하나).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
 

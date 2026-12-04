@@ -12,9 +12,9 @@
  *          언리얼의 `FHttpModule` 위에 막는 호출을 감싸는 것과 같은 구조입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/IHTTPClient.h"

@@ -4,7 +4,7 @@
  * @details 선언은 셰이더와 C++ 가 함께 컴파일하는 vfx_simulate.hlsli 하나다(float4 넷, 구조 버퍼의 한 원소). 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

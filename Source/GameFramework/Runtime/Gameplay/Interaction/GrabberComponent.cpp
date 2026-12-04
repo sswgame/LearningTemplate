@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Interaction/GrabberComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 

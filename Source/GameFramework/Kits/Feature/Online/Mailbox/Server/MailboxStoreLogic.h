@@ -13,10 +13,10 @@
  *            계정이 맡긴 첨부(플레이어 우편)에 이전 불가 자산(유료 재화)이 있으면 수령을 거절하고, 우편은 만료 때 보낸 계정으로 돌아간다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

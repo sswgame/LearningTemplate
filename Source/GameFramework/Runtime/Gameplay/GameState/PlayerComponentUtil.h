@@ -6,7 +6,7 @@
  *          기능이 없으면 컴포넌트가 없다 — "슬롯 0 이면 가방 없음" 같은 특수 값을 두지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Object/Component/Component.h"

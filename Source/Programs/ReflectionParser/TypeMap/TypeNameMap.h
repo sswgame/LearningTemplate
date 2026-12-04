@@ -3,10 +3,10 @@
  * @brief ReflectionParser용 clang 표기 → canonical 맵 (ReflectBuiltins에서 채움).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectBuiltinTraits.h"
 

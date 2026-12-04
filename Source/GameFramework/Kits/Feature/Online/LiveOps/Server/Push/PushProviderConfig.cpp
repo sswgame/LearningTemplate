@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 
 #include "Engine/Config/Server/ServerSecret.h"

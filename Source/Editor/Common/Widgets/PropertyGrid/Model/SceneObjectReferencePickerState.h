@@ -6,9 +6,9 @@
  *          저장한 적 없는 씬(경로 없음)의 오브젝트는 참조를 만들 수 없어 씬 줄만 남는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

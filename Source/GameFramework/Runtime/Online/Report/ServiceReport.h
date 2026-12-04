@@ -9,9 +9,9 @@
  *          쓰기 · 읽기 · 처리(`ServiceReportStore`)는 서버만 돌아 `Report/Server/ServiceReportStore.h` 에 있다. Nakama 의 신고 기능은 없고, PlayFab 의 `ReportPlayer` 와 국내 게임사 GM 툴의 신고 큐에 해당합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 

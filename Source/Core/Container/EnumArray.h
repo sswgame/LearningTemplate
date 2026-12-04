@@ -7,8 +7,8 @@
  *          열거자 수는 끝 열거자 `Count` 에서 읽는다(리플렉션도 같은 끝 열거자를 센티널로 본다). `Count` 가 없는 열거형은 `EnumCount<E>` 를 특수화한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <type_traits>
 #include <utility>

@@ -7,8 +7,8 @@
  *          되돌리기와 미저장은 문서 패널이 문서 글로 든다(글로 대조하려고 프레임마다 표를 직렬화하지 않는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 

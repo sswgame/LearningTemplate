@@ -55,7 +55,7 @@ SW_REFLECT_BUILTIN_TYPE( ComponentHandle, sw::ComponentHandle, none, sw, Handle,
 SW_REFLECT_BUILTIN_TYPE( GameObjectHandle, sw::GameObjectHandle, none, sw, Handle, none, State, sw::GameObjectHandle )
 SW_REFLECT_BUILTIN_TYPE( atomic_bool, sw::reflected_atomic<bool>, none, sw, Checkbox, none, None, reflected_atomic<bool>, sw::reflected_atomic<bool> )
 SW_REFLECT_BUILTIN_TYPE( TagID, sw::TagID, none, sw, Tag, none, None, _ )
-// 시간 길이(`Core/Foundation/Duration.h`, int64 ns). 칸 이름은 단위 접미(…Ms · …Seconds)로 끝나야 하고(파서가 본다), JSON · XML 은 그 단위의 수로 쓰고 읽는다(`PropertySerializer::readKeyUnitDuration`).
+// 시간 길이(`Core/Base/Duration.h`, int64 ns). 칸 이름은 단위 접미(…Ms · …Seconds)로 끝나야 하고(파서가 본다), JSON · XML 은 그 단위의 수로 쓰고 읽는다(`PropertySerializer::readKeyUnitDuration`).
 // 칸 이름 없이 오가는 글(콘솔 인자 · 값 표시)은 단위를 붙인 나노초(`1500000ns`)다. 상태 · 해시 · 레이아웃 스키마는 int64 나노초로 싣는다(손 처리기).
 // 수로 읽는 길(범위 · 인스펙터 · 값 트랙 · UI 바인딩)은 칸 단위로 센 수다(`PropertyInfo::readNumber`). Interp 는 없다. Interp 는 성분 모양(num · f32 · angle)으로 섞는데 Layout 이 none 이다.
 SW_REFLECT_BUILTIN_TYPE( Duration, sw::Duration, none, sw, Duration, none, State, _ )

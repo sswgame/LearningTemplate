@@ -5,7 +5,7 @@
 #include "Core/Container/InlineAllocator.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"

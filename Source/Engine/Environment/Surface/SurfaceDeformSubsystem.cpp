@@ -2,8 +2,8 @@
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"

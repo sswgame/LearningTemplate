@@ -6,8 +6,8 @@
  *          비밀이 없어도 된다: 막으려는 것은 남의 영수증을 내는 일이고, 찍는 것은 결제하는 사람 자신이다. 계정 id 는 난수이고 개인정보가 아니다(`LoginStoreLogic::makeNonZeroID`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 

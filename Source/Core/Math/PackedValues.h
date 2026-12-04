@@ -6,8 +6,8 @@
  *          언리얼 `PackedVector.h` 와 같은 꼴이다. `unorm8` 같은 별칭도 여기 한 곳에서 정의해 `ReflectBuiltins.xxx` 의 C++ 타입 칸과 어긋나지 않는다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"

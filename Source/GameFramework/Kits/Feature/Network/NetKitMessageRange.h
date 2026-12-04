@@ -10,7 +10,7 @@
  * @endcode
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/NetProtocol.h"
 
 namespace sw

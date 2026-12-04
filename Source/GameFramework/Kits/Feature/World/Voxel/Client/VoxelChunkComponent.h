@@ -3,11 +3,11 @@
  * @brief 청크 하나를 화면에 그리는 컴포넌트입니다. 월드 뷰(`VoxelWorldViewComponent`)가 요청하면 월드에서 이 청크를 메싱해, 자기 오브젝트의 불투명 메시와 물 메시를 다시 만듭니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

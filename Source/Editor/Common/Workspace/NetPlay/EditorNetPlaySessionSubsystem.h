@@ -30,12 +30,12 @@
  *          - 오브젝트별 해시 한 줄(`state.objectline` 의 답, `SceneObjectHash::kObjectReportLinePrefix`)도 같다 — `state.objects` 는 여러 줄이라 표준 입력 답으로는 거둘 수 없어 한 줄 판을 따로 둔다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/NetStatsReport.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"

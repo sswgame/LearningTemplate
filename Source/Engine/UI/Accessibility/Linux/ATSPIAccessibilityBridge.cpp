@@ -8,9 +8,9 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
@@ -18,6 +18,7 @@
 
 #if defined( SW_WITH_ATSPI )
 
+    #include "Core/Base/X11MacroUndef.h"
     #include "Core/Container/string.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
@@ -33,8 +34,6 @@
 
     #include <X11/Xlib.h>
     #include <dbus/dbus.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 
 namespace sw
 {

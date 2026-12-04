@@ -3,9 +3,9 @@
  * @brief 블록 월드를 걷는 몸입니다. 축 정렬 상자(AABB) 충돌, 중력, 점프, 물속 헤엄을 처리합니다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

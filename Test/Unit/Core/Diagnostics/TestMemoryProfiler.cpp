@@ -3,10 +3,10 @@
 // 지역 프로파일러는 할당기에 걸리지 않는다(엔진의 것이 먼저 걸려 있다, `Memory::registerAllocationTracker`). 그래서 케이스가 넣은 기록만 센다.
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 

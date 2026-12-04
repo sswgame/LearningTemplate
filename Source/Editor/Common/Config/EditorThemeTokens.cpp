@@ -11,10 +11,10 @@
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include <algorithm>

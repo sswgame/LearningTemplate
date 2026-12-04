@@ -3,8 +3,8 @@
  * @brief 타입 있는 참조 칸의 샘플입니다(`TestAssetRef.cpp`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/EngineMinimal.h"

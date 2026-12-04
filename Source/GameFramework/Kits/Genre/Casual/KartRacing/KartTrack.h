@@ -8,11 +8,11 @@
  *          표본과 투영이 같은 꺾은선을 봐야 표본 자리를 다시 투영했을 때 옆 비킴이 0 이다(곡선 위 점이면 현의 처짐만큼 어긋난다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

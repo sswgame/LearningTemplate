@@ -7,15 +7,15 @@
  *          `…Locked` 멤버는 부르는 쪽이 그 연결의 잠금을 잡은 채로 부른다. 소켓을 쥐지 않으므로 닫기 결정만 돌려주고 실제 닫기는 플랫폼 형식이 한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/IClock.h"

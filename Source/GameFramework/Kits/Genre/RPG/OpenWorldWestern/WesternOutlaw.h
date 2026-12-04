@@ -3,9 +3,9 @@
  * @brief 플레이어 한 명의 서부극 삶입니다. 명예(`WesternHonor`), 법(`WesternLawState`), 생존(`WesternSurvival`), 사냥한 사체와 가죽을 한 지역에 묶어 시계로 흘리고, 행동(`WesternDeed`) 하나를 규칙들에 나눠 줍니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"

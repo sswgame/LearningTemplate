@@ -3,11 +3,11 @@
  * @brief 유령 사냥(루이지 맨션 장르)의 데이터를 담습니다. 손전등과 청소기 수치, 유령 종류, 저택의 방(유령, 열쇠 보상, 불 플래그), 열쇠 문(기반 `LockDef`), 가구, 부(Boo)를 정의합니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 

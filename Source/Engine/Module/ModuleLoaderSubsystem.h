@@ -7,10 +7,10 @@
  *          언리얼 `FModuleManager` 가 엔진(Core) 쪽 구체 클래스 하나인 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Module/ModuleCatalog.h"

@@ -3,7 +3,7 @@
  * @brief 맞음의 피해를 받는 쪽 리플렉션 인터페이스입니다 — 체력을 가진 컴포넌트(어빌리티 시스템, 키트의 유닛 스탯, 게임의 적)가 포트 멤버로 내보냅니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Object/Component/Component.h" // HitInfo
 #include "Engine/Reflection/ReflectionMacros.h"

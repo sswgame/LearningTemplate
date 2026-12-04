@@ -13,9 +13,9 @@
  *          모든 크기는 읽기 전에 한계(`ModSupportSettings`)와 견준다. 검사와 마운트 사이에 파일을 바꾸는 틈은 설치 폴더 쓰기 권한이 곧 신뢰라는 가정이 막는다(패치 팩과 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "GameFramework/GameFrameworkExports.h"

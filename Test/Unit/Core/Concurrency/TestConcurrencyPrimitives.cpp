@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
@@ -11,7 +12,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/BuildConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

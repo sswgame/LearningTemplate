@@ -7,8 +7,8 @@
  *          한 프레임 안의 지역 변수 · 같은 호출 안의 목록은 그대로 `const PropertyInfo*` 를 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/EngineMinimal.h"
 

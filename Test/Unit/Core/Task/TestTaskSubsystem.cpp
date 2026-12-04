@@ -2,12 +2,12 @@
 // 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll( owner )` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskProfileHook.h"
@@ -181,7 +181,7 @@ SW_TEST_CASE( TaskManagerTest, WaitAllWithDeadlineStopsWhileTasksRemain )
 
     sw::atomic<uint32> latch{ 0 };
     sw::TaskHandle     handle = manager.emplaceTask( "HeldByLatch", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&latch]()
-    {
+        {
         while ( latch.load( std::memory_order_acquire ) == 0 )
         {
             sw::Futex::wait( latch, 0 );

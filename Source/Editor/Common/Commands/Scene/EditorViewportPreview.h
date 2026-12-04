@@ -3,8 +3,8 @@
  * @brief 도구 패널 미리보기를 선택 오브젝트·씬에 적용합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

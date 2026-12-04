@@ -3,7 +3,7 @@
  * @brief 프로세스 진입점 하나가 앱을 세우고 루프를 돌리고 내리는 입구입니다. 데스크톱 · 웹은 `main`, Android 는 `android_main` 이 부릅니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

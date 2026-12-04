@@ -5,10 +5,10 @@
  *          입력 · 커서 · 모습은 키트 클라이언트(`CityBuildInputComponent` · `CityViewComponent`)가 같은 오브젝트에서 이 디렉터를 읽고 명령해 처리한다 — 이 게임 코드는 그것을 모른다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
 #include "Core/Time/TimeSeconds.h"
 

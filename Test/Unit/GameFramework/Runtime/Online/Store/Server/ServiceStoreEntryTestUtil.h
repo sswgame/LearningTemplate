@@ -4,7 +4,7 @@
  * @details 저장 함수가 손으로 `requireVersion` 을 걸지 않으므로(입구가 읽은 레코드를 커밋 조건으로 붙인다), "읽기와 커밋 사이" 경쟁 테스트는 이 길로 돌아야 실제 서비스와 같다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"

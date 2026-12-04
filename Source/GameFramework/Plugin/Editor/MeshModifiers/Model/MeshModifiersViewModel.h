@@ -7,9 +7,9 @@
  *          프레임을 넘어 "그 모디파이어" 를 기억하는 자리는 주소가 아니라 `MeshModifier::getInstanceID`(정체성 토큰, 들고 있어 주소 재사용이 없다)로 비교한다 — 되돌리기는 스택을 새 인스턴스로 다시 짓는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 
 namespace sw::editor

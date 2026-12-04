@@ -4,7 +4,7 @@
  * @details 실행기는 GameFramework 에 있지만 규칙은 여기 둔다 — 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 GameFramework 의 정적 등록을 볼 수 없다(`DataCatalogInheritance` 의 까닭과 같다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 

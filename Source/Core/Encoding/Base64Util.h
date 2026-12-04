@@ -3,10 +3,10 @@
  * @brief Base64(RFC 4648) 쓰기 · 읽기입니다. 표준(`+/`, 채움 `=`)과 URL 안전(`-_`, 채움 없음: JWT · PKCE · 공유 코드) 둘을 지원합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

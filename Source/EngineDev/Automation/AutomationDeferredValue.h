@@ -5,9 +5,9 @@
  *          만들기는 EngineDev 안(`create`)이다. shared_ptr 의 제어 블록 코드가 다시 올리지 않는 이미지에 있어야 단계를 등록한 모듈(편집기)이 내려간 뒤 판정이 마지막 참조를 놓아도 안전하다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "EngineDev/EngineDevAPI.h"

@@ -8,14 +8,14 @@
 
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
 namespace sw

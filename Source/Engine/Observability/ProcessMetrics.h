@@ -6,8 +6,8 @@
  *          - 운영체제에 묻는 비용이 있으므로 서버는 초에 한 번쯤 `update` 를 부릅니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePointFwd.h"
 
 namespace sw

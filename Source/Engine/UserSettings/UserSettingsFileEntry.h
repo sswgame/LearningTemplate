@@ -3,11 +3,11 @@
  * @brief 사용자 파일(`usersettings.json`)의 형식입니다. JSON 글과 키 · 값 목록을 오가고, 이전 판 파일을 스키마 주인별 `<Upgrade>` 단계로 올립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

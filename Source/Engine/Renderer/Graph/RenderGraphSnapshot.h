@@ -5,10 +5,10 @@
  *          값만 다른 스레드로 넘긴다(`RenderDebugRegistrySubsystem`). 전이 수는 실행과 같은 추론(`RenderGraphExecutionContext::transitionTo`)을 빈 문맥으로 다시 돌려 센다 — 들인 자원의 처음 접근은 심는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Graph/RenderGraph.h"
 

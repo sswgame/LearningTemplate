@@ -3,9 +3,9 @@
 #include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -19,9 +19,9 @@
 #include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

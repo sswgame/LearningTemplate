@@ -3,16 +3,16 @@
 #include "Engine/Animation/Notify/AnimationNotifyTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 

@@ -9,12 +9,12 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackStorageSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"

@@ -3,16 +3,16 @@
  * @brief SequenceAsset 프레임을 씬 오브젝트(활성 상태, 키 트랙 값, 게임 카메라, 구간 동작)에 적용합니다. 대상은 바인딩 id 로 찾습니다(`SequenceBindingView`).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/PlaybackSegment.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceAsset.h"

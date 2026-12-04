@@ -3,9 +3,9 @@
  * @brief O(1) 고정 크기 블록 할당자입니다(스레드 안전 여부를 고를 수 있습니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

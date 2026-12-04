@@ -4,8 +4,8 @@
  * @details 런타임이 처음 쓸 때 베이크하는 길과 같은 함수(`MeshVertexAnimationBaker`)라 결과가 바이트까지 같다. `App --cook-scenes` 단계가 부른다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 

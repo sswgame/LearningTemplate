@@ -6,9 +6,9 @@
  *          PlayFab Matchmaking 의 `CreateServerBackfillTicket`, GameLift FlexMatch 의 `StartMatchBackfill` 에 해당한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"

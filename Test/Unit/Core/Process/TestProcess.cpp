@@ -16,7 +16,7 @@
 #include "Framework/TestWait.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
     #include <shellapi.h>
 #elif defined( SW_PLATFORM_POSIX )

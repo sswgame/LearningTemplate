@@ -3,11 +3,11 @@
  * @brief 건반 리듬 게임의 채보를 담습니다. 노트(레인, 박, 롱노트 끝 박), BPM 변화, 정지, 변박, 박과 초의 변환, 화면 스크롤 위치를 다룹니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"

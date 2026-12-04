@@ -5,10 +5,10 @@
  *          진행 저장소는 전용 서버의 온라인 조립 저장소다(`HubProfileStore` — 저장소 계약 `ServiceStore`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"

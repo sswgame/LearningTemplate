@@ -3,7 +3,7 @@
  * @brief 직렬화가 무엇을 위해 쓰고 읽는지(저작 · 스냅샷 · 세이브)와 어떤 형식으로 쓰는지(XML · JSON · 바이너리)를 나타내는 열거형입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

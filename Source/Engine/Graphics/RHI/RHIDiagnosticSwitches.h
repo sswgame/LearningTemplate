@@ -4,10 +4,10 @@
  * @details 장치를 만들 때(`IRHIDevice::initialize`) 진단마다 한 번만 부른다. 실행 중에 바꾸는 개발 변수가 아니다 — 이 진단들은 장치를 만들기 전에만 걸 수 있다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Config/EngineConfig.h"
 

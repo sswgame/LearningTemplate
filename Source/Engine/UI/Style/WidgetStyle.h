@@ -3,10 +3,10 @@
  * @brief 위젯 겉모습 필드(배경, 모서리, 테두리, 그림자, 여백, 글꼴, 글자 색, 외곽선, 포커스 테두리, 불투명도, 전환)와 계산된 스타일을 정의합니다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 

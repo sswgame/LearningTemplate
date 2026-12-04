@@ -1,7 +1,7 @@
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
@@ -11,7 +11,7 @@
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Animation/Model/SequencerViewModel.h"
 
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw

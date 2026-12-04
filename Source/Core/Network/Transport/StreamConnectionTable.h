@@ -7,14 +7,14 @@
  *          잠금 없이 읽는다. 담을 수 있는 슬롯 수는 `kCapacity` 이고, 넘으면 `allocate` 가 nullptr 이다(수락은 닫고 연결은 무효 핸들을 돌려준다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
 
 namespace sw

@@ -7,9 +7,9 @@
  *          로그 · 파일을 쓰지 않는 값 형식이라 낮은 층(`Core/Path`)에 둔다 - 프로세스(`ProcessCommand`) · 파일 · 모듈이 함께 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/DiskPath.h"
 
 namespace sw

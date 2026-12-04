@@ -10,10 +10,10 @@
  *          그래서 `Config/Server/` 가 아니라 여기 둡니다 — 이름이 `Server` 인 폴더는 클라이언트 구성이 짓지도 읽지도 않습니다(`SW_SERVER_ONLY_SOURCE_PATTERNS` · 게이트 `clientbuild`).
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
 
 #include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"

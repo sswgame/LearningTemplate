@@ -5,6 +5,7 @@
  *          linkInline() 만 하면(start 없음) submit() 이 부르는 스레드에서 executeInline 합니다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadRole.h"
@@ -12,7 +13,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/EngineMinimal.h"

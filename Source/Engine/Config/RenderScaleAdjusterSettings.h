@@ -4,9 +4,9 @@
  * @details 렌더러 헤더(`RenderScaleAdjuster.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"

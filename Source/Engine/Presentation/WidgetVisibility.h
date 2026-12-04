@@ -4,7 +4,7 @@
  * @details 위젯 트리(`Engine/UI/WidgetTree/WidgetGeometry.h`)가 아니라 표현 폴더에 둔다 — 뷰모델을 든 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

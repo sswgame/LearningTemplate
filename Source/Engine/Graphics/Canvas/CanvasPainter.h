@@ -6,10 +6,10 @@
  *          둥근 자르기만 셰이더의 부호 거리로 처리한다. 같은 텍스처(최대 4개)와 같은 가위가 이어지면 한 일괄이 된다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

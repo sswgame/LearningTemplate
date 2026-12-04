@@ -4,11 +4,11 @@
  * @details 원소마다 받는 칸은 스키마(`AnimationGraphParams.h`)의 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다. 여기 코드는 원소 구조와 칸 사이의 의미만 본다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Path/AbsolutePath.h"
@@ -18,10 +18,10 @@
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
+#include "Engine/Base/CompareOp.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/CompareOp.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

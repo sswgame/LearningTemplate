@@ -8,8 +8,8 @@
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

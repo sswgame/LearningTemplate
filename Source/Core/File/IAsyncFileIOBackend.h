@@ -5,6 +5,7 @@
  *          만 합니다. 그래서 백엔드를 하나 더 붙여도 정책은 그대로입니다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
@@ -13,7 +14,6 @@
 #include "Core/Container/deque.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/PlatformFileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Task/TaskHandle.h"
 

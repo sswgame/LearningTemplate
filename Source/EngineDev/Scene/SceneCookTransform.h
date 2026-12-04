@@ -7,10 +7,10 @@
  *          같은 모으기로 같은 오브젝트를 받는다. 두 함수는 출력 id 와 오브젝트 키로만 만난다(HLOD 메시 쿠커와 같은 꼴). 언리얼 쿠커의 `PreSave` 에서 에디터 전용 액터를 런타임 형으로 바꾸는 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 

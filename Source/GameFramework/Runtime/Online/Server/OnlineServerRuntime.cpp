@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerRuntime.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"

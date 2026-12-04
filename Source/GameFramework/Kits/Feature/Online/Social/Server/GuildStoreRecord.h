@@ -4,8 +4,8 @@
  * @details 길드 하나 · 계정 → 길드 · 이름 → 길드 · 맡긴 사람 · 다음 길드 id 는 id 하나라 연결 표(`ServiceLinkTable`)다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

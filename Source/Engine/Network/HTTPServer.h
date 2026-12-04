@@ -10,6 +10,7 @@
  *          nginx 가 `client_header_timeout` · `client_body_timeout` 을 넘으면 408 로 끊는 자리다. 마감은 받을 때와 `update` 에서 주입한 시계로 잰다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
@@ -17,7 +18,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamPeer.h"

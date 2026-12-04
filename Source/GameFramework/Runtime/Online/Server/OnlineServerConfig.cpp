@@ -2,9 +2,9 @@
 
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 

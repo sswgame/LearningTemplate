@@ -3,15 +3,15 @@
  * @brief `StateIO::reflected` 단위 테스트(`TestStateIOReflected.cpp`)가 쓰는 리플렉션 상태 형식입니다 — 칸 형식마다 하나씩, 판과 패치 사슬, 손 본문 더하기.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

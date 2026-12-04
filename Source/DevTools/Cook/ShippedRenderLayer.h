@@ -5,9 +5,9 @@
  *          언리얼 쿠커가 대상 플랫폼 ini · 장치 프로필을 읽는 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PackEngineSettings.h"

@@ -5,10 +5,10 @@
  *          그래서 GPU 없이 단위 테스트로 할당기의 규칙(가득 참, 구간마다의 회수, 빈 자리 재사용)을 확인할 수 있다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"

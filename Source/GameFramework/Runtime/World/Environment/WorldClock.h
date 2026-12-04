@@ -4,11 +4,11 @@
  * @details 하루 길이, 시간 배율, 멈춤, 시와 분과 날과 계절과 해, 새벽과 낮과 해질녘과 밤, 햇빛 세기, 잠자기(그 시각까지 건너뛰기)를 다룬다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

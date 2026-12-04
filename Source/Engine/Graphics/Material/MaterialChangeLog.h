@@ -8,11 +8,11 @@
  *          `collectChangedOwners` 가 false 를 돌려주고 읽는 쪽은 전부 다시 본다(느릴 뿐 틀리지 않는다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

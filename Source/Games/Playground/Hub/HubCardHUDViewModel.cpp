@@ -2,8 +2,8 @@
 
 #include "Games/Playground/Hub/HubCardHUDViewModel.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 
 #include "Engine/Localization/LocalizedText.h"
 

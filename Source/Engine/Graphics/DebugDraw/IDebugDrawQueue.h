@@ -6,11 +6,11 @@
  *          자리는 씬 자리(`float3` — 월드 원점 기준 로컬)다. 넣기는 어느 스레드에서 해도 된다(구현이 잠근다). 칸의 정의는 엔진에 있어 개발 도구 없이도 읽는 쪽이 링크된다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"

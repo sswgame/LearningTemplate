@@ -3,9 +3,9 @@
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"

@@ -5,7 +5,7 @@
  *          스트림 엔드포인트 · 압축 봉투 단위 테스트가 함께 쓴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/NetAddress.h"

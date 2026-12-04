@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Foundation/Foundation.h"
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RenderState/RenderState.h"

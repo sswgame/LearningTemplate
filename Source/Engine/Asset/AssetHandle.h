@@ -13,13 +13,13 @@
  *          상태로 흉내 낸 것이라 `Missing` 과 `Failed` 를 한데 묶어 처리하는 호출처를 낳기 때문입니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 

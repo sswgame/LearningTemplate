@@ -3,12 +3,12 @@
  * @brief 이모트(감정 표현)입니다. 폰 의도의 버튼이 같은 오브젝트의 애니메이터에 동작을 틀고, 움직이면 그칩니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

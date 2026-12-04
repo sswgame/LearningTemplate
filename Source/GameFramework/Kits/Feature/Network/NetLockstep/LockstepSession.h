@@ -15,11 +15,11 @@
  *          - 체크섬 창: 지금보다 `kChecksumWindow` 틱을 넘게 지난 체크섬은 다 모이지 않았어도 지운다. 이탈한 플레이어는 그 틱부터 기다리지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageTable.h"

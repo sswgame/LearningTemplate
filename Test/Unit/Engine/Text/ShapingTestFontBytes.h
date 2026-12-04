@@ -6,7 +6,7 @@
  *          옛 `Scripts/generate/GenerateShapingTestFont.py`(지움)가 만든 1160 바이트다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::test
 {

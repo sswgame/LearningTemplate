@@ -7,10 +7,10 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 

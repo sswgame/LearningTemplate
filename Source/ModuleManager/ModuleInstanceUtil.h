@@ -3,8 +3,8 @@
  * @brief 모듈 라이브러리에서 API 표를 받고 인스턴스를 만들고 내리는 절차입니다. 게임(`GameModuleManager`)과 에디터(`EditorGameModuleManager`)가 같은 절차를 씁니다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 

@@ -7,9 +7,9 @@
  *          `Core/String/Name/TagID.h` 로 내렸습니다(이유는 그 파일의 @note 참고).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 

@@ -17,12 +17,12 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

@@ -3,10 +3,10 @@
  * @brief 텍스처 밉 스트리밍의 풀 예산(`TextureStreamingPool`)과 승급 하나가 쥐는 예약(`TextureStreamingReservation`)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
 

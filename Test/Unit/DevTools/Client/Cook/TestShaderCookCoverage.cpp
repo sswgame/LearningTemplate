@@ -6,9 +6,9 @@
 
 #include "DevTools/Client/Cook/ShaderCookRequestCollector.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Reflection/TypeInfo.h"

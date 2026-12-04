@@ -6,10 +6,10 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 

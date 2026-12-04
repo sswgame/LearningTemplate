@@ -2,7 +2,7 @@
 
 #include "Engine/VFX/VFXEffectPoolSubsystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

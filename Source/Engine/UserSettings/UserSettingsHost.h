@@ -5,8 +5,8 @@
  *          언리얼 `UGameUserSettings::ApplySettings` 가 Engine 모듈에서 해상도 · VSync 를 적용하는 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

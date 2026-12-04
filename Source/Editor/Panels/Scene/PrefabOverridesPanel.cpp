@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

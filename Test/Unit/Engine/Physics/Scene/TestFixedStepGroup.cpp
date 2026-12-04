@@ -2,8 +2,8 @@
 // (바디 → 캐릭터) · 도는 중 켜고 끄기 · 0 스텝 프레임. 기록 컴포넌트(`FixedStepRecorderTestComponent.h`)는 onRegister 에서 명시 등록한 메서드로 불린다.
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

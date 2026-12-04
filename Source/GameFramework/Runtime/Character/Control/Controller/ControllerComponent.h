@@ -4,12 +4,12 @@
  * @details 폰 하나를 쥐고 틱마다 그 폰의 의도(`ControlIntent`)를 낸다. 플레이어, AI, 네트워크, 기록 조종자가 이것을 상속한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

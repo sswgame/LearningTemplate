@@ -3,8 +3,8 @@
  * @brief 허브 카드 탁자 HUD 문서(`hub_cards.ui.xml`)가 보이는 값입니다 — 탁자는 받은 모습을 넣기만 하고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"

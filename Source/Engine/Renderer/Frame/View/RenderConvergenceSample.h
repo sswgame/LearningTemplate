@@ -15,9 +15,9 @@
  *            `RealtimeProbeUpdater::computeError`). 변화는 멈춘 뒤의 프레임부터 세고, 이어지거나 되풀이하는 변화는 시작한 뒤부터 센다(`RealtimeProbeAccumulation`). 실시간 볼륨이 없으면 해당 없음이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 

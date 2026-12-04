@@ -8,13 +8,13 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Environment/Surface/GroundSurfaceComponent.h"
 #include "Engine/Environment/Surface/SurfaceStampComponent.h"
-#include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"

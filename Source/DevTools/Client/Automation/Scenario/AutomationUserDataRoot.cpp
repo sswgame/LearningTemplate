@@ -13,9 +13,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequestSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

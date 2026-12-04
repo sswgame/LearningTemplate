@@ -3,9 +3,9 @@
  * @brief 레벨에 따라 커지는 수입니다. 언리얼 `FScalableFloat` 에서 곡선을 뺀 꼴이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

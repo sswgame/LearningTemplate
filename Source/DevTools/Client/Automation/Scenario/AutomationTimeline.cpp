@@ -3,7 +3,7 @@
 #include "DevTools/Client/Automation/Scenario/AutomationTimeline.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include <algorithm>

@@ -7,10 +7,10 @@
  *          이름이 "fake" 이므로 `SQLDriverRegistration` 은 케이스 범위 안에서만 만든다 — 등록 표에 남으면 스키마 테스트가 이 이름의 방언도 찾는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"

@@ -1,6 +1,6 @@
 // EXPECT-ERROR: has no State role in ReflectBuiltins.xxx
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

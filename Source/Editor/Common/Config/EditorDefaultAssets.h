@@ -5,8 +5,8 @@
  *          (`editor::getSubsystem<const EditorDefaultAssets>()`). 에디터 범위 없이 도는 명령줄 도구는 `load` 로 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"

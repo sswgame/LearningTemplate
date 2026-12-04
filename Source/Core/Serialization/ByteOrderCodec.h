@@ -5,8 +5,8 @@
  *          순서를 형식 인자 하나로 받는다(언리얼 `FArchive` 의 byte swap · Godot `StreamPeer::big_endian` 자리). 순서마다 함수를 따로 두면 형식마다 손 시프트 사본이 생겼다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
 #include <type_traits>

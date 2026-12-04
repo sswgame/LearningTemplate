@@ -14,10 +14,10 @@
  *     배포본에는 에디터가 없으므로 감시 스레드도 없습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"

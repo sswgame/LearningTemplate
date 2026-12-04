@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"

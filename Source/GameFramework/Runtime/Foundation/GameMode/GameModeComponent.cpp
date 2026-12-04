@@ -2,14 +2,14 @@
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

@@ -3,11 +3,11 @@
  * @brief GPU 메시 입자의 살아 있는 수와 주 시점이 그린 인스턴스 수를 몇 프레임 늦게 되읽는 고리(`VFXGPUMeshReadback`)입니다. 자동화 감시 값(`VFX.GPUMesh*`)이 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"

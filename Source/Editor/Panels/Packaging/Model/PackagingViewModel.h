@@ -6,10 +6,10 @@
  *          (언리얼 Project Launcher 의 프로필 · 작업 상태와 Slate 창이 나뉜 것과 같다). 진행 줄 읽기는 `PackagingProgress` 다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 

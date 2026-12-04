@@ -4,10 +4,10 @@
  * @details 값을 읽는 일은 플랫폼 창(Win32 `EnumDisplayMonitors`, X11 RandR, Wayland `wl_output`)이 하고, 맞추는 규칙은 여기 한 벌이다 - OS 헤더가 없어 단위 테스트가 가짜 값으로 돈다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

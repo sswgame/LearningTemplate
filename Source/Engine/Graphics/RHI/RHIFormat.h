@@ -3,10 +3,10 @@
  * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과.
  */
 #pragma once
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Graphics/RenderState/RenderState.h"

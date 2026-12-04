@@ -3,8 +3,8 @@
 #include "Core/CommandLine/CommandLine.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

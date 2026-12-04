@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/formatString.h"
 

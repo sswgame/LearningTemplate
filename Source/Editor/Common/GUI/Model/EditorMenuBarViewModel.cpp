@@ -2,7 +2,7 @@
 
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"

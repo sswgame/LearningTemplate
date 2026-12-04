@@ -1,7 +1,7 @@
 // GPUBatchHighlightMaskTest — 배치마다의 강조 방식 비트: 인스턴스 강조를 OR 로 모으고 LOD 단계 배치는 머리를 따르며, 강조 패스는 자기 비트가 없는 배치를 그리지 않는다(nogpu).
 #include "pch.h"
 
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 
 #include "Engine/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"

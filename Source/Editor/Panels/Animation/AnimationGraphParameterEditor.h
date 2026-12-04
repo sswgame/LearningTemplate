@@ -5,8 +5,8 @@
  *          그래서 로드의 선언 대조(`AnimationGraphAsset::validateParameterUses`)에서 오류가 날 이름을 에디터가 쓰지 않는다. 편집 명령은 `AnimationGraphEditModel` 에 있다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

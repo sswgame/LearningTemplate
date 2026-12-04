@@ -18,10 +18,10 @@
  *          `Enum.<열거형>.<열거자>` 로 원문 표에 넣고, 코드는 `LocalizedText::findEnum( value )`(지금 글) · `makeEnumKey( value )`(그릴 때 풀 키)로 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
 

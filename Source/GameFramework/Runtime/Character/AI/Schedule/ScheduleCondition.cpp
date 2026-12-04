@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 

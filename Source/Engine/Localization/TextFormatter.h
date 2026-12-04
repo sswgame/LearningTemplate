@@ -12,11 +12,11 @@
  *          `spellout` 은 없다. plural · selectordinal · select 에는 `other` 가 반드시 있어야 한다(ICU 와 같다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Localization/CultureInfo.h"
 

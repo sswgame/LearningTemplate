@@ -5,8 +5,8 @@
  *          GPU 강수는 프레임 그래프 맨 앞(컬링 앞)에서 돌아 이번 맵이 아직 없다 — 지난 프레임의 맵을 깊이 히스토리 패스가 R32 로 옮겨 읽는다(장면 깊이 충돌과 같은 길, `DepthHistory` 의 뷰 다음 칸).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"

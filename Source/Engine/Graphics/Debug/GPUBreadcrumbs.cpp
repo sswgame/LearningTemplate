@@ -9,8 +9,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 
 namespace sw

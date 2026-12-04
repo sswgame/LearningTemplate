@@ -3,8 +3,8 @@
  * @brief 몬스터 수집 HUD 문서가 보이는 값(나선 개체 · 상대 · 고른 기술 · 볼 · 잡은 수 · 단계마다의 묶음 보임)입니다 — `MonsterCollectorAvatarComponent` 는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Presentation/WidgetVisibility.h"

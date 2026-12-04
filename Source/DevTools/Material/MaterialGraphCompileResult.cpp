@@ -2,10 +2,10 @@
 
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/DependencyGraph.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

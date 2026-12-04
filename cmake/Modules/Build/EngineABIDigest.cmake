@@ -80,7 +80,7 @@ function(sw_add_module_engine_abi_digest TARGET_NAME)
 #include \"@SW_ENGINE_ABI_DIGEST_HEADER@\"
 #include \"Engine/Module/EngineABIDigestMarker.h\"
 
-#if defined( SW_PLATFORM_WINDOWS ) // 플랫폼은 CMake 의 SW_PLATFORM_* 로 묻는다 (Core/Foundation/TargetMacroCheck.h)
+#if defined( SW_PLATFORM_WINDOWS ) // 플랫폼은 CMake 의 SW_PLATFORM_* 로 묻는다 (Core/Base/TargetMacroCheck.h)
     #define SW_MODULE_ENGINE_ABI_DIGEST_EXPORT __declspec( dllexport )
 #elif defined( SW_PLATFORM_POSIX )
     #define SW_MODULE_ENGINE_ABI_DIGEST_EXPORT __attribute__( ( visibility( \"default\" ) ) )

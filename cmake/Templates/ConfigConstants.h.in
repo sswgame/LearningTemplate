@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::config
 {

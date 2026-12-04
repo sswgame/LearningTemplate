@@ -7,9 +7,9 @@
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/span.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

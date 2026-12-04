@@ -3,8 +3,8 @@
  * @brief 코드가 쓸 수 있는 이름을 목록으로 정해 둔 이름 형(`EditorListedName`)입니다 — 아이콘 이름(`EditorIconName`) · 테마 키(`EditorThemeColorKey` · `EditorThemeMetricKey`)가 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

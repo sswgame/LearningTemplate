@@ -4,10 +4,10 @@
  * @details PSO 를 짓는 곳(백엔드 팩토리 · PSO 캐시)만 읽는다 — 서술체 묶음(`RHITypes.h`)에서 떼어 렌더 상태 · 메시 정점 헤더를 그 몇 곳만 끈다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"

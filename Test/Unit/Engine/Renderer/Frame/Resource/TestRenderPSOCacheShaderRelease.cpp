@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/AsyncLoadState.h"
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 

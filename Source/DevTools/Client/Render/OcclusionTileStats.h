@@ -5,9 +5,9 @@
  *          GPU 가 이번 프레임에 거른 수와 꼭 같지는 않다(언리얼 `stat initviews` 의 Occluded Primitives 와 같은 "대략 이만큼" 이다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "DevTools/DevToolsAPI.h"

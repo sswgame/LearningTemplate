@@ -11,8 +11,8 @@
  *          - 명시 태그: 스코프 밖에서 용도가 정해진 버퍼는 `Memory::allocate( size, tag )` 로 그 자리에서 태그를 줍니다.
  */
 #pragma once
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

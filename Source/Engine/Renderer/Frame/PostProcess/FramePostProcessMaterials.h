@@ -6,9 +6,9 @@
  *          버퍼 생성 · bindless 등록은 기록 중에 할 수 없어(패스가 병렬로 기록된다) 셋업에서 한다. 언리얼 `AddPostProcessMaterialPass` 의 머티리얼 셰이더 · 파라미터 준비 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 

@@ -6,10 +6,10 @@
  *          모듈 관리자를 몰라도 되고, 기동 단계 서브시스템으로 스스로 선다(렌더러가 있는 클라이언트만 — `RHIBackendSwitchSubsystem.cpp` 의 등록).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"

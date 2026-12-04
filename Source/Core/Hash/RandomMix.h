@@ -5,8 +5,8 @@
  *          같은 상수를 파일마다 16 진 리터럴로 다시 적지 않는다. 값을 바꾸면 결정성 결과(지형 · 씨앗 파생)가 갈라지므로 바꾸지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

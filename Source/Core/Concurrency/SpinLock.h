@@ -3,12 +3,12 @@
  * @brief 짧게 돌다가 주소 대기로 잠드는 적응형 잠금입니다(이름은 사용처를 지키려고 그대로 둔다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

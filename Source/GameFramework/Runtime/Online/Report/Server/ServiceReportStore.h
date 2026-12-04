@@ -3,9 +3,9 @@
  * @brief 신고 레코드의 쓰기 · 읽기 · 처리입니다(서버). 형식은 공유 `Report/ServiceReport.h` 에 있습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

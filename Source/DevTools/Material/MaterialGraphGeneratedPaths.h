@@ -7,9 +7,9 @@
  *          쿠킹은 바이트가 같으면 쓰지 않는다 — 깨끗한 트리에서 쿠킹이 소스를 건드리지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/DevToolsAPI.h"

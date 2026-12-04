@@ -2,12 +2,12 @@
 
 #include "GameFramework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

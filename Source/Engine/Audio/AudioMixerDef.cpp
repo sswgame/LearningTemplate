@@ -3,8 +3,8 @@
 #include "Engine/Audio/AudioMixerDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/DependencyGraph.h"
-#include "Core/Foundation/Constants.h"
 
 #include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Content/AssetID.h"

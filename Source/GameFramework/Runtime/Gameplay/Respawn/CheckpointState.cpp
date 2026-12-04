@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"

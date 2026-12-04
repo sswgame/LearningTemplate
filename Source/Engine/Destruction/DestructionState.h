@@ -15,12 +15,12 @@
  *          네트워크는 변환이 아니라 시드와 사건을 보낸다. 그룹 번호는 1 부터 시작해 늘기만 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Destruction/DestructionProfile.h"

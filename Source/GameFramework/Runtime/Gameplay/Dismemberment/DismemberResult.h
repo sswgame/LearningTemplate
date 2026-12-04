@@ -6,10 +6,10 @@
  *          쪼갠 파괴 가능 메시도 같은 도우미를 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 

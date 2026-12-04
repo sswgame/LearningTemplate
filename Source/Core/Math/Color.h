@@ -9,9 +9,9 @@
  *          HDR 로 적은 색(1 넘는 세기)은 선형이라 `float3` · `float4` 칸(`ColorHDR`)이고 풀지 않는다. UI(Canvas · ImGui)는 감마 공간 그대로라 풀지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

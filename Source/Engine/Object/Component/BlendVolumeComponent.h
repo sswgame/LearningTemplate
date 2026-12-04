@@ -8,9 +8,9 @@
  *          모양 · 무게 식 · 덮는 상자는 볼륨 모양 값(`VolumeShape`)이 낸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/SceneComponent.h"

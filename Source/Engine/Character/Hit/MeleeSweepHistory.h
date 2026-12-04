@@ -13,13 +13,13 @@
  *          주장의 전송 형식(`write` · `read`)만 정한다. 싣는 곳은 네트 키트의 의도 입력이다(`ReplicationClient::sendIntent`). 사용처: 사격장 플레이어의 근접(`ShooterNetPawnComponent`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeHit.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 namespace sw

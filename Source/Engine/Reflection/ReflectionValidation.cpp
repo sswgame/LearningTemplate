@@ -3,11 +3,11 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/IPropertyNameCheck.h"

@@ -5,10 +5,10 @@
  *          이름을 셰이더 변수 이름과 맞추면(관례) 한쪽만 바뀌었을 때 틀린 형식을 조용히 보인다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"

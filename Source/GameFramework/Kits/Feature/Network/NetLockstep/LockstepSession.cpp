@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetConnectionState.h"

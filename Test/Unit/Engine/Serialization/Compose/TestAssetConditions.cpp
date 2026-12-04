@@ -6,9 +6,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetRemap.h"

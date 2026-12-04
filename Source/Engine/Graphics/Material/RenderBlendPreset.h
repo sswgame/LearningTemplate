@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

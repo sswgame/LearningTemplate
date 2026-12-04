@@ -10,7 +10,7 @@
  *          (`findSubsystemFrom<T>`) — 아래 층이 위 층 타입을 칸으로 들면 층 표(`EngineLayers.toml`)를 전방 선언으로 우회하게 된다(언리얼 `UWorld::GetSubsystem<T>` 와 같은 타입 조회).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

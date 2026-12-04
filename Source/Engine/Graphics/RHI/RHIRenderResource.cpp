@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/EngineParallel.h"
+#include "Engine/Base/EngineParallel.h"
 
 namespace sw
 {

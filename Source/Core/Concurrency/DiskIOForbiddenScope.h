@@ -7,8 +7,8 @@
  *          유니티의 `Application.backgroundLoadingPriority` 처럼 예산을 두지 않는다 — 렌더 스레드의 디스크 IO 는 하나도 없어야 한다(언리얼도 렌더 스레드에서 파일을 열지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

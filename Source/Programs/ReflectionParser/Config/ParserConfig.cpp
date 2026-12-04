@@ -3,16 +3,16 @@
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Requirement.h"
+#include "Core/Base/StagedRead.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Requirement.h"
-#include "Core/Foundation/StagedRead.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/Foundation.h"
+#include "Engine/Base/EngineSharedPch.h"
 
 #include <nlohmann/json.hpp>
 
@@ -520,7 +520,7 @@ namespace sw
 
         BLOCK( "Target Macros" )
         {
-            // 헤더는 CMake 가 정의하는 타깃 매크로만 읽고 `Core/Foundation/TargetMacroCheck.h` 가 그것을 실제 컴파일러와 대조한다.
+            // 헤더는 CMake 가 정의하는 타깃 매크로만 읽고 `Core/Base/TargetMacroCheck.h` 가 그것을 실제 컴파일러와 대조한다.
             // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-argument` 로 넘긴다(ReflectionCodeGen.cmake).
             // 파서 자신의 매크로를 쓰지 않는다 — 교차 빌드(웹 · Android)는 호스트에서 지은 파서가 다른 대상을 읽는다. libclang 은 언제나 clang 이다.
             for ( const string& targetArgument : listTargetArgument )

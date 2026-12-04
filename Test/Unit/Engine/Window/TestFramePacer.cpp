@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Window/FramePacer.h"
 #include "Engine/Window/GenericWindow.h"
 

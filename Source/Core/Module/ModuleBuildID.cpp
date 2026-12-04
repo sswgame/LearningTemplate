@@ -2,11 +2,11 @@
 
 #include "Core/Module/ModuleBuildID.h"
 
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Serialization/ByteOrderCodec.h"

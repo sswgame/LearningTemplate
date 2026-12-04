@@ -7,9 +7,9 @@
  *          언리얼은 데이터 에셋의 디테일 패널 편집이 트랜잭션 버퍼에 남는 자리다 — 여기서는 데이터가 XML 이라 글이 정본이다. ImGui 와 씬을 모릅니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"

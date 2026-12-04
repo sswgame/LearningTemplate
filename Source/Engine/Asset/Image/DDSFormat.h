@@ -3,10 +3,10 @@
  * @brief DDS 파일 머리의 고정 값과 DXGI 번호 표입니다. 읽는 쪽(`DDSLoader` · `Texture2D`)과 쓰는 쪽(`ImageFileWriter` · 텍스처 임포터)이 같은 값을 봅니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"

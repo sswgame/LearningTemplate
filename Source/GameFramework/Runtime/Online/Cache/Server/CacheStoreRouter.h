@@ -15,6 +15,7 @@
  *          gRPC 와 Nakama 런타임처럼 런타임이 나눠 주는 구조다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -22,7 +23,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"

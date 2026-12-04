@@ -3,12 +3,12 @@
  * @brief 중첩 프리팹으로 스폰한 오브젝트가 어느 프리팹 인스턴스의 부품인지 기록하는 씬 서브시스템입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 

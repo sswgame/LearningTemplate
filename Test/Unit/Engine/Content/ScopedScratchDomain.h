@@ -7,16 +7,16 @@
  *          언리얼 자동화 테스트가 임시 마운트 지점(`FPackageName::RegisterMountPoint` / `UnRegisterMountPoint`)을 짝으로 쓰는 것과 같다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

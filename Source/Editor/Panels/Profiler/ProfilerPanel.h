@@ -8,9 +8,9 @@
  *          MVVM View — 작업 공간 · 씬 · 명령과 엔진 서비스는 `ProfilerViewModel` 로만 닿는다(활성 씬 분포는 `gatherScene` 이 값으로 담는다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

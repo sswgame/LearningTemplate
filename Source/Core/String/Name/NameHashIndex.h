@@ -7,11 +7,11 @@
  *          표를 지을 때 이름 글을 한 번 비교해 충돌을 등록 오류로 바꾼다. 같음은 `hashed_string` 처럼 대소문자를 무시한다(해시가 대소문자를 무시하므로).
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

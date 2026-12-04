@@ -6,9 +6,9 @@
  *          에디터의 립싱크 임포트(`LipSyncImporter`)는 창구가 없으면 오류로 멈추고, 런타임 립싱크는 임포트가 만든 비즘 트랙만 쓴다(`IShaderCookService` 와 같은 갈림).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Content/AssetID.h"

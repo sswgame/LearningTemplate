@@ -3,8 +3,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
 #include "Framework/TestCaseRegistration.h"

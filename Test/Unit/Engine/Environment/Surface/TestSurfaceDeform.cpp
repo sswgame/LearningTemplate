@@ -2,7 +2,7 @@
 // 발걸음 반응(SurfaceFootprintSubsystem: 발자국 · 젖은 발)(nogpu).
 #include "pch.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformGrid.h"

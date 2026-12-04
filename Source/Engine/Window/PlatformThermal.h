@@ -5,8 +5,8 @@
  *          언리얼 `FAndroidMisc::GetThermalStatus` 류 질의 · 유니티 Adaptive Performance 의 `ThermalStatus.WarningLevel` 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

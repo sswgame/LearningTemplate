@@ -12,8 +12,8 @@
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Compression/CompressionCodecInfo.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
 {

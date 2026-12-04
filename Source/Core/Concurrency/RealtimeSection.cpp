@@ -2,7 +2,7 @@
 
 #include "Core/Concurrency/RealtimeSection.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

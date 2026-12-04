@@ -2,10 +2,10 @@
 // 실제 글꼴 테스트(CatalogDefaultFamilyOpens)은 저장소 글꼴로만 단언한다 — 시스템 글꼴은 기계마다 달라 보지 않는다(결정 R1).
 #include "pch.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/TextItemizer.h"

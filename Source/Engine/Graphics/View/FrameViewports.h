@@ -3,8 +3,8 @@
  * @brief 호스트가 엔진 루프에 넘기는 뷰 요청 값(`Engine::update`)입니다 — 값 타입이고 렌더 스레드 · 렌더러 형식이 없어 전용 서버 호스트도 읽습니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

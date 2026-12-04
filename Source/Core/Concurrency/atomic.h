@@ -7,7 +7,7 @@
  *          리플렉션 프로퍼티(`PROPERTY()` 칸, 리플렉션 기본형 `atomic_bool`)는 대입으로 값을 옮겨야 해서 복사되는 `reflected_atomic` 을 쓴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <atomic>
 

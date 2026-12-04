@@ -11,8 +11,8 @@
  *            이 엔진은 계산이 라디안이므로 Godot 쪽을 따르되, 손으로 쓰는 파일도 도로 적게 해 데이터 작성자가 한 단위만 본다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 

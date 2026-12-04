@@ -3,8 +3,8 @@
  * @brief "Add Component" 목록(검색 필드 + 그룹별 항목)입니다. Hierarchy 의 오른쪽 클릭 메뉴와 인스펙터의 Add Component 단추가 같이 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 

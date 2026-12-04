@@ -6,9 +6,9 @@
  *          OS 헤더가 없어 조합 → 확정 흐름을 단위 테스트가 가짜 입력기로 돌린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 

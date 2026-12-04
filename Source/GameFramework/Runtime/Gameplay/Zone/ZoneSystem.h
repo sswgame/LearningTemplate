@@ -14,11 +14,11 @@
  *            그 프레임에 다시 읽지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"

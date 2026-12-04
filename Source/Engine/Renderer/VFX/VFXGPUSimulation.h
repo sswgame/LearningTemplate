@@ -3,12 +3,12 @@
  * @brief GPU 방출기의 입자 시뮬레이션(렌더 스레드, vfx_simulate.hlsl · vfx_mesh_instance.hlsl)입니다. `VFXParticleRenderer` 가 소유합니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 

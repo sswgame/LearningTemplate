@@ -3,10 +3,10 @@
  * @brief enginedefaultassets.xml 에서 읽는 엔진 셸 경로입니다(Scene / App / FrameRenderer / RHI).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

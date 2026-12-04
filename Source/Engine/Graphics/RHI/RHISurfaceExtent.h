@@ -8,7 +8,7 @@
  *          층 표에서 창 층보다 아래에 둔다(언리얼 FIntPoint 처럼 창 · RHI 가 함께 보는 값 형식).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

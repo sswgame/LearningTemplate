@@ -6,8 +6,8 @@
  *          `Undo.RecordObject` 를 거치는 것과 같다). 플레이 중에는 거절한다 — 플레이 사본을 고쳐도 Stop 이 버려 저장되지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

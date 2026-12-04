@@ -3,7 +3,7 @@
  * @brief 장치가 부르는 콜백 별칭(GPU 해제 · 프레임 완료 통지 · 네이티브 문맥)과 완료 결과입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

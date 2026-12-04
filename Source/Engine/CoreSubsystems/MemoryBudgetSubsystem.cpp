@@ -4,10 +4,10 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/CoreSubsystems/ContentRootSubsystem.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

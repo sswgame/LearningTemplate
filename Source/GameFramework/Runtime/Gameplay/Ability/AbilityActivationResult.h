@@ -3,9 +3,9 @@
  * @brief 어빌리티 발동이 실패한 이유(`AbilitySystemComponent::tryActivateAbility` 의 반환)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

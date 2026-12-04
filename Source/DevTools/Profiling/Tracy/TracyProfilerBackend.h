@@ -6,9 +6,9 @@
  *          Developer 쪽인 것과 같은 자리다. Tracy 클라이언트는 DevTools.dll 하나만 링크한다(Windows 는 켤 때 TracyClient.dll 을 올린다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

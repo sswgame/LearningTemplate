@@ -2,7 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Time/MonotonicClock.h"

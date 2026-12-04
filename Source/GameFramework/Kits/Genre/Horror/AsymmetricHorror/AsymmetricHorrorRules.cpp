@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/expected.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"

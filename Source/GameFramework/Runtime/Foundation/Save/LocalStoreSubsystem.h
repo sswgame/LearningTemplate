@@ -6,9 +6,9 @@
  *          완료 배분은 기반 `LocalStoreChannel` 이 한다(에디터 쪽 저장소 주인도 같은 기반을 든다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Client/Replay/ReplayBar.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"

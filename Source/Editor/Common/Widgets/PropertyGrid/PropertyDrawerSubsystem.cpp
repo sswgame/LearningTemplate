@@ -2,10 +2,10 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -33,9 +33,9 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"

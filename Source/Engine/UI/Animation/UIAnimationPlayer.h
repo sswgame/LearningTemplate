@@ -3,15 +3,15 @@
  * @brief 화면 하나의 애니메이션 재생기입니다. 이름 붙은 애니메이션(문서)과 코드 트윈을 프레임마다 진행해 위젯 프로퍼티에 씁니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

@@ -3,7 +3,7 @@
  * @brief 타입별 커스텀 바이너리/텍스트 직렬화 핸들러와 직렬화 설정을 담는 SerializeContext 입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"

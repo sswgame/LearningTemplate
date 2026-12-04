@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"

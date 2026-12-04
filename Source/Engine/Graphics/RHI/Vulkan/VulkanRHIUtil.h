@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"

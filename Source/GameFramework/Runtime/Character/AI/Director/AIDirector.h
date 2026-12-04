@@ -8,14 +8,14 @@
  *          스폰 자체는 `SpawnDirector` 가 하고 단계가 예산 배율과 태그를 바꾼다. 조건은 일정의 `ScheduleCondition` 을, 난수는 `GameRandom` 을 쓴다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

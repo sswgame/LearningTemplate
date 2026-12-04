@@ -7,11 +7,11 @@
  *          (`_skeletonPath`, 그래프에 저장하지 않는다)이 있을 때 계층 보기(`BoneMaskHierarchy`)가 맞춰 보고, 없는 본은 이름으로 알린다(애니메이터도 스켈레톤에 맞출 때 오류로 알린다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"

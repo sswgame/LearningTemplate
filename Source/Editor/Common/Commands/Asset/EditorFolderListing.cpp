@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineConstants.h"
 
 namespace sw::editor
 {

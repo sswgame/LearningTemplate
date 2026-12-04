@@ -2,7 +2,7 @@
 
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"

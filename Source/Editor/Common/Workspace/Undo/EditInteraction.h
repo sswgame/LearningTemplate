@@ -5,7 +5,7 @@
  *          ImGui 위젯 상태에서 이 값을 만드는 곳은 `EditorWidgets::getEditInteraction` 하나입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

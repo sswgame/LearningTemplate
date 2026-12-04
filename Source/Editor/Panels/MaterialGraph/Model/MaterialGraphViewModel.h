@@ -5,9 +5,9 @@
  *          미리보기는 머티리얼 창의 미리보기 구(`MaterialViewModel`)를 그대로 쓴다. 저장 전 편집은 작업 도메인(`scratch`)에 생성해 콘텐츠를 건드리지 않는다(`MaterialGraphGeneratedPaths::makePreviewPaths`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "DevTools/Material/MaterialGraphCompileResult.h"

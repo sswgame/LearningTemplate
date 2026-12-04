@@ -2,9 +2,9 @@
 
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"

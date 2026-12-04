@@ -16,6 +16,10 @@
  *          장치 없이 버퍼에 렌더해 측정값을 확인하는 테스트가 이 성질에 의존한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ThreadRole.h"
@@ -24,10 +28,6 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -44,7 +44,7 @@
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 
 namespace sw
 {

@@ -9,11 +9,11 @@
  *          - 수집기가 넣었던 줄(`origins` 가 있는 줄)이 이번에 나오지 않으면 지운다(removed). 손으로 넣은 줄(`origins` 없음)은 두고, 참조되면 위치를 단다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
 #include "Editor/Common/EditorExports.h"

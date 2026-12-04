@@ -9,8 +9,8 @@
  *          반사 프로브 텍셀과 같은 버퍼에 둔다(웹 포워드는 단계 텍스처 16 이 이미 찼다). 쌍선형은 셰이더가 직접 한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"

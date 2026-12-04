@@ -4,9 +4,9 @@
  * @details 엔진 설명자는 오디오 스레드가 참조하므로 사본을 고치고 저장할 때 파일로 쓴다. ImGui 없이 값만 다룬다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioEventLibrary.h"

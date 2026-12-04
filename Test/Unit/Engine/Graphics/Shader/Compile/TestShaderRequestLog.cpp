@@ -4,10 +4,10 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/CookJob.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 

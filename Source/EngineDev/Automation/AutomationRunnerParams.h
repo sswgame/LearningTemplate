@@ -6,10 +6,10 @@
  * @note 실행기 단계만 쓰는 스키마라 배포가 짓지 않는 EngineDev 에 둔다(리플렉션은 `Source/EngineDev/CMakeLists.txt` 의 단계가 만든다). 엔진 · 키트가 등록하는 단계의 스키마는 `EngineDev/Automation/AutomationStepParams.h` 다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Reflection/ReflectionMacros.h"

@@ -10,11 +10,11 @@
  *          판정 자리: 대상 기록(진입 · 이탈 기록 포함)은 모든 넷 월드가 같이 하고, 처리기 사건은 모듈 종류의 판정 자리(`IZoneModuleProcessor::getAuthority`)가 이 월드를 고를 때만 낸다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"

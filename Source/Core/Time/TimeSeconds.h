@@ -9,7 +9,7 @@
  *          `Duration`(정수 나노초, 벽시계 경과 · 시한)과 합치지 않는다. 게임 시간은 배율을 곱한 float 이고, 시뮬레이션 상태 바이트와 되감기가 그 float 를 그대로 적는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <type_traits>
 

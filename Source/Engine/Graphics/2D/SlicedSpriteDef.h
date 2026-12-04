@@ -3,9 +3,9 @@
  * @brief 9-슬라이스(Sliced)와 타일(Tiled) 스프라이트 메시를 만들고 공유합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 

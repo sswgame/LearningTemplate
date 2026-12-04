@@ -1,5 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
@@ -7,9 +10,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"

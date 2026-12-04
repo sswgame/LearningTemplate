@@ -9,8 +9,8 @@
  *          이것과 달리 screen 크기까지 0 이면 쓸 수 있는 화면이 없는 것이라 받는 쪽(에디터 초기화)이 오류로 멈춘다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

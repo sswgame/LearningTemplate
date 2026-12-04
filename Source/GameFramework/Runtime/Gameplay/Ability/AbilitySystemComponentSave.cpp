@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"

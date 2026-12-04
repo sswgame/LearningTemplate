@@ -3,7 +3,7 @@
  * @brief 모달 및 비도킹 플로팅 에디터 팝업 인터페이스 (Common/GUI 계층)
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

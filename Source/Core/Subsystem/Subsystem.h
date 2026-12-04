@@ -7,9 +7,9 @@
  *          어떤 서브시스템이 있고 호스트 비트가 무엇을 뜻하는지(클라이언트 · 전용 서버)는 쓰는 쪽(엔진)이 정한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
 #include <type_traits>

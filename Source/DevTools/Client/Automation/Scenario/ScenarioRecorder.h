@@ -3,11 +3,11 @@
  * @brief 실행 중 입력을 녹화해 자동화 시나리오(`.scenario.xml`)의 시간 순 입력 단계로 바꿉니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/DevToolsAPI.h"

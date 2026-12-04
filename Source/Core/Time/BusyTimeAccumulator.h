@@ -7,10 +7,10 @@
  *          시각은 부르는 쪽이 넘긴다(`SystemMonotonicClock::get().now()`). 테스트가 시각을 고정한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
 namespace sw

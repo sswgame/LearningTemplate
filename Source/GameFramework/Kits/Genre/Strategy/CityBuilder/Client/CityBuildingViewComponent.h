@@ -3,11 +3,11 @@
  * @brief 건물 하나의 모습 — 디렉터 도시의 같은 번호 건물을 따라 모델(집은 단계마다 다른 집) · 높이 · 자리를 맞춥니다. 세우는 쪽은 `CityViewComponent` 다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

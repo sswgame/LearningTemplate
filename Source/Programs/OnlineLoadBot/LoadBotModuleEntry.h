@@ -6,7 +6,7 @@
  *          프로세스가 main 전에 죽는다(0xC0000142) — App · Server 가 모듈을 기동 뒤에 올리는 것과 같은 모양으로 둔다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

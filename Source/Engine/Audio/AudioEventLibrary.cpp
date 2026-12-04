@@ -7,10 +7,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Audio/AudioMixerDef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"

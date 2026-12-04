@@ -5,7 +5,7 @@
  *          줄은 빌더 식 하나씩이다(`Row`). 종류마다 한 줄인지(`hasEveryKindOnce`)와 줄 사이 규칙(`isTableConsistent`)은 RenderPassKindInfo.cpp 의 static_assert 가 한 번 본다.
  */
 #pragma once
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"

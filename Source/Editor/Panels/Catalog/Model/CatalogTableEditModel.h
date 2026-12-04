@@ -4,9 +4,9 @@
  * @details 그리는 도중 문서의 원소 인덱스가 바뀌면 그리던 표가 깨지므로 위젯(`CatalogTableEditor`)은 이 값만 남긴다. 상태 줄 · 로그의 한 줄 설명도 여기서 만든다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 

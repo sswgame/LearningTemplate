@@ -2,10 +2,10 @@
 
 #include "Engine/CoreSubsystems/ContentRootSubsystem.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
 {

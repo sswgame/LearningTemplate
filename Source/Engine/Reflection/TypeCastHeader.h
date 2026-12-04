@@ -7,9 +7,9 @@
  *          `static_assert` 가 지킨다. 표가 아직 없거나 만들 수 없으면 `tryCompare` 는 답하지 않고, 부르는 쪽이 줄 밖 느린 길(`TypeInfo::isDerivedFromSlow`)로 간다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionConstants.h"
 

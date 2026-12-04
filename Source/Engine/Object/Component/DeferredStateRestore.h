@@ -3,9 +3,9 @@
  * @brief 열기 전에 받은 복원 바이트를 들고 있다가 열 때 적용하는 칸(`DeferredStateRestore`), 열기 결과(`GameStateInitResult`), 코덱 계약 선언(`SW_DEFERRED_STATE_RESTORE`)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"

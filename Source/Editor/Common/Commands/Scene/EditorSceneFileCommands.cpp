@@ -22,10 +22,10 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"

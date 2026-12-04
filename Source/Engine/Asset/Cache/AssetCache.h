@@ -17,10 +17,10 @@
  *          진행 중 로드 표를 `AssetLoadTable<정책>`(AssetLoadTable.h) 하나로 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 

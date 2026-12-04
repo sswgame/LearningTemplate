@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"

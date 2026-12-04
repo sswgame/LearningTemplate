@@ -9,10 +9,10 @@
  *          병합 지점: W10 이 판 2 로 화면 속도(SceneVelocity, R16G16_FLOAT)를 넷째 MRT 로 더했다 — 합치면 속도 SV_TARGET3, 사용자 칸 4, 장면 색 5 이고 판은 3 그대로다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/Material/MaterialDef.h"

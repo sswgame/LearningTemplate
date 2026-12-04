@@ -3,16 +3,16 @@
  * @brief DDS 파일을 GPU 텍스처로 업로드하고 bindless SRV 인덱스를 보관하는 텍스처 에셋입니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Base/IRenderTargetDeclarationSink.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
-#include "Engine/Foundation/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"

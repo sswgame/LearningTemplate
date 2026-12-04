@@ -6,9 +6,9 @@
  *          모듈마다 등록하는 나눔이다. 기록은 표시용이라 저장 · 넷에 들지 않고, 배포본은 적지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

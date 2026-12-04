@@ -3,16 +3,16 @@
  * @brief 런타임 UI 의 노드 하나를 정의합니다. 이름, 보임, 사용 여부, 불투명도, 렌더 변환, 무효화, 이벤트 가상 함수를 가집니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/TextDirection.h"
+#include "Engine/Base/TextDirection.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/UIReply.h"

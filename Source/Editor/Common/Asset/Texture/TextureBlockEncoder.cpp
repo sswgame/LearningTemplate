@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

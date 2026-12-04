@@ -10,11 +10,11 @@
  *          언리얼 MetaHuman 은 굽지 않고 머티리얼 층으로, 검은사막 · 유니티 런타임 데칼은 렌더 타깃에 굽는다 — 층이 열 개를 넘는 화장은 굽는 쪽이 픽셀마다 싸다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Texture/TextureCache.h"

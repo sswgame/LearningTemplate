@@ -6,9 +6,9 @@
  *          PSO 저장소(`RenderPSOCache`)의 레이아웃을 따라 짓지만 PSO 가 아니라 배치가 거는 버퍼라 씬(`GPUScene`)이 쥔다(`GPUScene::ensureMaterialFallbackBuffers`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"

@@ -8,8 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 
 #include "Framework/TestCaseRegistration.h"

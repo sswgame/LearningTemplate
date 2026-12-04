@@ -7,8 +7,8 @@
  *          함께 보고하고, 본문이 끝나면 `SERVICE_STOPPED`.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 namespace sw
 {

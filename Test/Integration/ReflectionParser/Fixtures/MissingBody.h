@@ -1,6 +1,6 @@
 // EXPECT-ERROR: lacks REFLECT_BODY()
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

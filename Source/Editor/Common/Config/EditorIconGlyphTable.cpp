@@ -3,7 +3,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 

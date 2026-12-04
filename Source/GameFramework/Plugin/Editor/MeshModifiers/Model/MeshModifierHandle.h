@@ -10,9 +10,9 @@
  *          마우스 양보(`EditorViewportMouseCapture`)는 적용이 한다: 잡을 때 가져가고 끄는 동안 끌기 명령마다 다시 잡으며 놓을 때 돌려준다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 

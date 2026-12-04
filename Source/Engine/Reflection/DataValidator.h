@@ -7,7 +7,7 @@
  *          검증은 결과를 적기만 하고 값을 고치지 않는다(고침은 `ValidationPropertyEdit` 로 적어 에디터가 사람 확인 뒤 적용한다). 그래서 배포에서 빠져도 런타임 동작은 같다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Reflection/ReflectMetadataBox.h"

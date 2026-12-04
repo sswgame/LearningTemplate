@@ -3,14 +3,14 @@
 #include "Engine/Animation/Rig/RigInstance.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {

@@ -1,7 +1,7 @@
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Panels/Animation/AnimationGraphLayerEditor.h"

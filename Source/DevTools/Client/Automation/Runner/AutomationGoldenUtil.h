@@ -7,10 +7,10 @@
  *          `ImageComparisonSettings`(화소 문턱 · 평균 오차 상한 · 틀린 화소 비율)를 테스트마다 덮는다. 여기는 둘을 합쳐 기본은 데이터, 덮기는 `<ExpectImage>` 속성이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/DevToolsAPI.h"

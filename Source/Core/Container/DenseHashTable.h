@@ -18,14 +18,14 @@
  *    다음 전진에서 잡는다(언리얼 `TMap` 범위 for 의 크기 검사와 같은 자리). 이미 있는 키의 삽입 · `rehash` 는 원소를 옮기지 않아 올리지 않는다. 배포 구성은 칸도 검사도 없다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/BitwiseRelocatable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"

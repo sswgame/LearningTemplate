@@ -3,7 +3,7 @@
  * @brief 칠하는 캔버스의 보기(격자까지의 거리와 확대, 휠 · 끌기)입니다. ImGui 를 모릅니다(EditorTest 가 테스트합니다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw::editor

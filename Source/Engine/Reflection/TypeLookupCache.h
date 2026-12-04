@@ -5,10 +5,10 @@
  *          세대 비교 하나로 끝난다(언리얼 `StaticClass()` 가 정적 포인터를 바로 돌려주는 것과 같은 자리). `TypeRegistry.h` 는 무거워 끌지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

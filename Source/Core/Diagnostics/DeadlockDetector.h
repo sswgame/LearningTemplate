@@ -3,13 +3,13 @@
  * @brief 런타임 콜 스택 기반 데드락 사이클 탐지기입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CallStackCapture.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
 #if defined( SW_DO_CHECKS )

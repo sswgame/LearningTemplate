@@ -5,10 +5,10 @@
  *          데스크톱의 읽기 · 그림은 이 표가 생기기 전과 같다. Godot 의 형식별 파일(`.s3tc.ctex` · `.etc2.ctex`)과 첫 지원 형식 고르기와 같은 모양이다(기억에 의존한 비교). 언리얼은 플랫폼마다 한 벌을 굽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 

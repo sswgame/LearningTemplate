@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Window/NativeWindowEvent.h"
 #include "Engine/Window/WindowMonitor.h"
 #include "Engine/Window/WindowPlatform.h"

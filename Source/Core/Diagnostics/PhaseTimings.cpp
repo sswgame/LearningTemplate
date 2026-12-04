@@ -2,7 +2,7 @@
 
 #include "Core/Diagnostics/PhaseTimings.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"

@@ -2,9 +2,9 @@
 
 #include "Core/Network/Transport/DelayedStreamTransport.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Time/IClock.h"
 
 #include <chrono>

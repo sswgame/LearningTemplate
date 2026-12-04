@@ -3,8 +3,8 @@
 #include "Engine/Asset/AssetPackIndex.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetCookPath.h"

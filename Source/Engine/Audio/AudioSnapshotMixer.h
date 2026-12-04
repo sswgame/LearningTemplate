@@ -5,9 +5,9 @@
  *          FMOD Studio 의 스냅샷 · 버스 페이더, 언리얼 Sound Mix(`USoundMix` 의 페이드 인 · 아웃과 클래스 조정)와 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

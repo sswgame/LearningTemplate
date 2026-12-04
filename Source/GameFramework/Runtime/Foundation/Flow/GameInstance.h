@@ -3,11 +3,11 @@
  * @brief IGame 의 공통 수명주기와 GamePack 배선을 맡고, 상태 스냅샷 봉투(`GameStateSnapshot`)에 수명주기 훅을 끼워 부릅니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"

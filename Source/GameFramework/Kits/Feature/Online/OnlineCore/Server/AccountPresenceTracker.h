@@ -8,9 +8,9 @@
  *          - 서비스 스레드에서만 쓴다. 결과는 호스트 틱 안에서 오며 요청 함수 안에서 바로 오지 않는다(`AccountPresence` 계약).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"

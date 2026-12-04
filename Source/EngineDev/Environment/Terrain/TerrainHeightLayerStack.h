@@ -5,8 +5,8 @@
  *          지형은 원본 쓰기 · 다시 읽기마다 이 스택을 거쳐 그린다. 배포에는 이 모듈이 없어 지형에 덮개가 들어오지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 

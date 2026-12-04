@@ -5,8 +5,8 @@
  *          `atspi-constants.h` 의 `AtspiRole` · `AtspiStateType` 이다 — 값을 바꾸지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 

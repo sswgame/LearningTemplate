@@ -4,10 +4,10 @@
  * @details 선언(`SubsystemSimulationState`)은 `Subsystem.h`, 복원 문맥은 `SubsystemSimulationRestoreContext.h`(Core/Subsystem)에 있다. 그 층은 Log 아래라 오류를 남기는 코덱은 여기 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 

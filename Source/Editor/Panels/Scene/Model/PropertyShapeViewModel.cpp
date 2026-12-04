@@ -3,7 +3,7 @@
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"

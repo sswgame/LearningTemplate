@@ -6,10 +6,10 @@
  *          배치: `[FormatDesc 머리 'SWGS' · 판][u32 SPIR-V 바이트 수][SPIR-V][u32 WGSL 바이트 수][WGSL]` — 모두 리틀 엔디언.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 

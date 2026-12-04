@@ -8,9 +8,9 @@
  *          실행에서도 프레임을 넘어 쌓이는 횟수 자리다. 증가는 relaxed 원자 하나라 어느 스레드에서나 부른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

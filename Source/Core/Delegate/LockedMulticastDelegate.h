@@ -12,6 +12,8 @@
  *          - 한 스레드 안의 알림은 `MulticastDelegate` 를 씁니다. 이것은 그 위에 스레드 안전만 더한 같은 가족입니다(언리얼 `TTSMulticastDelegate` 와 같은 자리).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
@@ -20,8 +22,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

@@ -4,7 +4,7 @@
  * @details ImGui 없이 계산만 하므로 단위 테스트(`Test/Unit/`) 가 테스트한다. 패널은 그린 크기를 이 판정에 넘긴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

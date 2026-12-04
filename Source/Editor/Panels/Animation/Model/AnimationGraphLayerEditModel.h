@@ -4,8 +4,8 @@
  * @details 그리기는 `AnimationGraphLayerEditor` 가 맡고, 고른 항목 번호와 되돌리기 이름도 거기에 남습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

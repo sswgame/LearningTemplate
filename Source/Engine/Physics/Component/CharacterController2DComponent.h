@@ -3,8 +3,8 @@
  * @brief 캐릭터 컨트롤러(2D) — 선 캡슐 하나를 2D 씬의 캐릭터 무버(쓸기 · 닿은 평면 풀기)로 움직입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"

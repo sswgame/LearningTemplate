@@ -105,7 +105,7 @@
 
 ## 결정적 실행
 
-- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Foundation/DeterministicRunSubsystem.h`)에 `setFinishAssetJobsEachFrame( true )` 를 걸어(읽기는 `FrameJobCompletion`) 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
+- 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Base/DeterministicRunSubsystem.h`)에 `setFinishAssetJobsEachFrame( true )` 를 걸어(읽기는 `FrameJobCompletion`) 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `Saved/DDC/Shader` 를 지운 ctest.
 - `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-gv_environmentAnimate=0`.
 - 물리는 구성마다 같은 비트다(Jolt `CROSS_PLATFORM_DETERMINISTIC=ON`, `Engine/Physics` TU 는 결정성 표 `Config/Build/DeterministicSources.json` 으로 FMA 축약을 끈다). 렌더는 대상이 아니다 — 골든 문턱 안의 백엔드 · 구성 차이는 렌더 차이다.
 - 소스 정책(개발 실행)은 셰이더 DDC(`Saved/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.

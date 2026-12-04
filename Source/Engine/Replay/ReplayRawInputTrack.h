@@ -3,9 +3,9 @@
  * @brief 리플레이의 원시 입력 트랙(QA 선택 트랙)입니다. 프레임마다 장치에 적용된 원시 이벤트를 담고, 가상 입력 원천으로 프레임 번호 그대로 재생하며, `.swreplay` 의 `RawInput` 덩이로 쓰고 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Input/RawInputEvent.h"

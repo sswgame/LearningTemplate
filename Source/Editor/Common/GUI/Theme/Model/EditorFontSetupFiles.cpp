@@ -1,8 +1,8 @@
 // 에디터 글꼴 구성의 파일 찾기 · 글꼴 치수 읽기입니다(ImGui 없음). 아틀라스 구성은 `EditorFontSetup.cpp`(MVVM View)다.
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Config/EditorPaths.h"

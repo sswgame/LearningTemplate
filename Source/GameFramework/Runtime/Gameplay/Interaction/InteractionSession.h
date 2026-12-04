@@ -5,10 +5,10 @@
  *          하는 쪽 id · 시작한 횟수 · 단계 번호로만 정한다(같은 순서로 하면 같은 때에 열린다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 

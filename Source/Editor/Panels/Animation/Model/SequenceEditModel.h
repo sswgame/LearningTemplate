@@ -5,10 +5,10 @@
  *          키 찍기 · 지우기 · 옮기기 자체는 `SequenceKeyTrack` 이 맡습니다(런타임 타입이라 값의 규칙은 거기에 있습니다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"

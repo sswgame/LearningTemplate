@@ -3,7 +3,7 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Math/Math.h"
 
 namespace sw

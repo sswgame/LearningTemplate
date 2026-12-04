@@ -3,20 +3,20 @@
  * @brief 대상별 텍스처 형식 표를 풀고 장치가 지원하는 첫 묶음을 고르는 규칙과, 표의 접미사가 곁 파일 규칙에 있는지 봅니다(`TextureFormatFamily`).
  */
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PlatformConfigOverride.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"

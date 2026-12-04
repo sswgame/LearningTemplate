@@ -3,9 +3,9 @@
  * @brief 압축 코덱 인터페이스입니다. 코덱 식별자는 `CompressionCodecKind.h` 입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Compression/CompressionCodecKind.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

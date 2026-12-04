@@ -3,9 +3,9 @@
  * @brief 애플리케이션 · 에디터 초기화 중에 띄우는 가벼운 네이티브 스플래시 창입니다. 플랫폼 구현(Win32 · X11 · Wayland)의 기반이고, 기반 자체는 아무것도 띄우지 않는 창입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"

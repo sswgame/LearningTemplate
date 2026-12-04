@@ -3,11 +3,11 @@
  * @brief 프리팹 인스턴스가 프리팹과 다른 점(덮어쓴 값 · 지운 컴포넌트 · 더한 컴포넌트)을 뽑고, 프리팹 위에 다시 얹습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

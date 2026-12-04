@@ -4,10 +4,10 @@
  * @details 앞 판의 값을 되돌리지 않는 모양(더하기만, 조건이 맞을 때만 적기)으로 일부러 적는다 — 되돌림은 기반(`GameModeComponent::resetAndStartGame`)이 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

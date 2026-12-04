@@ -3,9 +3,9 @@
  * @brief 배의 선체 힘입니다 — 키(조타 각 → 물에 대한 앞 속도에 비례한 옆 힘), 추진(노 · 엔진 구동력, 돛 = 바람 × 돛 각도 효율 곡선), 방향별 물 저항(용골).
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"

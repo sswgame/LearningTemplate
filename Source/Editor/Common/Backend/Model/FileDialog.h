@@ -5,11 +5,11 @@
  *          스레드를 합류시킬 때까지)은 편집기 모듈 리로드를 잡아 둔다(`ModuleHotReloadManager::addReloadHold`, 편집기 API `isReloadHeld`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

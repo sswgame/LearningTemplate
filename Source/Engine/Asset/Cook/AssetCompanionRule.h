@@ -8,10 +8,10 @@
  *          언리얼은 패키지가 의존을 스스로 적어(에셋 레지스트리의 소프트 의존) 쿠커가 따라간다 — 여기는 이름 규칙이 코드에 있어 그 코드가 등록한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw

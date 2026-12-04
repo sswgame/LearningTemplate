@@ -2,7 +2,7 @@
 
 #include "Core/Network/Connection/NetSlotTable.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>

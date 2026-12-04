@@ -7,10 +7,10 @@
  *          파일은 공유 캐시(`SharedAssetCache<LensFlareAsset>`)가 읽고, 고치면 다시 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"

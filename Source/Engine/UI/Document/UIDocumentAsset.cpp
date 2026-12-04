@@ -10,8 +10,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"

@@ -6,8 +6,8 @@
  *          유니티 `[TearDown]` 과 같은 자리). 값은 매니저와 같은 글 형식으로 주고받아 변경 콜백도 실제 길과 같이 불린다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 namespace sw::test

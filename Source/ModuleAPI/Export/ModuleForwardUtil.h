@@ -12,8 +12,8 @@
  *          (언리얼 LLM 이 모듈 경계에 태그 스코프를 두는 것과 같은 자리).
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

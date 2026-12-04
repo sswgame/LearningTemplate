@@ -5,9 +5,9 @@
  *          에뮬(DX11 · GL)은 입력의 칸(t#)에 걸고 셰이더가 칸을 읽는다. 부르는 쪽은 어느 쪽인지 모르고 입력의 자리만 적는다(언리얼 셰이더 매개변수 자리).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw

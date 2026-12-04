@@ -3,7 +3,7 @@
  * @brief 렌더 디버거 창 — 프레임 디버거 · 렌더 그래프 그림 · 버퍼 보기 · 가림과 스트리밍을 탭으로 봅니다(유니티 Frame Debugger · Rendering Debugger, 언리얼 RDG Insights 자리).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

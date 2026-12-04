@@ -7,11 +7,11 @@
  *          쿠킹 · 팩은 작업 도메인을 빼는 `AssetPaths::collectContentFiles` 를 쓴다(규칙이 다르다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

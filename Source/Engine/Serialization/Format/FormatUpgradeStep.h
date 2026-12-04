@@ -5,10 +5,10 @@
  *          빠진 단계는 오류다 — 옛 판을 그대로 읽거나 기본값으로 채우는 폴백은 없다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"

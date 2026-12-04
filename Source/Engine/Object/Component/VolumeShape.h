@@ -6,8 +6,8 @@
  *          카메라 · 리스너마다 프레임마다 묻는 경로(`BlendVolumeComponent::blendAt`)라 질의는 헤더 인라인이다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"

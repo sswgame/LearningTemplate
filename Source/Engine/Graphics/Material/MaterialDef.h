@@ -3,7 +3,7 @@
  * @brief 머티리얼 에셋의 디스크립터(셰이더 경로 · 프로퍼티 · 알파 · 표면 모델)와 런타임 프로퍼티 데이터입니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/EngineMinimal.h"

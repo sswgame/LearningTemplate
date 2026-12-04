@@ -7,9 +7,9 @@
  *          캐시 기록(파티, 로비)은 자기 기술형이며 기록 버전이 다르면 읽지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

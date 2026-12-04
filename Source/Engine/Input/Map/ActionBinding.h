@@ -4,12 +4,12 @@
  * @details `InputMap.h` 에서 뗐다 — 발화 규칙(`InputTriggerRules`) · 리매핑 · 글리프처럼 맵 본체 없이 바인딩만 보는 쪽이 맵 전체를 include 하지 않게 한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

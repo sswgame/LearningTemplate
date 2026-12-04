@@ -6,8 +6,8 @@
  *          클래스 이름은 `SessionState` 로 둔다 — 컴포넌트를 두루 고치는 다른 갈래와 병합 충돌이 커서 `WorldState` 로 바꾸기는 그 갈래가 합쳐진 뒤에 한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 

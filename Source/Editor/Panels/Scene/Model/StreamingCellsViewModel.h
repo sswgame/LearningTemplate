@@ -7,10 +7,10 @@
  *          미리보기와 고르기는 문서 데이터가 아니라 되돌리기에 남지 않는다. 헤더는 씬 헤더를 보지 않는다 — 미리보기 결과는 .cpp 안의 구현이 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

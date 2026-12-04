@@ -3,9 +3,9 @@
  * @brief 베이크 커맨드(라이트 프로브 · 반사 프로브)가 결과를 쓰는 씬 옆 에셋 경로 하나를 만듭니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 

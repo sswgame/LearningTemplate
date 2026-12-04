@@ -10,9 +10,9 @@
  *            해석기가 범위 깊이마다 객체 주소를 쥐고 내려가 읽는다. 앞선 필드만 범위가 될 수 있어(생성기 검사) 읽기에서도 이미 읽은 값이다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

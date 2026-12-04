@@ -6,10 +6,10 @@
  *          언리얼의 커브 → 포즈 드라이버 / 모프 매핑, 검은사막 · inZOI 의 "옷이 몸을 누르는" 보정과 같은 자리다. 채널의 중립은 0 이다(체형 축의 기본 체형).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

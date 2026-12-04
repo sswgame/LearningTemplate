@@ -5,9 +5,9 @@
  *          둘 다 열린 씬 문서를 고치는 편집이 아니라 되돌리기에 남지 않는다(언리얼 Restore Packages 대화상자와 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

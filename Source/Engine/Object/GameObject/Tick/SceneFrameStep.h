@@ -3,8 +3,8 @@
  * @brief 씬 한 프레임의 단계 열거입니다. 열거자 순서가 실행 순서입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 

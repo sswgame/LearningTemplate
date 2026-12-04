@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"

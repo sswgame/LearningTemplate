@@ -3,7 +3,7 @@
  * @brief 창 하나의 GL 그리기 표면입니다. GL 은 스왑체인 객체가 없고 창(드로어블)마다 기본 프레임버퍼가 있습니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 

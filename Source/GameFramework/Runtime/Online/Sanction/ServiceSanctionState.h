@@ -4,9 +4,9 @@
  * @details 레코드 읽기 · 쓰기(`ServiceSanction`)와 제재 버스 주제는 서버만 돌아 `Sanction/Server/ServiceSanction.h` 에 있다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

@@ -3,9 +3,9 @@
  * @brief 화면 후처리 값과 칸마다의 덮어쓰기 표시입니다. 카메라 · 후처리 볼륨이 갖고, 렌더 뷰가 섞은 값을 렌더러로 나릅니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"

@@ -9,8 +9,8 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

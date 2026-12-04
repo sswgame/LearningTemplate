@@ -9,10 +9,10 @@
  *          외부 SDK 는 링크하지 않는다(`IPlatformServices` 와 같은 원칙). SDK 를 쥔 쪽(플랫폼 모듈)이 다리를 구현한다 — 언리얼 `IOnlinePurchase::Checkout`, 유니티 IAP 의 `SetObfuscatedAccountId` · `SetAppAccountToken` 자리다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequestClient.h"
 
 #include "GameFramework/GameFrameworkExports.h"

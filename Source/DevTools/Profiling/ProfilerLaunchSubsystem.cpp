@@ -2,7 +2,7 @@
 
 #include "DevTools/Profiling/ProfilerLaunchSubsystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -10,7 +10,7 @@
 #include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
 
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw

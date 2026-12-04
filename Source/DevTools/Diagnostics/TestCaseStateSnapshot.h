@@ -6,9 +6,9 @@
  *          케이스마다 드는 것은 수 몇 개와 해시 몇 개의 비교다 — 다를 때만 무엇이 다른지 글을 만든다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

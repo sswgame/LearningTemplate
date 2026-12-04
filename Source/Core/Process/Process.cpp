@@ -3,10 +3,10 @@
 #include "Core/Process/Process.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Path/AbsolutePath.h"

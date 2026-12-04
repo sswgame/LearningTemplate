@@ -4,10 +4,10 @@
  * @details 연금술 물건(물약, 변이 혼합물, 오일, 폭탄)은 공통 `ItemCatalog` 의 아이템에 붙는 조각 `MonsterHuntAlchemyFragment` 다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

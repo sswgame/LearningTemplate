@@ -7,8 +7,8 @@
  *          결과는 입력 순서에 따라 결정적이다. 실제 힙 · placed 텍스처는 백엔드가 만든다(`RHITextureDesc::_placement`, 능력 `_bPlacedTextures`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

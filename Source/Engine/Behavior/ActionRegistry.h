@@ -5,10 +5,10 @@
  *          어빌리티 이펙트(복제 · 예측), 기믹 노드(스텝 상태), `EditorCommandSubsystem` · `DevCommandRegistrySubsystem`(게임플레이가 아니다)는 여기에 합치지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Behavior/GameActionCall.h"

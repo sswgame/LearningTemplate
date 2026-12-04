@@ -9,10 +9,10 @@
  *            모듈을 내리면(리로드 · 종료) 그 모듈의 자식 범위가 걷히며 서브시스템의 `stopSubsystem` 이 서비스를 멈춥니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/Time/TimePoint.h"
 

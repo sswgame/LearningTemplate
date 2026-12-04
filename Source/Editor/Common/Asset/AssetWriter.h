@@ -3,11 +3,11 @@
  * @brief 에디터가 콘텐츠 · 설정 파일을 쓰는 문 하나입니다 — 읽기 전용(버전 관리가 잠그지 않은 파일)과 밖에서 바뀐 파일을 확인한 뒤에만 쓰는 경로를 연다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/EditorExports.h"

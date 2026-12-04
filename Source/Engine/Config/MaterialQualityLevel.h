@@ -5,7 +5,7 @@
  *          값은 JSON · 머티리얼 XML 에 이름으로 쓰이고 셰이더 define `MATERIAL_QUALITY` 에 숫자로 들어간다 — 값을 다시 매기면 셰이더 비교(`MATERIAL_QUALITY <= 1`)가 뜻을 바꾼다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

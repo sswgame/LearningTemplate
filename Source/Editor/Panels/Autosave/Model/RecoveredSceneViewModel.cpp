@@ -2,8 +2,8 @@
 
 #include "Editor/Panels/Autosave/Model/RecoveredSceneViewModel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"

@@ -5,8 +5,8 @@
  *          바인딩 되쓰기 · 명령 · 소리가 사람이 누른 것과 같다. 사람이 닿지 못하는 화면(모달 아래 · 닫히는 중 · 입력을 받지 않는 오버레이)과 보이지 않는 위젯에는 시키지 못한다. 위젯은 (화면 핸들, 위젯 번호)로 가리킨다 — 스크린 리더가 쥐고 있는 사이 지워질 수 있어 포인터를 쥐지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 

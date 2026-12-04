@@ -196,7 +196,7 @@ class ToolPolicyTest(unittest.TestCase):
         for tool, tool_input in (("Bash", {"command": "git log --grep stash"}), ("Bash", {"command": "git mv docs/a.md docs/b.md"}),
                                  ("Edit", {"file_path": "D:/P/Content/game/playground/materials/matgraph/layered_stone.matgraph.xml"}),
                                  ("Edit", {"file_path": "D:/P/Config/Dev/AssetReferenceFields.json"}),
-                                 ("Write", {"file_path": "D:/P/Source/Core/Foundation/Constants.h"}),
+                                 ("Write", {"file_path": "D:/P/Source/Core/Base/Constants.h"}),
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
                                  ("Write", {"file_path": "D:/P/Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),

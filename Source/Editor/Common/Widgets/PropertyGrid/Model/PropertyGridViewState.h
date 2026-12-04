@@ -5,9 +5,9 @@
  *          편집은 행 번호(`_rowID`)로 모델 명령을 부른다 — 주소는 모델의 행 표가 든다. 언리얼 Details 의 `FDetailTreeNode`(행) + `IPropertyHandle`(행 번호로 쓰기) 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 

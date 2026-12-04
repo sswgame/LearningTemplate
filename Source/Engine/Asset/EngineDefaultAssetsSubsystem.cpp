@@ -6,10 +6,10 @@
 #include "Core/Registry/RegistrationChain.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 

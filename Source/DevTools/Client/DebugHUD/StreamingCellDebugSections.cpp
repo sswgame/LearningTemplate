@@ -6,8 +6,8 @@
 
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

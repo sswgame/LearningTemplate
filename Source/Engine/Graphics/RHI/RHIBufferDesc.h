@@ -3,7 +3,7 @@
  * @brief 범용 버퍼 서술체와 버퍼 부분 갱신 조각입니다.
  */
 #pragma once
-#include "Core/Foundation/EnumUtil.h"
+#include "Core/Base/EnumUtil.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 

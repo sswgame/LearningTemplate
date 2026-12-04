@@ -5,7 +5,7 @@
  *          빛 · 그림자 · 시간 누적은 전역 안개와 같은 길을 탄다. 평범한 안개(볼륨을 끈 안개)는 상자를 보지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"

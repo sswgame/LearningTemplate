@@ -9,11 +9,11 @@
  *          기동이 중간에 실패해도 같은 길로 내린다(선 것만 내린다).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 

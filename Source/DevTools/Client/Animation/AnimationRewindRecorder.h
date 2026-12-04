@@ -7,18 +7,18 @@
  *          기록된 포즈를 유닛에 겁니다. 시스템의 기록기는 `AnimationRewindRecorder::find` 로 찾습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Animation/Scene/AnimationDebugState.h"
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/WorldOrigin.h"
 
 namespace sw
 {

@@ -10,9 +10,9 @@
  *          (`surface_deform_layer.hlsli` 가 높이 = (R - G) × 범위, 젖음 = 1 - B 로 푼다). 엔진 · 셰이더 밖에 기대는 것이 없어 테스트가 바로 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 namespace sw

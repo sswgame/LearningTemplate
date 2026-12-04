@@ -7,7 +7,7 @@
  *          올릴 수 있는 조건: 객체의 어느 칸도 객체 자신의 주소를 담지 않고, 밖의 어느 것도 이 객체의 주소를 쥐지 않는다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 #include <memory>
 #include <type_traits>

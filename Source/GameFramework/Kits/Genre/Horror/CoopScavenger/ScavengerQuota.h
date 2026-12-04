@@ -3,8 +3,8 @@
  * @brief 할당량 주기를 구현합니다. 마감까지 남은 날, 이번 할당량, 채운 양을 관리하고 마감을 판정합니다(채우면 다음 할당량과 보너스, 못 채우면 판이 `MatchResult::Lose` 로 끝난다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeFqn.h"

@@ -3,8 +3,8 @@
  * @brief 복셀 키트의 자동 플레이를 맡는 AI 조종자의 감각입니다. 판단(걷기 · 막히면 점프 · 부수기 · 놓기)은 행동 트리 데이터(프리팹의 `_behaviorTree`)입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Radians.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

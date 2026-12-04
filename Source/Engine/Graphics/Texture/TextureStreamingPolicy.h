@@ -5,10 +5,10 @@
  *          올리기 · 내리기를 실제로 내는 쪽(R6-6 — bindless 번호를 지키는 rebind 뒤)은 이 결정을 그대로 따른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/EngineMinimal.h"
 

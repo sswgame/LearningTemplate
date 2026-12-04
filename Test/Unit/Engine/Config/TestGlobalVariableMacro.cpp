@@ -6,8 +6,8 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

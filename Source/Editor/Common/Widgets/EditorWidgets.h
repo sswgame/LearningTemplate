@@ -3,10 +3,10 @@
  * @brief 에디터 창들이 함께 쓰는 ImGui 위젯입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"

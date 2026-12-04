@@ -3,12 +3,12 @@
  * @brief 컴포넌트 붙여 넣기와 프리셋, 다중 선택의 정렬과 스냅 커맨드를 제공합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Foundation/CoordinateAxis.h"
+#include "Engine/Base/CoordinateAxis.h"
 
 namespace sw
 {

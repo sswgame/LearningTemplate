@@ -7,9 +7,9 @@
  *          언리얼 `AndroidJavaEnv::GetJavaEnv`(스레드마다 한 번 붙이고 pthread 키 소멸자가 뗀다)와 `FJavaHelper` 자리다. 글 변환은 `AndroidJNIString`.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include <jni.h>
 

@@ -2,7 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"

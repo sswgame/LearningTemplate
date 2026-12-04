@@ -6,9 +6,9 @@
  *          언리얼 Spline Mesh · 3ds Max Path Deform 처럼 경로 공간(자기 공간 · 월드)만 다른 같은 사상이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/PathModifierUtil.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"

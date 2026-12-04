@@ -2,7 +2,7 @@
 
 #include "EngineDev/Automation/AutomationScratch.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 

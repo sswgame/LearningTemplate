@@ -6,7 +6,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
 namespace sw

@@ -1,11 +1,11 @@
 /**
  * @file NetProtocol.h
  * @brief 와이어 형식의 판 · 프로토콜 ID · 패킷 크기 한도와, 값이 와이어 형식인 채널 종류 · 감기는 시퀀스 비교 · 메시지 종류 영역을 정의합니다.
- * @details 이 파일의 값을 바꾸는 커밋은 `NetWireVersion::kCore` 를 올린다. 와이어 값을 한 파일에 둬서 그 규칙을 한 곳에서 본다. Foundation · Hash 만 쓴다.
+ * @details 이 파일의 값을 바꾸는 커밋은 `NetWireVersion::kCore` 를 올린다. 와이어 값을 한 파일에 둬서 그 규칙을 한 곳에서 본다. Base · Hash 만 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
 #include <initializer_list>

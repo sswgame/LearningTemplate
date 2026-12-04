@@ -4,10 +4,10 @@
  * @details 시간을 쓰는 쪽은 `GPUPassTimeline`(타임스탬프 → 프로파일러)이고, 이 파일은 읽기만 한다. 언리얼 `stat gpu`(패스별 GPU ms 표)와 같은 자리다 — 통합이 측정할 때 같은 값을 로그 · 시나리오로 본다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

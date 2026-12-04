@@ -3,14 +3,14 @@
  * @brief 상호작용하는 쪽(플레이어, AI)입니다. 대상 고르기(거리, 시야각, 시야), UI 안내 데이터, 입력 방식에 따른 진행, 강조 요청, 권한 훅을 처리합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"

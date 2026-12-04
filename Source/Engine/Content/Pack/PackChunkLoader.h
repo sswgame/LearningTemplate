@@ -7,14 +7,14 @@
  *          한 번 마운트한 청크는 내리지 않는다(언리얼 pak 마운트와 같다 — 다시 여는 씬이 다시 받지 않는다).
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

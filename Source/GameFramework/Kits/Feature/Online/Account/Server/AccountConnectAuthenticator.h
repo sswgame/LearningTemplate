@@ -8,10 +8,10 @@
  *          - 티켓이 맞으면 받아들이기 정책(`IConnectAdmission`)을 모두 묻고, 하나라도 거절하면 거절한다. 매칭으로 배정되는 서버는 배정받은 사람만, 점검이 걸린 종류는 허용 계정만 받는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"

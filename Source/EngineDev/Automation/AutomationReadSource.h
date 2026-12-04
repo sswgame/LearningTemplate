@@ -3,7 +3,7 @@
  * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는지(`AutomationReadSource`)입니다. 감시 값 등록(`SW_AUTOMATION_WATCH` 계열)과 단계 등록(`SW_AUTOMATION_STEP`)이 함께 쓴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

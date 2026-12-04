@@ -10,10 +10,10 @@
  *          GPU 가 그 프레임에 실제로 그린 숨은 종류는 되읽기가 뒤늦게 세어 둔다(`getHiddenDrawnFrames` — 0 이 아니면 판정이 틀렸다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"

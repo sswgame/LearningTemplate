@@ -4,13 +4,13 @@
  * @details 셀마다 그 셀을 쓰는 키트(주인)와 지나갈 수 있는지를 보관한다. 땅에 무언가 놓는 키트는 놓기 전에 차지하고(`claimRect`), 치우면 반납한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 

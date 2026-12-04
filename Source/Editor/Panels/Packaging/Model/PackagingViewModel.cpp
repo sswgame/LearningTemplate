@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"

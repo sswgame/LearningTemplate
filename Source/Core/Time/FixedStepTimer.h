@@ -6,8 +6,8 @@
  *          칸은 `Duration` 이 아니라 게임 시간 float 초다(`TimeSeconds` 와 같은 까닭: 배율이 곱해지고 상태 바이트가 값을 그대로 적는다).
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 

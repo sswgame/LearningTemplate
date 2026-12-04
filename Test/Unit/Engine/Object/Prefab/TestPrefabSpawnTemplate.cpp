@@ -6,9 +6,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/MissingComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"

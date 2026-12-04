@@ -2,17 +2,16 @@
 
 #include "Engine/Window/Linux/X11Monitors.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Window/WindowMonitor.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/extensions/Xrandr.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 
 namespace sw
 {

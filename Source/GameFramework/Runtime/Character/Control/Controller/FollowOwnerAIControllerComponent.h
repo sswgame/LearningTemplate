@@ -3,10 +3,10 @@
  * @brief 주인을 따라오는 AI 조종자입니다(동료 · 펫 · 탈것). 탄 사람이 없을 때 폰을 조종합니다. 감각(주인까지 거리 · 따라갈 자리)과 부름(`recall`)만 내고, 판단은 행동 트리 데이터입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

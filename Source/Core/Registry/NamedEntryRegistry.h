@@ -11,7 +11,7 @@
  *          표에만 있는 일(모두 부르기 · 그리기)은 이 형식을 물려받은 레지스트리가 더한다(`UIScreenSwitches` · `CanvasOverlays`).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include <type_traits>

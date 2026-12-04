@@ -1,8 +1,8 @@
 // MovementPadTest: 발사 동작 볼륨(`movement.launch`)이 겹친 동적 강체를 쏘는지(실제 2D 물리, Box2D), 부스트 동작 볼륨(`movement.boost`)이 부스트 계약(IBoostReceiver: 탈것 · 테스트 받는 쪽)에 부스트를 거는지 본다(nogpu).
 #include "pch.h"
 
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"

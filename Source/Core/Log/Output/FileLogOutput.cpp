@@ -2,11 +2,11 @@
 
 #include "Core/Log/Output/FileLogOutput.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"

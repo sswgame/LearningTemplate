@@ -3,10 +3,10 @@
  * @brief 반사 형식이 없는 설정 JSON(린트 · 격리 · 환경 표, C++ 가 직접 읽는 개발 표) 하나의 편집 상태입니다. 값을 형식별 칸으로 고치고 바뀐 글 범위만 고쳐 씁니다(ImGui 없음).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

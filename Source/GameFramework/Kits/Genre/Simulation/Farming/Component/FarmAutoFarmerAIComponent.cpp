@@ -5,8 +5,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 

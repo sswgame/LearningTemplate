@@ -3,8 +3,8 @@
  * @brief 서부극 HUD 문서가 보이는 값(탑승 상태 글 · 말 스태미나 · 무법자 글)입니다 — 기수 뷰 컴포넌트는 세터만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Reflection/ReflectionMacros.h"

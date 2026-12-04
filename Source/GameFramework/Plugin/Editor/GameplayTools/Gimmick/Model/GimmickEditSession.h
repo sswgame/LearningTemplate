@@ -5,10 +5,10 @@
  *          언리얼 디테일 패널의 `FScopedTransaction` 과 같이 쓰기 한 번이 되돌리기 한 단계다(컴포넌트는 쓰기 전까지 그대로라 "고치기 전" 은 쓸 때 찍는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw::editor
 {

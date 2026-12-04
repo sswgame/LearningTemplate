@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Movement/CharacterMovement2DComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"

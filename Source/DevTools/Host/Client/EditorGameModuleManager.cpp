@@ -7,8 +7,8 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"

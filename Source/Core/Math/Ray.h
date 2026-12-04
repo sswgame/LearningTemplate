@@ -4,8 +4,8 @@
  * @details 게임프레임워크 · 월드 UI · 에디터가 각자 같은 모양의 광선 타입을 두던 것을 하나로 모았다(유니티 `Ray`, 언리얼 `FRay` 처럼 수학 층에 하나).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 namespace sw

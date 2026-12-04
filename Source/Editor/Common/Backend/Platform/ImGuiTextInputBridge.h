@@ -5,8 +5,8 @@
  *          ImGui 글 칸은 조합 글을 모르므로 글 커서 자리에 덧그린다(SDL · GLFW 예제의 조합 표시와 같은 자리). 조합이 없으면 그리는 것이 없어 스크린샷이 바뀌지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 struct ImGuiPlatformImeData;
 struct ImGuiViewport;

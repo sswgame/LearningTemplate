@@ -8,8 +8,8 @@
  *          - 운영 포트는 GM 전용 호스트로 따로 두는 것을 권한다. 사설망과 TLS 를 쓴다. 첫 관리자는 서버 조립 단계가 기동할 때 `seedRole` 로 넣는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Time/TimePoint.h"
 

@@ -5,10 +5,10 @@
  *          이름이 다 있으면 묶기 자체는 런타임 리타기터가 판정한다(에디터 쪽 사본 규칙을 두지 않는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

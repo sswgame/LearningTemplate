@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"

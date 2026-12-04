@@ -6,9 +6,9 @@
  *          칸 번호는 2D 빛이면 빛 원소, 3D 빛(스폿 · 점광)이면 확장 원소의 `_extra.w` 에 적는다(lighting.hlsli LightCookie::sampleAtlasCell).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 

@@ -6,12 +6,12 @@
  *          `SW_ENABLE_STL_CONTAINER` 를 켜면 std::unordered_set 의 형식 별칭입니다. 두 구성의 차이와 std 에 없는 연산은 unordered_map.h 머리말과 같습니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 

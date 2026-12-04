@@ -6,8 +6,8 @@
  *          언리얼 `FDynamicResolutionHeuristicProxy` 의 GPU 프레임 시간, 유니티 `FrameTimingManager`(`FrameTiming.gpuFrameTime`)에 해당합니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 

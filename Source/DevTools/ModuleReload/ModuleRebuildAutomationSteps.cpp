@@ -14,8 +14,8 @@
 #include "DevTools/AssetReload/AutomationHotReloadSteps.h"
 #include "DevTools/ModuleReload/ModuleReloadDriver.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepParams.h"

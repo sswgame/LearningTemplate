@@ -6,10 +6,10 @@
  *          언리얼 Chaos 의 씬 단위 잔해 정리(제거 타이머 · 최대 수)와 같은 자리다. 상한은 물리 설정의 `_maxDebrisBodyCount` 다. 게임 스레드에서만 만진다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -5,13 +5,13 @@
  *          공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -20,7 +20,7 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavClusterGraph.h"
 #include "Engine/Navigation/NavMeshAsset.h"

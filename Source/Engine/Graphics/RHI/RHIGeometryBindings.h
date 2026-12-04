@@ -3,8 +3,8 @@
  * @brief 커맨드 컨텍스트가 건 지오메트리 버퍼(정점 슬롯들과 인덱스 버퍼)와 PSO 의 정점 레이아웃입니다. 네 백엔드가 같은 칸 · 같은 규칙으로 들고 드로우 때 겁니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"

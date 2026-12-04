@@ -8,9 +8,9 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"

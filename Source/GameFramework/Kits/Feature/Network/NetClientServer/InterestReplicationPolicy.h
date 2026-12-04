@@ -11,16 +11,16 @@
  *            서버에 알려 깨운다(`collectWokenNetObjects`). 휴면 가구에 관찰자가 다가가면 깨어나 보인다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"

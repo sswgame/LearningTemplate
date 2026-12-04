@@ -7,7 +7,7 @@
  *          언리얼 `FCoreUObjectDelegates::OnObjectPropertyChanged` · Godot `Resource::changed` 는 구독이고 여기는 틱에서 묻는 쪽이다 — 다시 읽기는 표에서 떼어 낼 뿐 쥔 객체를 바꾸지 않으므로 쥔 쪽이 틱에서 물어 다시 받으면 된다(기억에 의존).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 

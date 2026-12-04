@@ -7,10 +7,10 @@
  *          (`SpriteComponent`). 다른 아틀라스의 변형은 `_base` 위에 `_atlasPath` 를 바꾼 라이브러리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"

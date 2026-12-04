@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationComponent.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"

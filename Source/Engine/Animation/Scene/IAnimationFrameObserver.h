@@ -7,9 +7,9 @@
  *          `IRewindDebuggerExtension`(모듈러 기능 등록 — 엔진은 무엇이 붙었는지 모른다)과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 

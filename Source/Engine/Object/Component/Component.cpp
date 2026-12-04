@@ -3,11 +3,11 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Hash/Hash.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

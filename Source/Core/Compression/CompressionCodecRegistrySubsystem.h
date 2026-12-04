@@ -3,14 +3,14 @@
  * @brief 압축 코덱 레지스트리입니다. 등록 · 조회를 다룹니다(어느 코덱을 쓸지는 부르는 쪽이 `CompressionCodecKind` 으로 정한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

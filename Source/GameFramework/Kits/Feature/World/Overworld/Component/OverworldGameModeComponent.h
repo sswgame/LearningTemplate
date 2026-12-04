@@ -14,12 +14,12 @@
  *          모습(주인공 스프라이트의 자리와 애니메이션)은 뷰 컴포넌트(`OverworldWalkerViewComponent`)가 이 컴포넌트를 읽기만 해서 맞춘다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

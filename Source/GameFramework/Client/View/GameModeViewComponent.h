@@ -3,10 +3,10 @@
  * @brief 같은 오브젝트의 디렉터(`GameModeComponent`)를 보이고 입력을 명령으로 넘기는 클라이언트 컴포넌트의 베이스입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

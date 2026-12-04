@@ -6,7 +6,7 @@
  *          값을 더하려면 이 구조체에 칸, `binding.hlsli` 에 같은 이름의 상수, `PassConstant` 에 열거자 · `shaderslot::kPassConstantNames` 에 이름 · `PassConstantInfo::getBuffer` 에 Frame, 파일에서 오는 값이면 `MaterialGlobalSlot` 에 열거자를 더한다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

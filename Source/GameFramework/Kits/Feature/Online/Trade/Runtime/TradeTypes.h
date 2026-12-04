@@ -7,12 +7,12 @@
  *          자산 id 상한은 `PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )` 로 원장 상수를 이름으로 가리킨다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

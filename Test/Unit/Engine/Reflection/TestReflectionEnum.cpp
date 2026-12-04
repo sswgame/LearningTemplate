@@ -1,10 +1,10 @@
 #include "pch.h"
+
+#include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/fixed_string.h"
 
-#include "Core/Container/EnumArray.h"
-#include "Core/Foundation/EnumUtil.h"
-
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
 #include "Engine/Reflection/TypeDesc.h"

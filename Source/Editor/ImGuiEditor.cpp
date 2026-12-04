@@ -2,10 +2,10 @@
 
 #include "Editor/ImGuiEditor.h"
 
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -65,11 +65,11 @@
 #include "Editor/EditorExtensionRegistryDump.h"
 #include "Editor/EditorModuleExports.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Input/InputSubsystem.h"

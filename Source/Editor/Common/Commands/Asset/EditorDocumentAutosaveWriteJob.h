@@ -9,9 +9,9 @@
  *          - 복구: 다른 프로젝트의 사본, 사본 뒤에 바뀐 원본에는 적용하지 않는다(이유를 단다). 복원은 문서를 연 뒤 사본 글을 되돌리기와 같은 길로 적용해 dirty 로 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"

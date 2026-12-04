@@ -7,10 +7,10 @@
  *          표(단계마다 삼각형 비율 · 허용 오차)는 데이터(`engine/character/characterlod.xml`)다. 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 정한다(`MeshLODSubsystem`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"

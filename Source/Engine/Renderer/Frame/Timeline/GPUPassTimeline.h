@@ -7,10 +7,10 @@
  *          프로파일러는 렌더러 초기화 때 주입받으므로 테스트가 자기 `FrameProfilerSubsystem` 로 보고 결과를 확인할 수 있습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 

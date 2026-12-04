@@ -3,14 +3,14 @@
 #include "Engine/TileMap/TileMapXMLData.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

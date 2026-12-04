@@ -6,11 +6,11 @@
  *          DDC 는 버킷마다 키의 내용 주소 폴더(`<층 루트>/<버킷>/<키 앞 두 글자>/<키>`)의 층 목록이다(`Config/Dev/DevConfig.json:_derivedData` — 로컬 `<프로젝트>/Saved/DDC`, 공유는 환경 변수 `SW_SHARED_DDC`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Config/ConfigFileID.h"

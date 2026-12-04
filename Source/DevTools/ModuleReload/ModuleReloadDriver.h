@@ -5,11 +5,11 @@
  *          개발 도구(DevTools.dll)에만 있다 — 배포는 모듈이 정적 링크라 리로드할 것이 없고 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IHostDevLayer`)으로 닿는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "ModuleManager/Host/IHostDevLayer.h"

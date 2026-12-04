@@ -7,15 +7,15 @@
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"

@@ -4,9 +4,9 @@
  * @details 언리얼 World Partition 의 런타임 해시 생성이 에디터 재생과 쿠킹에서 같은 함수인 자리다. 런타임이 소스 씬도 셀로 열어 엔진에 있고, 쿠커는 부르기만 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Scene/StreamingCellGrid.h"
 

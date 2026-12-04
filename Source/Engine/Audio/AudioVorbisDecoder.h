@@ -3,8 +3,8 @@
  * @brief OGG Vorbis 디코딩(통째로 · 스트리밍)입니다. stb_vorbis 구현은 `AudioVorbisDecoder.cpp` 한 TU 에만 들어간다(짧은 매크로가 다른 TU 를 오염시키지 않게).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioPCM.h"

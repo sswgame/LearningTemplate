@@ -4,19 +4,19 @@
  * @details 섹션 하나가 디버그 범주 하나다(언리얼 Gameplay Debugger 의 카테고리) — HUD 줄 · 월드에 그리는 도형 · 감시 값 묶음 · 비주얼 로거 분류가 같은 이름 아래 같은 스위치(`hud <이름> on`)로 켜진다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Module/ModuleEntryRegistrar.h"
 
 namespace sw

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/MechArena/MechCatalog.h"
 
-#include "Core/Foundation/expected.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

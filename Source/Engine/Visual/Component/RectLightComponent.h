@@ -3,8 +3,8 @@
  * @brief 사각형 면광원 하나입니다. 위치 · 방향 · 크기 · 양면 여부 · 감쇠 반경을 선언으로 다룹니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/LightComponent.h"

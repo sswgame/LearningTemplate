@@ -8,8 +8,8 @@
 #include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/DevTools/Client/Automation/ScenarioFileCheck.h"

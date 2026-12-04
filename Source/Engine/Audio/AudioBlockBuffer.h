@@ -6,10 +6,10 @@
  *          `channelIndex * AudioBlockView::kBlockFrameCount` 이므로 블록 길이(`_frameCount`)가 짧아도 채널 간격은 변하지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"

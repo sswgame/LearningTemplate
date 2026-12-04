@@ -16,7 +16,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 namespace sw
 {

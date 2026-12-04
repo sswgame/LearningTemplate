@@ -4,9 +4,9 @@
  * @details 클라이언트는 디버그 채널이 없어 표준 입력으로 묻고 로그 한 줄로 답한다. 답은 프레임을 건너 오므로 물을 때의 답 수를 기억해 "늘면 새 답" 으로 본다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"

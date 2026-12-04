@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"

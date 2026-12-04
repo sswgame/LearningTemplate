@@ -9,8 +9,8 @@
  *          스위치를 더할 때는 이 구조체에 칸을 더하고 변수는 그 파일에 둔다. 패킷 밖 소비자(RHI 의 bindless 검사 · 셰이더 컴파일)는 `RenderDiagnostics` 원자 사본을 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"

@@ -9,8 +9,8 @@
 #include "Core/File/IContentFileSource.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

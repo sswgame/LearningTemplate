@@ -3,13 +3,13 @@
  * @brief 디렉터 리플레이 키 테스트(`TestGameModeReplayKey.cpp`)가 다는 디렉터입니다. 상태의 적 목록대로 바디 있는 적을 `spawnPrefab` 으로 세운다(개발 구성만 코드젠).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

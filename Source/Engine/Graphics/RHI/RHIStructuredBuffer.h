@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"

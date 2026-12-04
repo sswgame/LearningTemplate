@@ -12,8 +12,8 @@
  *            서버만 `EveryoneSeen`(판 상태 플래그) · `PlayerSeen<n>`(플레이어 n 의 상태 플래그) · `SkipRejected` · `SkipAccepted`.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 

@@ -21,9 +21,9 @@
  *            const AbilitySetDef* pSet = catalog.find( _abilitySetID ); // 형식 있는 조회(`GameCatalog::find`)
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

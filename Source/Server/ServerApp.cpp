@@ -21,6 +21,8 @@
  */
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -28,8 +30,6 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Memory/Memory.h"
@@ -42,13 +42,13 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Console/StandardInputCommands.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameConnectSecurity.h"

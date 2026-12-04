@@ -5,9 +5,9 @@
  *          읽기는 값 사본(`gather` · `findBar`)이라 그리는 중의 명령(리셋)이 주인의 목록을 다시 채워도 View 가 지난 원소를 가리키지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"

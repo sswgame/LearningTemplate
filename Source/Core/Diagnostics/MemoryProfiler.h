@@ -3,6 +3,9 @@
  * @brief 할당 추적 · 콜 스택 프로파일, CRT/LSan 누수 검사, (선택) 전역 new 훅입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ShardedCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -11,9 +14,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CallStackCapture.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/SubsystemSlot.h"

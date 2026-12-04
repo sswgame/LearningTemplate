@@ -4,7 +4,7 @@
  * @details 수집 결과 타입은 ParsedHeader.h, 어노테이션 문자열 적용은 AnnotationLookup.* 입니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/EngineMinimal.h"
 

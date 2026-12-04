@@ -7,8 +7,8 @@
  *          게임플레이의 실내 판정(`WeatherShelter`: 캐릭터 젖음 · 소리)은 물리 광선 그대로라 GPU 깊이를 되읽지 않는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

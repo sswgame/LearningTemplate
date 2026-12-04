@@ -4,17 +4,17 @@
  * @details 행동 트리 · 스케줄 · 대화 · 장착 · 외형이 같은 이름을 쓴다. 칸이 없으면 조건은 거짓(값은 0), 동작은 실패다 — 실행기는 아는 칸만 채운다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

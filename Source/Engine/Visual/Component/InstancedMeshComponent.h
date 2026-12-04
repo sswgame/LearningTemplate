@@ -6,10 +6,10 @@
  *          그리기만 묶는다: 충돌 · 상호작용이 필요한 씬 오브젝트(다른 컴포넌트를 가진 것)는 묶이지 않는다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"

@@ -1,12 +1,12 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/Foundation.h"
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"

@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Casual/CardGame/CardPile.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Reflection/TypeFqn.h"

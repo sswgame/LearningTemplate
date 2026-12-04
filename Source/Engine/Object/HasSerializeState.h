@@ -8,7 +8,7 @@
  *          그 헤더를 고칠 때마다 생성 단위 전부(컴파일의 약 30 %)가 다시 컴파일되던 자리입니다.
  */
 #pragma once
-#include "Engine/Foundation/Foundation.h"
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Reflection/IContainerWrapper.h"

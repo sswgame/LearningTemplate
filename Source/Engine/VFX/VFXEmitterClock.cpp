@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/LoopMode.h"
 
 namespace sw
 {

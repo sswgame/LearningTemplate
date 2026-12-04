@@ -8,9 +8,9 @@
  *          결과 표(`EngineDev/Reflection/ValidationIssueLog.h`)와 고침도 개발 전용이다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/String/Name/hashed_string.h"
 

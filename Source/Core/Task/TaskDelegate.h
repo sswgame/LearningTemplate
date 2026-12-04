@@ -3,8 +3,8 @@
  * @brief 태스크 본문 델리게이트(인자 없음 · 병렬 인덱스 · 병렬 블록)를 정의합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

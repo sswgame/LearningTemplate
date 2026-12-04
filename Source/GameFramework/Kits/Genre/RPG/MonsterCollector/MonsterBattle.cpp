@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/EnumNameCache.h"

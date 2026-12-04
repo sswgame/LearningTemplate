@@ -6,10 +6,10 @@
  *          모으기 · 폴더 열기는 디스크 · 탐색기 일이고 씬 문서를 바꾸지 않아 되돌리기에 남지 않는다. 그 위치로 가기는 씬 · 카메라를 옮기는 탐색이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

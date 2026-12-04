@@ -32,12 +32,12 @@
  *          `DataCatalogReferencesTest.FieldTableMatchesReflection` 이 진다(쿠커는 게임 모듈의 리플렉션을 보지 못한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

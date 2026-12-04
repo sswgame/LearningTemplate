@@ -5,8 +5,8 @@
  *          (`1u << slot` 은 32 를 넘으면 정의되지 않고, 단어 하나를 가정한 연산은 슬롯을 늘리면 조용히 잘린다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"

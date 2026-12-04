@@ -2,14 +2,14 @@
 
 #include "DevTools/Host/EditorModuleHeadlessSession.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "ModuleManager/ModuleInstanceUtil.h"
 

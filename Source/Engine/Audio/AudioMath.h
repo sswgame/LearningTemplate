@@ -7,9 +7,9 @@
  *          게인을 램프한다(지퍼 잡음이 없다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/TypedID.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/TypedID.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 

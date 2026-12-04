@@ -3,13 +3,13 @@
  * @brief 시나리오 단계 종류의 레지스트리를 정의합니다. 엔진 단계(입력 · 단언 · 끝)와 GameFramework(액션 계층 의도), 에디터(ImGui), 플랫폼(창 메시지)의 단계가 모두 여기 등록합니다.
  */
 #pragma once
+#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"

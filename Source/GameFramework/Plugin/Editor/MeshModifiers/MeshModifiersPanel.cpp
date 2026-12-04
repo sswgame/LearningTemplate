@@ -6,9 +6,9 @@
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -19,8 +19,8 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
+#include "Engine/Base/CoordinateAxis.h"
 #include "Engine/Curve/FloatCurve.h"
-#include "Engine/Foundation/CoordinateAxis.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"

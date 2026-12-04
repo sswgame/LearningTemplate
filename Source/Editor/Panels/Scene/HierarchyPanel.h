@@ -3,7 +3,7 @@
  * @brief 씬 GameObject / Component 계층 창입니다(View — 값은 `HierarchyViewModel` 이 모은다, `docs/agents/EditorUI.md` MVVM).
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

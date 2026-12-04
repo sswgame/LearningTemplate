@@ -4,8 +4,8 @@
  * @details 풀 되돌리기 테스트(키트 · 게임)마다 "풀을 만들고 스포너 람다에서 오브젝트를 만들어 컴포넌트를 단다" 를 따로 적었다. 한 곳에 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/GameObject/GameObject.h"

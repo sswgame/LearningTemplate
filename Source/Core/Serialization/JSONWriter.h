@@ -6,10 +6,10 @@
  *          Core 에 둔다. 단위 테스트 실행기(`TestRunner`)도 테스트 보고(`TestReport`)를 이것으로 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

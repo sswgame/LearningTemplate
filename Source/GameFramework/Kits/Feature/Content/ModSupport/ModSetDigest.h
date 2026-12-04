@@ -5,9 +5,9 @@
  *          모드 없는 실행의 와이어 버전 · 세이브는 그대로다(`foldWireVersion`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModManifest.h"

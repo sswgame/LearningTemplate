@@ -6,8 +6,8 @@
 
 #include "DevTools/Console/DevConsole.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -2,7 +2,7 @@
 
 #include "Core/Log/LogContext.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 
 namespace sw
 {

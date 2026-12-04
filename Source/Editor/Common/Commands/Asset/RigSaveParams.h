@@ -3,9 +3,9 @@
  * @brief 리그 파일(`*.rig.xml`)의 노드 무게 · 켬과 대상 오프셋만 바꿔 되쓰는 편집기 도구입니다(리그 디버그 창의 "Save to rig" · 대상 오프셋 기즈모 RigTargetGizmoVisualizer 가 함께 쓴다 — 그래서 커맨드 층에 있다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"

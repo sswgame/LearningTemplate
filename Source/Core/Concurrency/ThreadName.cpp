@@ -2,10 +2,10 @@
 
 #include "Core/Concurrency/ThreadName.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     #include <pthread.h>
 #elif defined( SW_PLATFORM_WEB )

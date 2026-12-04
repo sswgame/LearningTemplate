@@ -7,7 +7,7 @@
  *          Android 지침(https://developer.android.com/games/optimize/vulkan-prerotation)의 정점 회전 길이다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Graphics/RHI/RHISurfaceExtent.h"

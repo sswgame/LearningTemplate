@@ -24,9 +24,9 @@
  *          언리얼 `FNetworkVersion::GetLocalNetworkVersion`(빌드에서 나온 값 하나를 접속 때 비교)에 해당합니다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/BitWriter.h"

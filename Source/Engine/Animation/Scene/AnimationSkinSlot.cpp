@@ -6,8 +6,8 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"

@@ -3,7 +3,7 @@
  * @brief 벽 · 기둥에 가려진 캐릭터의 가린 부분만 단색 또는 외곽선으로 비치게 하는 컴포넌트입니다(언리얼 Render CustomDepth + 실루엣 후처리, 유니티 URP Render Objects 의 ZTest Greater).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/Component.h"

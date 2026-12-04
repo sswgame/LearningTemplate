@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"

@@ -7,10 +7,10 @@
  *          쉬는 지점은 공통 `CheckpointState`(다시 쓸 수 있는 체크포인트 — 화톳불)에 켠다. 시체 · 적 리셋 · 물약은 소울류 규칙이라 이 키트에 남는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

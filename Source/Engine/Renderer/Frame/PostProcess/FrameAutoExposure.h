@@ -7,11 +7,11 @@
  *          디바이스 · 파이프라인 에셋 · PSO 관리자는 렌더러의 것을 읽기만 한다. 지금 그리는 뷰는 인자로 받는다(병렬 기록에서 패스끼리 덮어쓰지 않게).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"

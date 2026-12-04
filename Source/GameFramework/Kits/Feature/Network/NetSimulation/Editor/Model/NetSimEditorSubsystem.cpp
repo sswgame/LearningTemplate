@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimEditorSubsystem.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"

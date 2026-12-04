@@ -6,9 +6,9 @@
  *          (혼자 돌면 통과하는 시나리오가 체인에서 졌다). 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같은 자리를 모듈 상태까지 넓힌다.
  */
 #pragma once
-#include "Core/Foundation/DevSourcePath.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/DevSourcePath.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "EngineDev/EngineDevAPI.h"

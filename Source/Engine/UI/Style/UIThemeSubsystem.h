@@ -3,17 +3,17 @@
  * @brief 테마 목록, 지금 테마, 사용자 설정(gv_uiTheme) 추적을 맡고 화면의 스타일 세트를 테마 시트, 문서 시트 순서로 다시 짓습니다(엔진 범위 서브시스템 `UIThemes`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
 

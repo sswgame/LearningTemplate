@@ -7,9 +7,9 @@
  *          경로는 UTF-8 이고 구분자는 `/` · `\` 모두 받는다. 실패는 `bool` 이며 이유는 `describeLastError` 가 문장으로 준다. 이 층은 로그를 쓰지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/PathRules.h"
 
 namespace sw

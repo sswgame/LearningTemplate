@@ -3,9 +3,9 @@
  * @brief 서버의 계정 차단 목록 포트입니다(`IAccountDirectory` 와 같은 계정 포트 묶음).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

@@ -3,10 +3,10 @@
  * @brief 선택한 GameObject / Component 의 프로퍼티를 편집하는 인스펙터입니다(View — 값은 `InspectorViewModel`, 프로퍼티는 `EditorPropertyGrid`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

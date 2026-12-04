@@ -6,8 +6,8 @@
  *          언리얼은 `-demorec=` · `-demoplay=` 를 `UGameInstance` 가 읽어 `UReplaySubsystem` 에 넘기는 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"

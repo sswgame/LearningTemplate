@@ -3,9 +3,9 @@
  * @brief 쿠킹된 셰이더의 리플렉션이 바인딩 계약(binding_slots.hlsli)과 맞는지 검사합니다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"

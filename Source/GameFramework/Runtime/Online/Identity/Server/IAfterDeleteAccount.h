@@ -3,9 +3,9 @@
  * @brief 탈퇴 뒤 키트 정리 훅(`IAfterDeleteAccount`)과 그 감싸개(`AfterDeleteAccountFunction` · `AfterDeleteAccountMember`)입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

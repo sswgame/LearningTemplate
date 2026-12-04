@@ -3,7 +3,7 @@
  * @brief 기록 스트림 하나에 건 파이프라인 · 셰이더 슬롯 · 정점 스트림 · 루트 상수입니다. 공용 커맨드 컨텍스트(`IRHICommandContext`)가 들고, 백엔드는 드로우 · 디스패치 직전에 바뀐 것만 네이티브로 냅니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"

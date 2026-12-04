@@ -6,10 +6,10 @@
  *          감시 값(`Editor.NetPlaySync*`) · 개발 명령 `netplay.sync` · 환경설정 섹션 `EditorSyncPreferences` 도 이 .cpp 에 있다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw::editor

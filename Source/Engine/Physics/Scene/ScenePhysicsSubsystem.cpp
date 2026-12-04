@@ -12,10 +12,10 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/WorkerReadFence.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Foundation/EngineParallel.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/WorkerReadFence.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/GameObject/GameObject.h"

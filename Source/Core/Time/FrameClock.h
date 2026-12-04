@@ -9,8 +9,8 @@
  *          기본값은 Core 가 정하지 않습니다. 값을 가진 쪽(엔진의 `EngineConfig`)이 만들 때 넘기고, `configure` 에 0 이하 값을 주면 단언하고 앞 정책을 그대로 둔다(폴백하지 않는다 — 범위는 설정 로드가 먼저 본다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/IClock.h"
 

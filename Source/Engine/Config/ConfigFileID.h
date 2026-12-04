@@ -6,7 +6,7 @@
  *          `[/Script/Module.Class]` 섹션 · Godot `project.godot` 섹션 자리). 명령줄 · 서버 배포가 경로를 고르는 설정(`readConfigFile`)은 이것이 아니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

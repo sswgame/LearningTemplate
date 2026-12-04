@@ -20,10 +20,10 @@
  *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"

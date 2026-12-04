@@ -2,7 +2,7 @@
 
 #include "Engine/Window/Linux/LinuxSplashThread.h"
 
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <cerrno>

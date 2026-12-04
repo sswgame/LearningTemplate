@@ -2,9 +2,9 @@
 
 #include "Engine/Reflection/ReflectedValue.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
@@ -15,9 +15,9 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/ReflectBuiltinClass.h"
 #include "Engine/Reflection/TypeRegistry.h"

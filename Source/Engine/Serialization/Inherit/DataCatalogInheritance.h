@@ -13,9 +13,9 @@
  *          설정(`Config/`)이 아니라 에셋인 까닭: 배포 런타임이 덮어쓰기 층을 얹을 때 이 표를 읽는데 배포본에는 `Config/Dev` 가 없다. 언리얼이 설정 파일을 팩에 함께 담는 것과 같은 자리다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 

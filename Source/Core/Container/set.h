@@ -5,10 +5,10 @@
  *          자체 구현의 조회 · 삽입 · 삭제 · 무효화 검사는 `map` 과 함께 쓰는 몸통(`internal::SortedContainerBase`)에 있습니다. std 에 없는 연산은 map.h 머리말과 같다.
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )

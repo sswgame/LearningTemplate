@@ -4,10 +4,10 @@
  * @details 검색 팝업은 하나(`QuickLauncherPopup`)이고 두 입구(Ctrl+Shift+P · Ctrl+P)는 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 

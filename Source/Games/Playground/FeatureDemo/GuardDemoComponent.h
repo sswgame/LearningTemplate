@@ -5,8 +5,8 @@
  *          잊거나 멀어지면 바로 풀린다. 시나리오: `game/playground/automation/perception.scenario.xml` · `lockon.scenario.xml`(무대 maps/guarddemo).
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"

@@ -5,8 +5,8 @@
  *          식을 바꾸면 두 파일을 함께 고친다(형식으로 막지 못하는 틈). 고른 까닭과 언리얼 대응은 셰이더 머리말에 있다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "binding_slots.hlsli"

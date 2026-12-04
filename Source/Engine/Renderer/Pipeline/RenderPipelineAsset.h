@@ -13,10 +13,10 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/Foundation.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"

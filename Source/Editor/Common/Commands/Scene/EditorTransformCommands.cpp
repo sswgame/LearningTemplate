@@ -3,8 +3,8 @@
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"

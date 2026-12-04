@@ -3,10 +3,10 @@
  * @brief 하위 레벨 미니게임 복제의 클라이언트 쪽입니다 — 서버가 보낸 목록을 들고 준비를 알린다(메시지 표는 `MinigameReplicationServer.h`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"

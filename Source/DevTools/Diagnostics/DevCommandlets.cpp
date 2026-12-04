@@ -8,9 +8,9 @@
 #include "DevTools/Diagnostics/UnitTestRun.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/CommandletRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 #include "EngineDev/Automation/IAutomationRuntime.h"

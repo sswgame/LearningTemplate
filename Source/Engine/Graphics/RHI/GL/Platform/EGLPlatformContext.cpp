@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/GL/Platform/EGLPlatformContext.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 
 #if defined( SW_PLATFORM_LINUX ) && defined( SW_WITH_WAYLAND )
     #include "Core/Container/vector.h"

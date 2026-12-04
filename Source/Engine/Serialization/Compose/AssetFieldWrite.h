@@ -3,7 +3,7 @@
  * @brief 글을 쓰는 쪽이 형식 기본값과 같은 칸을 빼는지 고르는 값입니다(저장 입구 `AssetComposer::saveText` 의 빼지 않은 짝을 만든다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

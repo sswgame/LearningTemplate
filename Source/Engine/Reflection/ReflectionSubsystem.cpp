@@ -2,8 +2,8 @@
 
 #include "Engine/Reflection/ReflectionSubsystem.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Reflection/TypeRegistry.h"
 

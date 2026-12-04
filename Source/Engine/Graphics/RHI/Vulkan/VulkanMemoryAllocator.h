@@ -3,12 +3,12 @@
  * @brief Vulkan Memory Allocator(VMA)로 버퍼 · 이미지와 그 장치 메모리를 만드는 자리입니다(Vulkan · VMA 헤더 없이 읽힌다).
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 

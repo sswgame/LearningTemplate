@@ -6,13 +6,13 @@
  *          초기화는 호스트의 `Editor` 메모리 범위를 벗어나 서브시스템의 태그 아래에서 돌므로 태그를 여기서 `Editor` 로 고정합니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/CoasterTrain.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Runtime/Character/Movement/InertiaSettings.h"

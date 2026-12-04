@@ -4,8 +4,8 @@
  * @details `RenderPacketBuilder` 가 값으로 소유합니다. 언리얼 `FSceneViewFamily` 를 만드는 자리(`FSceneView` 설정과 씬 캡처 뷰 일정)에 해당합니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 

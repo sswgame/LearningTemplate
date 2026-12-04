@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ActionRegistry.h"

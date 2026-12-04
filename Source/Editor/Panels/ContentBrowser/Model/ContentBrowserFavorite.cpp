@@ -12,8 +12,8 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor

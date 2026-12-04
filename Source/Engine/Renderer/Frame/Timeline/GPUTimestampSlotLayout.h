@@ -3,8 +3,8 @@
  * @brief GPU 타임스탬프 슬롯(`constant::render::kMaxGPUTimestampSlot` 개)을 뷰 패스 · 프레임 패스 · 프레임 전체가 나눠 쓰는 배치입니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"
 

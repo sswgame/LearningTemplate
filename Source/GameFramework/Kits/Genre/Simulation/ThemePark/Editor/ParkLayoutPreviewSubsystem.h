@@ -3,10 +3,10 @@
  * @brief ThemePark 배치 파일을 찾아 읽어 모델(`ParkLayoutViewModel`)에 넘기는 서브시스템입니다(ImGui 에 의존하지 않습니다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"

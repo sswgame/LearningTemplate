@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Vehicle/MountInteractionComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

@@ -3,7 +3,7 @@
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 

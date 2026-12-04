@@ -1,7 +1,7 @@
 // EXPECT-ERROR: SW_CODEC_STATE on 'sw::fixture::CodecStateWithoutCodecType::_listEntry'
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

@@ -7,8 +7,8 @@
  *          언리얼 WorldAlignedTexture(3 축) · TextureVariation(타일 해시 오프셋), 유니티 HDRP 의 Triplanar · Stochastic 샘플링 노드와 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"

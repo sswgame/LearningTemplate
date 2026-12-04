@@ -12,10 +12,10 @@
  *          gRPC 생성 stub, 언리얼 Online Services 의 `TOnlineAsyncOpHandle<FOp>` 에 해당합니다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Serialization/BitWriter.h"
 

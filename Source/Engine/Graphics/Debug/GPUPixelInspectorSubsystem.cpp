@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {

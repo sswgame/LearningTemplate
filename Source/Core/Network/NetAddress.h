@@ -3,9 +3,9 @@
  * @brief IPv4 · IPv6 주소와 포트, 일괄 보내기의 데이터그램 보기를 정의합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
 namespace sw

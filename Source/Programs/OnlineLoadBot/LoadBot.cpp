@@ -2,7 +2,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"

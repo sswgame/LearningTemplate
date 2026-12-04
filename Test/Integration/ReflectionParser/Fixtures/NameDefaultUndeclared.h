@@ -1,7 +1,7 @@
 // EXPECT-ERROR: a name/path field with a C++ string default is used silently
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

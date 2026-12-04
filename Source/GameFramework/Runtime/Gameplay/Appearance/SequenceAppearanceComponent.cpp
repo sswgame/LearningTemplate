@@ -1,7 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Object/Component/Component.h"

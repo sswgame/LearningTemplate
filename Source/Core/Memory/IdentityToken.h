@@ -3,8 +3,8 @@
  * @brief 내용 · 객체 한 벌의 정체성 토큰입니다 — 프로세스 번호 발급기(정적 원자 칸) 대신 공유 블록의 주소를 정체성으로 씁니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

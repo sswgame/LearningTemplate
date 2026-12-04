@@ -3,7 +3,7 @@
  * @brief 키보드를 지금 누가 받는지(`InputSubsystem::claimKeyboardFocus`)입니다. 입력 매니저를 쥐지 않는 쪽이 이 열거만 쓰도록 떼어 둔 잎 헤더입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

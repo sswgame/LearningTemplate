@@ -8,9 +8,9 @@
  *          (뒤의 첫 사용 앞에서 레벨 프롤로그가 상태 전이를 내므로 그 전이가 앞의 읽기를 기다린다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

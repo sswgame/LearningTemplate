@@ -6,8 +6,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/CoreSubsystems/NamePoolSubsystem.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
 {

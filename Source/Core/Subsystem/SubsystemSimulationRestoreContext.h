@@ -8,8 +8,8 @@
  *          Unity Netcode 는 스냅숏에 들 상태를 `[GhostField]` 로 선언받고, 언리얼 리플레이 체크포인트는 월드 서브시스템 상태를 손으로 붙여 빠뜨림을 막지 못한다. 앞쪽을 따랐다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
 namespace sw

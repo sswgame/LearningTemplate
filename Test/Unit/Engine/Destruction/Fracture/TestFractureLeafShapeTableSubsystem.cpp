@@ -3,12 +3,12 @@
 
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSubsystem.h"

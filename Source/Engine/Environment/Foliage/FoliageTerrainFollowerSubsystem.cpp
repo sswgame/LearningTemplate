@@ -6,8 +6,8 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Environment/Foliage/FoliageComponent.h"

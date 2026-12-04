@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Serialization/Format/FormatDesc.h"

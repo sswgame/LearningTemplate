@@ -6,8 +6,8 @@
  *          내리기는 `unload` 하나이고 소멸이 부르므로 등록을 걷지 않고 라이브러리를 내리는 꼴은 짓지 못한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
 

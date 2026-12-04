@@ -7648,7 +7648,7 @@
     "bind": {
       "exceptPaths": [
         "Source/Core/Subsystem",
-        "Source/Engine/Foundation",
+        "Source/Engine/Base",
         "Source/Engine/Object",
         "Source/Engine/Scene",
         "Source/ModuleManager",
@@ -7664,7 +7664,7 @@
     "unbind": {
       "exceptPaths": [
         "Source/Core/Subsystem",
-        "Source/Engine/Foundation",
+        "Source/Engine/Base",
         "Source/Engine/Object",
         "Source/Engine/Scene",
         "Source/ModuleManager",

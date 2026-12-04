@@ -2,7 +2,7 @@
 
 #include "Engine/TileMap/TileGridUtil.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/TileMap/TileSetAsset.h"

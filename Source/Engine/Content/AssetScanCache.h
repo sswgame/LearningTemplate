@@ -6,13 +6,13 @@
  *          파일이 없거나 판이 다르면 빈 캐시다(모두 다시 읽는다) — 캐시라 폴백이 아니다. 막 쓴 파일은 두지 않는다(`ContentHash::isStatStable`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

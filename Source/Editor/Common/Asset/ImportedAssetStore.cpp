@@ -21,9 +21,9 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 

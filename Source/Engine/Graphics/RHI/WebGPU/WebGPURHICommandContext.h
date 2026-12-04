@@ -3,8 +3,8 @@
  * @brief WebGPU 기록 컨텍스트입니다(프레임 스트림 · 패스별 커맨드 리스트가 같은 형식). 슬롯은 DX11 처럼 기록 상태에 적었다가 그리기 · 디스패치 직전에 바인드 그룹 0 으로 짓습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"

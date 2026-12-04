@@ -7,9 +7,9 @@
  *          본 수천 개를 도는 배열은 `findFirstNonFinite` 로 한 번에 훑는다 — 지수 비트를 OR 로 모으는 분기 없는 첫 훑기라 벡터화되고, 걸렸을 때만 자리를 찾는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"

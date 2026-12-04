@@ -3,9 +3,9 @@
  * @brief 시간 → 값 커브 값 타입(`FloatCurve`)입니다. 키마다 보간(Constant · Linear · Cubic · Eased)과 접선을 듭니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Curve/BlendCurve.h"
 #include "Engine/Reflection/ReflectionMacros.h"

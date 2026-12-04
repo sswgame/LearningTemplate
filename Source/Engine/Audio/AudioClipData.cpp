@@ -17,9 +17,9 @@
 #include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 namespace sw
 {

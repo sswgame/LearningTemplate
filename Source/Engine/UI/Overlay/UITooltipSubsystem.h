@@ -3,13 +3,13 @@
  * @brief 런타임 UI 의 툴팁과 커서 모양입니다. 호버 경로에서 가장 가까운 위젯의 설명 글(`Widget::getTooltip`)을 머문 뒤 띄우고, 커서 모양(`Widget::getCursorShape`)을 OS 커서로 냅니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

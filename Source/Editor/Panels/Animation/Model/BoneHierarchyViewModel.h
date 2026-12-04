@@ -4,10 +4,10 @@
  * @details 보기 전용이라 명령이 없다. 줄은 깊이를 들어 View 가 트리를 다시 세운다(접힌 노드의 아래 줄은 View 가 건너뛴다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

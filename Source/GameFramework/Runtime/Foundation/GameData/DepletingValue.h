@@ -6,8 +6,8 @@
  *          체력 정본은 이 둘이다. 턴제 · 단순 피해는 키트 칸 + `take`, 실시간 생존(실드 · 기절 · 부활)은 `HealthStateMachine` — Lyra `ULyraHealthComponent` 가 GAS 어트리뷰트 위에 서는 층 나눔과 같다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 #include <type_traits>

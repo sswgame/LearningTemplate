@@ -3,9 +3,9 @@
  * @brief 소리를 내는 것(기계 · 삐걱이는 마루)입니다. 같은 오브젝트의 AI 자극 원천에 소리 반경을 겁니다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"

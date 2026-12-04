@@ -2,9 +2,9 @@
 
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/expected.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw::editor

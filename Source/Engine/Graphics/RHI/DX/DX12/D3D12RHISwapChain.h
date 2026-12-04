@@ -3,11 +3,11 @@
  * @brief 창 하나에 붙는 D3D12 백버퍼 모음입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DXGISwapChain.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 

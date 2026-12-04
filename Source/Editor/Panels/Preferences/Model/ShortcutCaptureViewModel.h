@@ -5,8 +5,8 @@
  *          바꾸는 일은 `IShortcutBindings` 로 받아 에디터 서비스 없이 시험한다(언리얼 Keyboard Shortcuts 의 `FUICommandInfo` 재배치와 Slate 행이 나뉜 것과 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Input/Key.h"

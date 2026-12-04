@@ -5,11 +5,11 @@
  *          영역 번호는 설정 테이블(`NavMeshSettings::_listArea`)의 순서다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/TypedID.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/TypedID.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Navigation/INavMover.h"

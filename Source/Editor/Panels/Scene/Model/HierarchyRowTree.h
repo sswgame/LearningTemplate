@@ -6,10 +6,10 @@
  *          펼침이 바뀔 때만 다시 편다. 큐브 8000 개 루트 씬에서도 구조가 그대로인 프레임에는 행 수에 비례하는 일이 없다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/fixed_string.h"
 
 namespace sw

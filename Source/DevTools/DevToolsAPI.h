@@ -7,7 +7,7 @@
  *          정적 모듈 구성(`SW_STATIC_MODULES` — Web-Release · Android-Release)은 DevTools 가 정적 라이브러리라 매크로가 빈다(정의 둘은 표지로만 남는다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #if !defined( SW_DEVTOOLS_EXPORTS ) && !defined( SW_DEVTOOLS_IMPORTS )
     #error "DevTools headers are only for targets that link DevTools - the engine and shipping targets do not know the dev tools"

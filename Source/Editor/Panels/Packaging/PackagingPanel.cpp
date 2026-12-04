@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Process/Process.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"

@@ -5,9 +5,9 @@
  *          이 설정을 쓰면 기동 오류다 — 비밀번호를 설정 파일에 적는 길 · 공개된 티켓 키를 운영에 남기지 않는다. 같은 모듈(GF_Server_Account) 안에서만 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Security/NetSecurity.h"
 
 namespace sw

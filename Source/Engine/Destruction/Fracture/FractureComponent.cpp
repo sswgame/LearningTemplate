@@ -2,7 +2,7 @@
 
 #include "Engine/Destruction/Fracture/FractureComponent.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"

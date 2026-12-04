@@ -11,10 +11,10 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/FrameTimeBudget.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"

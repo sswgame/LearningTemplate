@@ -3,9 +3,9 @@
  * @brief 뷰의 후처리 블렌더블 경로를 머티리얼로 푸는 게임 스레드 쪽 자리입니다 — 머티리얼 참조를 쥐고, 읽기를 마친 것만 렌더 뷰 설정에 싣습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

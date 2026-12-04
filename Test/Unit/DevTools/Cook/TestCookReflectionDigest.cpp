@@ -6,7 +6,7 @@
 
 #include "DevTools/Cook/CookReflectionDigest.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/FunctionInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"

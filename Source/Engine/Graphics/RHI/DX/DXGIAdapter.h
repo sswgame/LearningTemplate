@@ -8,9 +8,9 @@
  * 고성능 순서(`DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE`)의 첫 하드웨어 어댑터를 고른다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Base/EnginePlatformHeaders.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

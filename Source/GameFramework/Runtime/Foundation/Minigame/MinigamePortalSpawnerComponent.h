@@ -8,7 +8,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

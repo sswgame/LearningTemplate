@@ -3,9 +3,9 @@
  * @brief 표준 출력 로그 장치입니다(Windows 콘솔 색상 / POSIX ANSI 이스케이프).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Output/ILogOutput.h"
 
 namespace sw

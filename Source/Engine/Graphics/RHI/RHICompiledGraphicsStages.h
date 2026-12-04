@@ -7,10 +7,10 @@
  *          Godot `shader_create_from_spirv` 가 스테이지 묶음 바이트코드를 받는 자리와 같다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"

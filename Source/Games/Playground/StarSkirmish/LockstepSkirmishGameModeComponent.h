@@ -4,8 +4,8 @@
  * @details RTS 키트(`GF_RealTimeStrategy`)와 락스텝 키트(`GF_NetLockstep`)를 섞는 게임 몫이다(키트끼리는 서로 모른다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

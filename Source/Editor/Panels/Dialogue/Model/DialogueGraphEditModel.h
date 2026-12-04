@@ -3,8 +3,8 @@
  * @brief 대화 그래프를 고치는 명령입니다. ImGui 없이 그래프 값만 다룹니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 

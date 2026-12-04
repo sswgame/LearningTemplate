@@ -4,9 +4,9 @@
  * @details 씬에 이것이 없으면 게임 카메라가 리스너입니다(`SceneAudioSubsystem`). 칸 번호(`_listenerIndex`, 0..3)가 같은 것이 여럿이면 나중 것이 이깁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Object/Component/SceneComponent.h"

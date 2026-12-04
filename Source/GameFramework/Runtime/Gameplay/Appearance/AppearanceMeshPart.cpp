@@ -3,11 +3,11 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceMeshPart.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/LRUCache.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"

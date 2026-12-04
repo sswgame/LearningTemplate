@@ -4,8 +4,8 @@
  * @details 스위트 파일이 아니다 — 저장소 · 캐시 · 영수증 · 푸시 끝단 테스트(키트 DLL)가 include 한다. 실제 계정 · 키는 쓰지 않고 키는 케이스마다 새로 만든다(`INetSecurityProvider`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Process/Process.h"
 #include "Core/Time/IClock.h"
 

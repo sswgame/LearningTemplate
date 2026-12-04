@@ -2,10 +2,10 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"

@@ -5,9 +5,9 @@
  *          핸들(`SharedAssetHandle<에셋>`)을 값으로 들거나 `request` 를 부르는 쪽이 이 헤더를 포함한다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/File/PathText.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 

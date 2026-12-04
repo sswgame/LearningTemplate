@@ -59,7 +59,7 @@ CODE_ROOTS = ("Source/", UNIT_TEST_ROOT, "Test/Framework/")   # 코드 규칙을
 
 def is_test_path(path_string: PathLike) -> bool:
     """저장소 기준 경로가 테스트 소스(`Test/` 아래)인지.
-    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h)와 같은 자리를 본다."""
+    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `isTestSourcePath`(Core/Base/DevSourcePath.h)와 같은 자리를 본다."""
     text = normalize_path(path_string)
     return text.startswith("Test/")
 

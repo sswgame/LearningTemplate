@@ -8,8 +8,8 @@
  *          언리얼 RHI 의 프레임 펜스(`FRHIGPUFence` 링 + `MaxFramesInFlight`)와 Godot `RenderingDevice` 의 프레임 링(`frames[frame_count]` + 칸 펜스 대기)과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"
 

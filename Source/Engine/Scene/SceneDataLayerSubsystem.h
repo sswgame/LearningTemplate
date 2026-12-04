@@ -24,13 +24,13 @@
  * 짓지 않은 묶음의 씬 오브젝트는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_listNode` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 씬 오브젝트를 잃지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Scene/SceneDataLayerState.h"

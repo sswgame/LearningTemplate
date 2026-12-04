@@ -3,7 +3,7 @@
  * @brief 키트 시뮬레이션의 `writeState` 와 `readState` 테스트가 함께 쓰는 바이트 비교와 결정성 확인입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"

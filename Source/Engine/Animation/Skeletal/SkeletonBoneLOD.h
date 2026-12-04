@@ -7,10 +7,10 @@
  *          유닛의 사용처가 내는 목록(소켓 · 어태치먼트 · 리그 · 물리 · 알림 — `SkeletalMeshComponent::requireBones`)의 합이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/String/Name/hashed_string.h"
 

@@ -5,10 +5,10 @@
  *          Slate 뷰가 나뉜 것과 같다). 일정 시스템은 바꾸지 않고 읽기 질의만 쓴다. 시스템은 그리기마다 `refreshSystems` 가 다시 찾는다(포인터는 그 프레임 안에서만 쓴다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 // NPC 하루 계획(`ScheduleSimulation::getPlan`)을 일정 디버그 창의 표 행으로 바꾸는 화면 없는 변환입니다. ImGui 를 모르므로 EngineTest 가 직접 컴파일해 테스트합니다(`TestScheduleTimelineRows.cpp`). 시각은 그날의 분입니다.

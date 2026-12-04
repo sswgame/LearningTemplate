@@ -3,10 +3,10 @@
  * @brief 화면이 처리하지 않은 UI 명령(`_command`)을 받는 전역 명령 표입니다. 게임 흐름의 일(타이틀로 가기, 끝내기)을 엔진 화면이 모른 채 이어 줍니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"

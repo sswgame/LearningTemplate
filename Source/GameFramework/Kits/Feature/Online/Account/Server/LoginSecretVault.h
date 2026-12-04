@@ -8,9 +8,9 @@
  *          - 스레드 안전하다(호출마다 AEAD 객체를 새로 만든다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/SecretText.h"

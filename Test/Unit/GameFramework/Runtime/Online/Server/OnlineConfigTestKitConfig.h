@@ -3,9 +3,9 @@
  * @brief 온라인 서버 설정 테스트의 키트 설정 형식입니다. 리플렉션 파서가 헤더만 읽으므로 테스트 `.cpp` 밖에 둡니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

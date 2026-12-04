@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

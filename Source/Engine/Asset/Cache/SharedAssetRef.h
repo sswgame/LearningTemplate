@@ -13,7 +13,7 @@
  *          그래도 날 포인터를 멤버로 들지 말고 쓸 때마다 `get` 으로 꺼낸다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/Cache/WeakInternTable.h"

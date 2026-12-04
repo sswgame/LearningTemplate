@@ -8,8 +8,8 @@
  * 따로 두는 것과 같은 나눔이고, 깊이 · 그림자 패스는 위치 구간만 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"

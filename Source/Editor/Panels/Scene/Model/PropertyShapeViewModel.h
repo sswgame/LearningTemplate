@@ -35,10 +35,10 @@
  *          컴포넌트 수 · 모드가 늘 규모를 보고 ezEngine 조작기 속성처럼 프로퍼티 메타 선언 하나로 모았다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
 #include "Core/Memory/Memory.h"
 
@@ -46,7 +46,7 @@
 #include "Editor/Panels/Scene/Model/PropertyShapeValue.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/TextAddress.h"
 
 namespace sw

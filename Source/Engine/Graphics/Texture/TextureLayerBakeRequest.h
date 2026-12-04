@@ -7,10 +7,10 @@
  *          언리얼 `UKismetRenderingLibrary::DrawMaterialToRenderTarget` · 유니티 `CommandBuffer.Blit` 으로 런타임 데칼을 굽는 자리와 같다(기억에 의존한 비교). 식은 `skin_layer_composite.hlsli` 와 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "binding_slots.hlsli"

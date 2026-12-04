@@ -5,12 +5,12 @@
  *          언리얼 `IPlatformFile` 체인 · Godot `FileAccess` + `PackedData` 와 같은 자리다(기억). 콘텐츠만 여기를 지난다 — 사용자 저장 · 로그 · 개발 도구는 `FileUtil` 그대로다(웹 OPFS · 앱 전용 폴더가 경로로 보인다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

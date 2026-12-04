@@ -7,8 +7,8 @@
  *          언리얼은 `FMeshBatch`(게임 쪽 서술)와 `FMeshDrawCommand`(렌더 쪽 바인딩)를 나눈다(기억에 의존).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"

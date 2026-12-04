@@ -6,10 +6,10 @@
  *          서브시스템마다 손으로 쓰는 되돌리기 재정의는 빠뜨려도 컴파일이 잡지 못했다. 값을 이 칸으로 쥐면 되돌리기가 함께 걸린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include <type_traits>

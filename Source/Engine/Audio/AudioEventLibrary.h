@@ -7,19 +7,19 @@
  *          (`AudioEngine::postEvent( "Footstep", emitter )`). 어떤 클립을 어떻게 낼지는 이 데이터가 정한다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Base/LoopMode.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

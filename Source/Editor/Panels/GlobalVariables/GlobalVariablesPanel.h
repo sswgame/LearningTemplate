@@ -4,9 +4,9 @@
  * @details 보일 목록 · 핀 · 프리셋은 `GlobalVariablesViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기와 검색 글 · 프리셋 이름 입력란 · 모듈별 묶기 토글만 든다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"

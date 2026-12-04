@@ -5,9 +5,9 @@
  *          대화 그래프는 리플렉션 목록으로, 애니메이션 그래프는 손으로 쓴 XML 의 `<comments>` 로 읽고 쓴다. 에디터는 `EditorNodeGraph::drawComments` 가 그린다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

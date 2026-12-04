@@ -8,7 +8,7 @@
  *          셰이더도 같다 — 소스 실행은 쓰일 때 컴파일하고 이 기계의 캐시(`Bin/Saved`, 언리얼 DDC)에 남긴다. 쿠킹본(스테이징 · 팩)은 읽지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

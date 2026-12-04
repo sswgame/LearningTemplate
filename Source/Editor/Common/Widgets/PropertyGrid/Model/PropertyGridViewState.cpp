@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 
 namespace sw::editor
 {

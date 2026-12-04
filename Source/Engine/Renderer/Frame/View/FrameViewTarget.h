@@ -3,8 +3,8 @@
  * @brief 뷰 하나가 프레임을 넘어 유지하는 렌더 상태(`FrameViewTarget`)입니다. 렌더러와 그 협력 객체(트랜지언트 · 후처리 · 가림)가 뷰를 인자로 받아 씁니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"

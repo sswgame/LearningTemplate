@@ -6,9 +6,9 @@
  *          쪽은 `GPUSceneBuilder` 다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/EnumUtil.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"

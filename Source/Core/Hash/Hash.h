@@ -11,10 +11,10 @@
  *          (`Local` 과 나머지)으로 흡수해, 부르는 쪽은 이 함수 하나와 알고리즘 인자만 고른다. 컨테이너 기본 해시 `DefaultHash` 도 `Local` 을 부른다.
  */
 #pragma once
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Hash/RandomMix.h" // 황금비 곱 · boost hash_combine 식(`Local`)
 
 #include <cmath>

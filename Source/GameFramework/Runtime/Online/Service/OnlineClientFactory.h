@@ -5,9 +5,9 @@
  *          등록을 빠뜨려 응답이 안 오는 길이 없습니다. 서버 키트의 `SW_REGISTER_ONLINE_SERVER_KIT` 와 같은 모양이고, 언리얼 Online Services 의 인터페이스 등록 자리입니다(기억에 의존).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"

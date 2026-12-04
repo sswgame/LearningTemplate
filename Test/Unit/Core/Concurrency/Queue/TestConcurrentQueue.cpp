@@ -5,10 +5,10 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Framework/TestCaseRegistration.h"
 

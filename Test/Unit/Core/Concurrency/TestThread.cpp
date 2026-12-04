@@ -18,7 +18,7 @@
 #include "Framework/ThreadTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #endif
 
 using namespace sw;

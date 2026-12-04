@@ -3,7 +3,7 @@
  * @brief 기동 초기(에셋 · 헤드리스 판정 직후, RHI 디바이스 생성 앞)에 스플래시 창을 띄우는 기동 단계입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Window/SplashWindow.h"

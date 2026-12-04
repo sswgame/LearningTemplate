@@ -12,10 +12,10 @@
  *          능력은 컴퓨트(`RHICapabilities::_bCompute`) 하나다 — 없으면 PSO 가 없고 프로브 갱신이 오류로 알린다(`RealtimeProbeUpdater::prepare`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"

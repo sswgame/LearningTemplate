@@ -3,10 +3,10 @@
  * @brief UI 배율 규칙(해상도에서 배율을 구하는 UMG DPI 곡선에 해당)과 뷰포트 계산을 정의합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Content/AssetID.h"

@@ -11,10 +11,10 @@
  *          화면은 아직 없고 개발 명령(`playground.online.*`)과 감시 값(`Playground.Online*`)으로 시나리오가 끝단을 판정합니다(`automation/shooter3d_onlinesession.scenario.xml` · `shooter3d_onlinematch.scenario.xml`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/NetConnectionState.h"

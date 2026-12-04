@@ -4,9 +4,9 @@
  * @details 게임은 뷰모델 세터만 부르면 된다. 클라이언트 전용 소스다 — 게임 코드는 이 컴포넌트를 모르고 `IHUDViewModelBinder` 로 뷰모델을 건다(전용 서버는 짓지 않는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"

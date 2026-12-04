@@ -4,10 +4,10 @@
  * @details 창과 로그를 모르는 순수 함수라 단위 테스트(`SW_TEST_CASE`)로 글자만 확인할 수 있습니다. 사용자가 캡처한 화면에서 어느 시나리오 · 백엔드 · 단계 · 프레임인지 읽으려는 것이 목적입니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

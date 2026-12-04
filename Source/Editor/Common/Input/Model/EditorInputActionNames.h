@@ -7,7 +7,7 @@
  *          코드는 열거자로 묻고 이름(`hashed_string`)은 주인(`EditorShortcutMap`)이 한 번 만든다 — 묻는 곳마다 글을 intern 하지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 // 열거자와 데이터 이름을 한 목록에서 낸다. 따로 적으면 차례가 어긋나 다른 액션을 읽는다.
 #define SW_EDITOR_INPUT_ACTION_LIST( X )                                 \

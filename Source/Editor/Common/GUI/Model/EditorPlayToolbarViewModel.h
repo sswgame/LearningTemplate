@@ -5,8 +5,8 @@
  *          툴바가 프레임 사이에 기억하는 보기 값(Step N 칸 · 확인 모달 · 넘침 폭)은 `EditorPlayToolbarUIState` 로 이 모델이 든다(에디터 범위 상태 저장소의 한 칸).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"

@@ -7,12 +7,12 @@
  *          렌더 스레드 객체다 — 렌더 스레드(또는 렌더 스레드를 재운 뒤의 호출)만 만진다. 수(`getCount`)만 다른 스레드가 읽는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

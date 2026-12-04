@@ -5,7 +5,7 @@
  *          `CrashHandler::_s_pInstalled` 로 찾는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"

@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Widgets/RotatorWidget.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 

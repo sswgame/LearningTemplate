@@ -5,7 +5,7 @@
  *          값이 달라지게 한다. 일괄 경로(파도 · 모드)와 기준 길(오브젝트 칸)이 같은 값을 내는지 본다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"

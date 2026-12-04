@@ -4,9 +4,9 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
-#include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/QuitRequestSubsystem.h"
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"

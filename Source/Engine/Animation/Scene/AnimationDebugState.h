@@ -3,10 +3,10 @@
  * @brief 애니메이션 진단 상태 — 그래프 상태 · 상태 시각 · 이번 프레임 알림 · 커브 · 루트 모션 · 스프라이트 프레임입니다(되감기 기록 · 패널이 읽는다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"

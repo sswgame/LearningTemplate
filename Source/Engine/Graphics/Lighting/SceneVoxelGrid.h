@@ -6,8 +6,8 @@
  *          `traceVoxelRay` 다. 두 셰이더의 식을 CPU 에서 보는 기준 구현은 테스트 헤더 `SceneVoxelReference.h` 다(식을 고치면 함께 고친다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"

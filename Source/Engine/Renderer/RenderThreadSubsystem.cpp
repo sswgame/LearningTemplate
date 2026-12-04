@@ -2,8 +2,8 @@
 
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemHost.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"

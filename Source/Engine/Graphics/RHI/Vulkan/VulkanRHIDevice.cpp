@@ -2,16 +2,16 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
@@ -24,22 +24,21 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include <vulkan/vulkan_win32.h>
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/Xlib-xcb.h>
     #include <vulkan/vulkan_xcb.h>
     #include <vulkan/vulkan_xlib.h>
     #include <xcb/xcb.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 #elif defined( SW_PLATFORM_ANDROID )
     #include <vulkan/vulkan_android.h>
 #else
     #error "Unsupported platform"
 #endif
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"

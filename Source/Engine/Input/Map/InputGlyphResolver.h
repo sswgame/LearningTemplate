@@ -5,9 +5,9 @@
  *          언리얼 CommonInput 이 Enhanced Input 매핑과 따로 플랫폼별 키 아이콘을 고르는 것과 같은 나눔이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

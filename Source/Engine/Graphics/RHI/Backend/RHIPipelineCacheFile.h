@@ -4,12 +4,12 @@
  * @details 언리얼 `FVulkanPipelineCacheFile` · D3D12 드라이버 PSO 캐시 자리다. 캐시 객체는 백엔드가 가지고, 이 형식은 바이트를 언제 어디에 쓰는지만 안다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/TimePoint.h"

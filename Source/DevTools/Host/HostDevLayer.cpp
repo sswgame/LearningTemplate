@@ -1,10 +1,10 @@
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/File/PlatformFileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -13,8 +13,8 @@
 #include "DevTools/Host/EditorModuleHeadlessSession.h"
 #include "DevTools/IDevToolsClientPart.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Engine.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 

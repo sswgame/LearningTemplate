@@ -20,13 +20,13 @@
  *            쓴 팩의 페이로드를 촘촘히 옮겨 다시 쓴다(`compactCommitted` — 조각 복사, 드문 길).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Content/Pack/PackHeader.h"

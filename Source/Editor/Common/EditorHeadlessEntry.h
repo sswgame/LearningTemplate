@@ -4,7 +4,7 @@
  * @details 표를 채우는 매크로(`SW_IMPLEMENT_EDITOR_MODULE`)와 항목마다 한 파일인 정의(`AssetImportEntry.cpp` · `LocalizationToolEntry.cpp` · `AssetReferenceCheckEntry.cpp`)가 이 선언을 함께 본다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -2,16 +2,16 @@
 
 #include "Engine/Text/FontSubsystem.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/BuildConfig.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/SystemFontLocator.h"

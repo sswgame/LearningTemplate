@@ -8,16 +8,16 @@
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/Foundation.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"

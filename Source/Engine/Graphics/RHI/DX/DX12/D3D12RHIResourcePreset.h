@@ -16,7 +16,7 @@
  *       넘칠 때 조용히 작은 버퍼가 됩니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include <d3d12.h>
 

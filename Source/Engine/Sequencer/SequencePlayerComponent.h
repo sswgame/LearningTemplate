@@ -3,13 +3,13 @@
  * @brief SequenceAsset 을 재생하고, 씬의 바인딩 표로 묶은 대상 오브젝트에 클립 · 키 · 구간 동작 · 이벤트를 적용합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"

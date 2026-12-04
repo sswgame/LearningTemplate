@@ -3,9 +3,9 @@
  * @brief 이동 클립의 발 속도를 측정하고, 실제 이동 속도에 맞는 재생 속도를 구합니다(발 미끄러짐 줄이기).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 

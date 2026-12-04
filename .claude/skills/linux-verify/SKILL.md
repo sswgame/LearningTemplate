@@ -28,7 +28,7 @@ description: "이 저장소의 Linux 검증 절차: WSL 클론 빌드, Xvfb 에�
 - 멈출 때는 `stop` 을 쓴다. 게임 프로세스는 이름이 `GameThread` 로 바뀌어 `App` 으로 찾으면 놓치고, Xvfb 도 남는다.
 - 긴 체인은 백그라운드로 돌리고 알림을 기다린다. 결과를 짐작해 말하지 않는다.
 - 로그: `~/LT-linux/build/Linux-Release/Testing/Logs/Scenario.<이름>.vk.log`. 판정 경고 밖의 Error · Warning 분류는 로그를 직접 읽는다.
-- X11 헤더 주의: `Core/Foundation/X11Headers.h` 는 `None` · `True` · `False` · `Success` 매크로를 지운다. Windows 빌드는 이 코드를 컴파일하지 않으니 X11 을 고치면 `build` 로 확인한다.
+- X11 헤더 주의: `Core/Base/X11Headers.h` 는 `None` · `True` · `False` · `Success` 매크로를 지운다. Windows 빌드는 이 코드를 컴파일하지 않으니 X11 을 고치면 `build` 로 확인한다.
 
 ## 클론 환경 (WSL `~/LT-linux`)
 

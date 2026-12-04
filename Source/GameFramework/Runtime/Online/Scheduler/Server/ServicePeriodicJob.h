@@ -8,7 +8,7 @@
  *          서비스의 틱(맡긴 스레드)에서만 쓴다. 저장소 일 자체는 `ServiceStoreTracker::submit` 으로 맡긴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"

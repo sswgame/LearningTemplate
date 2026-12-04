@@ -3,9 +3,9 @@
  * @brief 머티리얼 퍼뮤테이션입니다. 셰이더 define 이름, 정적 스위치 · 멀티 컴파일 · 용도의 서술(묶음 `MaterialPermutationDef` 는 MaterialDef.h), define 목록과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/EngineMinimal.h"

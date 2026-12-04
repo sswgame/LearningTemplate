@@ -2,8 +2,8 @@
 
 #include "GameFramework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Object/GameObject/GameObject.h"

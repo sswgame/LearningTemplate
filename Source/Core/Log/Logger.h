@@ -9,15 +9,15 @@
  * 글자 상수 id 를 붙인다(`LogEntry::_pID`, 테스트는 `ScopedLogCollector::countWithID`). 감싸는 백엔드(`ILogBackend::writeEvent`)는 사건을 그대로 넘겨야 한다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/SourceLocation.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/BuildConfig.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/ObserverSlot.h"
-#include "Core/Foundation/SourceLocation.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/String/formatString.h"
 

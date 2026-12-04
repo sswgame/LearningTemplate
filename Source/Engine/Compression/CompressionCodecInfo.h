@@ -3,10 +3,10 @@
  * @brief Engine 이 외부 라이브러리로 구현한 압축 코덱들의 등록 목록을 한곳에 둡니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 
 namespace sw
 {

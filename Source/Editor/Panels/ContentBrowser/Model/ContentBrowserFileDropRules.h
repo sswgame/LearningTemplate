@@ -6,9 +6,9 @@
  *          언리얼 콘텐츠 브라우저 · 유니티 Project 창의 파일 놓기와 같은 자리이고, 받는 확장자는 파일 대화상자 임포트와 같은 표다(`EditorAssetTypeRegistry::appendImportExtensions`).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

@@ -7,10 +7,10 @@
  *          스프링 사슬과 같은 시뮬레이션을 쓴다 — 머리카락 · 꼬리 노드(`SpringChain`)와 따로 두는 것은 물성 출처뿐이다(언리얼 AnimDynamics · 유니티 Dynamic Bone 과 같은 길).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Rig/RigBodyInput.h"

@@ -3,8 +3,8 @@
  * @brief 점광 하나입니다. 위치 · 색 · 세기 · 반경을 선언으로 다룹니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Reflection/ReflectionMacros.h"

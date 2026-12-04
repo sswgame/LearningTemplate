@@ -2,8 +2,8 @@
 
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/ByteReader.h"

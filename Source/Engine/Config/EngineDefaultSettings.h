@@ -4,7 +4,7 @@
  * @details 읽는 쪽은 기동 단계 `EngineDefaultAssetsSubsystem`(에셋 층)이다. 창구는 설정 층에 두어 그보다 아래 층(에셋 정체성 규칙)도 자기 값을 등록한다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"

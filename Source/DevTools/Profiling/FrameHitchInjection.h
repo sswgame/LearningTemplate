@@ -7,9 +7,9 @@
  *          개발 도구 단위라 배포 빌드에는 형식째 없습니다 — 출시 빌드에 프레임을 붙잡는 길을 남기지 않습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

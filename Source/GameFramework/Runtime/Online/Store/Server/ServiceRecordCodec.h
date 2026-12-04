@@ -15,9 +15,9 @@
  *          Nakama 저장소 객체(컬렉션마다 JSON 값) · PlayFab 의 키마다 형식 있는 값과 같은 자리다. 언리얼 · 유니티 · Godot 엔진엔 서버 저장소가 없다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Format/DurableRecordType.h"

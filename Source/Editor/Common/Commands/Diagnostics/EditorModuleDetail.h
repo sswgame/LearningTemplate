@@ -3,10 +3,10 @@
  * @brief 모듈 창 상세 영역 한 모듈의 내용(값)과, 모듈 켜고 끄기의 ImGui 없는 반쪽(프로젝트 매니페스트의 `_listModuleOverride` 고쳐 쓰기 · 바꿨을 때의 미리보기)입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/EditorExports.h"
 

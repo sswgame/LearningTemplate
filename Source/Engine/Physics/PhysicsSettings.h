@@ -9,16 +9,16 @@
  *          표는 2D 와 3D 가 함께 쓰고, 2D 콜라이더(`BoxCollider2DComponent`)도 2D 씬의 바디라 같은 표를 받는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"

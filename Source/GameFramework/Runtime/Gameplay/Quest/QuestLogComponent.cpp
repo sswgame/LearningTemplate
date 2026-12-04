@@ -2,8 +2,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Foundation/BuildConfig.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/GameObject/GameObject.h"

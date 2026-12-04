@@ -4,8 +4,8 @@
  * @details 씬 서브시스템 계약 옆에 둔다 — 기능 폴더(Physics · Audio)가 씬 매니저 헤더를 include 하지 않고 정책을 읽게.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

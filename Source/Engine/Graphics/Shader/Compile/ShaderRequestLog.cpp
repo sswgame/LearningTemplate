@@ -3,17 +3,17 @@
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineParallel.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 

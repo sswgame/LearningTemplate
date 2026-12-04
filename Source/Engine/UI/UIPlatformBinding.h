@@ -8,9 +8,9 @@
  *          클립보드는 플랫폼이 운영체제 클립보드를 이으면(`PlatformClipboard::isAvailable`) 글 입력 칸의 복사 · 붙여넣기가 다른 프로그램과 오간다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -18,7 +18,7 @@ namespace sw
     class GenericWindow;
     class Widget;
 
-    enum class HostKind : uint8; // Engine/Foundation/EngineSubsystemHost.h
+    enum class HostKind : uint8; // Engine/Base/EngineSubsystemHost.h
 
     /**
      * @class UIPlatformBinding

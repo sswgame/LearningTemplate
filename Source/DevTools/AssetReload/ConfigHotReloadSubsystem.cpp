@@ -11,9 +11,9 @@
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/FileWatch/FileWatchService.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "sw/config/ConfigConstants.h"
 

@@ -6,11 +6,11 @@
  *          언리얼 `FAndroidPlatformFile`(APK 안 OBB · 에셋을 경로로 보이게 한다) · Godot `FileAccessAndroid`(`res://` → AAssetManager)와 같은 자리다(기억).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/IContentFileSource.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

@@ -11,10 +11,10 @@
  *          JDBC 의 `Driver`, `Connection`, `ResultSet` 과 ADO.NET 의 `DbProviderFactory`, `DbConnection` 에 해당한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

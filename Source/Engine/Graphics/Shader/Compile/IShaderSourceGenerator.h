@@ -5,10 +5,10 @@
  *          `docs/agents/Rendering.md` "머티리얼 그래프"). 개발 구성에서 등록이 0 이면 쿠킹 실패다 — 낡은 생성물로 굽지 않는다. 배포 구성은 생성기가 없다(굽기 전 생성물이 이미 맞다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 

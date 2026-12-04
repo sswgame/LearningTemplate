@@ -6,10 +6,10 @@
  *          쓰는 곳: `WebSocketAcceptTransport`(서버 수락). 언리얼 WebSocketNetworking 플러그인의 서버(libwebsockets)와 같은 자리다(기억).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/StreamTransportDesc.h"
 

@@ -5,9 +5,9 @@
  *          장치 콜백 별칭은 `RHIDeviceCallbacks.h`, 버퍼 구간은 `RHIBufferSlice.h` 에 있다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
-#include "Engine/Foundation/RHIDescriptorIndex.h"
+#include "Engine/Base/RHIDescriptorIndex.h"
 
 #include <cstddef>
 #include <type_traits>

@@ -5,8 +5,8 @@
  *          (유니티 Game 뷰가 PlayModeView 상태(화면 비율 · 포커스)와 IMGUI 그리기를 나누는 것과 같다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"

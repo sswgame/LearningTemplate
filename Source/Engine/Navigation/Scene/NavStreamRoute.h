@@ -14,8 +14,8 @@
  *          대략 그래프가 없는 내비메시(스트리밍하지 않는 씬 · 런타임 베이크)는 이 길을 타지 않는다 — 모든 타일이 늘 끼워져 있다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Navigation/NavPath.h"

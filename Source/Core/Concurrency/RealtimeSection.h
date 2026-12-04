@@ -8,10 +8,10 @@
  *          언리얼 Audio Mixer · Wwise · FMOD 가 오디오 스레드에서 할당 · 잠금을 하지 않는 규칙을 실행 중에 확인하는 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

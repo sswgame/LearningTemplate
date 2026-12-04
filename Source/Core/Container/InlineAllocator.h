@@ -3,8 +3,8 @@
  * @brief SBO(Small Buffer Optimization)용 인라인 버퍼 할당자입니다.
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

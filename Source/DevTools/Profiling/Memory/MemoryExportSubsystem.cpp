@@ -9,8 +9,8 @@
 #include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
 #include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/AutomationWatchRegistration.h"

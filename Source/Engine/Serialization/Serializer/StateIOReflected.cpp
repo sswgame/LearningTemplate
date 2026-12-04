@@ -1,11 +1,11 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Reflection/EnumInfo.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectValueBinding.h"

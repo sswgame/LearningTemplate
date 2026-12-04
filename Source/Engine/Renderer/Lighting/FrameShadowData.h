@@ -7,10 +7,10 @@
  *          렌더 스레드는 씬을 못 보므로 여기서 만든 값(`FrameShadowData`, `ViewShadowData`)만 패킷으로 넘어갑니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 

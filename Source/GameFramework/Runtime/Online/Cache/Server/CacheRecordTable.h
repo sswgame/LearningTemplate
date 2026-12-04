@@ -6,8 +6,8 @@
  *          - 레코드가 아닌 값(id · 있음 표시 · 정수 셈)은 `CacheValue::makeID` · `readID` · `makeMarker` · `readCounter` 가 맡는다(ICacheStore.h).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Cache/Server/ICacheStore.h"

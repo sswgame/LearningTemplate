@@ -12,8 +12,8 @@
  *          하늘 · 안개를 맡는 쪽은 컴포넌트 하나뿐이라 갈아 끼우는 칸(델리게이트 · 묶기)을 두지 않는다 — 다른 원천이 생기면 그때 이 찾기를 고친다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 

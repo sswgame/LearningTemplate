@@ -3,16 +3,16 @@
 #include "DevTools/Cook/CookCache.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw

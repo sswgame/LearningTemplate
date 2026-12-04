@@ -9,12 +9,12 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
 
@@ -22,7 +22,7 @@
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 
 namespace sw
 {

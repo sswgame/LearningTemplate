@@ -9,8 +9,8 @@
  *          유니티 Gaming Services Economy 의 `MakeVirtualPurchaseAsync` 와 같은 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"

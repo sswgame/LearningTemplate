@@ -13,9 +13,9 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
-#include "Engine/Foundation/EngineScope.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/ModuleObjectRegistrar.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"

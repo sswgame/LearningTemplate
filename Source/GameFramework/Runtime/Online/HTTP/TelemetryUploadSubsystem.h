@@ -12,8 +12,8 @@
  *          언리얼은 `IAnalyticsProvider` 를 설정(`[Analytics]`)으로 고르고 크래시는 `CrashReportClient` 가 `DataRouterUrl` 로 보낸다(기억에 의존). 끝점이 설정인 것은 같다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/DedicatedWorker.h"

@@ -4,7 +4,7 @@
  * @details 피킹 · 상자 선택 · 빌보드 모으기처럼 Model 이 화면 좌표로 판정하는 일이 같은 규칙(근평면 w 0.001, 캔버스 왼쪽 위가 원점)을 쓴다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"

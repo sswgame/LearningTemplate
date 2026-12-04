@@ -2,10 +2,10 @@
 
 #include "Engine/Graphics/Shader/Compile/ShaderReachableText.h"
 
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/CharUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

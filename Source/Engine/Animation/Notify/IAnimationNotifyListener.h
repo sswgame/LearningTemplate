@@ -7,9 +7,9 @@
  *          (병렬 워커, `_bFromTick`)에서 호출한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Animation/IAnimationPlayable.h"

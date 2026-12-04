@@ -3,8 +3,8 @@
  * @brief 표준 키보드 입력 장치입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/Key.h"

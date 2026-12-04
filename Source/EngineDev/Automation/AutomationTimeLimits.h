@@ -5,8 +5,8 @@
  *          여기는 형식과 대소 관계(static_assert)만 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "sw/config/TimeLimits.gen.h"
 

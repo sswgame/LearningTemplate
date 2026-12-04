@@ -3,7 +3,7 @@
 #include "Engine/Character/Fit/BodyShapeSet.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"

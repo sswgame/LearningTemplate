@@ -3,8 +3,8 @@
 // EXPECT-GEN: R=sw::fixture::ReplicatedSchemaHost|F=_health:int32:min=0:max=100:int|
 // EXPECT-NOT-GEN: F=_listCache
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

@@ -3,8 +3,8 @@
  * @brief 시간축 위젯(`EditorTimeline`) 하나가 프레임 사이에 드는 값입니다(고른 키 끌기 · 눈금자 구간 선택 · 시각 입력 칸). ImGui 를 모르는 값이라 패널 헤더가 값으로 든다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw::editor
 {

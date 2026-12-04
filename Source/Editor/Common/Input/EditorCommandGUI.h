@@ -3,8 +3,8 @@
  * @brief 커맨드 레지스트리를 ImGui 메뉴에 연결합니다(등록 줄로 다시 만들기 · 메뉴 항목). 단축키는 에디터 입력 맵(`EditorInputActionSubsystem`)이 판정합니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

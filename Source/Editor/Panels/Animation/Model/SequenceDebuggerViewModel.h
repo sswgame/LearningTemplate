@@ -4,12 +4,12 @@
  * @details 창은 읽기 전용이다(고치려면 시퀀서 패널). 플레이어 고르기는 보기 상태라 되돌리기에 남지 않는다. `docs/agents/EditorUI.md` MVVM 계약.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw
 {

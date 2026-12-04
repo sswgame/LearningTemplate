@@ -3,9 +3,9 @@
  * @brief 파라미터 하나나 둘로 여러 클립의 포즈를 섞는 포즈 블렌드 스페이스입니다(언리얼 Blend Space, 유니티 Blend Tree 에 해당합니다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

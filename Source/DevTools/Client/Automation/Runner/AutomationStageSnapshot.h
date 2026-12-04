@@ -5,10 +5,10 @@
  *          게임 인스턴스와 씬이 내려가고 새 인스턴스가 서기 전에 찍는다 — 새 게임이 정당하게 만든 것과 섞이지 않는다. 언리얼 Gauntlet 이 테스트마다 새 프로세스를 띄우는 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 namespace sw
 {

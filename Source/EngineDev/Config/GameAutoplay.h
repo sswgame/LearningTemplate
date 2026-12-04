@@ -4,8 +4,8 @@
  * @details 등록 틀만 여기 있다. 게임 `Dev/` 가 쓰고 배포는 짓지 않으므로 EngineDev 다(게임 모듈은 개발 구성에서만 EngineDev 를 링크한다). 켜는 장치(콘솔 `autoplay` · 런타임 칸 `IGameAutoplayQuery` 를 채우는 서브시스템)는 개발 도구 `DevTools/Diagnostics/GameAutoplaySubsystem.cpp` 다 — 게임 모드는 이 헤더를 모르고 칸만 읽는다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "EngineDev/EngineDevAPI.h"

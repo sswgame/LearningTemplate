@@ -3,11 +3,11 @@
  * @brief 읽을 때 처리기 표로 검사 · 해석한 지역 모듈(`ZoneCompiledModule`)과 프로필(`ZoneCompiledProfile`), 그 매개변수 · 위치 값 형식입니다. 처리기 계약은 `IZoneModuleProcessor`.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/ByteOrderCodec.h"

@@ -16,10 +16,10 @@
  * @note 슬롯 u4(`SW_SLOT_GPU_MESSAGE_UAV`)를 컴퓨트 · 그래픽스 단계가 함께 쓴다. SRV t 띠는 꽉 차 있어 t 가 아니라 u 다. DX11 픽셀 셰이더는 렌더 타깃이 넷 이하인 패스에서만 걸린다(binding_slots.hlsli 3 절).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 

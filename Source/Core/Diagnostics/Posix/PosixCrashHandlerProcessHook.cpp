@@ -11,7 +11,7 @@
 #include <ctime>
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
     #include <pthread.h>
     #include <unistd.h>

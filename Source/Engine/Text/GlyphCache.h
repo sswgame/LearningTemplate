@@ -10,13 +10,13 @@
  *          언리얼 Slate 도 아틀라스가 차면 플러시를 요청해 다음 프레임 첫머리에 비운다 — Slate 는 통째로, 여기서는 최근 글리프를 옮겨 살린다.)
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Foundation/FrameTimeBudget.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"
 

@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {

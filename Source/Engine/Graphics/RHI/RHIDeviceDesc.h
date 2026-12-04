@@ -3,7 +3,7 @@
  * @brief RHI 장치를 만들 때 넘기는 서술체입니다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 

@@ -7,8 +7,8 @@
  *          이 헤더는 위 층 형식 이름을 모른다.
  */
 #pragma once
+#include "Core/Base/PassKey.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/PassKey.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

@@ -5,15 +5,15 @@
  *          (언리얼 애니메이션 시퀀스 에디터의 미리보기 씬 상태와 뷰포트가 나뉜 것과 같다). 씬은 패널이 넘긴다(모델은 씬을 갖지 않는다).
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/LoopMode.h"
+#include "Engine/Base/GameObjectHandle.h"
+#include "Engine/Base/LoopMode.h"
 
 namespace sw
 {

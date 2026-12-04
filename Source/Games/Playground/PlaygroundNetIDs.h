@@ -5,7 +5,7 @@
  *          표에서만 나오고(`NetObjectTypeID`), 표가 겹침을 컴파일에서 멈춘다. 오브젝트 id 범위는 복제 서버(허브 · 사격장)마다 한 공간이고 아래 static_assert 가 본다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Network/NetTableID.h"
 

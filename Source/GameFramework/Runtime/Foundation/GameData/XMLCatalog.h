@@ -3,9 +3,9 @@
  * @brief XML 데이터 표(카탈로그)의 로드 함수(`loadFromAsset` — 종류의 로더만 부른다, `loadFromDetachedText`)를 한 번만 적는 CRTP 베이스를 정의합니다.
  */
 #pragma once
+#include "Core/Base/StagedRead.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/StagedRead.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

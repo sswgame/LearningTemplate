@@ -3,8 +3,8 @@
  * @brief Windows XInput 게임패드 구현입니다(GamepadDevice 상속).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 

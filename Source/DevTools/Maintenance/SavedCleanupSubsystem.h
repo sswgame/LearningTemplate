@@ -6,11 +6,11 @@
  *          버릴 것은 먼저 `Saved/.Trash` 로 옮기고(이름만 바꿔 곧바로 끝난다) 지우기는 자기 스레드가 뒤에서 한다 — 기동을 늦추지 않고 공용 일꾼을 붙잡지 않으며, 덜 지운 것은 다음 기동이 잇는다. 셰이더 캐시 · 에디터 상태 · 사용자 설정은 보지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "DevTools/DevToolsAPI.h"

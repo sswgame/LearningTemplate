@@ -3,12 +3,12 @@
  * @brief 청크로 나눈 유한한 복셀 월드입니다. 보이는 범위의 청크만 사전에 올려 두고, 블록을 읽고 쓰며, 다시 메싱할 청크의 판 번호를 올립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"

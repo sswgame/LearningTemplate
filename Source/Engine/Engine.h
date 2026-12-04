@@ -3,18 +3,18 @@
  * @brief 엔진 코어의 메인 루프와 서브시스템 소유권을 관리합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineFrameHooks.h"
-#include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Presentation/ViewCameraProvider.h"

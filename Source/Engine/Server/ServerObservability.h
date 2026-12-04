@@ -6,9 +6,9 @@
  *          서버 서비스와 게임 · 키트는 지표와 상태 레지스트리를 서버 문맥(`ServerServiceContext`)으로 받는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 

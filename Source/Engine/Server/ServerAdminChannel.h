@@ -5,11 +5,11 @@
  *          서버 상태(틱 · 연결 · 드레인)는 세울 때 받은 델리게이트로 묻는다 — 채널은 서버 루프를 모른다. 점검 모드는 `/readyz` 를 503 으로 바꾼다(`ServiceHealthRegistry::setDraining`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw

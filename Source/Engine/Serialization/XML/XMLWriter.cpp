@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/XML/XMLWriter.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include <charconv>

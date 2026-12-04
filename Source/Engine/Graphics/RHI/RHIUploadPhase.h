@@ -3,7 +3,7 @@
  * @brief 렌더 스레드가 그래프 기록 앞에 여는 버퍼 업로드 구간의 토큰입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 namespace sw
 {

@@ -6,12 +6,12 @@
  *          게임 · 키트의 노드 종류는 팩 안의 선언 파일(`*.matnodes.xml`, `MaterialGraphNodeLibrary`)에 같은 선언 글로 적고, 읽은 동안 이 등록표에 오른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "DevTools/DevToolsAPI.h"

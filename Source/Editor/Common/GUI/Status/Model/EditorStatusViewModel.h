@@ -4,8 +4,8 @@
  * @details 항목 View 는 세션 · 핫 리로드 헤더를 보지 않는다(`docs/agents/EditorUI.md` MVVM) — 값으로 모으고, 취소 · 탐색기 열기는 명령으로 보낸다. 하는 일이 없으면 모으기가 false 다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw::editor
 {

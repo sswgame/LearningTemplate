@@ -10,10 +10,10 @@
  *          번짐은 선택 · 공유 코드에 싣지 않는다 — 컴포넌트의 상태(`CharacterBodyDynamicsComponent::serializeState`)로 싣는다. 씻기가 지운다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"

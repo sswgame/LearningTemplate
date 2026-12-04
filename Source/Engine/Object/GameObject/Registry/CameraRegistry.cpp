@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 

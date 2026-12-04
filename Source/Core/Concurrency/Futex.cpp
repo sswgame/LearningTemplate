@@ -2,10 +2,10 @@
 
 #include "Core/Concurrency/Futex.h"
 
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/StdHeaders.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
     // Android 커널은 Linux 라 futex 시스템 호출이 있다 — 주소 대기가 없는 웹의 폴백에 묶지 않는다(Godot 의 OS_Android 도 OS_Unix 를 물려받는다).
     #include <linux/futex.h>

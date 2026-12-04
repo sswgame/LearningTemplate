@@ -2,8 +2,8 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/EngineFrameHooks.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 

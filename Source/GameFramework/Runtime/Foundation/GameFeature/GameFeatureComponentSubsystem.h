@@ -6,9 +6,9 @@
  *          규칙은 기능 범위만 건다(`GameFeatureScope::addComponent`) — 끄면 범위가 규칙을 빼고, 받는 쪽은 그 규칙이 붙인 컴포넌트를 뗀다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "GameFramework/GameFrameworkExports.h"

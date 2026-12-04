@@ -2,12 +2,12 @@
 // 아래 한계만 재므로 부하와 무관하다. 호스트가 건 관찰자(`DevToolsHostSubsystem`)를 파일 계층의 알림으로 부른다 — 관찰자를 바꿔 걸면 다른 스레드의 읽기와 수명이 겹친다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/PlatformFileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"

@@ -4,9 +4,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

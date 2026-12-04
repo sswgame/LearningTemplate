@@ -3,11 +3,11 @@
  * @brief 디스크의 콘텐츠 폴더가 바뀌면 알리는 확장점(`IContentFolderWatch`)입니다. 개발 도구가 호스트 범위에 건다 — 배포 빌드에는 없다(찾으면 nullptr).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw

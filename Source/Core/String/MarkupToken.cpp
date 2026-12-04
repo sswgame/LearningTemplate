@@ -2,7 +2,7 @@
 
 #include "Core/String/MarkupToken.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw

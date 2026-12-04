@@ -6,9 +6,9 @@
  *          물리 바디 · 내비메시가 없는 씬(규칙 테스트)이면 막는 것이 없고 길은 곧은 선이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "GameFramework/GameFrameworkExports.h"

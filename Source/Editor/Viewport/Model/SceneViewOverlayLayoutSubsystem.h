@@ -6,8 +6,8 @@
  *          View 는 이 서브시스템을 찾지 못한다(서비스 창구가 `[panelViewGuard]` 에 막힌다) — 배치는 `EditorViewportOverlaysViewModel` 을 거쳐 읽고 바꾸고, 여기서는 정적 바 표(`kArrBar` · `findBarDesc`)만 본다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorSubsystem.h"

@@ -6,8 +6,8 @@
 
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {

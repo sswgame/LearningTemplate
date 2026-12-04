@@ -6,9 +6,9 @@
  *          `Update` 가 true 를 낼 때까지 엔진 틱마다 불리는 자리다. 벽시계 대기(`FWaitLatentCommand`)는 두지 않고, 기다림은 프레임 진행과 조건뿐이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 

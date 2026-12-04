@@ -4,9 +4,9 @@
  * @details 개발 구성만 코드젠한다(배포 구성은 `Test/` 의 반사 헤더를 훑지 않는다). 컴포넌트가 아닌 값 타입만 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/TimePoint.h"
 

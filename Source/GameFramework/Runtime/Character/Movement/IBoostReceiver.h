@@ -3,7 +3,7 @@
  * @brief 부스트(대시 판 · 버섯)를 받는 이동 컴포넌트가 내보내는 리플렉션 인터페이스입니다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

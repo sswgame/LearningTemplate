@@ -3,8 +3,8 @@
  * @brief 게임 창의 개발 콘솔(`~`)과 표준 입력 명령 채널 — 만들기, 시작 명령 실행, 프레임 갱신, 종료입니다(개발 도구 `DevTools`, 배포 빌드는 짓지 않는다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Console/StandardInputCommands.h"

@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

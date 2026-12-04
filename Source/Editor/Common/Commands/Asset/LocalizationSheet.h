@@ -5,9 +5,9 @@
  *          `LocalizationRecord` 의 판정 함수 본문은 `EditorDataTableCommands.cpp` 에 있다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Localization/LocalizationProject.h"

@@ -4,11 +4,11 @@
  * @details 룸 규칙(`ActionCombatRoom`)은 보이는 일을 모른다(렌더 의존 없음). 여기서는 무엇을 어디에 보일지만 정하고, 프리팹으로 보이는 일은 클라이언트 뷰가 한다 — 공유 코드는 클라이언트 헤더를 쓰지 않는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"

@@ -5,9 +5,9 @@
  *          `TelemetrySubsystem` 가 지키고, 업로더는 동의가 켜져 있을 때만 불립니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Network/SecureURL.h"

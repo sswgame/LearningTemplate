@@ -20,13 +20,13 @@
  * 언리얼 Mass 의 아키타입 버전 · 유니티 `EntityQuery` 의 순서 버전처럼 세대가 같으면 지난 답의 바탕을 그대로 쓴다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/TagContainer.h"

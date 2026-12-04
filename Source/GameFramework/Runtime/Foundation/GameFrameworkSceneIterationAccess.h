@@ -7,7 +7,7 @@
  *          (넷 키트의 번호표 잡기는 `NetSessionComponent::onNetSessionBegin` 의 열쇠).
  */
 #pragma once
-#include "Engine/Foundation/SceneIterationKey.h"
+#include "Engine/Base/SceneIterationKey.h"
 
 namespace sw
 {

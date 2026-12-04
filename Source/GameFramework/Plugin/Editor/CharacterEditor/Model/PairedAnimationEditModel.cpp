@@ -2,8 +2,8 @@
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 

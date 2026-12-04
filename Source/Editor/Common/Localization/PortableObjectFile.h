@@ -17,11 +17,11 @@
  *          번역 내보내기 · 들이기(`LocalizationTools`)만 쓰는 저작 형식이라 에디터에 둔다 — 런타임은 구운 문자열 테이블만 읽는다(언리얼도 PO 는 Localization Dashboard 쪽이다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Editor/Common/EditorExports.h"
 

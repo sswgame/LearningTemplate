@@ -6,11 +6,11 @@
  *  - 실행 중 값은 MaterialInstance(UE 의 MaterialInstanceDynamic)가 덮어쓴다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/PassKey.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 

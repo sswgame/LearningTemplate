@@ -6,7 +6,7 @@
  *          (빠뜨리면 C++ 컴파일이 멈추므로 조용히 갈라지지 않는다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw::shadermath

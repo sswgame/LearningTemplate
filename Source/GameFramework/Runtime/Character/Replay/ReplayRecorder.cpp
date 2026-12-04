@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"

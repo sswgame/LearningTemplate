@@ -3,8 +3,8 @@
  * @brief 기본 에셋 표(`DataPath` 칸만 가진 리플렉션 구조체)를 읽는 공통 몸입니다 — 엔진의 `EngineDefaultAssets` 와 에디터의 `EditorDefaultAssets` 가 함께 쓴다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

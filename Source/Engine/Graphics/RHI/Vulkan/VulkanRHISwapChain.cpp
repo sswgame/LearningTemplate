@@ -14,15 +14,14 @@
     #include <android/native_window.h>
     #include <vulkan/vulkan_android.h>
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/Xlib-xcb.h>
     #include <vulkan/vulkan_wayland.h>
     #include <vulkan/vulkan_xcb.h>
     #include <vulkan/vulkan_xlib.h>
     #include <xcb/xcb.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 #elif defined( SW_PLATFORM_WINDOWS )
 // Win32 표면 헤더는 VulkanRHIUtil.h 가 이미 연다.
 #else

@@ -5,9 +5,9 @@
  *          검사 id 를 출처로 남아, 다시 돌리면 그 검사의 결과만 바뀐다. 키트는 자기 Editor 확장에서 등록한다 — 확장을 내리면 검사도 빠진다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"

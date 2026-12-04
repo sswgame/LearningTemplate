@@ -5,9 +5,9 @@
  *          콘솔 변수 · 에셋 설정(Nanite 의 허용 픽셀 오차 · 스켈레탈 메시 LOD Hysteresis · 컴포넌트 Bounds Scale)으로 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"

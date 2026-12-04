@@ -10,8 +10,8 @@
  *          - 읽기는 원자적이다(`LayoutSerializer::read` 와 같다). RepNotify(`PropertyRoleUtil::callRepNotify`)는 부르는 쪽이 바뀐 칸 비트를 보고 읽기 뒤에 부른다.
  */
 #pragma once
+#include "Core/Base/expected.h"
 #include "Core/Container/DynamicBitset.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/EngineMinimal.h"

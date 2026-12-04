@@ -8,7 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Foundation/EngineParallel.h"
+#include "Engine/Base/EngineParallel.h"
 #include "Engine/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/Jolt/JoltJobManager.h"

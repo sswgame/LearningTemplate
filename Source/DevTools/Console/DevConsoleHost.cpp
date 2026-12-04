@@ -10,7 +10,7 @@
 #include "DevTools/Console/DevConsoleController.h"
 #include "DevTools/IDevToolsClientPart.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Scene/SceneSubsystem.h"

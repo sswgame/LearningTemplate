@@ -8,10 +8,10 @@
  *          - 결과는 간선과 고른 규칙만으로 정해진다. 같은 데이터면 같은 순서다(결정성 — 소리 난수 · 기믹 스텝 · 생성 셰이더의 해시가 여기에 묶인다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

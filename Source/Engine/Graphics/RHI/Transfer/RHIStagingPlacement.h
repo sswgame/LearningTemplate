@@ -6,7 +6,7 @@
  *          언리얼 D3D12 업로드 할당자의 페이지 배수 성장과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw

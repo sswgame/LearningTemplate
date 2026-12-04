@@ -3,7 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"

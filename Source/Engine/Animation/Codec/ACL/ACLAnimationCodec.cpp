@@ -2,7 +2,7 @@
 
 #include "Engine/Animation/Codec/ACL/ACLAnimationCodec.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 

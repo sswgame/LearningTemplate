@@ -4,8 +4,8 @@
  * @details MVVM View — 값은 `MapCheckViewModel::gather` 가 담은 `MapCheckViewState` 에서만 읽는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"

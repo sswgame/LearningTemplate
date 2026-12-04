@@ -3,7 +3,7 @@
 #include "Engine/Observability/MetricRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/BitUtil.h"

@@ -11,10 +11,10 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw::editor

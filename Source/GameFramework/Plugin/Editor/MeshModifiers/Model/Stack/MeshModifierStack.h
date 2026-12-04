@@ -5,10 +5,10 @@
  *          읽을 때는 id 로 레지스트리에서 만들고 아는 이름의 값만 채운다 — 모르는 id 는 경고하고 건너뛰고, 모르는 매개변수 이름은 버린다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"

@@ -3,9 +3,9 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

@@ -4,7 +4,7 @@
  * @details 케이스는 다루는 층을 비춘 `Test/Unit/Editor/<층>/` 에 흩어져 있어, 여러 파일이 쓰는 도우미를 이 한 곳에 둔다. ImGui 프레임 안에서만 부른다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 struct ImGuiTable;
 

@@ -2,8 +2,8 @@
 
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/CharUtil.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

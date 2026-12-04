@@ -7,7 +7,7 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Reflection/EnumNameCache.h"
 

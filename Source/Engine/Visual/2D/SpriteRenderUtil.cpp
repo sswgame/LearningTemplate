@@ -7,8 +7,8 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCache.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 

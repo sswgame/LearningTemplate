@@ -2,8 +2,8 @@
 
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 
 namespace sw

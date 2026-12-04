@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"

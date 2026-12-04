@@ -5,9 +5,9 @@
  *          언리얼 `FDisjointSet` · Godot `DisjointSet` 처럼 배열을 형식 안에 둔다(예전 `UnionFindUtil` 은 바깥 배열 위의 정적 함수였다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

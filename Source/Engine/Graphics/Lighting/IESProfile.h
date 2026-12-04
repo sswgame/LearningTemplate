@@ -5,11 +5,11 @@
  *          (`LightProbeElementBuilder::appendLightProfile`). 팩에는 원본 글이 그대로 담기고 읽을 때 한 번 굽는다. 파일이 수 KB 라 따로 쿠킹본을 두지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"

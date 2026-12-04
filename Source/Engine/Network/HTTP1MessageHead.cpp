@@ -2,7 +2,7 @@
 
 #include "Engine/Network/HTTP1MessageHead.h"
 
-#include "Core/Foundation/CharUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

@@ -3,7 +3,7 @@
  * @brief 컴포넌트 핸들 직렬화 단위 테스트(`TestMissingComponentHandle.cpp`)가 다는 컴포넌트입니다 — 개발 구성만 코드젠하고 "Add Component" 메뉴에 나오지 않는다.
  */
 #pragma once
-#include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

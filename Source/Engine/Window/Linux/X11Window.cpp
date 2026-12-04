@@ -3,8 +3,8 @@
 #include "Engine/Window/Linux/X11Window.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -12,14 +12,13 @@
 #include "Engine/Window/WindowMonitor.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Foundation/X11Headers.h"
+    #include "Core/Base/X11Headers.h"
+    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/XKBlib.h>
     #include <X11/cursorfont.h>
     #include <cstring>
     #include <poll.h>
-
-    #include "Core/Foundation/X11MacroUndef.h"
 
 namespace sw
 {

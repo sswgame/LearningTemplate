@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Action/Fighting/FightingMatch.h"
 
-#include "Core/Foundation/Constants.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"

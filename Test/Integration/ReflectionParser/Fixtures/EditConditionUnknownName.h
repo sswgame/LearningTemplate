@@ -1,6 +1,6 @@
 // EXPECT-ERROR: names a property 'sw::fixture::BadEditCondition' does not declare
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

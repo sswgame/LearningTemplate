@@ -6,10 +6,10 @@
  *          표는 데이터다 — 언리얼도 ICU 시간대 데이터를 코드가 아니라 `Engine/Content/Internationalization` 에 둔다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/CultureInfo.h"

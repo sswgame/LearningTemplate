@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/World/Environment/WeatherShelter.h"
 
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
 

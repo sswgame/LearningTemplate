@@ -1,8 +1,8 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 

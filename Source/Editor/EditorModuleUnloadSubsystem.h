@@ -3,8 +3,8 @@
  * @brief 모듈을 내리기 전에 그 모듈의 등록 줄로 만든 에디터 인스턴스와 그 모듈 타입의 기본값 인스턴스를 거둡니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 

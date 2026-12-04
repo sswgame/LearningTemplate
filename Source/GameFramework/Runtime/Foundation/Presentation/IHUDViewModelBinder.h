@@ -6,7 +6,7 @@
  *          뷰모델은 게임이 소유한다. HUD 는 빌려 쓰고, 뷰모델이 먼저 지워지면 스스로 뗀다(`IUIViewModelObserver`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

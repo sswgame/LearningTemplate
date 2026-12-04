@@ -7,10 +7,10 @@
  *          맡겨 다음 프레임 기록 전에 반영합니다(`RenderThread::enqueueCommand`) — 렌더 스레드와 GPU 를 세우지 않습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 

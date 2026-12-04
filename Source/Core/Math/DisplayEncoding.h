@@ -5,8 +5,8 @@
  *          휘도 단위는 nits(cd/m²)다. PQ 는 0 ~ 10000 nits 를 0 ~ 1 신호로 옮긴다(범위 밖은 자른다). 언리얼 `LinearToST2084` · `ST2084ToLinear` 와 같은 자리다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

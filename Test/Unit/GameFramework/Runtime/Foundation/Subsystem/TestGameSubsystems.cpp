@@ -3,7 +3,7 @@
 
 #include "Core/File/AsyncFileIOSubsystem.h"
 
-#include "Engine/Foundation/EngineScope.h"
+#include "Engine/Base/EngineScope.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

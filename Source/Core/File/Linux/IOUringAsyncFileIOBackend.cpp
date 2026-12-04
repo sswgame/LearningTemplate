@@ -1,9 +1,9 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/IAsyncFileIOBackend.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Concurrency/ThreadName.h"

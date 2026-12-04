@@ -19,7 +19,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -29,7 +29,7 @@
 #include "EngineDev/Automation/IAutomationStepContext.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Engine/Foundation/EnginePlatformHeaders.h"
+    #include "Engine/Base/EnginePlatformHeaders.h"
 #elif defined( SW_PLATFORM_WEB )
 // 본문은 DevTools/Client/Automation/Web/AutomationDOMEvent.js(Emscripten JS 라이브러리)다.
 extern "C" int swAutomationDispatchDOMEvent( int kind, const char* pValue, double x, double y );

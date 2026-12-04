@@ -5,12 +5,12 @@
  *          무엇을 언제 어느 슬롯에 쓰는지는 여기서 정한다. 언리얼 `UGameplayStatics::AsyncSaveGameToSlot` 을 부르는 게임 인스턴스 서브시스템 자리다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 

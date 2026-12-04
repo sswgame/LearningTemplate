@@ -6,8 +6,8 @@
  *          (Concurrency 층이라 `Core/Memory` 위의 `sw::make_shared` 대신 `std::shared_ptr` 를 쓴다 — `thread.h` 와 같다.)
  */
 #pragma once
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #include <memory>
 

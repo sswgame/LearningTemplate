@@ -3,8 +3,8 @@
  * @brief 프로퍼티 하나의 리플렉션 정보입니다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/CharUtil.h"
 
 #include "Engine/Reflection/ContainerKind.h"
 #include "Engine/Reflection/ReflectMetadataBox.h"

@@ -7,10 +7,10 @@
  *          기록은 물리가 끝난 뒤의 실제 자리로 한 시점에 적고, 판정은 기억의 끝이 아니라 지금 바디의 자리로 광선을 옮긴다. 기억은 틱 수(생성 인자)로 묶인다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Ray.h"
 

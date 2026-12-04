@@ -8,7 +8,7 @@
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -178,7 +178,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MontageFollowsSectionsAndBranches )
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
-    AnimationPoseParams    params;
+    AnimationPoseParams params;
     params._pSampler   = &sampler;
     params._pParameter = &parameter;
     Pose pose;
@@ -226,7 +226,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     Util::RecordingSampler    sampler;
     AnimationParameterSet     parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
-    AnimationPoseParams       params;
+    AnimationPoseParams params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
     params._pSkeleton     = &skeleton;
@@ -311,7 +311,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
-    AnimationPoseParams    params;
+    AnimationPoseParams params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
     params._pSkeleton     = &skeleton;
@@ -367,7 +367,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
-    AnimationPoseParams    params;
+    AnimationPoseParams params;
     params._pSampler   = &sampler;
     params._pParameter = &parameter;
     Pose pose;
@@ -462,7 +462,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     const Util::FixedPlayable      clip( 1.5f );
     unique_ptr<IAnimationPoseNode> montage = Util::makeReloadMontage( clip );
     SW_REQUIRE_NOT_NULL( montage.get() );
-    AnimationParameterSet        parameter;
+    AnimationParameterSet parameter;
     SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     Util::LinearRootMotionSource source;
 

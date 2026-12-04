@@ -7,9 +7,9 @@
  *          PlayFab Matchmaking 의 `CreateServerBackfillTicket`(서버 정보는 게임 서버가 아는 자기 정보), Agones · GameLift FlexMatch 의 `StartMatchBackfill` 에 해당한다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"

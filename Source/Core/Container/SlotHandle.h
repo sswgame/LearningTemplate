@@ -5,8 +5,8 @@
  *       게임 오브젝트와는 관계가 없습니다(게임 오브젝트 참조는 `GameObjectHandle`).
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

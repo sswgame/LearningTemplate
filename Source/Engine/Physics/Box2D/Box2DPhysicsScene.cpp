@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Physics/Box2D/Box2DWorkerPool.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/IPhysicsScene.h"

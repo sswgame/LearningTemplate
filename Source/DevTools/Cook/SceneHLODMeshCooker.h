@@ -6,9 +6,9 @@
  *          씬 쿠킹(`SceneCooker`)과 따로 도는 작업이다 — 쿠킹 기록은 작업 하나에 출력 하나다. 두 작업은 같은 문서(묶기 → 셀 나누기)에서 대리를 만들고 구간 이름(`makeSectionName`)으로만 만난다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

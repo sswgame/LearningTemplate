@@ -9,10 +9,10 @@
  *          개발 명령 `hub.cards` 와 감시 값 `Hub.Cards*`, HUD(`hub_cards.ui.xml` — 같은 오브젝트의 HUD 컨트롤러)가 시나리오의 손과 눈이다(`automation/netpair/hub_walk_*`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 

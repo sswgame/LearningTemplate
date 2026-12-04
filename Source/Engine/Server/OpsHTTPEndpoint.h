@@ -8,10 +8,10 @@
  *            토큰 없이는 루프백 · 사설 주소에만 묶인다(`initialize` 가 그 밖을 거절). 모든 인터페이스 · 공용 주소는 Bearer 토큰이 있어야 열리고, 그때 요청마다 401 로 거른다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"

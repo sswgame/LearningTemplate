@@ -3,8 +3,8 @@
  * @brief 낸 사운드 이벤트를 적기만 하는 테스트용 소리 창구입니다. 게임 범위에 `ISoundPlayer` 로 겁니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

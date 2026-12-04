@@ -3,13 +3,13 @@
  * @brief 건반 리듬 한 판을 진행합니다. 레인 대기열, 누르기와 떼기 판정(`TimingJudge`), 롱노트, 놓침, 콤보, 점수, 라이프, 정확도, 등급, 오토플레이, 입력 기록을 다룹니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

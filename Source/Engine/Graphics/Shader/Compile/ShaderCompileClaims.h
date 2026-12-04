@@ -3,10 +3,10 @@
  * @brief 지금 컴파일하는 글의 표입니다 — 글이 같은 요청 여럿이 동시에 와도 한 스레드만 컴파일합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include <condition_variable>
 

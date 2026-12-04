@@ -8,9 +8,9 @@
  *          구현은 `UIAccessibilityBridgeFactory.cpp`. 팩토리에는 플랫폼 `#if` 가 없다(RHI 백엔드 등록표와 같은 모양).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/UI/Accessibility/AccessibleInfo.h"

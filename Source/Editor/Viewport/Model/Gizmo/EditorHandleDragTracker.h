@@ -5,11 +5,11 @@
  *          대상이 사라지거나 편집이 막히면 커밋 없는 놓기. 언리얼 컴포넌트 비주얼라이저의 `HandleInputDelta` 앞뒤 트랜잭션 · 유니티 `Handles` 의 GUIUtility.hotControl 자리.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw::editor
 {

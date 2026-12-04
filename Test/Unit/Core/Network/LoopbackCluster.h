@@ -5,9 +5,9 @@
  *          씬 · 오브젝트 · 라우터까지 세우는 판은 GameFramework 의 `NetSimHarness` 를 쓴다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/PagedArray.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Connection/NetEndpointThread.h"
 #include "Core/Network/Transport/INetTransport.h"

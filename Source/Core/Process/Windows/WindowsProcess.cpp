@@ -13,7 +13,7 @@
 #include "Core/String/formatString.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Core/Foundation/PlatformOSHeaders.h"
+    #include "Core/Base/PlatformOSHeaders.h"
 
     #include <DbgHelp.h>
     #include <cstdlib>

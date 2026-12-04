@@ -7,7 +7,7 @@
 #include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Foundation/EngineScope.h"
+#include "Engine/Base/EngineScope.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"

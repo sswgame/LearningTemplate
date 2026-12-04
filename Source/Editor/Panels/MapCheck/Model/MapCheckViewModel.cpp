@@ -2,9 +2,9 @@
 
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 

@@ -3,7 +3,7 @@
  * @brief 포커스 창의 되돌리기 스택을 움직이는 입구 하나입니다 — Ctrl+Z · Ctrl+Y(`edit.undo` · `edit.redo`)와 History 창이 같은 판정을 거친다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
 

@@ -7,9 +7,9 @@
  *          UI 가 없는 호스트(헤드리스)에서는 아무것도 하지 않는다. 게임 스레드에서만 씁니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "GameFramework/Client/Replay/ReplayBar.h"

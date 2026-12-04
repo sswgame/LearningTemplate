@@ -5,7 +5,7 @@
  *          플레이어 게임은 이 키트에 의존하지 않는다. 운영 도구와 에디터만 쓴다. 도구는 명령을 실행 때 고르므로 번호로 부르는 `sendCommand` 를 둔다(메서드마다 요청 · 응답 형식이 같다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"

@@ -2,9 +2,9 @@
 
 #include "Core/Log/Output/ConsoleLogOutput.h"
 
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_PLATFORM_LINUX )
     #include <unistd.h>

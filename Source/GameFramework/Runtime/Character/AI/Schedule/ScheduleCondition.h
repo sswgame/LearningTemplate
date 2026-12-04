@@ -7,11 +7,11 @@
  *          이 파일이 등록하는 달력 이름(`weekday` · `season` · `weather` · `phase` · `dayOfSeason` · `week` · `date` · `affinity`)는 스케줄 문맥(`ScheduleConditionSlot`)을 채운 실행기라면 어디서든 씁니다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/EnumUtil.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 

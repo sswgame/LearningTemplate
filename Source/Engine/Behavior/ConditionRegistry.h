@@ -3,7 +3,7 @@
  * @brief 조건의 등록 줄(`ConditionEntry`)과 이름 → 조건 표, 등록 매크로 `SW_CONDITION` 입니다. 식을 들기만 하는 쪽은 `ConditionExpr.h` 만 본다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Behavior/ConditionExpr.h"

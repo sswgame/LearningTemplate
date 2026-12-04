@@ -33,7 +33,7 @@ namespace sw
     }
 } // namespace sw
 
-#include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
 
 #include <cerrno>
 #include <fcntl.h>

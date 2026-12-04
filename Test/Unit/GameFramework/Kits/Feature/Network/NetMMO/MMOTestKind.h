@@ -3,7 +3,7 @@
  * @brief MMO 복제 키트 테스트가 쓰는 타입 번호 표와 클라이언트 보기의 수신 모음입니다. 테스트도 번호를 표(`NetObjectTypeTable`)에서만 받는다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Network/NetTableID.h"
 

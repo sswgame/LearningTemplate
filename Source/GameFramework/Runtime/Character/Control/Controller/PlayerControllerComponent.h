@@ -4,15 +4,15 @@
  * @details 입력을 매핑(InputMap)으로 의도로 바꾼다. 매핑 층을 읽는 유일한 조종자이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 

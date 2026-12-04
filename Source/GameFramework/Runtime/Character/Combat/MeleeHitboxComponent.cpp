@@ -1,12 +1,12 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeHit.h"
-#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/GameObject/GameObject.h"

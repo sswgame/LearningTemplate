@@ -3,10 +3,10 @@
  * @brief 뷰 하나의 설정 값(보기 모드 · 출력 사각형 · 후처리 값)입니다 — 렌더 스레드 · RHI 형식이 없는 값이라 렌더러를 짓지 않는 구성(전용 서버)의 호스트도 읽습니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 

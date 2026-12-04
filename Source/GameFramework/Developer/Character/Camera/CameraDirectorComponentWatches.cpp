@@ -10,9 +10,9 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/CommonInputActions.h"

@@ -6,9 +6,9 @@
  *          무관한 유틸이 UI 라이브러리를 끌고 다니지 않아야 단위 테스트가 그 도구를 링크할 수 있습니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw::editor

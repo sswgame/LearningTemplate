@@ -3,7 +3,7 @@
  * @brief 빛 종류 열거입니다. 게임 코드가 빛을 종류로 찾을 때 쓰므로 GPU 계약 헤더(`GPULight.h`) 밖에 둔다(게임 층 가드가 Shader 폴더를 막는다).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

@@ -9,8 +9,8 @@
  *          콘텐츠 루트 · 게임 선택은 엔진을 세우는 호스트의 일이라 `ContentRootSubsystem` 이 따로 한다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
 
 namespace sw

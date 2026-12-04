@@ -9,9 +9,9 @@
  *          쿠커는 코드 지문(`CookCodeDigest`)을 쓴다. 스탬프에 지문을 섞으면 ModelImport 주석 하나로 모든 모델을 다시 임포트하고, 쿠커는 다시 굽는 값이 DDC 조회뿐이라 지문이 맞다.
  */
 #pragma once
+#include "Core/Base/PassKey.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/PassKey.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
 #include <type_traits>

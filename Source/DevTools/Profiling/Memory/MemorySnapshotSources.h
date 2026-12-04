@@ -7,10 +7,10 @@
  *          GPU 자원 목록은 렌더 스레드를 따로 세우지 않아도 "GPU 가 놓은 뒤" 의 목록이다. 기호 풀기(할당 사이트)는 상위 N 줄만 한다(설정).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "DevTools/DevToolsAPI.h"

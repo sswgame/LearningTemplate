@@ -7,7 +7,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

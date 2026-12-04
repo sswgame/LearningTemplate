@@ -17,13 +17,13 @@
  *            (지금, 목표] 안의 이벤트(날 시작, 끼어들기 만료, 약속 판정, 상태 바뀜)는 시각 순으로, 같은 시각이면 NPC 순으로 처리한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/GameplayContext.h"

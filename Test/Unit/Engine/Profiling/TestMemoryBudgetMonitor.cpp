@@ -3,9 +3,9 @@
 
 #include "Core/Diagnostics/MemoryProfiler.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PlatformConfigOverride.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
 #include "Framework/TestCaseRegistration.h"

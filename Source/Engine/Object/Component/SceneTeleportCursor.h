@@ -3,9 +3,9 @@
  * @brief 씬 컴포넌트가 그사이 순간이동했는지 한 번 읽는 자리입니다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 
 namespace sw
 {

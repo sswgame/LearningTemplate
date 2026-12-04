@@ -3,7 +3,7 @@
  * @brief 텍스처를 힙에 놓을 때의 크기 · 정렬입니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

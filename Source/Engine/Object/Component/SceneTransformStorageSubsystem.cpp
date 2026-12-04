@@ -6,7 +6,7 @@
 
 #include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
 
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw
 {

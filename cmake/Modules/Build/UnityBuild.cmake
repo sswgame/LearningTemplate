@@ -89,7 +89,7 @@ function(sw_skip_unity_for_x11_sources TARGET_NAME)
 		endif()
 
 		file(STRINGS "${source_path}" list_x11_include ENCODING UTF-8 LIMIT_COUNT 1
-			REGEX "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Foundation/X11Headers\\.h)")
+			REGEX "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)")
 
 		if(list_x11_include)
 			set_source_files_properties("${source_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)

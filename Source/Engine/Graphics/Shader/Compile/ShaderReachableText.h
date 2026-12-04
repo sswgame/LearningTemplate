@@ -3,8 +3,8 @@
  * @brief 전처리한 셰이더 글에서 진입점이 닿는 선언만 남긴 글입니다 — 셰이더 DDC 의 바이트코드 키가 이것을 해시합니다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
 
 namespace sw
 {

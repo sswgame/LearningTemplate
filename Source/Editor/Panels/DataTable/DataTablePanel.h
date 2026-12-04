@@ -6,8 +6,8 @@
  *          예전에는 목록 번호로만 고르는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다. 현지화 표는 프로젝트 콤보가 고르는 두 번째 문서로 남는다(여러 파일 묶음이라 사본이 뜻이 없다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"

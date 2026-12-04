@@ -5,7 +5,7 @@
  *          분류 컴퓨트와 같은 조건(네이티브 bindless · 간접 인자)에서만 만들고, 하나라도 없으면 조명은 풀스크린 한 장(모든 엽 — 같은 그림)이다(`FrameRecorder::executeTiledLighting`).
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 

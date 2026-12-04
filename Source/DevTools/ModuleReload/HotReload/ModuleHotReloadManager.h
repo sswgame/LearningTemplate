@@ -13,6 +13,7 @@
  *       처음 호출하는 지점을 보호하는 `ModuleCallGuard` 입니다. 모두 Shipping 에서 함께 빠집니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -23,7 +24,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -32,7 +32,7 @@
 #include "DevTools/ModuleReload/HotReload/IReloadableModuleClient.h"
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
-#include "Engine/Foundation/Foundation.h"
+#include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleManager/ModuleLibrary.h"
@@ -43,7 +43,7 @@ namespace sw
     class IModuleCompiler;
     struct FileChangeEvent;
 
-    enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Foundation/CommandletRegistration.h 에 정의한다
+    enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Base/CommandletRegistration.h 에 정의한다
 
     /**
      * @brief 모듈을 섀도 경로에 복사해 로드하는 핫 리로드 매니저입니다.

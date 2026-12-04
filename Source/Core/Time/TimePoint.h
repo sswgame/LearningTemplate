@@ -6,9 +6,9 @@
  *          (구글 영수증 제공자가 단조 시각을 JWT `iat` 로 보내던 결함이 이 모양이다.) 같은 폴더의 `TimeSeconds<TTag>` 와 같은 틀이고, `std::chrono::time_point<Clock>` 자리다.
  */
 #pragma once
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePointFwd.h"
 
 #include <limits>

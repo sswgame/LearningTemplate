@@ -18,9 +18,9 @@
  *          (명령줄 `-gv_renderQuality=low` 가 이긴다) 바뀌면 `ConfigSubsystem::applyRenderQuality` 가 제자리에서 다시 읽는다. 빈 이름이면 층이 없다(바탕 그대로).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

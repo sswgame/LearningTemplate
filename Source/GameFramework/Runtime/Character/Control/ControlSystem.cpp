@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 
-#include "Core/Foundation/BuildConfig.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Serialization/BitWriter.h"

@@ -9,8 +9,8 @@
  *          빈 이름을 받는지는 출처가 `_emptyName` 으로 적는다. 줄 목록과 검증은 개발 전용 소스(`EngineDev/Reflection/PropertyNameSource.cpp`)라 배포 구성은 짓지 않는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 

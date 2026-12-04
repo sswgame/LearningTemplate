@@ -16,8 +16,8 @@
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"

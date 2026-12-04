@@ -5,10 +5,10 @@
  *          들기 → 갈고리 → 빈사 줍기 → 해치 닫기 → 추격 · 공격 → 사물함 뒤지기 → 발전기 순찰 · 걷어차기 · 판자 부수기 순으로 고른다. 난수를 쓰지 않아 같은 판이면 같은 판단이다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

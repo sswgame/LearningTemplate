@@ -5,9 +5,9 @@
  *          언리얼 애셋 편집기처럼 값 하나 고쳤다고 사용자가 돌려 둔 뷰를 되돌리지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"

@@ -7,10 +7,10 @@
  *          메모리는 쓰는 중인 키 수의 두 배까지이고, 쓰는 중인 키 수는 보충 창 안에 들어온 요청 수로 묶인다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Runtime/Online/RateLimit/TokenBucket.h"

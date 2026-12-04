@@ -3,7 +3,7 @@
  * @brief RenderDoc in-app API 로 프레임 캡처를 코드에서 시작합니다(네 백엔드 모두). 개발 도구 `DevTools` 라 배포 빌드에는 없습니다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "DevTools/DevToolsAPI.h"
 

@@ -12,8 +12,8 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Base/ComponentHandle.h"
+#include "Engine/Base/GameObjectHandle.h"
 
 namespace sw
 {

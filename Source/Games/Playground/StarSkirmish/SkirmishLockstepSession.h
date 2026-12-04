@@ -11,9 +11,9 @@
  *          - 판 중간에 붙기(상태 동기화)는 없다. 서버가 기동할 때 클라이언트 하나를 기다린다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"

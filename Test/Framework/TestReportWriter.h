@@ -9,10 +9,10 @@
  *          쓰기는 `JSONWriter` 위에서 하므로 고정 버퍼(행 감시, 할당 없음)와 문자열 둘 다 된다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {

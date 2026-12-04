@@ -3,7 +3,7 @@
  * @brief 상수 버퍼 페이지 풀(`ConstantBufferPagePool`)에서 받은 구간의 소유 핸들입니다. 구간을 드는 헤더가 풀의 헤더를 끌어오지 않게 따로 둔다.
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
+#include "Core/Base/Macros.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"

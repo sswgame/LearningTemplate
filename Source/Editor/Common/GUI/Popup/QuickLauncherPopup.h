@@ -3,9 +3,9 @@
  * @brief 애셋 · 오브젝트 · 명령 · 창을 찾아 여는 검색 팝업입니다(Ctrl+P 의 Quick Open, Ctrl+Shift+P 의 Command Palette).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"

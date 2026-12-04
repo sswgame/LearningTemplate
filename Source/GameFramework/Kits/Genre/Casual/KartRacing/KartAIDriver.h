@@ -4,9 +4,9 @@
  * @details 러버밴딩(1등과의 거리에 따른 최고 속도 배율)은 순위를 아는 `KartRace` 가 건다. 운전은 속도 상한을 모른다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 

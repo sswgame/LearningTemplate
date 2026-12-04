@@ -6,8 +6,8 @@
  *          협상하지 않는다(`NetProtocolFeature` — 한쪽만이면 SecurityMismatch).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Network/Security/NetSecurity.h"
 
 namespace sw

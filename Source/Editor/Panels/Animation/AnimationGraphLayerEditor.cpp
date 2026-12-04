@@ -2,8 +2,8 @@
 
 #include "Editor/Panels/Animation/AnimationGraphLayerEditor.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 

@@ -6,10 +6,10 @@
  *          쓴 값은 에셋 파일에 들어가지 않는다. 저장 명령이 원래 경로에 쓴다. 도구는 시각화 등록 줄의 정적 함수라 상태는 에디터 범위의 상태 저장소가 든다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 

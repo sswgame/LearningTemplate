@@ -8,9 +8,9 @@
  *          유니티 `ISystem`(메인) / `IJobEntity`(잡 + `EntityCommandBuffer.ParallelWriter`), 언리얼 Mass 프로세서의 `FMassExecutionContext` 와 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"

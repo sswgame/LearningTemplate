@@ -5,8 +5,8 @@
  *          검사는 형식 한 곳이다 — 범위 밖 칸 · 0 이하 수량 · 가진 것보다 많은 수량(복제) · 같은 칸으로의 이동은 적용 전에 거절한다. 그래서 화면에서 막은 길과 서버가 막는 길이 갈리지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

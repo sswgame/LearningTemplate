@@ -3,11 +3,11 @@
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Foundation/EngineSubsystemRegistration.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetRemap.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"

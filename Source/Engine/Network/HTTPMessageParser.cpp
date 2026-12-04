@@ -3,9 +3,9 @@
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/String/StringBuilder.h"

@@ -4,8 +4,8 @@
  * @details 게임마다 `findProbeDirector` 와 그것을 부르는 `read*` 함수 대여섯을 손으로 적었다(다섯 게임). 찾기 규칙(첫 것 · 없으면 값 없음)을 한 곳에 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 

@@ -6,8 +6,8 @@
  *          거는 시한 길이(`start` · `restart` · `extendTo` · `updateRepeat` 의 간격)는 `Duration` 으로 받는다.
  */
 #pragma once
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw

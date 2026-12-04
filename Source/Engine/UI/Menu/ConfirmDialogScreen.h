@@ -3,10 +3,10 @@
  * @brief 공통 확인 대화 상자입니다. 제목 · 본문 · [확인] · [취소] 를 보이고 고른 답을 델리게이트로 한 번 알립니다(엔진 문서 `EngineDefaultAssets::_uiConfirmDialog`).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIViewModel.h"

@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Foundation/StdHeaders.h"
+#include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

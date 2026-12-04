@@ -3,11 +3,11 @@
  * @brief 닿은 것 · 상호작용한 것에 시드를 고정한 가중치 뽑기로 아이템을 주고 다시 나타나는 아이템 상자입니다(보물 상자 · 낚시터도 이것이다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Foundation/Constants.h"
-#include "Core/Foundation/Duration.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"

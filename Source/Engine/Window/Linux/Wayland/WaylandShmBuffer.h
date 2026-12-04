@@ -6,8 +6,8 @@
  *          `release` 는 연결 이벤트를 처리(dispatch)해야 온다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 struct wl_buffer;

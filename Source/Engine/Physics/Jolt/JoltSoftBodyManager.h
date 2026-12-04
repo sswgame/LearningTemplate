@@ -11,9 +11,9 @@
  *          Jolt 헤더를 include 하므로 `Physics/Jolt` 밖에서는 보지 않는다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Physics/IPhysicsScene.h"
 

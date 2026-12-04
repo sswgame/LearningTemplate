@@ -2,7 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 
-#include "Core/Foundation/Duration.h"
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 

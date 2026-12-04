@@ -3,10 +3,10 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Foundation/StdHeaders.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

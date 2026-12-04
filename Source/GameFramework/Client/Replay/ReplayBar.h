@@ -10,10 +10,10 @@
  *          `Replay.FreeCamera` · `Replay.Load` · `Replay.Close`)이 계약이다. 없으면 열기가 오류로 멈춘다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Screen/UIOwnedScreen.h"

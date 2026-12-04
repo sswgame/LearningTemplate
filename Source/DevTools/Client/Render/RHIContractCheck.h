@@ -7,8 +7,8 @@
  *          주 렌더러가 `IRenderDebugChecks` 로 부른다(배포 구성은 짓지 않는다).
  */
 #pragma once
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"

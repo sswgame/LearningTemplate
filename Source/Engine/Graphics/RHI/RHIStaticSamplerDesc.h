@@ -6,8 +6,8 @@
  *          (언리얼 `FSamplerStateInitializerRHI` 를 백엔드가 네이티브 서술로 바꾸는 자리).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 

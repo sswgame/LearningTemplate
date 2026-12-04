@@ -2,11 +2,11 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/DefaultAssetTable.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeInfo.h"

@@ -3,8 +3,8 @@
  * @brief 엔진 할당의 맨 아래 — 힙에서 블록을 잡고 돌려주는 한 벌입니다(언리얼 `FMalloc` 자리).
  */
 #pragma once
-#include "Core/Foundation/StdHeaders.h"
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {

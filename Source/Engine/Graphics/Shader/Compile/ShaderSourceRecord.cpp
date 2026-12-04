@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Foundation/StagedRead.h"
+#include "Core/Base/StagedRead.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"

@@ -6,11 +6,11 @@
  *          등록(`SW_EDITOR_INSPECTOR_FOR_TYPE`)에 쓰는 형 정보도 여기서 준다(형 정보 함수가 컴포넌트 헤더를 요구한다).
  */
 #pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Foundation/Macros.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"

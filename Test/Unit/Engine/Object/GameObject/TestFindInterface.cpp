@@ -2,11 +2,11 @@
 // 그 표로 포트를 찾는다. 파생은 조상의 표를 물려받고, 같은 인터페이스를 사슬에서 두 번 내보내면 등록이 오류를 남긴다(nogpu, 물리 없음).
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/InlineAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

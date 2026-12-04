@@ -3,8 +3,8 @@
  * @brief 세상에 놓인 서부극 행동 자리(금고 · 사슴 · 교역소 · 보안관 사무소)와 그 범죄를 볼 수 있는 사람입니다. 게임은 데이터로 놓고 버튼 하나로 가장 가까운 자리를 씁니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

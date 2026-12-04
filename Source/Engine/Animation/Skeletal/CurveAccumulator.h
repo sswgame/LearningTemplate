@@ -3,9 +3,9 @@
  * @brief 한 프레임의 커브 값을 이름별로 모읍니다(같은 이름은 더합니다).
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

@@ -4,8 +4,8 @@
  *        패널 기반(`EditorPanel`)처럼 값만 드는 헤더가 등록 줄 · 확장 레지스트리 사슬을 끌어오지 않게.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"

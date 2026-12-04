@@ -4,7 +4,7 @@
  * @details 메인 창(`GenericWindow::createPlatformWindow`)과 스플래시 창(`SplashWindow`)이 같은 계층을 골라야 하므로 읽는 코드를 한 곳에 둔다.
  */
 #pragma once
-#include "Core/Foundation/TypeAliases.h"
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {
