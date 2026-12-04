@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    class ContentFolderWatchService;
+    class ContentFolderWatcher;
     class DevConsoleHost;
     class FileReadDiagnostics;
     class FileChangeWatcher;
@@ -60,7 +60,7 @@ namespace sw
         void stopConsole();
 
         /** @brief 콘텐츠 폴더 감시 창구입니다 — 호스트가 범위에 `IContentFolderWatch` 로 건다(기능 · 게임의 데이터 다시 읽기가 찾는다). */
-        ContentFolderWatchService& getContentFolderWatch() { return *_pContentFolderWatch; }
+        ContentFolderWatcher& getContentFolderWatch() { return *_pContentFolderWatch; }
 
         /** @brief 기동 확장 — 엔진이 기동 단계 범위를 채운 뒤 · 초기화 전에 부른다(`makeStartupExtension`). */
         void addStartupSubsystems( SubsystemCollection& startup );
@@ -103,7 +103,7 @@ namespace sw
     private:
         FileChangeWatcher&                                  _fileWatch;
         unique_ptr<DevConsoleHost>                          _pConsole; ///< `startConsole` 이 세운 콘솔(App 만 — 서버는 자기 명령 채널이 있다)
-        unique_ptr<ContentFolderWatchService>               _pContentFolderWatch;
+        unique_ptr<ContentFolderWatcher>                    _pContentFolderWatch;
         unique_ptr<FileReadDiagnostics>                     _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
         MemoryProfiler::LeakBaselineDetailQuerySubscription _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
         FrameHitchInjection                                 _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)

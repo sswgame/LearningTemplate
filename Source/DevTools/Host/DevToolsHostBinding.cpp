@@ -5,7 +5,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "DevTools/AssetReload/ContentFolderWatchService.h"
+#include "DevTools/AssetReload/ContentFolderWatcher.h"
 #include "DevTools/DevToolsHostSubsystem.h"
 #include "DevTools/FileWatch/FileChangeWatcher.h"
 

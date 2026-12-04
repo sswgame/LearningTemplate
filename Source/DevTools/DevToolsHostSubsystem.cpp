@@ -15,7 +15,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
-#include "DevTools/AssetReload/ContentFolderWatchService.h"
+#include "DevTools/AssetReload/ContentFolderWatcher.h"
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/Console/DevConsoleHost.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
@@ -132,7 +132,7 @@ namespace sw
     DevToolsHostSubsystem::DevToolsHostSubsystem( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
         , _pConsole{}
-        , _pContentFolderWatch{ make_unique<ContentFolderWatchService>( fileWatch ) }
+        , _pContentFolderWatch{ make_unique<ContentFolderWatcher>( fileWatch ) }
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
         , _leakBaselineDetailQuery{ MemoryProfiler::registerLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}

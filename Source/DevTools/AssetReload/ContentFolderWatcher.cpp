@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "DevTools/AssetReload/ContentFolderWatchService.h"
+#include "DevTools/AssetReload/ContentFolderWatcher.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
@@ -12,8 +12,8 @@
 
 namespace sw
 {
-    /** @struct ContentFolderWatchService::Watch @brief 감시 하나 — 디스크 폴더마다의 구독, 알릴 델리게이트, 이번 프레임에 바뀌었는지입니다. */
-    struct ContentFolderWatchService::Watch
+    /** @struct ContentFolderWatcher::Watch @brief 감시 하나 — 디스크 폴더마다의 구독, 알릴 델리게이트, 이번 프레임에 바뀌었는지입니다. */
+    struct ContentFolderWatcher::Watch
     {
         uint64               _id{ 0 };
         vector<Subscription> _listMatch{};
@@ -23,7 +23,7 @@ namespace sw
         void onFileChanged( const vector<FileChangeEvent>& /*listEvent*/ ) { _bChanged = SW_TRUE; } // 확장자는 감시 창구가 거른다 — 바뀌었다는 사실만 쓴다
     };
 
-    ContentFolderWatchService::ContentFolderWatchService( FileChangeWatcher& fileWatch )
+    ContentFolderWatcher::ContentFolderWatcher( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
         , _listWatch{}
         , _watchIDAllocator{}
@@ -31,9 +31,9 @@ namespace sw
     {
     }
 
-    ContentFolderWatchService::~ContentFolderWatchService() = default;
+    ContentFolderWatcher::~ContentFolderWatcher() = default;
 
-    Subscription ContentFolderWatchService::watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged )
+    Subscription ContentFolderWatcher::watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged )
     {
         vector<DiskPath> listDiskFolder;
         engine::getSubsystem<AssetPaths>().collectLooseFolders( folderID, listDiskFolder );
@@ -57,7 +57,7 @@ namespace sw
         return _subscriptions.issue( id );
     }
 
-    void ContentFolderWatchService::update()
+    void ContentFolderWatcher::update()
     {
         // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —
         // 그 자리에서 지우면 부르는 중인 델리게이트가 사라지고 뒤 감시가 한 칸 당겨져 건너뛴다. 새 감시는 끝에 붙고 인덱스로 돌아 함께 본다.
@@ -76,7 +76,7 @@ namespace sw
         { return pWatch->_id == 0; } );
     }
 
-    void ContentFolderWatchService::releaseWatch( uint64 id )
+    void ContentFolderWatcher::releaseWatch( uint64 id )
     {
         for ( size_t index = 0; index < _listWatch.size(); ++index )
         {
