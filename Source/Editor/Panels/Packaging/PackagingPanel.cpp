@@ -93,14 +93,10 @@ namespace sw::editor
                 }
             }
 
-            static const PackagingPanel* findPanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
-            }
-
+            // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`findPanelInEditorScope`).
             [[nodiscard]] static bool readPackagingLiveLineCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const PackagingPanel* pPanel = findPanel();
+                const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getLiveLineCount() );
@@ -110,13 +106,13 @@ namespace sw::editor
             /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
             [[nodiscard]] static uint64 readPackagingActivity( const GameObjectManager* /*pManager*/ )
             {
-                const PackagingPanel* pPanel = findPanel();
+                const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
                 return pPanel != nullptr ? pPanel->getLiveLineCount() : 0u;
             }
 
             [[nodiscard]] static bool readPackagingState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                const PackagingPanel* pPanel = findPanel();
+                const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue.setEnum( pPanel->getState() );

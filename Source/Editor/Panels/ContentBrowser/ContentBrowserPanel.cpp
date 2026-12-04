@@ -88,15 +88,9 @@ namespace sw::editor
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
             static constexpr size_t kReferenceVisibleRowCount = 12;
 
-            /** @brief 콘텐츠 브라우저 패널을 반환합니다. 없으면 nullptr 입니다. */
-            static const ContentBrowserPanel* findPanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
-            }
-
             [[nodiscard]] static bool readGameRootCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getGameRootCount() );
@@ -120,7 +114,7 @@ namespace sw::editor
              */
             static AutomationReadiness readReferenceIndexReadiness()
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pPanel->isWaitingForReferenceIndex() ? AutomationReadiness::waiting( 0, "the reference index has not caught up with the last Content/ change" ) : AutomationReadiness::ready();
@@ -128,7 +122,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readThumbnailCacheCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getThumbnailCacheCount() );
@@ -137,7 +131,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readFallbackGlyphCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getFallbackGlyphCount() );
@@ -147,7 +141,7 @@ namespace sw::editor
             /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
             [[nodiscard]] static bool readReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr || pPanel->isReferenceIndexCurrent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );
@@ -156,7 +150,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readReferenceResultCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getReferenceResultCount() );
@@ -179,7 +173,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readSavedSearchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getSavedSearchCount() );
@@ -189,7 +183,7 @@ namespace sw::editor
             /** @brief 펼친 컬렉션의 에셋 수입니다. 펼친 컬렉션이 없으면 -1 입니다. */
             [[nodiscard]] static bool readCollectionItemCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = findPanel();
+                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getActiveCollectionItemCount() );

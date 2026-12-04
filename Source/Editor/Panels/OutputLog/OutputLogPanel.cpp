@@ -19,6 +19,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -163,22 +164,6 @@ namespace sw::editor
                 }
                 return 0;
             }
-
-            /** @brief 열린 Output Log 패널입니다. 없으면 nullptr 입니다. */
-            static OutputLogPanel* findPanel()
-            {
-                return EditorPanelRegistrySubsystem::findPanelInEditorScope<OutputLogPanel>();
-            }
-
-            /** @brief Output Log 가 지난 그리기에 보인 줄 수입니다(접기 · 거르기 뒤). */
-            [[nodiscard]] static bool readVisibleRows( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const OutputLogPanel* pPanel = findPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getRowCount() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -186,8 +171,8 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( OutputLogPanel, OutputLogPanel::kPanelID, EditorPanelCategory::Core, 400 );
-    SW_AUTOMATION_WATCH( editorOutputLogVisibleRows, "Editor.OutputLogVisibleRows", "Rows the Output Log drew in the last frame (after its filters and Collapse)",
-                         &OutputLogPanelInternal::readVisibleRows, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorOutputLogVisibleRows, "Editor.OutputLogVisibleRows", "Rows the Output Log drew in the last frame (after its filters and Collapse)",
+                               OutputLogPanel, &OutputLogPanel::getRowCount, Simulation );
 
     OutputLogPanel::OutputLogPanel()
         : _listEntry{}

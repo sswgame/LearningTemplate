@@ -109,15 +109,10 @@ namespace sw::editor
             static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
             static constexpr string_view     kFileName    = "abilities.xml";                          ///< 런타임 카탈로그의 파일 이름(`AbilityCatalog` 의 경로 규칙 `game/<게임>/data/abilities.xml` 끝)
 
-            [[nodiscard]] static const AbilityCatalogPanel* findPanel()
-            {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
-                return pManager != nullptr ? pManager->findPanel<AbilityCatalogPanel>() : nullptr;
-            }
-
+            // 감시 값은 닫힌 창의 문서도 읽는다(`findPanelInEditorScope`) — 연 파일은 창을 닫아도 남는다.
             [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbilityCatalogPanel* pPanel = findPanel();
+                const AbilityCatalogPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<AbilityCatalogPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
@@ -126,7 +121,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AbilityCatalogPanel* pPanel = findPanel();
+                const AbilityCatalogPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<AbilityCatalogPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
@@ -135,7 +130,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readValidation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                const AbilityCatalogPanel* pPanel = findPanel();
+                const AbilityCatalogPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<AbilityCatalogPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue.setEnum( pPanel->getValidationState() );

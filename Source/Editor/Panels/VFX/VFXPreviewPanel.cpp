@@ -10,7 +10,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -92,94 +92,6 @@ namespace sw::editor
             static constexpr float32 kFrameRadius = 1.5f;
             /// @brief 방출기 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
             static constexpr float32 kEditorColumns = 48.0f;
-
-            [[nodiscard]] static bool readEmitterCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getEmitterCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSelectedEmitter( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getSelectedEmitter() );
-                return true;
-            }
-
-            /** @brief 열린 VFX 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
-            [[nodiscard]] static const VFXPreviewPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<VFXPreviewPanel>();
-            }
-
-            [[nodiscard]] static bool readParticleCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                uint64                 count{ 0 };
-                if ( pPanel == nullptr || pPanel->findPreviewSpawnedParticleCount( count ) == false )
-                    return false;
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-
-            /** @brief 창이 지금 연 문서가 `gv_editorWatchAsset`(에셋 id)이면 1 입니다. */
-            [[nodiscard]] static bool readDocumentIsWatchAsset( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                return pPanel != nullptr && pPanel->readDocumentIsWatchAsset( outValue );
-            }
-
-            /** @brief 효과 파일이 바뀌어 창이 스스로 다시 읽은 횟수입니다(감시 값 `Editor.VFXPreviewAutoReloadCount`). */
-            [[nodiscard]] static bool readAutoReloadCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getAutoReloadCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readSoloEmitter( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getSoloEmitter() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readEnabledEmitterCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                uint32                 count{ 0 };
-                if ( pPanel == nullptr || pPanel->findEnabledEmitterCount( count ) == false )
-                    return false;
-                outValue = static_cast<float64>( count );
-                return true;
-            }
-
-            [[nodiscard]] static bool readHasTarget( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = pPanel->hasPreviewTarget() ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readPreviewSceneFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const VFXPreviewPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getPreviewViewport().getSubmittedFrameCount() );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -187,21 +99,23 @@ namespace sw::editor
 namespace sw::editor
 {
     SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1310 );
-    SW_AUTOMATION_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
-                         "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
-                         &VFXPreviewPanelInternal::readParticleCount, Render );
-    SW_AUTOMATION_WATCH( editorVFXPreviewDocumentIsWatchAsset, "Editor.VFXPreviewDocumentIsWatchAsset",
-                         "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", &VFXPreviewPanelInternal::readDocumentIsWatchAsset, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXPreviewAutoReloadCount, "Editor.VFXPreviewAutoReloadCount", "Times the VFX Preview panel re-read its effect because the file changed on disk",
-                         &VFXPreviewPanelInternal::readAutoReloadCount, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXPreviewSceneFrames, "Editor.VFXPreviewSceneFrames", "Frames the VFX Preview panel asked the renderer to draw its preview scene",
-                         &VFXPreviewPanelInternal::readPreviewSceneFrames, Render );
-    SW_AUTOMATION_WATCH( editorVFXEmitterCount, "Editor.VFXEmitterCount", "Emitters of the effect text the VFX Preview panel edits (fails while the panel is closed)", &VFXPreviewPanelInternal::readEmitterCount, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXSelectedEmitter, "Editor.VFXSelectedEmitter", "Emitter the VFX Preview panel edits (-1: none)", &VFXPreviewPanelInternal::readSelectedEmitter, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXPreviewSoloEmitter, "Editor.VFXPreviewSoloEmitter", "Emitter the VFX Preview panel isolates (-1: none)", &VFXPreviewPanelInternal::readSoloEmitter, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXPreviewEnabledEmitterCount, "Editor.VFXPreviewEnabledEmitterCount", "Emitters of the VFX Preview effect that are enabled (isolation turns the others off)",
-                         &VFXPreviewPanelInternal::readEnabledEmitterCount, Simulation );
-    SW_AUTOMATION_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on", &VFXPreviewPanelInternal::readHasTarget, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
+                               "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
+                               VFXPreviewPanel, &VFXPreviewPanel::findPreviewSpawnedParticleCount, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewDocumentIsWatchAsset, "Editor.VFXPreviewDocumentIsWatchAsset",
+                               "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", VFXPreviewPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewAutoReloadCount, "Editor.VFXPreviewAutoReloadCount", "Times the VFX Preview panel re-read its effect because the file changed on disk",
+                               VFXPreviewPanel, &VFXPreviewPanel::getAutoReloadCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewSceneFrames, "Editor.VFXPreviewSceneFrames", "Frames the VFX Preview panel asked the renderer to draw its preview scene",
+                               VFXPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXEmitterCount, "Editor.VFXEmitterCount", "Emitters of the effect text the VFX Preview panel edits (fails while the panel is closed)",
+                               VFXPreviewPanel, &VFXPreviewPanel::getEmitterCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXSelectedEmitter, "Editor.VFXSelectedEmitter", "Emitter the VFX Preview panel edits (-1: none)", VFXPreviewPanel, &VFXPreviewPanel::getSelectedEmitter, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewSoloEmitter, "Editor.VFXPreviewSoloEmitter", "Emitter the VFX Preview panel isolates (-1: none)", VFXPreviewPanel, &VFXPreviewPanel::getSoloEmitter, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewEnabledEmitterCount, "Editor.VFXPreviewEnabledEmitterCount", "Emitters of the VFX Preview effect that are enabled (isolation turns the others off)",
+                               VFXPreviewPanel, &VFXPreviewPanel::findEnabledEmitterCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on",
+                               VFXPreviewPanel, &VFXPreviewPanel::hasPreviewTarget, Simulation );
 
     VFXPreviewPanel::VFXPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }

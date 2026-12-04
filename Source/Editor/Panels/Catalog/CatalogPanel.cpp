@@ -14,6 +14,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -32,51 +33,8 @@ namespace sw::editor
     {
         struct CatalogPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 열린 카탈로그 편집기입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
-            [[nodiscard]] static const CatalogPanel* findOpenPanel()
-            {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<CatalogPanel>();
-            }
-
-            [[nodiscard]] static bool readFileCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const CatalogPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getFileCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const CatalogPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->countRows() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.CatalogTextBytes` - 고치는 원문의 크기입니다. 부모와 같은 값을 적으면 원문이 처음과 같아지는지 시나리오가 봅니다. */
-            [[nodiscard]] static bool readTextBytes( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const CatalogPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanel->getTextByteCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readValidation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-            {
-                const CatalogPanel* pPanel = findOpenPanel();
-                if ( pPanel == nullptr )
-                    return false;
-                outValue.setEnum( pPanel->getValidationState() );
-                return true;
-            }
-
-            static constexpr float32 kFileListColumns = 43.0f; ///< 파일 목록 폭(글자 칸 수)
+            static constexpr EditorPanelSize kInitialSize     = EditorPanelSize::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kFileListColumns = 43.0f;                                    ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
 } // namespace sw::editor
@@ -315,11 +273,12 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_WATCH( catalogFileCount, "Editor.CatalogFileCount", "Catalog files the Catalog Editor lists (0 until its scan finishes)",
-                         &editor::CatalogPanelInternal::readFileCount, Simulation );
-    SW_AUTOMATION_WATCH( catalogRowCount, "Editor.CatalogRowCount", "Rows (elements under the root) of the catalog file open in the Catalog Editor",
-                         &editor::CatalogPanelInternal::readRowCount, Simulation );
-    SW_AUTOMATION_WATCH( catalogTextBytes, "Editor.CatalogTextBytes", "Size in bytes of the text of the catalog file open in the Catalog Editor", &editor::CatalogPanelInternal::readTextBytes, Simulation );
-    SW_AUTOMATION_WATCH( catalogValidation, "Editor.CatalogValidation", "CatalogValidationState name of the last validation of the open catalog file",
-                         &editor::CatalogPanelInternal::readValidation, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( catalogFileCount, "Editor.CatalogFileCount", "Catalog files the Catalog Editor lists (0 until its scan finishes)",
+                               editor::CatalogPanel, &editor::CatalogPanel::getFileCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( catalogRowCount, "Editor.CatalogRowCount", "Rows (elements under the root) of the catalog file open in the Catalog Editor",
+                               editor::CatalogPanel, &editor::CatalogPanel::countRows, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( catalogTextBytes, "Editor.CatalogTextBytes", "Size in bytes of the text of the catalog file open in the Catalog Editor",
+                               editor::CatalogPanel, &editor::CatalogPanel::getTextByteCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( catalogValidation, "Editor.CatalogValidation", "CatalogValidationState name of the last validation of the open catalog file",
+                               editor::CatalogPanel, &editor::CatalogPanel::getValidationState, Simulation );
 } // namespace sw

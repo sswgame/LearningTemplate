@@ -63,6 +63,8 @@ namespace sw::editor
         /** @brief 카메라와 렌더 타깃을 가진 미리보기 뷰포트입니다. */
         EditorPreviewViewport&       getPreviewViewport() { return _viewport; }
         const EditorPreviewViewport& getPreviewViewport() const { return _viewport; }
+        /** @brief 미리보기 뷰포트가 렌더러에 그려 달라고 알린 프레임 수입니다. 미리보기 패널마다 있는 감시 값 `Editor.<패널>SceneFrames` 가 읽는다. */
+        uint32 getPreviewSceneFrameCount() const { return _viewport.getSubmittedFrameCount(); }
         /** @brief 창 범위 Undo 스택입니다 — 문서의 스택(`getDocumentCommandStack`) 하나다. 미리보기 씬 편집과 문서 글 편집이 같은 스택에 쌓인다. */
         CommandStack& getPreviewCommandStack() { return getDocumentCommandStack(); }
         /** @brief 미리보기 씬과 창의 스택에 묶인 창 범위 선택입니다. 씬을 만들기 전에는 묶이지 않은 빈 선택입니다. */
