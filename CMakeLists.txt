@@ -43,6 +43,7 @@ include(cmake/Modules/Build/SourceTree.cmake) # `Source/` 를 한 번 훑은 목
 include(cmake/Toolchain/LoadCompileFlags.cmake)
 include(cmake/Modules/Build/OutputLayout.cmake)
 include(cmake/Modules/Build/ExcludedSources.cmake)
+include(cmake/Modules/Build/ShippingLinkCheck.cmake)
 include(cmake/Modules/Build/TargetCompileRules.cmake)
 include(cmake/Modules/Build/EngineABIDigest.cmake)
 include(cmake/Modules/Build/ModuleRegistry.cmake)
@@ -132,6 +133,8 @@ sw_configure_app_dependencies(Server)
 sw_write_excluded_source_list()
 # 모든 타깃을 훑어 이 구성이 짓지 않을 소스(플랫폼 폴더 · 개발 전용 · 반대쪽 대상 전용 · 위 목록)를 든 타깃이 있으면 구성을 세운다.
 sw_require_built_sources()
+# 배포 구성이면 실행 파일의 링크 폐쇄에 Dev · Editor 종류 타깃(DevFolders.json)이 있는지 본다 — 있으면 구성을 세운다.
+sw_require_shipping_link_closure()
 # 결정성 표시 — 표(`Config/Build/DeterministicSources.json`)의 시뮬레이션 소스를 짓는 모든 타깃에 걸고, 롤백 계약 모듈이 표시를 가졌는지 본다.
 sw_apply_deterministic_source_table()
 

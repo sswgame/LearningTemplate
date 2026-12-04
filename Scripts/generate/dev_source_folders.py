@@ -39,6 +39,23 @@ def load_tables(root: Path) -> dict[str, list[str]]:
     return tables
 
 
+def is_dev_kind_path(path: str, tables: dict[str, list[str]]) -> bool:
+    """저장소 기준 @p path 가 Dev · Editor 종류(배포가 짓지 않는 자리)인가. @p tables 는 `load_tables` 의 표다.
+    린트 `dev-macros` 와 배포 확인(`shipping_check.py`)이 이 판정 하나를 쓴다."""
+    if not path.startswith(SOURCE_PREFIX):
+        return False
+    relative = path[len(SOURCE_PREFIX):]
+    if relative.startswith(tuple(tables["_devModuleRoots"])):
+        return True
+
+    def has_folder_below(section: str, folder: str) -> bool:
+        # 값이 `<폴더>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<폴더>/` 든이다(ExcludedSources.cmake 의 표 읽기와 같은 뜻).
+        return any(relative.startswith(prefix) and (prefix.endswith(f"/{folder}/") or f"/{folder}/" in "/" + relative[len(prefix):])
+                   for prefix in tables[section])
+
+    return has_folder_below("_devFolderAllowed", "Dev") or has_folder_below("_editorFolderAllowed", "Editor")
+
+
 def make_header_text(tables: dict[str, list[str]]) -> str:
     def array(name: str, section: str) -> str:
         items = ", ".join(f'"{prefix}"' for prefix in tables[section])

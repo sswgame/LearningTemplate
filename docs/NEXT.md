@@ -6,10 +6,6 @@
 
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
 
-가. 규칙 먼저
-- lint `dev-macros`: Dev · Editor 밖의 `#if SW_SHIPPING`(157 줄) · `kShipping` · `SW_DEV_ONLY_FUNCTION`(68) 을 파일별 기준선으로 두고 늘면 진다.
-- 배포 링크 검사: Shipping 링크 폐쇄에 Dev · Editor 종류 타깃이 있으면 configure 를 멈추고, `shipping_check.py` 가 Dev 등록 이름을 바이너리에서 훑는다.
-
 나. 이름 겹침 풀기와 Foundation 층
 - `Core/Foundation` · `Engine/Foundation` 폴더와 Engine pch `Foundation.h` 의 이름을 바꾸고, 주석의 "Foundation 층(바닥)" 을 고친다(ReflectionParser · `Scripts/scaffold` 의 경로 문자열 포함).
 - 새 Foundation 폴더(Source 바로 아래) 뼈대(CMakeLists · 층 표 · 가드 · pch · 테스트 뿌리)를 세운다.

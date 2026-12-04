@@ -1,0 +1,81 @@
+"""
+배포 확인의 이름 검사 회귀 검사. 없어야 할 이름을 소스에서 뽑는 함수(`collect_absent_names`)와 실행 파일에서 남은 이름을 찾는 함수(`find_names_left`)를 본다.
+
+실행: python -X utf8 Scripts/verify/tests/test_shipping_check.py (CTest `Scripts.ShippingCheck`). 임시 폴더만 쓴다.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
+
+from generate.dev_source_folders import CONFIG_RELATIVE  # noqa: E402
+from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left  # noqa: E402
+
+SOURCE = """
+SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
+SW_DEV_SCENE_COMMAND( clearScene, "dev.clearScene", "", "Clears", &clear );
+    SW_AUTOMATION_WATCH( rhiBackend, "RHI.Backend", "tooltip", &read, Render );
+SW_AUTOMATION_COMPONENT_WATCH( hp, "Player.Health", "tip", HealthComponent, &read, Scene );
+SW_DEBUG_HUD_SECTION( net, "Net", "Network", 10, 0, &draw );
+SW_AUTOMATION_WATCH( joined, "RHI." "Joined", "tip", &read, Render );
+#define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc ) static_assert( false, "" )
+SW_DEV_COMMANDS_TABLE( x, "not.a.registration" );
+"""
+
+
+DEV_FOLDERS = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Games/": "x"}, "_devModuleRoots": {"Source/DevTools/": "x"},
+               "_editorFolderAllowed": {"Source/Games/": "x"}}
+
+
+class CollectAbsentNamesTest(unittest.TestCase):
+    def collect(self, files: dict[str, str]) -> AbsentNames:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / CONFIG_RELATIVE).parent.mkdir(parents=True)
+            (root / CONFIG_RELATIVE).write_text(json.dumps(DEV_FOLDERS), encoding="utf-8")
+            for relative, text in {"Source/DevTools/Keep.cpp": "", "Source/Games/Playground/Editor/Keep.cpp": "", **files}.items():
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text(text, encoding="utf-8")
+            return collect_absent_names(root)
+
+    def test_dev_names_come_from_registration_macros(self) -> None:
+        names = self.collect({"Source/DevTools/DevThings.cpp": SOURCE})
+        # 이어 붙인 이름 · 정의 줄 · 다른 매크로는 빠진다.
+        self.assertEqual(names.dev_registrations, ["Net", "Player.Health", "RHI.Backend", "dev.clearScene", "dev.spawnCrate"])
+
+    def test_names_runtime_sources_also_use_are_dropped(self) -> None:
+        names = self.collect({"Source/Games/Playground/Dev/DevThings.cpp": SOURCE,
+                              "Source/Engine/Actions.cpp": 'SW_GAME_ACTION( Clear, "dev.clearScene", Params, &run );',
+                              "Source/Engine/Screen.cpp": 'label = SW_LOCALIZED_MESSAGE( "Player", "Health" ).str();',
+                              "Source/Core/Arguments.xxx": 'SW_REGISTER_ARGUMENT( NET, Dev, "", "Net" )',
+                              "Source/Games/Playground/Editor/Panel.cpp": 'draw( "RHI.Backend" );'})
+        # 번역 키(`Player` · `Health` → `Player.Health`)도 런타임 글이다. 에디터 소스의 같은 글은 런타임이 아니라 이름을 지우지 않는다.
+        self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
+
+    def test_test_variables_come_from_cpp(self) -> None:
+        names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, gv_testThing, false, \"tip\" );",
+                              "Source/Engine/Thing.h": "SW_TEST_GLOBAL_VARIABLE( bool, gv_headerOnly, false, \"tip\" );"})
+        self.assertEqual(names.test_variables, ["gv_testThing"])
+
+
+class FindNamesLeftTest(unittest.TestCase):
+    DATA = b"\x00\x01dev.spawnCrate\x00xx\x00Use dev.clearScene here\x00\x10\x00Net\x00gv_testValue_long\x00"
+
+    def test_whole_string_matches_only_a_c_string_of_its_own(self) -> None:
+        self.assertEqual(find_names_left(self.DATA, ["dev.spawnCrate", "dev.clearScene", "Net", "Missing"], True), ["Net", "dev.spawnCrate"])
+
+    def test_partial_match_finds_names_inside_other_text(self) -> None:
+        self.assertEqual(find_names_left(self.DATA, ["gv_testValue", "gv_testValue_long", "dev.clearScene"], False), ["dev.clearScene", "gv_testValue_long"])
+
+    def test_no_names_is_nothing_left(self) -> None:
+        self.assertEqual(find_names_left(self.DATA, [], True), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
