@@ -89,6 +89,9 @@ if(MSVC)
 		/GR- # RTTI 비활성화로 바이너리 크기 및 vtable 오버헤드 축소
 		/Gw # 전체 프로그램 데이터/가상함수 최적화 지원
 		/Zc:inline # 미사용 인라인 함수 제거로 컴파일 및 링크 가속
+		# 멤버 포인터를 늘 가장 일반적인 꼴(같은 크기)로 만든다. 기본(/vmb)은 클래스 정의를 본 TU 와 앞 선언만 본 TU 가 크기를 다르게 잡아,
+		# `DataPath EngineDefaultAssets::*` 를 주고받는 두 TU 가 칸 위치를 다르게 읽고 기동에서 멈췄다(include 순서만 바뀌어도 난다). Itanium ABI(Linux)는 원래 한 꼴이다.
+		/vmg
 		# 템플릿 지연 파싱을 끈다 — clang-cl 은 MSVC 호환으로 기본이 켜짐이라, 정의 시점에 보이지 않는 이름 · 불완전 형식을 부르는 템플릿이 Windows 에서는 지나가고 Linux clang 에서야 섰다(ReflectValue.h 의 type_fqn, 2026-11-09 ComponentStateStore · OnlineServerKit).
 		-clang:-fno-delayed-template-parsing
 		-clang:-fmerge-all-constants # 중복된 상수 문자열 및 데이터 병합
