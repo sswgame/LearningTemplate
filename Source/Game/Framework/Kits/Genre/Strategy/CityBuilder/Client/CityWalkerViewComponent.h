@@ -8,7 +8,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,7 +21,7 @@ namespace sw
      * @details 일꾼 수가 줄면 남는 자리는 숨깁니다(오브젝트를 만들고 지우지 않는 풀). 목록 자리는 다른 일꾼에게 넘어갈 수 있어 종류가 바뀐 때만 색을 다시 입힙니다.
      */
     REFLECT( Category = "CityBuilder", DisplayName = "City Walker View", Tooltip = "Follows one walker of the city" )
-    class SW_KIT_CLIENT_API CityWalkerViewComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API CityWalkerViewComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

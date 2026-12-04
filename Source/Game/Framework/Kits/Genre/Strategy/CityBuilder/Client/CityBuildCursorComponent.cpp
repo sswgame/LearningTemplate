@@ -11,7 +11,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildInputComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -22,7 +22,7 @@ namespace sw
      * @brief `TickGroup::PostUpdate` 에서 짓기 입력(디렉터와 같은 오브젝트 — `_gameMode`)을 읽기만 하고 자기 오브젝트의 메시에만 씁니다. 커서가 땅 밖이면 숨깁니다.
      */
     REFLECT( Category = "CityBuilder", DisplayName = "City Build Cursor", Tooltip = "Shows the build cursor of the City Build Input on the game mode object" )
-    class CityBuildCursorComponent : public GameFrameworkComponent
+    class CityBuildCursorComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

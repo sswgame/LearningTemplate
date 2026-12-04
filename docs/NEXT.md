@@ -10,7 +10,7 @@
 - Engine 의 파일 단위 층 예외 18 개를 끊는다.
 
 다. 최상위 이동(폴더별 병렬)
-- 층 낱말에 맞춰 모듈 id `GF_*`(660) · 문자열 `"GameFramework"`(120) · `GameFrameworkComponent`(파생 62) · Engine/Network 의 `GameNet*`(499) 이름을 고친다.
+- 층 낱말에 맞춰 모듈 id `GF_*`(660) · 문자열 `"GameFramework"`(120) · Engine/Network 의 `GameNet*`(499) 이름을 고친다.
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
 
 라. 정적 등록 · 서브시스템 단일화

@@ -8,7 +8,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,7 +21,7 @@ namespace sw
      * @details 상태가 바뀔 때만 모습(밭 뷰 `FarmFieldViewComponent` 가 나눠 주는 머티리얼 인스턴스)을 바꿉니다.
      */
     REFLECT( Category = "Farming", DisplayName = "Farm Soil View", Tooltip = "Colours one field tile by the farm game mode soil state" )
-    class SW_KIT_CLIENT_API FarmSoilComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API FarmSoilComponent : public GameComponent
     {
     public:
         REFLECT_BODY();

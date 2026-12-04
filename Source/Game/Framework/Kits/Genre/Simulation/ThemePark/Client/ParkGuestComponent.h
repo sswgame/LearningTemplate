@@ -8,7 +8,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
+#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,7 +21,7 @@ namespace sw
      * @details 손님 수가 줄면 남는 칸은 숨깁니다(오브젝트를 만들고 지우지 않는 풀). 탄 손님 · 떠난 손님도 숨깁니다.
      */
     REFLECT( Category = "ThemePark", DisplayName = "Park Guest View", Tooltip = "Follows one guest of the park game mode's simulation" )
-    class SW_KIT_CLIENT_API ParkGuestComponent : public GameFrameworkComponent
+    class SW_KIT_CLIENT_API ParkGuestComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
