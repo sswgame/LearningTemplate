@@ -6,6 +6,7 @@ git 실행 파일 탐색과 git 이 알려 주는 파일 목록 — setup(vcpkg 
 
 from __future__ import annotations
 
+import functools
 import os
 import shutil
 import subprocess
@@ -105,8 +106,12 @@ def checkout_pin_commit(repository: Path, commit: str, *, shallow: bool) -> None
         raise RuntimeError(f"[Git] {repository} HEAD is {head or '(none)'}, expected pinned commit {commit}")
 
 
+@functools.cache
 def get_main_working_tree(project_root: Path) -> Path:
-    """메인 작업 폴더(공통 `.git` 의 부모) — 워크트리에서도 빌드 · 검증 기록(`build/`)은 이 폴더 하나에 있다."""
+    """
+    메인 작업 폴더(공통 `.git` 의 부모) — 워크트리에서도 빌드 · 검증 기록(`build/`)은 이 폴더 하나에 있다.
+    프로세스 안에서 답이 바뀌지 않아 한 번만 묻는다(묶음 검증 한 번이 열아홉 번 물었다, git 한 번에 50 ms 남짓).
+    """
     return Path(run_git_or_raise(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=project_root).strip()).parent
 
 

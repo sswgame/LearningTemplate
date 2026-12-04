@@ -559,15 +559,17 @@ def parse_branch(subject: str) -> str:
 
 
 def make_find_branch(project_root: Path, base: str) -> Callable[[str], str]:
-    """파일 → 그 파일을 마지막으로 더한 갈래(`<base>..HEAD` 의 first-parent 커밋 — 병합이면 그 갈래 이름)."""
-    cache: dict[str, str] = {}
-
-    def find(path: str) -> str:
-        if path not in cache:
-            result = run_git(["log", "--first-parent", "--format=%s", "-1", f"{base}..HEAD", "--", path], cwd=project_root)
-            cache[path] = parse_branch(result.stdout.strip()) if result.succeeded else "?"
-        return cache[path]
-    return find
+    """
+    파일 → 그 파일을 마지막으로 더한 갈래(`<base>..HEAD` 의 first-parent 커밋 — 병합이면 그 갈래 이름). 커밋마다 바꾼 파일을 git 한 번으로 읽는다.
+    파일마다 `git log -1 -- <파일>` 을 띄우면 표 줄 수만큼 git 이 뜬다(한 번에 50 ms 남짓).
+    """
+    result = run_git(["log", "--first-parent", "--diff-merges=first-parent", "--no-renames", "--name-only", "-z", "--format=%x1e%s", f"{base}..HEAD"], cwd=project_root)
+    map_branch: dict[str, str] = {}
+    for chunk in result.stdout.split("\x1e")[1:] if result.succeeded else ():   # 커밋마다 `\x1e제목\0\n파일\0파일\0…`, 새 커밋부터
+        subject, *list_path = chunk.split("\0")
+        for path in filter(None, (path.lstrip("\n") for path in list_path)):
+            map_branch.setdefault(path, parse_branch(subject.strip()))
+    return lambda path: map_branch.get(path, "?")
 
 
 def format_changed_table(list_row: Sequence[ChangedRow]) -> list[str]:

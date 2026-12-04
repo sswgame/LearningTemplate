@@ -28,6 +28,7 @@ Scripts/verify/verify_record.py
 from __future__ import annotations
 
 import fnmatch
+import functools
 import json
 import re
 import sys
@@ -195,6 +196,15 @@ def read_stages(main_tree: Path) -> dict[str, str]:
     return read_record(main_tree / STAGES_FILE)
 
 
+@functools.lru_cache(maxsize=None)
+def list_changed_between(project_root: Path, recorded: str, sha: str) -> tuple[str, ...]:
+    """
+    두 커밋 사이 바뀐 파일(`run_skip` 몫). 커밋 둘의 차이는 바뀌지 않으므로 프로세스 안에서 한 번만 묻는다. 묶음 검증은 하위 일마다 `skip` 을 이 프로세스에서
+    부르고 기록 sha 는 몇 개뿐이라, 열세 번 물을 것을 세 번 묻는다. 못 견주면 RuntimeError(캐시에 남지 않는다).
+    """
+    return tuple(list_changed_files(project_root, recorded, sha))
+
+
 def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: Sequence[str] | None, list_prefix: Sequence[str]) -> tuple[bool, str]:
     """(건너뛰나, 까닭). `list_changed` 가 None 이면 기록한 sha 와 비교하지 못했다(지운 커밋 · 다른 저장소)."""
     recorded = map_stage.get(stage)
@@ -352,11 +362,11 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 def run_skip(project_root: Path, stage: str, sha: str) -> int:
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
-    list_changed: list[str] | None = None
+    list_changed: Sequence[str] | None = None
     recorded = map_stage.get(stage)
     if recorded and recorded != sha:
         try:
-            list_changed = list_changed_files(project_root, recorded, sha)
+            list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
     skip, reason = decide_skip(stage, sha, map_stage, list_changed, read_verify_list("_nonInputPaths", project_root))
