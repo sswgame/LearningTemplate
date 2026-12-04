@@ -79,18 +79,36 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
 
     def test_hook_call_latency_is_reported(self):
-        """호출 하나의 지연(빈 입력 20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다 — 기계 · 부하마다 달라
-        판정은 바꾸지 않는다. 넘으면 `py -3 -I -S`(site 를 읽지 않는다)와 PostToolUse 매처 좁히기를 본다(docs/NEXT.md 측정 Scripts)."""
+        """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
+        판정은 바꾸지 않는다. 넘으면 `-X importtime` 으로 판정 경로에 re · json 이 다시 들어왔는지 본다(tool_policy 머리 주석)."""
         here = os.path.dirname(os.path.abspath(__file__))
         budget = read_verify_number("_hookBudgetMilliseconds")
+        payload = json.dumps({"hook_event_name": "PreToolUse", "session_id": "latency-test", "tool_name": "Bash", "tool_input": {"command": "git status"}}).encode()
         list_milliseconds = []
         for _ in range(20):
             started = time.perf_counter()
-            subprocess.run([sys.executable, "-I", "-S", os.path.join(here, "tool_policy.py")], input=b"{}", capture_output=True, check=True)
+            subprocess.run([sys.executable, "-I", "-S", os.path.join(here, "run_tool_policy.py")], input=payload, capture_output=True, check=True)
             list_milliseconds.append((time.perf_counter() - started) * 1000.0)
         p95 = sorted(list_milliseconds)[18]
         print(f"\n[tool-policy] 훅 호출 p95 {p95:.0f} ms (예산 {budget} ms){' - 경고: 예산을 넘었다' if p95 > budget else ''}")
         self.assertGreater(p95, 0.0)
+
+    def test_json_without_the_json_package_matches_json(self):
+        value = {"a": [1, 2.5, None, True, False, "줄\n\"따옴표\"\t\\"], "b": {"c": 1.7e9, "d": ""}, "e": -3}
+        self.assertEqual(json.loads(tool_policy.dump_json(value)), value)
+        self.assertEqual(tool_policy.parse_json(" \n" + json.dumps(value, ensure_ascii=False)), value)
+        self.assertRaises(ValueError, tool_policy.parse_json, "")
+
+    def test_rule_cache_is_rebuilt_when_a_table_changes(self):
+        tool_policy.RuleTable()
+        cache_path = tool_policy.RuleTable.cache_path()
+        self.assertIsNotNone(tool_policy.RuleTable.read_cache(cache_path))
+        status = os.stat(tool_policy.RULES_PATH)
+        os.utime(tool_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns + 1000))
+        try:
+            self.assertIsNone(tool_policy.RuleTable.read_cache(cache_path))
+        finally:
+            os.utime(tool_policy.RULES_PATH, ns=(status.st_atime_ns, status.st_mtime_ns))
 
     def test_tool_rules_anchor_on_the_command_position(self):
         for command in ("py -3 -m Scripts linux-verify all", "cd x && py -3 Scripts/verify/linux_verify.py chain a", "python3 Scripts/verify/linux_verify.py build"):
