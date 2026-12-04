@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 
 using namespace sw;
 
@@ -25,46 +26,6 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr uint64           kClientKey = 77;
-
-    /** @brief 결정적인 가짜 암호입니다. 규칙만 봅니다. */
-    class FakeServiceCrypto final : public ILoginCrypto
-    {
-    public:
-        bool fillRandom( uint8* pOut, int32 size ) override
-        {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                pOut[index] = static_cast<uint8>( ++_counter );
-            }
-            return true;
-        }
-        bool computeKeyedHash( const uint8* pKey, int32 keySize, const uint8* pInfo, int32 infoSize, uint8* pOut, int32 outSize ) override
-        {
-            return fill( pKey, keySize, pInfo, infoSize, pOut, outSize );
-        }
-
-    private:
-        static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
-        {
-            Hasher hasher;
-            for ( int32 index = 0; index < outSize; ++index )
-            {
-                for ( int32 a = 0; a < aSize; ++a )
-                {
-                    hasher.add( pA[a] );
-                }
-                for ( int32 b = 0; b < bSize; ++b )
-                {
-                    hasher.add( pB[b] );
-                }
-                hasher.add( static_cast<uint8>( index ) );
-                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
-            }
-            return true;
-        }
-
-        uint32 _counter{ 0 };
-    };
 
     /**
      * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
@@ -131,7 +92,7 @@ namespace
         MemoryCacheStore          _cache;
         CacheStoreRouter          _router;
         MemoryServiceStore        _store;
-        FakeServiceCrypto         _crypto;
+        test::FakeLoginCrypto         _crypto;
         FakeWorkerHasher          _hasher;
         FakePlatformLoginProvider _provider;
         LoginLogic                _service;

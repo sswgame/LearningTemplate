@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -201,12 +202,7 @@ namespace
             return reply;
         }
 
-        int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gem_paid" )
-        {
-            LedgerBalance balance;
-            SW_EXPECT_TRUE( Ledger::readBalance( _database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );
-            return balance._amount;
-        }
+        int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gem_paid" ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }
 
         /** @brief 계정의 재화를 태웁니다(게임에서 쓴 것). */
         void spend( AccountID accountID, int64 amount, string_view assetID = "cur.gem_paid" )
