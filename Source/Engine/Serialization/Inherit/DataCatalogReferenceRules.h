@@ -206,6 +206,9 @@ namespace sw
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 
     private:
+        /** @brief 표의 줄을 원소 이름 표(`XMLElementReadResult`)로 읽어 이 표에 담습니다. 안에 든 형식이라 줄 목록을 바로 채운다. */
+        struct TableReader;
+
         /** @brief 빈 표에 @p tableText 를 읽습니다. 깨졌으면 false 이고, 부른 쪽(`loadFromDetachedText`)이 버린다. */
         [[nodiscard]] bool readTable( string_view tableText, string_view sourceName );
         /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */

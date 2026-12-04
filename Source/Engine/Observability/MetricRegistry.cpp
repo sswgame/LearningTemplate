@@ -9,6 +9,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -29,22 +30,15 @@ namespace sw
                 }
             }
 
-            static bool isNameChar( utf8 character, bool bFirst, bool bAllowColon )
-            {
-                const bool bStart = CharUtil::isIdentifierStart( character ) || ( bAllowColon && character == ':' );
-                return bStart || ( bFirst == false && CharUtil::isDigit( character ) );
-            }
-
+            /** @brief Prometheus 이름(`[a-zA-Z_:][a-zA-Z0-9_:]*`, 라벨은 콜론 없이)인지 봅니다. */
             static bool isValidName( string_view name, bool bAllowColon )
             {
-                if ( name.empty() )
+                TextCursor cursor{ name };
+                if ( name.empty() || CharUtil::isDigit( cursor.peek() ) )
                     return false;
-                for ( size_t charIndex = 0; charIndex < name.size(); ++charIndex )
-                {
-                    if ( isNameChar( name[charIndex], charIndex == 0, bAllowColon ) == false )
-                        return false;
-                }
-                return true;
+                (void)cursor.readWhile( [bAllowColon]( utf8 ch )
+                { return CharUtil::isIdentifierChar( ch ) || ( bAllowColon && ch == ':' ); } );
+                return cursor.isAtEnd();
             }
 
             /** @brief 역슬래시 · 줄바꿈(그리고 @p bQuote 면 따옴표)을 이스케이프해 붙입니다. HELP 는 따옴표를 이스케이프하지 않는다(0.0.4). */

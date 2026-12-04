@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/String/TextCursor.h"
 
 namespace sw
 {
@@ -94,75 +95,64 @@ namespace sw
                 void readTokens()
                 {
                     _listToken.reserve( _text.size() / 4 );
-                    size_t index      = 0;
-                    bool   bLineStart = true;
-                    uint8  bAttached  = SW_FALSE;
-                    while ( index < _text.size() )
+                    TextCursor cursor{ _text };
+                    bool       bLineStart = true;
+                    uint8      bAttached  = SW_FALSE;
+                    while ( cursor.isAtEnd() == false )
                     {
-                        const utf8 character = _text[index];
+                        const utf8 character = cursor.peek();
                         if ( character == '\n' || character == ' ' || character == '\t' || character == '\r' )
                         {
                             bLineStart = bLineStart || character == '\n';
                             bAttached  = SW_FALSE;
-                            ++index;
+                            cursor.advance();
                             continue;
                         }
-                        const size_t begin = index;
+                        const size_t begin = cursor.getPosition();
                         if ( bLineStart && character == '#' )
                         {
-                            while ( index < _text.size() && _text[index] != '\n' )
-                            {
-                                ++index;
-                            }
-                            addDirective( _text.substr( begin, index - begin ) );
+                            (void)cursor.readWhile( []( utf8 ch )
+                            { return ch != '\n'; } );
+                            addDirective( cursor.sliceFrom( begin ) );
                             bAttached = SW_FALSE;
                             continue;
                         }
                         bLineStart           = false;
-                        const TokenKind kind = skipToken( index );
-                        _listToken.push_back( Token{ _text.substr( begin, index - begin ), kind, bAttached } );
+                        const TokenKind kind = skipToken( cursor );
+                        _listToken.push_back( Token{ cursor.sliceFrom( begin ), kind, bAttached } );
                         bAttached = SW_TRUE;
                     }
                 }
 
-                /** @brief @p inoutIndex 에서 시작하는 토큰을 지나고 그 종류를 돌려줍니다. */
-                TokenKind skipToken( size_t& inoutIndex ) const
+                /** @brief @p cursor 에서 시작하는 토큰을 지나고 그 종류를 돌려줍니다. */
+                static TokenKind skipToken( TextCursor& cursor )
                 {
-                    const size_t begin     = inoutIndex;
-                    const utf8   character = _text[inoutIndex];
-                    const bool   bFraction = character == '.' && inoutIndex + 1 < _text.size() && CharUtil::isDigit( _text[inoutIndex + 1] );
+                    const utf8 character = cursor.peek();
                     if ( CharUtil::isIdentifierStart( character ) )
                     {
-                        while ( inoutIndex < _text.size() && CharUtil::isIdentifierChar( _text[inoutIndex] ) )
-                        {
-                            ++inoutIndex;
-                        }
+                        (void)cursor.readWhile( []( utf8 ch )
+                        { return CharUtil::isIdentifierChar( ch ); } );
                         return TokenKind::Identifier;
                     }
-                    if ( CharUtil::isDigit( character ) || bFraction )
+                    if ( CharUtil::isDigit( character ) || ( character == '.' && CharUtil::isDigit( cursor.peek( 1 ) ) ) )
                     {
-                        while ( inoutIndex < _text.size() && ( CharUtil::isIdentifierChar( _text[inoutIndex] ) || _text[inoutIndex] == '.' || isExponentSign( begin, inoutIndex ) ) )
+                        // 지수의 부호(`1e-5`)는 바로 앞 글자가 e 일 때만 수에 든다.
+                        utf8 previous = '\0';
+                        (void)cursor.readWhile( [&previous]( utf8 ch )
                         {
-                            ++inoutIndex;
-                        }
+                            const bool bExponentSign = ( ch == '+' || ch == '-' ) && ( previous == 'e' || previous == 'E' );
+                            previous                 = ch;
+                            return CharUtil::isIdentifierChar( ch ) || ch == '.' || bExponentSign;
+                        } );
                         return TokenKind::Number;
                     }
-                    ++inoutIndex;
+                    cursor.advance();
                     if ( character != '"' )
                         return TokenKind::Punctuation;
-                    while ( inoutIndex < _text.size() && _text[inoutIndex] != '"' && _text[inoutIndex] != '\n' )
-                    {
-                        ++inoutIndex;
-                    }
-                    inoutIndex += inoutIndex < _text.size() && _text[inoutIndex] == '"' ? 1 : 0;
+                    (void)cursor.readWhile( []( utf8 ch )
+                    { return ch != '"' && ch != '\n'; } );
+                    (void)cursor.consume( '"' );
                     return TokenKind::String;
-                }
-
-                /** @brief 숫자 [@p begin, @p index) 바로 뒤 글자가 지수의 부호(`1e-5`)면 true 입니다. */
-                bool isExponentSign( size_t begin, size_t index ) const
-                {
-                    const bool bSign = _text[index] == '+' || _text[index] == '-';
-                    return bSign && index > begin && ( _text[index - 1] == 'e' || _text[index - 1] == 'E' );
                 }
 
                 void addDirective( string_view line )

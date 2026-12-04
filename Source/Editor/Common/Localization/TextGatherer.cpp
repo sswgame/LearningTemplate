@@ -7,6 +7,7 @@
 #include "Core/Container/set.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -63,10 +64,9 @@ namespace sw
             static constexpr utf8 kSingleQuote = 0x27;
 
             TextGathererCodeScanner( string_view text, string_view originName, TextGatherer& gatherer )
-                : _text{ text }
+                : _cursor{ text }
                 , _originName{ originName }
                 , _pGatherer{ &gatherer }
-                , _position{ 0 }
                 , _line{ 1 }
                 , _bLineStart{ SW_TRUE }
                 , _bPreprocessorLine{ SW_FALSE }
@@ -76,9 +76,9 @@ namespace sw
 
             void scan()
             {
-                while ( _position < _text.size() )
+                while ( _cursor.isAtEnd() == false )
                 {
-                    const utf8 character = _text[_position];
+                    const utf8 character = _cursor.peek();
                     if ( character == '\n' )
                     {
                         advanceLine();
@@ -86,10 +86,7 @@ namespace sw
                     }
                     if ( isPair( '/', '/' ) )
                     {
-                        while ( _position < _text.size() && _text[_position] != '\n' )
-                        {
-                            ++_position;
-                        }
+                        skipToLineEnd();
                         continue;
                     }
                     if ( isPair( '/', '*' ) )
@@ -100,13 +97,13 @@ namespace sw
                     if ( character == '#' && _bLineStart )
                     {
                         _bPreprocessorLine = SW_TRUE;
-                        ++_position;
+                        _cursor.advance();
                         continue;
                     }
                     const bool bWhitespaceCharacter = character == ' ' || character == '\t' || character == '\r';
                     if ( bWhitespaceCharacter )
                     {
-                        ++_position;
+                        _cursor.advance();
                         continue;
                     }
                     _bLineStart              = SW_FALSE;
@@ -117,14 +114,9 @@ namespace sw
                         (void)readLiteral( ignored ); // 건너뛰는 리터럴이다. 닫히지 않았으면 그 줄 끝에서 멈추고 훑기를 이어 간다
                         continue;
                     }
-                    if ( CharUtil::isIdentifierStart( character ) )
+                    const string_view identifier = _cursor.readIdentifier();
+                    if ( identifier.empty() == false )
                     {
-                        const size_t start = _position;
-                        while ( _position < _text.size() && CharUtil::isIdentifierChar( _text[_position] ) )
-                        {
-                            ++_position;
-                        }
-                        const string_view identifier = _text.substr( start, _position - start );
                         if ( _bPreprocessorLine != SW_FALSE )
                             continue;
                         if ( isCodeMacro( identifier ) )
@@ -135,7 +127,7 @@ namespace sw
                             readEnumDeclaration();
                         continue;
                     }
-                    ++_position;
+                    _cursor.advance();
                 }
             }
 
@@ -154,54 +146,60 @@ namespace sw
                 return false;
             }
 
-            bool startsWith( string_view prefix ) const { return _text.substr( _position, prefix.size() ) == prefix; }
             /** @brief 지금 위치의 두 글자가 @p first 와 @p second 인지 확인합니다(주석 표시이며, 텍스트로 적으면 린트가 그것을 주석으로 읽습니다). */
-            bool isPair( utf8 first, utf8 second ) const { return _position + 1 < _text.size() && _text[_position] == first && _text[_position + 1] == second; }
+            bool isPair( utf8 first, utf8 second ) const { return _cursor.peek() == first && _cursor.peek( 1 ) == second; }
+
+            /** @brief 지금 위치 바로 앞 글자가 줄을 잇는 `\` 인지입니다. */
+            bool isAfterLineContinuation() const { return _cursor.getPosition() > 0 && _cursor.getText()[_cursor.getPosition() - 1] == '\\'; }
 
             void advanceLine()
             {
                 // 줄 끝의 `\` 는 전처리 줄을 잇는다.
-                const bool bContinued = _position > 0 && _text[_position - 1] == '\\';
-                ++_position;
+                const bool bContinued = isAfterLineContinuation();
+                _cursor.advance();
                 ++_line;
                 _bLineStart = SW_TRUE;
                 if ( bContinued == false )
                     _bPreprocessorLine = SW_FALSE;
             }
 
+            /** @brief 줄 바꿈 앞까지 건너뜁니다(줄 주석 · 전처리 줄). */
+            void skipToLineEnd()
+            {
+                (void)_cursor.readWhile( []( utf8 ch )
+                { return ch != '\n'; } );
+            }
+
             void skipBlockComment()
             {
-                _position += 2;
-                while ( _position < _text.size() && isPair( '*', '/' ) == false )
+                _cursor.advance( 2 );
+                while ( _cursor.isAtEnd() == false && isPair( '*', '/' ) == false )
                 {
-                    if ( _text[_position] == '\n' )
+                    if ( _cursor.peek() == '\n' )
                         ++_line;
-                    ++_position;
+                    _cursor.advance();
                 }
-                _position = _position + 2 <= _text.size() ? _position + 2 : _text.size();
+                _cursor.advance( 2 );
             }
 
             void skipSpaceAndComments()
             {
-                while ( _position < _text.size() )
+                while ( _cursor.isAtEnd() == false )
                 {
-                    const utf8 character    = _text[_position];
+                    const utf8 character    = _cursor.peek();
                     const bool bInlineSpace = character == ' ' || character == '\t' || character == '\r';
                     if ( character == '\n' )
                     {
                         ++_line;
-                        ++_position;
+                        _cursor.advance();
                     }
                     else if ( bInlineSpace )
                     {
-                        ++_position;
+                        _cursor.advance();
                     }
                     else if ( isPair( '/', '/' ) )
                     {
-                        while ( _position < _text.size() && _text[_position] != '\n' )
-                        {
-                            ++_position;
-                        }
+                        skipToLineEnd();
                     }
                     else if ( isPair( '/', '*' ) )
                     {
@@ -216,51 +214,43 @@ namespace sw
 
             bool isRawStringStart() const
             {
-                return startsWith( "R\"" ) || startsWith( "u8R\"" ) || startsWith( "LR\"" );
+                return _cursor.startsWith( "R\"" ) || _cursor.startsWith( "u8R\"" ) || _cursor.startsWith( "LR\"" );
             }
 
-            bool isStringLiteralStart() const
-            {
-                return _position < _text.size() && ( _text[_position] == kDoubleQuote || startsWith( "u8\"" ) || startsWith( "L\"" ) || isRawStringStart() );
-            }
+            bool isStringLiteralStart() const { return _cursor.peek() == kDoubleQuote || _cursor.startsWith( "u8\"" ) || _cursor.startsWith( "L\"" ) || isRawStringStart(); }
 
             /** @brief 지금 위치의 문자열이나 문자 리터럴 하나를 읽어 해석한 텍스트를 @p outValue 에 붙입니다. */
             [[nodiscard]] bool readLiteral( string& outValue )
             {
-                if ( startsWith( "u8" ) )
-                    _position += 2;
-                else if ( startsWith( "L" ) )
-                    _position += 1;
-                if ( startsWith( "R\"" ) )
+                if ( _cursor.consume( "u8" ) == false )
+                    (void)_cursor.consume( 'L' );
+                if ( _cursor.startsWith( "R\"" ) )
                     return readRawLiteral( outValue );
-                const utf8 quote = _text[_position];
-                ++_position;
-                while ( _position < _text.size() && _text[_position] != quote )
+                const utf8 quote = _cursor.peek();
+                _cursor.advance();
+                while ( _cursor.isAtEnd() == false && _cursor.peek() != quote )
                 {
-                    const utf8 character = _text[_position];
+                    const utf8 character = _cursor.peek();
                     if ( character == '\n' )
                         return false; // 닫히지 않은 리터럴이다
                     if ( character != '\\' )
                     {
                         outValue.push_back( character );
-                        ++_position;
+                        _cursor.advance();
                         continue;
                     }
                     readEscape( outValue );
                 }
-                if ( _position >= _text.size() )
-                    return false;
-                ++_position;
-                return true;
+                return _cursor.consume( quote );
             }
 
             void readEscape( string& outValue )
             {
-                ++_position; // '\'
-                if ( _position >= _text.size() )
+                _cursor.advance(); // '\'
+                if ( _cursor.isAtEnd() )
                     return;
-                const utf8 escaped = _text[_position];
-                ++_position;
+                const utf8 escaped = _cursor.peek();
+                _cursor.advance();
                 switch ( escaped )
                 {
                     case 'n':
@@ -310,15 +300,12 @@ namespace sw
             {
                 uint32 value{ 0 };
                 uint32 digitCount{ 0 };
-                while ( digitCount < maxDigits && _position < _text.size() )
+                uint32 digit{ 0 };
+                while ( digitCount < maxDigits && CharUtil::tryParseHexDigit( _cursor.peek(), digit ) )
                 {
-                    const utf8 character = _text[_position];
-                    uint32     digit{ 0 };
-                    if ( CharUtil::tryParseHexDigit( character, digit ) == false )
-                        break;
                     value = value * 16 + digit;
                     ++digitCount;
-                    ++_position;
+                    _cursor.advance();
                 }
                 if ( bCodepoint )
                     StringUtil::appendUTF8( outValue, value );
@@ -328,23 +315,21 @@ namespace sw
 
             [[nodiscard]] bool readRawLiteral( string& outValue )
             {
-                _position += 2; // R"
-                const size_t delimiterEnd = _text.find( '(', _position );
+                _cursor.advance( 2 ); // R"
+                const string_view rest         = _cursor.getRest();
+                const size_t      delimiterEnd = rest.find( '(' );
                 if ( delimiterEnd == string_view::npos )
                     return false;
                 fixed_string<constant::buffer::kMax32> closing;
-                formatstring( closing.data(), closing.capacity(), ")%#\"", _text.substr( _position, delimiterEnd - _position ) );
+                formatstring( closing.data(), closing.capacity(), ")%#\"", rest.substr( 0, delimiterEnd ) );
                 const size_t bodyStart = delimiterEnd + 1;
-                const size_t bodyEnd   = _text.find( closing.view(), bodyStart );
+                const size_t bodyEnd   = rest.find( closing.view(), bodyStart );
                 if ( bodyEnd == string_view::npos )
                     return false;
-                const string_view body = _text.substr( bodyStart, bodyEnd - bodyStart );
-                for ( const utf8 character : body )
-                {
-                    _line += character == '\n' ? 1u : 0u;
-                }
+                const string_view body = rest.substr( bodyStart, bodyEnd - bodyStart );
+                _line += StringUtil::countChar( body, '\n' );
                 outValue.append( body );
-                _position = bodyEnd + closing.size();
+                _cursor.advance( bodyEnd + closing.size() );
                 return true;
             }
 
@@ -374,9 +359,8 @@ namespace sw
             {
                 const uint32 callLine = _line;
                 skipSpaceAndComments();
-                if ( _position >= _text.size() || _text[_position] != '(' )
+                if ( _cursor.consume( '(' ) == false )
                     return; // 매크로 이름만 쓴 경우다(문서나 다른 매크로의 인자)
-                ++_position;
                 // `SW_LOCKEY` 와 `SW_LOCKEYFORMAT` 은 원문을 코드에 두지 않는다. 키만 읽어 "테이블에 있어야 하는 참조" 로 모은다.
                 const bool   bKeyOnly     = macroName == "SW_LOCKEY" || macroName == "SW_LOCKEYFORMAT" || macroName == "SW_LOCKEYREF" || macroName == "SW_LOCALIZED_MESSAGE";
                 const uint32 literalCount = bKeyOnly ? 2u : 3u;
@@ -391,7 +375,7 @@ namespace sw
                         return;
                     }
                     const bool bLast = argumentIndex + 1 == literalCount;
-                    if ( _position >= _text.size() || ( bLast == false && _text[_position] != ',' ) )
+                    if ( _cursor.isAtEnd() || ( bLast == false && _cursor.peek() != ',' ) )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "%#%#", macroName,
@@ -400,7 +384,7 @@ namespace sw
                         return;
                     }
                     if ( bLast == false )
-                        ++_position;
+                        _cursor.advance();
                 }
                 if ( arrArgument[1].empty() )
                 {
@@ -424,29 +408,15 @@ namespace sw
                 _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
             }
 
-            string_view readIdentifier()
-            {
-                const size_t start = _position;
-                while ( _position < _text.size() && CharUtil::isIdentifierChar( _text[_position] ) )
-                {
-                    ++_position;
-                }
-                return _text.substr( start, _position - start );
-            }
-
             /** @brief 전처리 줄 하나를 건너뜁니다(X 매크로로 열거자를 펼치는 본문). 줄 끝의 `\` 는 줄을 잇는다. */
             void skipPreprocessorLine()
             {
-                while ( _position < _text.size() )
+                while ( _cursor.isAtEnd() == false )
                 {
-                    if ( _text[_position] != '\n' )
-                    {
-                        ++_position;
-                        continue;
-                    }
-                    const bool bContinued = _position > 0 && _text[_position - 1] == '\\';
-                    ++_line;
-                    ++_position;
+                    skipToLineEnd();
+                    const bool bContinued = isAfterLineContinuation();
+                    if ( _cursor.consume( '\n' ) )
+                        ++_line;
                     if ( bContinued == false )
                         return;
                 }
@@ -466,25 +436,25 @@ namespace sw
                 while ( true )
                 {
                     skipSpaceAndComments();
-                    if ( _position >= _text.size() )
+                    if ( _cursor.isAtEnd() )
                         return;
-                    const utf8 character = _text[_position];
+                    const utf8 character = _cursor.peek();
                     if ( character == '{' )
                         break;
                     const bool bNotDefinition = character == ';' || character == ')' || character == ',' || character == '>' || character == '=';
                     if ( bNotDefinition )
                         return;
-                    if ( CharUtil::isIdentifierStart( character ) )
+                    const string_view word = _cursor.readIdentifier();
+                    if ( word.empty() == false )
                     {
-                        const string_view word = readIdentifier();
                         if ( bAfterColon == false && enumName.empty() && word != "class" && word != "struct" )
                             enumName = word;
                         continue;
                     }
                     bAfterColon = bAfterColon || character == ':';
-                    ++_position;
+                    _cursor.advance();
                 }
-                ++_position; // '{'
+                _cursor.advance(); // '{'
                 vector<GatheredEnumerator> listEnumerator;
                 readEnumBody( listEnumerator );
                 addEnumTexts( enumName, bReflected, line, listEnumerator );
@@ -496,31 +466,26 @@ namespace sw
                 while ( true )
                 {
                     skipSpaceAndComments();
-                    if ( _position >= _text.size() )
+                    if ( _cursor.isAtEnd() || _cursor.consume( '}' ) )
                         return;
-                    const utf8 character = _text[_position];
-                    if ( character == '}' )
-                    {
-                        ++_position;
-                        return;
-                    }
-                    if ( character == '#' )
+                    if ( _cursor.peek() == '#' )
                     {
                         skipPreprocessorLine();
                         continue;
                     }
-                    if ( CharUtil::isIdentifierStart( character ) == false )
+                    const string_view name = _cursor.readIdentifier();
+                    if ( name.empty() )
                     {
-                        ++_position; // 쉼표
+                        _cursor.advance(); // 쉼표
                         continue;
                     }
                     GatheredEnumerator& enumerator = outListEnumerator.emplace_back();
                     enumerator._line               = _line;
-                    enumerator._name               = readIdentifier();
+                    enumerator._name               = name;
                     skipSpaceAndComments();
-                    if ( startsWith( kEnumeratorMacro ) )
+                    if ( _cursor.startsWith( kEnumeratorMacro ) )
                     {
-                        (void)readIdentifier();
+                        (void)_cursor.readIdentifier();
                         readEnumeratorArguments( enumerator );
                     }
                     skipEnumeratorValue();
@@ -531,35 +496,27 @@ namespace sw
             void readEnumeratorArguments( GatheredEnumerator& outEnumerator )
             {
                 skipSpaceAndComments();
-                if ( _position >= _text.size() || _text[_position] != '(' )
+                if ( _cursor.consume( '(' ) == false )
                     return;
-                ++_position;
                 while ( true )
                 {
                     skipSpaceAndComments();
-                    if ( _position >= _text.size() )
+                    if ( _cursor.isAtEnd() || _cursor.consume( ')' ) )
                         return;
-                    const utf8 character = _text[_position];
-                    if ( character == ')' )
+                    const string_view key = _cursor.readIdentifier();
+                    if ( key.empty() )
                     {
-                        ++_position;
-                        return;
-                    }
-                    if ( CharUtil::isIdentifierStart( character ) == false )
-                    {
-                        ++_position; // 쉼표
+                        _cursor.advance(); // 쉼표
                         continue;
                     }
-                    const string_view key = readIdentifier();
                     skipSpaceAndComments();
                     string value;
                     bool   bText{ false };
-                    if ( _position < _text.size() && _text[_position] == '=' )
+                    if ( _cursor.consume( '=' ) )
                     {
-                        ++_position;
                         bText = readConcatenatedLiteral( value );
                         if ( bText == false )
-                            value = string( readIdentifier() ); // `Hidden = false` 처럼 글이 아닌 값
+                            value = string( _cursor.readIdentifier() ); // `Hidden = false` 처럼 글이 아닌 값
                     }
                     if ( key == "DisplayName" && bText )
                     {
@@ -584,9 +541,9 @@ namespace sw
                 while ( true )
                 {
                     skipSpaceAndComments();
-                    if ( _position >= _text.size() )
+                    if ( _cursor.isAtEnd() )
                         return;
-                    const utf8 character = _text[_position];
+                    const utf8 character = _cursor.peek();
                     if ( depth == 0 && ( character == ',' || character == '}' ) )
                         return;
                     if ( character == kDoubleQuote || character == kSingleQuote )
@@ -599,7 +556,7 @@ namespace sw
                         ++depth;
                     else if ( character == ')' && depth > 0 )
                         --depth;
-                    ++_position;
+                    _cursor.advance();
                 }
             }
 
@@ -654,11 +611,10 @@ namespace sw
             }
 
         private:
-            string_view   _text;
+            TextCursor    _cursor;
             string_view   _originName;
             TextGatherer* _pGatherer;
-            size_t        _position;
-            uint32        _line;
+            uint32        _line; ///< 훑으며 센다 — 위치마다 처음부터 세면(`TextCursor::getLineAndColumn`) 리터럴 수만큼 파일을 다시 읽는다
             uint8         _bLineStart        : 1;
             uint8         _bPreprocessorLine : 1;
             uint8         _bEnumMacroPending : 1; ///< 바로 앞에 `ENUM(` 이 있었다 — 다음 `enum` 이 리플렉션 열거형이다

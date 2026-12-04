@@ -6,6 +6,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 
 namespace sw
 {
@@ -45,52 +46,40 @@ namespace sw
                 bool   _bBrokenDeclaration{ false };
             };
 
-            static size_t skipSpace( string_view text, size_t position )
+            /** @brief 커서 자리에서 처리 지시 `<?<target>` 이 시작하면 true 입니다(대상 이름 뒤가 공백이나 `?`). */
+            static bool startsPI( const TextCursor& cursor, string_view opening )
             {
-                while ( position < text.size() && CharUtil::isSpace( text[position] ) )
-                {
-                    ++position;
-                }
-                return position;
-            }
-
-            /** @brief @p position 에서 처리 지시 `<?<target>` 이 시작하면 true 입니다(대상 이름 뒤가 공백이나 `?`). */
-            static bool startsPI( string_view text, size_t position, string_view opening )
-            {
-                if ( text.substr( position, opening.size() ) != opening )
-                    return false;
-                const size_t after = position + opening.size();
-                return after < text.size() && ( CharUtil::isSpace( text[after] ) || text[after] == '?' );
+                const utf8 after = cursor.peek( opening.size() );
+                return cursor.startsWith( opening ) && ( CharUtil::isSpace( after ) || after == '?' );
             }
 
             static HeadSpan findHead( string_view text )
             {
-                HeadSpan span{};
-                size_t   position = skipSpace( text, text.size() - StringUtil::skipUTF8Bom( text ).size() );
-                if ( startsPI( text, position, kDeclaration ) )
+                HeadSpan   span{};
+                TextCursor cursor{ text, text.size() - StringUtil::skipUTF8Bom( text ).size() };
+                cursor.skipSpace();
+                if ( startsPI( cursor, kDeclaration ) )
                 {
-                    const size_t declarationEnd = text.find( kEndPI, position );
+                    const size_t declarationEnd = cursor.getRest().find( kEndPI );
                     if ( declarationEnd == string_view::npos )
                     {
                         span._bBrokenDeclaration = true;
                         return span;
                     }
-                    position = declarationEnd + kEndPI.size();
+                    cursor.advance( declarationEnd + kEndPI.size() );
                     // 머리는 선언 다음 줄에 넣는다 — 선언 줄의 줄 끝 뒤.
-                    if ( position < text.size() && text[position] == '\r' )
-                        ++position;
-                    if ( position < text.size() && text[position] == '\n' )
-                        ++position;
+                    (void)cursor.consume( '\r' );
+                    (void)cursor.consume( '\n' );
                 }
-                span._insertAt = position;
-                position       = skipSpace( text, position );
-                if ( startsPI( text, position, kOpening ) )
+                span._insertAt = cursor.getPosition();
+                cursor.skipSpace();
+                if ( startsPI( cursor, kOpening ) )
                 {
-                    const size_t headerEnd = text.find( kEndPI, position );
-                    if ( headerEnd != string_view::npos )
+                    const size_t headerLength = cursor.getRest().find( kEndPI );
+                    if ( headerLength != string_view::npos )
                     {
-                        span._headerBegin = position;
-                        span._headerEnd   = headerEnd + kEndPI.size();
+                        span._headerBegin = cursor.getPosition();
+                        span._headerEnd   = span._headerBegin + headerLength + kEndPI.size();
                     }
                 }
                 return span;
@@ -99,15 +88,18 @@ namespace sw
             /** @brief 처리 지시 `<?asset guid="…"?>` 의 GUID 입니다. 다른 꼴(칸이 더 있거나 · 따옴표가 틀리거나)이면 없음입니다. */
             static optional<AssetGUID> parseHeader( string_view header )
             {
-                string_view body     = header.substr( kOpening.size(), header.size() - kOpening.size() - kEndPI.size() );
-                size_t      position = skipSpace( body, 0 );
-                if ( body.substr( position, kGUIDKey.size() ) != kGUIDKey )
+                TextCursor cursor{ header.substr( kOpening.size(), header.size() - kOpening.size() - kEndPI.size() ) };
+                cursor.skipSpace();
+                if ( cursor.consume( kGUIDKey ) == false )
                     return nullopt;
-                position += kGUIDKey.size();
-                const size_t quote = body.find( '"', position );
-                if ( quote == string_view::npos || skipSpace( body, quote + 1 ) != body.size() )
+                const string_view value = cursor.getRest().substr( 0, cursor.getRest().find( '"' ) );
+                cursor.advance( value.size() );
+                if ( cursor.consume( '"' ) == false )
                     return nullopt;
-                return AssetGUID::tryParse( body.substr( position, quote - position ) );
+                cursor.skipSpace();
+                if ( cursor.isAtEnd() == false )
+                    return nullopt;
+                return AssetGUID::tryParse( value );
             }
         };
     } // namespace

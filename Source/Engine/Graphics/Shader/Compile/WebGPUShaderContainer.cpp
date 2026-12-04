@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 
 namespace sw
 {
@@ -47,35 +48,27 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p text 의 @p position 에서 공백을 건너뜁니다. */
-            static size_t skipSpace( string_view text, size_t position )
+            /** @brief `@<name>(N)` 의 N 을 읽습니다. 맞지 않으면 false 이고 @p ioCursor 는 그대로입니다. */
+            [[nodiscard]] static bool readAttribute( TextCursor& ioCursor, string_view name, uint32& outValue )
             {
-                while ( position < text.size() && ( text[position] == ' ' || text[position] == '\t' || text[position] == '\n' || text[position] == '\r' ) )
-                {
-                    ++position;
-                }
-                return position;
-            }
-
-            /** @brief `@<name>(N)` 의 N 을 읽습니다. 맞지 않으면 false 이고 @p ioPosition 은 그대로입니다. */
-            [[nodiscard]] static bool readAttribute( string_view text, string_view name, size_t& ioPosition, uint32& outValue )
-            {
-                size_t position = skipSpace( text, ioPosition );
-                if ( text.substr( position, name.size() ) != name )
+                TextCursor cursor = ioCursor;
+                cursor.skipSpace();
+                if ( cursor.consume( name ) == false )
                     return false;
-                position = skipSpace( text, position + name.size() );
-                if ( position >= text.size() || text[position] != '(' )
+                cursor.skipSpace();
+                if ( cursor.consume( '(' ) == false )
                     return false;
-                position = skipSpace( text, position + 1 );
+                cursor.skipSpace();
                 uint64      value{ 0 };
                 string_view rest;
-                if ( StringUtil::parseDecimalPrefix( text.substr( position ), value, rest, std::numeric_limits<uint32>::max() ) == false )
+                if ( StringUtil::parseDecimalPrefix( cursor.getRest(), value, rest, std::numeric_limits<uint32>::max() ) == false )
                     return false;
-                position = skipSpace( text, text.size() - rest.size() );
-                if ( position >= text.size() || text[position] != ')' )
+                cursor.setPosition( cursor.getText().size() - rest.size() );
+                cursor.skipSpace();
+                if ( cursor.consume( ')' ) == false )
                     return false;
-                outValue   = static_cast<uint32>( value );
-                ioPosition = position + 1;
+                outValue = static_cast<uint32>( value );
+                ioCursor = cursor;
                 return true;
             }
         };
@@ -115,12 +108,11 @@ namespace sw
         size_t                position = wgsl.find( kGroup );
         while ( position != string_view::npos )
         {
-            size_t cursor  = position;
-            uint32 group   = 0;
-            uint32 binding = 0;
+            TextCursor cursor{ wgsl, position };
+            uint32     group   = 0;
+            uint32     binding = 0;
             // Tint 는 `@group(0) @binding(N)` 순서로 쓴다(기억) — 다른 순서는 바인딩으로 보지 않는다.
-            if ( WebGPUShaderContainerInternal::readAttribute( wgsl, kGroup, cursor, group ) && group == 0 &&
-                 WebGPUShaderContainerInternal::readAttribute( wgsl, "@binding", cursor, binding ) )
+            if ( WebGPUShaderContainerInternal::readAttribute( cursor, kGroup, group ) && group == 0 && WebGPUShaderContainerInternal::readAttribute( cursor, "@binding", binding ) )
                 outListBinding.push_back( binding );
             position = wgsl.find( kGroup, position + kGroup.size() );
         }

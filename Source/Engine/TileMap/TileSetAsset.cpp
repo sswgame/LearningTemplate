@@ -14,6 +14,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/TileMap/TileGridUtil.h"
@@ -172,16 +173,27 @@ namespace sw
                 return false;
             }
 
-            /** @brief `<Tile>` 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-            static bool parseBrush( const XMLNode& node, ValidationContext& context, TileBrush& outBrush )
+            /** @brief `<RuleTile>` 안의 `<Rule>` 하나를 읽어 @p inoutBrush 에 더합니다. */
+            static bool readRule( TileBrush& inoutBrush, const XMLNode& ruleNode, ValidationContext& context )
             {
-                using Internal       = TileSetAssetInternal;
-                const bool bRuleTile = node.isNamed( "RuleTile" );
-                if ( bRuleTile == false && node.isNamed( "Tile" ) == false )
+                auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context, { "cell", "frames", "fps" } );
+                if ( bRulePropertiesRead == false )
+                    return false;
+                TileRule rule{};
+                if ( parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
                 {
-                    context.addError( "TileSet.Invalid", "unknown element <%#> (Tile, RuleTile)", node.getName() );
+                    context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), inoutBrush._name.view() );
                     return false;
                 }
+                if ( parseVisual( ruleNode, context, rule._visual ) == false )
+                    return false;
+                inoutBrush._listRule.push_back( rule );
+                return true;
+            }
+
+            /** @brief `<Tile>`(@p bRuleTile 이 false) 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
+            static bool parseBrush( const XMLNode& node, bool bRuleTile, const XMLSourceText& source, ValidationContext& context, TileBrush& outBrush )
+            {
                 auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context, { "cell", "frames", "fps" } );
                 if ( bParamsRead == false || params._name.empty() )
                     return false;
@@ -201,32 +213,45 @@ namespace sw
                 }
                 brush._bOutsideIsSame = StringUtil::equals( outside, "same" ) ? SW_TRUE : SW_FALSE;
 
-                for ( XMLNode ruleNode = node.findChild(); ruleNode.isValid(); ruleNode = ruleNode.findNextSibling() )
-                {
-                    if ( bRuleTile == false || ruleNode.isNamed( "Rule" ) == false )
-                    {
-                        context.addError( "TileSet.Invalid", "unknown element <%#> in <%#> (only <Rule> inside <RuleTile>)", ruleNode.getName(), node.getName() );
-                        return false;
-                    }
-                    auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context, { "cell", "frames", "fps" } );
-                    if ( bRulePropertiesRead == false )
-                        return false;
-                    TileRule rule{};
-                    if ( Internal::parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
-                    {
-                        context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), name );
-                        return false;
-                    }
-                    if ( TileSetAssetInternal::parseVisual( ruleNode, context, rule._visual ) == false )
-                        return false;
-                    brush._listRule.push_back( rule );
-                }
+                if ( bRuleTile == false )
+                    return node.reportUnknownChildren( nullptr, 0, context ); // `<Tile>` 은 자식이 없다
+                using Row                      = XMLElementRow<TileBrush>;
+                static constexpr Row kArrRow[] = { Row::of<&readRule>( "Rule" ) };
+                if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow, source ).isClean() == false )
+                    return false;
                 // 규칙 없는 규칙 타일은 형식 오류다 — 내용(`TileSetContent`)에는 "규칙 타일" 표시가 따로 없어 규칙이 비면 그냥 타일이 된다.
-                if ( bRuleTile && brush._listRule.empty() )
+                if ( brush._listRule.empty() )
                 {
                     context.addError( "TileSet.Invalid", "rule tile '%#' has no <Rule>", name );
                     return false;
                 }
+                return true;
+            }
+
+            /** @brief 루트 표의 읽는 쪽입니다. 규칙 타일 아래 표가 같은 원문으로 줄을 세도록 원문을 함께 든다. */
+            struct ContentReader
+            {
+                TileSetContent& _content;
+                XMLSourceText   _source;
+            };
+
+            /** @brief 루트의 `<Tile>` 하나를 내용에 더합니다. */
+            static bool readTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
+            {
+                TileBrush brush{};
+                if ( parseBrush( node, false, reader._source, context, brush ) == false )
+                    return false;
+                reader._content._listBrush.push_back( std::move( brush ) );
+                return true;
+            }
+
+            /** @brief 루트의 `<RuleTile>` 하나를 내용에 더합니다. */
+            static bool readRuleTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
+            {
+                TileBrush brush{};
+                if ( parseBrush( node, true, reader._source, context, brush ) == false )
+                    return false;
+                reader._content._listBrush.push_back( std::move( brush ) );
                 return true;
             }
         };
@@ -433,15 +458,17 @@ namespace sw
         loaded._rowCount        = rootParams._rows;
         loaded._tileSize        = rootParams._tileSize;
 
-        for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
+        using Reader                   = TileSetAssetInternal::ContentReader;
+        using Row                      = XMLElementRow<Reader>;
+        static constexpr Row kArrRow[] = {
+            Row::of<&TileSetAssetInternal::readTile>( "Tile" ),
+            Row::of<&TileSetAssetInternal::readRuleTile>( "RuleTile" ),
+        };
+        Reader reader{ loaded, XMLSourceText::of( doc ) };
+        if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )
         {
-            TileBrush brush{};
-            if ( TileSetAssetInternal::parseBrush( node, context, brush ) == false )
-            {
-                (void)context.report();
-                return false;
-            }
-            loaded._listBrush.push_back( brush );
+            (void)context.report();
+            return false;
         }
         outContent = std::move( loaded );
         return true;

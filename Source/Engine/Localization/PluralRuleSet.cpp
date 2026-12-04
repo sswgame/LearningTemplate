@@ -2,8 +2,10 @@
 
 #include "Engine/Localization/PluralRuleSet.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -35,53 +37,28 @@ namespace sw
             /** @brief 반올림에 더하는 절반입니다. */
             static constexpr float64 kRoundingHalf = 0.5;
 
-            /** @brief 규칙 글을 앞에서부터 읽는 커서입니다. 낱말 · 수 · 기호를 하나씩 꺼낸다. */
-            struct Cursor
+            /** @brief 규칙 글을 앞에서부터 읽습니다. 낱말 · 수 · 기호 사이의 공백은 아무 데나 받는다. */
+            struct RuleReader
             {
-                string_view _text{};
-                size_t      _position{ 0 };
-
-                void skipSpace()
-                {
-                    while ( _position < _text.size() && ( _text[_position] == ' ' || _text[_position] == '\t' ) )
-                    {
-                        ++_position;
-                    }
-                }
+                TextCursor _cursor{};
 
                 bool isAtEnd()
                 {
-                    skipSpace();
-                    return _position >= _text.size();
+                    _cursor.skipSpace();
+                    return _cursor.isAtEnd();
                 }
 
-                /** @brief 다음이 @p token 이면 건너뛰고 true 입니다. 낱말은 뒤가 글자가 아니어야 맞는다(`and` 가 `android` 앞에서 맞지 않게). */
+                /** @brief 다음이 @p token 이면 건너뛰고 true 입니다. 낱말(`and` · `mod`)은 뒤에 글자가 붙으면 맞지 않는다. */
                 bool accept( string_view token )
                 {
-                    skipSpace();
-                    if ( _text.substr( _position, token.size() ) != token )
-                        return false;
-                    const size_t end     = _position + token.size();
-                    const bool   bWord   = ( 'a' <= token.front() && token.front() <= 'z' );
-                    const bool   bJoined = end < _text.size() && 'a' <= _text[end] && _text[end] <= 'z';
-                    if ( bWord && bJoined )
-                        return false;
-                    _position = end;
-                    return true;
+                    _cursor.skipSpace();
+                    return CharUtil::isLower( token.front() ) ? _cursor.consumeWord( token ) : _cursor.consume( token );
                 }
 
-                /** @brief 음이 아닌 수(정수 또는 소수)를 읽습니다. 없으면 false 입니다. */
                 [[nodiscard]] bool readNumber( float64& outValue )
                 {
-                    skipSpace();
-                    const size_t start = _position;
-                    while ( _position < _text.size() && ( ( '0' <= _text[_position] && _text[_position] <= '9' ) || ( _text[_position] == '.' && _text.substr( _position, 2 ) != ".." ) ) )
-                    {
-                        ++_position;
-                    }
-                    if ( _position == start )
-                        return false;
-                    return StringUtil::parseDouble( _text.substr( start, _position - start ), outValue );
+                    _cursor.skipSpace();
+                    return _cursor.readNumber( outValue );
                 }
 
                 [[nodiscard]] expected<void> readRangeList( vector<PluralRuleSet::Clause::Range>& outListRange )
@@ -103,14 +80,13 @@ namespace sw
 
                 [[nodiscard]] expected<void> readClause( PluralRuleSet::Clause& outClause )
                 {
-                    skipSpace();
-                    const utf8 operand  = _position < _text.size() ? _text[_position] : '\0';
-                    const bool bKnown   = operand == 'n' || operand == 'i' || operand == 'v' || operand == 'f' || operand == 't' || operand == 'e' || operand == 'c';
-                    const bool bOperand = bKnown && ( _position + 1 >= _text.size() || _text[_position + 1] == ' ' || _text[_position + 1] == '%' ||
-                                                      _text[_position + 1] == '=' || _text[_position + 1] == '!' );
+                    _cursor.skipSpace();
+                    const utf8 operand  = _cursor.peek();
+                    const bool bKnown   = operand != '\0' && CharUtil::isAnyOf( operand, "nivftec" );
+                    const bool bOperand = bKnown && ( _cursor.peek( 1 ) == '\0' || CharUtil::isAnyOf( _cursor.peek( 1 ), " %=!" ) );
                     if ( bOperand == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
-                    ++_position;
+                    _cursor.advance();
                     outClause._operand = operand;
                     if ( accept( "%" ) || accept( "mod" ) )
                     {
@@ -129,7 +105,7 @@ namespace sw
             [[nodiscard]] static expected<void> readRule( string_view text, PluralRuleSet::Rule& outRule )
             {
                 const size_t sampleStart = text.find( '@' );
-                Cursor       cursor{ StringUtil::trim( text.substr( 0, sampleStart ) ), 0 };
+                RuleReader   cursor{ TextCursor{ StringUtil::trim( text.substr( 0, sampleStart ) ) } };
                 if ( cursor.isAtEnd() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "rule is empty" } );
                 do
@@ -146,7 +122,7 @@ namespace sw
                     outRule.push_back( std::move( condition ) );
                 } while ( cursor.accept( "or" ) );
                 if ( cursor.isAtEnd() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unexpected text after the rule", cursor._text.substr( cursor._position ) } );
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
                 return {};
             }
 

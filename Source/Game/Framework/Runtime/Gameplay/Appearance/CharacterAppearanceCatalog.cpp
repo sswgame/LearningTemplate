@@ -202,7 +202,7 @@ namespace sw
                     Element::of<&SlotReader::readValue>( "Value" ),
                 };
                 SlotReader reader{ slot, inoutDef._id, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
                 if ( slot._slot.empty() )
                 {
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", sourceName, inoutDef._id.c_str() );
@@ -232,7 +232,7 @@ namespace sw
                     Element::of<&PresetReader::readSocketOverride>( "SocketOverride" ),
                 };
                 PresetReader reader{ outDef, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, sourceName );
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
             }
 
             // --- 쓰기 — 위 읽기와 같은 형식(이름 목록은 쉼표, 색은 공백으로 나눈 rgba, 색 목록은 ;) -----------------------------------------
@@ -545,7 +545,7 @@ namespace sw
             Element::of<&CatalogReader::readPreset>( "CharacterAppearance" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         return context.getIssues().size() == errorCountBefore;
     }
 

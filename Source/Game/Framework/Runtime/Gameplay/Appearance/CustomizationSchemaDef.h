@@ -25,6 +25,7 @@ namespace sw
     class ValidationContext;
     struct AppearanceSectionDef;
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 매개변수 종류입니다. */
     ENUM()
@@ -345,7 +346,8 @@ namespace sw
     class SW_GAME_API CustomizationSchemaCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear()
         {
             _listSchema.clear();

@@ -5,6 +5,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
@@ -22,11 +23,10 @@ namespace sw
     {
         static constexpr float64 kMaxLiteral = 100000000.0;
 
-        string_view    _text{};
+        TextCursor     _cursor{};
         const utf8*    _pBareCondition{ nullptr };
         ConditionExpr* _pExpr{ nullptr };
         string         _error{};
-        size_t         _position{ 0 };
         int32          _depth{ 0 };
 
         static bool isNameChar( utf8 value )
@@ -39,34 +39,20 @@ namespace sw
         void fail( string_view reason )
         {
             if ( hasError() == false )
-            {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "%# near column %#", reason, static_cast<int32>( _position ) );
-                _error = string( errorBuilder.view() );
-            }
+                _error = _cursor.formatError( reason );
         }
 
-        void skipSpace()
-        {
-            while ( _position < _text.size() && ( _text[_position] == ' ' || _text[_position] == '\t' || _text[_position] == '\r' || _text[_position] == '\n' ) )
-            {
-                ++_position;
-            }
-        }
-
+        // 낱말 사이의 공백은 문법이 아무 데나 받는다
         bool isAtEnd()
         {
-            skipSpace();
-            return _position >= _text.size();
+            _cursor.skipSpace();
+            return _cursor.isAtEnd();
         }
 
         bool consume( string_view token )
         {
-            skipSpace();
-            if ( _text.substr( _position, token.size() ) != token )
-                return false;
-            _position += token.size();
-            return true;
+            _cursor.skipSpace();
+            return _cursor.consume( token );
         }
 
         void emit( ConditionOpCode opCode ) const
@@ -106,58 +92,23 @@ namespace sw
             _pExpr->_listInstruction.push_back( instruction );
         }
 
-        /** @brief 수 글자를 읽습니다. 숫자 뒤에 글자가 붙으면(`3a`) · 너무 크면 오류입니다. */
-        void readNumber( string_view token, bool bNegative )
-        {
-            float64 value    = 0.0;
-            float64 fraction = 0.0;
-            for ( const utf8 letter : token )
-            {
-                if ( letter == '.' && fraction == 0.0 )
-                {
-                    fraction = 1.0;
-                    continue;
-                }
-                if ( letter < '0' || '9' < letter )
-                {
-                    fail( "a number has a stray letter" );
-                    return;
-                }
-                const float64 digit = static_cast<float64>( letter - '0' );
-                if ( fraction > 0.0 )
-                {
-                    fraction *= 0.1;
-                    value += digit * fraction;
-                }
-                else
-                {
-                    value = value * 10.0 + digit;
-                }
-                if ( value > kMaxLiteral )
-                {
-                    fail( "a number is too large" );
-                    return;
-                }
-            }
-            emitNumber( bNegative ? -value : value );
-        }
-
         /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */
         void readCall( string_view name )
         {
-            const size_t closePosition = _text.find( ')', _position );
+            const string_view rest          = _cursor.getRest();
+            const size_t      closePosition = rest.find( ')' );
             if ( closePosition == string_view::npos )
             {
                 fail( "a call has no closing parenthesis" );
                 return;
             }
-            const string_view argumentText = _text.substr( _position, closePosition - _position );
+            const string_view argumentText = rest.substr( 0, closePosition );
             if ( argumentText.find( '(' ) != string_view::npos )
             {
                 fail( "call arguments cannot nest" );
                 return;
             }
-            _position                    = closePosition + 1;
+            _cursor.advance( closePosition + 1 );
             const ConditionEntry* pEntry = ConditionRegistry::find( name );
             if ( pEntry == nullptr )
             {
@@ -192,26 +143,25 @@ namespace sw
 
         void parseOperand()
         {
-            skipSpace();
-            const size_t start     = _position;
-            const bool   bNegative = _position < _text.size() && _text[_position] == '-';
-            if ( bNegative )
-                ++_position;
-            const size_t tokenStart = _position;
-            while ( _position < _text.size() && isNameChar( _text[_position] ) )
+            _cursor.skipSpace();
+            const size_t start     = _cursor.getPosition();
+            const bool   bNegative = _cursor.consume( '-' );
+            if ( CharUtil::isDigit( _cursor.peek() ) )
             {
-                ++_position;
-            }
-            const string_view token = _text.substr( tokenStart, _position - tokenStart );
-            if ( token.empty() )
-            {
-                _position = start;
-                fail( "an operand is missing" );
+                float64 value = 0.0;
+                if ( _cursor.readNumber( value ) == false || value > kMaxLiteral )
+                    fail( "a number is too large" );
+                else if ( isNameChar( _cursor.peek() ) ) // `3a` · `1.2.3`
+                    fail( "a number has a stray letter" );
+                else
+                    emitNumber( bNegative ? -value : value );
                 return;
             }
-            if ( '0' <= token[0] && token[0] <= '9' )
+            const string_view token = _cursor.readWhile( isNameChar );
+            if ( token.empty() )
             {
-                readNumber( token, bNegative );
+                _cursor.setPosition( start );
+                fail( "an operand is missing" );
                 return;
             }
             if ( bNegative )
@@ -327,11 +277,11 @@ namespace sw
                 fail( "the expression nests too deep" );
                 return;
             }
-            skipSpace();
-            const bool bNot = _position < _text.size() && _text[_position] == '!' && _text.substr( _position, 2 ) != "!=";
+            _cursor.skipSpace();
+            const bool bNot = _cursor.peek() == '!' && _cursor.peek( 1 ) != '=';
             if ( bNot )
             {
-                ++_position;
+                _cursor.advance();
                 parseUnary();
                 emit( ConditionOpCode::Not );
             }
@@ -446,7 +396,7 @@ namespace sw
         ConditionExpr built;
         built._registryGeneration = ConditionRegistry::getRemovalGeneration(); // 찾기 전에 읽는다 — 사이에 빠지면 다음 평가가 본다
         ConditionExprInternal parser;
-        parser._text           = text;
+        parser._cursor         = TextCursor{ text };
         parser._pBareCondition = pBareCondition;
         parser._pExpr          = &built;
         if ( parser.isAtEnd() )

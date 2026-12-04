@@ -187,44 +187,32 @@ namespace sw
         return true;
     }
 
-    bool InputMap::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName )
+    bool InputMap::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, const utf8* pChildName, hashed_string& outName )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapLayerParams>( layerNode, context );
-        bool bChildren             = true;
-        for ( XMLNode child = layerNode.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            if ( VectorUtil::containsIf( listChild, [&child]( string_view known )
-            { return hashed_string::matchesWrittenName( child.getName(), known ); } ) )
-                continue;
-            context.addError( "InputMap.LayerUnknownElement", "<layer name=\"%#\"> has unknown element <%#>", params._name.c_str(), child.getName() );
-            bChildren = false;
-        }
+        const bool bChildren       = layerNode.reportUnknownChildren( &pChildName, pChildName != nullptr ? 1u : 0u, context );
         if ( bProperties == false || bChildren == false )
             return false;
         outName = params._name;
-        if ( bAppend && hasLayer( params._name ) && listChild.size() == 0 )
+        if ( bAppend && hasLayer( params._name ) && pChildName == nullptr )
         {
             context.addError( "InputMap.InputMapRedefinesLayerMap", "redefines layer '%#' that the map already has - put actions in it with <layer name=...> instead", params._name.c_str() );
             return false;
         }
-        if ( hasLayer( params._name ) == false || listChild.size() == 0 )
+        if ( hasLayer( params._name ) == false || pChildName == nullptr )
             ensureLayer( params._name, params._priority, params._bEnabled, params._bBlockLower, params._bAlwaysOn )._virtualCursor = params._virtualCursor;
         return true;
     }
 
     void InputMap::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid )
     {
-        const XMLNode layersNode = root.findChild( "layers" );
-        for ( XMLNode layerNode = layersNode.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
+        static constexpr const utf8* kArrLayersChild[] = { "layer" };
+        const XMLNode                layersNode        = root.findChild( "layers" );
+        inoutbValid                                    = layersNode.reportUnknownChildren( kArrLayersChild, context ) && inoutbValid;
+        for ( XMLNode layerNode = layersNode.findChild( "layer" ); layerNode.isValid(); layerNode = layerNode.findNextSibling( "layer" ) )
         {
             hashed_string name;
-            if ( layerNode.isNamed( "layer" ) == false )
-            {
-                context.addError( "InputMap.LayersHoldsOnlyLayer", "<layers> holds only <layer> elements (found <%#>)", layerNode.getName() );
-                inoutbValid = false;
-                continue;
-            }
-            inoutbValid = readLayer( layerNode, context, bAppend, {}, name ) && inoutbValid;
+            inoutbValid = readLayer( layerNode, context, bAppend, nullptr, name ) && inoutbValid;
         }
     }
 
@@ -250,7 +238,7 @@ namespace sw
         for ( XMLNode layerNode = root.findChild( "layer" ); layerNode.isValid(); layerNode = layerNode.findNextSibling( "layer" ) )
         {
             hashed_string layerName;
-            if ( readLayer( layerNode, context, bAppend, { "action" }, layerName ) == false )
+            if ( readLayer( layerNode, context, bAppend, "action", layerName ) == false )
             {
                 inoutbValid = false;
                 continue;

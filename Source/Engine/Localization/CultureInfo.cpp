@@ -16,6 +16,7 @@
 #include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -38,19 +39,8 @@ namespace sw
                 {PluralCategory::Other, "other"},
             } );
 
-            /** @brief 표 루트의 자식 요소 이름입니다(숫자 체계 · 통화는 없어도 된다 — 앞서 읽은 파일의 것을 쓴다). 문화권은 `CultureInfo` 원소다. */
-            static constexpr string_view kArrTablePart[] = { "numberingSystems", "currencies", "CultureInfo" };
-
-            template <size_t N>
-            static bool isListed( const string_view ( &arrName )[N], string_view name )
-            {
-                for ( const string_view listed : arrName )
-                {
-                    if ( listed == name )
-                        return true;
-                }
-                return false;
-            }
+            /** @brief 표 읽기 오류의 로그 id 입니다. 공개 읽기는 오류를 모두 모아 `ValidationContext::toExpected` 로 돌려준다. */
+            static constexpr const utf8* kLogID = "CultureTable.Invalid";
 
             /**
              * @brief 패턴의 작은따옴표 구간을 문자 그대로 @p outText 에 쓰고 @p inoutPosition 을 구간 뒤로 옮깁니다.
@@ -178,60 +168,99 @@ namespace sw
             }
 
             /**
-             * @brief `<numberingSystems><numberingSystem id="arab" digits="٠١٢٣٤٥٦٧٨٩"/></numberingSystems>` 를 @p inoutMap 에 얹습니다(같은 id 는 바꾼다). 요소가 없으면 그대로 true 입니다.
-             * @details CLDR numberingSystems.xml 의 numeric 체계 모양이다. 글자는 꼭 10 개(0 ~ 9 순서)이고, 한 글자가 여러 바이트여도 된다(UTF-8).
+             * @brief 표 글 한 벌을 읽는 문맥입니다. 숫자 체계 · 통화는 앞서 읽은 파일의 것을 사본으로 받아 그 위에 얹는다(같은 id · 코드는 바꾼다).
+             * @details 오류는 첫 것에서 멈추지 않고 문맥 하나에 모두 적는다. 오류가 없을 때만 부르는 쪽이 사본을 표에 옮긴다(틀린 파일은 지금 표를 지킨다).
              */
-            [[nodiscard]] static expected<void> readNumberingSystems( const XMLNode& systems, map<string, vector<string>>& inoutMap )
+            struct TableReader
             {
-                if ( systems.isValid() == false )
-                    return {};
-                vector<string> listFileID;
-                for ( XMLNode system = systems.findChild(); system.isValid(); system = system.findNextSibling() )
+                XMLSourceText               _source;
+                map<string, vector<string>> _mapNumberingSystem;
+                vector<CurrencyInfo>        _listCurrency;
+                map<string, CultureInfo>    _mapCulture;
+                vector<string>              _listFileID;   ///< 이 파일이 적은 숫자 체계 id(파일 안에서 겹치면 오류)
+                vector<string>              _listFileCode; ///< 이 파일이 적은 통화 코드(파일 안에서 겹치면 오류)
+
+                /** @brief @p node 에서 난 읽기 오류를 `경로:줄: 까닭` 으로 @p context 에 적고 false 입니다. */
+                template <typename... Args>
+                bool fail( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
                 {
-                    const expected<CultureNumberingSystemDef> read = XMLFields::tryReadProperties<CultureNumberingSystemDef>( system, "<numberingSystems>" );
-                    if ( system.isNamed( "numberingSystem" ) == false || read.has_value() == false || read->_id.empty() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "<numberingSystems> holds only <numberingSystem id=\"…\" digits=\"…\"> elements", system.getName() }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
-                    const string& id     = read->_id;
-                    const string& digits = read->_digits;
-                    if ( VectorUtil::contains( listFileID, id ) )
-                        return unexpected( Error{ ErrorKind::AlreadyExists, "a numbering system is written twice", id } );
-                    listFileID.push_back( id );
+                    StringBuilder<constant::buffer::kMax256> message;
+                    message.appendFormat( format, std::forward<Args>( args )... );
+                    _source.addError( context, kLogID, node, message.view() );
+                    return false;
+                }
+
+                /** @brief 원소 @p node 의 칸을 리플렉션 스키마 @p TDef 로 읽습니다. 칸 오류는 그 원소의 줄로 옮긴다. */
+                template <typename TDef>
+                [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context ) const
+                {
+                    ValidationContext        issues;
+                    PropertyReadResult<TDef> result = XMLFields::readProperties<TDef>( node, issues );
+                    _source.addIssues( context, node, issues );
+                    return result;
+                }
+
+                /** @brief `<numberingSystems>` 의 `<numberingSystem>` 을 모두 읽습니다. */
+                [[nodiscard]] bool readNumberingSystems( const XMLNode& systems, ValidationContext& context )
+                {
+                    using Element                          = XMLElementRow<TableReader>;
+                    static constexpr Element kArrElement[] = { Element::of<&TableReader::readNumberingSystem>( "numberingSystem" ) };
+                    return XMLElementReadResult::readChildren( *this, systems, context, kArrElement, _source ).isClean();
+                }
+
+                /**
+                 * @brief `<numberingSystem id="arab" digits="٠١٢٣٤٥٦٧٨٩"/>` 하나를 얹습니다.
+                 * @details CLDR numberingSystems.xml 의 numeric 체계 모양이다. 글자는 꼭 10 개(0 ~ 9 순서)이고, 한 글자가 여러 바이트여도 된다(UTF-8).
+                 */
+                [[nodiscard]] bool readNumberingSystem( const XMLNode& system, ValidationContext& context )
+                {
+                    auto [def, bRead] = readProperties<CultureNumberingSystemDef>( system, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._id.empty() )
+                        return fail( context, system, "<numberingSystem> needs a non-empty id" );
+                    if ( VectorUtil::contains( _listFileID, def._id ) )
+                        return fail( context, system, "numbering system '%#' is written twice", def._id );
+                    _listFileID.push_back( def._id );
                     vector<string> listDigit;
                     size_t         offset = 0;
-                    while ( offset < digits.size() )
+                    while ( offset < def._digits.size() )
                     {
                         const size_t start = offset;
-                        (void)StringUtil::decodeUTF8( digits, offset ); // 글자 하나만큼 옮긴다 — 값은 쓰지 않는다
-                        listDigit.push_back( digits.substr( start, offset - start ) );
+                        (void)StringUtil::decodeUTF8( def._digits, offset ); // 글자 하나만큼 옮긴다(값은 쓰지 않는다)
+                        listDigit.push_back( def._digits.substr( start, offset - start ) );
                     }
                     if ( listDigit.size() != CultureInfo::kDigitCount )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a numbering system must have exactly 10 digits", id } );
-                    inoutMap[id] = std::move( listDigit );
+                        return fail( context, system, "numbering system '%#' must have exactly 10 digits", def._id );
+                    _mapNumberingSystem[def._id] = std::move( listDigit );
+                    return true;
                 }
-                return {};
-            }
 
-            /** @brief `<currencies><currency code="KRW" symbol="₩" digits="0"/></currencies>` 를 @p inoutList 에 얹습니다(같은 코드는 바꾼다). 세 속성은 모두 필수입니다. */
-            [[nodiscard]] static expected<void> readCurrencies( const XMLNode& currencies, vector<CurrencyInfo>& inoutList )
-            {
-                if ( currencies.isValid() == false )
-                    return {};
-                vector<string> listFileCode;
-                for ( XMLNode entry = currencies.findChild(); entry.isValid(); entry = entry.findNextSibling() )
+                /** @brief `<currencies>` 의 `<currency>` 를 모두 읽습니다. */
+                [[nodiscard]] bool readCurrencies( const XMLNode& currencies, ValidationContext& context )
                 {
-                    const expected<CultureCurrencyDef> read = XMLFields::tryReadProperties<CultureCurrencyDef>( entry, "<currencies>" );
-                    if ( entry.isNamed( "currency" ) == false || read.has_value() == false || read->_code.empty() || read->_symbol.empty() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "<currencies> holds only <currency code=\"…\" symbol=\"…\" digits=\"0..4\"> elements", entry.getAttributeText( "code" ) }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
-                    const CultureCurrencyDef& def = *read;
-                    CurrencyInfo              currency;
-                    currency._code   = def._code;
-                    currency._symbol = def._symbol;
-                    if ( VectorUtil::contains( listFileCode, currency._code ) )
-                        return unexpected( Error{ ErrorKind::AlreadyExists, "a currency is written twice", currency._code } );
-                    listFileCode.push_back( currency._code );
+                    using Element                          = XMLElementRow<TableReader>;
+                    static constexpr Element kArrElement[] = { Element::of<&TableReader::readCurrency>( "currency" ) };
+                    return XMLElementReadResult::readChildren( *this, currencies, context, kArrElement, _source ).isClean();
+                }
+
+                /** @brief `<currency code="KRW" symbol="₩" digits="0"/>` 하나를 얹습니다. 세 속성은 모두 필수입니다. */
+                [[nodiscard]] bool readCurrency( const XMLNode& entry, ValidationContext& context )
+                {
+                    auto [def, bRead] = readProperties<CultureCurrencyDef>( entry, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._code.empty() || def._symbol.empty() )
+                        return fail( context, entry, "<currency> needs a non-empty code and symbol" );
+                    if ( VectorUtil::contains( _listFileCode, def._code ) )
+                        return fail( context, entry, "currency '%#' is written twice", def._code );
+                    _listFileCode.push_back( def._code );
+                    CurrencyInfo currency;
+                    currency._code            = def._code;
+                    currency._symbol          = def._symbol;
                     currency._minorDigitCount = static_cast<uint8>( def._digits );
                     bool bReplaced            = false;
-                    for ( CurrencyInfo& existing : inoutList )
+                    for ( CurrencyInfo& existing : _listCurrency )
                     {
                         if ( existing._code == currency._code )
                         {
@@ -240,27 +269,23 @@ namespace sw
                         }
                     }
                     if ( bReplaced == false )
-                        inoutList.push_back( std::move( currency ) );
+                        _listCurrency.push_back( std::move( currency ) );
+                    return true;
                 }
-                return {};
-            }
 
-            /** @brief 합친 표 루트의 `<CultureInfo>` 를 모두 읽어 @p outMapCulture 에 둡니다. 겹친 코드는 오류입니다. */
-            [[nodiscard]] static expected<void> readCultures( const XMLNode& root, const map<string, vector<string>>& mapNumberingSystem, map<string, CultureInfo>& outMapCulture )
-            {
-                const utf8* const pElementName = CultureInfo::StaticType()->_name.c_str();
-                for ( XMLNode element = root.findChild( pElementName ); element.isValid(); element = element.findNextSibling( pElementName ) )
+                /** @brief 합친 표 루트의 `<CultureInfo>` 하나를 읽습니다. 겹친 코드는 오류입니다. */
+                [[nodiscard]] bool readCultureElement( const XMLNode& element, ValidationContext& context )
                 {
-                    expected<CultureInfo> read = readCulture( element, mapNumberingSystem );
+                    expected<CultureInfo> read = readCulture( element, _mapNumberingSystem );
                     if ( read.has_value() == false )
-                        return unexpected( read.error() );
-                    if ( outMapCulture.find( read->_code ) != outMapCulture.end() )
-                        return unexpected( Error{ ErrorKind::AlreadyExists, "a culture is written twice", read->_code } );
+                        return fail( context, element, "%# (%#)", read.error().message(), read.error().detail() );
+                    if ( _mapCulture.find( read->_code ) != _mapCulture.end() )
+                        return fail( context, element, "culture '%#' is written twice", read->_code );
                     string code = read->_code;
-                    outMapCulture.emplace( std::move( code ), std::move( *read ) );
+                    _mapCulture.emplace( std::move( code ), std::move( *read ) );
+                    return true;
                 }
-                return {};
-            }
+            };
         };
     } // namespace
 } // namespace sw
@@ -596,42 +621,31 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <CultureTable>", sourceName } );
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
-        string unknownPart;
-        for ( XMLNode part = root.findChild(); part.isValid() && unknownPart.empty(); part = part.findNextSibling() )
-        {
-            if ( CultureInfoInternal::isListed( CultureInfoInternal::kArrTablePart, string_view{ part.getName() } ) == false )
-                unknownPart = part.getName();
-        }
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid() && unknownPart.empty(); attribute = attribute.getNext() )
+        // 숫자 체계 · 통화 줄을 먼저 다 읽는다(표 순서 읽기). 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
+        using Reader                           = CultureInfoInternal::TableReader;
+        using Element                          = XMLElementRow<Reader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Reader::readNumberingSystems>( "numberingSystems" ).once(),
+            Element::of<&Reader::readCurrencies>( "currencies" ).once(),
+            Element::of<&Reader::readCultureElement>( "CultureInfo" ),
+        };
+        ValidationContext context;
+        Reader            reader;
+        reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
+        reader._mapNumberingSystem = _mapNumberingSystem;
+        reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
+        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( AssetXMLFormat::kXMLAttributeName ) == false )
-                unknownPart = attribute.getName();
+                (void)reader.fail( context, root, "<CultureTable> has unknown attribute '%#'", attribute.getName() );
         }
-        if ( unknownPart.empty() == false )
-        {
-            return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <CultureTable formatVersion>[<numberingSystems>][<currencies>]<CultureInfo _code=\"…\" …/>…</CultureTable>", sourceName }
-                                   .appendDetail( ": unknown <" )
-                                   .appendDetail( unknownPart )
-                                   .appendDetail( ">" ) );
-        }
-
-        // 숫자 체계 · 통화를 먼저 사본에 얹는다 — 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
-        map<string, vector<string>> mapNumberingSystem = _mapNumberingSystem;
-        vector<CurrencyInfo>        listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
-        map<string, CultureInfo>    mapRead;
-        expected<void>              read = CultureInfoInternal::readNumberingSystems( root.findChild( "numberingSystems" ), mapNumberingSystem );
-        if ( read.has_value() )
-            read = CultureInfoInternal::readCurrencies( root.findChild( "currencies" ), listCurrency );
-        if ( read.has_value() )
-            read = CultureInfoInternal::readCultures( root, mapNumberingSystem, mapRead );
+        (void)XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
+        expected<void> read = context.toExpected();
         if ( read.has_value() == false )
-        {
-            read.error().prependDetail( ": " ).prependDetail( sourceName );
             return read;
-        }
-        _mapNumberingSystem = std::move( mapNumberingSystem );
-        _pCurrencyList      = make_shared<const vector<CurrencyInfo>>( std::move( listCurrency ) );
-        for ( auto& [code, info] : mapRead )
+        _mapNumberingSystem = std::move( reader._mapNumberingSystem );
+        _pCurrencyList      = make_shared<const vector<CurrencyInfo>>( std::move( reader._listCurrency ) );
+        for ( auto& [code, info] : reader._mapCulture )
         {
             _mapCulture[code] = std::move( info );
         }

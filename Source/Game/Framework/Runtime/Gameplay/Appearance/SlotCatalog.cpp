@@ -22,11 +22,11 @@ namespace sw
         _listOccupancy.clear();
     }
 
-    bool SlotCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool SlotCatalog::load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source )
     {
         clear();
         const uint32 errorCountBefore = static_cast<uint32>( context.getIssues().size() );
-        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
+        (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source._path );
         /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
         struct CatalogReader
         {
@@ -64,19 +64,19 @@ namespace sw
             Element::of<&CatalogReader::readSlot>( "Slot" ),
             Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
         };
-        CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
+        CatalogReader reader{ *this, source._path };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, source );
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _listOccupancy )
         {
             for ( const hashed_string& slot : occupancy._listSlot )
             {
                 if ( hasSlot( slot ) == false )
-                    context.addError( "Appearance.SlotUnknown", "%#: occupancy '%#' names unknown slot '%#'", sourceName, occupancy._id.c_str(), slot.c_str() );
+                    context.addError( "Appearance.SlotUnknown", "%#: occupancy '%#' names unknown slot '%#'", source._path, occupancy._id.c_str(), slot.c_str() );
             }
         }
         if ( _listSlot.empty() )
-            context.addError( "Appearance.SlotTableEmpty", "%#: <SlotCatalog> has no <Slot>", sourceName );
+            context.addError( "Appearance.SlotTableEmpty", "%#: <SlotCatalog> has no <Slot>", source._path );
         return context.getIssues().size() == errorCountBefore;
     }
 

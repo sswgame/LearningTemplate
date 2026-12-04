@@ -33,6 +33,8 @@ namespace sw
 {
     class ScheduleActivityRegistry;
     class XMLNode;
+
+    struct XMLSourceText;
     template <typename TDef>
     struct PropertyReadResult;
 
@@ -305,15 +307,15 @@ namespace sw
         void               loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID );
         void               loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID );
         void               loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadArchetype( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        [[nodiscard]] bool loadNPC( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadEvent( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        void               loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
+        void               loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
         /** @brief `Routine` 자식을 모두 읽어 쓸 수 있는 것만 더합니다. 그 밖의 자식은 표가 모르는 원소 오류로 알린다(`XMLCatalogReadResult::readChildren`). */
-        void readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
+        void readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
         /** @brief `Block` 자식을 모두 `readBlock` 으로 읽습니다(행사 · 루틴). 그 밖의 자식은 모르는 원소 오류다. */
-        void readBlockChildren( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
+        void readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
         /** @brief 루틴 하나를 새 값으로 읽어 돌려줍니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 `_bValid` 가 false 입니다(부르는 쪽이 넣지 않는다). */
-        [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName ) const;
+        [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const;
         /**
          * @brief 블록을 읽어 @p inoutListBlock 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
          * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눠 더합니다.

@@ -7,6 +7,7 @@
 #include "Core/Container/set.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Localization/TimeZoneInfo.h"
@@ -43,14 +44,13 @@ namespace sw
             static constexpr string_view kCurrencySkeleton = "::currency/";
 
             TextFormatParser( string_view pattern, TextParseMode mode )
-                : _pattern{ pattern }
+                : _cursor{ pattern }
                 , _error{}
                 , _listPluralNumber{}
                 , _uniqueName{}
                 , _pArguments{ nullptr }
                 , _pCulture{ nullptr }
                 , _pfnMap{ nullptr }
-                , _position{ 0 }
                 , _mode{ mode }
             {
             }
@@ -66,7 +66,7 @@ namespace sw
             bool visit( string& outText )
             {
                 const bool bParsed = parseMessage( 0, false, true, outText );
-                if ( bParsed && _position < _pattern.size() )
+                if ( bParsed && _cursor.isAtEnd() == false )
                     return fail( "unmatched '}'" );
                 return bParsed;
             }
@@ -78,11 +78,7 @@ namespace sw
             bool fail( string_view reason )
             {
                 if ( _error.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax256> errorBuilder;
-                    errorBuilder.appendFormat( "%# at offset %#", string( reason ), static_cast<uint64>( _position ) );
-                    _error = string( errorBuilder.view() );
-                }
+                    _error = _cursor.formatError( reason );
                 return false;
             }
 
@@ -98,34 +94,8 @@ namespace sw
                 return CharUtil::isIdentifierChar( character ) || CharUtil::isAnyOf( character, "-:." );
             }
 
-            void skipSpace()
-            {
-                while ( _position < _pattern.size() && CharUtil::isSpace( _pattern[_position] ) )
-                {
-                    ++_position;
-                }
-            }
-
-            string_view readWord()
-            {
-                const size_t start = _position;
-                while ( _position < _pattern.size() && isNameCharacter( _pattern[_position] ) )
-                {
-                    ++_position;
-                }
-                return _pattern.substr( start, _position - start );
-            }
-
-            /** @brief 인자 스타일 한 낱말입니다. 이름 글자에 더해 ICU 스켈레톤의 `/`(`::currency/USD`)를 받습니다. */
-            string_view readStyle()
-            {
-                const size_t start = _position;
-                while ( _position < _pattern.size() && ( isNameCharacter( _pattern[_position] ) || _pattern[_position] == '/' ) )
-                {
-                    ++_position;
-                }
-                return _pattern.substr( start, _position - start );
-            }
+            /** @brief 인자 스타일 글자입니다. 이름 글자에 더해 ICU 스켈레톤의 `/`(`::currency/USD`)를 받습니다. */
+            static bool isStyleCharacter( utf8 character ) { return isNameCharacter( character ) || character == '/'; }
 
             /** @brief 텍스트 조각을 내보냅니다. Rebuild 면 바꾼 원문, Format 이면 해석한 텍스트입니다. */
             void emitLiteral( bool bEmit, string_view rawText, string_view resolvedText, string& outText ) const
@@ -148,9 +118,9 @@ namespace sw
                     return fail( "message nesting is too deep" );
                 string rawRun;
                 string resolvedRun;
-                while ( _position < _pattern.size() )
+                while ( _cursor.isAtEnd() == false )
                 {
-                    const utf8 character = _pattern[_position];
+                    const utf8 character = _cursor.peek();
                     if ( character == '}' )
                     {
                         if ( depth == 0 )
@@ -176,19 +146,19 @@ namespace sw
                             outText.push_back( '#' );
                         else if ( bEmitPluralNumber )
                             outText.append( _listPluralNumber.back() );
-                        ++_position;
+                        _cursor.advance();
                         continue;
                     }
                     if ( character == '\'' )
                     {
-                        const size_t start = _position;
+                        const size_t start = _cursor.getPosition();
                         parseQuote( bInPlural, resolvedRun );
-                        rawRun.append( _pattern.substr( start, _position - start ) );
+                        rawRun.append( _cursor.sliceFrom( start ) );
                         continue;
                     }
                     rawRun.push_back( character );
                     resolvedRun.push_back( character );
-                    ++_position;
+                    _cursor.advance();
                 }
                 emitLiteral( bEmit, rawRun, resolvedRun, outText );
                 return true;
@@ -197,89 +167,78 @@ namespace sw
             /** @brief 작은따옴표 하나를 처리합니다. 해석한 텍스트는 @p inoutResolved 에 붙습니다. */
             void parseQuote( bool bInPlural, string& inoutResolved )
             {
-                const size_t next = _position + 1;
-                if ( next < _pattern.size() && _pattern[next] == '\'' )
+                if ( _cursor.consume( "''" ) )
                 {
                     inoutResolved.push_back( '\'' );
-                    _position += 2;
                     return;
                 }
-                const bool bStartsQuote = next < _pattern.size() && ( _pattern[next] == '{' || _pattern[next] == '}' || ( bInPlural && _pattern[next] == '#' ) );
+                const utf8 next         = _cursor.peek( 1 );
+                const bool bStartsQuote = next == '{' || next == '}' || ( bInPlural && next == '#' );
+                _cursor.advance();
                 if ( bStartsQuote == false )
                 {
                     inoutResolved.push_back( '\'' );
-                    ++_position;
                     return;
                 }
-                _position = next;
-                while ( _position < _pattern.size() )
+                while ( _cursor.isAtEnd() == false )
                 {
-                    if ( _pattern[_position] == '\'' )
+                    if ( _cursor.consume( "''" ) )
                     {
-                        if ( _position + 1 < _pattern.size() && _pattern[_position + 1] == '\'' )
-                        {
-                            inoutResolved.push_back( '\'' );
-                            _position += 2;
-                            continue;
-                        }
-                        ++_position;
-                        return;
+                        inoutResolved.push_back( '\'' );
+                        continue;
                     }
-                    inoutResolved.push_back( _pattern[_position] );
-                    ++_position;
+                    if ( _cursor.consume( '\'' ) )
+                        return;
+                    inoutResolved.push_back( _cursor.peek() );
+                    _cursor.advance();
                 }
             }
 
             /** @brief `{` 에서 시작하는 인자 하나를 짝 `}` 뒤까지 훑습니다. */
             bool parseArgument( uint32 depth, bool bEmit, string& outText )
             {
-                const size_t openPosition = _position;
-                ++_position; // '{'
-                skipSpace();
-                const string_view name = readWord();
+                const size_t openPosition = _cursor.getPosition();
+                _cursor.advance(); // '{'
+                _cursor.skipSpace();
+                const string_view name = _cursor.readWhile( isNameCharacter );
                 if ( name.empty() )
                     return fail( "argument name expected" );
                 _uniqueName.insert( string( name ) );
-                skipSpace();
-                if ( _position >= _pattern.size() )
+                _cursor.skipSpace();
+                if ( _cursor.isAtEnd() )
                     return fail( "unterminated argument" );
 
-                if ( _pattern[_position] == '}' )
+                if ( _cursor.consume( '}' ) )
                 {
-                    ++_position;
                     if ( bEmit && _mode == TextParseMode::Rebuild )
-                        outText.append( _pattern.substr( openPosition, _position - openPosition ) );
+                        outText.append( _cursor.sliceFrom( openPosition ) );
                     else if ( bEmit && _mode == TextParseMode::Format )
                         appendSimpleArgument( name, outText );
                     return true;
                 }
-                if ( _pattern[_position] != ',' )
+                if ( _cursor.consume( ',' ) == false )
                     return fail( "',' or '}' expected after argument name" );
-                ++_position;
-                skipSpace();
-                const string_view type = readWord();
-                skipSpace();
+                _cursor.skipSpace();
+                const string_view type = _cursor.readWhile( isNameCharacter );
+                _cursor.skipSpace();
                 const bool bSelectorType = type == "plural" || type == "select" || type == "selectordinal";
                 if ( bSelectorType )
                 {
-                    if ( _position >= _pattern.size() || _pattern[_position] != ',' )
+                    if ( _cursor.consume( ',' ) == false )
                         return fail( "',' expected after plural/select" );
-                    ++_position;
                     const TextChoiceKind kind = type == "plural" ? TextChoiceKind::Plural : ( type == "select" ? TextChoiceKind::Select : TextChoiceKind::Ordinal );
                     return parseChoices( depth, name, kind, openPosition, bEmit, outText );
                 }
 
                 string_view style;
-                if ( _position < _pattern.size() && _pattern[_position] == ',' )
+                if ( _cursor.consume( ',' ) )
                 {
-                    ++_position;
-                    skipSpace();
-                    style = readStyle();
-                    skipSpace();
+                    _cursor.skipSpace();
+                    style = _cursor.readWhile( isStyleCharacter );
+                    _cursor.skipSpace();
                 }
-                if ( _position >= _pattern.size() || _pattern[_position] != '}' )
+                if ( _cursor.consume( '}' ) == false )
                     return fail( "'}' expected after argument style" );
-                ++_position;
                 const bool bKnownType = type == "number" || type == "date" || type == "time";
                 if ( bKnownType == false )
                 {
@@ -288,7 +247,7 @@ namespace sw
                     return fail( message );
                 }
                 if ( bEmit && _mode == TextParseMode::Rebuild )
-                    outText.append( _pattern.substr( openPosition, _position - openPosition ) );
+                    outText.append( _cursor.sliceFrom( openPosition ) );
                 else if ( bEmit && _mode == TextParseMode::Format )
                     appendTypedArgument( name, type, style, outText );
                 return true;
@@ -309,17 +268,16 @@ namespace sw
                     recordArgumentError( message );
                 }
 
-                skipSpace();
+                _cursor.skipSpace();
                 if ( bRebuild )
-                    outText.append( _pattern.substr( openPosition, _position - openPosition ) );
+                    outText.append( _cursor.sliceFrom( openPosition ) );
 
                 float64    offset{ 0.0 };
-                const bool bHasOffsetPrefix = bPlural && bOrdinal == false && _pattern.substr( _position ).substr( 0, 7 ) == "offset:";
+                const bool bHasOffsetPrefix = bPlural && bOrdinal == false && _cursor.consume( "offset:" );
                 if ( bHasOffsetPrefix )
                 {
-                    _position += 7;
-                    skipSpace();
-                    const string_view offsetText = readWord();
+                    _cursor.skipSpace();
+                    const string_view offsetText = _cursor.readWhile( isNameCharacter );
                     if ( StringUtil::parseDouble( offsetText, offset ) == false )
                         return fail( "offset number expected" );
                     if ( bRebuild )
@@ -330,19 +288,15 @@ namespace sw
                 vector<size_t> listBodyStart;
                 while ( true )
                 {
-                    skipSpace();
-                    if ( _position >= _pattern.size() )
+                    _cursor.skipSpace();
+                    if ( _cursor.isAtEnd() )
                         return fail( "unterminated plural/select" );
-                    if ( _pattern[_position] == '}' )
-                    {
-                        ++_position;
+                    if ( _cursor.consume( '}' ) )
                         break;
-                    }
-                    const size_t selectorStart = _position;
-                    if ( _pattern[_position] == '=' )
-                        ++_position;
-                    (void)readWord(); // 이름 글자를 건너뛸 뿐이다. 고른 말은 아래 selector 로 다시 잘라 본다
-                    const string_view selector = _pattern.substr( selectorStart, _position - selectorStart );
+                    const size_t selectorStart = _cursor.getPosition();
+                    (void)_cursor.consume( '=' );
+                    (void)_cursor.readWhile( isNameCharacter ); // 이름 글자를 건너뛸 뿐이다. 고른 말은 아래 selector 로 다시 잘라 본다
+                    const string_view selector = _cursor.sliceFrom( selectorStart );
                     if ( selector.empty() || selector == "=" )
                         return fail( "plural/select keyword expected" );
                     const bool bExact = selector[0] == '=';
@@ -356,23 +310,21 @@ namespace sw
                         formatstring( message.data(), message.capacity(), "unknown plural keyword '%#'", selector );
                         return fail( message );
                     }
-                    skipSpace();
-                    if ( _position >= _pattern.size() || _pattern[_position] != '{' )
+                    _cursor.skipSpace();
+                    if ( _cursor.consume( '{' ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
                         formatstring( message.data(), message.capacity(), "'{' expected after keyword '%#'", selector );
                         return fail( message );
                     }
-                    ++_position;
                     listSelector.push_back( string( selector ) );
-                    listBodyStart.push_back( _position );
+                    listBodyStart.push_back( _cursor.getPosition() );
                     if ( bRebuild )
                         outText.append( selector ).append( " {" );
                     if ( parseMessage( depth + 1, bPlural, bRebuild, outText ) == false )
                         return false;
-                    if ( _position >= _pattern.size() || _pattern[_position] != '}' )
+                    if ( _cursor.consume( '}' ) == false )
                         return fail( "'}' expected to close a branch" );
-                    ++_position;
                     if ( bRebuild )
                         outText.append( "} " );
                 }
@@ -398,14 +350,14 @@ namespace sw
                 const size_t chosen = chooseBranch( *pArgument, kind, offset, listSelector, value );
                 if ( chosen >= listSelector.size() )
                     return true;
-                const size_t endPosition = _position;
-                _position                = listBodyStart[chosen];
+                const size_t endPosition = _cursor.getPosition();
+                _cursor.setPosition( listBodyStart[chosen] );
                 if ( bPlural )
                     _listPluralNumber.push_back( formatPluralNumber( *pArgument, value - offset ) );
                 const bool bWritten = parseMessage( depth + 1, bPlural, true, outText );
                 if ( bPlural )
                     _listPluralNumber.pop_back();
-                _position = endPosition;
+                _cursor.setPosition( endPosition );
                 return bWritten;
             }
 
@@ -592,14 +544,13 @@ namespace sw
             }
 
         private:
-            string_view             _pattern;
+            TextCursor              _cursor;
             string                  _error;
             vector<string>          _listPluralNumber; ///< 바깥에서 안쪽 순서이며, `#` 은 가장 안쪽 복수형의 수입니다.
             set<string>             _uniqueName;
             const TextArgumentList* _pArguments;
             const CultureInfo*      _pCulture;
             TextLiteralMapFunc      _pfnMap;
-            size_t                  _position;
             TextParseMode           _mode;
         };
     } // namespace

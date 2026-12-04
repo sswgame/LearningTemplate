@@ -116,7 +116,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenOptionalReferenceOnlyWarns )
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenTableIsRejected )
 {
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    SW_EXPECT_LOG( "DataCatalogReferences.TableInvalid2" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     DataCatalogReferenceRules rules;
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" target="Y"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
     SW_EXPECT_TRUE( rules.getRules().empty() );

@@ -319,7 +319,7 @@ namespace sw
             Element::of<&CatalogReader::readLayer>( "SkinLayer" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         return context.getIssues().size() == errorCountBefore;
     }
 

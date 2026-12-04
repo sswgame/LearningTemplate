@@ -12,6 +12,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -88,20 +89,11 @@ namespace sw
             } );
         }
 
-        /** @brief 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)를 가립니다. 스키마만으로 읽으면 손 읽기 칸(조건식 · 번호)이 빈 채로 들어가므로 원소 읽기는 모두 이것을 본다. */
-        template <typename TValue, typename = void>
-        struct HasOwnRead : std::false_type
-        {
-        };
-        template <typename TValue>
-        struct HasOwnRead<TValue, std::void_t<decltype( std::declval<TValue&>().load( std::declval<const XMLNode&>(), std::declval<ValidationContext&>() ) )>> : std::true_type
-        {
-        };
-        /** @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
+        /** @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의(`load` 멤버, 예: `LockDef`)는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context )
         {
-            if constexpr ( HasOwnRead<TDef>::value )
+            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
             {
                 PropertyReadResult<TDef> result{};
                 result._bValid = result._value.load( node, context );

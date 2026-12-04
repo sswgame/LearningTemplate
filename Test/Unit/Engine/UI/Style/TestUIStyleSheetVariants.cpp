@@ -142,3 +142,13 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationErrors )
     SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" /></UIStyleSheet>)", "s", AssetComposeContext::forDocument(), sheet ).has_value() );
     SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="a" /></UIStyleSheet>)", "s", AssetComposeContext::forDocument(), sheet ).has_value() );
 }
+
+/** @brief [UIStyleSheetVariantTest] 원소 표가 알리는 모르는 원소 · 되풀이 원소에도 경로와 그 원소의 줄이 붙는다 */
+SW_TEST_CASE( UIStyleSheetVariantTest, TableErrorsCarryPathAndLine )
+{
+    UIStyleSheetAsset    sheet;
+    const expected<void> unknown = UIStyleSheetAsset::parse( "<UIStyleSheet _schemaVersion=\"0\">\n<Rule _selector=\".a\" _borderWidth=\"1\" />\n<Odd />\n</UIStyleSheet>", "engine/ui/lines.uistyle.xml",
+                                                             AssetComposeContext::forDocument(), sheet );
+    SW_REQUIRE_FALSE( unknown.has_value() );
+    SW_EXPECT_TRUE( unknown.error().detail().find( "engine/ui/lines.uistyle.xml:3: <UIStyleSheet> has unknown element <Odd>" ) != string_view::npos );
+}

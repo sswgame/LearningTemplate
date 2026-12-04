@@ -41,7 +41,7 @@ namespace
         if ( document.parse( pText ) == false )
             return false;
         ValidationContext context;
-        const bool        bLoaded = outCatalog.load( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" );
+        const bool        bLoaded = outCatalog.load( document.getRoot( "CustomizationSchemaCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
         (void)context.report(); // 케이스가 결과의 로그 id 를 기대한다
         return bLoaded;
     }

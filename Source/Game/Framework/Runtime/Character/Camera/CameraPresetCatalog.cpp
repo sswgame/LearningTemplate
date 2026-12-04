@@ -161,7 +161,7 @@ namespace sw
              * @brief 프리셋 하나의 섹션을 읽습니다. 섹션마다 스키마(Def 의 초기값 · `Min`/`Max`)로 읽고, 오류가 하나라도 있으면 false 입니다(오류는 `readProperties` 가 이름과 함께 알린다).
              * @details 섹션은 하나씩만 적는다(`once`). 두 번 적으면 뒤의 것이 앞의 것을 말없이 덮지 않고 오류다.
              */
-            [[nodiscard]] static bool readPreset( const XMLNode& node, CameraPresetDef& inoutDef, ValidationContext& context )
+            [[nodiscard]] static bool readPreset( const XMLNode& node, const XMLSourceText& source, CameraPresetDef& inoutDef, ValidationContext& context )
             {
                 // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
                 using Element                          = XMLCatalogElement<CameraPresetDef>;
@@ -181,7 +181,7 @@ namespace sw
                     Element::of<&readDolly>( "Dolly" ).once(),
                     Element::of<&CameraPresetDef::_postProcess>( "PostProcess" ).once(),
                 };
-                return XMLCatalogReadResult::readChildren( inoutDef, node, context, kArrElement ).isClean();
+                return XMLCatalogReadResult::readChildren( inoutDef, node, context, kArrElement, source ).isClean();
             }
         };
     } // namespace
@@ -305,15 +305,27 @@ namespace sw
 
     uint32 CameraPresetCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 기본 블렌드를 먼저 — `<BlendIn>` 이 없는 프리셋이 이 값으로 시작한다.
-        using Element                          = XMLCatalogElement<CameraPresetCatalog>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&CameraPresetCatalog::loadDefaultBlend>( "DefaultBlend" ).uncounted(),
-            Element::of<&CameraPresetCatalog::loadPreset>( "Preset" ),
-            Element::of<&CameraPresetCatalog::loadBlendRule>( "Blend" ).uncounted(),
-            Element::of<&CameraPresetCatalog::loadContext>( "Context" ).uncounted(),
+        /** 프리셋의 섹션 표가 루트의 원문으로 줄을 세도록 원문을 든 읽는 쪽을 둔다. 함수 안의 형식이라 비공개 읽기를 부를 수 있다. */
+        struct RootReader
+        {
+            CameraPresetCatalog& _catalog;
+            const XMLSourceText& _source;
+
+            bool loadDefaultBlend( const XMLNode& node, ValidationContext& readContext ) { return _catalog.loadDefaultBlend( node, readContext ); }
+            bool loadPreset( const XMLNode& node, ValidationContext& readContext ) { return _catalog.loadPreset( node, _source, readContext ); }
+            bool loadBlendRule( const XMLNode& node, ValidationContext& readContext ) { return _catalog.loadBlendRule( node, readContext ); }
+            bool loadContext( const XMLNode& node, ValidationContext& readContext ) { return _catalog.loadContext( node, readContext ); }
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
+        // 기본 블렌드를 먼저 — `<BlendIn>` 이 없는 프리셋이 이 값으로 시작한다.
+        using Element                          = XMLCatalogElement<RootReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&RootReader::loadDefaultBlend>( "DefaultBlend" ).uncounted(),
+            Element::of<&RootReader::loadPreset>( "Preset" ),
+            Element::of<&RootReader::loadBlendRule>( "Blend" ).uncounted(),
+            Element::of<&RootReader::loadContext>( "Context" ).uncounted(),
+        };
+        RootReader   reader{ *this, root.getSource() };
+        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement )._loadedCount;
         validateContextList( context.getSourceLabel() );
         return loadedCount;
     }
@@ -326,7 +338,7 @@ namespace sw
         return false;
     }
 
-    bool CameraPresetCatalog::loadPreset( const XMLNode& node, ValidationContext& context )
+    bool CameraPresetCatalog::loadPreset( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
     {
         auto [head, bHeadRead] = XMLFields::readProperties<CameraPresetHeadParams>( node, context );
         if ( bHeadRead == false )
@@ -335,7 +347,7 @@ namespace sw
         CameraPresetDef   def;
         def._id      = head._id;
         def._blendIn = _defaultBlend;
-        if ( CameraPresetInternal::readPreset( node, def, context ) == false )
+        if ( CameraPresetInternal::readPreset( node, source, def, context ) == false )
         {
             // 틀린 값으로 반쯤 읽은 프리셋을 쓰지 않는다 — 켜려는 쪽이 없는 id 로 알게 된다.
             context.addError( "CameraPreset.PresetInvalidFieldsSkipped", "preset '%#' has invalid fields - skipped", pID );

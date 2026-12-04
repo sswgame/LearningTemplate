@@ -83,6 +83,8 @@ namespace sw
 
     class XMLNode;
 
+    struct XMLSourceText;
+
     /** @brief 프리셋이 카메라를 놓는 방식입니다. */
     ENUM()
     enum class CameraPresetMode : uint8
@@ -608,7 +610,7 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "CameraPresetCatalog"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadDefaultBlend( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadPreset( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadPreset( const XMLNode& node, const XMLSourceText& source, ValidationContext& context );
         [[nodiscard]] bool           loadBlendRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadContext( const XMLNode& node, ValidationContext& context );
         /** @brief 상황 줄이 부르는 프리셋이 카탈로그에 있는지 봅니다. 없는 줄은 오류를 남기고 뺍니다(프리셋은 상황보다 뒤에 적어도 된다 — 다 읽은 뒤에 본다). */

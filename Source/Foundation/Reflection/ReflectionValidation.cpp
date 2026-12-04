@@ -245,6 +245,8 @@ namespace sw
             const utf8* pLogID = issue._pLogID != nullptr ? issue._pLogID : "Validation.Issue";
             if ( issue._sourceLabel.empty() )
                 SW_LOG_WRITE( issue._severity, pLogID, "%#", issue._message );
+            else if ( issue._line > 0 )
+                SW_LOG_WRITE( issue._severity, pLogID, "%#:%#: %#", issue._sourceLabel, issue._line, issue._message );
             else
                 SW_LOG_WRITE( issue._severity, pLogID, "%#: %#", issue._sourceLabel, issue._message );
         }
@@ -302,7 +304,7 @@ namespace sw
         _propertyName = propertyName;
     }
 
-    void ValidationContext::add( const LogLevel severity, const utf8* const pLogID, const string_view message, const ValidationPropertyEdit& fix )
+    void ValidationContext::add( const LogLevel severity, const utf8* const pLogID, const string_view message, const ValidationPropertyEdit& fix, const uint32 line )
     {
         ValidationIssue issue;
         issue._fix = fix;
@@ -318,6 +320,7 @@ namespace sw
         issue._typeName     = _typeName;
         issue._propertyName = _propertyName;
         issue._sourceID     = _sourceID;
+        issue._line         = line;
         issue._pLogID       = pLogID;
         issue._severity     = severity;
         _listIssue.push_back( std::move( issue ) );

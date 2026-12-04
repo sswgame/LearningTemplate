@@ -18,6 +18,7 @@ namespace sw
 {
     class ValidationContext;
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 세트 조각입니다. 슬롯 하나와, 그 슬롯에서 조각으로 인정하는 아이템 목록을 담습니다. 목록의 첫 아이템이 세트를 입힐 때 고르는 아이템입니다. */
     REFLECT()
@@ -83,7 +84,8 @@ namespace sw
     class SW_GAME_API EquipmentSetCatalog : public IEquipmentSetLookup
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear() { _listSet.clear(); }
 
         const EquipmentSetDef*         findSet( const hashed_string& id ) const;

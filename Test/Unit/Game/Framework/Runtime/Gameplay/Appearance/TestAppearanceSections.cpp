@@ -76,7 +76,7 @@ namespace
             XMLDocument document;
             if ( document.parse( pText ) == false )
                 return false;
-            return outCatalog.load( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
+            return outCatalog.load( document.getRoot( "ItemVisualCatalog" ), outContext, XMLSourceText{ "test", document.getSourceText() } );
         }
     };
 } // namespace
@@ -229,7 +229,7 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         </Schema></CustomizationSchemaCatalog>)" ) );
         CustomizationSchemaCatalog schemas;
         ValidationContext          context;
-        (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" );
+        (void)schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, XMLSourceText{ "test", document.getSourceText() } );
         SW_EXPECT_EQUAL( context.countWithLogID( "XMLFields.UnknownField" ), uint32{ 2 } );
     }
     {

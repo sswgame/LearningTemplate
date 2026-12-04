@@ -47,17 +47,24 @@ namespace sw
 
             static bool isNotFound( const string& lastError ) { return string_view( lastError.c_str(), lastError.size() ).find( "not found" ) != string_view::npos; }
 
-            /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 이름을 받으므로 여기 둔다. */
+            /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 원문이나 이름을 받으므로 여기 둔다. */
             template <typename TContent>
             struct SectionReader
             {
-                TContent&   _content;
-                string_view _sourceName;
+                TContent&            _content;
+                const XMLSourceText& _source;
             };
+            /** @brief 이름 오류에 원문 줄을 다는 카탈로그(`load( …, const XMLSourceText& )`)의 줄입니다. */
             template <auto pCatalog, typename TContent>
             [[nodiscard]] static bool readSection( SectionReader<TContent>& reader, const XMLNode& node, ValidationContext& context )
             {
-                return ( reader._content.*pCatalog ).load( node, context, reader._sourceName );
+                return ( reader._content.*pCatalog ).load( node, context, reader._source );
+            }
+            /** @brief 파일 이름만 받는 카탈로그(`load( …, string_view )`)의 줄입니다. */
+            template <auto pCatalog, typename TContent>
+            [[nodiscard]] static bool readNamedSection( SectionReader<TContent>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                return ( reader._content.*pCatalog ).load( node, context, reader._source._path );
             }
         };
     } // namespace
@@ -149,7 +156,7 @@ namespace sw
                 continue;
             }
             // 실패는 각 섹션이 _content._loadIssues 에 오류로 남긴다
-            (void)loadSectionFromNode( doc.getRoot(), origin.empty() ? path : origin.toString() );
+            (void)loadSectionFromDocument( doc, origin.empty() ? path : origin.toString() );
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 다른 파일(또는 presets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
@@ -231,10 +238,10 @@ namespace sw
             _content._loadIssues.addError( "Appearance.DataUnparsable", "%#: cannot parse appearance data (%#)", sourceName, doc.getLastError() );
             return false;
         }
-        return loadSectionFromNode( doc.getRoot(), sourceName );
+        return loadSectionFromDocument( doc, sourceName );
     }
 
-    bool AppearanceDatabase::loadSectionFromNode( const XMLNode& root, string_view sourceName )
+    bool AppearanceDatabase::loadSectionFromDocument( const XMLDocument& document, string_view sourceName )
     {
         ++_revision;
         using Internal                         = AppearanceDatabaseInternal;
@@ -244,13 +251,14 @@ namespace sw
             Element::of<&Internal::readSection<&Content::_sets, Content>>( "EquipmentSetCatalog" ),
             Element::of<&Internal::readSection<&Content::_visuals, Content>>( "ItemVisualCatalog" ),
             Element::of<&Internal::readSection<&Content::_schemas, Content>>( "CustomizationSchemaCatalog" ),
-            Element::of<&Internal::readSection<&Content::_rules, Content>>( "AppearanceRuleCatalog" ),
-            Element::of<&Internal::readSection<&Content::_presets, Content>>( "CharacterAppearanceCatalog" ),
-            Element::of<&Internal::readSection<&Content::_bodyProfiles, Content>>( "BodyProfileCatalog" ),
-            Element::of<&Internal::readSection<&Content::_skinLayers, Content>>( "SkinLayerCatalog" ),
+            Element::of<&Internal::readNamedSection<&Content::_rules, Content>>( "AppearanceRuleCatalog" ),
+            Element::of<&Internal::readNamedSection<&Content::_presets, Content>>( "CharacterAppearanceCatalog" ),
+            Element::of<&Internal::readNamedSection<&Content::_bodyProfiles, Content>>( "BodyProfileCatalog" ),
+            Element::of<&Internal::readNamedSection<&Content::_skinLayers, Content>>( "SkinLayerCatalog" ),
         };
-        Internal::SectionReader<Content> reader{ _content, sourceName };
-        return XMLCatalogReadResult::readElement( reader, root, _content._loadIssues, kArrElement, sourceName ).isClean();
+        const XMLSourceText              source{ sourceName, document.getSourceText() };
+        Internal::SectionReader<Content> reader{ _content, source };
+        return XMLCatalogReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kArrElement, source ).isClean();
     }
 
     bool AppearanceDatabase::finishLoad( const ItemCatalog* pItemCatalog, const vector<hashed_string>* pListKnownBodyRegion )

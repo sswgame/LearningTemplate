@@ -211,18 +211,6 @@ namespace sw
         return bRead;
     }
 
-    expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
-    {
-        ValidationContext issues( sourceName );
-        if ( readProperties( node, pInstance, pDefaults, typeInfo, issues ) )
-            return {};
-        // 첫 문제만 — 뒤 문제는 대개 첫 문제의 결과다. 글 머리는 출처 이름이다(로그의 report 와 같은 꼴).
-        Error error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable" };
-        if ( issues.getIssues().empty() == false )
-            error.appendDetail( sourceName ).appendDetail( ": " ).appendDetail( issues.getIssues().front()._message );
-        return unexpected( error );
-    }
-
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
