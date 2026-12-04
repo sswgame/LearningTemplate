@@ -72,6 +72,8 @@ namespace sw
                     // 타입 핸들 인자는 썽크가 앞에서 확인해 만든 지역 변수(`emitMethodInvoker`)다.
                     if ( listParameter[paramIndex]._handleTargetTypeName.empty() == false )
                         b.appendFormat( "typedArg%#", static_cast<uint32>( paramIndex ) );
+                    else if ( listParameter[paramIndex]._bTextView )
+                        b.appendFormat( "::sw::ReflectTypeOpsOf<::sw::string_view>::read( args.get( %# ) )", static_cast<uint32>( paramIndex ) ); // 인자 변환이 담은 string 을 가리킨다
                     else
                         b.appendFormat( "args.get<%#>( %# )", session._typeNameMap.normalize( listParameter[paramIndex]._typeName ), static_cast<uint32>( paramIndex ) );
                 }

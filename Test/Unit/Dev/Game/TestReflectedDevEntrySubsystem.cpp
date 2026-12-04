@@ -23,7 +23,8 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
     ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listEntry.size() );
+    uint32 commandCount = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
     {
         SW_EXPECT_TRUE( pEntry->_bComponent == SW_TRUE );
@@ -32,12 +33,20 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
         {
             SW_EXPECT_EQUAL( string( "Test.ReflectedCount" ), pEntry->_name );
         }
-        else
+        else if ( pEntry->_name == "test.reflected.add" )
         {
-            SW_EXPECT_EQUAL( string( "test.reflected.add" ), pEntry->_name );
+            ++commandCount;
             SW_EXPECT_EQUAL( string( "test.reflected.add <object> <amount> [times]" ), pEntry->_usage );
         }
+        else
+        {
+            // 글 뷰 인자도 다른 인자처럼 이름으로 적힌다(기본값이 있으면 대괄호)
+            ++commandCount;
+            SW_EXPECT_EQUAL( string( "test.reflected.label" ), pEntry->_name );
+            SW_EXPECT_EQUAL( string( "test.reflected.label <object> <label> [suffix]" ), pEntry->_usage );
+        }
     }
+    SW_EXPECT_EQUAL( 2u, commandCount );
 }
 
 /**

@@ -43,7 +43,7 @@ namespace sw
 {
     /**
      * @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다.
-     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
+     * @details 반사는 개발 도구가 감시 값 · 개발 명령을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch | DevCommand )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()
     class SW_GAME_API SaveGameSubsystem final : public GameInstanceSubsystem
@@ -76,7 +76,7 @@ namespace sw
          *          슬롯이 정해졌으면 쓰기가 끝난 뒤의 `update` 가(캡처가 실패하면 바로) 성공 · 실패와 함께 `SaveGameSavedEvent` 를 "game" 채널에 냅니다.
          * @return 쓰기를 맡겼으면 true 입니다. 슬롯이 없거나 틀리면 알리고 이벤트 없이 false, 캡처가 실패하면 실패 이벤트를 내고 false 입니다.
          */
-        [[nodiscard]] bool save( string_view slot = {} );
+        [[nodiscard]] FUNCTION( DevCommand = "game.save", Tooltip = "Save the scene and game state to a save slot (empty: the default slot of gamesettings)" ) bool save( string_view slot = {} );
 
         /**
          * @brief 로컬 저장 슬롯에서 씬과 게임 상태 전체를 불러오기를 맡깁니다. 비우면 기본 슬롯입니다.
@@ -87,7 +87,7 @@ namespace sw
          *          @p onApplied 가 묶였으면 끝에 성공 여부로 부른다(자동 저장 되돌리기가 쓴다). 언리얼 `AsyncLoadGameFromSlot` 처럼 완료 콜백은 같은 입구의 인자다.
          * @return 읽기를 맡겼으면 true 입니다. 슬롯이 없거나 틀리거나 넷 세션이 열려 있으면 알리고 이벤트 없이 false 입니다.
          */
-        [[nodiscard]] bool load( string_view slot = {}, const AppliedFunction& onApplied = {} );
+        [[nodiscard]] FUNCTION( DevCommand = "game.load", Tooltip = "Load the scene and game state from a save slot (empty: the default slot of gamesettings)" ) bool load( string_view slot = {}, const AppliedFunction& onApplied = {} );
         /** @brief 이 진행의 플레이 시간(초)입니다 — 세이브마다 봉투 머리에 실리고(`GameStateSnapshot::readSaveInfo`) 불러오면 그 시간부터 이어 센다. */
         float64 getPlayTime() const { return _playTime; }
         void    setPlayTime( float64 playTime ) { _playTime = playTime; }

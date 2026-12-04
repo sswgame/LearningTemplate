@@ -148,6 +148,34 @@ SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )
 }
 
 /**
+ * @brief [ReflectionInvokeTest] 글 뷰 인자는 인자 변환이 담은 글을 가리켜 받고(글 · 기본 인자), 기본값 있는 델리게이트 인자는 반사 인자에서 빠져 C++ 기본값으로 불린다
+ * @details 변이: 호출기가 담긴 string 을 string_view 로 읽으면(`args.get<string_view>`) 글이 깨지고, 델리게이트 인자가 목록에 남으면 인자 수가 2 다.
+ */
+SW_TEST_CASE( ReflectionInvokeTest, TextViewArgumentAndOmittedCallable )
+{
+    sw::InvokeDemoSubject   subject;
+    const sw::FunctionInfo* pFormatName = findInvokeDemoMethod( "formatName" );
+    SW_REQUIRE_NOT_NULL( pFormatName );
+    SW_REQUIRE_EQUAL( 1u, pFormatName->getParameterCount() );
+    SW_REQUIRE_NOT_NULL( pFormatName->_listParameter[0]._pType );
+    SW_EXPECT_TRUE( pFormatName->_listParameter[0]._pType->_pGetTypeName() == sw::hashed_string( "string" ) );
+
+    sw::ReflectedValue result;
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pFormatName, &subject, { "a long name that does not fit a small string buffer" }, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "hi:a long name that does not fit a small string buffer" ), result.toText() );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pFormatName, &subject, {}, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( sw::string( "hi:you" ), result.toText() );
+
+    const sw::FunctionInfo* pHealThen = findInvokeDemoMethod( "healThen" );
+    SW_REQUIRE_NOT_NULL( pHealThen );
+    SW_REQUIRE_EQUAL( 1u, pHealThen->getParameterCount() );
+    SW_EXPECT_EQUAL( sw::string( "amount" ), pHealThen->_listParameter[0]._name );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHealThen, &subject, { "5" }, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( 105, subject._hp );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHealThen, &subject, { "5", "extra" } ) == sw::ReflectCallResult::TooManyArguments );
+}
+
+/**
  * @brief [ReflectionInvokeTest] 멀티캐스트 델리게이트 PROPERTY 는 이벤트로 등록된다 — 인자 이름 · 타입 · 표시 메타, 프로퍼티 목록에는 없다
  */
 SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent )

@@ -119,6 +119,13 @@ namespace sw
         inline constexpr const utf8* kSubscriptionSourceWrapper = "sw::SubscriptionSourceOf";
         /** @brief 글(문자 원소가 `char`)로 싣는 문자열 템플릿입니다(`sw::string` 은 자체 클래스). */
         inline constexpr const utf8* kArrStringTemplate[] = { "sw::basic_string", "std::basic_string" };
+        /** @brief 글 뷰 템플릿입니다. 인자로는 글로 담아 가리키고(`ReflectTypeOpsOf<string_view>`), 반환으로는 막는다. */
+        inline constexpr const utf8* kStringView = "std::basic_string_view";
+        /**
+         * @brief 반사 인자로 만들 수 없는 형식입니다(글 · 네트워크 값으로 지을 수 없는 호출 대상). 기본값이 있으면 반사 인자 목록에서 빠지고
+         *        호출기가 C++ 기본값을 쓴다(`MemberCollectorInternal::fillParameters`). 없으면 생성 오류다.
+         */
+        inline constexpr const utf8* kArrNonArgumentType[] = { "sw::Delegate", "sw::MulticastDelegateImpl" };
         /** @brief 가변 길이 시퀀스로 싣는 템플릿입니다. */
         inline constexpr const utf8* kArrVectorTemplate[] = { "sw::vector", "std::vector" };
         /** @brief 고정 길이 시퀀스로 싣는 템플릿입니다. */
