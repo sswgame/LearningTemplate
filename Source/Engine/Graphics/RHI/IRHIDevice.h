@@ -1092,7 +1092,7 @@ namespace sw
          * @brief 드로우와 Present 컨텍스트를 소유 스레드 하나에서만 써야 하면 true 를 반환합니다(DX11 · OpenGL).
          * @details true 인 디바이스만 `bindGraphicsContext` · `unbindGraphicsContext` 에 할 일이 있다.
          */
-        virtual bool requiresExclusiveContextThread() const { return false; }
+        virtual bool needsExclusiveContextThread() const { return false; }
         /**
          * @brief 호출한 스레드에 그래픽스 컨텍스트를 붙입니다(RenderThread 진입). 다른 스레드에서 부르지 않는 것이 곧 배타성입니다.
          * @details OpenGL 은 wglMakeCurrent · glXMakeCurrent 를 부르고, DX11 은 MakeCurrent 가 없어 즉시 컨텍스트가 있는지만 답한다. 붙일 것이 없는 디바이스는 true 다.

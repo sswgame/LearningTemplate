@@ -22,7 +22,7 @@
 
 - 시나리오 이름 · 속성은 단위 테스트 `ScenarioFilesTest` 가 앱을 띄우지 않고 모두 검사한다.
 - 장치 능력이 없어 그 그림을 그리지 않는 백엔드는 `<SkipUnless watch="RHI.MaterialTessellation" reason="…"/>` 로 건너뛴다(감시 값 0 이면 Skipped, 못 읽으면 실패). 예: `automation/displacement`.
-- 키트 · 에디터 확장에 기대는 시나리오는 루트에 `requiresModule="GF_EditorPlugin_Admin"`(쉼표로 여럿)을 적는다. 그 모듈이 꺼진 빌드에서는 건너뛰고 정적 검사도 이름을 보지 않는다.
+- 키트 · 에디터 확장에 기대는 시나리오는 루트에 `needsModule="GF_EditorPlugin_Admin"`(쉼표로 여럿)을 적는다. 그 모듈이 꺼진 빌드에서는 건너뛰고 정적 검사도 이름을 보지 않는다.
 - 단계 종류는 그 기능의 모듈이 제 .cpp 에서 `SW_AUTOMATION_STEP` 로 등록한다(키트 · 게임 포함, 예: GF_OpenWorldWestern 의 `<FeedHorse horse food>`). 모듈을 내리면 빠지고 핫 리로드는 같은 이름을 갈아 끼운다.
 - 판정 색: 스테이지가 돌았는지 보는 클리어 · 표시 색에 마젠타를 쓰지 않는다(마젠타는 오류 · 빠진 텍스처 표시다). 지오메트리 · 테셀레이션 시나리오는 청록.
 - 종료 코드: 0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀 · 15 처리하지 않은 로그. 표 하나 `Config/Engine/ProcessExitCodes.json` → C++ `ProcessExitCode` · CMake `SW_EXIT_CODE_<이름>`.

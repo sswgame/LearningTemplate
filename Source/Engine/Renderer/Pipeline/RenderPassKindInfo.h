@@ -435,7 +435,7 @@ namespace sw
         /** @brief 선언한 입력을 역할로 걸고 첫 출력에 풀스크린 삼각형 하나를 그리는 일반 실행인지 반환합니다. */
         constexpr bool isGenericFullscreen() const { return hasFlag( RenderPassTraitFlag::kGenericFullscreen ); }
         /** @brief 컴퓨트 PSO 를 간접 인자 능력(`_bGPUCulling`)이 있을 때만 만드는지 반환합니다(아니면 `_bCompute`). */
-        constexpr bool requiresGPUCulling() const { return hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ); }
+        constexpr bool needsGPUCulling() const { return hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ); }
         /** @brief 셰이더가 웨이브 연산을 써서 웨이브 없는 장치에 다른 변형이 필요한지 반환합니다. */
         constexpr bool usesWaveOperations() const { return hasFlag( RenderPassTraitFlag::kUsesWaveOperations ); }
         /** @brief 입력 계약(`_inputContract`)이 이 종류의 입력을 검사하는지 반환합니다. */
@@ -447,7 +447,7 @@ namespace sw
         /** @brief 파이프라인이 선언한 컬러 출력에 그리는지 반환합니다(선언이 없으면 로드 오류). */
         constexpr bool usesDeclaredColor() const { return hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor ); }
         /** @brief 셰이더가 파이프라인 XML 의 패스 퍼뮤테이션을 요구해 서술 없이 PSO 를 만들지 않는지 반환합니다. */
-        constexpr bool requiresPassDesc() const { return hasFlag( RenderPassTraitFlag::kRequiresPassDesc ); }
+        constexpr bool needsPassDesc() const { return hasFlag( RenderPassTraitFlag::kRequiresPassDesc ); }
         /** @brief 꺼진 뷰에서 기록하지 않고 출력 이름이 원본을 가리키는지 반환합니다. */
         constexpr bool shouldBypassToSource() const { return hasFlag( RenderPassTraitFlag::kBypassesToSource ); }
         /** @brief 꺼진 뷰에서 기록하지 않고 출력이 없는지 반환합니다. */

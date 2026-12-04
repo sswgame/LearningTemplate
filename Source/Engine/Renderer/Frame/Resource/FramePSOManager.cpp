@@ -221,7 +221,7 @@ namespace sw
                 // 셰이더가 파이프라인의 퍼뮤테이션을 요구하는 패스(kRequiresPassDesc)는 그래서 이 단계에서 늘 빠진다(서술이 없으면 실행도 없다).
                 if ( bGraphics && _pipeline.hasPass( passType ) )
                     continue;
-                if ( info.requiresPassDesc() && _pipeline.hasPass( passType ) == false )
+                if ( info.needsPassDesc() && _pipeline.hasPass( passType ) == false )
                     continue;
                 // 프레임 패스(컬링 · 그리드 · 스키닝 등)는 파이프라인이 `_listFramePass` 에 선언할 때만 돈다 — 선언이 없으면 PSO 도 만들지 않는다.
                 // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
@@ -249,7 +249,7 @@ namespace sw
                     continue;
                 }
                 // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.
-                const bool bCapable = info.requiresGPUCulling() ? caps._bGPUCulling != SW_FALSE : caps._bCompute != SW_FALSE;
+                const bool bCapable = info.needsGPUCulling() ? caps._bGPUCulling != SW_FALSE : caps._bCompute != SW_FALSE;
                 if ( bCapable == false )
                     continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)
                 // 셰이더 경로 · 진입점 · define 은 쿠커와 같은 함수가 정한다(셰이더 assert 변형이 define 으로 온다). 컴퓨트 종류는 CS 하나다.

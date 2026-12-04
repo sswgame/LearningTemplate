@@ -371,7 +371,7 @@ namespace sw
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )
                 continue;
             StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "requiresModule: %# is not loaded in this build", moduleName );
+            reason.appendFormat( "needsModule: %# is not loaded in this build", moduleName );
             finish( AutomationRunResult::skipped( reason.view(), true ) );
             return true;
         }

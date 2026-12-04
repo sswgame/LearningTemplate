@@ -67,7 +67,7 @@ namespace sw
         return false;
     }
 
-    bool ReceiptValidatorRegistry::requiresExternalLinks() const
+    bool ReceiptValidatorRegistry::needsExternalLinks() const
     {
         for ( const IReceiptValidator* pValidator : _listValidator )
         {

@@ -98,7 +98,7 @@ namespace sw
         bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequenceTimelineUtil::applySpawns`). 스폰한 오브젝트가 바인딩의 대상입니다. */
 
         /** @brief @p field 가 필수인지입니다. */
-        bool requiresField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
+        bool needsField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
         /** @brief @p field 를 적을 수 있는지입니다. */
         bool allowsField( SequenceItemField field ) const { return ( _allowedProperties & makeSequenceFieldBit( field ) ) != 0; }
     };

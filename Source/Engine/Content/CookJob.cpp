@@ -170,7 +170,7 @@ namespace sw
         return pJob->recordDiskInput( diskPath, ContentHash::computeBytes( pData, size ) );
     }
 
-    bool CookJob::requiresCallingThreadRead()
+    bool CookJob::needsCallingThreadRead()
     {
         const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
         return CookJobInternal::_t_pCurrent != nullptr || ( pAssetPaths != nullptr && pAssetPaths->isCookSessionOpen() );
@@ -178,7 +178,7 @@ namespace sw
 
     bool CookJob::allowAsyncRead( const AssetID& id )
     {
-        if ( requiresCallingThreadRead() == false )
+        if ( needsCallingThreadRead() == false )
             return true;
         SW_LOG_ERROR_ID( "CookJob.ReadAsynchronouslyDuringCooking", "'%#' was read asynchronously during cooking - its completion is not recorded as an input; cookers read synchronously", id.view() );
         return false;

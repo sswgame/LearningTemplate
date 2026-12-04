@@ -630,7 +630,7 @@ namespace sw::editor
     bool SequencerPanel::drawItemBindingCombo( SequenceTrackItem& edit, const SequenceItemKindInfo& kindInfo )
     {
         bool        bEdited   = false;
-        const bool  bRequired = kindInfo.requiresField( SequenceItemField::Binding );
+        const bool  bRequired = kindInfo.needsField( SequenceItemField::Binding );
         const utf8* pPreview  = edit._binding == kSequenceNoBinding ? SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ) : findBindingName( edit._binding );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
         {

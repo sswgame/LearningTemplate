@@ -259,7 +259,7 @@ namespace sw
             const SequenceItemField field   = static_cast<SequenceItemField>( fieldIndex );
             const bool              bFilled = hasField( field );
             SequenceItemFieldIssue  issue   = SequenceItemFieldIssue::None;
-            if ( pKindInfo->requiresField( field ) && bFilled == false )
+            if ( pKindInfo->needsField( field ) && bFilled == false )
                 issue = SequenceItemFieldIssue::MissingField;
             else if ( pKindInfo->allowsField( field ) == false && bFilled )
                 issue = SequenceItemFieldIssue::FieldNotAllowed;

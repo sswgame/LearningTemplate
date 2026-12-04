@@ -55,7 +55,7 @@ namespace sw
         void onScenesReleased();
         /**
          * @brief 이 호스트가 해석한 모듈 목록에서 @p name 이 켜졌으면 true 입니다(`ModuleResolution::isActive`).
-         * @details 키트 · 에디터 확장에 기대는 시나리오가 그 모듈 없는 빌드에서 건너뛰는 데 쓴다(`requiresModule`). 해석 전과 배포 구성(매니페스트가 없다)은 false 다.
+         * @details 키트 · 에디터 확장에 기대는 시나리오가 그 모듈 없는 빌드에서 건너뛰는 데 쓴다(`needsModule`). 해석 전과 배포 구성(매니페스트가 없다)은 false 다.
          */
         [[nodiscard]] bool isModuleActive( string_view name ) const { return _resolution.isActive( name ); }
 

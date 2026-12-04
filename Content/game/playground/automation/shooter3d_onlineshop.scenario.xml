@@ -7,7 +7,7 @@
   ⑶ 잔액 부족(500 > 100) — 서버 원장 사본으로 확인 창 없이 알린다, ⑷ 서버 오류 — 세션을 끊은 뒤의 구매는 ServerError 이고 사본 잔액은 그대로다.
   실행: ctest -R Scenario.playground.shooter3d (체인)
 -->
-<Scenario name="game.playground.shooter3d_onlineshop" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" requiresModule="GF_Server_Mailbox,GF_Server_Economy">
+<Scenario name="game.playground.shooter3d_onlineshop" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="GF_Server_Mailbox,GF_Server_Economy">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

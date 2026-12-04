@@ -57,17 +57,17 @@ namespace
         static void fillRequiredProperties( SequenceTrackItem& item, uint32 spawnBinding = 1 )
         {
             const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
-            if ( pInfo->requiresField( SequenceItemField::Binding ) )
+            if ( pInfo->needsField( SequenceItemField::Binding ) )
                 item._binding = pInfo->_bSpawns ? spawnBinding : 1;
-            if ( pInfo->requiresField( SequenceItemField::Prefab ) )
+            if ( pInfo->needsField( SequenceItemField::Prefab ) )
                 item._spawnPrefab = "a.prefab.xml";
-            if ( pInfo->requiresField( SequenceItemField::Preset ) )
+            if ( pInfo->needsField( SequenceItemField::Preset ) )
                 item._preset = "wet";
-            if ( pInfo->requiresField( SequenceItemField::Clip ) )
+            if ( pInfo->needsField( SequenceItemField::Clip ) )
                 item._clip = "a.animclip";
-            if ( pInfo->requiresField( SequenceItemField::Sound ) )
+            if ( pInfo->needsField( SequenceItemField::Sound ) )
                 item._sound = "Cinematic.Hit";
-            if ( pInfo->requiresField( SequenceItemField::Text ) )
+            if ( pInfo->needsField( SequenceItemField::Text ) )
                 item._text = "Cinematic.Line";
         }
 

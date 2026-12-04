@@ -254,7 +254,7 @@ namespace sw
         /** @brief MakeCurrent 가 없어 놓을 것이 없습니다. 소유 스레드를 바꾸는 것은 부르는 쪽(RenderThread)의 순서가 정합니다. */
         void unbindGraphicsContext() override {}
         /** @brief 즉시 컨텍스트는 소유 스레드 하나에서만 씁니다. */
-        bool requiresExclusiveContextThread() const override { return true; }
+        bool needsExclusiveContextThread() const override { return true; }
         /** @brief 커맨드 리스트를 만듭니다. 리스트마다 자기 Deferred Context 를 가집니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
 

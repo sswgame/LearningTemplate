@@ -2265,7 +2265,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( complex._listDefine, string( "SW_DEFERRED_TILE_CLASS=0" ) ) );
     const RenderPassKindInfo& classify = RenderPassKindInfo::find( RenderPassKind::DeferredTileClassify );
-    SW_EXPECT_TRUE( classify.isComputePass() && classify.requiresGPUCulling() );
+    SW_EXPECT_TRUE( classify.isComputePass() && classify.needsGPUCulling() );
 }
 
 /**

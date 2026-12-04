@@ -5,7 +5,7 @@
   편집기 체인(`Scenario.editor`)의 맨 뒤에서 돈다(이름이 `*modulereload` 인 시나리오는 CMake 가 뒤로 보낸다 — 코드 이미지를 갈아 끼운 것이 다른 단계에 닿지 않게)(실제 개발 중 리로드와 같은 조건). 혼자 돌려도 통과한다.
   실행: App -EnableEditor -scenario=engine/automation/editor/kitmodulereload.scenario.xml -unattended
 -->
-<Scenario name="editor.kitmodulereload" requiresModule="GF_Chat" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.kitmodulereload" needsModule="GF_Chat" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
 	<DevCommand line="module.reload GF_Chat"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="300"/>

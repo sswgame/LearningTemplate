@@ -230,7 +230,7 @@ namespace sw
         /** @brief 그래픽스 컨텍스트 바인딩을 해제합니다. */
         void unbindGraphicsContext() override;
         /** @brief GL 컨텍스트는 MakeCurrent 한 스레드 하나에서만 씁니다. */
-        bool requiresExclusiveContextThread() const override { return true; }
+        bool needsExclusiveContextThread() const override { return true; }
 
         /** @brief 커맨드 리스트를 만듭니다. */
         unique_ptr<IRHICommandList> createCommandList() override;

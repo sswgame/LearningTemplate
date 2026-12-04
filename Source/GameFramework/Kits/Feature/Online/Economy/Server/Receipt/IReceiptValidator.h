@@ -234,7 +234,7 @@ namespace sw
         /** @brief 개발 전용 제공자가 하나라도 있으면 true 입니다. */
         bool hasDevelopmentValidator() const;
         /** @brief 외부 로그인 연동(`ReceiptBuyerBinding::LinkedLogin`)으로 구매자를 묶는 제공자가 하나라도 있으면 true 입니다. */
-        bool requiresExternalLinks() const;
+        bool needsExternalLinks() const;
         /** @brief 검증을 맡기고 번호를 반환합니다. 모르는 스토어이면 0을 반환하며 맡기지 않습니다. */
         uint64 submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now );
         /** @brief 모든 제공자를 서버 루프의 시각 @p now 로 진행합니다. */

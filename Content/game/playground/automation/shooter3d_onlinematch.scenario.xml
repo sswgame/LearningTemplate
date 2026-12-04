@@ -8,7 +8,7 @@
   ② 순위표 arena_kills(data/playground.leaderboards.xml)는 매치 서버의 점수만 받는다 — 클라이언트가 낸 점수는 거절된다(OnlineRefusedScoreCount).
   실행: App -scenario=game/playground/automation/shooter3d_onlinematch.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_onlinematch" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="ScenePlaying" startTimeoutFrames="900" requiresModule="GF_Server_Matchmaking">
+<Scenario name="game.playground.shooter3d_onlinematch" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="ScenePlaying" startTimeoutFrames="900" needsModule="GF_Server_Matchmaking">
 	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
 	<AllowLog id="GameNetSessionSubsystem.NetSessionCouldNot5" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
 	<AllowLog id="GameNetSessionSubsystem.NetSessionLostServer" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>

@@ -116,7 +116,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceRefusesDevelopmentOnly", "EconomyService refuses a development-only receipt validator in a build without the DevOnline unit (Shipping)" );
             return false;
         }
-        const bool bBuyerLinksMissing = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->requiresExternalLinks() && settings._pExternalLinks == nullptr;
+        const bool bBuyerLinksMissing = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->needsExternalLinks() && settings._pExternalLinks == nullptr;
         if ( bBuyerLinksMissing )
         {
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsExternalLinks", "EconomyService: a receipt validator binds buyers to linked logins but the account kit's link port is missing" );
