@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
@@ -251,32 +252,27 @@ namespace sw
                 }
             };
 
-            static bool isIdentifierChar( utf8 ch ) { return CharUtil::isIdentifierChar( ch ) || ch == '-'; }
-
-            /** @brief @p text 의 @p inoutPosition 부터 이름 글자를 읽습니다. 하나도 없으면 빈 글입니다. */
-            static string_view readIdentifier( string_view text, size_t& inoutPosition )
+            /** @brief 선택자의 이름 글자를 읽습니다(CSS 처럼 `-` 를 받는다). 하나도 없으면 빈 글입니다. */
+            static string_view readIdentifier( TextCursor& cursor )
             {
-                const size_t start = inoutPosition;
-                while ( inoutPosition < text.size() && isIdentifierChar( text[inoutPosition] ) )
-                {
-                    ++inoutPosition;
-                }
-                return text.substr( start, inoutPosition - start );
+                return cursor.readWhile( []( utf8 ch )
+                { return CharUtil::isIdentifierChar( ch ) || ch == '-'; } );
             }
 
             /** @brief 복합 선택자 하나를 읽습니다. */
             [[nodiscard]] static expected<void> parsePart( string_view text, UIStyleSelectorPart& outPart, uint32& inoutSpecificity )
             {
-                size_t position = 0;
-                if ( text.empty() == false && std::isalpha( static_cast<uint8>( text[0] ) ) != 0 )
+                TextCursor cursor{ text };
+                if ( CharUtil::isAlpha( cursor.peek() ) )
                 {
-                    outPart._typeName = hashed_string( readIdentifier( text, position ) );
+                    outPart._typeName = hashed_string( readIdentifier( cursor ) );
                     inoutSpecificity += 1;
                 }
-                while ( position < text.size() )
+                while ( cursor.isAtEnd() == false )
                 {
-                    const utf8        marker     = text[position++];
-                    const string_view identifier = readIdentifier( text, position );
+                    const utf8 marker = cursor.peek();
+                    cursor.advance();
+                    const string_view identifier = readIdentifier( cursor );
                     if ( identifier.empty() || ( marker != '.' && marker != '#' && marker != ':' ) )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a selector has unsupported syntax", text } );
                     if ( marker == '.' )
