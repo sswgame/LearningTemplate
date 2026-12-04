@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/deque.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -1008,6 +1009,41 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     sw::OptionalFieldSubject handRead = makeDirty();
     SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &handRead, &defaults, typeInfo, "Row", { "after" } ) );
     SW_EXPECT_EQUAL( 7, handRead._after );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 바깥 문서 읽기는 모르는 키를 무시 목록에 모으고, 설정 읽기는 같은 문서를 거절한다. 비밀 칸은 `SecretText` 로 옮기고 빈 비밀 · 빠진 비밀은 오류다
+ * @details 서비스 계정 키 파일(`type` · `auth_uri`)과 스토어 응답은 키가 늘어나는 바깥 문서라 읽기가 깨지면 안 된다. 중첩 객체의 모르는 키는 경로째 모은다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadCollectsUnknownKeysAndMovesSecret )
+{
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_LOG( "JSONFields.SecretUnreadable" );
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "type": "service_account", "client_email": "a@b", "private_key": "-----BEGIN TEST-----", "nested": { "after": 3, "extra": 1 } })" ) );
+
+    sw::vector<sw::string> listIgnored;
+    auto [external, bRead] = sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( document.getRoot(), "Key", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( external._clientEmail == "a@b" );
+    SW_EXPECT_TRUE( external._privateKey.reveal() == "-----BEGIN TEST-----" );
+    SW_EXPECT_EQUAL( 3, external._nested._after );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIgnored.size() );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listIgnored, sw::string( "Key.type" ) ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listIgnored, sw::string( "Key.nested.extra" ) ) );
+
+    // 우리 설정 파일은 같은 키를 오타로 본다
+    SW_EXPECT_FALSE( sw::JSONFields::readProperties<sw::ExternalDocumentSubject>( document.getRoot(), "Key" )._bValid );
+
+    sw::JSONDocument emptySecret;
+    SW_REQUIRE_TRUE( emptySecret.parse( R"({ "client_email": "a@b", "private_key": "" })" ) );
+    listIgnored.clear();
+    SW_EXPECT_FALSE( sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( emptySecret.getRoot(), "Key", listIgnored )._bValid );
+
+    sw::JSONDocument missingSecret;
+    SW_REQUIRE_TRUE( missingSecret.parse( R"({ "client_email": "a@b" })" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readExternal<sw::ExternalDocumentSubject>( missingSecret.getRoot(), "Key", listIgnored )._bValid );
 }
 
 /**

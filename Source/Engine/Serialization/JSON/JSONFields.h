@@ -3,11 +3,13 @@
  * @brief JSON 객체 하나의 키를 리플렉션 구조체 하나로 읽는 창구입니다(`XMLFields` 의 JSON 짝).
  * @details 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이다. 읽는 코드가 키를 손으로 늘어놓지 않는다.
  *          읽기 규칙은 `XMLFields` 와 같다. `readProperties` 는 적지 않은 칸을 형식의 기본값으로 되돌리고, 값을 물려받은 구조체(프리셋 상속 · 덮어쓰기) 위에 겹쳐 읽는 곳은 `overlayProperties` 다.
+ *          `SecretText` 칸은 문서의 글을 중간 사본 없이 그 형식으로 옮기고(`JSONValue::readSecret`), 읽지 못해도 오류 글에 값을 싣지 않는다. 빈 비밀은 읽지 못한 값이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -57,14 +59,37 @@ namespace sw
             return overlayProperties( object, &inoutDef, *TDef::StaticType(), sourceName, listHandRead );
         }
         /**
+         * @brief 바깥에서 받은 문서(서비스 계정 키 파일 · 스토어 응답 · glTF 확장)를 `readProperties` 규칙으로 새 `TDef{}` 에 읽되, 모르는 키는 오류로 치지 않고 @p outListIgnoredKey 에 `<sourceName>.<키>` 로 모읍니다.
+         * @details 문서의 판이 올라 키가 늘어도 읽기가 깨지지 않게 한다(언리얼 `FJsonObjectConverter` 의 `CheckFlags` · 유니티 `JsonUtility` 도 모르는 키를 넘긴다).
+         *          필수 · 형식 · 범위 규칙은 같다. 우리가 쓰는 설정 파일은 오타를 잡아야 하므로 `readProperties` 다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readExternal( const JSONValue& object, string_view sourceName, vector<string>& outListIgnoredKey,
+                                                                    std::initializer_list<string_view> listHandRead = {} )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listHandRead, &outListIgnoredKey );
+            return result;
+        }
+        /** @brief `readExternal` 과 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`overlayProperties` 의 바깥 문서 판). */
+        template <typename TDef>
+        [[nodiscard]] static bool overlayExternal( const JSONValue& object, TDef& inoutDef, string_view sourceName, vector<string>& outListIgnoredKey,
+                                                   std::initializer_list<string_view> listHandRead = {} )
+        {
+            return readKeys( object, &inoutDef, nullptr, *TDef::StaticType(), sourceName, listHandRead, &outListIgnoredKey );
+        }
+        /**
          * @brief 객체의 키가 모두 @p listKnownKey 안에 있는지 봅니다. 객체가 아니거나 모르는 키가 있으면 이름을 오류로 남기고 false 입니다.
          * @details 구조체 없이 손으로 읽는 객체(파일 루트, 표 모양 데이터)가 쓴다. 철자가 틀린 키가 읽히지 않은 채 지나가지 않게 한다.
          */
         [[nodiscard]] static bool hasOnlyKnownKeys( const JSONValue& object, std::initializer_list<string_view> listKnownKey, string_view sourceName );
 
     private:
-        /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다. */
+        /**
+         * @brief 읽기 함수들의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다.
+         * @details @p pOutListIgnoredKey 가 nullptr 이면 모르는 키가 오류이고(설정 파일), 아니면 그 목록에 모읍니다(바깥 문서).
+         */
         [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                                            std::initializer_list<string_view> listHandRead );
+                                            std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey = nullptr );
     };
 } // namespace sw

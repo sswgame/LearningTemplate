@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -62,7 +63,7 @@ namespace sw
     }
 
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
-                               std::initializer_list<string_view> listHandRead )
+                               std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey )
     {
         if ( object.isObject() == false )
         {
@@ -92,6 +93,13 @@ namespace sw
             {
                 ++propIndex;
             }
+            if ( propIndex >= listProperty.size() && pOutListIgnoredKey != nullptr )
+            {
+                StringBuilder<constant::buffer::kMax256> ignoredBuilder;
+                ignoredBuilder.appendFormat( "%#.%#", sourceName, key );
+                pOutListIgnoredKey->push_back( string( ignoredBuilder.view() ) );
+                continue;
+            }
             if ( propIndex >= listProperty.size() )
             {
                 SW_LOG_ERROR_ID( "JSONFields.UnknownField", "%#: '%#' is not a field of %#", sourceName, key, typeInfo._name.c_str() );
@@ -101,6 +109,16 @@ namespace sw
             const PropertyInfo& prop  = listProperty[propIndex];
             const JSONValue     field = object.get( key );
             listWritten[propIndex]    = 1;
+            // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 글 처리기는 가린 글만 알아 읽기가 늘 실패하고, 오류 글에 값을 실으면 로그에 비밀이 남는다.
+            if ( prop._typeName == SecretText::StaticType()->_name )
+            {
+                if ( object.readSecret( key, *static_cast<SecretText*>( prop.getRawPointer( pInstance ) ) ) == false )
+                {
+                    SW_LOG_ERROR_ID( "JSONFields.SecretUnreadable", "%#: '%#' must be non-empty text", sourceName, key );
+                    bOk = false;
+                }
+                continue;
+            }
             // 구조체 칸은 같은 규칙(키 이름 · 기본값 읽기와 덮어쓰기의 구별)으로 들어간다.
             const TypeInfo* const pNested = prop._bIsContainer == SW_TRUE ? nullptr : ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
             if ( pNested != nullptr )
@@ -108,7 +126,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#.%#", sourceName, key );
                 const void* const pNestedDefaults = pDefaults != nullptr ? prop.getRawPointer( pDefaults ) : nullptr;
-                bOk                               = readKeys( field, prop.getRawPointer( pInstance ), pNestedDefaults, *pNested, textBuilder.view(), {} ) && bOk;
+                bOk                               = readKeys( field, prop.getRawPointer( pInstance ), pNestedDefaults, *pNested, textBuilder.view(), {}, pOutListIgnoredKey ) && bOk;
                 continue;
             }
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).

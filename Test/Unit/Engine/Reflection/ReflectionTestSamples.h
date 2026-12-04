@@ -22,6 +22,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -1146,5 +1147,19 @@ namespace sw
         optional<TestTrailingCountEnum> _pick{};
         PROPERTY()
         int32 _after{ 0 }; ///< optional 뒤의 칸 — 칸을 읽다 스트림이 어긋나면 여기가 틀린다
+    };
+
+    /** @brief 바깥 문서 읽기 샘플입니다(`ReflectionContainersTest.JSONExternalReadCollectsUnknownKeysAndMovesSecret`). 키 이름은 서비스 계정 키 파일의 꼴이다. */
+    REFLECT()
+    struct ExternalDocumentSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "client_email" )
+        string _clientEmail{};
+        PROPERTY( Required, Name = "private_key" )
+        SecretText _privateKey{};
+        PROPERTY()
+        OptionalFieldSubject _nested{};
     };
 } // namespace sw

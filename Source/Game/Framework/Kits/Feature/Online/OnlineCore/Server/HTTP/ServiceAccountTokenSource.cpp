@@ -6,53 +6,64 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
+// 구글이 내려 주는 문서(서비스 계정 키 파일 · 토큰 응답)는 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`type` · `auth_uri` · `token_type`)는 넘긴다.
 namespace sw
 {
-    namespace
+    /** @brief 서비스 계정 키 파일에서 쓰는 칸입니다. */
+    REFLECT()
+    struct ServiceAccountKeyFile
     {
-        struct ServiceAccountTokenSourceInternal
-        {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "project_id" )
+        string _projectID{};
+        PROPERTY( Required, Name = "client_email" )
+        string _clientEmail{};
+        PROPERTY( Required, Name = "private_key" )
+        SecretText _privateKeyPem{};
+        PROPERTY( Name = "private_key_id" )
+        string _keyID{}; ///< 없어도 서명은 된다
+        PROPERTY( Name = "token_uri" )
+        string _tokenURL{}; ///< 없으면 구글의 기본 주소다
+    };
 
-            /** @brief 글 칸을 읽습니다. 빈 글은 없는 것과 같아서 `Optional` 이면 @p outText 를 그대로 두고 `Required` 면 실패합니다. 타입이 다르면 둘 다 실패합니다. */
-            [[nodiscard]] static bool readText( const JSONValue& object, const utf8* pKey, Requirement requirement, string& outText )
-            {
-                string value;
-                if ( object.readMember( pKey, requirement, value ) == false )
-                    return false;
-                if ( value.empty() )
-                    return requirement == Requirement::Optional;
-                outText = value;
-                return true;
-            }
-        };
-    } // namespace
-} // namespace sw
+    /** @brief 토큰 주소의 성공 응답입니다. 수명이 없거나 0 이하인 토큰은 받지 않는다. */
+    REFLECT()
+    struct ServiceAccountTokenResponse
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "access_token" )
+        SecretText _accessToken{};
+        PROPERTY( Required, Min = 1, Name = "expires_in" )
+        int64 _expiresInSeconds{ 0 };
+    };
 
-namespace sw
-{
     expected<void> ServiceAccountCredentials::read( string_view json, ServiceAccountCredentials& outCredentials )
     {
-        using Internal = ServiceAccountTokenSourceInternal;
-        JSONDocument    document{ TextCase::Exact }; // 구글이 내려 주는 서비스 계정 키 파일이다
-        const bool      bParsed = document.tryParse( json ) && document.getRoot().isObject();
-        const JSONValue root    = document.getRoot();
-        string          tokenURL;
-        const bool      bComplete = bParsed && Internal::readText( root, "project_id", Requirement::Required, outCredentials._projectID ) &&
-                               Internal::readText( root, "client_email", Requirement::Required, outCredentials._clientEmail ) && root.readSecret( "private_key", outCredentials._privateKeyPem ) &&
-                               Internal::readText( root, "private_key_id", Requirement::Optional, outCredentials._keyID ) && // 없어도 서명은 된다
-                               Internal::readText( root, "token_uri", Requirement::Optional, tokenURL );                     // 없으면 구글의 기본 주소를 쓴다
-        document.secureZero();                                                                                               // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
+        JSONDocument                              document{ TextCase::Exact };
+        const bool                                bParsed = document.tryParse( json ) && document.getRoot().isObject();
+        vector<string>                            listIgnoredKey;
+        PropertyReadResult<ServiceAccountKeyFile> keyFile{};
+        if ( bParsed )
+            keyFile = JSONFields::readExternal<ServiceAccountKeyFile>( document.getRoot(), "service account", listIgnoredKey );
+        document.secureZero(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
-        if ( bComplete == false )
+        // `Required` 글 칸은 빈 글을 받으므로 이름 칸의 빈 글은 여기서 거절한다
+        if ( keyFile._bValid == false || keyFile._value._projectID.empty() || keyFile._value._clientEmail.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key, and its other fields must be text" } );
-        return outCredentials._tokenURL.overrideFromConfig( tokenURL );
+        outCredentials._projectID     = keyFile._value._projectID;
+        outCredentials._clientEmail   = keyFile._value._clientEmail;
+        outCredentials._keyID         = keyFile._value._keyID;
+        outCredentials._privateKeyPem = keyFile._value._privateKeyPem;
+        return outCredentials._tokenURL.overrideFromConfig( keyFile._value._tokenURL );
     }
 
     void ServiceAccountCredentials::secureZero()
@@ -128,21 +139,19 @@ namespace sw
 
     ServiceAccountTokenSource::ResponseResult ServiceAccountTokenSource::handleResponse( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        using Internal = ServiceAccountTokenSourceInternal;
         if ( _requestID == 0 || response._requestID != _requestID )
             return ResponseResult::None;
         _requestID = 0;
-        JSONDocument document{ TextCase::Exact };
-        string       token;
-        int64        expiresInSec = 0;
-        const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", Requirement::Required, token ) &&
-                              document.getRoot().readMember( "expires_in", Requirement::Optional, expiresInSec ) && expiresInSec > 0;
+        JSONDocument                                    document{ TextCase::Exact };
+        vector<string>                                  listIgnoredKey;
+        PropertyReadResult<ServiceAccountTokenResponse> granted{};
+        if ( response.isSuccess() && document.tryParse( response.getBodyText() ) )
+            granted = JSONFields::readExternal<ServiceAccountTokenResponse>( document.getRoot(), "service account token response", listIgnoredKey );
         document.secureZero(); // 응답 DOM 의 액세스 토큰 사본을 지운다
-        if ( bGranted )
+        if ( granted._bValid )
         {
-            _accessToken = SecretText( token ); // 덮을 때 앞 토큰을 지운다
-            StringUtil::wipeSecret( token );
-            _expires = now + Duration::fromSeconds( expiresInSec );
+            _accessToken = granted._value._accessToken; // 덮을 때 앞 토큰을 지운다
+            _expires     = now + Duration::fromSeconds( granted._value._expiresInSeconds );
             return ResponseResult::Granted;
         }
         SW_LOG_WARNING_ID( "ServiceAccountTokenSource.AccessTokenRequestService", "The access token request of service account '%#' failed (status %#)", _credentials._clientEmail.c_str(), response.getStatusCode() );
@@ -157,3 +166,5 @@ namespace sw
         _expires = UnixMilliseconds{};
     }
 } // namespace sw
+
+#include "ServiceAccountTokenSource.cpp.gen.inl"
