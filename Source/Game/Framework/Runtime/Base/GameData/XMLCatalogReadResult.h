@@ -112,6 +112,28 @@ namespace sw
             return result;
         }
 
+        /**
+         * @brief 원소 @p node 하나를 표에서 이름이 같은 줄로 읽습니다. 부모 없이 받은 원소(문서 루트 이름으로 데이터 종류를 고르는 묶음)가 씁니다.
+         * @details 표에 없는 이름은 `Xml.UnknownElement` 이고 실패로 셉니다. @p sourceLabel 은 `readChildren` 과 같습니다.
+         */
+        template <typename TReader, size_t Count>
+        [[nodiscard]] static XMLCatalogReadResult readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLCatalogElement<TReader> ( &arrElement )[Count],
+                                                               string_view sourceLabel = {} )
+        {
+            XMLCatalogReadResult result;
+            for ( const XMLCatalogElement<TReader>& element : arrElement )
+            {
+                if ( node.isNamed( element._pName ) )
+                {
+                    addResult( result, element, element._pRead( reader, node, context ) );
+                    return result;
+                }
+            }
+            reportUnknownElement( context, node.getName(), sourceLabel );
+            ++result._failedCount;
+            return result;
+        }
+
     private:
         /** @brief 표에 없는 이름의 원소와 두 번 적은 `once` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TCatalog, size_t Count>
@@ -171,6 +193,8 @@ namespace sw
         static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
         /** @brief 한 번만 적는 원소를 되풀이했다고 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다. */
         static void reportRepeated( ValidationContext& context, const utf8* pParentName, const utf8* pName );
+        /** @brief 부모 없이 받은 원소 @p pName 이 표에 없다고 @p context 에 오류로 적습니다(`Xml.UnknownElement`). */
+        static void reportUnknownElement( ValidationContext& context, const utf8* pName, string_view sourceLabel );
     };
 } // namespace sw
 

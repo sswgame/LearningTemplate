@@ -202,3 +202,26 @@ SW_TEST_CASE( XMLCatalogTableTest, ChildrenReportUnknownAndRepeatedElements )
     SW_EXPECT_EQUAL( 4u, result._loadedCount );
     SW_EXPECT_TRUE( empty.isClean() );
 }
+
+/**
+ * @brief [XMLCatalogTableTest] 원소 하나 읽기는 이름이 같은 줄 하나만 부르고, 표에 없는 이름은 오류로 실패를 센다
+ */
+SW_TEST_CASE( XMLCatalogTableTest, SingleElementPicksTheRowByName )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    XMLDocument                document;
+    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, R"(<Root><Second/><Mystery/></Root>)" );
+    XMLCatalogTableTestCatalog catalog;
+
+    sw::ValidationContext      context( "test" );
+    const XMLCatalogReadResult known   = XMLCatalogReadResult::readElement( catalog, root.findChild( "Second" ), context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult unknown = XMLCatalogReadResult::readElement( catalog, root.findChild( "Mystery" ), context, XMLCatalogTableTestUtil::kArrElement, "data.xml" );
+    SW_EXPECT_EQUAL( 1u, context.countWithLogID( "Xml.UnknownElement" ) );
+    (void)context.report();
+
+    SW_EXPECT_EQUAL( 1u, known._loadedCount );
+    SW_EXPECT_TRUE( known.isClean() );
+    SW_EXPECT_EQUAL( 1u, unknown._failedCount );
+    SW_REQUIRE_TRUE( catalog._listOrder.size() == 1 );
+    SW_EXPECT_TRUE( catalog._listOrder[0] == hashed_string( "Second" ) );
+}

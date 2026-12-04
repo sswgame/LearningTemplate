@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -115,101 +116,124 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readAction( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
-            {
-                // 주인(`target`)의 필수 여부는 동작 종류마다 달라 갈래마다 확인한다.
-                if ( node.isNamed( "Hide" ) )
-                {
-                    const auto params = readActionParams<AppearanceRuleHideParams>( node, context, sourceName );
-                    outAction._target = params._target;
-                    outAction._part   = params._part;
+            // 동작 원소마다 읽기 하나다. 주인(`target`)의 필수 여부는 동작 종류마다 달라 읽기마다 확인한다. false 는 필수 칸이 빠졌다는 뜻이다.
+            using ReadActionFunction = bool ( * )( const XMLNode&, AppearanceRuleAction&, ValidationContext&, string_view, const hashed_string& );
 
-                    const bool  bItemTag  = params._itemTag.has_value();
-                    const bool  bRegion   = params._region.has_value();
-                    const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
-                    if ( kindCount != 1 )
-                    {
-                        context.addError( "Appearance.RuleHideShape", "%#: rule '%#' <Hide> needs exactly one of target / itemTag / region", sourceName, ruleID.c_str() );
-                        return false;
-                    }
-                    outAction._kind = AppearanceRuleActionKind::HideTarget;
-                    if ( outAction._part.empty() == false && outAction._target.empty() )
-                    {
-                        context.addError( "Appearance.RuleHidePartNoTarget", "%#: rule '%#' <Hide part> needs a target (the owner whose part is hidden)", sourceName, ruleID.c_str() );
-                        return false;
-                    }
-                    if ( bItemTag )
-                    {
-                        outAction._kind = AppearanceRuleActionKind::HideItemTag;
-                        outAction._tag  = TagID::request( *params._itemTag );
-                    }
-                    else if ( bRegion )
-                    {
-                        outAction._kind = AppearanceRuleActionKind::HideRegion;
-                        outAction._name = *params._region;
-                        return outAction._name.empty() == false;
-                    }
+            [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
+            {
+                const auto params = readActionParams<AppearanceRuleHideParams>( node, context, sourceName );
+                outAction._target = params._target;
+                outAction._part   = params._part;
+
+                const bool  bItemTag  = params._itemTag.has_value();
+                const bool  bRegion   = params._region.has_value();
+                const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
+                if ( kindCount != 1 )
+                {
+                    context.addError( "Appearance.RuleHideShape", "%#: rule '%#' <Hide> needs exactly one of target / itemTag / region", sourceName, ruleID.c_str() );
+                    return false;
+                }
+                outAction._kind = AppearanceRuleActionKind::HideTarget;
+                if ( outAction._part.empty() == false && outAction._target.empty() )
+                {
+                    context.addError( "Appearance.RuleHidePartNoTarget", "%#: rule '%#' <Hide part> needs a target (the owner whose part is hidden)", sourceName, ruleID.c_str() );
+                    return false;
+                }
+                if ( bItemTag )
+                {
+                    outAction._kind = AppearanceRuleActionKind::HideItemTag;
+                    outAction._tag  = TagID::request( *params._itemTag );
+                }
+                else if ( bRegion )
+                {
+                    outAction._kind = AppearanceRuleActionKind::HideRegion;
+                    outAction._name = *params._region;
+                    return outAction._name.empty() == false;
+                }
+                return true;
+            }
+            [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                const auto params = readActionParams<AppearanceRuleVariantParams>( node, context, sourceName );
+                outAction._kind   = AppearanceRuleActionKind::ChooseVariant;
+                outAction._target = params._target;
+                outAction._name   = params._name;
+                return outAction._name.empty() == false;
+            }
+            [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                const auto params = readActionParams<AppearanceRuleSwapMeshParams>( node, context, sourceName );
+                outAction._kind   = AppearanceRuleActionKind::SwapMesh;
+                outAction._target = params._target;
+                outAction._part   = params._part;
+                outAction._value  = params._mesh.key();
+                return outAction._value.empty() == false && outAction._target.empty() == false;
+            }
+            [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                const auto params  = readActionParams<AppearanceRuleSwapMaterialParams>( node, context, sourceName );
+                outAction._kind    = AppearanceRuleActionKind::SwapMaterial;
+                outAction._target  = params._target;
+                outAction._part    = params._part;
+                outAction._section = params._section;
+                outAction._value   = params._material.key();
+                return outAction._value.empty() == false && outAction._target.empty() == false;
+            }
+            [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                const auto params = readActionParams<AppearanceRuleMorphParams>( node, context, sourceName );
+                outAction._kind   = AppearanceRuleActionKind::ApplyMorph;
+                outAction._target = params._target;
+                outAction._name   = params._name;
+                outAction._weight = params._weight;
+                return outAction._name.empty() == false;
+            }
+            [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
+                const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, sourceName, { "value" } );
+                outAction._kind    = AppearanceRuleActionKind::MaterialValue;
+                outAction._target  = params._target;
+                outAction._part    = params._part;
+                outAction._section = params._section;
+                outAction._name    = params._name;
+                AppearanceXMLUtil::readShaderValue( node, "value", outAction._materialValue, context, sourceName );
+                return outAction._name.empty() == false;
+            }
+            [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& )
+            {
+                const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, sourceName, { "parent", "offset", "rotation" } );
+                outAction._kind   = AppearanceRuleActionKind::OverrideSocket;
+                outAction._name   = params._name;
+                AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );
+                return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
+            }
+
+            /** @brief 규칙 하나의 자식(`<When>` 과 동작 원소)을 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            struct RuleReader
+            {
+                AppearanceRuleDef& _rule;
+                string_view        _sourceName;
+
+                bool readWhen( const XMLNode& node, ValidationContext& context )
+                {
+                    AppearanceRuleCondition condition;
+                    if ( readCondition( node, condition, context, _sourceName, _rule._id ) )
+                        _rule._listCondition.push_back( condition );
                     return true;
                 }
-                if ( node.isNamed( "Variant" ) )
+                template <ReadActionFunction pRead>
+                bool readAction( const XMLNode& node, ValidationContext& context )
                 {
-                    const auto params = readActionParams<AppearanceRuleVariantParams>( node, context, sourceName );
-                    outAction._kind   = AppearanceRuleActionKind::ChooseVariant;
-                    outAction._target = params._target;
-                    outAction._name   = params._name;
-                    return outAction._name.empty() == false;
+                    AppearanceRuleAction action;
+                    const size_t         errorCountBefore = context.getIssues().size();
+                    if ( pRead( node, action, context, _sourceName, _rule._id ) )
+                        _rule._listAction.push_back( action );
+                    else if ( context.getIssues().size() == errorCountBefore )
+                        context.addError( "Appearance.RuleActionAttributeMissing", "%#: rule '%#' <%#> is missing a required attribute", _sourceName, _rule._id.c_str(), node.getName() );
+                    return true;
                 }
-                if ( node.isNamed( "SwapMesh" ) )
-                {
-                    const auto params = readActionParams<AppearanceRuleSwapMeshParams>( node, context, sourceName );
-                    outAction._kind   = AppearanceRuleActionKind::SwapMesh;
-                    outAction._target = params._target;
-                    outAction._part   = params._part;
-                    outAction._value  = params._mesh.key();
-                    return outAction._value.empty() == false && outAction._target.empty() == false;
-                }
-                if ( node.isNamed( "SwapMaterial" ) )
-                {
-                    const auto params  = readActionParams<AppearanceRuleSwapMaterialParams>( node, context, sourceName );
-                    outAction._kind    = AppearanceRuleActionKind::SwapMaterial;
-                    outAction._target  = params._target;
-                    outAction._part    = params._part;
-                    outAction._section = params._section;
-                    outAction._value   = params._material.key();
-                    return outAction._value.empty() == false && outAction._target.empty() == false;
-                }
-                if ( node.isNamed( "Morph" ) )
-                {
-                    const auto params = readActionParams<AppearanceRuleMorphParams>( node, context, sourceName );
-                    outAction._kind   = AppearanceRuleActionKind::ApplyMorph;
-                    outAction._target = params._target;
-                    outAction._name   = params._name;
-                    outAction._weight = params._weight;
-                    return outAction._name.empty() == false;
-                }
-                if ( node.isNamed( "MaterialValue" ) )
-                {
-                    // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
-                    const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, sourceName, { "value" } );
-                    outAction._kind    = AppearanceRuleActionKind::MaterialValue;
-                    outAction._target  = params._target;
-                    outAction._part    = params._part;
-                    outAction._section = params._section;
-                    outAction._name    = params._name;
-                    AppearanceXMLUtil::readShaderValue( node, "value", outAction._materialValue, context, sourceName );
-                    return outAction._name.empty() == false;
-                }
-                if ( node.isNamed( "OverrideSocket" ) )
-                {
-                    const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, sourceName, { "parent", "offset", "rotation" } );
-                    outAction._kind   = AppearanceRuleActionKind::OverrideSocket;
-                    outAction._name   = params._name;
-                    AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );
-                    return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
-                }
-                context.addError( "Appearance.UnknownElement", "%#: rule '%#' has unknown element <%#>", sourceName, ruleID.c_str(), node.getName() );
-                return false;
-            }
+            };
         };
     } // namespace
 } // namespace sw
@@ -256,41 +280,49 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode ruleNode = root.findChild(); ruleNode; ruleNode = ruleNode.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
+        struct CatalogReader
         {
-            if ( ruleNode.isNamed( "Rule" ) == false )
+            AppearanceRuleCatalog& _catalog;
+            string_view            _sourceName;
+
+            bool readRule( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, ruleNode, context, sourceName );
-                continue;
-            }
-            AppearanceRuleDef rule = AppearanceXMLUtil::readProperties<AppearanceRuleDef>( ruleNode, context, sourceName )._value;
-            if ( rule._id.empty() )
-                continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
-            if ( findRule( rule._id ) != nullptr )
-            {
-                context.addError( "Appearance.IDDuplicate", "%#: <Rule> has a duplicate id '%#'", sourceName, rule._id.c_str() );
-                continue;
-            }
-            for ( XMLNode child = ruleNode.findChild(); child; child = child.findNextSibling() )
-            {
-                if ( child.isNamed( "When" ) )
+                AppearanceRuleDef rule = AppearanceXMLUtil::readProperties<AppearanceRuleDef>( node, context, _sourceName )._value;
+                if ( rule._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                if ( _catalog.findRule( rule._id ) != nullptr )
                 {
-                    AppearanceRuleCondition condition;
-                    if ( AppearanceRuleInternal::readCondition( child, condition, context, sourceName, rule._id ) )
-                        rule._listCondition.push_back( condition );
-                    continue;
+                    context.addError( "Appearance.IDDuplicate", "%#: <Rule> has a duplicate id '%#'", _sourceName, rule._id.c_str() );
+                    return true;
                 }
-                AppearanceRuleAction action;
-                const size_t         errorCountBeforeAction = context.getIssues().size();
-                if ( AppearanceRuleInternal::readAction( child, action, context, sourceName, rule._id ) )
-                    rule._listAction.push_back( action );
-                else if ( context.getIssues().size() == errorCountBeforeAction )
-                    context.addError( "Appearance.RuleActionAttributeMissing", "%#: rule '%#' <%#> is missing a required attribute", sourceName, rule._id.c_str(), child.getName() );
+                using Internal                         = AppearanceRuleInternal;
+                using Reader                           = Internal::RuleReader;
+                using Element                          = XMLCatalogElement<Reader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&Reader::readWhen>( "When" ),
+                    Element::of<&Reader::readAction<&Internal::readHide>>( "Hide" ),
+                    Element::of<&Reader::readAction<&Internal::readVariant>>( "Variant" ),
+                    Element::of<&Reader::readAction<&Internal::readSwapMesh>>( "SwapMesh" ),
+                    Element::of<&Reader::readAction<&Internal::readSwapMaterial>>( "SwapMaterial" ),
+                    Element::of<&Reader::readAction<&Internal::readMorph>>( "Morph" ),
+                    Element::of<&Reader::readAction<&Internal::readMaterialValue>>( "MaterialValue" ),
+                    Element::of<&Reader::readAction<&Internal::readOverrideSocket>>( "OverrideSocket" ),
+                };
+                Reader reader{ rule, _sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _sourceName );
+                if ( rule._listAction.empty() )
+                    context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", _sourceName, rule._id.c_str() );
+                _catalog._listRule.push_back( rule );
+                return true;
             }
-            if ( rule._listAction.empty() )
-                context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", sourceName, rule._id.c_str() );
-            _listRule.push_back( rule );
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readRule>( "Rule" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         reportConflicts( context, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }

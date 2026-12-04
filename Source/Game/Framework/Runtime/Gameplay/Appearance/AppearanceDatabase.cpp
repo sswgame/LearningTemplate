@@ -16,6 +16,7 @@
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -45,6 +46,19 @@ namespace sw
             };
 
             static bool isNotFound( const string& lastError ) { return string_view( lastError.c_str(), lastError.size() ).find( "not found" ) != string_view::npos; }
+
+            /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 이름을 받으므로 여기 둔다. */
+            template <typename TContent>
+            struct SectionReader
+            {
+                TContent&   _content;
+                string_view _sourceName;
+            };
+            template <auto pCatalog, typename TContent>
+            [[nodiscard]] static bool readSection( SectionReader<TContent>& reader, const XMLNode& node, ValidationContext& context )
+            {
+                return ( reader._content.*pCatalog ).load( node, context, reader._sourceName );
+            }
         };
     } // namespace
 } // namespace sw
@@ -222,26 +236,21 @@ namespace sw
 
     bool AppearanceDatabase::loadSectionFromNode( const XMLNode& root, string_view sourceName )
     {
-        const utf8* pName = root.getName();
         ++_revision;
-        if ( XMLNode::isSameName( pName, "SlotCatalog" ) )
-            return _content._slotCatalog.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "EquipmentSetCatalog" ) )
-            return _content._sets.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "ItemVisualCatalog" ) )
-            return _content._visuals.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "CustomizationSchemaCatalog" ) )
-            return _content._schemas.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "AppearanceRuleCatalog" ) )
-            return _content._rules.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "CharacterAppearanceCatalog" ) )
-            return _content._presets.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "BodyProfileCatalog" ) )
-            return _content._bodyProfiles.load( root, _content._loadIssues, sourceName );
-        if ( XMLNode::isSameName( pName, "SkinLayerCatalog" ) )
-            return _content._skinLayers.load( root, _content._loadIssues, sourceName );
-        _content._loadIssues.addError( "Appearance.RootUnknown", "%#: unknown appearance data root <%#>", sourceName, pName );
-        return false;
+        using Internal                         = AppearanceDatabaseInternal;
+        using Element                          = XMLCatalogElement<Internal::SectionReader<Content>>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::readSection<&Content::_slotCatalog, Content>>( "SlotCatalog" ),
+            Element::of<&Internal::readSection<&Content::_sets, Content>>( "EquipmentSetCatalog" ),
+            Element::of<&Internal::readSection<&Content::_visuals, Content>>( "ItemVisualCatalog" ),
+            Element::of<&Internal::readSection<&Content::_schemas, Content>>( "CustomizationSchemaCatalog" ),
+            Element::of<&Internal::readSection<&Content::_rules, Content>>( "AppearanceRuleCatalog" ),
+            Element::of<&Internal::readSection<&Content::_presets, Content>>( "CharacterAppearanceCatalog" ),
+            Element::of<&Internal::readSection<&Content::_bodyProfiles, Content>>( "BodyProfileCatalog" ),
+            Element::of<&Internal::readSection<&Content::_skinLayers, Content>>( "SkinLayerCatalog" ),
+        };
+        Internal::SectionReader<Content> reader{ _content, sourceName };
+        return XMLCatalogReadResult::readElement( reader, root, _content._loadIssues, kArrElement, sourceName ).isClean();
     }
 
     bool AppearanceDatabase::finishLoad( const ItemCatalog* pItemCatalog, const vector<hashed_string>* pListKnownBodyRegion )

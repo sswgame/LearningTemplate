@@ -525,14 +525,15 @@ namespace sw
                     context.addError( "Appearance.IDDuplicate", "%#: <Schema> has a duplicate id '%#'", _sourceName, schema._id.c_str() );
                     return true;
                 }
+                // 원소 이름이 매개변수 종류라 표로 두지 않는다. 열거에 종류를 더하면 읽기가 따라온다.
                 for ( XMLNode paramNode = node.findChild(); paramNode; paramNode = paramNode.findNextSibling() )
                 {
                     if ( paramNode.isNamed( "Migration" ) )
                         CustomizationSchemaInternal::readMigration( paramNode, schema, context, _sourceName );
-                    else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) ) // 원소 이름이 매개변수 종류다
+                    else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) )
                         CustomizationSchemaInternal::readParameter( paramNode, *kind, schema, context, _sourceName );
                     else
-                        AppearanceXMLUtil::reportUnknownChild( node, paramNode, context, _sourceName );
+                        context.addError( "Xml.UnknownElement", "%#: <%#> has unknown element <%#>", _sourceName, node.getName(), paramNode.getName() );
                 }
                 // 판 n 의 값은 판 n+1 .. 지금 판의 단계를 모두 지나야 한다 — 빠진 판이 있으면 그 판의 세이브를 올릴 수 없다.
                 if ( schema._listMigration.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )

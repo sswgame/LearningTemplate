@@ -25,6 +25,16 @@ namespace sw
         context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", pParentName, pName );
     }
 
+    void XMLCatalogReadResult::reportUnknownElement( ValidationContext& context, const utf8* pName, string_view sourceLabel )
+    {
+        const string previousLabel = context.getSourceLabel();
+        if ( sourceLabel.empty() == false )
+            context.setSource( 0, sourceLabel );
+        context.addError( "Xml.UnknownElement", "unknown element <%#>", pName );
+        if ( sourceLabel.empty() == false )
+            context.setSource( 0, previousLabel );
+    }
+
     bool XMLCatalogLoader::loadFromAsset( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName )
     {
         XMLDocument       doc;
