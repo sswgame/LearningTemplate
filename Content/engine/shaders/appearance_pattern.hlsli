@@ -21,6 +21,8 @@
 #ifndef SW_ENGINE_APPEARANCEPATTERN_HLSLI
 #define SW_ENGINE_APPEARANCEPATTERN_HLSLI
 
+#include "hash.hlsli"
+
 /** @brief 무늬의 잡음 — 해시 · 값 잡음 · fbm · 세포. 결정적이다(같은 좌표 같은 값). */
 struct AppearanceNoise
 {
@@ -32,12 +34,8 @@ struct AppearanceNoise
 
 static float AppearanceNoise::hash( float2 position )
 {
-    // 정수 해시(Hugo Elias 꼴) — sin 해시는 큰 좌표에서 GPU 마다 값이 갈라진다.
-    uint2 cell  = (uint2)( int2( floor( position ) ) + int2( 32768, 32768 ) );
-    uint  value = cell.x * 1597334677u ^ cell.y * 3812015801u;
-    value       = ( value ^ ( value >> 16u ) ) * 2246822519u;
-    value ^= value >> 13u;
-    return (float)( value & 0x00FFFFFFu ) / 16777215.0f;
+    // 정수 격자 해시다. sin 해시는 큰 좌표에서 GPU 마다 값이 갈라진다.
+    return HashMix::toUnit( HashMix::lattice( int3( int2( floor( position ) ), 0 ) ) );
 }
 
 static float AppearanceNoise::valueNoise( float2 position )

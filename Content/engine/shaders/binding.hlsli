@@ -93,7 +93,9 @@ struct Transform
     static float4 computeClipPosition( float4 worldPosition, float4x4 viewProj );
     static float3 computeWorldNormal( float3 localNormal, float4x4 world );
     static float3 computeWorldPositionFromDepth( float2 uv, float deviceDepth );
-    static float2 computeCameraPreviousUv( float2 uv, float deviceDepth, out float outPreviousClipW ); // 카메라 움직임만의 지난 화면 자리
+    static float  computeViewDepthFromDepth( float2 uv, float deviceDepth );                             // 장면 깊이에서 뷰 깊이(m)
+    static float  computeViewDepthFromColumn( float2 uv, float deviceDepth, float4 invViewProjColumnW ); // 역뷰-투영의 w 열만 받는 판(PassCB 가 없는 컴퓨트)
+    static float2 computeCameraPreviousUv( float2 uv, float deviceDepth, out float outPreviousClipW );   // 카메라 움직임만의 지난 화면 자리
 };
 
 /** @brief 지금 뷰(ViewCB)에서 구하는 값. */
@@ -596,7 +598,7 @@ static float3 View::computeToView( float3 worldPosition )
     return normalize( nearPoint.xyz / nearPoint.w - farPoint.xyz / farPoint.w );
 }
 
-/** @brief 이 월드 위치의 뷰 깊이입니다. 깊이 버퍼에서 되짚는 식(depth_of_field.hlsl computeViewDepth)과 같은 값이다. */
+/** @brief 이 월드 위치의 뷰 깊이입니다. 깊이 버퍼에서 되짚는 식(Transform::computeViewDepthFromDepth)과 같은 값이다. */
 static float View::computeViewDepth( float3 worldPosition )
 {
     return mul( float4( worldPosition, 1.0f ), g_ViewProj ).w;
@@ -903,6 +905,24 @@ static float3 Transform::computeWorldPositionFromDepth( float2 uv, float deviceD
     const float2 ndcXy = uv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
     const float4 world = mul( float4( ndcXy, deviceDepth, 1.0f ), g_InvViewProj );
     return world.xyz / world.w;
+}
+
+/**
+ * @brief 화면 UV 와 장치 깊이의 뷰 깊이(카메라 앞축 거리, m)입니다. 깊이를 역뷰-투영으로 되돌린 동차 좌표 w 의 역수가 클립 w 다.
+ * @details 원근은 (ndc, depth, 1) · 역행렬 = 월드 / 클립 w 라 근 · 원 평면 상수가 필요 없다. w 만 쓰므로 역행렬의 넷째 열(@p invViewProjColumnW)만 받는다.
+ *          피사계 심도 · 모션 블러의 픽셀 구현과 컴퓨트 구현(post_compute.hlsli, 루트 상수로 열을 받는다)이 이 식 하나를 쓴다.
+ */
+static float Transform::computeViewDepthFromColumn( float2 uv, float deviceDepth, float4 invViewProjColumnW )
+{
+    const float2 ndcXy = uv * float2( 2.0f, -2.0f ) + float2( -1.0f, 1.0f );
+    const float  w     = dot( float4( ndcXy, deviceDepth, 1.0f ), invViewProjColumnW );
+    return 1.0f / max( abs( w ), 1e-6f );
+}
+
+static float Transform::computeViewDepthFromDepth( float2 uv, float deviceDepth )
+{
+    const float4 columnW = float4( g_InvViewProj[0].w, g_InvViewProj[1].w, g_InvViewProj[2].w, g_InvViewProj[3].w );
+    return Transform::computeViewDepthFromColumn( uv, deviceDepth, columnW );
 }
 
 /**
