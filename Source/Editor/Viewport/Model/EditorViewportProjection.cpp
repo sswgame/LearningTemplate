@@ -5,23 +5,15 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct EditorViewportProjectionInternal
         {
-            static constexpr float32 kNearW         = 0.001f; ///< 이보다 작은 클립 w 는 카메라 뒤(근평면 밖)다
-            static constexpr float32 kMinAxisPixels = 0.01f;  ///< 월드 1 m 축이 화면에서 이보다 짧으면 축이 화면을 바로 본다고 본다
-
-            /** @brief clip 좌표를 w 로 나눠 캔버스 좌표로 옮깁니다. */
-            static float2 toScreen( const float4& clip, const float2& canvasPosition, const float2& canvasSize )
-            {
-                const float32 invW = 1.0f / clip._w;
-                const float32 x    = clip._x * invW;
-                const float32 y    = clip._y * invW;
-                return float2{ canvasPosition._x + ( x * 0.5f + 0.5f ) * canvasSize._x, canvasPosition._y + ( 1.0f - ( y * 0.5f + 0.5f ) ) * canvasSize._y };
-            }
+            static constexpr float32 kMinAxisPixels = 0.01f; ///< 월드 1 m 축이 화면에서 이보다 짧으면 축이 화면을 바로 본다고 본다
         };
     } // namespace
 
@@ -49,11 +41,7 @@ namespace sw::editor
 
     bool EditorViewportProjection::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPosition, const float2& canvasSize, float2& outScreenPt )
     {
-        const float4 clip = float4::transform( float4{ worldPt, 1.0f }, viewProj );
-        if ( clip._w <= EditorViewportProjectionInternal::kNearW )
-            return false;
-        outScreenPt = EditorViewportProjectionInternal::toScreen( clip, canvasPosition, canvasSize );
-        return true;
+        return SceneViewQuery::projectWorldToScreen( viewProj, worldPt, canvasPosition, canvasSize, outScreenPt );
     }
 
     bool EditorViewportProjection::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPosition,

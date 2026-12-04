@@ -62,15 +62,10 @@ namespace sw
                 return s_arrName[slot];
             }
 
-            /** @brief 메시 원점(인스턴스 위치)에서 정점까지의 가장 먼 거리입니다. 바운드 중심이 인스턴스 위치라 그만큼 덮어야 합니다. */
+            /** @brief 메시 원점(인스턴스 위치)에서 정점까지의 가장 먼 거리입니다. 바운드 중심이 인스턴스 위치라 그만큼 덮어야 합니다. 0 이면 셀 바운드가 무너지므로 1 cm 아래로 내리지 않는다. */
             static float32 computeOriginRadius( const Mesh& mesh )
             {
-                const float3& boundsMin = mesh.getLocalBoundsMin();
-                const float3& boundsMax = mesh.getLocalBoundsMax();
-                const float3  farCorner{ MathUtil::max( MathUtil::abs( boundsMin._x ), MathUtil::abs( boundsMax._x ) ),
-                                        MathUtil::max( MathUtil::abs( boundsMin._y ), MathUtil::abs( boundsMax._y ) ),
-                                        MathUtil::max( MathUtil::abs( boundsMin._z ), MathUtil::abs( boundsMax._z ) ) };
-                return MathUtil::max( farCorner.getLength(), 0.01f );
+                return MathUtil::max( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.getOriginRadius(), 0.01f );
             }
 
             /** @brief 메시 id 의 로드입니다. `.mesh` 경로는 메시 캐시가 워커에서 읽고, 내장 도형은 메모리에서 바로 만들므로 빈 핸들이다(`MeshComponent` 와 같은 규칙). */

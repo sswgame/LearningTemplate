@@ -6,6 +6,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringUtil.h"
@@ -82,17 +83,6 @@ namespace sw
 
         struct VFXComponentInternal
         {
-            /** @brief 메시 원점에서 가장 먼 바운드 모서리까지의 거리입니다(크기 1 기준 항목 바운드). */
-            static float32 computeOriginRadius( const Mesh& mesh )
-            {
-                const float3& boundsMin = mesh.getLocalBoundsMin();
-                const float3& boundsMax = mesh.getLocalBoundsMax();
-                const float3  farCorner{ MathUtil::max( MathUtil::abs( boundsMin._x ), MathUtil::abs( boundsMax._x ) ),
-                                        MathUtil::max( MathUtil::abs( boundsMin._y ), MathUtil::abs( boundsMax._y ) ),
-                                        MathUtil::max( MathUtil::abs( boundsMin._z ), MathUtil::abs( boundsMax._z ) ) };
-                return farCorner.getLength();
-            }
-
             /**
              * @brief GPU 메시 입자가 쓸 수 있는 머티리얼이면 true 입니다 — 불투명만(머티리얼이 없으면 씬 기본 머티리얼이라 불투명).
              * @details 투명 배치는 CPU 의 행렬로 정렬되고 뷰마다 꼬리 순서를 다시 만든다 — GPU 가 쓴 행렬은 그 정렬에 들어가지 않는다(`ProcessorKind`).
@@ -562,7 +552,7 @@ namespace sw
                 meshEmitter._material.reset();
                 continue;
             }
-            meshEmitter._meshRadius = VFXComponentInternal::computeOriginRadius( *mesh );
+            meshEmitter._meshRadius = AABB{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() }.getOriginRadius(); // 크기 1 기준 항목 바운드
             meshEmitter._batch      = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), meshEmitter._material->getMaterial(), meshEmitter._material->getInstance(),
                                                                           def._maxParticles, bGPUWritten ? ProcessorKind::GPU : ProcessorKind::CPU );
             meshEmitter._batch->setOwnerComponent( this, _renderFlags );

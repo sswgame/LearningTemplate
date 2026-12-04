@@ -118,5 +118,12 @@ namespace sw
 
         float3 getCenter() const noexcept { return isValid() ? ( _min + _max ) * 0.5f : float3{ 0.0f, 0.0f, 0.0f }; }
         float3 getExtents() const noexcept { return isValid() ? ( _max - _min ) * 0.5f : float3{ 0.0f, 0.0f, 0.0f }; }
+        /** @brief 원점에서 가장 먼 모서리까지의 거리입니다. 로컬 바운드면 원점을 중심으로 돌거나 크기를 바꿔도 덮는 구의 반지름이다(인스턴스 · 입자 바운드). */
+        float32 getOriginRadius() const noexcept
+        {
+            const float3 farCorner{ MathUtil::max( MathUtil::abs( _min._x ), MathUtil::abs( _max._x ) ), MathUtil::max( MathUtil::abs( _min._y ), MathUtil::abs( _max._y ) ),
+                                    MathUtil::max( MathUtil::abs( _min._z ), MathUtil::abs( _max._z ) ) };
+            return farCorner.getLength();
+        }
     };
 } // namespace sw

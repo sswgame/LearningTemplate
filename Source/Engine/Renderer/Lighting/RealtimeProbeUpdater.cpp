@@ -37,12 +37,6 @@ namespace sw
             static constexpr RHIBufferUsage kReadUsage  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
             static constexpr RHIBufferUsage kWriteUsage = kReadUsage | RHIBufferUsage::UnorderedAccess;
 
-            /// 정수 넷을 float4 의 비트로 싣습니다(셰이더는 asuint 로 읽는다).
-            static float4 packBits( uint32 x, uint32 y, uint32 z, uint32 w )
-            {
-                return float4{ BitUtil::bitsToFloat( x ), BitUtil::bitsToFloat( y ), BitUtil::bitsToFloat( z ), BitUtil::bitsToFloat( w ) };
-            }
-
             /// 부동소수로 실은 정수(원소의 칸 수 · 번호)를 되돌립니다.
             static uint32 toCount( float32 value ) { return MathUtil::roundToInt<uint32>( MathUtil::max( value, 0.0f ) ); }
         };
@@ -231,7 +225,7 @@ namespace sw
         using Internal = RealtimeProbeUpdaterInternal;
         vector<float4> rows;
         rows.reserve( kHeaderRowCount + listRequest.size() * kVolumeRowCount );
-        rows.push_back( Internal::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
+        rows.push_back( SceneVoxelizer::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
         // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(마지막 한 칸은 0).
         for ( uint32 row = 0; row < kSkyRowCount; ++row )
         {
@@ -252,14 +246,14 @@ namespace sw
             rows.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
             rows.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._blend } );
             // 프로브 버퍼 안의 첫 float4 번호 = 첫 프로브 번호(원소의 params.w) × 프로브당 float4 수.
-            rows.push_back( Internal::packBits( Internal::toCount( element._params._x ), Internal::toCount( element._params._y ), Internal::toCount( element._params._z ),
-                                                Internal::toCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
+            rows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._params._x ), Internal::toCount( element._params._y ), Internal::toCount( element._params._z ),
+                                                      Internal::toCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
             rows.push_back( float4{ grid._origin._x, grid._origin._y, grid._origin._z, grid._cellSize } );
-            rows.push_back( Internal::packBits( grid._dimX, grid._dimY, grid._dimZ, layout._listVoxelWordOffset[index] ) );
-            rows.push_back( Internal::packBits( layout._listHistoryOffset[index], layout._listFirstThread[index], request._probeCount, request._rayCount ) );
-            rows.push_back( Internal::packBits( MathUtil::max( request._updatePeriod, 1u ), warmup, layout._listEmissionWordOffset[index], BitUtil::floatToBits( request._emissiveIntensity ) ) );
+            rows.push_back( SceneVoxelizer::packBits( grid._dimX, grid._dimY, grid._dimZ, layout._listVoxelWordOffset[index] ) );
+            rows.push_back( SceneVoxelizer::packBits( layout._listHistoryOffset[index], layout._listFirstThread[index], request._probeCount, request._rayCount ) );
+            rows.push_back( SceneVoxelizer::packBits( MathUtil::max( request._updatePeriod, 1u ), warmup, layout._listEmissionWordOffset[index], BitUtil::floatToBits( request._emissiveIntensity ) ) );
             // 프로브 버퍼 안의 가시성 모먼트 첫 float4(원소의 extra.x — `LightProbeElementBuilder::appendRealtimeVolume`)와 발광 목록의 첫 행.
-            rows.push_back( Internal::packBits( Internal::toCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
+            rows.push_back( SceneVoxelizer::packBits( Internal::toCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
         }
         // 발광 목록 — 볼륨마다 순위 1 부터 행마다 RGB9E5 넷(`planLayout` 과 같은 차례).
         for ( const RealtimeProbeRequest& request : listRequest )
@@ -272,7 +266,7 @@ namespace sw
                 {
                     arrEntry[entry] = palette[first + entry];
                 }
-                rows.push_back( Internal::packBits( arrEntry[0], arrEntry[1], arrEntry[2], arrEntry[3] ) );
+                rows.push_back( SceneVoxelizer::packBits( arrEntry[0], arrEntry[1], arrEntry[2], arrEntry[3] ) );
             }
         }
         return rows;

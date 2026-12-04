@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -63,22 +64,8 @@ namespace sw
             /** @brief 행 0 이 위인 정사각 이미지 하나를 픽셀 좌표(@p pixelX, @p pixelY — 텍셀 중심이 정수)로 쌍선형 샘플합니다. 가장자리는 자른다. */
             static float3 sampleBilinear( const vector<float3>& listPixel, size_t firstPixel, uint32 size, float32 pixelX, float32 pixelY )
             {
-                const float32 lastPixel = static_cast<float32>( size - 1u );
-                const float32 clampedX  = MathUtil::clamp( pixelX, 0.0f, lastPixel );
-                const float32 clampedY  = MathUtil::clamp( pixelY, 0.0f, lastPixel );
-                const uint32  x0        = static_cast<uint32>( MathUtil::floor( clampedX ) );
-                const uint32  y0        = static_cast<uint32>( MathUtil::floor( clampedY ) );
-                const uint32  x1        = MathUtil::min( x0 + 1u, size - 1u );
-                const uint32  y1        = MathUtil::min( y0 + 1u, size - 1u );
-                const float32 blendX    = clampedX - static_cast<float32>( x0 );
-                const float32 blendY    = clampedY - static_cast<float32>( y0 );
-                const float3& topLeft   = listPixel[firstPixel + static_cast<size_t>( y0 ) * size + x0];
-                const float3& topRight  = listPixel[firstPixel + static_cast<size_t>( y0 ) * size + x1];
-                const float3& lowLeft   = listPixel[firstPixel + static_cast<size_t>( y1 ) * size + x0];
-                const float3& lowRight  = listPixel[firstPixel + static_cast<size_t>( y1 ) * size + x1];
-                const float3  top       = topLeft * ( 1.0f - blendX ) + topRight * blendX;
-                const float3  low       = lowLeft * ( 1.0f - blendX ) + lowRight * blendX;
-                return top * ( 1.0f - blendY ) + low * blendY;
+                return ImageSample::sampleBilinearClamped( size, size, pixelX, pixelY, [&]( uint32 x, uint32 y ) -> const float3&
+                { return listPixel[firstPixel + static_cast<size_t>( y ) * size + x]; } );
             }
 
             /** @brief 찍은 위치에서 방향 @p direction 으로 본 빛입니다 — 그 방향을 가장 정면으로 보는 면을 골라 그 카메라의 행렬로 픽셀에 되짚는다. */
