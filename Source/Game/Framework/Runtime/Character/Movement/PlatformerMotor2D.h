@@ -11,13 +11,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

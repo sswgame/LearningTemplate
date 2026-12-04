@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -453,14 +454,14 @@ namespace sw
 
     const TileVisual* TileSetAsset::resolveVisual( const vector<uint16>& listBrushIndex, int32 width, int32 height, int32 x, int32 y ) const
     {
-        const vector<TileBrush>& listBrush          = _content._listBrush;
-        const bool               bOutsideVisualGrid = x < 0 || y < 0 || x >= width || y >= height;
-        if ( bOutsideVisualGrid )
+        const vector<TileBrush>& listBrush = _content._listBrush;
+        const GridTopology       grid( width, height );
+        if ( grid.isInside( x, y ) == false )
             return nullptr;
-        const size_t cellCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
+        const size_t cellCount = static_cast<size_t>( grid.getCellCount() );
         if ( listBrushIndex.size() < cellCount )
             return nullptr;
-        const uint16 brushValue = listBrushIndex[static_cast<size_t>( y ) * static_cast<size_t>( width ) + static_cast<size_t>( x )];
+        const uint16 brushValue = listBrushIndex[grid.toOffset( x, y )];
         if ( brushValue == 0 || brushValue > listBrush.size() )
             return nullptr;
         const TileBrush& brush = listBrush[brushValue - 1u];
@@ -471,15 +472,14 @@ namespace sw
         bool arrSame[8]{};
         for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
         {
-            const int32 neighborX        = x + kNeighborOffset[neighbor][0];
-            const int32 neighborY        = y + kNeighborOffset[neighbor][1];
-            const bool  bNeighborOutside = neighborX < 0 || neighborY < 0 || neighborX >= width || neighborY >= height;
-            if ( bNeighborOutside )
+            const int32 neighborX = x + kNeighborOffset[neighbor][0];
+            const int32 neighborY = y + kNeighborOffset[neighbor][1];
+            if ( grid.isInside( neighborX, neighborY ) == false )
             {
                 arrSame[neighbor] = brush._bOutsideIsSame != SW_FALSE;
                 continue;
             }
-            arrSame[neighbor] = listBrushIndex[static_cast<size_t>( neighborY ) * static_cast<size_t>( width ) + static_cast<size_t>( neighborX )] == brushValue;
+            arrSame[neighbor] = listBrushIndex[grid.toOffset( neighborX, neighborY )] == brushValue;
         }
         for ( const TileRule& rule : brush._listRule )
         {

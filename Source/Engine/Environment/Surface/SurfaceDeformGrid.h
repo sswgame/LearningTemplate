@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    struct GridTopology;
     struct SurfaceStampDef;
 
     /**
@@ -107,8 +108,10 @@ namespace sw
 
         /** @brief 월드 x(또는 z)를 월드 칸 번호로 바꿉니다(칸 경계는 텍셀 크기의 배수). */
         int32 toWorldCell( float32 world ) const;
-        /** @brief 칸 (@p x, @p z) 의 배열 번호입니다. */
-        uint32 toIndex( uint32 x, uint32 z ) const { return z * _resolution + x; }
+        /** @brief 칸 격자(`_resolution` × `_resolution`)입니다. */
+        GridTopology getTopology() const;
+        /** @brief 칸 (@p x, @p z) 의 배열 번호입니다. 창 밖이면 단언한다(`GridTopology::toIndex`). */
+        uint32 toIndex( uint32 x, uint32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸 번호입니다. 창 밖이면 false 입니다. */
         [[nodiscard]] bool findIndexAt( float32 x, float32 z, uint32& outIndex ) const;
 

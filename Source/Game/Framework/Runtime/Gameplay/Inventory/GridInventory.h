@@ -10,12 +10,12 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

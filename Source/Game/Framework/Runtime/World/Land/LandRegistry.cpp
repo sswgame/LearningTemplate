@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/GridTopologyIO.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
@@ -153,8 +154,8 @@ namespace sw
 
     void LandRegistry::serializeState( StateIO& io )
     {
-        // 땅 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다(감사 A-6, `GridTopology::serializeCells`).
-        const GridTopology savedTopology = _topology.serializeSize( io );
+        // 땅 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다(감사 A-6, `GridTopologyIO::serializeCells`).
+        const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         uint32             ownerCount    = static_cast<uint32>( _listOwnerName.size() );
         io.count( sizeof( uint32 ), ownerCount );
         if ( io.isOk() == false )
@@ -173,8 +174,8 @@ namespace sw
             }
         }
         // 칸마다 주인(2) + 막음(1)
-        _topology.serializeCells(
-            io, savedTopology, _listCell, kCellStateMinBytes,
+        GridTopologyIO::serializeCells(
+            io, _topology, savedTopology, _listCell, kCellStateMinBytes,
             [&]( StateIO& cellIO, Cell& cell )
         {
             uint16 savedOwner = cell._owner;

@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -286,12 +287,13 @@ namespace sw
         _lastOwnerWorld = getOwnerWorld();
         _listAnimatedCell.clear();
         _listAnimatedFlag.assign( _listBrushIndex.size(), 0 );
+        const GridTopology grid = _map.getTopology();
         // 칠한 칸이 있는 청크만 배치를 만든다(빈 청크는 항목을 들지 않는다).
-        for ( int32 y = 0; y < _map._height; ++y )
+        for ( int32 y = 0; y < grid._height; ++y )
         {
-            for ( int32 x = 0; x < _map._width; ++x )
+            for ( int32 x = 0; x < grid._width; ++x )
             {
-                if ( _listBrushIndex[getIndexOf( x, y )] != 0 && ensureChunkBatch( _chunkGrid.computeChunkIndex( x, y ) ) == false )
+                if ( _listBrushIndex[grid.toOffset( x, y )] != 0 && ensureChunkBatch( _chunkGrid.computeChunkIndex( x, y ) ) == false )
                     return false;
             }
         }
@@ -375,8 +377,9 @@ namespace sw
             value = static_cast<uint16>( *brush + 1u );
         }
         (void)_map.setTileBrush( x, y, brushName ); // 칸 범위는 위에서 봤다
-        _listBrushIndex[getIndexOf( x, y )]  = value;
-        _listPaintedFlag[getIndexOf( x, y )] = SW_TRUE;
+        const size_t cellIndex      = _map.getTopology().toOffset( x, y );
+        _listBrushIndex[cellIndex]  = value;
+        _listPaintedFlag[cellIndex] = SW_TRUE;
         if ( _listChunkBatch.empty() == false )
         {
             // 규칙 타일은 이웃을 보므로 칠한 칸과 이웃 여덟 칸을 다시 고른다.
@@ -516,13 +519,14 @@ namespace sw
                     const bool bMissing = tiles._listChunkBatch[static_cast<size_t>( index )] == nullptr;
                     if ( bMissing == false )
                         continue;
-                    const TileRect rect = tiles._chunkGrid.computeChunkRect( index );
-                    bool           bPainted{ false };
+                    const TileRect     rect = tiles._chunkGrid.computeChunkRect( index );
+                    const GridTopology grid = tiles._map.getTopology();
+                    bool               bPainted{ false };
                     for ( int32 cellY = rect._y; cellY < rect._y + rect._height && bPainted == false; ++cellY )
                     {
                         for ( int32 cellX = rect._x; cellX < rect._x + rect._width; ++cellX )
                         {
-                            if ( tiles._listBrushIndex[tiles.getIndexOf( cellX, cellY )] != 0 )
+                            if ( tiles._listBrushIndex[grid.toOffset( cellX, cellY )] != 0 )
                             {
                                 bPainted = true;
                                 break;
@@ -535,7 +539,7 @@ namespace sw
             } );
             return;
         }
-        const size_t cellIndex = getIndexOf( x, y );
+        const size_t cellIndex = _map.getTopology().toOffset( x, y );
         if ( pVisual->isAnimated() && _listAnimatedFlag[cellIndex] == 0 )
         {
             _listAnimatedFlag[cellIndex] = 1;
@@ -629,13 +633,15 @@ namespace sw
 
     void TileMapComponent::appendChunkShapes( int32 chunkIndex, const vector<uint8>& listSolid, vector<PhysicsShapeDesc2D>& outListShape ) const
     {
-        const TileRect chunk = _chunkGrid.computeChunkRect( chunkIndex );
-        vector<uint8>  listChunkSolid( static_cast<size_t>( chunk._width ) * static_cast<size_t>( chunk._height ), 0u );
+        const TileRect     chunk   = _chunkGrid.computeChunkRect( chunkIndex );
+        const GridTopology mapGrid = _map.getTopology();
+        const GridTopology chunkGrid( chunk._width, chunk._height );
+        vector<uint8>      listChunkSolid( static_cast<size_t>( chunkGrid.getCellCount() ), 0u );
         for ( int32 y = 0; y < chunk._height; ++y )
         {
             for ( int32 x = 0; x < chunk._width; ++x )
             {
-                listChunkSolid[MathUtil::multiplySize( y, chunk._width ) + static_cast<size_t>( x )] = listSolid[getIndexOf( chunk._x + x, chunk._y + y )];
+                listChunkSolid[chunkGrid.toOffset( x, y )] = listSolid[mapGrid.toOffset( chunk._x + x, chunk._y + y )];
             }
         }
         vector<TileRect> listRect;

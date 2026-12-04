@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    struct GridTopology;
     struct SceneDocument;
     class TileSetAsset;
 
@@ -260,6 +261,9 @@ namespace sw
         [[nodiscard]] SW_API bool getCellData( int32 layerIndex, int32 x, int32 y, int32& outValue ) const;
         /** @brief 셀의 데이터 값을 씁니다. 레이어 번호나 좌표가 밖이면 false 입니다. */
         SW_API bool setCellData( int32 layerIndex, int32 x, int32 y, int32 value );
+
+        /** @brief 셀 격자(`_width` × `_height`)입니다. 셀 번호는 이것으로 구하고 `y × 너비 + x` 를 손으로 적지 않는다. */
+        SW_API GridTopology getTopology() const;
 
         /** @brief 레이어 하나의 셀 배열입니다. */
         vector<uint8>& getFlagLayer( TileFlagLayer layer ) { return _arrFlagLayer[static_cast<size_t>( layer )]; }

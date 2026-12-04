@@ -8,11 +8,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Spatial/GridTopology.h"
 
 #include "Engine/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 
 namespace sw
 {

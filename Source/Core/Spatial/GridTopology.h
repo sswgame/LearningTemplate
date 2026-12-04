@@ -1,14 +1,14 @@
 /**
  * @file GridTopology.h
  * @brief 2D 셀 격자의 모양(셀 번호, 경계, 이웃 순서)과, 너비 우선 탐색과 표시에 쓰는 재사용 스크래치, A* · 다익스트라의 열린 목록 항목(`GridOpenEntry`)을 정의합니다.
+ * @details 저장(`StateIO`)은 Engine 의 `GridTopologyIO.h` 가 맡는다(Core 는 Engine 을 모른다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-
-#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -17,8 +17,9 @@ namespace sw
      * @brief 너비 × 높이 셀 격자의 셀 번호(`y × 너비 + x`), 경계, 이웃 순서를 담습니다.
      * @details 이웃 순서는 하나로 고정이다. 앞 네 개가 직교(+x, -x, +y, -y)이고, 뒤 네 개가 대각선(+x+y, +x-y, -x+y, -x-y)이다.
      *          탐색 결과(경로, 흐름장, 번짐 알림 순서)가 이 순서에 매이므로, 바꾸면 결정적 시뮬레이션의 결과가 바뀐다.
-     *          내비, 장치, 키트가 같은 표를 쓴다.
+     *          내비, 장치, 키트, 엔진 타일맵 · 표면 변형이 같은 표를 쓴다.
      *          셀 격자를 든 클래스는 `_width` 와 `_height` 를 따로 두지 않고 이것 하나를 멤버로 들며, `y × 너비 + x` 를 손으로 적지 않는다.
+     *          `toIndex` 는 격자 밖 좌표를 단언으로 막는다. x 가 너비를 넘으면 다음 행의 셀이 되어 배열 범위 검사로는 잡히지 않는다.
      * @note 셀 번호는 int32 이다. 셀 수가 int32 를 넘는 격자는 저장소부터 만들 수 없다. 타일맵은 `TileMapXMLData::kMaxTileCount` 로 막는다.
      */
     struct GridTopology
@@ -48,68 +49,17 @@ namespace sw
         {
             return 0 <= origin._x && 0 <= origin._y && origin._x + size._x <= _width && origin._y + size._y <= _height;
         }
-        constexpr int32 toIndex( int32 x, int32 y ) const { return y * _width + x; }
-        constexpr int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
+        /** @brief (@p x, @p y) 의 셀 번호입니다. 격자 밖이면 단언한다. 밖일 수 있는 좌표는 `isInside` 를 먼저 본다. */
+        int32 toIndex( int32 x, int32 y ) const
+        {
+            SW_ASSERT( isInside( x, y ) );
+            return y * _width + x;
+        }
+        int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
+        /** @brief `toIndex` 를 배열 첨자로 반환합니다. */
+        size_t          toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
         constexpr int2  toCell( int32 index ) const { return int2{ index % _width, index / _width }; }
         constexpr int32 getCellCount() const { return _width * _height; }
-
-        /**
-         * @brief 격자 크기(너비 · 높이)를 쓰고 읽습니다. 읽으면 저장된 크기를 돌려주고(음수는 거절), 쓰면 이 크기를 돌려줍니다. 셀은 `serializeCells` 가 그 크기로 읽는다.
-         * @details 격자 크기는 설정(땅 · 밭 크기)이 정한다 — `expect` 로 같은 크기만 받지 않고 저장된 크기를 읽어 맞춘다(감사 A-6). 바이트는 예전 `expect` 두 칸과 같다.
-         */
-        GridTopology serializeSize( StateIO& io ) const
-        {
-            int32 savedWidth  = _width;
-            int32 savedHeight = _height;
-            io.value( savedWidth );
-            io.value( savedHeight );
-            io.check( 0 <= savedWidth && 0 <= savedHeight );
-            GridTopology saved;
-            saved._width  = savedWidth;
-            saved._height = savedHeight;
-            return saved;
-        }
-
-        /**
-         * @brief 이 격자의 셀 상태 @p inoutListCell(셀 번호 순, 셀 수만큼)을 행 우선으로 쓰고 읽습니다. 셀마다 @p cell( io, 셀 ) 을 부릅니다. 읽을 때 셀은 저장된 크기 @p saved(`serializeSize`)다.
-         * @details 같은 좌표에 옮긴다 — 커졌으면 새 셀은 지금 값 그대로이고, 줄어 밖에 남은 셀에 내용이 있으면(@p isEmpty 가 거짓) 거절한다(그 내용을 조용히 버리지 않는다).
-         *          셀마다 적어도 @p minBytesPerCell 바이트라 남은 바이트로 담을 수 없는 크기를 거절한다.
-         */
-        template <typename TCell, typename TCellFunc, typename TEmptyFunc>
-        void serializeCells( StateIO& io, const GridTopology& saved, vector<TCell>& inoutListCell, uint32 minBytesPerCell, TCellFunc&& cell, TEmptyFunc&& isEmpty ) const
-        {
-            if ( io.isOk() == false )
-                return;
-            const int32 savedWidth  = saved._width;
-            const int32 savedHeight = saved._height;
-            if ( io.isWriting() )
-            {
-                for ( TCell& entry : inoutListCell )
-                {
-                    cell( io, entry );
-                }
-                return;
-            }
-            const uint64 savedCount = static_cast<uint64>( savedWidth > 0 ? savedWidth : 0 ) * static_cast<uint64>( savedHeight > 0 ? savedHeight : 0 );
-            if ( io.check( savedCount * minBytesPerCell <= io.getArchive().getRemainingBytes() ) == false )
-                return;
-            vector<TCell> listFitted = inoutListCell; // 저장에 없는(늘어난) 셀은 지금 값(설정이 막 만든 셀 — 지형 같은 지도 값) 그대로다
-            for ( int32 y = 0; y < savedHeight; ++y )
-            {
-                for ( int32 x = 0; x < savedWidth; ++x )
-                {
-                    TCell saved{};
-                    cell( io, saved );
-                    if ( io.isOk() == false )
-                        return;
-                    if ( isInside( x, y ) )
-                        listFitted[static_cast<size_t>( toIndex( x, y ) )] = std::move( saved );
-                    else if ( io.check( isEmpty( saved ) ) == false )
-                        return; // 줄어든 격자 밖에 내용이 남았다
-                }
-            }
-            inoutListCell = std::move( listFitted );
-        }
     };
 } // namespace sw
 

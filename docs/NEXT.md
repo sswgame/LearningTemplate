@@ -67,7 +67,7 @@
 - 그래프 문서 기반(`EditorGraphDocumentPanelBase`)을 쓰지 않는 그래프 편집기 2 개를 옮긴다: `MaterialGraphPanel`(미리보기 패널 파생이라 두 기반이 `EditorDocumentPanel` 에서 겹친다. 미리보기를 멤버로 내리거나 미리보기 기반에 그래프 캔버스를 더한다), `GimmickGraphPanel`(문서 패널이 아니다. 문서로 열 대상부터 정한다).
 - 서버 HTTP 프로토콜 엔진 `HTTPClient`(1.1) · `HTTP2Client` 를 ALPN 으로 고르는 클라이언트 하나로 모은다(소유 묶음은 `OwnedClient` 하나로 모았다).
 - Source 의 sleep 폴링 루프 25 곳을 조건 변수 · 이벤트 · 완료 알림으로 바꾼다(일부러 쉬는 15 곳 — 재시도 · 물러나기 · 틱 · 프레임 맞춤 · 고장 흉내 — 은 남긴다): Core `PosixProcess.cpp` 624 · 761, `WindowsProcess.cpp` 852, `WindowsCrashHandlerProcessHook.cpp` 260(`s_hReportFinished` 가 있다) / Dev `AutomationHangWatchdog.cpp` 207, `AutomationPerBackend.cpp` 798 / Editor `EditorNetPlaySessionSubsystem.cpp` 822 · `.h` 182 / Engine `OpenGLRHIDevice.cpp` 1136, `DebugChannel.cpp` 238 · 300 / Foundation `IOUringAsyncFileIOBackend.cpp` 266, `IocpAsyncFileIOBackend.cpp` 166, `NetEndpoint.cpp` 765, `INetTransport.cpp` 23 · 169, `IocpStreamTransport.cpp` 755 · 850 / Game `AccountTicketSubsystem.cpp` 118, `PasswordHashQueue.cpp` 189, `RESPCacheStore.cpp` 758, `LocalStoreChannel.cpp` 120, `LocalPlatformServices.cpp` 157, `ServiceStore.h` 574 / Programs `LoadBotLocalServer.cpp` 54.
-- `GridTopology` 를 Core/Spatial 로 올리고 Engine 의 손 인덱스(`y×폭+x`, TileMapComponent · TileGridUtil · SurfaceDeformGrid)를 바꾼다.
+- Engine 에 남은 손 인덱스(`y×폭+x`)를 `GridTopology` 로 바꾼다: `TileChunkGrid` 2 곳, `NavMeshGeometry` 3 곳(셀 시작 배열은 +1), `TerrainHeightfield` 스플랫 7 곳(텍셀 × 채널 폭).
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 
 ## 4. 리플레이
