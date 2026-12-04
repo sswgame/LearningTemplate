@@ -37,7 +37,7 @@ namespace sw
      *          값은 컴포넌트 필드에 이미 있기 때문이다.
      */
     REFLECT( Category = "UI", DisplayName = "Health Bar Component", Tooltip = "Smooth lerping HP bar drawn by the object's screen-marker WidgetComponent" )
-    class SW_GF_API HealthBarComponent : public Component
+    class SW_GAME_API HealthBarComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -25,7 +25,7 @@ namespace sw
      * @class ReplayBarHostSubsystem
      * @brief 게임 인스턴스 하나의 재생 막대 호스트입니다(`game::findSubsystem<ReplayBarHostSubsystem>()`). 클라이언트 전용 부분이 세운다(`IGameInstanceClientHook`).
      */
-    class SW_GF_API ReplayBarHostSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API ReplayBarHostSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 재생 막대 화면

@@ -75,7 +75,7 @@ namespace sw
      *          이 타입은 정의한 .cpp 가 `StatefulComponentRegistrar` 로 등록해 모든 게임의 스냅샷에 실린다. 게임 인스턴스가 따로 등록하지 않는다.
      */
     REFLECT( Category = "Camera", DisplayName = "Camera Director", Tooltip = "Drives the camera on this object from data presets with blends, damping, framing and shake" )
-    class SW_GF_API CameraDirectorComponent : public Component
+    class SW_GAME_API CameraDirectorComponent : public Component
     {
     public:
         REFLECT_BODY();

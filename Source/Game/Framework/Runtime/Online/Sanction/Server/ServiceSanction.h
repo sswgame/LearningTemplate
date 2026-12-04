@@ -21,7 +21,7 @@ namespace sw
     class ServiceRecordTable;
 
     /** @brief 제재 레코드 읽기 · 쓰기입니다(저장소 스레드). */
-    struct SW_GF_API ServiceSanction
+    struct SW_GAME_API ServiceSanction
     {
         static const ServiceRecordTable<ServiceSanctionState>& getTable();
         /** @brief 읽습니다. 레코드가 없으면 `Ok` 와 빈 상태(버전 0)입니다. */
@@ -39,7 +39,7 @@ namespace sw
 {
     /** @brief 제재 버스(`ServiceSanctionBus::kChangedTopic`)의 본문입니다. 제재가 바뀐 계정입니다. */
     REFLECT()
-    struct SW_GF_API ServiceSanctionChanged
+    struct SW_GAME_API ServiceSanctionChanged
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전

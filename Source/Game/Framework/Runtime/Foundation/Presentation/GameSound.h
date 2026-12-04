@@ -25,7 +25,7 @@ namespace sw
      * @struct GameSound
      * @brief 소리 창구(`ISoundPlayer`)를 게임 범위에서 찾고 널을 거르는 일을 게임마다 다시 쓰지 않도록 모은 것입니다.
      */
-    struct SW_GF_API GameSound
+    struct SW_GAME_API GameSound
     {
         /** @brief 효과음 클립 하나를 비동기로 냅니다. 에셋 경로는 `game/<게임>/sounds/x.ogg` 형식이며, 버스가 비면 sfx 입니다. */
         static bool play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
@@ -77,7 +77,7 @@ namespace sw
      * @details 이벤트 이름은 씬 · 카탈로그 데이터의 소리 칸(hashed_string)으로만 받고, 글 서명은 지웠다.
      *          언리얼은 게임 스레드에서 바로 내지만, 여기서는 컴포넌트 틱이 워커에서 돈다.
      */
-    class SW_GF_API GameSoundQueue
+    class SW_GAME_API GameSoundQueue
     {
     public:
         GameSoundQueue();

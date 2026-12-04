@@ -66,9 +66,9 @@ namespace sw
         uint32              _filterColumn; ///< 형식 거르기의 칸(글). 없으면 `kMemoryNoColumn`
 
         /** @brief 시트 @p kind 의 서술입니다. */
-        [[nodiscard]] SW_DEVTOOLS_API static const MemorySheetSchema& find( MemorySheetKind kind );
+        [[nodiscard]] SW_DEV_TOOLS_API static const MemorySheetSchema& find( MemorySheetKind kind );
         /** @brief 이름이 @p name 인 시트를 @p outKind 에 담습니다(대소문자 구분). 없으면 false 입니다. */
-        [[nodiscard]] SW_DEVTOOLS_API static bool findKind( string_view name, MemorySheetKind& outKind );
+        [[nodiscard]] SW_DEV_TOOLS_API static bool findKind( string_view name, MemorySheetKind& outKind );
     };
 
     /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */
@@ -79,7 +79,7 @@ namespace sw
     };
 
     /** @brief 줄 하나입니다. 칸 수는 시트 서술의 칸 수와 같다. */
-    struct SW_DEVTOOLS_API MemoryRow
+    struct SW_DEV_TOOLS_API MemoryRow
     {
         vector<MemoryCell> _listCell{};
 
@@ -97,7 +97,7 @@ namespace sw
      * @struct MemorySnapshot
      * @brief 한 시점의 메모리 스냅숏입니다. 값이라 찍은 뒤에는 바뀌지 않는다.
      */
-    struct SW_DEVTOOLS_API MemorySnapshot
+    struct SW_DEV_TOOLS_API MemorySnapshot
     {
         string                                _label{};           ///< 사람용 이름(찍은 시각 `yyyyMMdd-HHmmss` · 원천)
         string                                _source{};          ///< 원천 — `local` 또는 원격 주소
@@ -141,7 +141,7 @@ namespace sw
      * @struct MemorySheetDiff
      * @brief 시트 하나의 비교입니다 — 두 스냅숏의 줄을 키로 맞춰 크기 칸의 차이를 낸다(유니티 Memory Profiler 의 Compare 모드). 줄은 늘어난 것부터(차이 내림차순, 같으면 키 글 순)입니다.
      */
-    struct SW_DEVTOOLS_API MemorySheetDiff
+    struct SW_DEV_TOOLS_API MemorySheetDiff
     {
         MemorySheetKind       _kind{ MemorySheetKind::Tags };
         vector<MemoryDiffRow> _listRow{};

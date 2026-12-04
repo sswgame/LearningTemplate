@@ -20,7 +20,7 @@ namespace sw
     class GameObject;
 
     /** @struct GimmickUtil */
-    struct SW_GF_API GimmickUtil
+    struct SW_GAME_API GimmickUtil
     {
         /**
          * @brief 오브젝트의 몸(장치 논리 컴포넌트와 @p pKeep 을 뺀 모든 컴포넌트)을 켜고 끕니다. 무너진 발판이나 먹은 아이템 상자를 숨기고 복원할 때 씁니다.

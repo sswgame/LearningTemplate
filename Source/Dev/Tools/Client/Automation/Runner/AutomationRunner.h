@@ -41,7 +41,7 @@ namespace sw
      *          멤버는 게임 스레드가 `AutomationRunner` 와 엔진 단계(`AutomationRunnerSteps.cpp`)에서 직접 읽고 쓴다(진행 상태라 소유자는 하나, 접근 규칙이 따로 없다).
      *          상용 엔진 비교: 언리얼 `FAutomationTestBase` 의 `LatentCommands` 대기열이 프레임 · 대기 상태를 한 곳에 두는 것과 같다.
      */
-    class SW_DEVTOOLS_API AutomationStepTimeline
+    class SW_DEV_TOOLS_API AutomationStepTimeline
     {
     public:
         vector<PacketScreenshotRequest> _listPendingScreenshot; ///< 아직 렌더 패킷에 싣지 않은 스크린샷입니다.
@@ -158,7 +158,7 @@ namespace sw
      *          판정(비교 · 실패 · 로그 게이트)은 `AutomationEvaluator`, 진행 상태(프레임 · 단계 순번 · 대기 · 시한)는 `AutomationStepTimeline`, 보고 쓰기는 `AutomationReportWriter` 가 값 멤버로 맡는다 —
      *          실행기는 시작 · 프레임 · 끝맺음을 잇는 얇은 몸통이다.
      */
-    class SW_DEVTOOLS_API AutomationRunner final : public IAutomationStepContext
+    class SW_DEV_TOOLS_API AutomationRunner final : public IAutomationStepContext
     {
     public:
         /** @param pLogPolicy 세션 수명의 로그 판정(`AutomationSessionSubsystem::getLogPolicy`) — 판정이 빌려 쓴다. */

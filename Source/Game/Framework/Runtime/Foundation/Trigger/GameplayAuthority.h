@@ -34,7 +34,7 @@ namespace sw
      * @struct GameplayAuthorityRule
      * @brief 판정 자리 규칙 한 벌입니다 — 활성자 볼륨(`TriggerComponent`) · 지역 모듈 · 진입 동작이 같이 쓴다(언리얼 `HasAuthority()` 자리).
      */
-    struct SW_GF_API GameplayAuthorityRule
+    struct SW_GAME_API GameplayAuthorityRule
     {
         /** @brief 월드 @p manager 가 @p authority 의 일을 정하면 true 입니다. Server 는 넷 링크가 클라이언트인 월드에서 거짓이고, Local 과 넷 링크가 없는 월드(혼자 하는 게임)는 늘 참이다. */
         [[nodiscard]] static bool hasAuthority( GameplayAuthority authority, const GameObjectManager& manager );

@@ -17,7 +17,7 @@ namespace sw
     class GameObjectManager;
 
     /** @struct WalkSweep @brief 파일 머리말 참고. 물리를 묻는 함수라 게임 스레드에서만 부릅니다. */
-    struct SW_GF_API WalkSweep
+    struct SW_GAME_API WalkSweep
     {
         static constexpr float32 kSkin = 0.02f; ///< 벽 · 땅에 닿은 채로 쓸지 않게 남기는 틈(m) — 몸의 구 가운데는 땅에서 반지름 + 이 값 위에 둔다
 

@@ -49,7 +49,7 @@ namespace sw
      * @details 언리얼 `UNavigationSystemV1::FindPathSync` · 유니티 `NavMesh.CalculatePath` 의 격자판입니다. 스레드 하나에 하나씩 둡니다(배열을 고쳐 쓴다).
      *          휴리스틱은 옥타일 거리 × 격자의 가장 작은 셀 값이라 과대평가하지 않습니다(가장 싼 길을 찾는다). 가장 작은 값은 격자(주소 · 리비전)가 바뀔 때만 다시 셉니다.
      */
-    class SW_GF_API GridPathfinder
+    class SW_GAME_API GridPathfinder
     {
     public:
         GridPathfinder();
@@ -104,7 +104,7 @@ namespace sw
      *          구간 수 · 나눈 모양과 상관없이 같은 결과다(결정적 고정 걸음 시뮬레이션이 그대로 쓴다).
      *          한 번 묻는 경로(`NavAgent::moveTo`: `NavGridMover`, 일정의 화면 안 경로)는 동기로 둔다. 그 자리에서 답이 필요하고 대상 수에 비례해 매 걸음 돌지 않는다.
      */
-    class SW_GF_API GridPathSolver
+    class SW_GAME_API GridPathSolver
     {
     public:
         using Job = GridPathJob;

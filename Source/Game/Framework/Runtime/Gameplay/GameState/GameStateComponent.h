@@ -39,7 +39,7 @@ namespace sw
      *          땅 크기를 조용히 고치지 않는다(폴백 금지 원칙). 날씨 카탈로그는 리플렉션 필드가 아니다.
      */
     REFLECT()
-    struct SW_GF_API GameStateDesc
+    struct SW_GAME_API GameStateDesc
     {
         REFLECT_BODY();
         PROPERTY()
@@ -73,7 +73,7 @@ namespace sw
      *            정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
-    class SW_GF_API GameStateComponent : public Component
+    class SW_GAME_API GameStateComponent : public Component
     {
     public:
         REFLECT_BODY();

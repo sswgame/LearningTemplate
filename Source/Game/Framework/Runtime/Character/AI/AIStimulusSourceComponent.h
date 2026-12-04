@@ -28,7 +28,7 @@ namespace sw
      *          소리는 `reportNoise` 가 반경을 걸고 `clearNoise` 가 거둔다(틱 안이면 색인 고치기를 틱 뒤로 미룬다).
      */
     REFLECT( Category = "AI", DisplayName = "AI Stimulus Source", Tooltip = "Registers this object in the AI perception index (by team and stimulus kind) so AI senses find it without a candidate list" )
-    class SW_GF_API AIStimulusSourceComponent : public Component
+    class SW_GAME_API AIStimulusSourceComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -27,7 +27,7 @@ namespace sw
      *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
      */
     REFLECT( Category = "Framework", DisplayName = "Wallet", Tooltip = "One player's wallet, on the controller object (or the director object in a scene without a controller)" )
-    class SW_GF_API WalletComponent : public Component
+    class SW_GAME_API WalletComponent : public Component
     {
     public:
         REFLECT_BODY();

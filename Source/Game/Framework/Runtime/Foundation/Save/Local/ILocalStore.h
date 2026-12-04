@@ -98,7 +98,7 @@ namespace sw
      * @brief 봉인 키(32 B)를 줍니다. 기본은 장치 키(`LocalDeviceKeyProvider`)이며, 계정 단위 키(서버가 준 것)로 바꿀 수 있습니다.
      * @details 저장소 스레드에서 불릴 수 있다.
      */
-    class SW_GF_API ILocalStoreKeyProvider
+    class SW_GAME_API ILocalStoreKeyProvider
     {
     public:
         static constexpr int32 kKeySize = 32;
@@ -122,7 +122,7 @@ namespace sw
      *          `MemoryLocalStore` 는 테스트용이며 즉시 실행한다.
      *          `ThreadedLocalStore` 는 전용 스레드 하나와 슬롯 저장소(파일, SQLite)를 쓴다.
      */
-    class SW_GF_API ILocalStore
+    class SW_GAME_API ILocalStore
     {
     public:
         static constexpr int64 kMaxSlotSize     = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );

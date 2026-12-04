@@ -28,7 +28,7 @@ namespace sw
      * @class CacheServerBus
      * @brief 캐시 발행/구독 위 버스 하나(서버 하나)입니다. 서비스 스레드 하나에서 씁니다.
      */
-    class SW_GF_API CacheServerBus final : public IServerBusTransport
+    class SW_GAME_API CacheServerBus final : public IServerBusTransport
     {
     public:
         /** @brief @p pRouter 는 빌려 씁니다. 버스보다 오래 살아야 하며, 구독은 라우터가 초기화된 뒤에만 됩니다. null 이면 `linkRouter` 로 나중에 정합니다. */

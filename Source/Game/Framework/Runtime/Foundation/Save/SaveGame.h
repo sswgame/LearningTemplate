@@ -27,7 +27,7 @@ namespace sw
      * @brief 임의의 리플렉션 객체(구조체와 클래스)를 세이브 바이트로 직렬화하고 역직렬화하는 유틸리티입니다.
      * @details 바이트만 만든다. 형식 버전, 체크섬, 압축, 봉인은 로컬 저장의 봉투(`LocalSealContext`)가 맡는다. 옛 SAV1 파일(머리와 CRC)은 읽지 않는다.
      */
-    struct SW_GF_API SaveGameSerializer
+    struct SW_GAME_API SaveGameSerializer
     {
         /**
          * @brief 세이브 직렬화 문맥입니다. `PROPERTY( SaveGame )` 이 하나라도 있는 타입은 그것만 쓰고 읽으며, 없는 타입은 전부 씁니다.
@@ -73,7 +73,7 @@ namespace sw
      *          게임 상태(진행과 세계)는 이것이 아니라 스냅샷 봉투(`SaveGameSubsystem::save`)에 저장한다.
      */
     REFLECT( Abstract )
-    class SW_GF_API SaveGame
+    class SW_GAME_API SaveGame
     {
     public:
         REFLECT_BODY();

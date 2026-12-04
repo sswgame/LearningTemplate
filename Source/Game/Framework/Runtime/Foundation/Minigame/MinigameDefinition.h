@@ -43,7 +43,7 @@ namespace sw
      * @details 읽기는 글만 보고, 참조(게임 기능 이름 · 맵 · UI 문서)는 `validate` 가 등록부 · 에셋으로 본다 — 쿠킹 · 테스트가 엔진 없이도 형식을 읽게 둘로 나눈다.
      */
     REFLECT()
-    struct SW_GF_API MinigameDefinition
+    struct SW_GAME_API MinigameDefinition
     {
         REFLECT_BODY();
 

@@ -69,8 +69,8 @@ namespace sw
         };
     } // namespace
 
-    SW_MODULE_SHARED_ASSET_CACHE( ZoneProfiles, ZoneProfile, SW_GF_API, ZoneProfile::kAssetType.withLoader( AssetTypeLoader::of<ZoneProfile>( MemoryTag::Game ) ) );
-    SW_MODULE_SHARED_ASSET_CACHE( ZoneModules, ZoneModuleDef, SW_GF_API, ZoneModuleDef::kAssetType.withLoader( AssetTypeLoader::of<ZoneModuleDef>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( ZoneProfiles, ZoneProfile, SW_GAME_API, ZoneProfile::kAssetType.withLoader( AssetTypeLoader::of<ZoneProfile>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( ZoneModules, ZoneModuleDef, SW_GAME_API, ZoneModuleDef::kAssetType.withLoader( AssetTypeLoader::of<ZoneModuleDef>( MemoryTag::Game ) ) );
 } // namespace sw
 
 namespace sw

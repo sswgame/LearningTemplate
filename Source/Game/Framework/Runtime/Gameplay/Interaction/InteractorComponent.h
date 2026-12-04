@@ -53,7 +53,7 @@ namespace sw
      *          취소한다. 상호작용을 취소하면 그 세션도 중단하고, 완료하면 세션은 자기 타임라인 끝까지 간다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Interactor", Tooltip = "Picks the best interactable in reach and view, drives press / hold / mash input" )
-    class SW_GF_API InteractorComponent : public Component
+    class SW_GAME_API InteractorComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -41,7 +41,7 @@ namespace sw
      * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다(`MonsterDef::_mapDrop` 과 같은 방식).
      */
     REFLECT()
-    class SW_GF_API StatBlock
+    class SW_GAME_API StatBlock
     {
     public:
         REFLECT_BODY();

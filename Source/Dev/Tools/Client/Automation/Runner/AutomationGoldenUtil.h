@@ -45,7 +45,7 @@ namespace sw
 
     /** @struct AutomationGoldenLimits @brief 판정의 세 축의 상한입니다. 기본은 정책 데이터, 시나리오 `<ExpectImage>` 가 덮는다. */
     REFLECT()
-    struct SW_DEVTOOLS_API AutomationGoldenLimits
+    struct SW_DEV_TOOLS_API AutomationGoldenLimits
     {
         REFLECT_BODY();
 
@@ -59,7 +59,7 @@ namespace sw
 
     /** @struct AutomationGoldenPolicy @brief `Config/Dev/DevConfig.json:_goldenImage` 의 내용입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */
     REFLECT()
-    struct SW_DEVTOOLS_API AutomationGoldenPolicy
+    struct SW_DEV_TOOLS_API AutomationGoldenPolicy
     {
         REFLECT_BODY();
 
@@ -120,7 +120,7 @@ namespace sw
     };
 
     /** @struct AutomationGoldenUtil @brief 골든 판정 · 기록 결정 · 정책 읽기 · 이름 짓기입니다. */
-    struct SW_DEVTOOLS_API AutomationGoldenUtil
+    struct SW_DEV_TOOLS_API AutomationGoldenUtil
     {
         /** @brief 판정입니다 — 한 축이라도 상한을 넘으면 `Fail`, 한 축이라도 상한 × @p nearLimitRatio 를 넘으면 `PassNearLimit`, 아니면 `Pass`. */
         [[nodiscard]] static GoldenResult evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio );

@@ -18,7 +18,7 @@ namespace sw
 {
     /** @brief 되감기 키 상태 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `IntentRewindBuffer::initialize` 가 오류로 거절합니다. */
     REFLECT()
-    struct SW_GF_API IntentRewindDesc
+    struct SW_GAME_API IntentRewindDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1, Max = 100000, Tooltip = "Ticks between two key snapshots - a seek re-simulates at most this many ticks" )
@@ -35,7 +35,7 @@ namespace sw
      * @brief 틱 순서의 키 스냅샷(바이트)입니다. 상한을 넘으면 가장 오래된 것부터 버린다 — 되감을 수 있는 범위는 남은 스냅샷이 덮는 틱이다.
      * @details 되감은 뒤 거기서 다시 돌면 미래가 갈라지므로, 부르는 쪽은 되감은 틱 뒤의 스냅샷을 먼저 버린다(`discardAfter`). 게임 스레드에서만 쓴다.
      */
-    class SW_GF_API IntentRewindBuffer
+    class SW_GAME_API IntentRewindBuffer
     {
     public:
         /** @brief 키 스냅샷 하나입니다. */

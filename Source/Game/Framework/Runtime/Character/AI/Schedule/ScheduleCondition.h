@@ -46,13 +46,13 @@ namespace sw
         Count
     };
 
-    SW_GF_API const utf8* toString( ScheduleConditionClause clause );
+    SW_GAME_API const utf8* toString( ScheduleConditionClause clause );
 } // namespace sw
 
 namespace sw
 {
     /** @brief 조건을 판정할 때의 세계 상태입니다. 빈 필드(널 포인터나 빈 이름)는 "모름" 이고, 그 절을 요구하는 조건은 거짓입니다. */
-    struct SW_GF_API ScheduleConditionContext
+    struct SW_GAME_API ScheduleConditionContext
     {
         const GameFlags*             _pFlags{ nullptr };
         const TagContainer*          _pNPCTags{ nullptr };   ///< NPC 자신의 태그(관계, 퀘스트 진행)
@@ -114,7 +114,7 @@ namespace sw
 {
     /** @brief 때 목록을 받는 조건의 칸입니다(`phase(Dawn, Day)`). */
     REFLECT()
-    struct SW_GF_API ScheduleDayPhaseArgs
+    struct SW_GAME_API ScheduleDayPhaseArgs
     {
         REFLECT_BODY();
 
@@ -124,7 +124,7 @@ namespace sw
 
     /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
     REFLECT()
-    struct SW_GF_API ScheduleNumberListArgs
+    struct SW_GAME_API ScheduleNumberListArgs
     {
         REFLECT_BODY();
 
@@ -134,7 +134,7 @@ namespace sw
 
     /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
     REFLECT()
-    struct SW_GF_API ScheduleDateArgs
+    struct SW_GAME_API ScheduleDateArgs
     {
         REFLECT_BODY();
 
@@ -168,7 +168,7 @@ namespace sw
      * @endcode
      * @details 확률은 날과 키의 해시로 굴립니다. 그래서 시드가 같으면 같은 날 같은 답이 나오고, 저장, 재생, 화면 밖 시뮬레이션이 같은 결과를 냅니다.
      */
-    struct SW_GF_API ScheduleCondition
+    struct SW_GAME_API ScheduleCondition
     {
         vector<ScheduleConditionClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
 

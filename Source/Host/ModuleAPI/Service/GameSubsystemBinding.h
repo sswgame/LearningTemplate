@@ -9,15 +9,16 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 /**
- * @brief 게임 서비스 함수의 내보내기 매크로입니다. 정의를 가진 이미지(GameFramework)는 빌드가 `SW_GAMESERVICE_EXPORTS` 를, 쓰는 쪽은 `SW_GAMESERVICE_IMPORTS` 를 받는다
- *        (`sw_configure_dll_exports` 의 GF 줄) — 계약 층은 그 이미지의 이름을 모른다.
+ * @brief GameFramework.dll(Game 층)의 내보내기 매크로입니다. 빌드는 GameFramework 에 `SW_GAME_EXPORTS` 를, 링크하는 쪽에 `SW_GAME_IMPORTS` 를 준다(`sw_configure_dll_exports` 의 GAME 줄).
+ * @details 계약 층(ModuleAPI)은 `Game/Framework/GameFrameworkExports.h` 를 include 하지 못해 같은 정의를 여기 한 벌 더 둔다. 두 정의는 글자까지 같아야 한다
+ *          (한 TU 가 둘 다 읽으면 다른 정의는 재정의 오류다).
  */
-#if defined( SW_GAMESERVICE_EXPORTS )
-    #define SW_GAMESERVICE_API SW_DLL_EXPORT
-#elif defined( SW_GAMESERVICE_IMPORTS )
-    #define SW_GAMESERVICE_API SW_DLL_IMPORT
+#if defined( SW_GAME_EXPORTS )
+    #define SW_GAME_API SW_DLL_EXPORT
+#elif defined( SW_GAME_IMPORTS )
+    #define SW_GAME_API SW_DLL_IMPORT
 #else
-    #define SW_GAMESERVICE_API SW_DLL_DEFAULT
+    #define SW_GAME_API SW_DLL_DEFAULT
 #endif
 
 namespace sw
@@ -28,9 +29,9 @@ namespace sw
         extern "C"
         {
             /** @brief App 이 넘긴 호스트 서브시스템 범위를 게임 서비스 조회에 연결합니다. 범위는 `unlinkGameSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
-            SW_GAMESERVICE_API void linkGameSubsystems( const ISubsystemLocator& hostServices );
+            SW_GAME_API void linkGameSubsystems( const ISubsystemLocator& hostServices );
             /** @brief 게임 서비스 로케이터의 연결을 끊습니다. 모듈을 언로드하기 전에 부릅니다. */
-            SW_GAMESERVICE_API void unlinkGameSubsystems();
+            SW_GAME_API void unlinkGameSubsystems();
         }
     } // namespace game
 } // namespace sw

@@ -31,7 +31,7 @@ namespace sw
      *          같은 오브젝트의 Kinematic 강체는 트랜스폼을 따라가므로(`RigidBodyComponent`) 위의 캐릭터는 물리가 실어 나른다(`moveCharacter`).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Ticked Path Mover", Tooltip = "Moving floor whose position is a pure function of the network tick (same on server and clients)" )
-    class SW_GF_API InterpToMovementComponent : public Component
+    class SW_GAME_API InterpToMovementComponent : public Component
     {
     public:
         REFLECT_BODY();

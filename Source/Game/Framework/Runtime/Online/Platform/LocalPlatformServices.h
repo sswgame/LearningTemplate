@@ -26,7 +26,7 @@ namespace sw
      * @class LocalPlatformServices
      * @brief 로컬 저장소 하나에 플랫폼 상태를 두는 `IPlatformServices` 입니다. 게임 스레드에서 씁니다.
      */
-    class SW_GF_API LocalPlatformServices final : public IPlatformServices
+    class SW_GAME_API LocalPlatformServices final : public IPlatformServices
     {
     public:
         static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 를 한 줄에 하나

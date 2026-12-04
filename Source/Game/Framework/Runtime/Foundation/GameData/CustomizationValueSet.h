@@ -40,7 +40,7 @@ namespace sw
      *          판을 차례로 올린다(이름 바꾸기 · 채널 나누기 · 팔레트 번호 → 색). 판이 없으면(nullopt) 아직 찍지 않은 값 — 이 실행이 읽은 스키마(콘텐츠 · 코드)로 만든 값이라 지금 판으로 읽는다. 첫 판은 0 이다.
      *          스키마를 아는 자리(`applyValue` · `normalize` · `migrate` · 공유 코드 읽기)가 판을 찍는다.
      */
-    class SW_GF_API CustomizationValueSet
+    class SW_GAME_API CustomizationValueSet
     {
     public:
         void setValue( const CustomizationValue& value );

@@ -22,7 +22,7 @@ namespace sw
      * @class ISteamAPIBridge
      * @brief 스팀 SDK 호출 묶음입니다. SDK 를 링크한 플러그인이 구현합니다(`ISteamUserStats` · `ISteamRemoteStorage` · `ISteamFriends` · `ISteamUser` 에 일대일).
      */
-    class SW_GF_API ISteamAPIBridge
+    class SW_GAME_API ISteamAPIBridge
     {
     public:
         ISteamAPIBridge()          = default;
@@ -48,7 +48,7 @@ namespace sw
      * @class SteamPlatformServices
      * @brief 다리를 받아 스팀 서비스로 보여 주는 `IPlatformServices` 입니다.
      */
-    class SW_GF_API SteamPlatformServices final : public IPlatformServices
+    class SW_GAME_API SteamPlatformServices final : public IPlatformServices
     {
     public:
         /**

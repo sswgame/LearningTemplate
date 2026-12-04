@@ -31,7 +31,7 @@ namespace sw
 
     /** @brief 아이템 상자의 후보 하나입니다. */
     REFLECT()
-    struct SW_GF_API ItemBoxChoice
+    struct SW_GAME_API ItemBoxChoice
     {
         REFLECT_BODY();
 
@@ -54,7 +54,7 @@ namespace sw
      *          게임의 아이템 규칙(카트 경기 `KartRace` 의 아이템)이 자기 상자로 정한다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Item Box", Tooltip = "Gives a seeded weighted item on touch or use (item box, chest, fishing spot), hides and respawns" )
-    class SW_GF_API ItemBoxComponent : public TriggerComponent
+    class SW_GAME_API ItemBoxComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

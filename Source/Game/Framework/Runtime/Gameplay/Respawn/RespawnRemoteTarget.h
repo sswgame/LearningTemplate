@@ -25,7 +25,7 @@ namespace sw
      * @brief 부활 고르기 하나의 원격 대상입니다. 서버는 흐름을 빌려 판정하고, 클라이언트는 받은 판정을 남깁니다.
      */
     REFLECT()
-    struct SW_GF_API RespawnRemoteTarget
+    struct SW_GAME_API RespawnRemoteTarget
     {
         REFLECT_BODY();
 

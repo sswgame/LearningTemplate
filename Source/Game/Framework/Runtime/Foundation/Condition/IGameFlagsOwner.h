@@ -21,7 +21,7 @@ namespace sw
      *        (`ComponentRegistry::getAllInterfaces<IGameFlagsOwner>()`).
      */
     REFLECT( Interface, Category = "Framework", DisplayName = "Game Flags Owner", Tooltip = "Contract of the components that own the scene's world flags" )
-    struct SW_GF_API IGameFlagsOwner
+    struct SW_GAME_API IGameFlagsOwner
     {
         REFLECT_BODY();
 

@@ -39,7 +39,7 @@ namespace sw
      *          명령, `gv_`, 자동완성, 기록의 해석은 `DevConsole` 이 하고, 그리기는 런타임 UI 오버레이(`DevConsoleOverlay`)가 한다.
      *          테스트는 UI 없이 `RawInputEvent` 를 넣어 돌린다.
      */
-    class SW_DEVTOOLS_API DevConsoleController
+    class SW_DEV_TOOLS_API DevConsoleController
     {
     public:
         /** @brief 입력 줄 위에 보이는 출력 줄 수입니다. */

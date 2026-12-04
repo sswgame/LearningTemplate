@@ -27,7 +27,7 @@ namespace sw
      *          게임 인스턴스(흐름)가 없는 월드(에디터 편집 씬)는 오류를 남기고 발동으로 치지 않는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Minigame Trigger", Tooltip = "Enters a minigame when the activator enters (trigger overlap or distance)" )
-    class SW_GF_API MinigameTriggerComponent : public TriggerComponent
+    class SW_GAME_API MinigameTriggerComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

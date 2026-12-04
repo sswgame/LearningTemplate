@@ -42,7 +42,7 @@ namespace sw
      * @class ReplayRecorder
      * @brief 세계 하나를 기록해 파일 하나에 덩이를 더하는 기록기입니다. 의도는 기록 하나(`ControlIntentHistory`)에서만 받습니다(폰 번호가 그 기록의 트랙 번호라서). 게임 스레드에서 씁니다.
      */
-    class SW_GF_API ReplayRecorder
+    class SW_GAME_API ReplayRecorder
     {
     public:
         /**

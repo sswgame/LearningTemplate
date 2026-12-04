@@ -48,7 +48,7 @@ namespace sw
      * @brief 쿠킹 변환 하나와, 올라온 변환 목록(static)입니다. 항목은 올린 모듈이 소유합니다.
      * @details 목록은 쿠킹 스레드 · 모듈 로더에서 부른다. 쿠커는 올린 순서가 아니라 이름 순으로 돌린다(쿠킹 결과가 모듈 로드 순서에 달리지 않게).
      */
-    struct SW_ENGINE_DEV_API SceneCookTransform
+    struct SW_DEV_ENGINE_API SceneCookTransform
     {
         /** @brief 오브젝트 @p object(키 @p key)를 고칩니다. 곁 출력을 가리킬 때는 @p outputID(쿠킹 폴더 기준)를 적는다. */
         using TransformFunction = SceneCookTransformResult ( * )( GameObject& object, uint64 key, string_view outputID );
@@ -102,7 +102,7 @@ namespace sw
      * @brief 씬 · 프리팹 컴포넌트가 아닌 데이터 파일(카메라 프리셋 렌즈 …)이 실행 중에 켜는 렌더 기능을 쿠킹의 패스 대조에 알리는 출처 하나와 그 목록입니다.
      * @details 쿠커는 GameFramework 형식을 읽지 못해 그 파일을 아는 개발 모듈이 올린다(쿠킹 변환과 같은 까닭). 쿠커는 팩이 담는 파일만 대조한다(`ShippedRenderFeatureCheck`).
      */
-    struct SW_ENGINE_DEV_API RenderFeatureSource
+    struct SW_DEV_ENGINE_API RenderFeatureSource
     {
         /** @brief 에셋 @p assetID 를 읽어 켜는 기능을 @p outList 에 한 번씩 더합니다. 읽지 못하면 이유를 남기고 false 입니다. */
         using CollectFunction = bool ( * )( string_view assetID, vector<RenderPipelineFeature>& outList );

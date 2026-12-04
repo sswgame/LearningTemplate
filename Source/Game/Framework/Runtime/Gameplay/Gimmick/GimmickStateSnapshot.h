@@ -31,7 +31,7 @@ namespace sw
 
     /** @brief 회로 하나의 상태입니다. */
     REFLECT()
-    struct SW_GF_API GimmickStateEntry
+    struct SW_GAME_API GimmickStateEntry
     {
         REFLECT_BODY();
 
@@ -48,7 +48,7 @@ namespace sw
 {
     /** @brief 씬의 회로 상태 번들입니다. 키 오름차순으로 보관합니다. */
     REFLECT()
-    struct SW_GF_API GimmickStateSnapshot
+    struct SW_GAME_API GimmickStateSnapshot
     {
         REFLECT_BODY();
 

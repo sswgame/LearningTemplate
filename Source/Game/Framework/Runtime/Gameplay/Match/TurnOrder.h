@@ -56,7 +56,7 @@ namespace sw
      * @details 행위자가 쓰러지면 `removeCombatant`, 속도가 바뀌면 `setSpeed` 를 부릅니다. 타임라인제에서는 남은 양을 새 속도의 비율로 옮깁니다.
      */
     REFLECT()
-    class SW_GF_API TurnOrder
+    class SW_GAME_API TurnOrder
     {
     public:
         REFLECT_BODY();

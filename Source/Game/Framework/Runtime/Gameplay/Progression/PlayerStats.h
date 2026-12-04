@@ -39,7 +39,7 @@ namespace sw
 
     /** @brief 통계 하나의 정의입니다. */
     REFLECT()
-    struct SW_GF_API StatDef
+    struct SW_GAME_API StatDef
     {
         REFLECT_BODY();
 
@@ -61,7 +61,7 @@ namespace sw
      * @details 최소 통계(최단 기록)는 값이 문턱 이하가 되면, 그 밖은 문턱 이상이 되면 풀린다. 통계는 같은 카탈로그에 있어야 한다(`AchievementTracker::initialize` 가 본다).
      */
     REFLECT()
-    struct SW_GF_API AchievementDef
+    struct SW_GAME_API AchievementDef
     {
         REFLECT_BODY();
 
@@ -95,7 +95,7 @@ namespace sw
      * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" stat="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
      * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 같은 id 의 업적은 뒤의 것이 바꿉니다.
      */
-    class SW_GF_API StatCatalog : public XMLCatalog<StatCatalog>
+    class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>
     {
         friend class XMLCatalog<StatCatalog>;
 
@@ -131,7 +131,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<StatCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, StatCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, StatCatalog );
 } // namespace sw
 
 namespace sw
@@ -146,7 +146,7 @@ namespace sw
      *            디스크로는 로컬 저장 슬롯(`saveToSlot` · `loadFromCompletion`)으로만 나간다. 읽기는 알림을 내지 않는다.
      *          Steam 의 `ISteamUserStats`(INT, FLOAT, 최대 변화량), 언리얼 Online Stats, 유니티 게임 서비스 통계의 로컬 버전이다. 서버 동기화와 평균 비율은 없다.
      */
-    class SW_GF_API PlayerStats
+    class SW_GAME_API PlayerStats
     {
     public:
         using ChangeDelegate = Delegate<void( const StatChange& change )>;

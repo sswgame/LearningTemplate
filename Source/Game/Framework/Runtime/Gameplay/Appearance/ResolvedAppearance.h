@@ -219,7 +219,7 @@ namespace sw
      * @details `_meshHash` 는 병합 메시에 들어가는 것(스킨드 부품, 몸 수정, 모프, 머티리얼 에셋 · 구간 머티리얼, 숨김 영역)만 본다 — 머티리얼 값(염색)은 인스턴스에 걸려 넣지 않는다. 외형 상태(뽑음, 꽂음)나 부착물만 바뀌면
      *          해시가 그대로이므로 병합 메시를 다시 베이크하지 않아도 된다.
      */
-    struct SW_GF_API ResolvedAppearance
+    struct SW_GAME_API ResolvedAppearance
     {
         vector<ResolvedPart>             _listPart{};
         vector<ResolvedMorph>            _listMorph{};

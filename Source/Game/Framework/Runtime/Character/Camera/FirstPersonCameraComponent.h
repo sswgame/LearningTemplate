@@ -30,7 +30,7 @@ namespace sw
      * @details 엔진 오일러(`SceneComponent::setLocalRotation`)는 피치가 아래로 + 입니다. 카메라에 넣을 값은 `computeCameraEuler` 가 돌려줍니다.
      *          장르의 규칙이 아니라 기반이다. 1 인칭 시점이 필요한 키트와 게임은 슈터 키트를 링크하지 않고 이것을 쓴다.
      */
-    class SW_GF_API FirstPersonLook
+    class SW_GAME_API FirstPersonLook
     {
     public:
         FirstPersonLook();
@@ -93,7 +93,7 @@ namespace sw
      *          `gameplay.headBob` 이 끄면 멈춘다(`CameraUserSettings`). 흔들림의 위상은 눈 위치가 간 거리로 정하므로 `setEyePosition` 이 틱 밖에서 불려도 맞는다.
      */
     REFLECT( Category = "Camera", DisplayName = "First Person Camera", Tooltip = "First-person camera: follows the pawn's control rotation, pitch limit, eye position and a view-model slot" )
-    class SW_GF_API FirstPersonCameraComponent : public Component
+    class SW_GAME_API FirstPersonCameraComponent : public Component
     {
     public:
         REFLECT_BODY();

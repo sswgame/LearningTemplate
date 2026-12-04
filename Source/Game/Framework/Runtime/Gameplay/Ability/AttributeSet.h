@@ -68,7 +68,7 @@ namespace sw
      *          공개하지 않는다(`AbilitySystemComponent::setAttributeBaseValue` 를 쓴다).
      */
     REFLECT( Abstract )
-    class SW_GF_API AttributeSet
+    class SW_GAME_API AttributeSet
     {
         friend class AbilitySystemComponent;
 

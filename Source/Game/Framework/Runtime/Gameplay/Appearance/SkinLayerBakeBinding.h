@@ -29,7 +29,7 @@ namespace sw
     struct ResolvedSkinLayer;
 
     /** @class SkinLayerBakeBinding @brief 파일 머리말 참고. 외형 컴포넌트 하나가 하나 가집니다(게임 스레드). */
-    class SW_GF_API SkinLayerBakeBinding
+    class SW_GAME_API SkinLayerBakeBinding
     {
     public:
         /** @brief 알베도 텍스처 파라미터 이름입니다(덮는 칸이자 밑 텍스처를 읽는 칸). */

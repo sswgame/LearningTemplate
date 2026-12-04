@@ -47,7 +47,7 @@ namespace sw
 namespace sw
 {
     /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. */
-    struct SW_DEVTOOLS_API AutomationStepValidation
+    struct SW_DEV_TOOLS_API AutomationStepValidation
     {
         /**
          * @brief @p kind 의 검사 함수를 올라온 단계 등록(`AutomationStepRegistry`)에서 찾습니다.

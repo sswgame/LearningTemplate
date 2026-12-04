@@ -28,7 +28,7 @@ namespace sw
      * @class WindowsFileWatcher
      * @brief Windows 전용 FileWatcher 입니다(ReadDirectoryChangesW 사용).
      */
-    class SW_DEVTOOLS_API WindowsFileWatcher final : public FileWatcher
+    class SW_DEV_TOOLS_API WindowsFileWatcher final : public FileWatcher
     {
     public:
         /** @brief 핸들과 큐가 빈 상태로 만듭니다. */

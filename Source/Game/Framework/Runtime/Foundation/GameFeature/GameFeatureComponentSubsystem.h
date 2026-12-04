@@ -32,7 +32,7 @@ namespace sw
      * @class GameFeatureComponentSubsystem
      * @brief 규칙과 시작한 받는 쪽의 목록입니다. 게임 스레드 전용입니다. 받는 쪽은 시작할 때 들고 등록이 풀릴 때 빠진다(소유하지 않는다).
      */
-    class SW_GF_API GameFeatureComponentSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API GameFeatureComponentSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다

@@ -37,7 +37,7 @@ namespace sw
 namespace sw
 {
     /** @struct ServerBusReadLog @brief 버스 읽기 거절의 로그와 카운터입니다. 프로세스 하나에 하나입니다. */
-    struct SW_GF_API ServerBusReadLog
+    struct SW_GAME_API ServerBusReadLog
     {
         /** @brief 거절을 셉니다. 로그는 (타입, 결과, 받은 버전)마다 한 번입니다. 배포 중 채팅 중계에서 메시지마다 로그를 쓰지 않으려는 것입니다. */
         static void recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion );

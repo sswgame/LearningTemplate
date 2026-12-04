@@ -79,7 +79,7 @@ namespace sw
      *          가상 입력(`_bSynthetic`)은 시나리오 재생이 낸 것이라 기본으로 쓰지 않는다(`_bIncludeSynthetic` 이면 쓴다 — 왕복 확인).
           검사점(`_listCheckpoint`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
      */
-    class SW_DEVTOOLS_API ScenarioRecorder
+    class SW_DEV_TOOLS_API ScenarioRecorder
     {
     public:
         ScenarioRecorder();

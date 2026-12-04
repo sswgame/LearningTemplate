@@ -36,7 +36,7 @@ namespace sw
      * @brief 표면 · 재질 지역 효과의 받는 쪽 입구입니다(파일 머리말 참고).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Zone Contact", Tooltip = "Feeds the surfaces this object stands on, touches or is submerged in to their zone profiles (ice, thorns, sea, lava)" )
-    class SW_GF_API ZoneContactComponent : public Component
+    class SW_GAME_API ZoneContactComponent : public Component
     {
     public:
         REFLECT_BODY();

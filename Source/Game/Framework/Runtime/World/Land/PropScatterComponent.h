@@ -39,7 +39,7 @@ namespace sw
 {
     /** @brief 모델 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다). */
     REFLECT()
-    struct SW_GF_API PropScatterSection
+    struct SW_GAME_API PropScatterSection
     {
         REFLECT_BODY();
 
@@ -56,7 +56,7 @@ namespace sw
      *          (놀이공원 벤치 · 농장 나무)과 같은 모양이다.
      */
     REFLECT()
-    struct SW_GF_API PropScatterModel
+    struct SW_GAME_API PropScatterModel
     {
         REFLECT_BODY();
 
@@ -92,7 +92,7 @@ namespace sw
 namespace sw
 {
     /** @brief 놓을 것 하나입니다. */
-    struct SW_GF_API PropScatterPlacement
+    struct SW_GAME_API PropScatterPlacement
     {
         float3  _position{};
         float32 _scale{ 1.0f };
@@ -132,7 +132,7 @@ namespace sw
      *          세운 동안 표면이 바뀌지 않는다. 플레이 중 지형 쓰기를 열면 `FoliageComponent::refreshFromTerrainEdits` 처럼 후보 판정을 들고 편집 사각형만 다시 판정한다.
      */
     REFLECT( Category = "World", DisplayName = "Prop Scatter", Tooltip = "Scatters seeded decoration meshes along or inside a region at play start" )
-    class SW_GF_API PropScatterComponent : public Component
+    class SW_GAME_API PropScatterComponent : public Component
     {
     public:
         REFLECT_BODY();

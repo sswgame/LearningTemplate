@@ -22,7 +22,7 @@ namespace sw
      *          들리는 소리는 연출 신호 "Noise"(크기 = 반경)로 낸다(`GimmickUtil::sendCue` — 큐 표가 소리 · 프리팹을 정한다).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Noise Emitter", Tooltip = "Emits noise events AI hearing can use (periodic, on step, or scripted)" )
-    class SW_GF_API NoiseEmitterComponent : public Component
+    class SW_GAME_API NoiseEmitterComponent : public Component
     {
     public:
         REFLECT_BODY();

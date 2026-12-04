@@ -23,7 +23,7 @@ namespace sw
      * @details 유닛 백 마리를 한 곳으로 보낼 때 A* 백 번 대신 흐름장 하나를 씁니다(Supreme Commander · StarCraft II 류 군집 이동). 막힌 목적지는 빼고,
      *          모두 막혔으면 아무 셀도 닿지 못합니다. 격자 리비전을 기억하므로 `isStale` 로 다시 구할지 압니다.
      */
-    class SW_GF_API FlowField
+    class SW_GAME_API FlowField
     {
     public:
         /** @brief 방향이 없는 셀(목적지 · 닿지 못함)입니다. */
@@ -70,7 +70,7 @@ namespace sw
      * @details 슬롯은 `PagedArraySequence` 줄이라 움직이지 않는다 — 빌린 쪽(명령 · 행위자)이 포인터를 쥐어도 된다. 격자가 바뀌면 `refreshStale` 이 쓰는 흐름장만 다시 구한다.
      *          RTS 월드에서 떼었다 — 무리 이동을 쓰는 다른 키트(타워 디펜스 · 군중)도 같은 캐시를 쓴다(Supreme Commander · SC2 의 목적지별 흐름장 공유).
      */
-    class SW_GF_API FlowFieldCache
+    class SW_GAME_API FlowFieldCache
     {
     public:
         /** @brief @p goal 로 가는 흐름장을 빌립니다. 같은 목적지를 쓰는 흐름장이 있으면 그것을, 없으면 빈 슬롯에 새로 구합니다. */

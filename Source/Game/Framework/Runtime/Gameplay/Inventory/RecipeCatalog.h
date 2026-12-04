@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief 레시피 하나입니다. */
     REFLECT()
-    struct SW_GF_API RecipeDef
+    struct SW_GAME_API RecipeDef
     {
         REFLECT_BODY();
 
@@ -58,7 +58,7 @@ namespace sw
 
     /** @brief 레시피의 물건 줄(`<In|Tool|Out item count/>`)입니다. */
     REFLECT()
-    struct SW_GF_API RecipeItemParams
+    struct SW_GAME_API RecipeItemParams
     {
         REFLECT_BODY();
 
@@ -90,7 +90,7 @@ namespace sw
      * @brief `<RecipeCatalog><Recipe id="potion" station="Alchemy" time="2" level="1" known="false"><In item="herb" count="2"/>
      *        <Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
      */
-    class SW_GF_API RecipeCatalog : public GameCatalog<RecipeDef, XMLCatalog<RecipeCatalog>>
+    class SW_GAME_API RecipeCatalog : public GameCatalog<RecipeDef, XMLCatalog<RecipeCatalog>>
     {
         friend class XMLCatalog<RecipeCatalog>;
 
@@ -115,7 +115,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<RecipeCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, RecipeCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RecipeCatalog );
 } // namespace sw
 
 namespace sw
@@ -139,7 +139,7 @@ namespace sw
      * @details 대기열은 작업을 넣을 때 재료를 모두 가져가고(취소하면 돌려준다) 하나가 끝날 때마다 결과를 인벤토리에 넣는다. 공간이 없으면 그 작업은 기다린다.
      *          레시피 카탈로그는 소유하지 않고 참조만 한다.
      */
-    class SW_GF_API Crafter
+    class SW_GAME_API Crafter
     {
     public:
         static constexpr FormatDesc kStateFormat{ "CRFT" };

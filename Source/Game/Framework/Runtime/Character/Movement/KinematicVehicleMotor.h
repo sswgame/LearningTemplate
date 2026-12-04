@@ -52,7 +52,7 @@ namespace sw
      * @class IVehicleGround
      * @brief 차 밑의 땅입니다. 높이와 표면을 게임이 지형, 높이맵, 트랙 메시, 물리 광선으로 답합니다.
      */
-    class SW_GF_API IVehicleGround
+    class SW_GAME_API IVehicleGround
     {
     public:
         IVehicleGround()          = default;
@@ -184,7 +184,7 @@ namespace sw
      *          기본값은 카트(그립 · 드리프트 · 부스트 · 공중 제어)다.
      */
     REFLECT()
-    struct SW_GF_API KinematicVehicleSettings
+    struct SW_GAME_API KinematicVehicleSettings
     {
         REFLECT_BODY();
         friend struct AssetTypeLoader;
@@ -242,7 +242,7 @@ namespace sw
     };
 
     /** @brief 튜닝 파일을 경로마다 한 벌 나눠 줍니다(인스턴스화는 `KinematicVehicleMotor.cpp`). */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, KinematicVehicleSettings );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, KinematicVehicleSettings );
 } // namespace sw
 
 namespace sw
@@ -296,7 +296,7 @@ namespace sw
      *          상태는 리플렉션 상태 칸(`StateIO::reflected`)과 손 본문의 걸음 타이머 · 부스트(`FixedStepTimer` · `Countdown` — 리플렉션 형식이 아니다)다.
      */
     REFLECT()
-    class SW_GF_API KinematicVehicleMotor
+    class SW_GAME_API KinematicVehicleMotor
     {
     public:
         REFLECT_BODY();

@@ -13,7 +13,7 @@ namespace sw
      * @struct DamageMath
      * @brief 장르가 달라도 같은 모양인 피해 공식을 한 곳에 둡니다. 결과는 숫자뿐이라 어빌리티 시스템의 피해 이펙트(SetByCaller)에 그대로 넘깁니다.
      */
-    struct SW_GF_API DamageMath
+    struct SW_GAME_API DamageMath
     {
         /**
          * @brief 방어를 적용합니다. (피해 - 고정 방어) × (1 - 비율 감소)이고, 최소 피해 이상입니다.

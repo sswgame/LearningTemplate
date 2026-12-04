@@ -134,5 +134,5 @@ namespace sw
     };
 
     /** @brief 개발 계층을 만듭니다. 정의는 DevTools.dll 에만 있다(`Dev/Tools/Host/HostDevLayer.cpp`) — 호스트가 `build::kShipping` 이 아닌 갈래에서만 부른다. */
-    [[nodiscard]] SW_HOST_DEV_API unique_ptr<IHostDevLayer> makeHostDevLayer();
+    [[nodiscard]] SW_DEV_TOOLS_API unique_ptr<IHostDevLayer> makeHostDevLayer();
 } // namespace sw

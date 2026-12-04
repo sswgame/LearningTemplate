@@ -28,7 +28,7 @@ namespace sw
 {
     /** @brief 이름 하나와 수 하나입니다(어트리뷰트 base, SetByCaller, 쏜 쪽 어트리뷰트 스냅샷). 리플렉션 구조체 — `AbilitySaveState` 의 상태 칸이 싣는다. */
     REFLECT()
-    struct SW_GF_API SavedAttributeValue
+    struct SW_GAME_API SavedAttributeValue
     {
         REFLECT_BODY();
 
@@ -47,7 +47,7 @@ namespace sw
      *          그래서 불러온 주기 피해로 쓰러지면 처치자가 없다. 맞힌 자리(`_hit`)도 즉시 이펙트만 쓰므로 싣지 않는다.
      */
     REFLECT()
-    struct SW_GF_API SavedAbilityEffect
+    struct SW_GAME_API SavedAbilityEffect
     {
         REFLECT_BODY();
 
@@ -79,7 +79,7 @@ namespace sw
 
     /** @brief 이펙트 · 실행 중 어빌리티가 주지 않은 태그 하나와 그 개수입니다(어빌리티 세트의 태그, `State.Dead`, 치트). 태그는 글로 싣는다(`TagID` 의 직렬화 규칙). */
     REFLECT()
-    struct SW_GF_API SavedAbilityTag
+    struct SW_GAME_API SavedAbilityTag
     {
         REFLECT_BODY();
 
@@ -93,7 +93,7 @@ namespace sw
      * @brief 실행 중이던 어빌리티 하나입니다. 부여된 어빌리티를 카탈로그 id 로 찾아 같은 단계로 다시 세운다(`Ability::resumeActivation`).
      * @details 진행은 어빌리티마다 모양이 달라(작업 목록 · 구현의 칸) 그 어빌리티의 `serializeActivation` 이 쓴 바이트로 싣는다. 그래서 리플렉션 칸이 아니고 손 본문이 싣는다.
      */
-    struct SW_GF_API SavedActiveAbility
+    struct SW_GAME_API SavedActiveAbility
     {
         hashed_string _abilityID{};
         uint8         _bInputPressed{ SW_FALSE };
@@ -109,7 +109,7 @@ namespace sw
      *          손 본문은 빈 이름을 거절하고 실행 중 어빌리티를 싣는다.
      */
     REFLECT()
-    struct SW_GF_API AbilitySaveState
+    struct SW_GAME_API AbilitySaveState
     {
         REFLECT_BODY();
 

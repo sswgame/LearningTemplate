@@ -32,7 +32,7 @@ namespace sw
      * @class PlayerStatsSubsystem
      * @brief 통계 · 업적 · 플랫폼의 소유자입니다. 게임 스레드에서 씁니다(`game::findSubsystem<PlayerStatsSubsystem>()`).
      */
-    class SW_GF_API PlayerStatsSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API PlayerStatsSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState       = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다

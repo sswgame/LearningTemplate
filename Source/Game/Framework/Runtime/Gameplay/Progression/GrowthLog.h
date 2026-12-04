@@ -43,7 +43,7 @@ namespace sw
      * @class GrowthLog
      * @brief 최근 성장 기록(고정 용량 링)입니다. 넘치면 가장 오래된 줄을 덮고, 누적 수는 이어 센다. 게임 스레드에서만 씁니다.
      */
-    class SW_GF_API GrowthLog
+    class SW_GAME_API GrowthLog
     {
     public:
         static constexpr uint32 kCapacity = 16;

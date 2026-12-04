@@ -19,7 +19,7 @@ namespace sw
      * @brief 씬의 미니맵 표시 목록(`ComponentRegistry`)에 오릅니다. 그리는 쪽은 `MinimapComponent` 입니다.
      */
     REFLECT( Category = "UI", DisplayName = "Minimap Marker", Tooltip = "Shows this object as a dot on the minimap" )
-    class SW_GF_API MinimapMarkerComponent : public Component
+    class SW_GAME_API MinimapMarkerComponent : public Component
     {
     public:
         REFLECT_BODY();

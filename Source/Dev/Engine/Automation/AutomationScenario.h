@@ -24,7 +24,7 @@ namespace sw
     /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */
     inline constexpr const utf8* kAutomationOutputFolder = "Saved/Automation";
     /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다(`FileUtil::getSavedFolderPath`). */
-    SW_ENGINE_DEV_API AbsolutePath makeAutomationOutputFolderPath();
+    SW_DEV_ENGINE_API AbsolutePath makeAutomationOutputFolderPath();
     /**
      * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
      * @details 실행기가 시작할 때 펼친다(`AutomationScenario::setOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
@@ -67,7 +67,7 @@ namespace sw
     struct TypeInfo;
 
     /** @struct AutomationStep @brief 한 프레임에 할 일 하나입니다(엘리먼트 이름 + 속성). */
-    struct SW_ENGINE_DEV_API AutomationStep
+    struct SW_DEV_ENGINE_API AutomationStep
     {
         vector<AutomationAttribute> _listAttribute{};
         string                      _kind{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
@@ -155,7 +155,7 @@ namespace sw
      * @details Scratch · Launch · Load · editor · requireForeground · needsModule 이 여기 든다. 이 묶음이 테스트 Automation 폴더로 가는 경계다 — 형식(`AutomationScenario`)은
      *          이 구조를 통째로 들고만 있으므로 폴더를 가를 때 이 구조만 옮기면 된다(`AutomationSplit` 3절).
      */
-    struct SW_ENGINE_DEV_API AutomationTestParams
+    struct SW_DEV_ENGINE_API AutomationTestParams
     {
         vector<AutomationScratchFolder> _listScratchFolder{};  ///< 루트 아래 `<Scratch from as>`(여럿 가능). 실행기가 시작할 때 사본을 새로 만든다(`AutomationScratchWorkspace::prepare` — 개발 도구)
         vector<AutomationAttribute>     _listAllowedLog{};     ///< 루트 아래 `<AllowLog id reason>`(여럿 가능) — 이 시나리오에서 나와도 되는 로그 id(`_name`)와 사유(`_value`). 사유는 필수다
@@ -194,7 +194,7 @@ namespace sw
      * @details 읽기는 형식만 본다(루트, 적은 순서의 단계와 `<Wait>`, 속성 텍스트). 단계 종류와 속성이 맞는지는 실행기가 시작할 때 본다(`AutomationRunner`).
      *          게임과 에디터 모듈이 등록하는 단계 종류는 그때 채워져 있다.
      */
-    class SW_ENGINE_DEV_API AutomationScenario
+    class SW_DEV_ENGINE_API AutomationScenario
     {
     public:
         AutomationScenario();

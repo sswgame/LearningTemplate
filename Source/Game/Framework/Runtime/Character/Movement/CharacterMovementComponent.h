@@ -39,7 +39,7 @@ namespace sw
      * @details 언리얼 `FSavedMove_Character` · 유니티 Netcode 의 예측 고스트 칸 자리다. 칸 선언이 네트워크 바이트이고(`ReplicatedLayout`), 예측이 서버와 같은 값에서 시작해야 하므로 양자화하지 않는다.
      */
     REFLECT()
-    struct SW_GF_API CharacterMoveState
+    struct SW_GAME_API CharacterMoveState
     {
         REFLECT_BODY();
 
@@ -76,7 +76,7 @@ namespace sw
      *          이 한 함수다(`ShooterBodyMovementComponent::simulate` 와 같은 계약, `ClientPrediction` 이 쓴다). 틱과 걸음이 의도를 이동 입력으로 바꾸는 계산(`advance`)도 하나다.
      */
     REFLECT( Category = "Control", DisplayName = "Character Pawn Movement", Tooltip = "Control intent -> character controller: walk, sprint, jump, facing" )
-    class SW_GF_API CharacterMovementComponent : public Component
+    class SW_GAME_API CharacterMovementComponent : public Component
     {
     public:
         REFLECT_BODY();

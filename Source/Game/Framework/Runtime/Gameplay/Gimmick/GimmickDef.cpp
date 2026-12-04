@@ -184,5 +184,5 @@ namespace sw
 namespace sw
 {
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GimmickDef>::acquire`). 접미사(`.circuit.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
-    SW_MODULE_SHARED_ASSET_CACHE( GimmickDef, GimmickDef, SW_GF_API, GimmickDef::kAssetType.withLoader( AssetTypeLoader::of<GimmickDef>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( GimmickDef, GimmickDef, SW_GAME_API, GimmickDef::kAssetType.withLoader( AssetTypeLoader::of<GimmickDef>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -43,7 +43,7 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }
         /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
-        SW_GF_API static RegistrationList<const OnlineClientFactory>& getEntries();
+        SW_GAME_API static RegistrationList<const OnlineClientFactory>& getEntries();
     };
 } // namespace sw
 

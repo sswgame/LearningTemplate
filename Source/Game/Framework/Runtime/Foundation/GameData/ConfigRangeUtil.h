@@ -25,7 +25,7 @@ namespace sw
     {
         /**
          * @brief @p config 의 필드 가운데 `Min` 과 `Max` 밖인 것을 "필드 = 값 is outside [아래, 위]" 형식으로 이어 붙여 반환합니다. 모두 범위 안이면 빈 문자열입니다.
-         * @details @p TConfig 는 `REFLECT` 구조체여야 한다(`StaticType` 이 없으면 컴파일이 멈춘다). 다른 모듈이 부르면 구조체에 그 모듈의 내보내기(`SW_GF_API` · `SW_KIT_API`)가 필요하다.
+         * @details @p TConfig 는 `REFLECT` 구조체여야 한다(`StaticType` 이 없으면 컴파일이 멈춘다). 다른 모듈이 부르면 구조체에 그 모듈의 내보내기(`SW_GAME_API` · `SW_KIT_API`)가 필요하다.
          */
         template <typename TConfig>
         [[nodiscard]] static string describeRangeErrors( const TConfig& config )

@@ -23,7 +23,7 @@ namespace sw
      *          0 으로 되돌린다(언리얼 Lyra 의 `Damage`, `Healing` 에 해당). 그래서 피해 공식(`DamageExecution`)은 체력을 직접 깎지 않는다.
      *          죽음, 피해 숫자, 무적 같은 규칙은 체력을 바꾸는 한 곳(`CombatAttributeSet::postGameplayEffectExecute`)에 모인다.
      */
-    struct SW_GF_API CombatAttributes
+    struct SW_GAME_API CombatAttributes
     {
         static const hashed_string& health();
         static const hashed_string& maxHealth();
@@ -54,7 +54,7 @@ namespace sw
      *          값은 데이터(`AbilityCatalog` 의 `<AttributeSet class="Combat">`)가 일곱 어트리뷰트를 모두 적는다 — 빠지면 세트를 붙이지 않는다(메타 둘은 0).
      */
     REFLECT( Abstract )
-    class SW_GF_API CombatAttributeSet : public AttributeSet
+    class SW_GAME_API CombatAttributeSet : public AttributeSet
     {
     public:
         REFLECT_BODY();

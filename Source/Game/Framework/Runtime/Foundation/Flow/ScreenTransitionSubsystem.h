@@ -30,7 +30,7 @@ namespace sw
     inline constexpr Duration kDefaultFadeDuration = Duration::fromMilliseconds( 350 );
 
     /** @brief 화면 페이드 아웃 · 인 알파를 갱신합니다. */
-    class SW_GF_API ScreenFade
+    class SW_GAME_API ScreenFade
     {
     public:
         /** @brief Idle · 알파 0 으로 시작합니다. */
@@ -68,7 +68,7 @@ namespace sw
     // 2) ScreenTransitionSubsystem: 페이드 효과와 결합된 범용 화면 전환 관리자
     // ------------------------------------------------------------------------------
     /** @brief 화면 페이드와 연동해 씬 전환 시퀀스(FadeOut → Execute → FadeIn)를 한곳에서 관리합니다. */
-    class SW_GF_API ScreenTransitionSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API ScreenTransitionSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면 전환

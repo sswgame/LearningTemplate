@@ -21,7 +21,7 @@ namespace sw
     struct AutomationImageThreshold;
     enum class RHISurfaceTransform : uint8;
 
-    /** @struct SW_DEVTOOLS_API AutomationImage @brief 8 비트 RGB 이미지 한 장입니다(PPM P6 를 읽은 값). */
+    /** @struct SW_DEV_TOOLS_API AutomationImage @brief 8 비트 RGB 이미지 한 장입니다(PPM P6 를 읽은 값). */
     struct AutomationImage
     {
         vector<uint8> _listRGB{}; ///< 행 우선이며 픽셀마다 R, G, B 순서입니다.
@@ -79,7 +79,7 @@ namespace sw
 {
     /** @struct AutomationImageThreshold @brief 비교가 화소 하나를 어떻게 셀지입니다(색 거리 = R · G · B 차의 합, 0..765). 값은 정책 데이터에서 온다. */
     REFLECT()
-    struct SW_DEVTOOLS_API AutomationImageThreshold
+    struct SW_DEV_TOOLS_API AutomationImageThreshold
     {
         REFLECT_BODY();
 

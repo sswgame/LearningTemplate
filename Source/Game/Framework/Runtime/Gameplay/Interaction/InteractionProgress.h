@@ -29,7 +29,7 @@ namespace sw
     struct TimingWindow;
 
     /** @brief 상호작용 하나의 규칙입니다. */
-    struct SW_GF_API InteractionDesc
+    struct SW_GAME_API InteractionDesc
     {
         vector<float32> _listParticipantScale{};                                  ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
         StatBlock       _gradeBonus{};                                            ///< 스킬 체크 등급에 따라 더하는 진행량(0..1). 없는 등급은 `_skillCheckBonus` 를 쓴다
@@ -82,7 +82,7 @@ namespace sw
      *          판정기가 없거나 간격이 0 이면 스킬 체크는 뜨지 않는다. 끝나면 더 움직이지 않으며, `reset` 으로 다시 시작할 수 있다.
      */
     REFLECT()
-    class SW_GF_API InteractionProgress
+    class SW_GAME_API InteractionProgress
     {
     public:
         REFLECT_BODY();

@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @struct AutomationEnvironmentSteps @brief 환경 단계 모음입니다. */
-    struct SW_DEVTOOLS_API AutomationEnvironmentSteps
+    struct SW_DEV_TOOLS_API AutomationEnvironmentSteps
     {
         /** @brief 개발 명령 단계의 엘리먼트 이름입니다. 이 단계가 든 시나리오는 개발 명령이 없는 구성(Shipping)에서 건너뜁니다(종료 코드 13). */
         static constexpr const utf8* kDevCommandKind = "DevCommand";

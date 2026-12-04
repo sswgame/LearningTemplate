@@ -30,7 +30,7 @@ namespace sw
      *          연결하면 횃불 퍼즐이 된다. 스텝 간격은 테이블의 스텝 시간이며 결정적이다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Element Status", Tooltip = "One object's element state (torch, burning crate) from the shared element rule table" )
-    class SW_GF_API ElementStatusComponent : public Component
+    class SW_GAME_API ElementStatusComponent : public Component
     {
     public:
         REFLECT_BODY();

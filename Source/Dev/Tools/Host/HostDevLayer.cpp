@@ -230,7 +230,7 @@ namespace sw
         };
     } // namespace
 
-    SW_HOST_DEV_API unique_ptr<IHostDevLayer> makeHostDevLayer()
+    SW_DEV_TOOLS_API unique_ptr<IHostDevLayer> makeHostDevLayer()
     {
         return make_unique<HostDevLayer>();
     }

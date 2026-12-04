@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 세트 조각입니다. 슬롯 하나와, 그 슬롯에서 조각으로 인정하는 아이템 목록을 담습니다. 목록의 첫 아이템이 세트를 입힐 때 고르는 아이템입니다. */
     REFLECT()
-    struct SW_GF_API EquipmentSetPieceDef
+    struct SW_GAME_API EquipmentSetPieceDef
     {
         REFLECT_BODY();
 
@@ -35,7 +35,7 @@ namespace sw
 {
     /** @brief 몸 종류 변형입니다. 같은 슬롯의 조각을 바꿉니다. */
     REFLECT()
-    struct SW_GF_API EquipmentSetVariantDef
+    struct SW_GAME_API EquipmentSetVariantDef
     {
         REFLECT_BODY();
 
@@ -49,7 +49,7 @@ namespace sw
 {
     /** @brief 세트 하나입니다. */
     REFLECT()
-    struct SW_GF_API EquipmentSetDef
+    struct SW_GAME_API EquipmentSetDef
     {
         REFLECT_BODY();
 
@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. 슬롯 목록은 손으로 푼다. */
     REFLECT()
-    struct SW_GF_API EquipmentSetCompleteParams
+    struct SW_GAME_API EquipmentSetCompleteParams
     {
         REFLECT_BODY();
 
@@ -80,7 +80,7 @@ namespace sw
      *        <Complete visual="recon_full" slots="Head,Body"/></Set></EquipmentSetCatalog>` 형식으로 읽습니다.
      * @details 장착 조건(`Equipment`)에는 `IEquipmentSetLookup` 으로 세트 정보를 넘겨 준다. 소유권은 넘기지 않는다.
      */
-    class SW_GF_API EquipmentSetCatalog : public IEquipmentSetLookup
+    class SW_GAME_API EquipmentSetCatalog : public IEquipmentSetLookup
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

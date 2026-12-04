@@ -58,7 +58,7 @@ namespace sw
      *          다시 검사하고, 깨진 것을 아이템의 정책대로 처리한다. 정책은 함께 벗기(@p outListRemoved 로 돌려줌), 낀 채 숨기기, 거부하기 중 하나이다.
      *          조건끼리 순환하는 데이터는 로드 오류이므로(`EquipmentCondition::findConditionCycle`) 이 처리는 항상 끝난다. 세트 조건은 `initialize` 로 받은 세트 정보로 검사한다.
      */
-    class SW_GF_API Equipment
+    class SW_GAME_API Equipment
     {
     public:
         Equipment();

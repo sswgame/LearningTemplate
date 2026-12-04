@@ -40,7 +40,7 @@ namespace sw
 {
     /** @brief 가게 진열 항목 하나입니다. */
     REFLECT()
-    struct SW_GF_API ShopStockDef
+    struct SW_GAME_API ShopStockDef
     {
         REFLECT_BODY();
 
@@ -74,7 +74,7 @@ namespace sw
 {
     /** @brief 가게 하나입니다. */
     REFLECT()
-    struct SW_GF_API ShopDef
+    struct SW_GAME_API ShopDef
     {
         REFLECT_BODY();
 
@@ -113,7 +113,7 @@ namespace sw
      *        minSellFactor="0.3" recovery="0.1" refuses="Quest,Key"><Stock item="potion" price="20" count="10" restock="10" requires="flagExpr"/>
      *        </Shop></ShopCatalog>` 를 읽습니다.
      */
-    class SW_GF_API ShopCatalog : public GameCatalog<ShopDef, XMLCatalog<ShopCatalog>>
+    class SW_GAME_API ShopCatalog : public GameCatalog<ShopDef, XMLCatalog<ShopCatalog>>
     {
         friend class XMLCatalog<ShopCatalog>;
 
@@ -132,7 +132,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ShopCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ShopCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ShopCatalog );
 } // namespace sw
 
 namespace sw
@@ -216,7 +216,7 @@ namespace sw
      *          한 개를 팔 때마다 시세가 `saturation` 만큼 떨어진다(하한은 `minSellFactor`). `advanceDay` 가 시세를 되돌리고 `restockDays` 마다 재입고한다.
      *          사기와 팔기는 전부 성공하거나 아무것도 바뀌지 않는다.
      */
-    class SW_GF_API ShopManager
+    class SW_GAME_API ShopManager
     {
     public:
         static constexpr FormatDesc kStateFormat{ "SHOP" };

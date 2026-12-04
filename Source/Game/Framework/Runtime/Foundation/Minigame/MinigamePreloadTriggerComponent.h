@@ -19,7 +19,7 @@ namespace sw
      *          게임 인스턴스(흐름)가 없는 월드(에디터 편집 씬)에서는 할 일이 없다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Minigame Preload Trigger", Tooltip = "Starts reading a minigame's map files when the activator comes near its entrance" )
-    class SW_GF_API MinigamePreloadTriggerComponent : public TriggerComponent
+    class SW_GAME_API MinigamePreloadTriggerComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

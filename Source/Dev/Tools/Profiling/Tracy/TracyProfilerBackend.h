@@ -26,7 +26,7 @@ namespace sw
      *
      *          Tracy 가 이 빌드에 없으면 모든 함수가 아무것도 하지 않습니다(`start` 가 이 출력을 켜지도 않는다).
      */
-    class SW_DEVTOOLS_API TracyProfilerBackend final : public IProfilerBackend
+    class SW_DEV_TOOLS_API TracyProfilerBackend final : public IProfilerBackend
     {
     public:
         /** @brief GPU 컨텍스트 수 상한입니다. Tracy 의 컨텍스트 번호는 1 바이트이고, 디바이스를 바꿀 때마다 하나씩 씁니다. */

@@ -27,7 +27,7 @@ namespace sw
      *          붙인 컴포넌트는 파생이다(`Component::setTransient`) — 세이브 · 스냅샷에 들지 않고, 불러온 뒤 받는 쪽이 시작하며 다시 붙인다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game Feature Receiver", Tooltip = "Receives the components that active game features add to objects with this receiver name" )
-    class SW_GF_API GameFeatureReceiverComponent : public Component
+    class SW_GAME_API GameFeatureReceiverComponent : public Component
     {
     public:
         REFLECT_BODY();

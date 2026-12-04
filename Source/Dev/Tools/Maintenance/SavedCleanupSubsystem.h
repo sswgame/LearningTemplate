@@ -26,7 +26,7 @@ namespace sw
 
     /** @class SavedCleanupSubsystem @brief `Saved` 의 오래된 실행 산출물을 지우는 서브시스템입니다. */
     REFLECT()
-    class SW_DEVTOOLS_API SavedCleanupSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API SavedCleanupSubsystem final : public Subsystem
     {
     public:
         REFLECT_BODY();

@@ -54,7 +54,7 @@ namespace sw
      *          블렌드 없는 전환 · 타깃 카메라의 컷은 이 카메라에 컷 표시를 넣습니다.
      */
     REFLECT( Category = "Camera", DisplayName = "Camera Manager", Tooltip = "Per-player view target with blends (SetViewTargetWithBlend)" )
-    class SW_GF_API CameraManagerComponent : public Component
+    class SW_GAME_API CameraManagerComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief `Selector` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BehaviorSelectorParams
+    struct SW_GAME_API BehaviorSelectorParams
     {
         REFLECT_BODY();
 
@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief `Repeat` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BehaviorRepeatParams
+    struct SW_GAME_API BehaviorRepeatParams
     {
         REFLECT_BODY();
 
@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief `durationSeconds` 하나로 정하는 종류(`Cooldown` · `TimeLimit` · `Wait`)입니다. */
     REFLECT()
-    struct SW_GF_API BehaviorTimedParams
+    struct SW_GAME_API BehaviorTimedParams
     {
         REFLECT_BODY();
 
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief `BlackboardCondition`(조건 데코레이터)의 칸입니다. 식은 공통 조건 · 동작입니다(`hasBlackboard(Threat)`, `blackboard(Hp) < 5 && flag(alarm)`). */
     REFLECT()
-    struct SW_GF_API BehaviorConditionDecoratorParams
+    struct SW_GAME_API BehaviorConditionDecoratorParams
     {
         REFLECT_BODY();
 
@@ -67,7 +67,7 @@ namespace sw
 
     /** @brief `Condition`(조건 잎)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BehaviorConditionParams
+    struct SW_GAME_API BehaviorConditionParams
     {
         REFLECT_BODY();
 
@@ -77,7 +77,7 @@ namespace sw
 
     /** @brief `Action` 의 칸입니다. 나머지 속성은 그 동작의 칸입니다(`ActionRegistry`). */
     REFLECT()
-    struct SW_GF_API BehaviorActionParams
+    struct SW_GAME_API BehaviorActionParams
     {
         REFLECT_BODY();
 
@@ -87,7 +87,7 @@ namespace sw
 
     /** @brief `MoveTo` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BehaviorMoveToParams
+    struct SW_GAME_API BehaviorMoveToParams
     {
         REFLECT_BODY();
 
@@ -99,7 +99,7 @@ namespace sw
 
     /** @brief `SubTree` 의 칸입니다. 둘 중 정확히 하나를 적습니다. */
     REFLECT()
-    struct SW_GF_API BehaviorSubTreeParams
+    struct SW_GAME_API BehaviorSubTreeParams
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
 
     /** @brief `blackboard.clear` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BlackboardClearParams
+    struct SW_GAME_API BlackboardClearParams
     {
         REFLECT_BODY();
 
@@ -124,7 +124,7 @@ namespace sw
 
     /** @brief `blackboard.set` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API BlackboardSetParams
+    struct SW_GAME_API BlackboardSetParams
     {
         REFLECT_BODY();
 
@@ -136,7 +136,7 @@ namespace sw
 
     /** @brief `blackboard.add` 의 칸입니다. 수치 값에 더합니다(없는 키는 실패 — 처음 값은 감각이나 `blackboard.set` 이 둔다). */
     REFLECT()
-    struct SW_GF_API BlackboardAddParams
+    struct SW_GAME_API BlackboardAddParams
     {
         REFLECT_BODY();
 
@@ -148,7 +148,7 @@ namespace sw
 
     /** @brief `blackboard.copy` 의 칸입니다. 값을 종류째(위치 · 수 · 참거짓 · 오브젝트) 옮겨 적습니다. */
     REFLECT()
-    struct SW_GF_API BlackboardCopyParams
+    struct SW_GAME_API BlackboardCopyParams
     {
         REFLECT_BODY();
 
@@ -169,7 +169,7 @@ namespace sw
     };
 
     /** @brief 노드 하나의 칸입니다. `_params` 는 종류의 스키마 값이고, `_actionParams` 는 작업의 동작 칸입니다. */
-    struct SW_GF_API BehaviorTreeNodeData
+    struct SW_GAME_API BehaviorTreeNodeData
     {
         string                   _inheritID{}; ///< 파일의 `id`. `_base` 트리에서 이 노드를 짚는 열쇠(`InheritKey`)
         string                   _name{};      ///< 표시 이름. 비면 종류 이름이다

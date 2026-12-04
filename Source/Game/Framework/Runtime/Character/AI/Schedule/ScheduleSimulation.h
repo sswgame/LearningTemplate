@@ -207,7 +207,7 @@ namespace sw
      *          예전에는 계절 날 수와 화면 밖 간격을 조용히 1 로 올렸다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API ScheduleSimulationRules
+    struct SW_GAME_API ScheduleSimulationRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -237,7 +237,7 @@ namespace sw
      *     const NPCScheduleView view = schedules.getNPCView( npcIndex ); // 위치, 활동, 애니메이션
      * @endcode
      */
-    class SW_GF_API ScheduleSimulation
+    class SW_GAME_API ScheduleSimulation
     {
     public:
         ScheduleSimulation();

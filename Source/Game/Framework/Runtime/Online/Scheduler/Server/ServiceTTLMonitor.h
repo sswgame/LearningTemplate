@@ -27,7 +27,7 @@ namespace sw
      * @class ServiceTTLMonitor
      * @brief 보존 기간 쓸기를 예약 작업으로 돌립니다. 서비스 스레드 하나가 쓴다.
      */
-    class SW_GF_API ServiceTTLMonitor final
+    class SW_GAME_API ServiceTTLMonitor final
     {
     public:
         static constexpr const utf8* kJobID = "ttl.sweep"; ///< 예약 회차 기록의 키다. 이름을 바꾸면 옛 회차 기록은 남은 채 새 회차부터 다시 센다(쓸기는 멱등이다)

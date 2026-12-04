@@ -32,7 +32,7 @@ namespace sw
      *          표본 길은 오브젝트 id 창이다 — id 는 만든 차례로 오르므로 창 전에 적어 둔 다음 id 보다 크거나 같으면 그 뒤에 생긴 오브젝트다. 불러오기는 저장된 id 를 되살리지만 볼륨도 함께 다시 서므로 볼륨 쪽이 덮는다.
      *          프레임 수 창으로 볼륨 쪽을 재면 나타난 직후 몇 프레임 안에 걸어 들어온 활성자까지 나타남으로 걸렀다(허브 입구 — 씬이 선 지 4 프레임에 들어온 플레이어).
      */
-    class SW_GF_API TriggerSpawnWindow
+    class SW_GAME_API TriggerSpawnWindow
     {
     public:
         /**
@@ -78,7 +78,7 @@ namespace sw
      *          다시 걸리기까지의 시간(`_cooldownSeconds`)은 볼륨의 성질이다(Source 엔진 `trigger_multiple` 의 `wait`). 동작 호출마다 두지 않는다. 한 진입이 부른 동작 묶음이 함께 다시 걸린다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Activator Volume", Tooltip = "Runs its enter actions (and the derived volume's work) when an activator enters (trigger overlap or distance)" )
-    class SW_GF_API TriggerComponent : public Component
+    class SW_GAME_API TriggerComponent : public Component
     {
     public:
         REFLECT_BODY();

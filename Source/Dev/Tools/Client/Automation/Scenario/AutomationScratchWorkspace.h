@@ -39,7 +39,7 @@ namespace sw
     struct AutomationScratchFolder;
 
     /** @brief 시나리오 사본 폴더를 만들고 쓰기 문을 세웁니다. 상태는 엔진 범위 서비스(사본 횟수)뿐입니다. */
-    struct SW_DEVTOOLS_API AutomationScratchWorkspace
+    struct SW_DEV_TOOLS_API AutomationScratchWorkspace
     {
         /**
          * @brief 사본 폴더를 지우고 원본을 복사합니다. 글 파일의 원본 id 는 사본 id 로, 원본의 GUID(머리 · `.meta` · 참조 글)는 사본의 GUID 로 바꿉니다.

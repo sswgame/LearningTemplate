@@ -42,7 +42,7 @@ namespace sw
      * @brief 켜진 게임 기능 묶음 하나의 범위입니다. 만들면 빈 채로 켜진 상태이고, `activateFeatures` 가 기능을 겁니다. `deactivate`(또는 소멸)가 건 것을 역순으로 거둡니다.
      *        복사 · 이동은 막혀 있습니다(되돌릴 일이 이 주소를 쥔다).
      */
-    class SW_GF_API GameFeatureScope
+    class SW_GAME_API GameFeatureScope
     {
     public:
         /** @brief 기능이 읽는 카탈로그(`loadCatalog`)를 선언된 것으로 보는 규칙입니다. */

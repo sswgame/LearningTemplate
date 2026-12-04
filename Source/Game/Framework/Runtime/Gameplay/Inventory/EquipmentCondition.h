@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief `setPieces(id, n)` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API EquipmentSetPiecesArgs
+    struct SW_GAME_API EquipmentSetPiecesArgs
     {
         REFLECT_BODY();
 
@@ -60,7 +60,7 @@ namespace sw
      * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<Requires set="x" pieces="2"/>` 는 `setPieces(x, 2)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` 는 외형 규칙과 같은 이름입니다.
      *          나머지 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽습니다 — 식은 함수 포인터라 무엇을 묻는지 답하지 못합니다.
      */
-    struct SW_GF_API EquipmentCondition
+    struct SW_GAME_API EquipmentCondition
     {
         ConditionExpr          _expr{};
         hashed_string          _setID{}; ///< SetComplete, SetPieces 에서 쓴다

@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 경험치 곡선 공식(`<ExperienceCurve maxLevel base exponent linear>`)의 칸입니다. 곡선이 지금 값으로 채운 뒤 읽는다 — 적지 않은 칸은 생성자의 초기값이다. */
     REFLECT()
-    struct SW_GF_API ExperienceCurveParams
+    struct SW_GAME_API ExperienceCurveParams
     {
         REFLECT_BODY();
 
@@ -37,7 +37,7 @@ namespace sw
 
     /** @brief 경험치 표의 한 줄(`<Level xp>`)입니다. */
     REFLECT()
-    struct SW_GF_API ExperienceLevelParams
+    struct SW_GAME_API ExperienceLevelParams
     {
         REFLECT_BODY();
 
@@ -51,7 +51,7 @@ namespace sw
      * @details XML 은 `<ExperienceCurve maxLevel="50" base="100" exponent="1.5" linear="0"/>` 또는 `<ExperienceCurve><Level xp="100"/>...</ExperienceCurve>` 형식이다.
      *          테이블은 레벨 1 부터 차례로 적으며, 테이블 길이 + 1 이 최고 레벨이다.
      */
-    class SW_GF_API ExperienceCurve
+    class SW_GAME_API ExperienceCurve
     {
     public:
         ExperienceCurve();
@@ -84,7 +84,7 @@ namespace sw
 {
     /** @brief 캐릭터, 직업, 무기 숙련 중 하나의 레벨입니다. 상태는 리플렉션 상태 칸이고(`StateIO::reflected`) 범위는 칸의 `PROPERTY( Min )` 입니다. */
     REFLECT()
-    class SW_GF_API LevelProgress
+    class SW_GAME_API LevelProgress
     {
     public:
         REFLECT_BODY();

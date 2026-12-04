@@ -52,7 +52,7 @@ namespace sw
      * @brief 대상 하나를 쥡니다. 매 틱 `update` 로 유지 여부를 보고, `pickBest` · `cycle` 로 고릅니다. 좌표는 +Y 위입니다.
      */
     REFLECT()
-    class SW_GF_API LockOnSelector
+    class SW_GAME_API LockOnSelector
     {
     public:
         REFLECT_BODY();

@@ -24,7 +24,7 @@ namespace sw
     class ValidationContext;
     /** @brief 팩 밖에서 읽는 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다. 종류 하나에 팩 하나다. */
     REFLECT()
-    struct SW_GF_API RequiredDataParams
+    struct SW_GAME_API RequiredDataParams
     {
         REFLECT_BODY();
 
@@ -49,7 +49,7 @@ namespace sw
      *          씬 필드는 `GameSceneSubsystem::getFirstScene` 과 `getEntranceScene` 이 쓰고, 기본 세이브 슬롯은 슬롯 없이 부른 `SaveGameSubsystem::save` 이 쓴다.
      */
     REFLECT()
-    struct SW_GF_API GameSettings
+    struct SW_GAME_API GameSettings
     {
     public:
         REFLECT_BODY();
@@ -180,7 +180,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /** @brief 게임 팩 하나입니다. Content 아래 팩 루트와 거기서 읽은 gamesettings 를 함께 듭니다(설정 파일의 뿌리 형식은 `GameSettings`). */
     REFLECT()
-    struct SW_GF_API GamePack
+    struct SW_GAME_API GamePack
     {
     public:
         REFLECT_BODY();

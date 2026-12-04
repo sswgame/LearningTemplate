@@ -22,7 +22,7 @@ namespace sw
      * @class LocalServerBusHub
      * @brief 프로세스 안 버스들의 배달부입니다.
      */
-    class SW_GF_API LocalServerBusHub
+    class SW_GAME_API LocalServerBusHub
     {
     public:
         LocalServerBusHub();
@@ -63,7 +63,7 @@ namespace sw
      * @class LocalServerBus
      * @brief 허브 위의 버스 하나(서버 하나)입니다.
      */
-    class SW_GF_API LocalServerBus final : public IServerBusTransport
+    class SW_GAME_API LocalServerBus final : public IServerBusTransport
     {
     public:
         /** @brief @p pHub 는 빌려 쓴다(버스보다 오래 산다). */

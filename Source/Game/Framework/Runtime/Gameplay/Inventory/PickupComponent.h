@@ -32,7 +32,7 @@ namespace sw
      *          줍기(`giveTo` · `pickUp`)는 전부 들어갈 때만 한다(겹치는 것은 칸 · 무게, 개체는 빈 칸) — 반만 주워 바닥에 남은 수가 갈라지지 않는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "World Item", Tooltip = "An item stack lying in the world that a character bag can pick up" )
-    class SW_GF_API PickupComponent : public TriggerComponent
+    class SW_GAME_API PickupComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();

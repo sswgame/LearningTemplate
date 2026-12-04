@@ -18,7 +18,7 @@ namespace sw
      * @details 언리얼 UINTERFACE · 유니티 `GetComponent<IBoostable>()` 자리. 세기(최고 속도 보너스 · 밀기)는 받는 쪽 튜닝이 정하고 주는 쪽은 시간만 준다.
      */
     REFLECT( Interface, Category = "Movement", DisplayName = "Boost Receiver", Tooltip = "Contract of movement components that accept a timed boost (boost pads, pickups)" )
-    struct SW_GF_API IBoostReceiver
+    struct SW_GAME_API IBoostReceiver
     {
         REFLECT_BODY();
 

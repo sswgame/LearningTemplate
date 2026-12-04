@@ -34,7 +34,7 @@ namespace sw
      * @details MongoDB TTL 인덱스의 `expireAfterSeconds`, DynamoDB Time to Live 의 표마다 켜는 설정 자리다. 상한은 표 크기에 맞춘다(채팅 기록은 크고 닫힌 신고는 작다).
      */
     REFLECT()
-    struct SW_GF_API ServiceTTLConfig
+    struct SW_GAME_API ServiceTTLConfig
     {
         REFLECT_BODY();
 
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief 띄울 키트 하나입니다. */
     REFLECT()
-    struct SW_GF_API OnlineServerKitEntry
+    struct SW_GAME_API OnlineServerKitEntry
     {
         REFLECT_BODY();
 
@@ -105,7 +105,7 @@ namespace sw
 
     /** @brief 온라인 서비스 설정 전체입니다(파일 하나). */
     REFLECT()
-    struct SW_GF_API OnlineServerConfig : IConfig
+    struct SW_GAME_API OnlineServerConfig : IConfig
     {
         REFLECT_BODY();
 

@@ -23,7 +23,7 @@ namespace sw
 {
     class ValidationContext;
     /** @brief 시나리오 하나가 쓰는 폴더의 원본과 사본입니다(`<Scratch from as>`). 둘 다 에셋 id 입니다. */
-    struct SW_ENGINE_DEV_API AutomationScratchFolder
+    struct SW_DEV_ENGINE_API AutomationScratchFolder
     {
         string _sourceID{};  ///< 원본 폴더(추적 중인 픽스처)
         string _scratchID{}; ///< 사본 폴더(시나리오가 적은 `as=` 그대로). `scratch/` 로 시작해야 한다
@@ -40,7 +40,7 @@ namespace sw
      * @details 시나리오 형식(`AutomationScenario` — 엔진)이 읽을 때 쓰는 규칙만 둔다. 사본을 실제로 만들고 쓰기 문을 세우는 일은 개발 도구의 실행기 쪽
      *          `AutomationScratchWorkspace`(`Dev/Tools/Client/Automation`) — 배포 구성에는 실행기가 없다.
      */
-    struct SW_ENGINE_DEV_API AutomationScratch
+    struct SW_DEV_ENGINE_API AutomationScratch
     {
         static constexpr const utf8* kScratchDomain = AssetPaths::kScratchDomain; ///< 사본이 사는 도메인(실행 뿌리 아래 — `AssetPaths::getScratchFolderPath`)
         static constexpr const utf8* kImportDomain  = "scratch/import";           ///< 에디터 가져오기 사본의 그릇(`scratch/import/<이름>`) — `asset.import` 가 받는 폴더는 이 아래뿐이다

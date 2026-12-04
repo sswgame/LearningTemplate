@@ -44,7 +44,7 @@ namespace sw
      *          - `_activationBlockedTags`: 주인이 이 태그를 하나라도 가지면 발동하지 못한다("State.Dead", "State.Stunned").
      *          `_triggerEventTags` 의 게임플레이 이벤트가 오면 스스로 발동한다. 피격 반응과 콤보에 쓴다.
      */
-    struct SW_GF_API AbilityDef
+    struct SW_GAME_API AbilityDef
     {
         hashed_string                               _id{};        ///< 카탈로그 id("GA_Fireball"). 로그와 UI 가 쓴다
         hashed_string                               _className{}; ///< `AbilityClassRegistry::registerAbilityClass` 로 등록한 이름(카탈로그가 이 클래스로 만든다)
@@ -90,7 +90,7 @@ namespace sw
      *          컴포넌트의 `_abilitySetID` 가 어빌리티를 다시 부여한다. 코드로 준 어빌리티는 게임이 다시 줘야 한다.
      */
     REFLECT( Abstract )
-    class SW_GF_API Ability
+    class SW_GAME_API Ability
     {
         friend class AbilitySystemComponent;
 
@@ -267,7 +267,7 @@ namespace sw
      *          `_bActivateOnGranted` 와 무한 이펙트를 함께 쓰면 패시브가 된다.
      */
     REFLECT( Abstract )
-    class SW_GF_API ApplyEffectsAbility : public Ability
+    class SW_GAME_API ApplyEffectsAbility : public Ability
     {
     public:
         REFLECT_BODY();

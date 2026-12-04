@@ -17,7 +17,7 @@ namespace sw
      * @brief 배속의 범위와 한 단계입니다. 값은 데이터(디렉터의 PROPERTY)에 있고 코드에는 기본 범위가 없다 — 입력 · 빨리 감기 · 저장한 배속의 검사가 같은 값을 쓴다.
      */
     REFLECT()
-    struct SW_GF_API GameSpeedRange
+    struct SW_GAME_API GameSpeedRange
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.0, Tooltip = "Slowest time scale (above 0, at most 1)" )
@@ -48,7 +48,7 @@ namespace sw
      * @details 유니티 `Time.timeScale` · 언리얼 `SetGlobalTimeDilation` 과 같은 자리지만 엔진 전역이 아니라 디렉터 하나가 쥔다 — 시뮬레이션만 느려지고 UI · 카메라는 그대로다.
      *          범위 밖 배율은 자르지 않고 거절한다(폴백 금지). 저장은 쓰는 디렉터가 자기 상태 순서대로 `getTimeScale` · `isPaused` 를 싣고 `restore` 로 되돌린다.
      */
-    class SW_GF_API GameSpeedControl
+    class SW_GAME_API GameSpeedControl
     {
     public:
         GameSpeedControl();

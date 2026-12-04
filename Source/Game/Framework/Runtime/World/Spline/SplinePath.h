@@ -72,7 +72,7 @@ namespace sw
      * @class SplinePath
      * @brief 조절점 목록으로 만든 곡선과 그 호 길이 표입니다. 좌표계는 넣은 점의 것 그대로이며 로컬이든 월드든 상관없습니다.
      */
-    class SW_GF_API SplinePath
+    class SW_GAME_API SplinePath
     {
     public:
         /** @brief 호 길이 표의 점 하나입니다. 곡선 매개변수(`_parameter`, 구간 번호에 t 를 더한 값)와 시작부터의 누적 거리를 담습니다. */

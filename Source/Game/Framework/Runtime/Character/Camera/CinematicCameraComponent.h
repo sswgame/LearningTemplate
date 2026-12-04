@@ -41,7 +41,7 @@ namespace sw
      */
     REFLECT( Category = "Camera", DisplayName = "Cinematic Camera",
              Tooltip = "Routes the sequence player's camera signals (cut presets, game and cinematic blends, pending views, shakes) to camera directors and managers" )
-    class SW_GF_API CinematicCameraComponent : public Component
+    class SW_GAME_API CinematicCameraComponent : public Component
     {
     public:
         REFLECT_BODY();

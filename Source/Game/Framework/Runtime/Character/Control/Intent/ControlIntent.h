@@ -23,7 +23,7 @@ namespace sw
      *          리슨 서버 호스트)은 `makePresent` 이고, 복제된 월드를 보간해 보는 클라이언트는 그린 서버 틱(`makeSeen`)이다. Valve usercmd 의 `tick_count − lerp` 자리.
      *          64 비트라 서버를 오래 켜 둬도 감기지 않는다(32 비트 1/256 틱은 30 Hz 에서 엿새 남짓에 감겼다).
      */
-    class SW_GF_API ControlViewTick
+    class SW_GAME_API ControlViewTick
     {
     public:
         static constexpr uint64 kUnitsPerTick = 256; ///< 선의 값은 서버 틱 × 이 값의 정수다(1/256 틱 단위)
@@ -61,7 +61,7 @@ namespace sw
      * @brief 버튼 하나가 발동한 사건입니다 — 버튼, 누른 순간의 시선, 그때 보던 시각. 셋 없이는 만들 수 없습니다.
      * @details 발동을 한 프레임 비트로 두면 여러 입력을 한 의도로 합칠 때 앞 발동이 뒤 입력의 시선 · 시각으로 판정된다. 사건이 자기 값을 들고 다녀 합쳐도 섞이지 않는다.
      */
-    class SW_GF_API ControlTrigger
+    class SW_GAME_API ControlTrigger
     {
     public:
         ControlTrigger( int32 buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick );
@@ -97,7 +97,7 @@ namespace sw
      *          여러 틱의 의도를 한 프레임에 모아도(`appendTriggers`) 사건은 자기 시선 · 시각 그대로다.
      *          모터마다의 입력 형식(`KinematicVehicleInput`, `PlatformerInput` …)은 폰의 이동 컴포넌트가 이것에서 만드는 변환으로 남습니다.
      */
-    struct SW_GF_API ControlIntent
+    struct SW_GAME_API ControlIntent
     {
         static constexpr int32   kButtonCount         = 32;
         static constexpr int32   kAnalogCount         = 4;

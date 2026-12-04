@@ -27,7 +27,7 @@ namespace sw
     /**
      * @brief 입력 틱에서 그 명령을 풀 바닥(서버) 틱을 내는 차이입니다 — 서버가 정해 소유자 상태로 보내고 예측이 그대로 씁니다. 클라이언트가 고르지 못한다.
      */
-    struct SW_GF_API TickedFloorOffset
+    struct SW_GAME_API TickedFloorOffset
     {
         /** @brief 다시 맞추는 어긋남(틱)입니다 — 흔들림에 몰려 온 입력은 이 안이라 차이를 그대로 두고, 시계가 벌어졌을 때만 옮긴다. */
         static constexpr int64 kMaxDrift = 8;
@@ -42,7 +42,7 @@ namespace sw
      * @class TickedFloorStep
      * @brief 게임 스레드, 틱 밖(물리 스텝 밖)의 한 블록에서만 씁니다.
      */
-    class SW_GF_API TickedFloorStep
+    class SW_GAME_API TickedFloorStep
     {
     public:
         /** @brief @p manager 의 씬에서 키네마틱 강체를 가진 틱 함수 바닥을 모두 잡고 지금 자세 · 속도를 기억합니다. @p stepSeconds 는 네트 걸음 하나의 길이입니다(틱 × 이 값이 바닥의 시각). */

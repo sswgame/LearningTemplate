@@ -100,7 +100,7 @@ namespace sw
      *          자극 원천 등록). 씬이 없는 규칙 키트(순수 시뮬레이션)는 후보 목록 판 `sense` 에 자기 자극을 넘긴다.
      *          격자가 있으면 가림을 셀 시선(`NavGrid::hasLineOfSight`)으로 봅니다. 벽 뒤는 보이지 않고, 소리는 벽을 넘습니다.
      */
-    class SW_GF_API AIPerception
+    class SW_GAME_API AIPerception
     {
     public:
         AIPerception();
@@ -142,7 +142,7 @@ namespace sw
      * @brief 잠입의 빛 노출입니다. 한 위치가 씬의 라이트(점, 스폿, 방향)에 얼마나 드러나는지 계산하며, 0 이면 어둠입니다. 점 라이트와 스폿 라이트는 반경 안에서 (1 - d/r)² × 세기이고(스폿은 원뿔 밖이면 0),
      *        방향광은 세기 그대로입니다. @p bOcclusion 이 켜져 있으면 라이트까지 광선이 막힐 때 그 라이트를 뺍니다(방향광은 라이트 반대쪽 100 m 까지 검사). 꺼져 있으면 가림을 검사하지 않습니다.
      */
-    struct SW_GF_API LightExposure
+    struct SW_GAME_API LightExposure
     {
         static float32 computeExposure( const GameObjectManager& manager, const float3& position, bool bOcclusion, uint64 ignoreObjectID = 0 );
     };

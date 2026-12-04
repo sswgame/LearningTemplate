@@ -18,7 +18,7 @@ namespace sw
     struct DevCommandFailure;
 
     /** @struct ExecFunctionCommand @brief 파일 머리말 참고. */
-    struct SW_DEVTOOLS_API ExecFunctionCommand
+    struct SW_DEV_TOOLS_API ExecFunctionCommand
     {
         /**
          * @brief @p object 의 컴포넌트에서 `Exec` 메서드 @p functionName 을 찾아 인자 글로 부릅니다. 여러 컴포넌트에 있으면 목록의 첫 컴포넌트다.

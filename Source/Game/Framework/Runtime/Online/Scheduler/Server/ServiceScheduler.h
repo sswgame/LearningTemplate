@@ -110,7 +110,7 @@ namespace sw
      * @class ServiceScheduler
      * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `tick` 한다.
      */
-    class SW_GF_API ServiceScheduler
+    class SW_GAME_API ServiceScheduler
     {
     public:
         ServiceScheduler();

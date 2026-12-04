@@ -62,7 +62,7 @@ namespace sw
 
     /** @brief 모듈의 매개변수 하나입니다. 값은 글 — 수치 칸이면 수나 식(`20 * (1 - target.FireResist)`)이고, 처리기가 읽을 때 형식을 정한다. */
     REFLECT()
-    struct SW_GF_API ZoneParamDef
+    struct SW_GAME_API ZoneParamDef
     {
         REFLECT_BODY();
 
@@ -74,7 +74,7 @@ namespace sw
 
     /** @brief 경우 목록의 한 줄입니다 — 같은 사건에 위에서 처음 맞는 하나만 한다(화염 면역 → 없음, 저항 → 약한 화상, 탈것 → 내구 피해, 그 밖 → 강한 화상). */
     REFLECT()
-    struct SW_GF_API ZoneCaseDef
+    struct SW_GAME_API ZoneCaseDef
     {
         REFLECT_BODY();
 
@@ -90,7 +90,7 @@ namespace sw
 
     /** @brief 모듈 하나입니다(효과 하나와 그 매개변수). 파일(`*.zonemodule.xml`)로 두면 여러 프로필이 함께 쓴다. */
     REFLECT()
-    struct SW_GF_API ZoneModuleDef : public ReflectedXMLAsset<ZoneModuleDef>
+    struct SW_GAME_API ZoneModuleDef : public ReflectedXMLAsset<ZoneModuleDef>
     {
         REFLECT_BODY();
 
@@ -140,7 +140,7 @@ namespace sw
      * @brief 지역 프로필 한 벌입니다(파일 머리말 참고). 볼륨 · 표면 종류 · 런타임 영역이 같은 프로필을 참조하고, 처리 · 검증은 `ZoneCompiledProfile` 이 맡습니다.
      */
     REFLECT()
-    struct SW_GF_API ZoneProfile : public ReflectedXMLAsset<ZoneProfile>
+    struct SW_GAME_API ZoneProfile : public ReflectedXMLAsset<ZoneProfile>
     {
         REFLECT_BODY();
 
@@ -163,6 +163,6 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ZoneProfile );
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ZoneModuleDef );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ZoneProfile );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ZoneModuleDef );
 } // namespace sw

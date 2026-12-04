@@ -65,7 +65,7 @@ namespace sw
      * @struct GimmickNodeContext
      * @brief 스텝 함수와 초기화 함수가 받는 노드 한 개의 뷰입니다. 상태 슬롯은 회로의 저장 대상이고, 나머지는 이번 스텝의 입력입니다.
      */
-    struct SW_GF_API GimmickNodeContext
+    struct SW_GAME_API GimmickNodeContext
     {
         const GimmickParamValue* _pParam{ nullptr };
         float32*                 _pFloatState{ nullptr };
@@ -101,7 +101,7 @@ namespace sw
 namespace sw
 {
     /** @brief 노드 종류 하나입니다. */
-    struct SW_GF_API GimmickNodeKind
+    struct SW_GAME_API GimmickNodeKind
     {
         using InitializeFunc = bool ( * )( GimmickNodeContext& context );
         using StepFunc       = void ( * )( GimmickNodeContext& context );
@@ -145,7 +145,7 @@ namespace sw
      *        게임은 그것을 복사해서 종류를 추가한 레지스트리로 회로를 만들 수 있습니다.
      */
     REFLECT()
-    class SW_GF_API GimmickNodeRegistry
+    class SW_GAME_API GimmickNodeRegistry
     {
     public:
         REFLECT_BODY();
@@ -179,7 +179,7 @@ namespace sw
      * @details 엔진 범위 아래 GameFramework 의 자식 범위에 선다(`SW_MODULE_SUBSYSTEM( Engine, Process, … )` — 언리얼 `UEngineSubsystem`). 기동이 내장 종류를 채우고 그 뒤로 바꾸지 않는다.
      *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)을 정적 함수가 처음 부를 때 만들었다 — 이제 수명과 초기화 시점을 범위가 정한다.
      */
-    class SW_GF_API GimmickNodeRegistrySubsystem final : public Subsystem
+    class SW_GAME_API GimmickNodeRegistrySubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다. */

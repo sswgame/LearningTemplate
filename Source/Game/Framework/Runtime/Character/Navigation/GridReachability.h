@@ -27,7 +27,7 @@ namespace sw
      * @endcode
      * @details 다익스트라입니다(비용은 작은 정수). 결과는 다음 `compute` 까지 남습니다.
      */
-    class SW_GF_API GridReachability
+    class SW_GAME_API GridReachability
     {
     public:
         static constexpr int32 kUnreached = constant::invalid_index::kInt32;

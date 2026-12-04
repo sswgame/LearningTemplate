@@ -62,7 +62,7 @@ namespace sw
      * @class CameraBoxCollisionProbe
      * @brief 막는 상자 목록에 대한 질의입니다. 게임이 이미 아는 벽과 엄폐물 상자(슈터의 차단 상자), 그리고 테스트가 씁니다.
      */
-    class SW_GF_API CameraBoxCollisionProbe final : public ICameraCollisionProbe
+    class SW_GAME_API CameraBoxCollisionProbe final : public ICameraCollisionProbe
     {
     public:
         CameraBoxCollisionProbe();
@@ -86,7 +86,7 @@ namespace sw
      * @details 프리셋이 적은 레이어만 보고(물리 설정에 없는 이름은 오류를 한 번 알리고 뺀다), 대상의 바디는 모두 건너뛴다(피벗이 대상 자신의 바디 안에 있다).
      *          카메라 디렉터의 기본 암 충돌 질의이다. 강체 벽과 바닥(RigidBody)이 있는 씬도, 2D 콜라이더만 있는 씬도 모두 막는다.
      */
-    class SW_GF_API SceneCameraProbe final : public ICameraCollisionProbe
+    class SW_GAME_API SceneCameraProbe final : public ICameraCollisionProbe
     {
     public:
         SceneCameraProbe( const GameObjectManager& manager, uint64 ignoredObjectID );

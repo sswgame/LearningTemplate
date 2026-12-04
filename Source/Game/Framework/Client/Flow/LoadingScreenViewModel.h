@@ -17,7 +17,7 @@ namespace sw
 {
     /** @class LoadingScreenViewModel @brief 파일 머리말 참고. 로딩 화면 제어(`LoadingScreenSubsystem`)가 쥐고 값을 넣는다. */
     REFLECT()
-    class SW_GF_API LoadingScreenViewModel : public UIViewModel
+    class SW_GAME_API LoadingScreenViewModel : public UIViewModel
     {
     public:
         REFLECT_BODY();

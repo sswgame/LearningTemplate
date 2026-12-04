@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 스폰 지점 하나입니다(언리얼 `APlayerStart`). 팀이 −1 이면 모든 팀의 지점입니다. 씬 · 카탈로그 데이터에 그대로 둘 수 있다. */
     REFLECT()
-    struct SW_GF_API RespawnSpawnPoint
+    struct SW_GAME_API RespawnSpawnPoint
     {
         REFLECT_BODY();
 
@@ -126,7 +126,7 @@ namespace sw
      * @brief 캐릭터 하나의 부활 흐름입니다. 규칙은 `initialize` 가 받고(상태 바이트에 싣지 않는다), 나머지는 상태입니다.
      */
     REFLECT()
-    class SW_GF_API RespawnFlow
+    class SW_GAME_API RespawnFlow
     {
     public:
         REFLECT_BODY();

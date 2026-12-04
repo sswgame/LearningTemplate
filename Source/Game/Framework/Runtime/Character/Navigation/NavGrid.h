@@ -25,7 +25,7 @@ namespace sw
      *          부술 때 그 셀만 바꾸면 끝입니다(내비메시는 그 영역을 다시 베이크한다). 값은 그 셀에 들어가는 비용입니다(10 = 보통, 5 = 길, 30 = 늪).
      *          바뀔 때마다 `getRevision` 이 오르므로 흐름장 · 경로 캐시가 낡았는지 압니다.
      */
-    class SW_GF_API NavGrid
+    class SW_GAME_API NavGrid
     {
     public:
         NavGrid();

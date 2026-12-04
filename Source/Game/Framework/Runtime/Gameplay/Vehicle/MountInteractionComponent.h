@@ -23,7 +23,7 @@ namespace sw
      *          상호작용 프레임워크(`Interaction/`)의 프롬프트와 길게 누르기로 옮기는 일은 후보 절에 있다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Mount Interaction", Tooltip = "Rider side: the Interact intent button gets on the nearest free seat (or off a passenger seat)" )
-    class SW_GF_API MountInteractionComponent : public Component
+    class SW_GAME_API MountInteractionComponent : public Component
     {
     public:
         REFLECT_BODY();

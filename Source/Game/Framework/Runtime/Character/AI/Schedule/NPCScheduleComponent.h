@@ -27,7 +27,7 @@ namespace sw
      * @brief 일정 NPC id 하나를 듭니다(파일 머리말 참고).
      */
     REFLECT( Category = "AI", DisplayName = "Schedule NPC", Tooltip = "Which daily schedule NPC this object is (debug HUD and interaction interruptions read it)" )
-    class SW_GF_API NPCScheduleComponent : public Component
+    class SW_GAME_API NPCScheduleComponent : public Component
     {
     public:
         REFLECT_BODY();

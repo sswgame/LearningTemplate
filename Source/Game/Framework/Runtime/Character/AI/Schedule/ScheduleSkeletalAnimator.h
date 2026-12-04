@@ -26,7 +26,7 @@ namespace sw
      * @class ScheduleSkeletalAnimator
      * @brief 활동 신호를 NPC 오브젝트의 `SkeletalAnimatorComponent::play` 로 바꿉니다. 게임 스레드에서 일정이 부르는 훅입니다.
      */
-    class SW_GF_API ScheduleSkeletalAnimator final : public IScheduleActivityAnimator
+    class SW_GAME_API ScheduleSkeletalAnimator final : public IScheduleActivityAnimator
     {
     public:
         ScheduleSkeletalAnimator();

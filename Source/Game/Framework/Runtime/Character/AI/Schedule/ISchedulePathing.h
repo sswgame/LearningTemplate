@@ -39,7 +39,7 @@ namespace sw
      * @class ISchedulePathing
      * @brief 이동 시간 추정과 경로를 제공하는 인터페이스입니다. 일정은 출발 시각을 이 추정으로 정하므로 같은 입력에는 늘 같은 값을 반환해야 합니다.
      */
-    class SW_GF_API ISchedulePathing
+    class SW_GAME_API ISchedulePathing
     {
     public:
         // 경로 계산 도우미입니다.
@@ -74,7 +74,7 @@ namespace sw
      * @class StraightSchedulePathing
      * @brief 직선 경로입니다. 시간은 거리를 속도로 나눈 값입니다. 경로를 모를 때의 기본이고 어느 차원에서도 맞습니다.
      */
-    class SW_GF_API StraightSchedulePathing : public ISchedulePathing
+    class SW_GAME_API StraightSchedulePathing : public ISchedulePathing
     {
     public:
         explicit StraightSchedulePathing( WorldPlane plane = WorldPlane::XZ );
@@ -96,7 +96,7 @@ namespace sw
      * @details 평면이 XY 이면 위치의 (x, y) 를 격자의 (x, z) 로 읽고, 돌려줄 때 되바꾼다. 그래서 2D 타일 게임이 같은 격자와 길 찾기를 쓸 수 있다.
      *          A* 는 배열을 고쳐 쓰므로 이 객체는 스레드 하나에서만 써야 한다.
      */
-    class SW_GF_API NavGridSchedulePathing : public ISchedulePathing
+    class SW_GAME_API NavGridSchedulePathing : public ISchedulePathing
     {
     public:
         NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane );
@@ -127,7 +127,7 @@ namespace sw
      *          같은 방이면 직선이다.
      *          경로가 없으면(잠긴 문) 직선으로 추정한다. 일정은 멈추지 않는다.
      */
-    class SW_GF_API AreaGraphSchedulePathing : public ISchedulePathing
+    class SW_GAME_API AreaGraphSchedulePathing : public ISchedulePathing
     {
     public:
         AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane );

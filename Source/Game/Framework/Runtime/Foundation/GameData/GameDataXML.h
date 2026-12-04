@@ -32,7 +32,7 @@ namespace sw
      * @brief 카탈로그(작물, 무기, 블록, 코스터 레이아웃, 몬스터 등)가 저마다 적던 "문서를 열고, 루트를 찾고, 실패하면 경고한다"를 한 곳에 모읍니다.
      * @details 경고 문구가 같아야 로그를 걸러 보기 쉽다. 읽기의 오류는 문맥(`ValidationContext`)에 적고, 로그는 문서를 다 읽은 자리(`XMLCatalogLoader`)가 한 번 낸다.
      */
-    struct SW_GF_API GameDataXML
+    struct SW_GAME_API GameDataXML
     {
         /**
          * @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 카탈로그의 루트 읽기(@p pLoadRoot)에 넘깁니다. 문서나 루트가 없거나 읽은 것이 없으면 false 입니다.

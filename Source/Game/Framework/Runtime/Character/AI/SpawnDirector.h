@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 낼 수 있는 것 하나입니다. */
     REFLECT()
-    struct SW_GF_API SpawnEntryDef
+    struct SW_GAME_API SpawnEntryDef
     {
         REFLECT_BODY();
 
@@ -78,7 +78,7 @@ namespace sw
      * @details 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). `SpawnTable` 생성자의 초기값과 같게 둔다.
      */
     REFLECT()
-    struct SW_GF_API SpawnTableRootParams
+    struct SW_GAME_API SpawnTableRootParams
     {
         REFLECT_BODY();
 
@@ -110,7 +110,7 @@ namespace sw
      *     <SpawnTable pacing="Interval" minIntervalSeconds="4" maxIntervalSeconds="8" maxAlive="2"><Entry id="spring" weight="3"/></SpawnTable>
      * @endcode
      */
-    class SW_GF_API SpawnTable : public XMLCatalog<SpawnTable>
+    class SW_GAME_API SpawnTable : public XMLCatalog<SpawnTable>
     {
         friend class XMLCatalog<SpawnTable>;
 
@@ -171,7 +171,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SpawnTable>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, SpawnTable );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, SpawnTable );
 } // namespace sw
 
 namespace sw
@@ -218,7 +218,7 @@ namespace sw
     };
 
     REFLECT()
-    class SW_GF_API SpawnDirector
+    class SW_GAME_API SpawnDirector
     {
     public:
         REFLECT_BODY();

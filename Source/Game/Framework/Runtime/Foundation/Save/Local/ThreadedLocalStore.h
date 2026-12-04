@@ -21,7 +21,7 @@ namespace sw
      * @class ThreadedLocalStore
      * @brief 전용 스레드 하나 + 슬롯 바닥입니다.
      */
-    class SW_GF_API ThreadedLocalStore final : public ILocalStore
+    class SW_GAME_API ThreadedLocalStore final : public ILocalStore
     {
     public:
         /** @brief 백엔드는 이 프런트가 소유하고, 봉인 인터페이스는 빌려 씁니다. 스레드를 바로 시작합니다. */

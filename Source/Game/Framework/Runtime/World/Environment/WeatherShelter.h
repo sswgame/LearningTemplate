@@ -15,7 +15,7 @@ namespace sw
     class GameObjectManager;
 
     /** @struct WeatherShelter @brief 실내 차폐 판정 모음입니다(파일 머리말 참고). 게임 스레드, 틱 밖에서만 부릅니다(물리 질의). */
-    struct SW_GF_API WeatherShelter
+    struct SW_GAME_API WeatherShelter
     {
         /** @brief 지붕을 찾는 기본 거리(m)입니다. */
         static constexpr float32 kShelterDistance = 20.0f;

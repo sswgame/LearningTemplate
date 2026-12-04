@@ -51,7 +51,7 @@ namespace sw
      * @details 잔액이 음수(빚)가 되는 것은 `charge` 로만 가능하다. 쓰기는 `trySpend` 로 하고, 잔액이 모자라거나 빚이 있으면 아무것도 바꾸지 않는다. 통화 순서는 처음 만난 순서이다. 화면과 세이브가 같은 순서를 쓰도록 결정적으로 정한 것이다.
      */
     REFLECT()
-    class SW_GF_API Wallet
+    class SW_GAME_API Wallet
     {
     public:
         REFLECT_BODY();

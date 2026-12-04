@@ -43,7 +43,7 @@ namespace sw
      * @brief 걸음 수와 조우 뒤 걸음 수를 세고 규칙으로 이번 걸음의 조우를 정합니다. 시드 · 걸음이 같으면 같은 걸음에서 조우합니다.
      * @details 셈은 부르는 쪽이 걸음으로 치는 것만 `advance` 한다(오버월드는 조우 타일의 걸음만, JRPG 는 모든 걸음). 세이브 바이트는 소유자가 쓴다 — 값만 내고 받는다.
      */
-    class SW_GF_API StepEncounterCounter
+    class SW_GAME_API StepEncounterCounter
     {
     public:
         /** @brief 아직 조우한 적이 없음을 뜻하는 조우 뒤 걸음 수입니다(유예에 걸리지 않는다). */

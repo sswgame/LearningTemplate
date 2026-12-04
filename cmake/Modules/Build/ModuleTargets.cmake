@@ -46,7 +46,7 @@ function(sw_configure_kit_module_compile TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAM
 	set(list_target_defs_option LOG_TAG "${LOG_TAG}" REGISTRAR_MODULE "${MODULE_NAME}")
 	set(list_pch_definition "")
 	if(LIB_TYPE STREQUAL "SHARED")
-		# 키트 TU 는 `SW_GF_EXPORTS` 를 주지 않는다 — 주면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
+		# 키트 TU 는 `SW_GAME_EXPORTS` 를 주지 않는다 — 주면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
 		# 서버 키트(`GF_Server_<X>`)는 `SW_KIT_SERVER_EXPORTS`, 클라이언트 키트(`GF_Client_<X>`)는 `SW_KIT_CLIENT_EXPORTS`, 그 밖은 `SW_KIT_EXPORTS` 만 내보낸다 — 서버 · 클라이언트 키트가 include 한 런타임 키트 헤더(`SW_KIT_API`)는
 		# dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다. `SW_KIT_IMPORTS` 는 모든 키트 TU 가 가진다(자기 내보내기 매크로가 먼저 읽힌다) —
 		# 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 한다.
@@ -78,7 +78,7 @@ endfunction()
 # 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
-#   EXPORTS     GF | MODULE | MODULE_SHARED | EDITOR          내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR        내보내기 매크로(`sw_configure_dll_exports`)
 #   LOG_TAG     로그 태그(SW_LOG_TAG)
 #   FOLDER      IDE 폴더
 #   SOURCES     소스
@@ -370,7 +370,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 	sw_allow_dev_headers(kit ${list_kit_source}) # 키트 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
-		EXPORTS GF
+		EXPORTS GAME
 		LOG_TAG "${KIT_NAME}"
 		FOLDER "Source/Game/Framework/Kits"
 		SOURCES ${list_kit_source}

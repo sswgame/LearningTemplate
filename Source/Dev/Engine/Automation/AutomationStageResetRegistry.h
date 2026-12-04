@@ -29,7 +29,7 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pFunction != nullptr; }
         /** @brief 등록 목록입니다(등록 순서, EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다). 게임 스레드와 정적 초기화에서만 만진다. */
-        SW_ENGINE_DEV_API static RegistrationList<const AutomationStageResetRegistration>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationStageResetRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -43,7 +43,7 @@ namespace sw
     {
     public:
         /** @brief 등록된 되돌리기를 등록 순서로 모두 부르고 부른 수를 돌려줍니다. */
-        SW_ENGINE_DEV_API static uint32 resetAll();
+        SW_DEV_ENGINE_API static uint32 resetAll();
     };
 
     /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

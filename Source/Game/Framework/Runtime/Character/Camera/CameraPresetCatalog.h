@@ -37,7 +37,7 @@ namespace sw
 {
     /** @brief 프리셋 머리(`<Preset id>`)의 칸입니다. 섹션(`<View>` · `<Lens>` …)은 자식 원소다. */
     REFLECT()
-    struct SW_GF_API CameraPresetHeadParams
+    struct SW_GAME_API CameraPresetHeadParams
     {
         REFLECT_BODY();
 
@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 돌리 경로의 점(`<Point position/>`)입니다. */
     REFLECT()
-    struct SW_GF_API CameraDollyPointParams
+    struct SW_GAME_API CameraDollyPointParams
     {
         REFLECT_BODY();
 
@@ -57,7 +57,7 @@ namespace sw
 
     /** @brief 상황 머리(`<Context name priority action>`)의 칸입니다. 바꿀 프리셋은 자식 `<Map from to>` 다. */
     REFLECT()
-    struct SW_GF_API CameraContextParams
+    struct SW_GAME_API CameraContextParams
     {
         REFLECT_BODY();
 
@@ -71,7 +71,7 @@ namespace sw
 
     /** @brief 상황 한 줄(`<Map from="thirdperson" to="thirdperson_aim"/>`)입니다. `from` 이 `*` 면 아무 선택 프리셋입니다. */
     REFLECT()
-    struct SW_GF_API CameraContextMap
+    struct SW_GAME_API CameraContextMap
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
 {
     /** @brief 시점 섹션(`<View>`)입니다. 각의 XML 글은 도입니다(`Radians`). 피치는 +가 아래를 보는 쪽이며 `CameraComponent::lookAt` 과 같습니다. */
     REFLECT()
-    struct SW_GF_API CameraViewDef
+    struct SW_GAME_API CameraViewDef
     {
         REFLECT_BODY();
 
@@ -145,7 +145,7 @@ namespace sw
      *          렌즈 시프트는 카메라 컴포넌트의 투영 행렬을 비대칭으로 옮긴다(`CameraComponent::getProjectionMatrix`).
      */
     REFLECT()
-    struct SW_GF_API CameraLensDef
+    struct SW_GAME_API CameraLensDef
     {
         REFLECT_BODY();
 
@@ -181,7 +181,7 @@ namespace sw
 {
     /** @brief 감쇠 섹션(`<Damping>`)입니다. 값은 시간 상수(초)이며, 남은 차이가 이 시간마다 1/e 로 줄고 0 이면 바로 붙습니다. 렌즈는 감쇠하지 않습니다. */
     REFLECT()
-    struct SW_GF_API CameraDampingDef
+    struct SW_GAME_API CameraDampingDef
     {
         REFLECT_BODY();
 
@@ -203,7 +203,7 @@ namespace sw
      *          값의 범위는 `<Confiner>` 가 자른다.
      */
     REFLECT()
-    struct SW_GF_API CameraInputDef
+    struct SW_GAME_API CameraInputDef
     {
         REFLECT_BODY();
 
@@ -229,7 +229,7 @@ namespace sw
      * @details 피치와 줌은 입력이 넘지 못하는 범위이다. 상자는 카메라 위치를 그 안에 둔다. 직교 시점에서는 초점의 X, Z 를 둔다.
      */
     REFLECT()
-    struct SW_GF_API CameraConfinerDef
+    struct SW_GAME_API CameraConfinerDef
     {
         REFLECT_BODY();
 
@@ -260,7 +260,7 @@ namespace sw
      *          조준은 대상을 보는 모드(궤도, 따라가기, 대상을 보는 고정)만 쓰고, 그룹 맞추기는 거리를 가진 모드와 직교 시점이 쓴다.
      */
     REFLECT()
-    struct SW_GF_API CameraFramingDef
+    struct SW_GAME_API CameraFramingDef
     {
         REFLECT_BODY();
 
@@ -291,7 +291,7 @@ namespace sw
      *          당길 때는 바로 당긴다. 벽 안이 한 프레임도 보이지 않게 하려는 것이다.
      */
     REFLECT()
-    struct SW_GF_API CameraCollisionDef
+    struct SW_GAME_API CameraCollisionDef
     {
         REFLECT_BODY();
 
@@ -317,7 +317,7 @@ namespace sw
      *          들어갈 때와 나올 때 모두 `fadeSeconds` 동안 불투명도가 1 과 `opacity` 사이를 곧게 오간다.
      */
     REFLECT()
-    struct SW_GF_API CameraOcclusionDef
+    struct SW_GAME_API CameraOcclusionDef
     {
         REFLECT_BODY();
 
@@ -347,7 +347,7 @@ namespace sw
      *          회전은 피치, 요, 롤이며 XML 글은 도다(`EulerAngles`).
      */
     REFLECT()
-    struct SW_GF_API CameraNoiseDef
+    struct SW_GAME_API CameraNoiseDef
     {
         REFLECT_BODY();
 
@@ -379,7 +379,7 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_GF_API CameraHeadBobDef
+    struct SW_GAME_API CameraHeadBobDef
     {
         REFLECT_BODY();
 
@@ -400,7 +400,7 @@ namespace sw
 {
     /** @brief 훑기 섹션(`<Sweep>`)입니다. 요를 사인 곡선으로 오가는 CCTV 팬이며 고정 모드와 궤도 모드에서 씁니다. */
     REFLECT()
-    struct SW_GF_API CameraSweepDef
+    struct SW_GAME_API CameraSweepDef
     {
         REFLECT_BODY();
 
@@ -428,7 +428,7 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_GF_API CameraDollyDef
+    struct SW_GAME_API CameraDollyDef
     {
         REFLECT_BODY();
 
@@ -461,7 +461,7 @@ namespace sw
      *          `<BlendIn>` 이 없으면 카탈로그의 `<DefaultBlend>` 를 쓰며, 읽을 때 채운다.
      */
     REFLECT()
-    struct SW_GF_API CameraPresetDef
+    struct SW_GAME_API CameraPresetDef
     {
         REFLECT_BODY();
 
@@ -546,11 +546,11 @@ namespace sw
         WorldOrigin _worldOrigin{};                      ///< 프리셋이 적은 월드 자리(고정 자리 · 보는 점 · 경계 · 레일 — 절대)를 지금 씬 자리로 옮긴다
 
         /** @brief 점 여럿을 담는 대상을 만듭니다. 초점은 점들을 감싸는 상자의 가운데이고, 반지름은 그 가운데에서 가장 먼 점까지입니다. 점이 없으면 기본값입니다. 몸통은 `CameraModeState.cpp` 다. */
-        [[nodiscard]] SW_GF_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
+        [[nodiscard]] SW_GAME_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
     };
 
     /** @brief 지수 감쇠의 이번 스텝 비율(1 - e^(-dt/τ))입니다. 시간 상수가 0 이하면 1(바로 따라붙음)이고, 시간이 0 이하면 0 입니다. */
-    SW_GF_API float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
+    SW_GAME_API float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime );
 } // namespace sw
 
 namespace sw
@@ -571,7 +571,7 @@ namespace sw
      * @details 모르는 속성, 원소, 열거자 이름과 범위 밖 값은 오류이고 그 프리셋 · 블렌드 · 상황 줄을 넣지 않는다.
      *          상황의 `<Map>` 이 카탈로그에 없는 프리셋을 부르면 오류이고 그 줄을 넣지 않는다(켜는 순간 조용히 아무 일도 없게 두지 않는다).
      */
-    class SW_GF_API CameraPresetCatalog : public GameCatalog<CameraPresetDef, XMLCatalog<CameraPresetCatalog>>
+    class SW_GAME_API CameraPresetCatalog : public GameCatalog<CameraPresetDef, XMLCatalog<CameraPresetCatalog>>
     {
         friend class XMLCatalog<CameraPresetCatalog>;
 
@@ -621,5 +621,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CameraPresetCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, CameraPresetCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, CameraPresetCatalog );
 } // namespace sw

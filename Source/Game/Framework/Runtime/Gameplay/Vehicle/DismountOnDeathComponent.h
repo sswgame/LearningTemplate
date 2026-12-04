@@ -23,7 +23,7 @@ namespace sw
      * @details 탑승 중에도 탑승자의 히트박스는 소켓 계층을 따라가므로 그대로 맞는다. 탈것의 체력은 탈것의 것이다. 탑승 중이라고 무적이 되지는 않는다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Rider Down Watcher", Tooltip = "Forces the rider off its seat when its health reports death" )
-    class SW_GF_API DismountOnDeathComponent : public Component
+    class SW_GAME_API DismountOnDeathComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -40,7 +40,7 @@ namespace sw
      *          알림은 같은 스레드, 같은 프레임에 바로 갑니다. 체력 시스템이 자기 오브젝트를 틱하는 중이면 같은 워커이므로 받는 쪽은 자기 상태만 고칩니다.
      */
     REFLECT( Interface, Category = "Combat", DisplayName = "Health Listener", Tooltip = "Contract of the components that react to their object's health (HP bars)" )
-    struct SW_GF_API IHealthListener
+    struct SW_GAME_API IHealthListener
     {
         REFLECT_BODY();
 

@@ -62,7 +62,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min )` 이고, 벗어난 값은 `RoundSeries::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 고치지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API RoundSeriesRules
+    struct SW_GAME_API RoundSeriesRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -91,7 +91,7 @@ namespace sw
      *          설정(`_settings`)은 `initialize` 가 주는 값이라 싣지 않는다. 참가자 수 대조는 싣는 키트가 한다.
      */
     REFLECT( ReadValidate = validateState )
-    class SW_GF_API RoundSeries
+    class SW_GAME_API RoundSeries
     {
     public:
         REFLECT_BODY();

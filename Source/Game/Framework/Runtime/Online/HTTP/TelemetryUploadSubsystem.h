@@ -35,7 +35,7 @@ namespace sw
      * @class TelemetryUploadSubsystem
      * @brief 텔레메트리 · 크래시 업로드 연결 하나입니다. 게임 인스턴스가 소유하고 게임 스레드에서 서고 내립니다.
      */
-    class SW_GF_API TelemetryUploadSubsystem final : public GameInstanceSubsystem
+    class SW_GAME_API TelemetryUploadSubsystem final : public GameInstanceSubsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 업로드

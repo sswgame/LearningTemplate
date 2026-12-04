@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 쌓인 끼어들기 하나입니다. 시각은 0 일 0:00 부터 센 분입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleInterruptionSaveState
+    struct SW_GAME_API ScheduleInterruptionSaveState
     {
         REFLECT_BODY();
 
@@ -39,7 +39,7 @@ namespace sw
 {
     /** @brief NPC 하나의 상태입니다. 오늘 계획을 세운 시각과 위치, 끼어들기, 태그를 담습니다. */
     REFLECT()
-    struct SW_GF_API NPCScheduleSaveState
+    struct SW_GAME_API NPCScheduleSaveState
     {
         REFLECT_BODY();
 
@@ -72,7 +72,7 @@ namespace sw
      *          (언리얼이 세이브에 액터 포인터 대신 `FSoftObjectPath` 를 싣는 자리).
      */
     REFLECT()
-    struct SW_GF_API ScheduleReservationSaveState
+    struct SW_GAME_API ScheduleReservationSaveState
     {
         REFLECT_BODY();
 
@@ -101,7 +101,7 @@ namespace sw
 {
     /** @brief 일정 시스템 전체입니다. */
     REFLECT()
-    struct SW_GF_API ScheduleSaveState
+    struct SW_GAME_API ScheduleSaveState
     {
         REFLECT_BODY();
 

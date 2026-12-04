@@ -33,7 +33,7 @@ namespace sw
     };
 
     /** @struct PropertyNameSource @brief 이름 표 출처 하나의 등록 줄과 그 표입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
-    struct SW_ENGINE_DEV_API PropertyNameSource
+    struct SW_DEV_ENGINE_API PropertyNameSource
     {
         /** @brief 출처의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). */
         using CollectFunction = void ( * )( vector<hashed_string>& outListName );

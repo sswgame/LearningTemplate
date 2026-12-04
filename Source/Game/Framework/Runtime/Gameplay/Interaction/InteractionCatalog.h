@@ -66,7 +66,7 @@ namespace sw
 {
     /** @brief 단계 하나입니다. */
     REFLECT()
-    struct SW_GF_API InteractionStepDef
+    struct SW_GAME_API InteractionStepDef
     {
         REFLECT_BODY();
 
@@ -102,7 +102,7 @@ namespace sw
 {
     /** @brief 상호작용 종류 하나입니다. */
     REFLECT()
-    struct SW_GF_API InteractionDef
+    struct SW_GAME_API InteractionDef
     {
         REFLECT_BODY();
 
@@ -147,7 +147,7 @@ namespace sw
 {
     /** @brief 스마트 오브젝트의 슬롯 하나입니다(벤치 좌석, 엄폐 지점, 작업대 앞). */
     REFLECT()
-    struct SW_GF_API SmartObjectSlotDef
+    struct SW_GAME_API SmartObjectSlotDef
     {
         REFLECT_BODY();
 
@@ -165,7 +165,7 @@ namespace sw
 {
     /** @brief 스마트 오브젝트 하나입니다. 슬롯 목록을 담으며, 플레이어와 AI 가 같은 정의로 슬롯을 차지합니다. */
     REFLECT()
-    struct SW_GF_API SmartObjectDef
+    struct SW_GAME_API SmartObjectDef
     {
         REFLECT_BODY();
 
@@ -181,7 +181,7 @@ namespace sw
      * @class InteractionCatalog
      * @brief `<Interactions>` 의 상호작용과 스마트 오브젝트 정의입니다. `acquire` 는 경로마다 한 번 읽어서 공유하므로, 컴포넌트들이 같은 테이블을 봅니다.
      */
-    class SW_GF_API InteractionCatalog : public XMLCatalog<InteractionCatalog>
+    class SW_GAME_API InteractionCatalog : public XMLCatalog<InteractionCatalog>
     {
         friend class XMLCatalog<InteractionCatalog>;
 
@@ -212,5 +212,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시("interactions")는 GameFramework 가 인스턴스화합니다(`InteractionCatalog.cpp`). 다시 읽으면 떼어 낸다 — 정의를 쥔 컴포넌트 · 세션은 옛 테이블을 끝까지 쥔다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, InteractionCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, InteractionCatalog );
 } // namespace sw

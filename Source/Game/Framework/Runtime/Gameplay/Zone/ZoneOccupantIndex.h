@@ -37,7 +37,7 @@ namespace sw
      * @class ZoneOccupantIndex
      * @brief 지역 후보를 씬 공간 색인에서 고르는 함수 모음입니다. 상태가 없습니다(파일 머리말 참고).
      */
-    class SW_GF_API ZoneOccupantIndex final
+    class SW_GAME_API ZoneOccupantIndex final
     {
     public:
         ZoneOccupantIndex() = delete;

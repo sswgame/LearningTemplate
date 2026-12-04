@@ -28,7 +28,7 @@ namespace sw
      * @class ShaderHotReloadSubsystem
      * @brief 셰이더 재컴파일을 렌더러에 알리는 서브시스템입니다.
      */
-    class SW_DEVTOOLS_API ShaderHotReloadSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API ShaderHotReloadSubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */

@@ -35,7 +35,7 @@ namespace sw
      * @brief 같은 아이템은 한 원소로 합치고, 개수가 0 이 되면 원소를 지웁니다. 순서는 처음 추가한 순서입니다.
      * @details 슬롯이나 무게 같은 장르 규칙은 이 클래스에 추가하지 않는다. 그런 규칙은 `Inventory` 와 `GridInventory` 가 담당한다. 원소가 몇 개뿐인 목록이라 찾기는 앞에서부터 순회한다.
      */
-    class SW_GF_API ItemStackList
+    class SW_GAME_API ItemStackList
     {
     public:
         ItemStackList();

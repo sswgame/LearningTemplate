@@ -101,7 +101,7 @@ namespace sw
     };
 
     /** @brief 테이블 하나의 TTL 규칙입니다. */
-    struct SW_GF_API ServiceTTLRule
+    struct SW_GAME_API ServiceTTLRule
     {
         hashed_string                               _table{};
         ServiceIndexTable                           _ttlIndexTable{}; ///< 비우면 `_table` 을 커서로 훑는다. 값이 있으면 이 TTL 색인을 시각 순으로 범위 읽기한다

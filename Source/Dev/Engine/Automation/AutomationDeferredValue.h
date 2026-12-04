@@ -15,7 +15,7 @@
 namespace sw
 {
     /** @class AutomationDeferredValue @brief 나중에 나오는 실수 값 하나입니다. */
-    class SW_ENGINE_DEV_API AutomationDeferredValue
+    class SW_DEV_ENGINE_API AutomationDeferredValue
     {
     public:
         /** @brief 값의 상태입니다. */

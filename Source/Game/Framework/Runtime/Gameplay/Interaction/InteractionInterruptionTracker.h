@@ -25,7 +25,7 @@ namespace sw
      * @class InteractionInterruptionTracker
      * @brief 상호작용 중인 대상 NPC 에 일정 끼어들기를 쌓고 뺍니다. 게임 스레드에서 틱 뒤에 한 번 부릅니다.
      */
-    class SW_GF_API InteractionInterruptionTracker
+    class SW_GAME_API InteractionInterruptionTracker
     {
     public:
         /** @brief 오브젝트가 어느 NPC 인지 답하는 함수입니다. NPC 가 아니면 비어 있습니다. */

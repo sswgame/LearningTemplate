@@ -48,7 +48,7 @@ namespace sw
      *          없으면 목적지로 곧장(장애물 무시) 갑니다. 바라보기는 초점이 있으면 그쪽, 없으면 움직이는 쪽으로 `_turnRate` 만큼 조종 요를 돌립니다.
      */
     REFLECT( Category = "Control", DisplayName = "AI Controller", Tooltip = "AI: its behavior tree decides goals from the blackboard the controller senses; moves through the pawn's own movement like a player" )
-    class SW_GF_API AIControllerComponent : public ControllerComponent
+    class SW_GAME_API AIControllerComponent : public ControllerComponent
     {
     public:
         REFLECT_BODY();

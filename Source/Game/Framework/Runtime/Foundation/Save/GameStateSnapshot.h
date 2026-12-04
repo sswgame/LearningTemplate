@@ -41,7 +41,7 @@ namespace sw
      * @details 쓰기: `beginCapture`(저장소를 비우고 올린 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
      *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 올린 타입에 상태를 돌려준다) → 부르는 쪽 훅 → `endRestore`.
      */
-    class SW_GF_API GameStateSnapshot
+    class SW_GAME_API GameStateSnapshot
     {
     public:
         /** @brief 빈 스냅샷입니다. 엔진 · 프레임워크 형식은 정의한 쪽이 코덱 표에 정적으로 올려 두었다. */

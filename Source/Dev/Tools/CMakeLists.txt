@@ -49,7 +49,7 @@ if(TARGET EngineDev)
 	target_link_libraries(DevTools PUBLIC EngineDev)
 endif()
 target_compile_definitions(DevTools PRIVATE "SW_LOG_TAG=\"DevTools\"" "SW_REGISTRAR_MODULE=\"DevTools\"" SW_TOOL_INTERNAL) # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
-sw_configure_dll_exports(DevTools ${devtools_lib_type} DEVTOOLS)
+sw_configure_dll_exports(DevTools ${devtools_lib_type} DEV_TOOLS)
 sw_configure_pch(DevTools "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
 
 # Tracy — 엔진 프로파일러의 외부 출력(`Profiling/Tracy/TracyProfilerBackend`, 엔진은 `IProfilerBackend` 만 안다). 헤더는 Profiling/Tracy 에서만 include 한다.

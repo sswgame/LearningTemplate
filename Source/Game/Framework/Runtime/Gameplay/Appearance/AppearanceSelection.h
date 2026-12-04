@@ -36,7 +36,7 @@ namespace sw
      * @brief 외형 선택 하나입니다. `_listCategory` 가 비어 있으면 전체 프리셋이고, 아니면 그 카테고리만 담은 부분 프리셋입니다. 머리만, 얼굴만, 염색만, 장비 구성만 담는 식입니다.
      * @details 카테고리 이름은 스키마 매개변수의 `category` 이고, 장비 구성의 카테고리는 `kLoadoutCategory` 이다.
      */
-    struct SW_GF_API AppearanceSelection
+    struct SW_GAME_API AppearanceSelection
     {
         static constexpr const utf8* kLoadoutCategory = "Loadout";
 

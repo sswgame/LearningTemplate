@@ -19,7 +19,7 @@ namespace sw
      * @brief 연출 신호입니다. 공포 트리거, 폭발, 파괴 단계, 소리 내기에서 냅니다(`GimmickUtil::sendCue`). 프리팹 · 소리 · 카메라 흔들림은 내는 쪽이 큐 표로 바로 걸고,
      *        이 이벤트는 퀘스트 일지(`QuestLogComponent` — 자기 폰이 부른 신호를 센다)가 받습니다.
      */
-    struct SW_GF_API GimmickCueEvent final : EventBase
+    struct SW_GAME_API GimmickCueEvent final : EventBase
     {
         GameObjectHandle _source{};
         GameObjectHandle _target{};

@@ -67,7 +67,7 @@ namespace sw
      * @class IZoneModuleProcessor
      * @brief 모듈 종류 하나의 처리기입니다. 정적 객체 하나가 `SW_ZONE_MODULE` 로 오르고, 상태는 갖지 않습니다(대상마다의 기억은 `ZoneModuleMemory`).
      */
-    class SW_GF_API IZoneModuleProcessor
+    class SW_GAME_API IZoneModuleProcessor
     {
     public:
         static constexpr const utf8* kEntryKind = "ZoneModule";

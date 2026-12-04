@@ -15,7 +15,7 @@ namespace sw
      * @details 붙어 있으려면 RenderDoc UI 로 띄웠거나(`renderdoc.dll` 이 이미 로드되어 있습니다), `-renderdoc` 로 RHI 디바이스를 만들기 전에 로드했어야 합니다
      *          (RenderDoc 은 그래픽 API 를 만들 때 끼어듭니다). 캡처 파일은 `Saved/RenderDoc/capture_frame<N>.rdc` 이고 화면 글자(오버레이)는 끕니다.
      */
-    struct SW_DEVTOOLS_API RenderDocCapture
+    struct SW_DEV_TOOLS_API RenderDocCapture
     {
         /**
          * @brief 이미 로드된 RenderDoc 을 찾고, 없고 @p bLoadIfMissing 이면 설치 경로에서 로드합니다. RHI 디바이스를 만들기 전에 부릅니다(개발 도구의 기동 확장 — RHI 초기화 앞).

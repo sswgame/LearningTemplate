@@ -30,7 +30,7 @@ namespace sw
      * @struct DebugDrawCanvasOverlay
      * @brief 큐가 확정한 도형을 그리기 목록 뒤에 칠합니다(물리 픽셀 = UI 단위).
      */
-    struct SW_DEVTOOLS_API DebugDrawCanvasOverlay
+    struct SW_DEV_TOOLS_API DebugDrawCanvasOverlay
     {
         /** @brief 선 두께(픽셀)입니다. 에디터 씬 뷰의 선과 같은 두께입니다. */
         static constexpr float32 kLineWidthPixels = 1.5f;

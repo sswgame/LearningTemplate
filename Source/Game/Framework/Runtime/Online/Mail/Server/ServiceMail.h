@@ -83,7 +83,7 @@ namespace sw
 
     /** @brief 우편 표(`mail_item`)의 레코드입니다. */
     REFLECT()
-    struct SW_GF_API ServiceMailStoreRecord
+    struct SW_GAME_API ServiceMailStoreRecord
     {
         REFLECT_BODY();
         PROPERTY()
@@ -143,7 +143,7 @@ namespace sw
 namespace sw
 {
     /** @brief 우편 넣기와 레코드 형식 함수 모음입니다. 저장소 스레드에서 부릅니다. */
-    struct SW_GF_API ServiceMail
+    struct SW_GAME_API ServiceMail
     {
         static const ServiceRecordTable<ServiceMailStoreRecord>&        getMailTable();
         static const ServiceRecordTable<ServiceMailSentRecord>&         getSentTable();

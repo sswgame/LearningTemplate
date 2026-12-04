@@ -21,7 +21,7 @@ namespace sw
      *          `step` 마다 그 포즈를 줍니다. 블렌드 도중에 다시 시작하면 그 순간의 섞인 포즈를 고정해 출발점으로 둡니다. 어느 쪽이든 시작한 순간
      *          화면이 튀지 않습니다. 처음 포즈(아직 낸 포즈가 없다)는 블렌드 없이 바로 붙습니다.
      */
-    class SW_GF_API CameraPoseBlender
+    class SW_GAME_API CameraPoseBlender
     {
     public:
         CameraPoseBlender();

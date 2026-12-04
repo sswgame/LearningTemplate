@@ -51,7 +51,7 @@ namespace sw
      *          언리얼 Chaos Vehicle 의 운전자 IK 기울임 · Cinemachine Impulse 의 착지 충격과 같은 자리다(기억에 의존).
      */
     REFLECT()
-    struct SW_GF_API RideFeelSettings
+    struct SW_GAME_API RideFeelSettings
     {
         REFLECT_BODY();
 
@@ -95,7 +95,7 @@ namespace sw
      *          빈 좌석을 찾을 때 씬을 순회하지 않도록 레지스트리(`ComponentRegistry`)에 등록한다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Vehicle Seat", Tooltip = "Seat on a vehicle: socket, exit spot, rider pose; the driver seat hands the vehicle pawn to the rider's controller" )
-    class SW_GF_API VehicleSeatComponent : public Component
+    class SW_GAME_API VehicleSeatComponent : public Component
     {
     public:
         /** @brief @p riderPawn 을 @p seat 에 태웁니다. */

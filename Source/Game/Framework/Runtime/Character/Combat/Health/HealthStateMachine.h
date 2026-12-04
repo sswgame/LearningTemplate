@@ -33,7 +33,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `HealthStateMachine::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API HealthRules
+    struct SW_GAME_API HealthRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 1.0 )
@@ -141,7 +141,7 @@ namespace sw
      *          그래서 주인 컴포넌트의 상태 칸으로 들어가면 오브젝트 스냅숏 · 상태 해시도 같은 칸을 싣는다.
      */
     REFLECT()
-    class SW_GF_API HealthStateMachine
+    class SW_GAME_API HealthStateMachine
     {
     public:
         REFLECT_BODY();

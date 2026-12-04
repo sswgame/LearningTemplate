@@ -18,7 +18,7 @@ namespace sw
      * @struct GamePackDataUtil
      * @brief 팩 루트와 데이터 종류 이름으로 팩 안 데이터 경로를 만듭니다.
      */
-    struct SW_GF_API GamePackDataUtil
+    struct SW_GAME_API GamePackDataUtil
     {
         /**
          * @brief 팩 @p packRoot 안의 데이터 종류 @p kindLabel 파일(또는 폴더) 경로를 @p outPath 에 만듭니다.

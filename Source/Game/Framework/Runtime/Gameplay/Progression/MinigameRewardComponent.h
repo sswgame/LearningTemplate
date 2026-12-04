@@ -81,7 +81,7 @@ namespace sw
      * @brief 미니게임 결과 값을 같은 오브젝트의 `AbilitySystemComponent` 이펙트와 플레이어 상태 오브젝트의 지갑 · 평판 · 퀘스트 일지에 넘기는 받는 쪽입니다(파일 머리말 참고).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Minigame Reward", Tooltip = "Turns minigame result values into ability effects on this object and wallet, reputation and quest progress on the player state object" )
-    class SW_GF_API MinigameRewardComponent : public Component
+    class SW_GAME_API MinigameRewardComponent : public Component
     {
     public:
         REFLECT_BODY();

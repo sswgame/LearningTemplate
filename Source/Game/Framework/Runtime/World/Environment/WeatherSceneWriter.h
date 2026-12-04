@@ -25,7 +25,7 @@ namespace sw
     enum class WeatherSceneTarget : uint8;
 
     /** @class WeatherSceneWriter @brief 판 상태의 날씨를 카탈로그의 바인딩대로 씬 값과 소리에 씁니다(파일 머리말 참고). 게임 스레드, 틱 밖에서만 씁니다. */
-    class SW_GF_API WeatherSceneWriter
+    class SW_GAME_API WeatherSceneWriter
     {
     public:
         WeatherSceneWriter();
@@ -84,7 +84,7 @@ namespace sw
      *          묶음은 프로세스에 한 벌이라(에셋 캐시) 닫을 때 쓴 칸을 연 때의 값으로 되돌린다 — 다음 씬 · 다음 시나리오가 비 온 땅을 물려받지 않는다.
      *          열기 · 쓰기 · 닫기는 게임 스레드에서 한다(묶음은 게임 스레드만 고친다 — `MaterialParameterCollection`).
      */
-    class SW_GF_API WeatherMaterialWriter
+    class SW_GAME_API WeatherMaterialWriter
     {
     public:
         WeatherMaterialWriter();

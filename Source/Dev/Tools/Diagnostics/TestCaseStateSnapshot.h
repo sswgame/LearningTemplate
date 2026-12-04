@@ -21,7 +21,7 @@ namespace sw
 namespace sw
 {
     /** @brief 케이스 경계의 상태 읽기입니다. 실행(`TestRunner::run`)을 부르는 쪽이 값으로 듭니다. 테스트 스레드(게임 스레드)에서만 부릅니다. */
-    class SW_DEVTOOLS_API TestCaseStateSnapshot
+    class SW_DEV_TOOLS_API TestCaseStateSnapshot
     {
     public:
         TestCaseStateSnapshot();

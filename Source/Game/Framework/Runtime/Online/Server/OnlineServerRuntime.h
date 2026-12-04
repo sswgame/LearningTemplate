@@ -81,7 +81,7 @@ namespace sw
      * @class OnlineServerRuntime
      * @brief 온라인 서비스 서버 하나입니다.
      */
-    class SW_GF_API OnlineServerRuntime
+    class SW_GAME_API OnlineServerRuntime
     {
     public:
         static constexpr const utf8* kHealthCheckName = "online_services";

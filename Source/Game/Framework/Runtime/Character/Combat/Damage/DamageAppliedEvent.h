@@ -21,7 +21,7 @@ namespace sw
      *          한 오브젝트의 피격만 받으려면 어빌리티 시스템의 피격 게임플레이 이벤트(`CombatAttributeSet::getHitEventTag`)를 쓴다.
      *          대상은 핸들이다. 큐로 받았다면 그 사이 대상이 사라졌을 수 있으므로 핸들로 대상을 찾아 확인한다.
      */
-    struct SW_GF_API DamageAppliedEvent final : EventBase
+    struct SW_GAME_API DamageAppliedEvent final : EventBase
     {
         GameObjectHandle       _instigator;   ///< 피해를 낸 쪽(쏘거나 휘두른 오브젝트). 모르면 무효 핸들
         GameObjectHandle       _target;       ///< 피해를 받은 유닛

@@ -29,7 +29,7 @@ namespace sw
      * @class ControlSceneRewindWorld
      * @brief 장면 하나를 `IIntentRewindWorld` 로 보이게 하는 짝입니다. 넘긴 참조들은 이 객체보다 오래 살아야 합니다.
      */
-    class SW_GF_API ControlSceneRewindWorld final : public IIntentRewindWorld
+    class SW_GAME_API ControlSceneRewindWorld final : public IIntentRewindWorld
     {
     public:
         /**

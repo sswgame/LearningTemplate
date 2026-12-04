@@ -46,7 +46,7 @@ namespace sw
 namespace sw
 {
     /** @brief 물리 없이 트랜스폼으로 붙이는 폴백입니다. */
-    class SW_GF_API TransformGrabPhysics final : public IGrabPhysics
+    class SW_GAME_API TransformGrabPhysics final : public IGrabPhysics
     {
     public:
         [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
@@ -61,7 +61,7 @@ namespace sw
      * @brief 강체를 키네마틱으로 손에 붙이고(트랜스폼을 따르며, 밀린 것이 속도를 받음), 놓을 때 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리) 동적이면 속도를 줍니다. 3D 강체와 2D 강체를 모두 지원합니다.
      *        강체가 없는 대상은 트랜스폼 폴백(`TransformGrabPhysics`)과 같게 동작합니다. 서비스가 없을 때 `GrabberComponent` 가 쓰는 기본 백엔드입니다.
      */
-    class SW_GF_API RigidBodyGrabPhysics final : public IGrabPhysics
+    class SW_GAME_API RigidBodyGrabPhysics final : public IGrabPhysics
     {
     public:
         [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
@@ -83,7 +83,7 @@ namespace sw
      *          하프라이프 2 · 유니티 Starter Assets 의 "한 키로 들고 다시 눌러 놓기" 와 같다. 버튼이 비면 입력을 듣지 않는다(코드 · 개발 명령만).
      */
     REFLECT( Category = "Interaction", DisplayName = "Grabber", Tooltip = "Grab, carry, throw or attach one object through the grab physics interface" )
-    class SW_GF_API GrabberComponent : public Component
+    class SW_GAME_API GrabberComponent : public Component
     {
     public:
         REFLECT_BODY();

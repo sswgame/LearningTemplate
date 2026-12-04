@@ -21,7 +21,7 @@ namespace sw
      * @brief 탄 값(`ProjectileDef`) → 무기 수정자 → 부착물 수정자를 얹은 한 발의 값입니다. 각도는 도, 시간은 초, 거리는 m 입니다.
      * @details 탄의 태그 · 맞음 동작 · 궤적은 수정자가 바꾸지 않고 그대로 옮긴다. 피해는 숫자뿐이라 쓰는 쪽이 어빌리티 피해 이펙트(SetByCaller)나 자기 체력으로 넘긴다.
      */
-    struct SW_GF_API ResolvedShot
+    struct SW_GAME_API ResolvedShot
     {
         hashed_string               _projectileID{};
         TagContainer                _tags{};

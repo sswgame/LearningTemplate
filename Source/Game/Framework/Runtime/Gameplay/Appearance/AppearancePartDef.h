@@ -48,7 +48,7 @@ namespace sw
      * @details 언리얼 Material Slot(슬롯 이름으로 덮기) · 유니티 `Renderer.materials`(서브메시 번호)의 자리다. 번호가 아니라 이름으로 짚어 메시를 다시 임포트해 구간 순서가 바뀌어도 데이터가 그대로 맞다.
      */
     REFLECT()
-    struct SW_GF_API AppearanceSectionDef
+    struct SW_GAME_API AppearanceSectionDef
     {
         REFLECT_BODY();
 
@@ -100,7 +100,7 @@ namespace sw
      *          모은 값에 없는 채널은 중립 0 이다(`BodyChannelLayerDef.h`).
      */
     REFLECT()
-    struct SW_GF_API AppearanceChannelMaterialDef
+    struct SW_GAME_API AppearanceChannelMaterialDef
     {
         REFLECT_BODY();
 
@@ -123,7 +123,7 @@ namespace sw
 
     /** @brief 이름 붙은 변형입니다. 메시(또는 스프라이트) · 머티리얼 · 스켈레톤 · 구간 머티리얼 · 머티리얼 값을 바꿉니다. 비워 둔 항목은 기본값을 씁니다. */
     REFLECT()
-    struct SW_GF_API AppearancePartVariantDef
+    struct SW_GAME_API AppearancePartVariantDef
     {
         REFLECT_BODY();
 
@@ -162,7 +162,7 @@ namespace sw
 
     /** @brief 부품 하나입니다. */
     REFLECT()
-    struct SW_GF_API AppearancePartDef
+    struct SW_GAME_API AppearancePartDef
     {
         REFLECT_BODY();
 

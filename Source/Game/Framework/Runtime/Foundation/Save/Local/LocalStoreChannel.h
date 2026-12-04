@@ -28,7 +28,7 @@ namespace sw
      * @class LocalStoreChannel
      * @brief 로컬 저장소 하나를 열고 요청별 완료 콜백을 요청 순서대로 부릅니다. 한 스레드(주인의 스레드)에서만 쓴다.
      */
-    class SW_GF_API LocalStoreChannel
+    class SW_GAME_API LocalStoreChannel
     {
     public:
         /** @brief 끝난 요청 하나를 받습니다. */

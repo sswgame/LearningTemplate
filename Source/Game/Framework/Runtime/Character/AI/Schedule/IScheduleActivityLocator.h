@@ -68,7 +68,7 @@ namespace sw
      * @brief 카탈로그의 `<Spot>` 을 나눠 주는 기본 제공자입니다.
      * @details 같은 지역, 가까운 슬롯, 카탈로그 순서로 고릅니다. 겹치는 시간 창의 예약이 `capacity` 만큼 차면 그 슬롯은 찬 것입니다.
      */
-    class SW_GF_API ScheduleSpotLocator : public IScheduleActivityLocator
+    class SW_GAME_API ScheduleSpotLocator : public IScheduleActivityLocator
     {
     public:
         ScheduleSpotLocator();

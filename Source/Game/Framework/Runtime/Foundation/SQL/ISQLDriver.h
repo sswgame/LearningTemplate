@@ -46,7 +46,7 @@ namespace sw
 namespace sw
 {
     /** @brief 매개변수나 열의 값 하나입니다. 문자열과 바이트는 `_bytes` 에 담깁니다. */
-    struct SW_GF_API SQLValue
+    struct SW_GAME_API SQLValue
     {
         vector<uint8> _bytes{};
         int64         _integer{ 0 };

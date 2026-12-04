@@ -23,7 +23,7 @@ namespace sw
      * @details 수동 세이브 · 간격 자동 저장 · 종료 저장이 모두 `GameInstance::captureSnapshot( SaveGame )` 을 지나므로 거기서 이 문을 본다.
      *          자동 저장 관리자는 막힌 동안 요청을 버리지 않고 기다렸다가 풀린 뒤 저장한다.
      */
-    class SW_GF_API SaveLock final
+    class SW_GAME_API SaveLock final
     {
     public:
         SaveLock();

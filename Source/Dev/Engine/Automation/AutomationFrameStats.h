@@ -30,7 +30,7 @@ namespace sw
     };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */
-    class SW_ENGINE_DEV_API AutomationFrameStats
+    class SW_DEV_ENGINE_API AutomationFrameStats
     {
     public:
         AutomationFrameStats();

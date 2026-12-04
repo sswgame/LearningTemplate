@@ -21,7 +21,7 @@ namespace sw
      *          (에디터 미리보기 창 · 씬 둘) 결과가 한 표에 섞이지 않는다(언리얼 Map Check 의 월드별 메시지 로그와 같다). 맵 검사 패널은 활성 씬의 표를 읽는다.
      *          출처의 결과는 출처와 함께 사라집니다 — `GameObject` 소멸자가 자기 매니저의 표에서 자기 ID 를 지운다. 여러 스레드(로드 워커)에서 쓸 수 있습니다.
      */
-    class SW_ENGINE_DEV_API ValidationIssueLog
+    class SW_DEV_ENGINE_API ValidationIssueLog
     {
     public:
         ValidationIssueLog()                                       = default;

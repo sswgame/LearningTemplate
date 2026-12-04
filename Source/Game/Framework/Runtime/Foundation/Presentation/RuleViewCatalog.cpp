@@ -46,5 +46,5 @@ namespace sw
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RuleViewCatalog>::acquire`). */
-    SW_MODULE_SHARED_ASSET_CACHE( RuleViews, RuleViewCatalog, SW_GF_API, RuleViewCatalog::kAssetType.withLoader( AssetTypeLoader::of<RuleViewCatalog>( MemoryTag::Game ) ) );
+    SW_MODULE_SHARED_ASSET_CACHE( RuleViews, RuleViewCatalog, SW_GAME_API, RuleViewCatalog::kAssetType.withLoader( AssetTypeLoader::of<RuleViewCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

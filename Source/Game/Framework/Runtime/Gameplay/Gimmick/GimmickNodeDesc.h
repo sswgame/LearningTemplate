@@ -16,7 +16,7 @@ namespace sw
 {
     /** @brief 저장되는 노드 하나입니다. id, 종류, 매개변수 문자열("openTime=0.5; openOffset=0 3 0")을 담습니다. */
     REFLECT()
-    struct SW_GF_API GimmickNodeDesc
+    struct SW_GAME_API GimmickNodeDesc
     {
         REFLECT_BODY();
 
@@ -36,7 +36,7 @@ namespace sw
 {
     /** @brief 저장되는 배선 하나입니다. "node.Output" 에서 "node.Input" 으로 이어집니다. */
     REFLECT()
-    struct SW_GF_API GimmickWireDesc
+    struct SW_GAME_API GimmickWireDesc
     {
         REFLECT_BODY();
 

@@ -27,7 +27,7 @@ namespace sw
     class SubsystemCollection;
 
     /** @class IDevToolsClientPart @brief 개발 도구의 클라이언트 전용 부분입니다. 게임 스레드에서 부릅니다. */
-    class SW_DEVTOOLS_API IDevToolsClientPart
+    class SW_DEV_TOOLS_API IDevToolsClientPart
     {
     public:
         virtual ~IDevToolsClientPart() = default;

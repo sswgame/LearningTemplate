@@ -74,7 +74,7 @@ namespace sw
 namespace sw
 {
     /** @brief 재질 하나입니다. 플래그 비트와 이름 붙은 수치(다 타는 스텝 수 등)를 담습니다. */
-    struct SW_GF_API ElementMaterialDef
+    struct SW_GAME_API ElementMaterialDef
     {
         hashed_string         _id{};
         vector<hashed_string> _listParamName{};
@@ -90,7 +90,7 @@ namespace sw
 {
     /** @brief 상태 하나입니다. 셀마다 최대 `ElementRuleCatalog::kMaxStatusCount` 개를 가질 수 있습니다. */
     REFLECT()
-    struct SW_GF_API ElementStatusDef
+    struct SW_GAME_API ElementStatusDef
     {
         REFLECT_BODY();
 
@@ -104,7 +104,7 @@ namespace sw
 
     /** @brief 이름 하나만 받는 선언(`<Flag id/>` · `<Stimulus id>`)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API ElementNameParams
+    struct SW_GAME_API ElementNameParams
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()
-    struct SW_GF_API ElementRuleRootParams
+    struct SW_GAME_API ElementRuleRootParams
     {
         REFLECT_BODY();
 
@@ -126,7 +126,7 @@ namespace sw
 
     /** @brief 자극 규칙(`<On …/>`)의 칸입니다. 이름은 이 표에서 앞에 선언한 것만 가리키며, 읽기가 번호로 바꾼다. */
     REFLECT()
-    struct SW_GF_API ElementStimulusRuleParams
+    struct SW_GAME_API ElementStimulusRuleParams
     {
         REFLECT_BODY();
 
@@ -154,7 +154,7 @@ namespace sw
 
     /** @brief 스텝 규칙(`<Expire>` · `<Convert>` · `<Spread>`)의 칸입니다. 이름은 읽기가 번호로 바꾼다. */
     REFLECT()
-    struct SW_GF_API ElementStepRuleParams
+    struct SW_GAME_API ElementStepRuleParams
     {
         REFLECT_BODY();
 
@@ -234,7 +234,7 @@ namespace sw
      * @class ElementRuleCatalog
      * @brief 재질, 플래그, 상태, 자극, 스텝 규칙의 테이블입니다. XML 로 읽거나 코드로 만들 수 있고 결과는 같습니다. 테이블은 바꾸지 않으므로 여러 격자가 참조해서 씁니다.
      */
-    class SW_GF_API ElementRuleCatalog
+    class SW_GAME_API ElementRuleCatalog
     {
     public:
         /** @brief 이 데이터 종류입니다(등록은 `ElementRuleCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ElementRuleCatalog>` 는 경로 규칙으로 가른다. */
@@ -300,5 +300,5 @@ namespace sw
      * @brief 공유 캐시("elementrules")는 GameFramework 가 인스턴스화합니다(`ElementRuleCatalog.cpp`). 쓰는 쪽은 `SharedAssetCache<ElementRuleCatalog>::acquire` 로 받습니다(같은 경로는 같은 객체).
      * @details 파일을 고치면 에디터 핫 리로드가 캐시에서 떼어 내고 `getReloadCount` 를 늘린다 — 쥔 쪽은 옛 테이블을 쥐고 있다가 다시 받는다.
      */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ElementRuleCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ElementRuleCatalog );
 } // namespace sw

@@ -23,7 +23,7 @@ namespace sw
 {
     /** @struct MaterialGraphLayerLimits @brief 머티리얼 층의 상한입니다. 층마다 칸 · 텍스처 표본 · 섞기 줄이 늘어 셰이더 비용의 상한을 데이터로 둔다. */
     REFLECT()
-    struct SW_DEVTOOLS_API MaterialGraphLayerLimits
+    struct SW_DEV_TOOLS_API MaterialGraphLayerLimits
     {
         REFLECT_BODY();
 
@@ -64,7 +64,7 @@ namespace sw
     };
 
     /** @brief 컴파일 결과입니다. `_listIssue` 가 비어야 `_hlsl` 을 쓸 수 있습니다. */
-    struct SW_DEVTOOLS_API MaterialGraphCompileResult
+    struct SW_DEV_TOOLS_API MaterialGraphCompileResult
     {
         string                     _hlsl;
         vector<MaterialGraphField> _listField;

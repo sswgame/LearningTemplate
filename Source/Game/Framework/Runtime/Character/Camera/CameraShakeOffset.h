@@ -65,7 +65,7 @@ namespace sw
 namespace sw
 {
     /** @brief 진행 중인 충격 하나입니다. */
-    struct SW_GF_API CameraImpulse
+    struct SW_GAME_API CameraImpulse
     {
         CameraImpulseDef _def{};
         float3           _origin{};
@@ -85,7 +85,7 @@ namespace sw
      * @class CameraImpulseListener
      * @brief 충격들을 받아 시간을 흘리고, 충격을 받는 위치에서의 합을 냅니다. 디렉터와 카메라 매니저가 하나씩 보관합니다.
      */
-    class SW_GF_API CameraImpulseListener
+    class SW_GAME_API CameraImpulseListener
     {
     public:
         CameraImpulseListener();
@@ -128,7 +128,7 @@ namespace sw
 namespace sw
 {
     /** @brief 진행 중인 시야각 킥 하나입니다. */
-    struct SW_GF_API CameraFieldOfViewKick
+    struct SW_GAME_API CameraFieldOfViewKick
     {
         CameraFieldOfViewKickDef _def{};
         float32                  _elapsed{ 0.0f };
@@ -145,7 +145,7 @@ namespace sw
      * @class CameraFieldOfViewKickListener
      * @brief 시야각 킥들을 받아 시간을 흘리고, 섞인 포즈의 시야각 · 직교 높이에 곱할 배율을 냅니다. 디렉터가 하나 듭니다.
      */
-    class SW_GF_API CameraFieldOfViewKickListener
+    class SW_GAME_API CameraFieldOfViewKickListener
     {
     public:
         /** @brief 배율의 하한입니다. 킥이 겹쳐 시야각이 0 이나 음수가 되지 않게 합니다. */

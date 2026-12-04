@@ -64,7 +64,7 @@ namespace sw
      * @details 합치는 순서는 한 벌이다 — 탄의 값 → 무기의 수정자 → 부착물의 수정자를 적힌 순서대로 얹는다(`ResolvedShot::resolve`). 정수 칸(관통 · 튕김)은 얹은 뒤 반올림한다.
      */
     REFLECT()
-    struct SW_GF_API ShotModifierDef
+    struct SW_GAME_API ShotModifierDef
     {
         REFLECT_BODY();
 
@@ -78,7 +78,7 @@ namespace sw
 
     /** @brief 탄의 `<OnHit when="tag(Enemy.Armored)" call="flag.add(armorHits, 1)"/>` 한 줄의 글입니다. 읽을 때 `ProjectileHitAction` 으로 컴파일합니다. */
     REFLECT()
-    struct SW_GF_API ProjectileHitActionDef
+    struct SW_GAME_API ProjectileHitActionDef
     {
         REFLECT_BODY();
 
@@ -104,7 +104,7 @@ namespace sw
      *          관통 · 튕김 · 폭발 · 유도는 단일 발사체 시뮬레이션(`ProjectileSimulation`)이 읽고, 피해 감쇠 · 머리 배율은 피해 계산(`ResolvedShot::computeDamage`)이 읽는다.
      */
     REFLECT()
-    struct SW_GF_API ProjectileDef
+    struct SW_GAME_API ProjectileDef
     {
         REFLECT_BODY();
 
@@ -166,7 +166,7 @@ namespace sw
      * @brief `<ProjectileCatalog><Projectile id="rifle_round" tags="Ammo.Rifle" damage="14" range="90"/></ProjectileCatalog>` 를 읽습니다.
      * @details 틀린 칸 · 틀린 식 · 모르는 동작 이름은 그 줄을 넣지 않는 오류다(자르지 않는다).
      */
-    class SW_GF_API ProjectileCatalog : public GameCatalog<ProjectileDef, XMLCatalog<ProjectileCatalog>>
+    class SW_GAME_API ProjectileCatalog : public GameCatalog<ProjectileDef, XMLCatalog<ProjectileCatalog>>
     {
         friend class XMLCatalog<ProjectileCatalog>;
 
@@ -183,5 +183,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ProjectileCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ProjectileCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, ProjectileCatalog );
 } // namespace sw

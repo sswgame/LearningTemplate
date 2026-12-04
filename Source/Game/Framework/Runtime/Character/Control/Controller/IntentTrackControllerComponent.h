@@ -30,7 +30,7 @@ namespace sw
      *          조종 시스템의 `quantize` 를 다시 거쳐도 그대로다. 언리얼 리플레이 스펙테이터 · 유니티 `InputTestFixture` 의 행동 층 판입니다.
      */
     REFLECT( Category = "Control", DisplayName = "Intent Track Controller", Tooltip = "Plays recorded control intents (a .swreplay track or a scenario step) tick by tick" )
-    class SW_GF_API IntentTrackControllerComponent : public ControllerComponent
+    class SW_GAME_API IntentTrackControllerComponent : public ControllerComponent
     {
     public:
         REFLECT_BODY();

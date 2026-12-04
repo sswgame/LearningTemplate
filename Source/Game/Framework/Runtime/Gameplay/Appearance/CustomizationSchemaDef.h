@@ -50,7 +50,7 @@ namespace sw
 
     /** @brief 슬라이더와 색 값이 움직이는 대상 하나입니다. 슬라이더는 범위 [min, max] 를 [from, to] 로 옮겨서 씁니다. */
     REFLECT()
-    struct SW_GF_API CustomizationDriveDef
+    struct SW_GAME_API CustomizationDriveDef
     {
         REFLECT_BODY();
 
@@ -91,7 +91,7 @@ namespace sw
      * @details 종류마다 받는 칸은 아래 파생 구조체가 정한다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
      */
     REFLECT()
-    struct SW_GF_API CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationParamEntryParams
     {
         REFLECT_BODY();
 
@@ -105,7 +105,7 @@ namespace sw
 
     /** @brief `<Slider>` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API CustomizationSliderParams : public CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationSliderParams : public CustomizationParamEntryParams
     {
         REFLECT_BODY();
 
@@ -117,7 +117,7 @@ namespace sw
 
     /** @brief `<Color>` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API CustomizationColorParams : public CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationColorParams : public CustomizationParamEntryParams
     {
         REFLECT_BODY();
 
@@ -127,7 +127,7 @@ namespace sw
 
     /** @brief `<Attachment>` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API CustomizationAttachmentParams : public CustomizationParamEntryParams
+    struct SW_GAME_API CustomizationAttachmentParams : public CustomizationParamEntryParams
     {
         REFLECT_BODY();
 
@@ -137,7 +137,7 @@ namespace sw
 
     /** @brief 선택지(`<Option …/>`)의 칸입니다(파일 스키마 — 회전은 파일 글 그대로 도 단위). */
     REFLECT()
-    struct SW_GF_API CustomizationOptionParams
+    struct SW_GAME_API CustomizationOptionParams
     {
         REFLECT_BODY();
 
@@ -162,7 +162,7 @@ namespace sw
 
     /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 선택지 목록은 손으로 푼다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
     REFLECT()
-    struct SW_GF_API CustomizationConditionParams
+    struct SW_GAME_API CustomizationConditionParams
     {
         REFLECT_BODY();
 
@@ -238,7 +238,7 @@ namespace sw
     struct CustomizationSchemaDef;
 
     /** @brief 매개변수 하나입니다. */
-    struct SW_GF_API CustomizationParamDef
+    struct SW_GAME_API CustomizationParamDef
     {
         vector<CustomizationDriveDef>     _listDrive{};
         vector<CustomizationOptionDef>    _listOption{};
@@ -286,7 +286,7 @@ namespace sw
      *          유니티 `ISerializationCallbackReceiver::OnAfterDeserialize`(읽은 뒤 옛 칸을 새 칸으로 옮긴다)와 같은 자리를, 분기 코드 대신 데이터 단계로 둔다.
      */
     REFLECT()
-    struct SW_GF_API CustomizationSchemaDef
+    struct SW_GAME_API CustomizationSchemaDef
     {
         REFLECT_BODY();
 
@@ -342,7 +342,7 @@ namespace sw
      *        <Option name="Full" visual="beard_full"/></Choice><Slider name="BeardLength"><Condition parameter="Beard" options="Full"/></Slider></Schema></CustomizationSchemaCatalog>` 형식으로 읽습니다.
      * @details 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 그래서 조건끼리 순환할 수 없고, 정규화가 앞에서 뒤로 한 번에 끝난다.
      */
-    class SW_GF_API CustomizationSchemaCatalog
+    class SW_GAME_API CustomizationSchemaCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

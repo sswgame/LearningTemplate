@@ -32,7 +32,7 @@ namespace sw
          * @brief 등록 목록입니다(등록 순서 · 이름은 전역 변수 이름). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
          *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드에서만 만진다.
          */
-        SW_ENGINE_DEV_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
+        SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -49,14 +49,14 @@ namespace sw
     {
     public:
         /** @brief 지금 쓰는 등록입니다. 자동 플레이가 없는 게임이면 nullptr 입니다. */
-        SW_ENGINE_DEV_API static const GameAutoplayRegistration* findActive();
+        SW_DEV_ENGINE_API static const GameAutoplayRegistration* findActive();
         /** @brief 자동 플레이가 켜져 있으면 true 입니다(등록이 없으면 false). */
-        SW_ENGINE_DEV_API static bool isOn();
+        SW_DEV_ENGINE_API static bool isOn();
         /**
          * @brief 켜거나 끕니다. 전역 변수 표를 거쳐 값을 써 변경 콜백 · 패널이 같이 따릅니다(표가 없으면 값에 바로 씁니다).
          * @return 등록이 없으면 false
          */
-        SW_ENGINE_DEV_API static bool setOn( bool bOn );
+        SW_DEV_ENGINE_API static bool setOn( bool bOn );
     };
 
     /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

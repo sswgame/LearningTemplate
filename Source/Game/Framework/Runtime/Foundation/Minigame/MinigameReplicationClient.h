@@ -25,7 +25,7 @@ namespace sw
      * @class MinigameReplicationClient
      * @brief 클라이언트 쪽 — 받은 목록을 들고, 준비를 알립니다. 세우는 일은 `MinigameSubsystem` 가 합니다.
      */
-    class SW_GF_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, MinigameNetMessage::State>
+    class SW_GAME_API MinigameReplicationClient : public NetTableHandler<MinigameReplicationClient, MinigameNetMessage::Table, MinigameNetMessage::State>
     {
     public:
         MinigameReplicationClient();

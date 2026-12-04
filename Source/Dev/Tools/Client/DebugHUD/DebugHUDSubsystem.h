@@ -46,7 +46,7 @@ namespace sw
      *
      *          게임 스레드에서만 쓴다. 개발 도구(`DevToolsHostSubsystem`)가 기동 단계 서브시스템으로 더하고 씬 틱 뒤(`UISubsystem::update` 앞)에 `update` 를 부른다.
      */
-    class SW_DEVTOOLS_API DebugHUDSubsystem final : public Subsystem
+    class SW_DEV_TOOLS_API DebugHUDSubsystem final : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다. */

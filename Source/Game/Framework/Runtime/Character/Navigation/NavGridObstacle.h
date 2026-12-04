@@ -14,7 +14,7 @@ namespace sw
     struct WorldOrigin;
 
     /** @struct NavGridObstacle @brief 파일 머리말 참고. */
-    struct SW_GF_API NavGridObstacle
+    struct SW_GAME_API NavGridObstacle
     {
         /**
          * @brief 바디 @p body 의 셰이프 경계(절대 자리의 축 상자)에서 @p clearance 안에 가운데가 드는 칸을 막고 그 수를 반환합니다. 격자 밖의 칸은 세지 않습니다.

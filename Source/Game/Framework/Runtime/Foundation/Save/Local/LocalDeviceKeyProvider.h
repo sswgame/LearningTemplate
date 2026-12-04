@@ -25,7 +25,7 @@ namespace sw
      * @class LocalDeviceKeyProvider
      * @brief 키 파일 하나의 장치 키입니다. 한 번 읽으면 메모리에 둔다(아무 스레드에서나).
      */
-    class SW_GF_API LocalDeviceKeyProvider final : public ILocalStoreKeyProvider
+    class SW_GAME_API LocalDeviceKeyProvider final : public ILocalStoreKeyProvider
     {
     public:
         static constexpr const utf8* kKeyFileName = "device.key";

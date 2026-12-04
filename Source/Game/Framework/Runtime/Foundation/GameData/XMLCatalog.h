@@ -24,7 +24,7 @@ namespace sw
      *          쿠커가 팩에 담기 전에 같은 표로 같은 검사를 한다 — 에디터 · 쿠커 · 런타임이 같은 답을 낸다. 팩의 카탈로그는 이진 쿠킹본(`XMLBinary`)이라 배포 읽기는 글자 해석도 이 검사도 하지 않는다.
      *          `GameDataXML::loadFromAsset` · `loadFromDetachedText`(다른 카탈로그를 함께 받는 문맥 버전 포함)도 이 몸통을 쓴다 — 문서 열기 · 루트 찾기는 여기 하나다.
      */
-    struct SW_GF_API XMLCatalogLoader
+    struct SW_GAME_API XMLCatalogLoader
     {
         using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
@@ -62,7 +62,7 @@ namespace sw
      *          항목 포인터를 프레임을 넘어 들지 않고 id 로 다시 찾는다. 항목에서 지은 것이 있으면 `SharedAssetCache<카탈로그>::getReloadCount` 가 바뀔 때 다시 짓는다.
      *          테스트와 에디터 미리보기는 `loadFromDetachedText` 로 자기 사본을 만든다(파일이 아니라 글이다).
      * @code
-     *     class SW_GF_API CropCatalog : public XMLCatalog<CropCatalog>
+     *     class SW_GAME_API CropCatalog : public XMLCatalog<CropCatalog>
      *     {
      *         friend class XMLCatalog<CropCatalog>;
      *     ...

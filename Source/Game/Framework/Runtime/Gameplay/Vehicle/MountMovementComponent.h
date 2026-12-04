@@ -40,7 +40,7 @@ namespace sw
      * @details 걸음새 상한 · 질주 허용(스태미나 · 유대)은 키트가 정하는 값이지만 걸음에 들므로 상태로 싣는다 — 다시 돌리는 걸음이 지금 값이 아니라 그 걸음의 값을 쓴다.
      */
     REFLECT()
-    struct SW_GF_API MountMoveState
+    struct SW_GAME_API MountMoveState
     {
         REFLECT_BODY();
 
@@ -85,7 +85,7 @@ namespace sw
      *          컨트롤러가 있는 탈것은 켤 수 없다(오류) — 물리 이동은 서버 권위 + 보간으로 둔다(언리얼 Chaos 차량의 기본 복제와 같다).
      */
     REFLECT( Category = "Vehicle", DisplayName = "Mount Movement", Tooltip = "Control intent -> gait (idle, walk, trot, canter, gallop), steering and root motion for a ridden animal" )
-    class SW_GF_API MountMovementComponent : public Component
+    class SW_GAME_API MountMovementComponent : public Component
     {
     public:
         REFLECT_BODY();

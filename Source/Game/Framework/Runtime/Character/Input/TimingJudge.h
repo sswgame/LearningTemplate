@@ -58,7 +58,7 @@ namespace sw
      * @brief 창은 좁은 것부터 봅니다. 이른 쪽과 늦은 쪽 폭을 따로 둘 수 있습니다. 입력 지연을 보정하려고 늦게 누르는 쪽을 너그럽게 둘 때 씁니다.
      *        XML: `<TimingWindows><Window grade="Cool" earlySeconds="0.025" lateSeconds="0.03" score="300"/>...</TimingWindows>`
      */
-    class SW_GF_API TimingJudge
+    class SW_GAME_API TimingJudge
     {
     public:
         void setWindows( const vector<TimingWindow>& listWindow );

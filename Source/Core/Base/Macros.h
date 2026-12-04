@@ -177,7 +177,7 @@ namespace sw::internal
 
 // ------------------------------------------------------------------------------
 // 7) DLL export / import — Engine.dll 은 SW_API, 게임/에디터 모듈은 SW_MODULE_API
-//    플랫폼 갈래는 아래 원시 매크로 넷에만 둔다. 라이브러리마다의 매크로(SW_GF_API · SW_EDITOR_API · SW_DEVTOOLS_API …)는 자기 `<X>_EXPORTS` · `<X>_IMPORTS`
+//    플랫폼 갈래는 아래 원시 매크로 넷에만 둔다. 라이브러리마다의 매크로(SW_GAME_API · SW_EDITOR_API · SW_DEV_TOOLS_API …)는 자기 `<X>_EXPORTS` · `<X>_IMPORTS`
 //    정의(CMake `sw_configure_dll_exports`)로 넷 가운데 하나를 고르기만 한다. 언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 정의하는 자리다.
 // ------------------------------------------------------------------------------
 #if defined( SW_PLATFORM_WINDOWS )

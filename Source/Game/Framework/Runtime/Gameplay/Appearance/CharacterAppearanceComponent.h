@@ -92,7 +92,7 @@ namespace sw
      *          - 스폰한 부품과 조립이 붙인 구간 컴포넌트는 상태의 파생이라 세이브 · 스냅숏에 싣지 않는다(`setTransient`). 불러오면 받은 상태로 다시 조립한다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Appearance", Tooltip = "Assembles an appearance preset: body mesh, equipment on sockets and dye" )
-    class SW_GF_API CharacterAppearanceComponent : public Component
+    class SW_GAME_API CharacterAppearanceComponent : public Component
     {
     public:
         REFLECT_BODY();

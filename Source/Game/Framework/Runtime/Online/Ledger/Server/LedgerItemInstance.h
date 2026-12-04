@@ -30,7 +30,7 @@ namespace sw
 {
     /** @brief 인스턴스 아이템 하나의 상태입니다. 저장소 레코드(A)이며 GM 조회와 인벤토리 응답에 실을 수 있습니다. */
     REFLECT()
-    struct SW_GF_API LedgerItemState
+    struct SW_GAME_API LedgerItemState
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
@@ -51,7 +51,7 @@ namespace sw
 namespace sw
 {
     /** @brief 인스턴스 아이템의 자산 id 규칙과 상태 레코드 함수입니다. 저장소 함수는 저장소 스레드에서 부릅니다. */
-    struct SW_GF_API LedgerItemInstance
+    struct SW_GAME_API LedgerItemInstance
     {
         static constexpr int32 kMaxDefIDSize    = 24; ///< `item.` + 정의 + `-` + 16진 16자가 자산 id 상한(48) 안에 들어간다
         static constexpr int32 kMaxEnhanceLevel = 100;

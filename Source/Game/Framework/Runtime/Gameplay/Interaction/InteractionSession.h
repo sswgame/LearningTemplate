@@ -43,7 +43,7 @@ namespace sw
      * @class InteractionSession
      * @brief 정의 하나를 쥐고 진행합니다. 정의가 든 테이블을 다시 읽어도 진행 중인 세션은 옛 정의를 끝까지 읽습니다. 다시 쓰려면 `begin` 을 다시 부릅니다.
      */
-    class SW_GF_API InteractionSession
+    class SW_GAME_API InteractionSession
     {
     public:
         InteractionSession();

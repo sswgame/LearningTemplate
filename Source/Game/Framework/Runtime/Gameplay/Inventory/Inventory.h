@@ -68,7 +68,7 @@ namespace sw
      *          넘침 목록(`getOverflow`): 슬롯 수를 줄인 패치 뒤의 세이브처럼 담을 자리가 없는 아이템을 버리지 않고 든다. 세이브에 실리고, 자리가 나면 `moveOverflowToSlots` 가
      *          빈 슬롯으로 돌려받으며, UI 는 `takeOverflow` 로 꺼내 간다 — 게임들이 넘친 보상을 우편함 · 보관함(Destiny Postmaster, WoW 우편)으로 보내는 자리다.
      */
-    class SW_GF_API Inventory
+    class SW_GAME_API Inventory
     {
     public:
         static constexpr FormatDesc kStateFormat{ "INVT" };

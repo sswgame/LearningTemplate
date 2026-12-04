@@ -27,7 +27,7 @@ namespace sw
      *          `_faceMinSpeed` 보다 빠르면 주 메시의 요를 움직이는 쪽으로 `_turnRate` 만큼씩 돌린다. 처음 프레임과 순간이동(`_teleportDistance` 보다 큰 걸음)은 속도로 치지 않는다.
      */
     REFLECT( Category = "Character", DisplayName = "Move Animation", Tooltip = "Feeds the body's horizontal speed to the animator and faces where it moves" )
-    class SW_GF_API MoveAnimationComponent : public Component
+    class SW_GAME_API MoveAnimationComponent : public Component
     {
     public:
         REFLECT_BODY();

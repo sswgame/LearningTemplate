@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 슬롯 하나입니다. 테이블의 순서가 해석 순서입니다. */
     REFLECT()
-    struct SW_GF_API AppearanceSlotDef
+    struct SW_GAME_API AppearanceSlotDef
     {
         REFLECT_BODY();
 
@@ -36,7 +36,7 @@ namespace sw
 {
     /** @brief 슬롯 점유 그룹입니다. 이 점유를 가진 외형은 자기 슬롯 외에 나머지 슬롯도 차지하고, 그 슬롯의 장비를 가립니다. */
     REFLECT()
-    struct SW_GF_API SlotOccupancyDef
+    struct SW_GAME_API SlotOccupancyDef
     {
         REFLECT_BODY();
 
@@ -53,7 +53,7 @@ namespace sw
      * @brief `<SlotCatalog><Slot name="Head"/><Slot name="MainHand" accept="Weapon"/><Occupancy id="TwoHanded" slots="MainHand,OffHand"/></SlotCatalog>` 형식으로 읽습니다.
      * @details `makeEquipmentLayout` 이 `Equipment::initialize` 에 넘길 슬롯 문자열을 만든다. 그래서 게임플레이 슬롯과 외형 슬롯이 한 테이블에서 나온다.
      */
-    class SW_GF_API SlotCatalog
+    class SW_GAME_API SlotCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

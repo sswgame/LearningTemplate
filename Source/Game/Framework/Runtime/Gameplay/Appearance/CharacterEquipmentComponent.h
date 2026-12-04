@@ -44,7 +44,7 @@ namespace sw
      *          장비 칸 표는 외형 데이터의 칸 표다(`SlotCatalog::makeEquipmentLayout` — 게임플레이 칸과 외형 칸이 한 표에서 나온다).
      */
     REFLECT( Category = "Character", DisplayName = "Character Equipment", Tooltip = "Equipment slots and a bag of item instances (dye, damage) that dress the character's appearance" )
-    class SW_GF_API CharacterEquipmentComponent : public Component
+    class SW_GAME_API CharacterEquipmentComponent : public Component
     {
     public:
         REFLECT_BODY();

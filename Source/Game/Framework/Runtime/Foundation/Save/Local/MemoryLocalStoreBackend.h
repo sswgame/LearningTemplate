@@ -19,7 +19,7 @@ namespace sw
      * @class MemoryLocalStoreBackend
      * @brief 슬롯별 봉투 바이트입니다. 잠금 하나로 직렬화합니다(프런트 여럿이 같이 쓴다).
      */
-    class SW_GF_API MemoryLocalStoreBackend final : public ILocalStoreBackend
+    class SW_GAME_API MemoryLocalStoreBackend final : public ILocalStoreBackend
     {
     public:
         MemoryLocalStoreBackend();

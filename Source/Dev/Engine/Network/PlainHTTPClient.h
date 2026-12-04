@@ -33,7 +33,7 @@ namespace sw
      * @class PlainHTTPClient
      * @brief 평문 HTTP/1.1 GET 하나를 막고 보내는 `IHTTPClient` 입니다. 파일 머리말 참고.
      */
-    class SW_ENGINE_DEV_API PlainHTTPClient final : public IHTTPClient
+    class SW_DEV_ENGINE_API PlainHTTPClient final : public IHTTPClient
     {
     public:
         /** @param settings 응답 한도 · 시한(복사해 둔다). */

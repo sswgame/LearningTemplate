@@ -132,7 +132,7 @@ namespace sw
      *          부여한 어빌리티는 싣지 않고 플레이를 시작할 때 세트가 다시 준다. 실행 중이던 어빌리티는 같은 단계로 다시 세운다(`Ability::resumeActivation`).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Ability System Component", Tooltip = "Attributes, gameplay effects, abilities and gameplay tags (Unreal GAS style)" )
-    class SW_GF_API AbilitySystemComponent : public Component
+    class SW_GAME_API AbilitySystemComponent : public Component
     {
         friend class Ability;
 

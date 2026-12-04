@@ -39,7 +39,7 @@ namespace sw
     };
 
     /** @brief 타일 지형입니다. (0,0) 타일의 왼쪽 아래가 `_origin` 입니다. */
-    class SW_GF_API PlatformTileMap
+    class SW_GAME_API PlatformTileMap
     {
     public:
         /** @brief 타일 크기가 0 이하이거나 칸 수가 음수이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
@@ -75,7 +75,7 @@ namespace sw
      *          초기값은 엔진 이동 부품의 기본 조율값으로 남긴다(언리얼 `UCharacterMovementComponent` · Godot `CharacterBody2D` 와 같은 자리 — 모터 단독 테스트가 쓴다).
      */
     REFLECT()
-    struct SW_GF_API PlatformerSettings
+    struct SW_GAME_API PlatformerSettings
     {
         REFLECT_BODY();
         PROPERTY( Required )
@@ -182,7 +182,7 @@ namespace sw
      * @brief 고정 틱(권장 1/60)으로 부릅니다. 겹침은 축마다 따로 해소해(X 다음 Y) 모서리에 걸리지 않게 하고, 한 틱 이동이 타일 반보다 크면 나눠 움직입니다.
      */
     REFLECT()
-    class SW_GF_API PlatformerMotor2D
+    class SW_GAME_API PlatformerMotor2D
     {
     public:
         REFLECT_BODY();

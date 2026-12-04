@@ -54,7 +54,7 @@ namespace sw
      * @details 초기값은 런타임 구조체의 초기값을 그대로 가져온다(기본값의 정본은 하나). 태그 자식 · 매개변수 · 실행 클래스의 인자는 원소마다 따로 읽는다.
      */
     REFLECT()
-    struct SW_GF_API AbilityEffectParams
+    struct SW_GAME_API AbilityEffectParams
     {
         REFLECT_BODY();
 
@@ -82,7 +82,7 @@ namespace sw
 
     /** @brief 이펙트의 모디파이어(`<Modifier …/>`) 칸입니다. `backing` 은 AttributeBased, `name` 은 SetByCaller 에서 필수다(읽기가 본다). */
     REFLECT()
-    struct SW_GF_API AbilityModifierParams
+    struct SW_GAME_API AbilityModifierParams
     {
         REFLECT_BODY();
 
@@ -112,7 +112,7 @@ namespace sw
 
     /** @brief 클래스 이름 하나를 받는 원소(`<Execution class>` · `<AttributeSet class>`)의 칸입니다. 실행 클래스의 인자는 그 클래스가 읽는다. */
     REFLECT()
-    struct SW_GF_API AbilityClassParams
+    struct SW_GAME_API AbilityClassParams
     {
         REFLECT_BODY();
 
@@ -122,7 +122,7 @@ namespace sw
 
     /** @brief id 하나를 받는 원소(`<GrantAbility id>` · `<AbilitySet id>`)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AbilityIDParams
+    struct SW_GAME_API AbilityIDParams
     {
         REFLECT_BODY();
 
@@ -132,7 +132,7 @@ namespace sw
 
     /** @brief 피해 실행(`<Execution class="Damage" setByCaller attackPowerCoefficient base/>`)의 인자입니다. 셋 다 필수다. */
     REFLECT()
-    struct SW_GF_API DamageExecutionParams
+    struct SW_GAME_API DamageExecutionParams
     {
         REFLECT_BODY();
 
@@ -148,7 +148,7 @@ namespace sw
 
     /** @brief 게임플레이 큐 표현(`<AbilityPresentation …/>`)의 칸입니다. 프리팹 · 소리 · 흔들림 중 하나는 적는다(읽기가 본다). */
     REFLECT()
-    struct SW_GF_API AbilityPresentationParams
+    struct SW_GAME_API AbilityPresentationParams
     {
         REFLECT_BODY();
 
@@ -177,7 +177,7 @@ namespace sw
 
     /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AbilityParams
+    struct SW_GAME_API AbilityParams
     {
         REFLECT_BODY();
 
@@ -197,7 +197,7 @@ namespace sw
 
     /** @brief 어빌리티 매개변수(`<Param name text|value/>`)의 칸입니다. `text` 가 없으면 `value` 를 반드시 적는다(읽기가 본다). */
     REFLECT()
-    struct SW_GF_API AbilityParamEntryParams
+    struct SW_GAME_API AbilityParamEntryParams
     {
         REFLECT_BODY();
 
@@ -211,7 +211,7 @@ namespace sw
 
     /** @brief 태그 자식(`<AbilityTag tag/>` 등)의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AbilityTagParams
+    struct SW_GAME_API AbilityTagParams
     {
         REFLECT_BODY();
 
@@ -221,7 +221,7 @@ namespace sw
 
     /** @brief 세트가 어트리뷰트 하나에 주는 기본값과 범위입니다. */
     REFLECT()
-    struct SW_GF_API AbilitySetAttributeEntry
+    struct SW_GAME_API AbilitySetAttributeEntry
     {
         REFLECT_BODY();
 
@@ -250,7 +250,7 @@ namespace sw
 {
     /** @brief 세트가 줄 어빌리티 하나입니다. */
     REFLECT()
-    struct SW_GF_API AbilitySetAbilityEntry
+    struct SW_GAME_API AbilitySetAbilityEntry
     {
         REFLECT_BODY();
 
@@ -267,7 +267,7 @@ namespace sw
 {
     /** @brief 세트가 시작할 때 걸 이펙트 하나입니다. */
     REFLECT()
-    struct SW_GF_API AbilitySetEffectEntry
+    struct SW_GAME_API AbilitySetEffectEntry
     {
         REFLECT_BODY();
 
@@ -329,7 +329,7 @@ namespace sw
      *          언리얼 GAS 도 어빌리티 클래스(코드)와 데이터 에셋을 나눈다(기억에 의존). 등록한 팩토리는 게임 모듈의 코드이므로 레지스트리의 수명은 게임 모듈과 같다.
      *          기본 등록: 어트리뷰트 세트는 "Generic"(`AttributeSet`, 어트리뷰트를 데이터가 정함)과 "Combat"(`CombatAttributeSet`), 어빌리티는 "ApplyEffects"(`ApplyEffectsAbility`)이다.
      */
-    class SW_GF_API AbilityClassRegistry
+    class SW_GAME_API AbilityClassRegistry
     {
     public:
         AbilityClassRegistry();
@@ -389,7 +389,7 @@ namespace sw
      *          읽을 때마다 새 카탈로그에 읽어 통째로 바꾼다(`StagedRead`). 앞 글과 합치지 않는다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`XMLCatalog.DuplicateID` — 참조 표의 `<Unique>` 줄).
      *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드 실패다.
      */
-    class SW_GF_API AbilityCatalog : public XMLCatalog<AbilityCatalog>
+    class SW_GAME_API AbilityCatalog : public XMLCatalog<AbilityCatalog>
     {
         friend class XMLCatalog<AbilityCatalog>;
 
@@ -464,5 +464,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, AbilityCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, AbilityCatalog );
 } // namespace sw

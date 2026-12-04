@@ -18,7 +18,7 @@ namespace sw
      * @class MemoryLocalStore
      * @brief 메모리 데이터의 프런트입니다. 요청 즉시 실행하고 완료는 `pollCompletions` 까지 쌓습니다.
      */
-    class SW_GF_API MemoryLocalStore final : public ILocalStore
+    class SW_GAME_API MemoryLocalStore final : public ILocalStore
     {
     public:
         /** @brief @p pDatabase 는 빌려 쓰므로 프런트보다 오래 살아야 합니다. 봉인 인터페이스도 빌려 씁니다. */

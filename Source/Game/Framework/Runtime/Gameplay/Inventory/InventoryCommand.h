@@ -58,7 +58,7 @@ namespace sw
      * @struct InventoryCommand
      * @brief 가방 조작 하나입니다. 필요 없는 칸은 기본값 그대로 둡니다.
      */
-    struct SW_GF_API InventoryCommand
+    struct SW_GAME_API InventoryCommand
     {
         static constexpr int32 kNoSlot = -1;
 

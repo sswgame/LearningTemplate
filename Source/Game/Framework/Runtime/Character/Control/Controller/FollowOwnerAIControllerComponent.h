@@ -23,7 +23,7 @@ namespace sw
      *          판단(멀어지면 다가오고, 가까우면 멈추고, 부르면 어디서든 온다)과 거리는 트리 데이터(게임 팩의 `horse.bt.xml`)가 정한다.
      */
     REFLECT( Category = "AI", DisplayName = "Follow Owner AI Controller", Tooltip = "Senses its owner when nobody controls the pawn; its behavior tree decides when to follow" )
-    class SW_GF_API FollowOwnerAIControllerComponent : public AIControllerComponent
+    class SW_GAME_API FollowOwnerAIControllerComponent : public AIControllerComponent
     {
     public:
         REFLECT_BODY();

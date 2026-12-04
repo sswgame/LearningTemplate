@@ -34,7 +34,7 @@ namespace sw
      *          가림 구멍(`_occlusionHole`)도 포즈에 싣는다. 디렉터 카메라를 뷰 타깃으로 따라가는 카메라 매니저는 포즈만 옮겨 그리므로, 카메라에만 두면
      *          화면을 그리는 카메라에 구멍이 닿지 않는다(언리얼 PlayerCameraManager 도 뷰 타깃의 POV 와 후처리를 함께 받는다).
      */
-    struct SW_GF_API CameraPose
+    struct SW_GAME_API CameraPose
     {
         quaternion               _rotation{};
         float3                   _position{};

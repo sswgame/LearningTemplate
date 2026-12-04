@@ -38,7 +38,7 @@ namespace sw
      *          `keepGoing` 이어도 같은 대기 실패(종류 + 반복 열쇠 `AutomationRunResult::getRepeatKey`)가 `repeatedFailureLimit` 번 나오면 멈춘다(`RepeatedFailure`) — 같은 대기가 단계마다
      *          시한까지 기다리며 지던 체인(Playground 체인 74 분)의 상한이 한도 × 정지 시한이 된다. 남은 단계는 돌지 않은 것으로 남고 `--from-stage` 로 잇는다.
      */
-    class SW_DEVTOOLS_API AutomationScenarioChain
+    class SW_DEV_TOOLS_API AutomationScenarioChain
     {
     public:
         AutomationScenarioChain();

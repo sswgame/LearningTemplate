@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief `Press` · `Release` · `Tap` 의 인자입니다. `hold` 는 `Tap` 에만 씁니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationSlotStepParams
+    struct SW_DEV_ENGINE_API AutomationSlotStepParams
     {
         REFLECT_BODY();
 
@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief `MouseDelta` · `Wheel` 의 인자입니다. 없는 축은 0 입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationAxisPairParams
+    struct SW_DEV_ENGINE_API AutomationAxisPairParams
     {
         REFLECT_BODY();
 
@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief `MousePosition` 의 인자입니다(클라이언트 영역의 비율). */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationMousePositionParams
+    struct SW_DEV_ENGINE_API AutomationMousePositionParams
     {
         REFLECT_BODY();
 
@@ -59,7 +59,7 @@ namespace sw
 
     /** @brief `Touch` 의 인자입니다(클라이언트 영역의 비율 · 닿아 있는 프레임 수). 손가락 0 이 닿았다 뗀다 — 휴대 기기의 탭을 데스크톱 시나리오에서 흉내 낸다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationTouchParams
+    struct SW_DEV_ENGINE_API AutomationTouchParams
     {
         REFLECT_BODY();
 
@@ -73,7 +73,7 @@ namespace sw
 
     /** @brief `GamepadAxis` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationGamepadAxisParams
+    struct SW_DEV_ENGINE_API AutomationGamepadAxisParams
     {
         REFLECT_BODY();
 
@@ -87,7 +87,7 @@ namespace sw
 
     /** @brief `Text` 의 인자입니다. `composition="true"` 면 확정 글 대신 IME 조합 글(확정 전 — 한글 조합 중인 음절)로 넣습니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationTextStepParams
+    struct SW_DEV_ENGINE_API AutomationTextStepParams
     {
         REFLECT_BODY();
 
@@ -99,7 +99,7 @@ namespace sw
 
     /** @brief `Variable` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationVariableParams
+    struct SW_DEV_ENGINE_API AutomationVariableParams
     {
         REFLECT_BODY();
 
@@ -115,7 +115,7 @@ namespace sw
      *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
      */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectParams
+    struct SW_DEV_ENGINE_API AutomationExpectParams
     {
         REFLECT_BODY();
 
@@ -145,7 +145,7 @@ namespace sw
 
     /** @brief `WaitUntil` 의 시한 칸(`Expect` 칸에 더해진다)입니다. 셋 중 하나만 적습니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationWaitUntilParams : public AutomationExpectParams
+    struct SW_DEV_ENGINE_API AutomationWaitUntilParams : public AutomationExpectParams
     {
         REFLECT_BODY();
 
@@ -159,7 +159,7 @@ namespace sw
 
     /** @brief `ExpectVisited` 의 인자입니다. `is` · `sequence` 중 하나를 적습니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectVisitedParams
+    struct SW_DEV_ENGINE_API AutomationExpectVisitedParams
     {
         REFLECT_BODY();
 
@@ -179,7 +179,7 @@ namespace sw
 
     /** @brief `Record` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationRecordParams
+    struct SW_DEV_ENGINE_API AutomationRecordParams
     {
         REFLECT_BODY();
 
@@ -193,7 +193,7 @@ namespace sw
 
     /** @brief `Store` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationStoreParams : public AutomationRecordParams
+    struct SW_DEV_ENGINE_API AutomationStoreParams : public AutomationRecordParams
     {
         REFLECT_BODY();
 
@@ -203,7 +203,7 @@ namespace sw
 
     /** @brief `ExpectLog` 의 인자입니다. `count` · `atLeast` 중 하나를 적습니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectLogParams
+    struct SW_DEV_ENGINE_API AutomationExpectLogParams
     {
         REFLECT_BODY();
 
@@ -235,7 +235,7 @@ namespace sw
 
     /** @brief `Screenshot` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationScreenshotParams
+    struct SW_DEV_ENGINE_API AutomationScreenshotParams
     {
         REFLECT_BODY();
 
@@ -247,7 +247,7 @@ namespace sw
 
     /** @brief `ExpectImage` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectImageParams
+    struct SW_DEV_ENGINE_API AutomationExpectImageParams
     {
         REFLECT_BODY();
 
@@ -268,7 +268,7 @@ namespace sw
 
     /** @brief `ExpectImagesDiffer` 의 인자입니다 — 값을 바꾼 두 장이 정말 다른지 보는 음성 대조입니다(골든 없이 같은 실행의 두 스크린샷을 견준다). */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectImagesDifferParams
+    struct SW_DEV_ENGINE_API AutomationExpectImagesDifferParams
     {
         REFLECT_BODY();
 
@@ -290,7 +290,7 @@ namespace sw
 
     /** @brief `CloseWindow` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationCloseWindowParams
+    struct SW_DEV_ENGINE_API AutomationCloseWindowParams
     {
         REFLECT_BODY();
 
@@ -304,7 +304,7 @@ namespace sw
      *          끝내는지 같은, "정해진 코드로 끝난다" 를 시나리오가 판정한다. 맞으면 시나리오는 통과(0)로 끝난다. 창 닫기로 끝나는 보통의 경우는 0 이다.
      */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationExpectExitWithinParams
+    struct SW_DEV_ENGINE_API AutomationExpectExitWithinParams
     {
         REFLECT_BODY();
 
@@ -316,7 +316,7 @@ namespace sw
 
     /** @brief `Fail` · `Skip` 의 인자입니다. */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationEndStepParams
+    struct SW_DEV_ENGINE_API AutomationEndStepParams
     {
         REFLECT_BODY();
 
@@ -330,7 +330,7 @@ namespace sw
      *          조용히 통과시키지 않고 보고에 건너뛴 까닭이 남는다. 감시 값을 못 읽으면 실패다.
      */
     REFLECT()
-    struct SW_ENGINE_DEV_API AutomationSkipUnlessParams
+    struct SW_DEV_ENGINE_API AutomationSkipUnlessParams
     {
         REFLECT_BODY();
 

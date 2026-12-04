@@ -52,7 +52,7 @@ namespace sw
 
     /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AppearanceTargetTagArgs
+    struct SW_GAME_API AppearanceTargetTagArgs
     {
         REFLECT_BODY();
 
@@ -67,7 +67,7 @@ namespace sw
      * @details 판정은 공통 조건 · 동작의 식(`_expr`)입니다. `<When tag="…" not="true"/>` 는 `!anyTag(…)` 로 컴파일하는 줄임말이고, `tag` · `bodyShape` · `bodyType` 은 장착 조건과 같은 이름입니다.
      *          나머지 칸은 충돌 검사가 "같은 질문을 뒤집었는가" 를 볼 때 읽습니다(`isSameQuestion`).
      */
-    struct SW_GF_API AppearanceRuleCondition
+    struct SW_GAME_API AppearanceRuleCondition
     {
         ConditionExpr               _expr{};
         vector<hashed_string>       _listName{}; ///< BodyShape, BodyType 에서 쓴다
@@ -84,7 +84,7 @@ namespace sw
 namespace sw
 {
     /** @brief 동작 하나입니다. */
-    struct SW_GF_API AppearanceRuleAction
+    struct SW_GAME_API AppearanceRuleAction
     {
         AppearancePlacement      _placement{};     ///< OverrideSocket
         float4                   _materialValue{}; ///< MaterialValue — 스칼라이면 x 만 쓴다
@@ -110,7 +110,7 @@ namespace sw
 {
     /** @brief 규칙 하나입니다. 조건이 모두 맞으면 동작을 모두 적용합니다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleDef
+    struct SW_GAME_API AppearanceRuleDef
     {
         REFLECT_BODY();
 
@@ -127,7 +127,7 @@ namespace sw
      * @details 몸 모양 · 몸 종류는 이름 목록이라 손으로 푼다. `target` 은 `tag` 와만 쓴다.
      */
     REFLECT()
-    struct SW_GF_API AppearanceRuleWhenParams
+    struct SW_GAME_API AppearanceRuleWhenParams
     {
         REFLECT_BODY();
 
@@ -148,7 +148,7 @@ namespace sw
 
     /** @brief `<Hide>` 의 칸입니다. `target` · `itemTag` · `region` 중 정확히 하나를 적는다(읽기가 본다). */
     REFLECT()
-    struct SW_GF_API AppearanceRuleHideParams
+    struct SW_GAME_API AppearanceRuleHideParams
     {
         REFLECT_BODY();
 
@@ -164,7 +164,7 @@ namespace sw
 
     /** @brief `<Variant>` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleVariantParams
+    struct SW_GAME_API AppearanceRuleVariantParams
     {
         REFLECT_BODY();
 
@@ -176,7 +176,7 @@ namespace sw
 
     /** @brief `<SwapMesh>` 의 칸입니다. 메시는 GUID 참조(`AssetRefBase`)로 쓴다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleSwapMeshParams
+    struct SW_GAME_API AppearanceRuleSwapMeshParams
     {
         REFLECT_BODY();
 
@@ -190,7 +190,7 @@ namespace sw
 
     /** @brief `<SwapMaterial>` 의 칸입니다. 머티리얼은 GUID 참조(`AssetRefBase`)로 쓴다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleSwapMaterialParams
+    struct SW_GAME_API AppearanceRuleSwapMaterialParams
     {
         REFLECT_BODY();
 
@@ -206,7 +206,7 @@ namespace sw
 
     /** @brief `<Morph>` 의 칸입니다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleMorphParams
+    struct SW_GAME_API AppearanceRuleMorphParams
     {
         REFLECT_BODY();
 
@@ -220,7 +220,7 @@ namespace sw
 
     /** @brief `<OverrideSocket>` 의 칸입니다. 배치(`parent` · `offset` · `rotation`)는 손으로 푼다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleOverrideSocketParams
+    struct SW_GAME_API AppearanceRuleOverrideSocketParams
     {
         REFLECT_BODY();
 
@@ -230,7 +230,7 @@ namespace sw
 
     /** @brief `<MaterialValue>` 의 칸입니다. 값(`value`, 스칼라 · 벡터 네 모양)은 손으로 푼다. */
     REFLECT()
-    struct SW_GF_API AppearanceRuleMaterialValueParams
+    struct SW_GAME_API AppearanceRuleMaterialValueParams
     {
         REFLECT_BODY();
 
@@ -253,7 +253,7 @@ namespace sw
      * @details 같은 대상을 다르게 바꾸는 두 규칙은 우선순위가 높은 쪽이 이긴다. 우선순위가 같으면 로드 오류이다.
      *          다만 둘이 함께 맞을 수 없음이 글에서 바로 드러나는 경우는 허용한다. 한쪽이 `<When … not="true"/>` 로 같은 질문을 뒤집는 경우가 그렇다.
      */
-    class SW_GF_API AppearanceRuleCatalog
+    class SW_GAME_API AppearanceRuleCatalog
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );

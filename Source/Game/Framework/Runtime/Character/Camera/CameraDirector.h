@@ -44,7 +44,7 @@ namespace sw
      *          포즈를 내던 중의 컷은 `consumeCut` 이 한 번 알리며, 렌더러의 컷 신호로 쓴다.
      *          스택(프리셋 id, 블렌드 진행, 입력이 돌린 상태)은 `writeState` / `readState` 로 저장한다.
      */
-    class SW_GF_API CameraDirector
+    class SW_GAME_API CameraDirector
     {
     public:
         /** @brief 블렌드 스택의 최대 층 수입니다. 넘치면 가장 아래 둘을 고정 포즈 하나로 합칩니다. */

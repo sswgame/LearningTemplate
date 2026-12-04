@@ -21,7 +21,7 @@ namespace sw
     struct AutomationStep;
 
     /** @struct AutomationBackendSteps @brief `SwapBackend` 단계의 이름 · 속성 읽기 · 검사 함수 모음입니다. */
-    struct SW_DEVTOOLS_API AutomationBackendSteps
+    struct SW_DEV_TOOLS_API AutomationBackendSteps
     {
         /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::findOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
         static constexpr const utf8* kOtherBackend = "other";

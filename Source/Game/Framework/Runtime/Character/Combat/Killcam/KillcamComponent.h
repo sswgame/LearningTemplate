@@ -24,7 +24,7 @@ namespace sw
 
     /** @class KillcamComponent @brief 킬캠 기록과 연출 재생입니다. 파일 머리말 참고. */
     REFLECT( Category = "Combat", DisplayName = "Killcam", Tooltip = "Records resolved shots and replays one through this object's camera (bullet follow, hit close-ups)" )
-    class SW_GF_API KillcamComponent : public Component
+    class SW_GAME_API KillcamComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -46,7 +46,7 @@ namespace sw
      *          탄 값은 탄 정의 → 이 무기의 `<Modifier>` → 부착물 수정자 순서로 얹는다(`ResolvedShot::resolve`).
      */
     REFLECT()
-    struct SW_GF_API WeaponDef
+    struct SW_GAME_API WeaponDef
     {
         REFLECT_BODY();
 
@@ -122,7 +122,7 @@ namespace sw
      * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="Ammo.Rifle" fireIntervalSeconds="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
      * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
      */
-    class SW_GF_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>
+    class SW_GAME_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>
     {
         friend class XMLCatalog<WeaponCatalog>;
 
@@ -165,7 +165,7 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeaponCatalog>::acquire` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, WeaponCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, WeaponCatalog );
 } // namespace sw
 
 namespace sw
@@ -202,7 +202,7 @@ namespace sw
      *          쉬다가 당긴 첫 발은 쉰 시간을 이어 주지 않는다.
      */
     REFLECT()
-    class SW_GF_API WeaponState
+    class SW_GAME_API WeaponState
     {
     public:
         REFLECT_BODY();

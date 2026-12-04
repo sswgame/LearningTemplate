@@ -40,7 +40,7 @@ namespace sw
      * @details 발사 순간의 시야만 보지 않는다 — 걸음마다 선분을 막는 질의(`IWorldQuery`)에 묻으므로 쏜 뒤 생긴 벽에 탄이 맞아 끝난다.
      *          대상의 몸(물리 바디)은 막지 않는다. 쏜 포탑 자신은 건너뛴다. 언리얼 ProjectileMovement 가 매 이동을 스윕하는 것과 같은 자리다(기억에 의존한 비교).
      */
-    class SW_GF_API TurretShotWorld final : public IProjectileWorld
+    class SW_GAME_API TurretShotWorld final : public IProjectileWorld
     {
     public:
         TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IWorldQuery& blockers, uint64 ownerID );
@@ -68,7 +68,7 @@ namespace sw
      *          날아가는 탄은 걸음마다 막는 것을 본다(`TurretShotWorld`) — 쏜 뒤 끼어든 벽에 맞아 끝난다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Turret", Tooltip = "Picks the nearest visible tagged target, turns, fires hitscan shots" )
-    class SW_GF_API TurretComponent : public Component
+    class SW_GAME_API TurretComponent : public Component
     {
     public:
         REFLECT_BODY();

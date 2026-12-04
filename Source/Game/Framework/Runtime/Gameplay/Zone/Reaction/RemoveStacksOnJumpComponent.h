@@ -27,7 +27,7 @@ namespace sw
      * @brief 점프로 스택을 줄이는 반응입니다(파일 머리말 참고).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Jump Escape Reaction", Tooltip = "Each jump removes stacks of a stacking effect (climbing out of a swamp or quicksand)" )
-    class SW_GF_API RemoveStacksOnJumpComponent : public Component
+    class SW_GAME_API RemoveStacksOnJumpComponent : public Component
     {
     public:
         REFLECT_BODY();

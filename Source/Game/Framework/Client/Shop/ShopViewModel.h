@@ -15,7 +15,7 @@ namespace sw
 {
     /** @class ShopViewModel @brief 상점 문서가 `{bind:_balance}` · `{bind:_status}` 로 읽는 값입니다. */
     REFLECT()
-    class SW_GF_API ShopViewModel : public UIViewModel
+    class SW_GAME_API ShopViewModel : public UIViewModel
     {
     public:
         REFLECT_BODY();

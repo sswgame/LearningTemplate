@@ -63,7 +63,7 @@ namespace sw
      * @details 걸린 이펙트는 적용 순간의 이 값을 그대로 세이브에 싣는다(스냅샷이라 다시 계산하지 않는다 — `SavedAbilityEffect::_listModifier`).
      */
     REFLECT()
-    struct SW_GF_API EvaluatedModifier
+    struct SW_GAME_API EvaluatedModifier
     {
         REFLECT_BODY();
 
@@ -100,7 +100,7 @@ namespace sw
      *          남아 있되 멈춘다 — 모디파이어 · 부여 태그 · 부여 어빌리티 · 주기 실행이 빠지고 시간은 흐른다. 태그가 돌아오면 다시 든다.
      *          `_listGrantedAbility` 는 걸린 동안 대상에게 주는 어빌리티의 카탈로그 id 다(장비가 스킬을 준다, 언리얼 `GrantedAbilities`).
      */
-    struct SW_GF_API AbilityEffectDef
+    struct SW_GAME_API AbilityEffectDef
     {
         hashed_string                                      _id{}; ///< 카탈로그 id("GE_Fireball_Damage")
         EffectDurationPolicy                               _durationPolicy{ EffectDurationPolicy::Instant };
@@ -183,7 +183,7 @@ namespace sw
      *          투사체가 날아가는 동안 쏜 쪽이 죽거나 사라져도 피해 공식은 쏜 순간의 공격력을 쓴다(언리얼의 Source 캡처와 스냅샷에 해당).
      *          값 타입이므로 복사해서 여러 대상에 적용해도 된다.
      */
-    struct SW_GF_API AbilityEffectSpec
+    struct SW_GAME_API AbilityEffectSpec
     {
         shared_ptr<const AbilityEffectDef>    _pDef{};
         AbilityEffectContext                  _context{};
@@ -235,7 +235,7 @@ namespace sw
      *          카탈로그가 만들 때 매개변수를 넣는다(`DamageExecution` 의 SetByCaller 이름과 계수).
      */
     REFLECT( Abstract )
-    class SW_GF_API IGameplayEffectExecution
+    class SW_GAME_API IGameplayEffectExecution
     {
     public:
         REFLECT_BODY();
@@ -264,7 +264,7 @@ namespace sw
      *          다른 어트리뷰트 이름으로 같은 공식을 쓰려면 이 클래스를 참고해서 클래스를 하나 더 만든다.
      */
     REFLECT( Abstract )
-    class SW_GF_API DamageExecution final : public IGameplayEffectExecution
+    class SW_GAME_API DamageExecution final : public IGameplayEffectExecution
     {
     public:
         REFLECT_BODY();

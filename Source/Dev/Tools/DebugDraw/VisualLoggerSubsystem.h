@@ -68,7 +68,7 @@ namespace sw
      * @class VisualLoggerSubsystem
      * @brief 엔진 서브시스템 하나가 프레임별 기록을 쥡니다. 파일 머리말 참고.
      */
-    class SW_DEVTOOLS_API VisualLoggerSubsystem : public Subsystem
+    class SW_DEV_TOOLS_API VisualLoggerSubsystem : public Subsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록

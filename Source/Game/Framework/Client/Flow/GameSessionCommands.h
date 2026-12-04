@@ -12,7 +12,7 @@ namespace sw
     class UIGlobalCommandRegistrySubsystem;
 
     /** @struct GameSessionCommands @brief 씬 흐름의 세션 명령을 UI 전역 명령 표에 거는 일입니다. 창 없이 세우는 테스트가 표를 직접 준다. */
-    struct SW_GF_API GameSessionCommands
+    struct SW_GAME_API GameSessionCommands
     {
         /** @brief 타이틀 씬이 있으면 @p commands 에 `ReturnToTitle` 을 걸고 그 구독을 @p flow 에 맡깁니다(`GameSceneSubsystem::unregisterSessionCommands` 가 거둔다). */
         static void registerCommands( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands );

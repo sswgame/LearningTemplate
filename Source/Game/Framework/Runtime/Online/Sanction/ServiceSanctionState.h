@@ -31,7 +31,7 @@ namespace sw
 {
     /** @brief 계정 하나의 제재 상태입니다. 관리자 조회 응답에 스키마 결합형으로 실립니다. `_version` 은 레코드 버전이라 `PROPERTY` 가 아니며 와이어에 싣지 않습니다. */
     REFLECT()
-    struct SW_GF_API ServiceSanctionState
+    struct SW_GAME_API ServiceSanctionState
     {
         REFLECT_BODY();
         static constexpr UnixMilliseconds kPermanent{ 0x7FFFFFFFFFFFFFFFll }; ///< 영구 정지의 끝 시각

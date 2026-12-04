@@ -32,7 +32,7 @@ namespace sw
      * @brief 외형 컴포넌트가 보관하는 상태입니다. `update` 는 장비의 `getRevision`, 데이터의 `getRevision`, 입력 버전이 그대로이면 아무것도 하지 않습니다.
      * @details 떨어져 나감 이벤트는 "지난 해석에 붙어 있던 부품이 이번에 떨어짐" 일 때만 낸다. 이미 부서진 채로 스폰된 NPC 에는 이벤트가 없다.
      */
-    class SW_GF_API CharacterAppearanceState
+    class SW_GAME_API CharacterAppearanceState
     {
     public:
         CharacterAppearanceState();

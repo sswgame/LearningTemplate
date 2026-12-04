@@ -22,7 +22,7 @@ namespace sw
      *        `_bStaysOpen` 이 켜져 있으면 한 번 열린 뒤 그대로 유지하고(진행 저장은 PROPERTY `_bOpen`), 아니면 떠날 때 닫힙니다. 2D 는 `_bPlanar` 로 Z 를 뺀 거리를 씁니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Ability Gate", Tooltip = "Opens for objects carrying the required ability tags" )
-    class SW_GF_API TagGateComponent : public Component
+    class SW_GAME_API TagGateComponent : public Component
     {
     public:
         REFLECT_BODY();

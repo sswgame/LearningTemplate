@@ -43,7 +43,7 @@ namespace sw
      * @class HTTPClient
      * @brief HTTP 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `tick` 은 한 스레드(주인)에서 부른다.
      */
-    class SW_GF_API HTTPClient final : public IStreamHandler
+    class SW_GAME_API HTTPClient final : public IStreamHandler
     {
     public:
         /** @param clock 시한을 재는 단조 시계입니다(운영 `SystemMonotonicClock`, 테스트 `ManualClock`). 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */

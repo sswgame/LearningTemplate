@@ -39,7 +39,7 @@ namespace sw
      * @details 다 돌아온(불투명도 1) 물체는 한 걸음 더 남겼다가 뺀다 — 부르는 쪽이 마지막 값 1 을 메시에 쓸 기회를 받는다.
      *          목록은 쥐고 다시 쓰므로 가린 물체 수가 늘 때만 할당한다.
      */
-    class SW_GF_API CameraOcclusionFader
+    class SW_GAME_API CameraOcclusionFader
     {
     public:
         /** @brief @p listHitObjectID(이번 프레임 가린 오브젝트 id)으로 @p deltaTime 초를 나아갑니다. 프리셋 방식이 None 이면 모두 되돌아간다. */

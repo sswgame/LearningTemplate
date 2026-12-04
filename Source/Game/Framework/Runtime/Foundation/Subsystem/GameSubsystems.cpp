@@ -55,30 +55,30 @@ namespace sw
 
     namespace game
     {
-        SW_GAMESERVICE_API void linkGameSubsystems( const ISubsystemLocator& hostServices )
+        SW_GAME_API void linkGameSubsystems( const ISubsystemLocator& hostServices )
         {
             // 카탈로그의 공유 캐시는 그 카탈로그를 가진 모듈(GameFramework · 키트 · 게임)의 모듈 서브시스템이 서며 에셋 캐시 레지스트리에 스스로 오른다(`SW_MODULE_SHARED_ASSET_CACHE`).
             s_gameSubsystemState._pHostSubsystems = &hostServices;
         }
 
-        SW_GAMESERVICE_API void unlinkGameSubsystems()
+        SW_GAME_API void unlinkGameSubsystems()
         {
             s_gameSubsystemState._pHostSubsystems = nullptr;
         }
 
-        SW_GAMESERVICE_API SubsystemCollection* findGameScope()
+        SW_GAME_API SubsystemCollection* findGameScope()
         {
             return s_gameSubsystemState._pGameScope;
         }
 
-        SW_GAMESERVICE_API void setGameScope( SubsystemCollection* pScope )
+        SW_GAME_API void setGameScope( SubsystemCollection* pScope )
         {
             s_gameSubsystemState._pGameScope = pScope;
         }
 
         namespace internal
         {
-            SW_GAMESERVICE_API const ISubsystemLocator* findHostSubsystems()
+            SW_GAME_API const ISubsystemLocator* findHostSubsystems()
             {
                 // 호스트가 게임 서비스를 묶지 않은 실행(쿠커 · 테스트 하네스 · 체인 단계 사이)은 엔진 범위를 보되, 묶인 게임 모듈과 같은 노출 규칙으로 거른다.
                 if ( s_gameSubsystemState._pHostSubsystems == nullptr )

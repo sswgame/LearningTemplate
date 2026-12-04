@@ -43,7 +43,7 @@ namespace sw
      *          - 시작할 때 모은 재현 명령 재료(게임 · 백엔드 · 에디터 · `-scenario` 목록)를 단계 실행기에 넘긴다(보고의 `reproduce`).
      *          플레이 재생(데모 · 킬캠)은 시나리오가 아니라 리플레이(`ReplaySubsystem`)가 한다. 게임 스레드에서만 쓴다.
      */
-    class SW_DEVTOOLS_API AutomationSessionSubsystem : public Subsystem
+    class SW_DEV_TOOLS_API AutomationSessionSubsystem : public Subsystem
     {
     public:
         /** @brief 서브시스템 이름입니다(같은 범위의 다른 서브시스템이 의존 칸에 적는다). */

@@ -31,7 +31,7 @@ namespace sw
      * @brief 속성만큼 외형을 내리는 반응입니다(파일 머리말 참고).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Visual Sink Reaction", Tooltip = "Lowers every root mesh of the object by an ability attribute (SinkDepth): swamps and quicksand sink the whole look" )
-    class SW_GF_API SinkOffsetComponent : public Component
+    class SW_GAME_API SinkOffsetComponent : public Component
     {
     public:
         REFLECT_BODY();

@@ -41,7 +41,7 @@ namespace sw
     using LocalStoreBackendCreateFunction  = LocalStoreBackendCreateSignature*;
 
     /** @brief 백엔드 하나입니다. 이름은 설정 `_backend` 에 쓰고(정적 문자열), 만들기 함수는 비어 있을 수 없습니다(등록 객체가 함수 참조로만 받습니다). */
-    struct SW_GF_API LocalStoreFactory
+    struct SW_GAME_API LocalStoreFactory
     {
         const utf8*                     _pName;
         LocalStoreBackendCreateFunction _createFunction;

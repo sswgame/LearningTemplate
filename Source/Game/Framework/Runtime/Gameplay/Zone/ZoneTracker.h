@@ -46,7 +46,7 @@ namespace sw
      * @class ZoneTracker
      * @brief 입력 하나(볼륨 · 표면 종류)의 대상 기록과 사건 분배입니다(파일 머리말 참고).
      */
-    class SW_GF_API ZoneTracker
+    class SW_GAME_API ZoneTracker
     {
     public:
         /** @brief 근처 역할의 기본 반경(m)입니다. 할 일 모듈은 값 `radius` 로 바꾼다. */

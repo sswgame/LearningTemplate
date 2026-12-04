@@ -53,7 +53,7 @@ endif()
 
 sw_add_module_library(GameFramework
 	DEV_TYPE SHARED
-	EXPORTS GF
+	EXPORTS GAME
 	LOG_TAG "GameFramework"
 	FOLDER "Source/Game/Framework"
 	SOURCES ${list_game_framework_module_source}

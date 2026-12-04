@@ -87,7 +87,7 @@ namespace sw
      * @class Gimmick
      * @brief 만들어진 회로 하나입니다. 노드는 정의의 순서 번호로 가리킵니다(`findNode`).
      */
-    class SW_GF_API Gimmick
+    class SW_GAME_API Gimmick
     {
     public:
         Gimmick();
@@ -267,7 +267,7 @@ namespace sw
      * @brief 회로의 `Flag` 노드 하나와 그 게임 플래그 이름입니다. 회로를 돌리는 쪽(던전 장치, 생존 공포 순서 퍼즐, 씬 `GimmickComponent`)이 모두 이것으로 플래그를 쓴다.
      * @details 플래그의 주인은 회로다. 스텝 뒤에 플래그를 On 출력 수준에 맞추므로, 다른 곳에서 바꾼 값은 다음 맞춤에서 회로 값으로 돌아간다(소스 엔진 env_global 이 전역 상태를 쥐는 자리).
      */
-    struct SW_GF_API GimmickFlagBinding
+    struct SW_GAME_API GimmickFlagBinding
     {
         int32         _node{ 0 };
         hashed_string _flag{};
