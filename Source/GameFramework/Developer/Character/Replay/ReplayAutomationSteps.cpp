@@ -18,7 +18,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 
 #include "GameFramework/GameFrameworkExports.h"

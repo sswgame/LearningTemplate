@@ -16,7 +16,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryRegistrar.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 

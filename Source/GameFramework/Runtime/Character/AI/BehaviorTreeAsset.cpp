@@ -6,11 +6,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Behavior/BehaviorTreeSchema.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 

@@ -1,5 +1,5 @@
 /**
- * @file Engine/Module/ModuleEntryRegistrar.h
+ * @file ModuleEntryRegistrar.h
  * @brief 등록 줄 하나를 엔진 서비스 범위의 레지스트리에 붙이고 떼는 정적 등록자입니다.
  * @details 등록자 네 벌(개발 명령 · HUD 섹션 · 입력 맵 · 일괄 틱)이 같은 `attach` · `detach` · `_bRegistered` 를 손으로 적었다. 레지스트리는 `registerEntry` · `unregisterEntry` 한 쌍만 내면 된다.
  *          멤버 함수 포인터를 템플릿 인자로 받지 않는다 — Windows 에서 다른 모듈이 보는 레지스트리 함수는 dllimport 라 그 주소가 상수식이 아닐 수 있다.
@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 namespace sw
 {

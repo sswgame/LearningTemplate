@@ -4,9 +4,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 

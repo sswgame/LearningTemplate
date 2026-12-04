@@ -15,8 +15,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/Module/ModuleEntryRegistrar.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Module/ModuleEntryRegistrar.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

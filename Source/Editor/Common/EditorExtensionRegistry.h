@@ -10,7 +10,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Module/ModuleObjectRegistrar.h"
+#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 #include <type_traits>
 

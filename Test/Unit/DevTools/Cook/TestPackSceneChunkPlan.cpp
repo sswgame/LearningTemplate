@@ -9,8 +9,8 @@
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
+#include "Engine/Config/PackConfig.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Framework/TestCaseRegistration.h"

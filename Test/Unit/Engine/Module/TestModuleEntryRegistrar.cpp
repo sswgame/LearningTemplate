@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryRegistrar.h"
 
 #include "Framework/TestCaseRegistration.h"
 

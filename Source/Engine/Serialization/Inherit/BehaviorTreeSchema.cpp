@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Behavior/BehaviorTreeSchema.h"
+#include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
 
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 

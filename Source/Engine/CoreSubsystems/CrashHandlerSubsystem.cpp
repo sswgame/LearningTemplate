@@ -9,9 +9,9 @@
 #include "Core/Module/ModuleBuildID.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/CoreSubsystems/CommandLineSubsystem.h"
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
 namespace sw
 {

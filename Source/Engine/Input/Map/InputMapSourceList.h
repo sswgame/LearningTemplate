@@ -15,8 +15,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/Module/ModuleEntryRegistrar.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Module/ModuleEntryRegistrar.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

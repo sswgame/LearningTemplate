@@ -22,8 +22,8 @@
 
     #include "DevTools/Diagnostics/UnitTestRun.h"
 
+    #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
     #include "Engine/Module/ModuleCatalog.h"
-    #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 
     #include "ModuleAPI/Service/IModuleStateTable.h"
 

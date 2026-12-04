@@ -43,9 +43,9 @@ class EngineLayerTableTest(unittest.TestCase):
             self.assertIn(relative, str(context.exception))
 
     def test_longest_key_wins(self) -> None:
-        layers = self._assign_existing("Automation/Watch/AutomationWatchValue.h", "Automation/Scenario/AutomationReadiness.h", "Module/ModuleRegistrarHeads.h", "Module/ModuleRegistrarHeads.cpp")
-        self.assertEqual(layers, {"Automation/Watch/AutomationWatchValue.h": 5, "Automation/Scenario/AutomationReadiness.h": 6, "Module/ModuleRegistrarHeads.h": 1,
-                                 "Module/ModuleRegistrarHeads.cpp": 11})
+        layers = self._assign_existing("Automation/Watch/AutomationWatchValue.h", "Automation/Scenario/AutomationReadiness.h", "Module/EngineABIDigest.h", "Module/EngineABIDigest.cpp")
+        self.assertEqual(layers, {"Automation/Watch/AutomationWatchValue.h": 5, "Automation/Scenario/AutomationReadiness.h": 6, "Module/EngineABIDigest.h": 1,
+                                 "Module/EngineABIDigest.cpp": 11})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / "Engine"
