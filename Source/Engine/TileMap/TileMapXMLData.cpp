@@ -14,6 +14,7 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/TileMap/TileSetAsset.h"
@@ -56,7 +57,6 @@ namespace sw
             }
 
             // 읽기가 보는 이름 전부다. 철자가 틀린 이름(`atlass` · `tx` 대신 `targetX`)이 조용히 기본값이 되지 않게 모르는 이름은 읽기 오류다(MaterialXML 과 같은 규칙).
-            static constexpr const utf8* kArrKnownRootChild[]      = { "spawn", "tiles", "warps", "tileLayer", "dataLayers" };
             static constexpr const utf8* kArrKnownTileAttribute[]  = { "h", "atlas", "tr", "tg", "tb" }; ///< 레이어 속성(`enc` · `pt`)은 `isFlagLayerAttribute` 가 받는다
             static constexpr const utf8* kArrKnownTileLayerChild[] = { "palette", "cells" };
 
@@ -314,6 +314,27 @@ namespace sw
                 return true;
             }
 
+            /** @brief 루트의 자식 원소(`<spawn>` 은 머리가 읽었다)를 원소 이름 표로 읽는 문맥입니다. */
+            struct RootReader
+            {
+                TileMapXMLData& _data;
+                size_t          _count;
+                bool            _bValid; ///< 속성 값이 틀렸다 — 읽기는 이어 가고 끝에 한 번 알린다
+
+                [[nodiscard]] bool readTilesElement( const XMLNode& node, ValidationContext& context )
+                {
+                    readTiles( node, _data, _count, _bValid, context );
+                    return true;
+                }
+                [[nodiscard]] bool readWarpsElement( const XMLNode& node, ValidationContext& context )
+                {
+                    readWarps( node, _data, _bValid, context );
+                    return true;
+                }
+                [[nodiscard]] bool readTileLayerElement( const XMLNode& node, ValidationContext& context ) { return readTileLayer( node, _data, _count, context ); }
+                [[nodiscard]] bool readDataLayersElement( const XMLNode& node, ValidationContext& context ) { return readDataLayers( node, _data, _count, context ); }
+            };
+
             // ------------------------------------------------------------------------------
             // 쓰기 단계 — `toXML` 이 위에서 아래로 부른다.
             // ------------------------------------------------------------------------------
@@ -493,27 +514,24 @@ namespace sw
             if ( TileMapXMLInternal::readHeader( root, staged, bValid, context ) == false )
                 return false;
             context.setSource( 0, staged._name ); // 머리를 읽은 뒤의 결과는 맵 이름을 단다
-            if ( root.reportUnknownChildren( TileMapXMLInternal::kArrKnownRootChild, context ) == false )
-                return false;
 
             (void)staged.resetTiles( staged._width, staged._height ); // 크기는 위에서 확인했다
             const size_t count = static_cast<size_t>( staged._width ) * static_cast<size_t>( staged._height );
 
-            const XMLNode tiles = root.findChild( "tiles" );
-            if ( tiles.isValid() )
-                TileMapXMLInternal::readTiles( tiles, staged, count, bValid, context );
-
-            const XMLNode warps = root.findChild( "warps" );
-            if ( warps.isValid() )
-                TileMapXMLInternal::readWarps( warps, staged, bValid, context );
-
-            const XMLNode tileLayer = root.findChild( "tileLayer" );
-            if ( tileLayer.isValid() && TileMapXMLInternal::readTileLayer( tileLayer, staged, count, context ) == false )
+            // 모르는 이름(`atlass` 같은 철자 오류)이 조용히 빠지지 않게 표에 없는 원소는 읽기 오류다(MaterialXML 과 같은 규칙).
+            using Reader                   = TileMapXMLInternal::RootReader;
+            using Row                      = XMLElementRow<Reader>;
+            static constexpr Row kArrRow[] = {
+                Row::known( "spawn" ).once(),
+                Row::of<&Reader::readTilesElement>( "tiles" ).once(),
+                Row::of<&Reader::readWarpsElement>( "warps" ).once(),
+                Row::of<&Reader::readTileLayerElement>( "tileLayer" ).once(),
+                Row::of<&Reader::readDataLayersElement>( "dataLayers" ).once(),
+            };
+            Reader reader{ staged, count, bValid };
+            if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow ).isClean() == false )
                 return false;
-
-            if ( TileMapXMLInternal::readDataLayers( root.findChild( "dataLayers" ), staged, count, context ) == false )
-                return false;
-
+            bValid = reader._bValid;
             if ( bValid == false )
             {
                 context.addError( "TileMap.InvalidAttributes", "'%#' has invalid attribute values (listed above)", staged._name );

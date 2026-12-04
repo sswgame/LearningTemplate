@@ -132,7 +132,7 @@ namespace
         {                                                        "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"4\"/></TileSet>",        "TileSet.Invalid"}, // 아틀라스 밖 칸
         {                           "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\"/><Tile name=\"a\" cell=\"1\"/></TileSet>",        "TileSet.Invalid"}, // 같은 이름 둘
         {                                          "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\" color=\"red\"/></TileSet>", "XMLFields.UnknownField"}, // 모르는 속성
-        {                                                      "<TileSet columns=\"2\" rows=\"2\"><Sprite name=\"a\" cell=\"0\"/></TileSet>",        "TileSet.Invalid"}, // 모르는 요소
+        {                                                      "<TileSet columns=\"2\" rows=\"2\"><Sprite name=\"a\" cell=\"0\"/></TileSet>",     "Xml.UnknownElement"}, // 모르는 요소
         {         "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"oo\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 아홉 글자가 아닌 패턴
         {"<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"... .z. ...\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 모르는 패턴 글자
         {                                                    "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"/></TileSet>",        "TileSet.Invalid"}, // 규칙 없는 규칙 타일

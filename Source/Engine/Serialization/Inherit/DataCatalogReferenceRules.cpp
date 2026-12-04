@@ -13,6 +13,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -245,6 +246,126 @@ namespace sw
         { return staged.readTable( tableText, sourceName ); } );
     }
 
+    struct DataCatalogReferenceRules::TableReader
+    {
+        using Internal = DataCatalogReferencesInternal;
+
+        DataCatalogReferenceRules& _rules;
+        string_view                _rootName{}; ///< 읽고 있는 `<Catalog root>` 의 루트 이름
+
+        [[nodiscard]] bool readKeyTarget( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "tag", "catalog", "entry" }, { "targetKey" }, issues ) == false )
+                return false;
+            const string_view    targetKey = row.getAttributeText( "targetKey" );
+            DataCatalogKeyTarget target{ string( row.getAttributeText( "tag" ) ), string( row.getAttributeText( "catalog" ) ), string( row.getAttributeText( "entry" ) ),
+                                         targetKey.empty() ? string( Internal::kDefaultTargetKey ) : string( targetKey ) };
+            if ( _rules.findKeyTarget( target._tag ) != nullptr )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# tag=\"%#\"> is written twice", Internal::kKeyTargetElement, target._tag );
+                return false;
+            }
+            _rules._listKeyTarget.push_back( std::move( target ) );
+            return true;
+        }
+
+        [[nodiscard]] bool readKeyField( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "owner", "field", "tag" }, { "attribute" }, issues ) == false )
+                return false;
+            DataCatalogKeyField field{ string( row.getAttributeText( "owner" ) ), string( row.getAttributeText( "field" ) ), string( row.getAttributeText( "tag" ) ),
+                                       string( row.getAttributeText( "attribute" ) ) };
+            if ( _rules.findKeyField( field._owner, field._field ) != nullptr )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyFieldElement, field._owner, field._field );
+                return false;
+            }
+            _rules._listKeyField.push_back( std::move( field ) );
+            return true;
+        }
+
+        [[nodiscard]] bool readKeyStruct( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "owner", "field", "type" }, {}, issues ) == false )
+                return false;
+            DataCatalogKeyStruct keyStruct{ string( row.getAttributeText( "owner" ) ), string( row.getAttributeText( "field" ) ), string( row.getAttributeText( "type" ) ) };
+            if ( _rules.findKeyStruct( keyStruct._owner, keyStruct._field ) != nullptr )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyStructElement, keyStruct._owner, keyStruct._field );
+                return false;
+            }
+            _rules._listKeyStruct.push_back( std::move( keyStruct ) );
+            return true;
+        }
+
+        [[nodiscard]] bool readKeyElement( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "type", "catalog", "path" }, {}, issues ) == false )
+                return false;
+            DataCatalogKeyElement element{ string( row.getAttributeText( "type" ) ), string( row.getAttributeText( "catalog" ) ), string( row.getAttributeText( "path" ) ) };
+            const bool            bRepeated = VectorUtil::containsIf( _rules._listKeyElement, [&element]( const DataCatalogKeyElement& other )
+                       { return other._type == element._type && other._catalog == element._catalog && other._path == element._path; } ); // 한 정의가 여러 자리에 놓이면 줄도 여럿이다(메크 무기)
+            if ( bRepeated )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\" path=\"%#\"> is written twice", Internal::kKeyTypeElement, element._type, element._path );
+                return false;
+            }
+            _rules._listKeyElement.push_back( std::move( element ) );
+            return true;
+        }
+
+        [[nodiscard]] bool readCooked( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "root" }, {}, issues ) == false )
+                return false;
+            const string_view cookedRoot = row.getAttributeText( "root" );
+            if ( _rules.isCookedRoot( cookedRoot ) )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# root=\"%#\"> is written twice", Internal::kCookedElement, cookedRoot );
+                return false;
+            }
+            _rules._listCookedRoot.emplace_back( cookedRoot );
+            return true;
+        }
+
+        [[nodiscard]] bool readKeyDerived( const XMLNode& row, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( row, { "type", "base" }, {}, issues ) == false )
+                return false;
+            DataCatalogKeyDerived derived{ string( row.getAttributeText( "type" ) ), string( row.getAttributeText( "base" ) ) };
+            if ( _rules.findKeyDerived( derived._type ) != nullptr )
+            {
+                issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\"> is written twice", Internal::kKeyDerivedElement, derived._type );
+                return false;
+            }
+            _rules._listKeyDerived.push_back( std::move( derived ) );
+            return true;
+        }
+
+        /** @brief `<Catalog root>` 하나와 그 아래 `<Reference>` · `<Unique>` 줄을 읽습니다. */
+        [[nodiscard]] bool readCatalog( const XMLNode& catalog, ValidationContext& issues )
+        {
+            if ( Internal::validateKeyRowAttributes( catalog, { "root" }, {}, issues ) == false )
+                return false;
+            _rootName                      = catalog.getAttributeText( "root" );
+            using Row                      = XMLElementRow<TableReader>;
+            static constexpr Row kArrRow[] = {
+                Row::of<&TableReader::readRule>( Internal::kReferenceElement ),
+                Row::of<&TableReader::readRule>( Internal::kUniqueElement ),
+            };
+            return XMLElementReadResult::readChildren( *this, catalog, issues, kArrRow ).isClean();
+        }
+
+        [[nodiscard]] bool readRule( const XMLNode& row, ValidationContext& issues )
+        {
+            DataCatalogReferenceRule rule;
+            if ( Internal::readRule( row, _rootName, issues, rule ) == false )
+                return false;
+            _rules._listRule.push_back( std::move( rule ) );
+            return true;
+        }
+    };
+
     bool DataCatalogReferenceRules::readTable( string_view tableText, string_view sourceName )
     {
         using Internal = DataCatalogReferencesInternal;
@@ -254,145 +375,19 @@ namespace sw
             SW_LOG_ERROR_ID( "DataCatalogReferences.TableInvalid", "Catalog reference rule table '%#' could not be parsed: %#", sourceName, doc.getLastError() );
             return false;
         }
-        const vector<string_view> listKeyTargetRequired{ "tag", "catalog", "entry" };
-        const vector<string_view> listKeyTargetOptional{ "targetKey" };
-        const vector<string_view> listKeyFieldRequired{ "owner", "field", "tag" };
-        const vector<string_view> listKeyFieldOptional{ "attribute" };
-        const vector<string_view> listKeyStructRequired{ "owner", "field", "type" };
-        const vector<string_view> listKeyTypeRequired{ "type", "catalog", "path" };
-        const vector<string_view> listKeyDerivedRequired{ "type", "base" };
-        const vector<string_view> listCookedRequired{ "root" };
-        ValidationContext         issues( sourceName );
-        bool                      bValid = true;
-        for ( XMLNode catalog = doc.getRoot().findChild(); catalog.isValid(); catalog = catalog.findNextSibling() )
-        {
-            if ( catalog.isNamed( Internal::kKeyTargetElement ) )
-            {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyTargetRequired, listKeyTargetOptional, issues ) == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                const string_view    targetKey = catalog.getAttributeText( "targetKey" );
-                DataCatalogKeyTarget target{ string( catalog.getAttributeText( "tag" ) ), string( catalog.getAttributeText( "catalog" ) ), string( catalog.getAttributeText( "entry" ) ),
-                                             targetKey.empty() ? string( Internal::kDefaultTargetKey ) : string( targetKey ) };
-                if ( findKeyTarget( target._tag ) != nullptr )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# tag=\"%#\"> is written twice", Internal::kKeyTargetElement, target._tag );
-                    bValid = false;
-                    continue;
-                }
-                _listKeyTarget.push_back( std::move( target ) );
-                continue;
-            }
-            if ( catalog.isNamed( Internal::kKeyFieldElement ) )
-            {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyFieldRequired, listKeyFieldOptional, issues ) == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                DataCatalogKeyField field{ string( catalog.getAttributeText( "owner" ) ), string( catalog.getAttributeText( "field" ) ), string( catalog.getAttributeText( "tag" ) ),
-                                           string( catalog.getAttributeText( "attribute" ) ) };
-                if ( findKeyField( field._owner, field._field ) != nullptr )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyFieldElement, field._owner, field._field );
-                    bValid = false;
-                    continue;
-                }
-                _listKeyField.push_back( std::move( field ) );
-                continue;
-            }
-            if ( catalog.isNamed( Internal::kKeyStructElement ) )
-            {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyStructRequired, {}, issues ) == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                DataCatalogKeyStruct row{ string( catalog.getAttributeText( "owner" ) ), string( catalog.getAttributeText( "field" ) ), string( catalog.getAttributeText( "type" ) ) };
-                if ( findKeyStruct( row._owner, row._field ) != nullptr )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> is written twice", Internal::kKeyStructElement, row._owner, row._field );
-                    bValid = false;
-                    continue;
-                }
-                _listKeyStruct.push_back( std::move( row ) );
-                continue;
-            }
-            if ( catalog.isNamed( Internal::kKeyTypeElement ) )
-            {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyTypeRequired, {}, issues ) == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                DataCatalogKeyElement row{ string( catalog.getAttributeText( "type" ) ), string( catalog.getAttributeText( "catalog" ) ), string( catalog.getAttributeText( "path" ) ) };
-                const bool            bRepeated = VectorUtil::containsIf( _listKeyElement, [&row]( const DataCatalogKeyElement& other )
-                           { return other._type == row._type && other._catalog == row._catalog && other._path == row._path; } ); // 한 정의가 여러 자리에 놓이면 줄도 여럿이다(메크 무기)
-                if ( bRepeated )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\" path=\"%#\"> is written twice", Internal::kKeyTypeElement, row._type, row._path );
-                    bValid = false;
-                    continue;
-                }
-                _listKeyElement.push_back( std::move( row ) );
-                continue;
-            }
-            if ( catalog.isNamed( Internal::kCookedElement ) )
-            {
-                const string_view cookedRoot = catalog.getAttributeText( "root" );
-                const bool        bRow       = Internal::validateKeyRowAttributes( catalog, listCookedRequired, {}, issues );
-                if ( bRow == false || isCookedRoot( cookedRoot ) )
-                {
-                    if ( bRow )
-                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%# root=\"%#\"> is written twice", Internal::kCookedElement, cookedRoot );
-                    bValid = false;
-                    continue;
-                }
-                _listCookedRoot.emplace_back( cookedRoot );
-                continue;
-            }
-            if ( catalog.isNamed( Internal::kKeyDerivedElement ) )
-            {
-                if ( Internal::validateKeyRowAttributes( catalog, listKeyDerivedRequired, {}, issues ) == false )
-                {
-                    bValid = false;
-                    continue;
-                }
-                DataCatalogKeyDerived row{ string( catalog.getAttributeText( "type" ) ), string( catalog.getAttributeText( "base" ) ) };
-                if ( findKeyDerived( row._type ) != nullptr )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\"> is written twice", Internal::kKeyDerivedElement, row._type );
-                    bValid = false;
-                    continue;
-                }
-                _listKeyDerived.push_back( std::move( row ) );
-                continue;
-            }
-            const string_view rootName = catalog.getAttributeText( "root" );
-            if ( catalog.isNamed( Internal::kCatalogElement ) == false || rootName.empty() )
-            {
-                issues.addError( "DataCatalogReferences.TableInvalid2", "<%#> is not a <%# root=\"...\">, <%#>, <%#>, <%#>, <%#> or <%#> row", catalog.getName(), Internal::kCatalogElement,
-                                 Internal::kKeyTargetElement, Internal::kKeyFieldElement, Internal::kKeyStructElement, Internal::kKeyTypeElement, Internal::kKeyDerivedElement );
-                bValid = false;
-                continue;
-            }
-            for ( XMLNode row = catalog.findChild(); row.isValid(); row = row.findNextSibling() )
-            {
-                if ( row.isNamed( Internal::kReferenceElement ) == false && row.isNamed( Internal::kUniqueElement ) == false )
-                {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> of <%#> is not a <%#> or <%#> row", row.getName(), rootName, Internal::kReferenceElement, Internal::kUniqueElement );
-                    bValid = false;
-                    continue;
-                }
-                DataCatalogReferenceRule rule;
-                if ( Internal::readRule( row, rootName, issues, rule ) )
-                    _listRule.push_back( std::move( rule ) );
-                else
-                    bValid = false;
-            }
-        }
+        using Row                      = XMLElementRow<TableReader>;
+        static constexpr Row kArrRow[] = {
+            Row::of<&TableReader::readKeyTarget>( Internal::kKeyTargetElement ),
+            Row::of<&TableReader::readKeyField>( Internal::kKeyFieldElement ),
+            Row::of<&TableReader::readKeyStruct>( Internal::kKeyStructElement ),
+            Row::of<&TableReader::readKeyElement>( Internal::kKeyTypeElement ),
+            Row::of<&TableReader::readCooked>( Internal::kCookedElement ),
+            Row::of<&TableReader::readKeyDerived>( Internal::kKeyDerivedElement ),
+            Row::of<&TableReader::readCatalog>( Internal::kCatalogElement ),
+        };
+        ValidationContext issues( sourceName );
+        TableReader       reader{ *this };
+        (void)XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow ); // 오류는 모두 issues 에 있다
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
         for ( const DataCatalogKeyField& field : _listKeyField )
         {
@@ -400,7 +395,6 @@ namespace sw
             {
                 issues.addError( "DataCatalogReferences.RuleInvalid", "<%# owner=\"%#\" field=\"%#\"> names tag '%#', which has no <%#> row", Internal::kKeyFieldElement, field._owner,
                                  field._field, field._tag, Internal::kKeyTargetElement );
-                bValid = false;
             }
         }
         // 바탕을 따라가다 자기에게 돌아오면 대조가 끝나지 않는다 — 형식마다 바탕은 하나라 줄 수만큼 올라가면 끝나야 한다.
@@ -412,12 +406,9 @@ namespace sw
                 pStep = findKeyDerived( pStep->_base );
             }
             if ( pStep != nullptr )
-            {
                 issues.addError( "DataCatalogReferences.RuleInvalid", "<%# type=\"%#\"> derives from itself", Internal::kKeyDerivedElement, row._type );
-                bValid = false;
-            }
         }
-        return issues.report() && bValid; // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
+        return issues.report(); // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
     }
 
     const DataCatalogKeyStruct* DataCatalogReferenceRules::findKeyStruct( string_view owner, string_view field ) const

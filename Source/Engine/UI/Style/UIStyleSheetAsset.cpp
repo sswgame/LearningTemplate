@@ -15,6 +15,7 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -448,30 +449,14 @@ namespace sw
         if ( bVersioned == false )
             context.fail( issues, root, "UIStyleSheet needs _schemaVersion" );
 
-        // 변수는 시트 안 어디에 적든 쓸 수 있으므로 먼저 모은다.
-        for ( XMLNode child = root.findChild( Internal::kVariableElement ); child.isValid(); child = child.findNextSibling( Internal::kVariableElement ) )
-        {
-            (void)context.readVariable( child, issues );
-        }
-        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
-        {
-            const utf8* pName = child.getName();
-            if ( XMLNode::isSameName( pName, Internal::kVariableElement ) || XMLNode::isSameName( pName, Internal::kVariationElement ) )
-                continue;
-            if ( XMLNode::isSameName( pName, Internal::kRuleElement ) == false )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown element <%#>", pName );
-                context.fail( issues, child, message );
-                continue;
-            }
-            (void)context.readRule( child, issues );
-        }
-        // 변형은 시트의 규칙이 다 모인 뒤에 푼다 — 시트 어디에 적든 같다.
-        for ( XMLNode child = root.findChild( Internal::kVariationElement ); child.isValid(); child = child.findNextSibling( Internal::kVariationElement ) )
-        {
-            (void)context.expandTypeVariation( child, issues );
-        }
+        // 표 순서로 읽는다. 변수는 시트 어디에 적든 쓰므로 먼저 모으고, 변형은 규칙이 다 모인 뒤에 푼다.
+        using Element                          = XMLElementRow<Internal::ParseContext>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Internal::ParseContext::readVariable>( Internal::kVariableElement ),
+            Element::of<&Internal::ParseContext::readRule>( Internal::kRuleElement ),
+            Element::of<&Internal::ParseContext::expandTypeVariation>( Internal::kVariationElement ),
+        };
+        (void)XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement ); // 오류는 모두 issues 에 있다
         if ( issues.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );
