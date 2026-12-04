@@ -7,6 +7,7 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 
@@ -35,6 +36,64 @@ namespace sw
             {
                 return VectorUtil::containsBy<&EquipmentSetPieceDef::_slot>( listPiece, slot );
             }
+
+            /** @brief 체형 변형(`<Variant bodyType>`)의 `<Piece>` 를 읽는 쪽입니다. */
+            struct VariantReader
+            {
+                EquipmentSetVariantDef& _variant;
+                const hashed_string&    _setID;
+                string_view             _sourceName;
+
+                bool readPiece( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetPieceDef piece;
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _sourceName, _setID ) )
+                        _variant._listPiece.push_back( piece );
+                    return true;
+                }
+            };
+
+            /** @brief 세트 하나의 자식(`<Piece>` · `<Variant>` · `<Complete>`)을 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            struct SetReader
+            {
+                EquipmentSetDef& _set;
+                string_view      _sourceName;
+
+                bool readPiece( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetPieceDef piece;
+                    if ( EquipmentSetCatalogInternal::readPiece( node, piece, context, _sourceName, _set._id ) == false )
+                        return true;
+                    if ( hasPieceSlot( _set._listPiece, piece._slot ) )
+                        context.addError( "Appearance.SetPieceRepeated", "%#: set '%#' has two pieces for slot '%#'", _sourceName, _set._id.c_str(), piece._slot.c_str() );
+                    else
+                        _set._listPiece.push_back( piece );
+                    return true;
+                }
+                bool readVariant( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetVariantDef variant = AppearanceXMLUtil::readProperties<EquipmentSetVariantDef>( node, context, _sourceName )._value;
+                    if ( variant._bodyType.empty() )
+                        context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", _sourceName, _set._id.c_str() );
+                    using Element                          = XMLCatalogElement<VariantReader>;
+                    static constexpr Element kArrElement[] = {
+                        Element::of<&VariantReader::readPiece>( "Piece" ),
+                    };
+                    VariantReader reader{ variant, _set._id, _sourceName };
+                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _sourceName );
+                    _set._listVariant.push_back( variant );
+                    return true;
+                }
+                bool readComplete( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetCompleteParams complete = AppearanceXMLUtil::readProperties<EquipmentSetCompleteParams>( node, context, _sourceName, { "slots" } )._value;
+                    _set._completeVisual                = complete._visual;
+                    AppearanceXMLUtil::readNameList( node, "slots", _set._listCompleteSlot, context );
+                    if ( _set._completeVisual.empty() || _set._listCompleteSlot.empty() )
+                        context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", _sourceName, _set._id.c_str() );
+                    return true;
+                }
+            };
         };
     } // namespace
 } // namespace sw
@@ -46,79 +105,56 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode setNode = root.findChild(); setNode; setNode = setNode.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
+        struct CatalogReader
         {
-            if ( setNode.isNamed( "Set" ) == false )
+            EquipmentSetCatalog& _catalog;
+            string_view          _sourceName;
+
+            bool readSet( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceXMLUtil::reportUnknownChild( root, setNode, context, sourceName );
-                continue;
-            }
-            EquipmentSetDef def = AppearanceXMLUtil::readProperties<EquipmentSetDef>( setNode, context, sourceName )._value;
-            if ( def._id.empty() )
-                continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
-            if ( findSet( def._id ) != nullptr )
-            {
-                context.addError( "Appearance.IDDuplicate", "%#: <Set> has a duplicate id '%#'", sourceName, def._id.c_str() );
-                continue;
-            }
-            for ( XMLNode child = setNode.findChild(); child; child = child.findNextSibling() )
-            {
-                const utf8* pName = child.getName();
-                if ( XMLNode::isSameName( pName, "Piece" ) )
+                EquipmentSetDef def = AppearanceXMLUtil::readProperties<EquipmentSetDef>( node, context, _sourceName )._value;
+                if ( def._id.empty() )
+                    return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
+                if ( _catalog.findSet( def._id ) != nullptr )
                 {
-                    EquipmentSetPieceDef piece;
-                    if ( EquipmentSetCatalogInternal::readPiece( child, piece, context, sourceName, def._id ) == false )
-                        continue;
-                    if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, piece._slot ) )
-                        context.addError( "Appearance.SetPieceRepeated", "%#: set '%#' has two pieces for slot '%#'", sourceName, def._id.c_str(), piece._slot.c_str() );
-                    else
-                        def._listPiece.push_back( piece );
+                    context.addError( "Appearance.IDDuplicate", "%#: <Set> has a duplicate id '%#'", _sourceName, def._id.c_str() );
+                    return true;
                 }
-                else if ( XMLNode::isSameName( pName, "Variant" ) )
+                // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).
+                using Element                          = XMLCatalogElement<EquipmentSetCatalogInternal::SetReader>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&EquipmentSetCatalogInternal::SetReader::readPiece>( "Piece" ),
+                    Element::of<&EquipmentSetCatalogInternal::SetReader::readVariant>( "Variant" ),
+                    Element::of<&EquipmentSetCatalogInternal::SetReader::readComplete>( "Complete" ).once(),
+                };
+                EquipmentSetCatalogInternal::SetReader reader{ def, _sourceName };
+                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _sourceName );
+                if ( def._listPiece.empty() )
+                    context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", _sourceName, def._id.c_str() );
+                for ( const EquipmentSetVariantDef& variant : def._listVariant )
                 {
-                    EquipmentSetVariantDef variant = AppearanceXMLUtil::readProperties<EquipmentSetVariantDef>( child, context, sourceName )._value;
-                    if ( variant._bodyType.empty() )
-                        context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", sourceName, def._id.c_str() );
-                    for ( XMLNode pieceNode = child.findChild(); pieceNode; pieceNode = pieceNode.findNextSibling() )
+                    for ( const EquipmentSetPieceDef& piece : variant._listPiece )
                     {
-                        EquipmentSetPieceDef piece;
-                        if ( pieceNode.isNamed( "Piece" ) == false )
-                            AppearanceXMLUtil::reportUnknownChild( child, pieceNode, context, sourceName );
-                        else if ( EquipmentSetCatalogInternal::readPiece( pieceNode, piece, context, sourceName, def._id ) )
-                            variant._listPiece.push_back( piece );
+                        if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, piece._slot ) == false )
+                            context.addError( "Appearance.SetVariantSlotUnknown", "%#: set '%#' variant '%#' replaces slot '%#' the set has no piece for", _sourceName, def._id.c_str(), variant._bodyType.c_str(), piece._slot.c_str() );
                     }
-                    def._listVariant.push_back( variant );
                 }
-                else if ( XMLNode::isSameName( pName, "Complete" ) )
+                for ( const hashed_string& slot : def._listCompleteSlot )
                 {
-                    EquipmentSetCompleteParams complete = AppearanceXMLUtil::readProperties<EquipmentSetCompleteParams>( child, context, sourceName, { "slots" } )._value;
-                    def._completeVisual                 = complete._visual;
-                    AppearanceXMLUtil::readNameList( child, "slots", def._listCompleteSlot, context );
-                    if ( def._completeVisual.empty() || def._listCompleteSlot.empty() )
-                        context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", sourceName, def._id.c_str() );
+                    if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, slot ) == false )
+                        context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", _sourceName, def._id.c_str(), slot.c_str() );
                 }
-                else
-                {
-                    AppearanceXMLUtil::reportUnknownChild( setNode, child, context, sourceName );
-                }
+                _catalog._listSet.push_back( def );
+                return true;
             }
-            if ( def._listPiece.empty() )
-                context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", sourceName, def._id.c_str() );
-            for ( const EquipmentSetVariantDef& variant : def._listVariant )
-            {
-                for ( const EquipmentSetPieceDef& piece : variant._listPiece )
-                {
-                    if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, piece._slot ) == false )
-                        context.addError( "Appearance.SetVariantSlotUnknown", "%#: set '%#' variant '%#' replaces slot '%#' the set has no piece for", sourceName, def._id.c_str(), variant._bodyType.c_str(), piece._slot.c_str() );
-                }
-            }
-            for ( const hashed_string& slot : def._listCompleteSlot )
-            {
-                if ( EquipmentSetCatalogInternal::hasPieceSlot( def._listPiece, slot ) == false )
-                    context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", sourceName, def._id.c_str(), slot.c_str() );
-            }
-            _listSet.push_back( def );
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readSet>( "Set" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }
 

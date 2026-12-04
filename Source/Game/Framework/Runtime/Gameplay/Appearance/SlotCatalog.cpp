@@ -9,6 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -26,36 +27,45 @@ namespace sw
         clear();
         const uint32 errorCountBefore = static_cast<uint32>( context.getIssues().size() );
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
-        for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
+        /** 비공개 목록에 더하므로 함수 안의 형식으로 둔다. */
+        struct CatalogReader
         {
-            if ( child.isNamed( "Slot" ) )
+            SlotCatalog& _catalog;
+            string_view  _sourceName;
+
+            bool readSlot( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceSlotDef slot = AppearanceXMLUtil::readProperties<AppearanceSlotDef>( child, context, sourceName )._value; // 오류는 보고서에 쌓인다
+                AppearanceSlotDef slot = AppearanceXMLUtil::readProperties<AppearanceSlotDef>( node, context, _sourceName )._value; // 오류는 보고서에 쌓인다
                 if ( slot._accept.empty() )                                                                                         // 적지 않으면 슬롯 이름
                     slot._accept = slot._name;
                 if ( slot._name.empty() )
-                    context.addError( "Appearance.NameEmpty", "%#: <Slot> without a name", sourceName );
-                else if ( hasSlot( slot._name ) )
-                    context.addError( "Appearance.SlotRepeated", "%#: slot '%#' is declared twice", sourceName, slot._name.c_str() );
+                    context.addError( "Appearance.NameEmpty", "%#: <Slot> without a name", _sourceName );
+                else if ( _catalog.hasSlot( slot._name ) )
+                    context.addError( "Appearance.SlotRepeated", "%#: slot '%#' is declared twice", _sourceName, slot._name.c_str() );
                 else
-                    _listSlot.push_back( slot );
+                    _catalog._listSlot.push_back( slot );
+                return true;
             }
-            else if ( child.isNamed( "Occupancy" ) )
+            bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
-                SlotOccupancyDef occupancy = AppearanceXMLUtil::readProperties<SlotOccupancyDef>( child, context, sourceName, { "slots" } )._value;
-                AppearanceXMLUtil::readNameList( child, "slots", occupancy._listSlot, context );
+                SlotOccupancyDef occupancy = AppearanceXMLUtil::readProperties<SlotOccupancyDef>( node, context, _sourceName, { "slots" } )._value;
+                AppearanceXMLUtil::readNameList( node, "slots", occupancy._listSlot, context );
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
-                    context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", sourceName );
-                else if ( findOccupancy( occupancy._id ) != nullptr )
-                    context.addError( "Appearance.OccupancyRepeated", "%#: occupancy '%#' is declared twice", sourceName, occupancy._id.c_str() );
+                    context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _sourceName );
+                else if ( _catalog.findOccupancy( occupancy._id ) != nullptr )
+                    context.addError( "Appearance.OccupancyRepeated", "%#: occupancy '%#' is declared twice", _sourceName, occupancy._id.c_str() );
                 else
-                    _listOccupancy.push_back( occupancy );
+                    _catalog._listOccupancy.push_back( occupancy );
+                return true;
             }
-            else
-            {
-                AppearanceXMLUtil::reportUnknownChild( root, child, context, sourceName );
-            }
-        }
+        };
+        using Element                          = XMLCatalogElement<CatalogReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&CatalogReader::readSlot>( "Slot" ),
+            Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
+        };
+        CatalogReader reader{ *this, sourceName };
+        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, sourceName );
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _listOccupancy )
         {
