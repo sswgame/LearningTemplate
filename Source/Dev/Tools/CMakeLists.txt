@@ -9,16 +9,20 @@
 # 모듈 핫 리로드(`ModuleReload/` — ModuleHotReloadManager · 리로드 구동기)와 호스트 개발 계층(`Host/`)은 모듈 관리(ModuleManager.dll) 위에 서서 그 창구를 구현한다.
 # 의존은 DevTools → ModuleManager 한 방향이다 — 동적 구성의 모듈 관리자(`ModuleReload/DynamicGameModuleManager`)가 ModuleManager 의 `GameModuleManager` 를 상속한다
 # (언리얼 HotReload 가 Core ModuleManager 위의 Developer 모듈인 자리).
-# 늘 정의하되 `EXCLUDE_FROM_ALL` 이다 — 배포 호스트는 링크하지 않으므로 짓지 않는다(배포에서도 지어지는 에디터 테스트만 링크한다).
+# 배포 구성은 타깃을 세우지 않는다(EngineDev · GameFrameworkDev 와 같다). `Source/Dev/` 전체가 개발 폴더라 배포에서 소스가 하나도 남지 않는다.
 # 공유 라이브러리다 — 여러 이미지(App · EditorModule · GameFramework)가 링크하므로 정적이면 정적 등록이 이미지마다 돈다(언리얼 Developer 모듈도 DLL).
 # include 경로는 `Dev/Tools/...` 다.
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(DEVTOOLS_SOURCES RECURSE "*.cpp" "*.h")
+if(SW_SHIPPING_BUILD)
+	sw_declare_excluded_sources(${DEVTOOLS_SOURCES})
+	return()
+endif()
 # 구성의 표(`sw_filter_configuration_sources`)가 거른다. 플랫폼 폴더는 OS 파일 감시기(`FileWatch/Windows` · `FileWatch/LinuxKernel` — 리눅스 · Android inotify · `FileWatch/Web`)다.
 # 클라이언트 전용 부분(Client/ — 셰이더 라이브 리로드 · 디버그 HUD · 콘솔 오버레이, `IDevToolsClientPart`)은 전용 서버가, 서버 전용 부분(Server/)은 클라이언트 구성이 짓지 않는다.
 # 자동화 시나리오 실행기(`Client/Automation` — 언리얼 Automation 컨트롤러 · Gauntlet 이 Developer 모듈인 자리)도 여기다. 창 · RHI · 렌더러 사진을 모는 클라이언트 구동기라 서버는 짓지 않고,
 # 엔진 창구 `IAutomationRuntime` 에 모듈 서브시스템으로 스스로 선다(`SW_MODULE_SUBSYSTEM` — 호스트 라이브러리 등록이 "Engine" 이름으로 걷는다).
-# 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 배포 구성에도 타깃은 서지만(EXCLUDE_FROM_ALL — 배포에서도 지어지는 에디터 테스트가 링크한다) 테스트 · 개발 전용 소스는 표가 뺀다.
+# 설정 리로드 · 콘솔의 입력 · 시작 명령은 서버에도 선다. 테스트 · 플랫폼 · 클라이언트/서버 몫은 표가 뺀다.
 sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 
 # 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`ModuleReload/` — 모듈 DLL 을 갈아 끼운다)와

@@ -13,10 +13,12 @@
 - 층 낱말에 맞춰 모듈 id `GF_*`(895 곳 · 매니페스트 107 개 — 파일 이름이 `_name` 과 같아야 해 매니페스트를 함께 옮긴다) · 문자열 `"GameFramework"`(147) · Engine/Network 의 `GameNet*`(614) 이름을 고친다. 세이브 · 쿠킹본 · 와이어에는 모듈 이름이 실리지 않는다. 새 접두어는 `Game_`(`GF_Server_X` → `Game_Server_X`)이고, 이름을 글자로 읽는 `Scripts/common/module_manifest.py` 의 `KIT_SHARED_MODULE` 정규식 · `find_kit_target_pairs` 와 Config · Content 의 `GF_` 글도 함께 바꾼다(generated 파일은 다시 생성).
 - 내보내기 매크로(`SW_GAME_API` · `SW_DEV_TOOLS_API` 등)를 헤더마다 복사한 3 갈래 조건문 대신 CMake 가 정의하게 한다(언리얼 UBT 의 `<MODULE>_API`): `sw_configure_dll_exports` 를 넓혀 짓는 쪽 PRIVATE 내보내기 · 쓰는 쪽 INTERFACE 가져오기 · 정적 구성 기본값을 주고, PCH 를 나눠 쓰는 키트 매크로 넷은 `sw_set_target_defs_header` 헤더에서 덮는다. 먼저 정할 것 둘: `ModuleManagerAPI.h` 의 `makeHostDevLayer` 선언 자리(배포 호스트는 DevTools 를 링크하지 않는다), 라이브러리를 링크하지 않고 소스를 직접 컴파일하는 타깃(EditorTest 등)에 줄 값. 리플렉션 파서의 `-D` 목록도 같이 고친다.
 - 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
+- `Host/ModuleManager` 를 하는 일로 나눈다: `GameModuleManager`(프레임 루프 · 기동 · 장치 교체)는 게임 호스트 루프로 이름을 바꾸고(언리얼 `FEngineLoop`), 모듈 로드 방식은 상속(`DynamicGameModuleManager` 8 · `EditorGameModuleManager` 13 재정의) 대신 멤버로 든 로더 인터페이스(정적 · 동적 · 에디터)로 바꾼다. Dev 만 쓰는 `ModuleLibrary` · `ModuleCatalogLoader` · `EditorAPI` 는 Dev 로, `DeviceChangeSequence` 는 렌더 쪽으로 옮긴다. 등록 장치 통합 갈래 뒤에 한다(`ModuleRegistrarHeads` 가 겹친다).
 
 라. 정적 등록 · 서브시스템 단일화
 - 등록 장치 일곱 벌(RegistrationList · RegistrationSlot · NameRegistry · NamedEntryRegistry · RegistrationChain · StaticRegistrar · EditorExtensionRegistry)을 정본 하나로 모으고 핫 리로드 처리를 한 곳에 둔다. 가변 정적 허용(260)을 줄인다.
-- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다.
+- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
+- 책임이 많은 형식을 나눈다(조사 2026-12-05, 표는 이 줄의 후보): `GameObjectManager`(메서드 158 · 프레임 단계 18), `ModuleHotReloadManager`(의존 정렬 · 섀도 복사 · 빌드 이벤트 · 폴더 감시), `UISubsystem`(멤버 45 · 메서드 101 — 화면 스택 · 문서 · 입력 캡처 · 페인트), 가상 함수 몇 개를 바꾸려고 상태 있는 구체 기반을 상속한 파생 28 개(`MeshComponent` · `FractureBaseComponent` · `GamepadDevice` 계열 포함 — 조합으로), 이름과 하는 일이 다른 형식 9 개. 배포 폴더인데 Dev · Editor · Programs 만 쓰는 형식 37 개는 Dev 로 옮기고(반사로 만드는 컴포넌트 · 위젯 약 15 개는 원문으로 가린다), Test 만 쓰는 66 개는 죽은 코드인지 가려 지운다.
 
 마. Dev 분리와 핫 리로드
 - Dev 기능 등록 뼈대: Dev 기반 DLL(등록부 `DevFeatureRegistrySubsystem` · 모듈 리로드 · 파일 감시, 리로드 안 함)과 영역별 Dev 기능 DLL(매니페스트 Dev, 핫 리로드), `SW_DEV_FEATURE` 등록 줄, 해제 토큰 묶음 `DevFeatureLease`, 프레임 경계에서만 바꾸는 `DecoratorSlot<T>`.
