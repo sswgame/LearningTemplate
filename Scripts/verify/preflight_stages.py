@@ -75,6 +75,20 @@ class LintJob(Job):
         return shell.run_logged("lint --all", [*SCRIPTS, "lint", "--all"], "build/verify.lint.log", 20, exit_name="lint") == 0
 
 
+class CacheEvictJob(Job):
+    """개발 캐시 정리(`cache-evict`). 빌드와 겹쳐 돈다(쿠킹 · 임포트가 연 항목은 건너뛴다). 정리가 져도 검증은 그대로라 경고만 찍고 통과로 친다."""
+
+    name = "cache-evict"
+
+    def run(self, shell: StageContext) -> bool:
+        log = "build/verify.cacheevict.log"
+        code = shell.run([*SCRIPTS, "cache-evict"], log)
+        shell.show_tail(log, 2)
+        if code != 0:
+            shell.write_line(f"경고: cache-evict exit={code} - 검증은 잇는다({log})")
+        return True
+
+
 def run_shipping_check(shell: StageContext, *arguments: str) -> bool:
     """배포 구성의 기동 · 종료(shipping_check.py) — `--skip-build` 면 지어 둔 산출물만 띄운다."""
     return shell.run_logged("shipping-check", [*SCRIPTS, "preflight", "shipping-check", *arguments], "build/verify.shipping.log", 8, exit_name="shipping-check") == 0
@@ -230,7 +244,7 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
+    """lint --all · cache-evict(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.import` · `build.shipping`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
@@ -238,7 +252,7 @@ class BuildStage(Stage):
     name = "build"
     last_start = "build"
     record = "build"
-    standing_jobs = (LintJob(),)   # 문서 · 스킬도 읽으므로 기록으로 건너뛰는 build 에서도 돈다
+    standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
     steps = (RELEASE, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), SANITIZER)
     prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
 

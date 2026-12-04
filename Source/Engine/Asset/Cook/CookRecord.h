@@ -90,24 +90,11 @@ namespace sw
         Valid,          ///< 서술이 같고 본문 해시가 맞다
     };
 
-    /**
-     * @struct DerivedDataEvictionPolicy
-     * @brief 쓰기 가능 층의 정리 규칙입니다(`DerivedDataCache::evictUnusedEntries`).
-     * @details 언리얼 파일 시스템 DDC 의 `UnusedFileAge`(찾을 때 파일 시각을 갱신하고 오래 안 쓴 항목을 지운다)에 Zen 캐시의 디스크 상한을 더한 꼴이다 —
-     *          쿠킹 팩 항목이 코드 지문마다 새로 생겨 나이만으로는 하루 수십 GB 가 쌓인다.
-     */
-    struct DerivedDataEvictionPolicy
-    {
-        uint32 _unusedFileAgeDays{ 0 }; ///< 이 날 수 넘게 찾거나 쓰지 않은 항목을 지운다
-        uint64 _maxSizeBytes{ 0 };      ///< 층 합계가 넘으면 오래 안 쓴 항목부터 지운다
-    };
-
-    /** @struct DerivedDataLayer @brief DDC 층 하나(폴더 루트와 쓰기 권한, 정리 규칙)입니다. */
+    /** @struct DerivedDataLayer @brief DDC 층 하나(폴더 루트와 쓰기 권한)입니다. */
     struct DerivedDataLayer
     {
-        AbsolutePath                        _rootPath; ///< 버킷 폴더(형식 — 항목 경로를 글로 잇고 다시 올리지 않는다)
-        DerivedDataAccess                   _access{ DerivedDataAccess::ReadOnly };
-        optional<DerivedDataEvictionPolicy> _evictionPolicy{}; ///< 없으면 이 프로세스가 지우지 않는다(읽기 전용 층 · 테스트 층)
+        AbsolutePath      _rootPath; ///< 버킷 폴더(형식 — 항목 경로를 글로 잇고 다시 올리지 않는다)
+        DerivedDataAccess _access{ DerivedDataAccess::ReadOnly };
     };
 
     /** @struct DerivedDataLayerSettings @brief 설정의 층 한 줄입니다. 폴더와 환경 변수 중 정확히 하나를 적는다. */
@@ -124,20 +111,6 @@ namespace sw
         string _rootEnvironment; ///< 머신마다 다른 절대 경로를 담은 환경 변수 — 비었으면 그 층은 없는 것이다
         PROPERTY( Required )
         DerivedDataAccess _access{ DerivedDataAccess::ReadOnly };
-        PROPERTY()
-        uint32 _unusedFileAgeDays{ 0 }; ///< 쓰는 층의 정리 나이(1 이상 — `DerivedDataEvictionPolicy`). 읽기 전용 층은 적지 않는다
-    };
-
-    /** @struct DerivedDataBucketSettings @brief 설정의 버킷 한 줄(이름 · 크기 상한)입니다. */
-    REFLECT()
-    struct SW_API DerivedDataBucketSettings
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name;
-        PROPERTY( Required, Min = 1 )
-        uint32 _maxSizeGB{ 0 };
     };
 
     /** @struct DerivedDataSettings @brief DDC 설정(`Config/Dev/DevConfig.json:_derivedData`)입니다. */
@@ -150,10 +123,8 @@ namespace sw
 
         PROPERTY( Required )
         vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)
-        PROPERTY( Required )
-        vector<DerivedDataBucketSettings> _listBucket;
 
-        /** @brief 층이 하나 이상이고, 층마다 자리가 하나이며, 쓰는 층에 정리 나이가 있는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 층이 하나 이상이고 층마다 자리가 하나인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
 
@@ -166,8 +137,9 @@ namespace sw
      *          폴더가 아닌 백엔드(HTTP · 버킷)는 호스팅이 정해질 때 가상 인터페이스로 낸다 — 지금은 층이 모두 폴더다.
      *          쓰기는 임시 파일 + 원자 교체(`AtomicFileWriter`, 본문을 조각으로 흘린다)이고, 같은 서술 · 같은 본문의 항목이 이미 있으면 그대로 둔다. 같은 내용의 원본 둘(병렬 임포트) ·
      *          같은 셰이더를 함께 컴파일하는 프로세스가 한 파일을 다투지 않고, 교체를 진 쪽도 이긴 쪽의 같은 항목을 보면 성공이다.
-     *          여는 길은 `open( 버킷 )` 하나다 — 쿠킹 · 임포트 · 셰이더 컴파일이 같은 층 설정 · 같은 정리 규칙을 쓴다. 예전에는 셰이더가 자기 폴더로 층을 손으로 지어 정리 규칙 · 공유 층이 없었다.
+     *          여는 길은 `open( 버킷 )` 하나다. 쿠킹 · 임포트 · 셰이더 컴파일이 같은 층 설정을 쓴다.
      *          기록(`readRecord` · `writeRecord`)은 입력을 컴파일해야 아는 작업(셰이더)의 "동작 키 → 기록" 이다 — 기록의 입력이 새것이면 그 키로 항목을 찾는다.
+     *          정리는 언리얼 Zen 캐시처럼 엔진 밖 프로세스(`py -3 -m Scripts cache-evict`, 정책 `Config/Dev/DevConfig.json:_cacheEviction`)가 맡고, 엔진은 히트한 항목의 시각만 올린다.
      */
     class SW_API DerivedDataCache
     {
@@ -178,15 +150,9 @@ namespace sw
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `<프로젝트>/Saved` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
          *          환경 변수가 없거나 비었으면 그 층은 없는 것이다(로그 `DDC.SharedLayerOff` — 층은 선택 항목이지 필수 값이 아니다).
-         *          쓰기 가능 층은 정리 나이 `_unusedFileAgeDays`, 버킷은 크기 상한 `_maxSizeGB` 가 필수다(둘 다 1 이상).
-         *          `-ddc-dir=<폴더>` 를 주면 층 목록 대신 그 폴더 하나(쓰기 가능, 정리 없음)다 — 빈 캐시에서 굽는 테스트가 함께 쓰는 캐시를 건드리지 않게.
+         *          `-ddc-dir=<폴더>` 를 주면 층 목록 대신 그 폴더 하나(쓰기 가능)다. 빈 캐시에서 굽는 테스트가 함께 쓰는 캐시를 건드리지 않게 한다.
          */
         [[nodiscard]] static expected<DerivedDataCache> open( DerivedDataBucket bucket );
-        /**
-         * @brief 모든 버킷을 정리합니다(`evictUnusedEntries`) — 쿠킹 시작에 한 번. 정리 규칙이 있는 층 루트에서 버킷이 아닌 폴더(옛 배치의 항목)도 지웁니다.
-         * @return 지운 항목 수(옛 배치의 폴더는 하나로 센다)
-         */
-        static uint32 evictAllBuckets();
 
         /**
          * @brief 키의 출력을 앞 층부터 찾아 @p outBytes 에 담습니다. 머리의 서술이 @p keyDescription 과 같고 본문 해시가 맞을 때만 true 이고, 뒤 층 히트는 앞의 쓰기 가능 층에 채웁니다.
@@ -202,12 +168,6 @@ namespace sw
         [[nodiscard]] bool store( uint64 key, string_view keyDescription, const vector<uint8>& bytes ) const;
         /** @brief `store` 의 파일 꼴입니다 — 파일 @p sourcePath 를 조각으로 읽어 항목으로 씁니다(메모리로 들지 않는다). */
         [[nodiscard]] bool store( uint64 key, string_view keyDescription, const AbsolutePath& sourcePath ) const;
-        /**
-         * @brief 정리 규칙이 있는 층마다 오래 안 쓴 항목(마지막 쓰기 시각 — 찾기 히트가 갱신한다)을 지우고, 합계가 상한을 넘으면 오래된 것부터 더 지웁니다.
-         * @details 쿠킹 시작에 한 번 부른다. 다른 프로세스가 읽는 중이라 못 지운 항목은 건너뛴다(다음 정리가 지운다). 지운 항목 찾기는 미스일 뿐이다.
-         * @return 지운 항목 수
-         */
-        uint32 evictUnusedEntries() const;
         /** @brief 동작 키 @p actionKey 의 기록을 앞 층부터 찾아 읽습니다(뒤 층 히트는 채우지 않는다 — 다음 쓰기가 채운다). 새것인지는 부르는 쪽이 `CookRecord::isFresh` 로 봅니다. */
         [[nodiscard]] bool readRecord( uint64 actionKey, CookRecord& outRecord ) const;
         /** @brief 동작 키의 기록을 쓰기 가능 층 모두에 씁니다. 하나라도 못 쓰면 false 입니다. */

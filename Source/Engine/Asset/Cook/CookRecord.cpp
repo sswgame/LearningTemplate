@@ -40,35 +40,6 @@ namespace sw
                 return text.size() == CharUtil::kMaxHexDigitCount && CharUtil::tryParseHexFixed( text, outValue );
             }
 
-            /** @brief 정리 규칙이 있는 층의 루트(버킷 폴더의 부모)에서 버킷이 아닌 폴더를 지웁니다 — 버킷이 없던 때의 항목 폴더(`<키 앞 두 글자>`)는 아무도 열지 않는다. */
-            static uint32 removeForeignFolders( const DerivedDataLayer& layer )
-            {
-                const AbsolutePath root = layer._rootPath.getParent();
-                if ( layer._evictionPolicy.has_value() == false || FileUtil::isFolder( root ) == false )
-                    return 0;
-                vector<AbsolutePath> listForeign;
-                (void)FileUtil::forEachFolderEntry( root, ScanDepth::TopOnly, [&listForeign]( const FolderEntry& entry )
-                {
-                    const string name{ PathText::getFileNamePart( entry._path ) };
-                    bool         bBucket = false;
-                    for ( uint32 index = 0; index < static_cast<uint32>( DerivedDataBucket::Count ); ++index )
-                    {
-                        bBucket = bBucket || name == getEnumName( static_cast<DerivedDataBucket>( index ) );
-                    }
-                    if ( entry._bFolder && bBucket == false )
-                        listForeign.push_back( entry.makePath() );
-                    return true;
-                } ); // 도중에 멈추면 남은 폴더는 다음 정리가 지운다
-                uint32 removed = 0;
-                for ( const AbsolutePath& folder : listForeign )
-                {
-                    removed += FileUtil::removeFolder( folder ).has_value() ? 1u : 0u;
-                }
-                if ( removed > 0 )
-                    SW_LOG_INFO_ID( "DDC.ForeignFoldersRemoved", "DDC '%#': removed %# folders that belong to no bucket", root.str(), removed );
-                return removed;
-            }
-
             /** @brief DDC 항목 머리 크기입니다: "SWDDC 1 <서술 길이 hex16> <본문 해시 hex16>\n" — 고정 폭이라 서술 앞까지 글자 수가 정해져 있다. */
             static constexpr size_t kEntryHeaderSize = DerivedDataCache::kEntryHeader.size() + 1 + CharUtil::kMaxHexDigitCount + 1 + CharUtil::kMaxHexDigitCount + 1;
 
@@ -163,14 +134,14 @@ namespace sw
                 return false;
             }
 
-            /** @brief 히트한 항목의 쓰기 시각을 지금으로 올립니다(정리의 "마지막 사용" — 언리얼 파일 DDC 의 touch). 하루 안에 올린 항목은 건너뛴다(히트마다 메타데이터를 쓰지 않게). */
+            /** @brief 쓰기 가능 층에서 히트한 항목의 쓰기 시각을 지금으로 올립니다(언리얼 파일 DDC 의 touch). `cache-evict` 가 이 시각을 마지막 사용으로 보고 오래된 것부터 지운다. 하루 안에 올린 항목은 건너뛴다(히트마다 메타데이터를 쓰지 않게). */
             static void touchEntry( const DerivedDataLayer& layer, const AbsolutePath& path )
             {
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
                 FileStat        entryStat{};
-                if ( layer._evictionPolicy.has_value() && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
-                    (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다 — 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
+                if ( layer._access == DerivedDataAccess::ReadWrite && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
+                    (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다. 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
 
             /** @brief 파일 @p sourcePath 를 조각으로 @p writer 끝에 붙입니다(한 벡터로 들지 않는다). */
@@ -378,12 +349,6 @@ namespace sw
                 context.addError( "DerivedDataSettings.Invalid", "a DDC layer needs a _name and exactly one of _root or _rootEnvironment (%#)", entry._name );
                 return;
             }
-            // 쓰는 층은 정리 규칙이 필수다 — 없으면 쿠킹 팩 항목이 코드 지문마다 쌓여 디스크를 채운다(2026-11-19 로컬 111 GB).
-            if ( entry._access == DerivedDataAccess::ReadWrite && entry._unusedFileAgeDays == 0 )
-            {
-                context.addError( "DerivedDataSettings.Invalid", "a ReadWrite DDC layer needs _unusedFileAgeDays of at least 1 (%#)", entry._name );
-                return;
-            }
         }
         return;
     }
@@ -402,10 +367,6 @@ namespace sw
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
-        const DerivedDataBucketSettings* const pBucket = VectorUtil::findIf( config->_listBucket, [bucketName]( const DerivedDataBucketSettings& entry )
-        { return entry._name == bucketName; } );
-        if ( pBucket == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the DDC config needs a _listBucket entry for every bucket", bucketName } );
         vector<DerivedDataLayer> listLayer;
         for ( const DerivedDataLayerSettings& entry : config->_listLayer )
         {
@@ -415,92 +376,11 @@ namespace sw
                 SW_LOG_INFO_ID( "DDC.SharedLayerOff", "DDC layer '%#' is off - environment variable %# is not set", entry._name, entry._rootEnvironment );
                 continue;
             }
-            optional<DerivedDataEvictionPolicy> evictionPolicy;
-            if ( entry._access == DerivedDataAccess::ReadWrite )
-                evictionPolicy = DerivedDataEvictionPolicy{ entry._unusedFileAgeDays, uint64{ pBucket->_maxSizeGB } * constant::memory::kBytesPerGigabyte };
             // 환경 변수는 머신마다 다른 절대 경로다 — 상대 글이면 toDiskPath 가 오류를 남기고 빈 경로라 그 층의 I/O 가 실패한다(폴백 없음).
             const AbsolutePath rootPath = entry._root.empty() ? FileUtil::toDiskPath( environmentRoot ) : ProcessRoots::get()._derivedData.join( entry._root );
-            listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access, std::move( evictionPolicy ) } );
+            listLayer.push_back( DerivedDataLayer{ rootPath.join( bucketName ), entry._access } );
         }
         return DerivedDataCache{ std::move( listLayer ) };
-    }
-
-    uint32 DerivedDataCache::evictAllBuckets()
-    {
-        uint32 removed = 0;
-        for ( uint32 bucketIndex = 0; bucketIndex < static_cast<uint32>( DerivedDataBucket::Count ); ++bucketIndex )
-        {
-            const expected<DerivedDataCache> cache = open( static_cast<DerivedDataBucket>( bucketIndex ) );
-            if ( cache.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "DDC.EvictionSkipped", "DDC eviction skipped: %# (%#)", cache.error().message(), cache.error().detail() );
-                return removed;
-            }
-            if ( bucketIndex == 0 )
-            {
-                for ( const DerivedDataLayer& layer : cache->_listLayer )
-                {
-                    removed += CookRecordInternal::removeForeignFolders( layer );
-                }
-            }
-            removed += cache->evictUnusedEntries();
-        }
-        return removed;
-    }
-
-    uint32 DerivedDataCache::evictUnusedEntries() const
-    {
-        struct Entry
-        {
-            AbsolutePath _path;
-            uint64       _sizeBytes{ 0 };
-            uint64       _writeTime{ 0 };
-        };
-        uint32      removedTotal = 0;
-        const int64 now          = FileUtil::getCurrentFileWriteTime();
-        for ( const DerivedDataLayer& layer : _listLayer )
-        {
-            if ( layer._evictionPolicy.has_value() == false || FileUtil::isFolder( layer._rootPath ) == false )
-                continue;
-            vector<Entry> listEntry;
-            uint64        totalBytes = 0;
-            const bool    bScanned   = FileUtil::forEachFolderEntry( layer._rootPath, ScanDepth::Recursive, [&]( const FolderEntry& entry )
-                 {
-                FileStat fileStat;
-                if ( entry._bFolder == false && FileUtil::getFileStat( entry.makePath(), fileStat ) )
-                {
-                    listEntry.push_back( Entry{ entry.makePath(), fileStat._sizeBytes, fileStat._writeTime } );
-                    totalBytes += fileStat._sizeBytes;
-                }
-                return true;
-            } );
-            if ( bScanned == false )
-                continue; // forEachFolderEntry 가 경고했다 — 반만 본 목록으로 상한을 재지 않는다
-            VectorUtil::sort<SortStability::Stable>( listEntry, []( const Entry& lhs, const Entry& rhs )
-            { return lhs._writeTime < rhs._writeTime; } ); // 같은 시각은 순회 순서(이름 순) — 지우는 항목이 실행마다 같다
-            const int64 ageTicks   = int64{ layer._evictionPolicy->_unusedFileAgeDays } * constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
-            const int64 cutoff     = now - ageTicks;
-            uint32      removed    = 0;
-            uint64      freedBytes = 0;
-            // 오래된 것부터 — 나이도 지나지 않았고 합계도 상한 안이면 뒤는 모두 남긴다.
-            for ( const Entry& entry : listEntry )
-            {
-                if ( static_cast<int64>( entry._writeTime ) >= cutoff && totalBytes <= layer._evictionPolicy->_maxSizeBytes )
-                    break;
-                if ( FileUtil::tryRemoveFile( entry._path ) == false )
-                    continue; // 다른 프로세스가 읽는 중 — 다음 정리가 지운다
-                totalBytes -= entry._sizeBytes;
-                freedBytes += entry._sizeBytes;
-                ++removed;
-            }
-            if ( removed > 0 )
-            {
-                SW_LOG_INFO_ID( "DDC.EntriesEvicted", "DDC '%#': removed %# entries (%# MB) unused for %# days or over the %# GB limit - %# MB kept", layer._rootPath.str(), removed,
-                                freedBytes / constant::memory::kBytesPerMegabyte, layer._evictionPolicy->_unusedFileAgeDays, layer._evictionPolicy->_maxSizeBytes / constant::memory::kBytesPerGigabyte, totalBytes / constant::memory::kBytesPerMegabyte );
-            }
-            removedTotal += removed;
-        }
-        return removedTotal;
     }
 
     AbsolutePath DerivedDataCache::makePath( size_t layerIndex, uint64 key ) const

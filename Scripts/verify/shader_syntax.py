@@ -295,7 +295,6 @@ class ShaderSyntaxCommand(Command):
                 return ExitCode.USAGE_ERROR
 
         cache = ResultCache(main_root / CACHE_DIR, content_root.parent, main_root)
-        cache.prune(time.time())
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)

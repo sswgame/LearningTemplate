@@ -6,7 +6,7 @@
 - 출력(`read` · `write`): 키가 입력 전체를 담는다(tidy 는 포함 닫힘을 미리 훑어 키에 넣는다). 통과한 TU 의 출력 글을 둔다.
 - 의존 목록(`is_passed` · `record_passed`): 키는 도구 · 명령만 담고, 컴파일러가 낸 "읽은 파일" 목록과 그 내용 해시를 항목에 둔다(ccache depend 모드 ·
   ninja deps). 목록의 파일이 모두 같은 내용이면 적중이다. 같은 명령에 내용이 다른 트리 몇 개가 번갈아 와도 맞도록 목록을 `MANIFEST_ENTRY_LIMIT` 개까지 둔다.
-통과만 적는다. 진 것은 고친 뒤 늘 다시 돌아야 한다.
+통과만 적는다. 진 것은 고친 뒤 늘 다시 돌아야 한다. 정리는 `cache-evict` 가 맡는다(`Config/Dev/DevConfig.json:_cacheEviction`).
 shortcut: 의존 목록은 읽은 파일만 담아, 앞 포함 폴더에 같은 이름 헤더가 새로 생겨 찾는 자리가 바뀌는 경우는 못 본다. 그 꼴의 거짓 통과가 나오면 포함 폴더 목록을 키에 넣는다.
 """
 
@@ -22,8 +22,6 @@ from common.config_file import read_json
 from common.file_digest import file_sha256
 from common.shared_file_update import lock_shared_file
 
-#: 이 날 수 넘게 쓰이지 않은(적중은 시각을 올린다) 항목은 지운다.
-CACHE_MAX_AGE_DAYS = 14
 #: 명령 하나에 둘 의존 목록 수. 본 트리와 워크트리 몇 개가 같은 명령을 서로 다른 내용으로 번갈아 돌린다.
 MANIFEST_ENTRY_LIMIT = 4
 TREE_PLACEHOLDER = "<SW_TREE>"
@@ -89,7 +87,7 @@ class ResultCache:
         os.replace(temporary, path)   # 두 실행 · 두 스레드가 같은 키를 써도 반쯤 쓴 파일을 읽지 않는다
 
     def read(self, key: str) -> str | None:
-        """출력 항목. 없으면 None. 적중은 정리(`prune`)의 "마지막 사용" 시각을 올린다."""
+        """출력 항목. 없으면 None. 적중은 정리(`cache-evict`)의 "마지막 사용" 시각을 올린다."""
         path = self._path(key, ".txt")
         if not path.is_file():
             return None
@@ -128,15 +126,3 @@ class ResultCache:
                 list_entry = []
             list_entry = [list_file, *(entry for entry in list_entry if entry != list_file)][:MANIFEST_ENTRY_LIMIT]
             self._write_text(path, json.dumps(list_entry))
-
-    def prune(self, now: float) -> int:
-        """`CACHE_MAX_AGE_DAYS` 넘게 쓰이지 않은 항목을 지우고 그 수를 돌려준다. 다른 실행이 먼저 지운 것은 세지 않는다."""
-        removed = 0
-        for path in self.cache_dir.glob("*/*") if self.cache_dir.is_dir() else ():
-            try:
-                if path.is_file() and now - path.stat().st_mtime > CACHE_MAX_AGE_DAYS * 86400:
-                    path.unlink()
-                    removed += 1
-            except FileNotFoundError:
-                continue
-        return removed

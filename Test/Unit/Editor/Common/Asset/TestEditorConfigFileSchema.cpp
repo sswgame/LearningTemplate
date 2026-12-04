@@ -51,6 +51,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
+            {         "_cacheEviction",                    "Scripts/verify/cache_evict.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},
             {            "_fileWatch",                                                                             "",                &readSection<sw::FileWatchPolicy>},
