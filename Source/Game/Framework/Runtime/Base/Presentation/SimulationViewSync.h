@@ -6,19 +6,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
-    class GameObjectManager;
-
-    /** @brief 뷰 오브젝트 하나를 지웁니다. 빈 핸들이거나 이미 지워졌으면 할 일이 없습니다(언리얼 `AActor::Destroy`, 유니티 `Object.Destroy` 자리). */
-    SW_GAME_API void destroyViewObject( GameObjectManager& manager, GameObjectHandle handle );
-    /** @brief @p inoutListObject 의 뷰 오브젝트를 모두 지우고 목록을 비웁니다. */
-    SW_GAME_API void destroyViewObjects( GameObjectManager& manager, vector<GameObjectHandle>& inoutListObject );
-
     /**
      * @class SimulationViewSync
      * @brief 슬롯 번호(유닛 · 건물 · 타일 번호)마다 지금 보이는 규칙 id @p TID 와 뷰 오브젝트 하나를 둡니다. `TID{}` 는 "보일 것 없음" 이다.
@@ -93,12 +84,16 @@ namespace sw
             _listPending.clear();
         }
 
-        /** @brief 틱 뒤(게임 스레드): 슬롯의 뷰 오브젝트를 모두 지우고 `clear` 합니다(플레이 끝 · 다시 세울 때). */
-        void destroyAll( GameObjectManager& manager )
+        /**
+         * @brief 틱 뒤(게임 스레드): 슬롯의 뷰 오브젝트를 모두 지우고 `clear` 합니다(플레이 끝 · 다시 세울 때).
+         * @details @p manager 는 `GameObjectManager` 다. 형을 템플릿 인자로 받는 까닭은 이 헤더가 매니저 헤더를 끌어오지 않게 하려는 것이다(부르는 .cpp 는 이미 포함한다).
+         */
+        template <typename TManager>
+        void destroyAll( TManager& manager )
         {
             for ( const Slot& slot : _listSlot )
             {
-                destroyViewObject( manager, slot._object );
+                manager.destroyGameObject( slot._object );
             }
             clear();
         }

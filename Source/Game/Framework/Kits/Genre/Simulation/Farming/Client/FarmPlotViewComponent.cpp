@@ -164,7 +164,7 @@ namespace sw
         }
         _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
         {
-            destroyViewObject( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         }, [this, &manager, width]( size_t tileIndex, uint8 look )
         {

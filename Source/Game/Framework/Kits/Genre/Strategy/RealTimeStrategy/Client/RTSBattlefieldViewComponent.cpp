@@ -94,7 +94,7 @@ namespace sw
         {
             if ( _unitViewPool.has_value() )
                 _unitViewPool->destroyAll( *pManager );
-            destroyViewObjects( *pManager, _listCliff );
+            pManager->destroyGameObjects( _listCliff );
         }
         _unitViewPool.reset();
         _unitViews.clear();

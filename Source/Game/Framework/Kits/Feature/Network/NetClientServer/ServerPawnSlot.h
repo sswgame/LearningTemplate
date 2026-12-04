@@ -16,7 +16,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 
@@ -66,8 +65,8 @@ namespace sw
         /** @brief 원격 조종자와 몸을 거둡니다(이미 없으면 그대로). 몸을 씬의 것으로 둔 자리(사격장 자리 0)에는 부르지 않습니다. */
         void destroyObjects( GameObjectManager& manager ) const
         {
-            destroyViewObject( manager, _remoteController );
-            destroyViewObject( manager, _object );
+            manager.destroyGameObject( _remoteController );
+            manager.destroyGameObject( _object );
         }
     };
 } // namespace sw

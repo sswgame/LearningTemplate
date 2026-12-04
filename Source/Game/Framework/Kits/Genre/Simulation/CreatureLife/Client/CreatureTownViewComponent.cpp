@@ -264,7 +264,7 @@ namespace sw
         _creatureViews.endCollect();
         const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
         {
-            destroyViewObject( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         };
         _objectViews.flush( destroy, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )

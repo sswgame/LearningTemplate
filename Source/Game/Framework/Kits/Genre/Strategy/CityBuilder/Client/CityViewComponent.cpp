@@ -87,8 +87,8 @@ namespace sw
         {
             _buildingViews.destroyAll( *pManager );
             _roadViews.destroyAll( *pManager );
-            destroyViewObjects( *pManager, _listGroundObject );
-            destroyViewObjects( *pManager, _listWalkerObject );
+            pManager->destroyGameObjects( _listGroundObject );
+            pManager->destroyGameObjects( _listWalkerObject );
         }
         _shownRevision   = 0;
         _bTerrainSpawned = SW_FALSE;
@@ -190,7 +190,7 @@ namespace sw
         }
         const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
         {
-            destroyViewObject( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         };
         _buildingViews.flush( destroy, [this, &manager]( size_t buildingIndex, const BuildingView& view )

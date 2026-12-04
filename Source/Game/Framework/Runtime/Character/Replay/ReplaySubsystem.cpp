@@ -494,7 +494,7 @@ namespace sw
         playback._freeCameraCut.reset();
         // 장면이 바뀌었으면 그 장면의 오브젝트는 만지지 않는다(내려갔으면 함께 사라졌다).
         if ( ReplaySubsystemInternal::findActiveManager() == &playback._manager )
-            playback._manager.destroyGameObject( playback._manager.resolveGameObject( playback._freeCamera ) );
+            playback._manager.destroyGameObject( playback._freeCamera );
         playback._freeCamera = GameObjectHandle{};
     }
 

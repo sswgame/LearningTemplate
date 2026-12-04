@@ -300,9 +300,7 @@ namespace sw
             {
                 if ( bSpawned )
                 {
-                    GameObject* pObject = pManager->resolveGameObject( inoutListSpawned[spawnedIndex]._object );
-                    if ( pObject != nullptr )
-                        pManager->destroyGameObject( pObject );
+                    pManager->destroyGameObject( inoutListSpawned[spawnedIndex]._object );
                     inoutListSpawned.erase( inoutListSpawned.begin() + static_cast<std::ptrdiff_t>( spawnedIndex ) );
                 }
                 continue;
@@ -351,9 +349,7 @@ namespace sw
         {
             for ( const SequenceSpawnedObject& spawned : inoutListSpawned )
             {
-                GameObject* pObject = pManager->resolveGameObject( spawned._object );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
+                pManager->destroyGameObject( spawned._object );
             }
         }
         inoutListSpawned.clear();

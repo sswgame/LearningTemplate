@@ -647,6 +647,10 @@ namespace sw
          * @param pObject 삭제할 게임 오브젝트
          */
         void destroyGameObject( GameObject* pObject );
+        /** @brief 핸들이 가리키는 오브젝트를 지웁니다. 빈 핸들, 이미 지운 대상, 다른 생을 가리키는 핸들이면 아무것도 하지 않습니다(유니티 `Object.Destroy` 가 파괴된 대상을 받을 때와 같다). */
+        void destroyGameObject( GameObjectHandle handle );
+        /** @brief @p inoutListHandle 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */
+        void destroyGameObjects( vector<GameObjectHandle>& inoutListHandle );
 
         /** @brief Component 를 지연 삭제 큐에 넣습니다. 처리 때 핸들로 다시 찾으므로, 그 사이 다른 경로가 먼저 해제해도 안전합니다. */
         void destroyComponent( Component* pComp );

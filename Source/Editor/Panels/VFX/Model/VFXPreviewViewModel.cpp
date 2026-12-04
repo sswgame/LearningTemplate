@@ -255,9 +255,7 @@ namespace sw::editor
             if ( pEffectRoot != nullptr )
                 pEffectRoot->setLocalPosition( float3{} );
             _bTargetAttached = SW_FALSE;
-            GameObject* pOld = pManager->resolveGameObject( _target );
-            if ( pOld != nullptr )
-                pManager->destroyGameObject( pOld );
+            pManager->destroyGameObject( _target );
             _target         = GameObjectHandle{};
             _bTargetPending = SW_FALSE; // 실패해도 같은 경로로 매 프레임 다시 놓지 않는다(경로를 고치고 Spawn 을 다시 누른다)
             if ( _activeTargetPath.empty() )

@@ -16,7 +16,6 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
@@ -334,7 +333,7 @@ namespace sw
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-            destroyViewObjects( *pManager, _listSpawned );
+            pManager->destroyGameObjects( _listSpawned );
         _listSpawned.clear();
     }
 } // namespace sw

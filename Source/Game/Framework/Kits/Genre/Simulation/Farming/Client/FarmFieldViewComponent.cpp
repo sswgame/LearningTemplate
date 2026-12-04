@@ -17,7 +17,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmCropComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmSoilComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
@@ -57,7 +56,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-            destroyViewObjects( *pManager, _listTileObject );
+            pManager->destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _bSpawned = SW_FALSE;
     }

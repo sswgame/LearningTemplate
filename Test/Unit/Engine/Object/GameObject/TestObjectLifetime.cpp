@@ -143,3 +143,32 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
     SW_EXPECT_TRUE( manager.findGameObjectByID( secondID ) == nullptr );
     SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
 }
+
+/**
+ * @brief [ObjectLifetimeTest] 핸들로 지우면 그 생만 지운다. 빈 핸들, 다른 생을 가리키는 핸들, 이미 지운 핸들은 아무것도 하지 않고, 목록 지우기는 목록을 비운다
+ * @details 변이: 핸들 지우기가 세대를 보지 않고 id 로만 찾으면 남긴 오브젝트 단언이, 목록을 비우지 않으면 목록 크기 단언이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, DestroyByHandleRemovesOnlyThatLife )
+{
+    GameObjectManager      manager;
+    GameObject*            pKept        = manager.createGameObject( hashed_string( "Kept" ) );
+    GameObject*            pTarget      = manager.createGameObject( hashed_string( "Target" ) );
+    const GameObjectHandle keptHandle   = pKept->getHandle();
+    const GameObjectHandle targetHandle = pTarget->getHandle();
+    const GameObjectHandle otherLife    = GameObjectHandle::make( keptHandle.objectID(), static_cast<uint16>( keptHandle.generation() + 1 ) );
+
+    manager.destroyGameObject( GameObjectHandle{} );
+    manager.destroyGameObject( otherLife );
+    manager.destroyGameObject( targetHandle );
+    manager.update( kFrameSeconds );
+    SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == pKept );
+    SW_EXPECT_TRUE( manager.resolveGameObject( targetHandle ) == nullptr );
+
+    vector<GameObjectHandle> listHandle;
+    listHandle.push_back( keptHandle );
+    listHandle.push_back( targetHandle ); // 이미 지운 대상
+    manager.destroyGameObjects( listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+    manager.update( kFrameSeconds );
+    SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == nullptr );
+}

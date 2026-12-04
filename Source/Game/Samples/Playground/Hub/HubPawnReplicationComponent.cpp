@@ -26,7 +26,6 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
@@ -227,7 +226,7 @@ namespace sw
         }
         _listServerPawn.clear();
         _remotePawnTable.clear( [&manager]( const RemotePawn& remote )
-        { destroyViewObject( manager, remote._object ); } );
+        { manager.destroyGameObject( remote._object ); } );
         GameObject* pLocal = manager.resolveGameObject( _localPawn );
         _localBodySuspension.reset();
         if ( pLocal != nullptr && _localAvatarID != 0 )
@@ -731,7 +730,7 @@ namespace sw
                 pMovement->setFacingYaw( yaw );
         }
         _remotePawnTable.endFrame( [&manager]( const RemotePawn& remote )
-        { destroyViewObject( manager, remote._object ); } );
+        { manager.destroyGameObject( remote._object ); } );
     }
 
     // ------------------------------------------------------------------------------

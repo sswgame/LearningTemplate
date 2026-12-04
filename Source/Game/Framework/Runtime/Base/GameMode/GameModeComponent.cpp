@@ -22,7 +22,6 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
@@ -321,10 +320,7 @@ namespace sw
         GameObjectManager* pManager = getObjectManager();
         if ( pManager != nullptr )
         {
-            for ( GameObjectHandle& handle : _listSpawned )
-            {
-                destroySpawned( *pManager, handle );
-            }
+            pManager->destroyGameObjects( _listSpawned );
             for ( PrefabPool& pool : _listPool )
             {
                 pool.destroyAll( *pManager );
@@ -444,13 +440,8 @@ namespace sw
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle )
     {
-        destroyViewObject( manager, inoutHandle );
+        manager.destroyGameObject( inoutHandle );
         inoutHandle = GameObjectHandle{};
-    }
-
-    void GameModeComponent::destroySpawned( GameObjectManager& manager, vector<GameObjectHandle>& inoutListHandle )
-    {
-        destroyViewObjects( manager, inoutListHandle );
     }
 
     const GameObject* GameModeComponent::findGameObject( GameObjectHandle handle ) const
