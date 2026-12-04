@@ -103,12 +103,8 @@ namespace sw
 
     bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const MailboxDeliveryPolicy&>( settings ) );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "MailboxService.PolicyRefused", "MailboxService refused its operating values (mailbox kit _delivery): %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( static_cast<const MailboxDeliveryPolicy&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
-        }
         if ( settings._claimedRetention <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "MailboxService.ClaimedRetentionMissing", "MailboxService needs a claimed-mail retention above zero (claimedRetentionMs %#)", settings._claimedRetention.toMilliseconds() );

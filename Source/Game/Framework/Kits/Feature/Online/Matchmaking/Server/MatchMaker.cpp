@@ -78,12 +78,10 @@ namespace sw
     bool MatchMaker::initialize( const MatchModeDef& definition )
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 팀 수 20 을 준 모드가 16 으로 돌면 아무도 모른다.
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( definition );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "MatchMaker.MatchMakerRefusedMode", "MatchMaker: refused mode '%#' - %#", definition._modeID, rangeError.c_str() );
+        StringBuilder<constant::buffer::kMax256> owner;
+        owner.appendFormat( "MatchMaker mode '%#'", definition._modeID );
+        if ( ConfigRangeUtil::acceptRanges( definition, owner.c_str() ) == false )
             return false;
-        }
         _definition = definition;
         _listTicket.clear();
         _listBackfill.clear();

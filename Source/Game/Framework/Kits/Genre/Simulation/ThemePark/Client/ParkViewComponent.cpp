@@ -86,14 +86,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const GameObjectHandle& handle : _listViewObject )
-            {
-                GameObject* const pObject = pManager->resolveGameObject( handle );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
-            }
-        }
+            pManager->destroyGameObjects( _listViewObject );
         _listViewObject.clear();
         _listRideShown.clear();
         _shownRevision = 0;

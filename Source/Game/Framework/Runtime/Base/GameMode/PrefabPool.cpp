@@ -189,13 +189,7 @@ namespace sw
 
     void PrefabPool::clear( GameObjectManager& manager )
     {
-        for ( const GameObjectHandle& handle : _listIdle )
-        {
-            GameObject* pObject = findLive( manager, handle );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
-        }
-        _listIdle.clear();
+        manager.destroyGameObjects( _listIdle );
     }
 
     void PrefabPool::destroyAll( GameObjectManager& manager )
@@ -203,9 +197,7 @@ namespace sw
         clear( manager );
         for ( const auto& entry : _busyOrder )
         {
-            GameObject* pObject = findLive( manager, entry._key );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
+            manager.destroyGameObject( entry._key );
         }
         _busyOrder.clear();
     }

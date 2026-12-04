@@ -140,13 +140,9 @@ namespace sw
     bool MMOReplicator::initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 복제기로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
-        _pHost                  = nullptr;
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorRefusedStartSettings", "MMOReplicator: refused to start - settings '%#'", rangeError.c_str() );
+        _pHost = nullptr;
+        if ( ConfigRangeUtil::acceptRanges( settings, "MMOReplicator" ) == false )
             return false;
-        }
         // 기본값 격자(셀 크기 0)는 `StreamingCellGrid::tryCreate` 를 지나지 않은 것이다 — 칸 크기를 대신 정하지 않는다.
         if ( ( cellGrid.getCellSize() > 0.0f ) == false )
         {
@@ -655,12 +651,8 @@ namespace sw
 
     bool MMOClientView::setWorld( const INetClientWorld& world, const MMOClientViewDesc& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "MMOClientView.RefusedWorldSettings", "MMOClientView: refused world - settings '%#'", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "MMOClientView" ) == false )
             return false;
-        }
         _settings = settings;
         _pWorld   = &world;
         return true;

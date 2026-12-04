@@ -1237,7 +1237,7 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 SW_TEST_CASE( SRPGRunMapTest, GenerateRefusesBadInput )
 {
     SW_EXPECT_LOG( "RunMap.RunMapRefusedSeedZero" );
-    SW_EXPECT_LOG( "RunMap.RunMapRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     sw::RunMap map;
     SW_REQUIRE_TRUE( map.generate( SRPGTestUtil::makeMapSettings( 3, 3, 2 ), 5 ) );
     const size_t nodeCount = map.getNodes().size();
@@ -1400,7 +1400,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     wiped.finishMission( _field, sw::MatchResult::Win ); // 이겼지만 남은 이가 없다
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, wiped.getResult() );
 
-    SW_EXPECT_LOG( "RunMap.RunMapRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     sw::SRPGCampaign refused;
     SW_EXPECT_FALSE( refused.initialize( SRPGTestUtil::makeMapSettings( 1, 1, 1 ), 5 ) );
 }

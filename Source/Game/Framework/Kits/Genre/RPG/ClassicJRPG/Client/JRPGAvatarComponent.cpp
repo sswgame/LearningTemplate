@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -124,14 +125,6 @@ namespace sw
                 return ( static_cast<float32>( index ) - static_cast<float32>( count - 1 ) * 0.5f ) * kRowSpacing;
             }
 
-            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
-            static int32 computeStep( float32 axis )
-            {
-                if ( axis > kTargetThreshold )
-                    return 1;
-                return axis < -kTargetThreshold ? -1 : 0;
-            }
-
             /** @brief HP 가 가장 낮은 산 멤버입니다. */
             static int32 findWeakestMember( const JRPGParty& party )
             {
@@ -209,7 +202,7 @@ namespace sw
     {
         // 쉼터 밖 · 모자란 돈 · 낄 것 없음 · 전직 조건은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = JRPGAvatarComponentInternal::computeStep( move._x ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
+        _lastStep         = ControlIntent::toStep( move._x, JRPGAvatarComponentInternal::kTargetThreshold ); // 걷던 축을 누른 채 전투가 열려도 적을 고른 것으로 읽지 않는다
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -221,7 +214,7 @@ namespace sw
 
     void JRPGAvatarComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
     {
-        const int32 step                        = JRPGAvatarComponentInternal::computeStep( axis );
+        const int32 step                        = ControlIntent::toStep( axis, JRPGAvatarComponentInternal::kTargetThreshold );
         const int32 freshStep                   = step != _lastStep ? step : 0;
         _lastStep                               = step;
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();

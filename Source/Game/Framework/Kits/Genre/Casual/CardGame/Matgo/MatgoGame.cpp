@@ -57,12 +57,8 @@ namespace sw
              */
             [[nodiscard]] static bool acceptSettings( const MatgoRules& settings )
             {
-                const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-                if ( rangeError.empty() == false )
-                {
-                    SW_LOG_ERROR_ID( "MatgoGame.MatgoGameRefusedSettings", "MatgoGame: refused settings - %#", rangeError.c_str() );
+                if ( ConfigRangeUtil::acceptRanges( settings, "MatgoGame" ) == false )
                     return false;
-                }
                 const int32 dealtCount = settings._playerCount * settings._handSize + settings._floorSize;
                 if ( dealtCount >= HwatuDeck::kCardCount )
                 {

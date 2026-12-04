@@ -15,18 +15,6 @@ namespace sw
     {
         struct KlondikeGameInternal
         {
-            /** @brief 설정이 선언된 범위 안인지 봅니다. 밖이면 오류를 남기고 false 입니다(맞추지 않는다). */
-            [[nodiscard]] static bool acceptSettings( const KlondikeRules& settings )
-            {
-                const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-                if ( rangeError.empty() == false )
-                {
-                    SW_LOG_ERROR_ID( "KlondikeGame.KlondikeGameRefusedSettings", "KlondikeGame: refused settings - %#", rangeError.c_str() );
-                    return false;
-                }
-                return true;
-            }
-
             static void serializeBoard( StateIO& io, const KlondikeRules& settings, KlondikeState& state )
             {
                 for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
@@ -85,7 +73,7 @@ namespace sw
 
     bool KlondikeGame::initialize( const KlondikeRules& settings, uint32 seed )
     {
-        if ( KlondikeGameInternal::acceptSettings( settings ) == false )
+        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
             return false;
         GameRandom random( seed );
         CardPile   deck;
@@ -96,7 +84,7 @@ namespace sw
 
     bool KlondikeGame::initializeWithDeck( const KlondikeRules& settings, const CardPile& deck )
     {
-        if ( KlondikeGameInternal::acceptSettings( settings ) == false )
+        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
             return false;
         KlondikeState state;
         CardPile      remaining = deck;
@@ -117,7 +105,7 @@ namespace sw
 
     bool KlondikeGame::initializeFromState( const KlondikeRules& settings, const KlondikeState& state )
     {
-        if ( KlondikeGameInternal::acceptSettings( settings ) == false )
+        if ( ConfigRangeUtil::acceptRanges( settings, "KlondikeGame" ) == false )
             return false;
         _settings = settings;
         _state    = state;

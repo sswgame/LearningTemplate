@@ -320,10 +320,7 @@ namespace sw
         GameObjectManager* pManager = getObjectManager();
         if ( pManager != nullptr )
         {
-            for ( GameObjectHandle& handle : _listSpawned )
-            {
-                destroySpawned( *pManager, handle );
-            }
+            pManager->destroyGameObjects( _listSpawned );
             for ( PrefabPool& pool : _listPool )
             {
                 pool.destroyAll( *pManager );
@@ -443,19 +440,8 @@ namespace sw
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle )
     {
-        GameObject* pObject = manager.resolveGameObject( inoutHandle );
-        if ( pObject != nullptr )
-            manager.destroyGameObject( pObject );
+        manager.destroyGameObject( inoutHandle );
         inoutHandle = GameObjectHandle{};
-    }
-
-    void GameModeComponent::destroySpawned( GameObjectManager& manager, vector<GameObjectHandle>& inoutListHandle )
-    {
-        for ( GameObjectHandle& handle : inoutListHandle )
-        {
-            destroySpawned( manager, handle );
-        }
-        inoutListHandle.clear();
     }
 
     const GameObject* GameModeComponent::findGameObject( GameObjectHandle handle ) const

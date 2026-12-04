@@ -108,10 +108,11 @@ namespace sw
     bool ScheduleSimulation::initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute )
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 상태를 바꾸기 전에 본다.
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false || absoluteMinute < 0 )
+        if ( ConfigRangeUtil::acceptRanges( settings, "ScheduleSimulation" ) == false )
+            return false;
+        if ( absoluteMinute < 0 )
         {
-            SW_LOG_ERROR_ID( "ScheduleSimulation.ScheduleSimulationRefusedStartSettings", "ScheduleSimulation: refused to start - settings '%#', minute %#", rangeError.c_str(), absoluteMinute );
+            SW_LOG_ERROR_ID( "ScheduleSimulation.ScheduleSimulationRefusedStartMinute", "ScheduleSimulation: refused to start - minute %# is before the first day", absoluteMinute );
             return false;
         }
         shutdown();

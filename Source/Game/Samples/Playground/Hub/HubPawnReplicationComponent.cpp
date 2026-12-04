@@ -226,11 +226,7 @@ namespace sw
         }
         _listServerPawn.clear();
         _remotePawnTable.clear( [&manager]( const RemotePawn& remote )
-        {
-            GameObject* pObject = manager.resolveGameObject( remote._object );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
-        } );
+        { manager.destroyGameObject( remote._object ); } );
         GameObject* pLocal = manager.resolveGameObject( _localPawn );
         _localBodySuspension.reset();
         if ( pLocal != nullptr && _localAvatarID != 0 )
@@ -734,11 +730,7 @@ namespace sw
                 pMovement->setFacingYaw( yaw );
         }
         _remotePawnTable.endFrame( [&manager]( const RemotePawn& remote )
-        {
-            GameObject* pGone = manager.resolveGameObject( remote._object );
-            if ( pGone != nullptr )
-                manager.destroyGameObject( pGone );
-        } );
+        { manager.destroyGameObject( remote._object ); } );
     }
 
     // ------------------------------------------------------------------------------

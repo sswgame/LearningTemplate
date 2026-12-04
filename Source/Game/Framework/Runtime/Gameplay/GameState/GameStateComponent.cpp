@@ -66,12 +66,8 @@ namespace sw
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized;
         // 값을 범위 안으로 맞춰 열지 않는다. 시계 설정 안까지 보며, 상태를 바꾸기 전에 본다.
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "GameState.RefusedOpenSettings", "GameState: refused to open - settings '%#'", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "GameState" ) == false )
             return GameStateInitResult::Refused;
-        }
         // 등록에서 거절된 둘째 월드 상태는 열지 않는다(`onRegister`).
         if ( _bRefusedInScene == SW_TRUE )
             return GameStateInitResult::Refused;

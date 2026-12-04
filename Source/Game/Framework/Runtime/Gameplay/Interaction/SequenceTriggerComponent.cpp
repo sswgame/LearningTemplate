@@ -31,12 +31,8 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        for ( const GameObjectHandle& director : _listPrivateDirector )
-        {
-            GameObject* pDirector = pManager != nullptr ? pManager->resolveGameObject( director ) : nullptr;
-            if ( pDirector != nullptr )
-                pManager->destroyGameObject( pDirector );
-        }
+        if ( pManager != nullptr )
+            pManager->destroyGameObjects( _listPrivateDirector );
         _listPrivateDirector.clear();
         _listPlay.clear();
         TriggerComponent::onEndPlay();

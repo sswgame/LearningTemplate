@@ -20,6 +20,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -111,14 +112,6 @@ namespace sw
             static constexpr float32 kRowThreshold   = 0.5f; ///< 축이 이보다 기울어야 고른 줄을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
             static constexpr float32 kMinutesPerHour = 60.0f;
             static constexpr int32   kPriceChange    = 1; ///< 한 번 누를 때 바꾸는 가격 단계
-
-            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
-            static int32 computeStep( float32 axis )
-            {
-                if ( axis > kRowThreshold )
-                    return 1;
-                return axis < -kRowThreshold ? -1 : 0;
-            }
         };
     } // namespace
 
@@ -160,7 +153,7 @@ namespace sw
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )
     {
-        const int32 step     = RestaurantCounterComponentInternal::computeStep( input.getVector2D( _moveAction )._x );
+        const int32 step     = ControlIntent::toStep( input.getVector2D( _moveAction )._x, RestaurantCounterComponentInternal::kRowThreshold );
         const int32 fresh    = step != _lastStep ? step : 0;
         _lastStep            = step;
         const int32 rowCount = static_cast<int32>( director.getIngredients().size() ); // 열린 판은 재료가 하나 이상이다

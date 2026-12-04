@@ -920,9 +920,8 @@ namespace sw
         GameObjectManager* pManager = findManager();
         for ( const ReleasedPart& released : _listReleasedPart )
         {
-            GameObject* pObject = pManager != nullptr ? pManager->resolveGameObject( released._object ) : nullptr;
-            if ( pObject != nullptr && pObject->isPendingDestroy() == false )
-                pManager->destroyGameObject( pObject );
+            if ( pManager != nullptr )
+                pManager->destroyGameObject( released._object );
         }
         _listReleasedPart.clear();
     }

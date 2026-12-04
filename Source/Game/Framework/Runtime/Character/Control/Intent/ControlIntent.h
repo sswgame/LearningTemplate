@@ -149,6 +149,16 @@ namespace sw
         void clampViewTicks( float64 lowestTick, float64 presentTick );
         /** @brief 버튼 번호가 있고 비트 범위 안인지입니다. */
         static bool isInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < kButtonCount; }
+        /**
+         * @brief 축 값 @p axis 를 칸 이동 방향(-1 · 0 · 1)으로 바꿉니다. 절댓값이 @p threshold 를 넘어야 움직인다(스틱 떨림을 고르기 · 칸 이동으로 읽지 않게).
+         * @details 유니티 `Input.GetAxisRaw` 에 데드존을 건 값, 언리얼 축 → 이산 입력 바인딩과 같은 자리다. 메뉴 커서 · 카드 고르기 · 칸 커서가 쓴다.
+         */
+        static int32 toStep( float32 axis, float32 threshold )
+        {
+            if ( axis > threshold )
+                return 1;
+            return axis < -threshold ? -1 : 0;
+        }
         /** @brief 이동을 월드 방향으로 바꿉니다. 조종 요로 XZ 를 돌리고 Y 에 위아래를 넣으며, 길이는 그대로입니다. */
         float3 computeWorldMove() const;
         /**

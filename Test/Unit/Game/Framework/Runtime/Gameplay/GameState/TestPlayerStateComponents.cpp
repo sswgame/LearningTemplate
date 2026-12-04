@@ -88,7 +88,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
 /** @brief [PlayerStateComponentsTest] 가방 슬롯 수는 반드시 적는다 — 기본 설정(슬롯 0)은 "가방 없음" 이 아니라 범위 밖 설정으로 거절한다 */
 SW_TEST_CASE( PlayerStateComponentsTest, InventoryRefusesMissingSlotCount )
 {
-    SW_EXPECT_LOG( "InventoryComponent.RefusedOpenSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     GameObjectManager   manager;
     InventoryComponent* pBag = manager.createGameObject( hashed_string( "Player" ) )->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pBag );

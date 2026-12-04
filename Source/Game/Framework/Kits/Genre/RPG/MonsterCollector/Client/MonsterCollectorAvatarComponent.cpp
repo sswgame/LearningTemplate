@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -106,14 +107,6 @@ namespace sw
             static constexpr float3  kMonsterScale  = float3( 1.4f, 0.8f, 1.4f );
             static constexpr float32 kMoveThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 기술을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
 
-            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
-            static int32 computeStep( float32 axis )
-            {
-                if ( axis > kMoveThreshold )
-                    return 1;
-                return axis < -kMoveThreshold ? -1 : 0;
-            }
-
             /** @brief 종의 이름(현지화 키)입니다. 카탈로그에 없으면 비어 있습니다. */
             static string_view findSpeciesName( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
             {
@@ -171,7 +164,7 @@ namespace sw
     {
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
-        _lastStep         = MonsterCollectorAvatarComponentInternal::computeStep( move._x ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
+        _lastStep         = ControlIntent::toStep( move._x, MonsterCollectorAvatarComponentInternal::kMoveThreshold ); // 걷던 축을 누른 채 전투가 열려도 기술을 고른 것으로 읽지 않는다
         (void)director.submitMove( move );
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
@@ -180,7 +173,7 @@ namespace sw
     void MonsterCollectorAvatarComponent::updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis )
     {
         const MonsterInstance* const pLead = director.findLead();
-        const int32                  step  = MonsterCollectorAvatarComponentInternal::computeStep( axis );
+        const int32                  step  = ControlIntent::toStep( axis, MonsterCollectorAvatarComponentInternal::kMoveThreshold );
         const int32                  fresh = step != _lastStep ? step : 0;
         _lastStep                          = step;
         const int32 moveCount              = pLead != nullptr ? pLead->countMoves() : 0; // 슬롯은 앞에서부터 찬다

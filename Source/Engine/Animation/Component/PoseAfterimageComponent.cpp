@@ -62,9 +62,8 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         for ( const Ghost& ghost : _listGhost )
         {
-            GameObject* pGhost = pManager != nullptr ? pManager->resolveGameObject( ghost._object ) : nullptr;
-            if ( pGhost != nullptr )
-                pManager->destroyGameObject( pGhost );
+            if ( pManager != nullptr )
+                pManager->destroyGameObject( ghost._object );
         }
         _listGhost.clear();
         _bCapturing = SW_FALSE;

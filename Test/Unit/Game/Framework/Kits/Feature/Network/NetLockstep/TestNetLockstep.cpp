@@ -458,7 +458,8 @@ SW_TEST_CASE( NetLockstepTest, RematchFollowsTheServerWorldAndResendsLostInputs 
  */
 SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
 {
-    SW_EXPECT_LOG( "Rollback.RefusedToStart" ); // 범위 밖 설정은 오류와 함께 거절한다
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" ); // 범위 밖 설정은 오류와 함께 거절한다
+    SW_EXPECT_LOG( "Rollback.RefusedToStart" );     // 게임 · 플레이어 번호가 맞지 않아도 거절한다
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             session;
     RollbackDesc                                tooLongDelay;
@@ -494,7 +495,8 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
  */
 SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
 {
-    SW_EXPECT_LOG( "Lockstep.RefusedToStart" ); // 범위 밖 설정은 오류와 함께 거절한다
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" ); // 범위 밖 설정은 오류와 함께 거절한다
+    SW_EXPECT_LOG( "Lockstep.RefusedToStart" );     // 플레이어 번호가 맞지 않아도 거절한다
     LockstepSession session;
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay + 1 } ) );
     SW_EXPECT_FALSE( session.isStarted() );

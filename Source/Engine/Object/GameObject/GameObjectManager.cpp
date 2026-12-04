@@ -590,6 +590,20 @@ namespace sw
         _pState->_registry.destroyGameObject( pTarget );
     }
 
+    void GameObjectManager::destroyGameObject( GameObjectHandle handle )
+    {
+        _pState->_registry.destroyGameObject( _pState->_registry.resolveGameObject( handle ) );
+    }
+
+    void GameObjectManager::destroyGameObjects( vector<GameObjectHandle>& inoutListHandle )
+    {
+        for ( const GameObjectHandle handle : inoutListHandle )
+        {
+            destroyGameObject( handle );
+        }
+        inoutListHandle.clear();
+    }
+
     void GameObjectManager::destroyComponent( Component* pComp )
     {
         _pState->_registry.destroyComponent( pComp );

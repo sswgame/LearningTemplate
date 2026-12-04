@@ -32,12 +32,8 @@ namespace sw
 
     bool WorldClock::initialize( const WorldClockRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "WorldClock.WorldClockRefusedSettings", "WorldClock: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "WorldClock" ) == false )
             return false;
-        }
         _settings = settings;
         if ( _settings._listSeason.empty() )
             _settings._listSeason.push_back( hashed_string( "Default" ) );

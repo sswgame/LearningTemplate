@@ -342,9 +342,8 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         for ( const SeveredPiece& piece : _listPiece )
         {
-            GameObject* pPiece = pManager != nullptr ? pManager->resolveGameObject( piece._object ) : nullptr;
-            if ( pPiece != nullptr && pPiece->isPendingDestroy() == false )
-                pManager->destroyGameObject( pPiece );
+            if ( pManager != nullptr )
+                pManager->destroyGameObject( piece._object );
         }
         _listPiece.clear();
     }

@@ -56,14 +56,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const GameObjectHandle& handle : _listTileObject )
-            {
-                GameObject* const pObject = pManager->resolveGameObject( handle );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
-            }
-        }
+            pManager->destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _bSpawned = SW_FALSE;
     }

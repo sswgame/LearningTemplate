@@ -129,9 +129,7 @@ namespace sw
         {
             for ( const auto& entry : _mapChunkView )
             {
-                GameObject* const pObject = pManager->resolveGameObject( entry.second._object );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
+                pManager->destroyGameObject( entry.second._object );
             }
         }
         _mapChunkView.clear();
@@ -194,10 +192,8 @@ namespace sw
         }
         for ( const uint64 key : listGoneKey )
         {
-            const auto        viewIt  = _mapChunkView.find( key );
-            GameObject* const pObject = manager.resolveGameObject( viewIt->second._object );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
+            const auto viewIt = _mapChunkView.find( key );
+            manager.destroyGameObject( viewIt->second._object );
             _mapChunkView.erase( viewIt );
         }
     }

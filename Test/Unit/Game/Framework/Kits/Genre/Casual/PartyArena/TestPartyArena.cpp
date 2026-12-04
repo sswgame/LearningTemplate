@@ -569,7 +569,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, LandingEndsTheDash )
 SW_TEST_CASE_F( PartyArenaRulesTest, BrokenInitializeIsRefused )
 {
     SW_EXPECT_LOG( "TrampolineArena.TrampolineArenaRefusedPlayerCount" );
-    SW_EXPECT_LOG( "TrampolineArena.TrampolineArenaRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     SW_EXPECT_LOG( "TrampolineArena.TrampolineArenaRefusedRoundTimeScoreLimit" );
     SW_EXPECT_FALSE( _arena.initialize( _settings, 1, Duration::zero(), 0, 5u, &_items ) );
     SW_EXPECT_FALSE( _arena.initialize( _settings, 5, Duration::zero(), 0, 5u, &_items ) );
@@ -916,7 +916,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
  */
 SW_TEST_CASE( PartyArenaTest, SpawnerRefusesBrokenSettings )
 {
-    SW_EXPECT_LOG( "PartyItemSpawner.PartyItemSpawnerRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     PartyItemSpawner    spawner;
     PartyItemSpawnRules settings = PartyArenaTestUtil::makeSettings();
     settings._maxActive          = 0;

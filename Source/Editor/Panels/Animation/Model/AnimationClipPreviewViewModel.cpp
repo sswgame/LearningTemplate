@@ -84,9 +84,7 @@ namespace sw::editor
             return;
         if ( _spawnedPrefabPath != _activePrefabPath )
         {
-            GameObject* pOld = pManager->resolveGameObject( _body );
-            if ( pOld != nullptr )
-                pManager->destroyGameObject( pOld );
+            pManager->destroyGameObject( _body );
             _body       = GameObjectHandle{};
             _clipLength = Duration::zero();
             _playedClipPath.clear();

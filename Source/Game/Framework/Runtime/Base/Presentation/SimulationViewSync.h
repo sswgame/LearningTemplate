@@ -84,6 +84,20 @@ namespace sw
             _listPending.clear();
         }
 
+        /**
+         * @brief 틱 뒤(게임 스레드): 슬롯의 뷰 오브젝트를 모두 지우고 `clear` 합니다(플레이 끝 · 다시 세울 때).
+         * @details @p manager 는 `GameObjectManager` 다. 형을 템플릿 인자로 받는 까닭은 이 헤더가 매니저 헤더를 끌어오지 않게 하려는 것이다(부르는 .cpp 는 이미 포함한다).
+         */
+        template <typename TManager>
+        void destroyAll( TManager& manager )
+        {
+            for ( const Slot& slot : _listSlot )
+            {
+                manager.destroyGameObject( slot._object );
+            }
+            clear();
+        }
+
         const vector<Slot>& getSlots() const { return _listSlot; }
 
     private:

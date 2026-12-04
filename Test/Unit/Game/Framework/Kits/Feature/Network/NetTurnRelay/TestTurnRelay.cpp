@@ -519,7 +519,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
 // 설정이 범위 밖이면 시작을 거절하고, 거절된 중계기는 메시지를 처리하지 않는다.
 SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
 {
-    SW_EXPECT_LOG( "TurnRelay.TurnRelayServerRefusedStartSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     FakeNetPeers    peers{ NetPeerRole::Server };
     TurnRelayServer server;
     TurnRelayDesc   config;

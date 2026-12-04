@@ -48,12 +48,8 @@ namespace sw
 {
     bool BattleRoyaleFlightPath::makeRandom( const BattleRoyaleFlightDef& settings, float32 mapSize, uint32 seed, BattleRoyaleFlightPath& outPath )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "BattleRoyaleDrop.BattleRoyaleFlightPathRefusedFlightSettings", "BattleRoyaleFlightPath: refused flight settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "BattleRoyaleFlightPath" ) == false )
             return false;
-        }
         if ( mapSize < 1.0f )
         {
             SW_LOG_ERROR_ID( "BattleRoyaleDrop.BattleRoyaleFlightPathRefusedMapSize", "BattleRoyaleFlightPath: refused map size %# (needs >= 1)", mapSize );

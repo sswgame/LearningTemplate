@@ -46,9 +46,8 @@ namespace sw::editor
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
-            GameObject* pObject = pManager != nullptr ? pManager->resolveGameObject( slot._object ) : nullptr;
-            if ( pObject != nullptr )
-                pManager->destroyGameObject( pObject );
+            if ( pManager != nullptr )
+                pManager->destroyGameObject( slot._object );
         }
         clearSpawned();
     }

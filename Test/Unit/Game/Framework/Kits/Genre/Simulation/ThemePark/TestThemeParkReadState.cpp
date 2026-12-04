@@ -337,7 +337,8 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
 /** @brief [ThemeParkSimulationTest] 나누는 칸이 0 인 설정 · 하한이 상한보다 큰 설정은 공원을 열지 않는다 — 받으면 도착률이 NaN 이 되어 공원이 조용히 멈춘다(감사 K-4) */
 SW_TEST_CASE( ThemeParkSimulationTest, RejectsZeroDivisorSettings )
 {
-    SW_EXPECT_LOG( "ThemePark.RefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" ); // 0 인 나누는 칸 · 씨앗은 Min 밖이다
+    SW_EXPECT_LOG( "ThemePark.RefusedSettings" );   // 하한이 상한보다 크다
     sw::Wallet              wallet;
     const sw::NavGrid       walkGrid{};
     sw::ThemeParkSimulation park;

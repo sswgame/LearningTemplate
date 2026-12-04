@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardBattleGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 namespace sw
 {
@@ -29,12 +30,6 @@ namespace sw
             static constexpr float32 kPileX         = -5.0f; ///< 뽑을 더미 자리(m)
             static constexpr float32 kDiscardX      = 5.0f;  ///< 버린 더미 자리(m)
             static constexpr float32 kEnemyZ        = 5.0f;  ///< 상대 자리(m)
-
-            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
-            static int32 computeStep( float32 axis )
-            {
-                return static_cast<int32>( axis > kPickThreshold ) - static_cast<int32>( axis < -kPickThreshold );
-            }
         };
     } // namespace
 
@@ -81,7 +76,7 @@ namespace sw
 
     void CardBattleViewComponent::submitInput( const GameModeInput& input, CardBattleGameModeComponent& director )
     {
-        const int32 step  = CardBattleViewComponentInternal::computeStep( input.getVector2D( _moveAction )._x );
+        const int32 step  = ControlIntent::toStep( input.getVector2D( _moveAction )._x, CardBattleViewComponentInternal::kPickThreshold );
         const int32 fresh = step != _lastStep ? step : 0;
         _lastStep         = step;
         _selectedCard     = MathUtil::clamp( _selectedCard + fresh, 0, MathUtil::max( 0, director.getHandCount() - 1 ) );

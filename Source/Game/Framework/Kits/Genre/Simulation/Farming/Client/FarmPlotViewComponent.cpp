@@ -108,13 +108,6 @@ namespace sw
                     return kTileLookWatered;
                 return tile._bTilled != SW_FALSE ? kTileLookTilled : kTileLookGrass;
             }
-
-            static void destroyView( GameObjectManager& manager, GameObjectHandle handle )
-            {
-                GameObject* const pView = manager.resolveGameObject( handle );
-                if ( pView != nullptr )
-                    manager.destroyGameObject( pView );
-            }
         };
     } // namespace
 
@@ -139,13 +132,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const SimulationViewSync<uint8>::Slot& slot : _tileViews.getSlots() )
-            {
-                FarmPlotViewComponentInternal::destroyView( *pManager, slot._object );
-            }
-            _tileViews.clear();
-        }
+            _tileViews.destroyAll( *pManager );
         _shownRevision = 0;
     }
 
@@ -177,7 +164,7 @@ namespace sw
         }
         _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
         {
-            FarmPlotViewComponentInternal::destroyView( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         }, [this, &manager, width]( size_t tileIndex, uint8 look )
         {

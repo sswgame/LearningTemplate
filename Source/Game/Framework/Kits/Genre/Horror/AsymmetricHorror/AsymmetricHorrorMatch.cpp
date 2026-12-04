@@ -75,12 +75,8 @@ namespace sw
 
     bool AsymmetricHorrorMatch::initialize( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "AsymmetricHorrorMatch.AsymmetricHorrorMatchRefusedSettings", "AsymmetricHorrorMatch: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "AsymmetricHorrorMatch" ) == false )
             return false;
-        }
         _settings = settings;
         _pCatalog = &catalog;
         _killer   = AsymmetricHorrorKiller{};

@@ -32,13 +32,9 @@ namespace sw
     bool ReplicationClient::initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings )
     {
         // 실패하면 호스트 없는 클라이언트로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
-        _pHost                  = nullptr;
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientRefusedStartSettings", "ReplicationClient: refused to start - settings '%#'", rangeError.c_str() );
+        _pHost = nullptr;
+        if ( ConfigRangeUtil::acceptRanges( settings, "ReplicationClient" ) == false )
             return false;
-        }
         const float32          tickIntervalSeconds = settings._tickIntervalSeconds.toSecondsFloat32();
         const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
         if ( stride.has_value() == false )

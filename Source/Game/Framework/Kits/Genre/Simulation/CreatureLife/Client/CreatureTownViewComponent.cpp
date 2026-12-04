@@ -160,23 +160,6 @@ namespace sw
                 }
                 return nullptr;
             }
-
-            static void destroyView( GameObjectManager& manager, GameObjectHandle handle )
-            {
-                GameObject* const pView = manager.resolveGameObject( handle );
-                if ( pView != nullptr )
-                    manager.destroyGameObject( pView );
-            }
-
-            template <typename TID>
-            static void destroyViews( GameObjectManager& manager, SimulationViewSync<TID>& inoutViews )
-            {
-                for ( const typename SimulationViewSync<TID>::Slot& slot : inoutViews.getSlots() )
-                {
-                    destroyView( manager, slot._object );
-                }
-                inoutViews.clear();
-            }
         };
     } // namespace
 
@@ -212,8 +195,8 @@ namespace sw
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
         {
-            CreatureTownViewComponentInternal::destroyViews( *pManager, _objectViews );
-            CreatureTownViewComponentInternal::destroyViews( *pManager, _creatureViews );
+            _objectViews.destroyAll( *pManager );
+            _creatureViews.destroyAll( *pManager );
         }
         _shownRevision = 0;
     }
@@ -281,7 +264,7 @@ namespace sw
         _creatureViews.endCollect();
         const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
         {
-            CreatureTownViewComponentInternal::destroyView( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         };
         _objectViews.flush( destroy, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )

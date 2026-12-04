@@ -37,32 +37,6 @@ namespace sw
             {
                 return static_cast<int32>( kind ) * stride + serviceIndex + 1;
             }
-
-            static void destroyView( GameObjectManager& manager, GameObjectHandle handle )
-            {
-                GameObject* const pView = manager.resolveGameObject( handle );
-                if ( pView != nullptr )
-                    manager.destroyGameObject( pView );
-            }
-
-            static void destroyViews( GameObjectManager& manager, vector<GameObjectHandle>& inoutListView )
-            {
-                for ( const GameObjectHandle handle : inoutListView )
-                {
-                    destroyView( manager, handle );
-                }
-                inoutListView.clear();
-            }
-
-            template <typename TID>
-            static void destroyViews( GameObjectManager& manager, SimulationViewSync<TID>& inoutViews )
-            {
-                for ( const typename SimulationViewSync<TID>::Slot& slot : inoutViews.getSlots() )
-                {
-                    destroyView( manager, slot._object );
-                }
-                inoutViews.clear();
-            }
         };
     } // namespace
 } // namespace sw
@@ -107,15 +81,14 @@ namespace sw
 
     void CityViewComponent::despawnViews()
     {
-        using Internal                    = CityViewComponentInternal;
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
         {
-            Internal::destroyViews( *pManager, _buildingViews );
-            Internal::destroyViews( *pManager, _roadViews );
-            Internal::destroyViews( *pManager, _listGroundObject );
-            Internal::destroyViews( *pManager, _listWalkerObject );
+            _buildingViews.destroyAll( *pManager );
+            _roadViews.destroyAll( *pManager );
+            pManager->destroyGameObjects( _listGroundObject );
+            pManager->destroyGameObjects( _listWalkerObject );
         }
         _shownRevision   = 0;
         _bTerrainSpawned = SW_FALSE;
@@ -217,7 +190,7 @@ namespace sw
         }
         const auto destroy = [&manager]( GameObjectHandle& inoutHandle )
         {
-            CityViewComponentInternal::destroyView( manager, inoutHandle );
+            manager.destroyGameObject( inoutHandle );
             inoutHandle = GameObjectHandle{};
         };
         _buildingViews.flush( destroy, [this, &manager]( size_t buildingIndex, const BuildingView& view )

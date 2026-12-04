@@ -15,12 +15,8 @@ namespace sw
 
     bool RoundSeries::initialize( const RoundSeriesRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "RoundSeries.RoundSeriesRefusedSettings", "RoundSeries: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "RoundSeries" ) == false )
             return false;
-        }
         _settings = settings;
         _listTotal.clear();
         _roundIndex                 = 0;

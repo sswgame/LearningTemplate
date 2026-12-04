@@ -41,14 +41,14 @@ namespace sw
         _playerCount = 0;
         _listNextInputTick.clear();
         _listLeaveTick.clear();
-        const bool   bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
-        const string rangeError    = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( bPlayersValid == false || rangeError.empty() == false )
+        const bool bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
+        if ( bPlayersValid == false )
         {
-            SW_LOG_ERROR_ID( "Lockstep.RefusedToStart", "LockstepSession: refused to start - players %#, local player %#, settings '%#'", playerCount, localPlayer,
-                             rangeError.empty() ? "within range" : rangeError.c_str() );
+            SW_LOG_ERROR_ID( "Lockstep.RefusedToStart", "LockstepSession: refused to start - players %#, local player %#", playerCount, localPlayer );
             return false;
         }
+        if ( ConfigRangeUtil::acceptRanges( settings, "LockstepSession" ) == false )
+            return false;
         _pHost              = pHost;
         _playerCount        = playerCount;
         _localPlayer        = localPlayer;

@@ -43,12 +43,8 @@ namespace sw
              */
             [[nodiscard]] static bool acceptSettings( const SheddingCardRules& settings )
             {
-                const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-                if ( rangeError.empty() == false )
-                {
-                    SW_LOG_ERROR_ID( "SheddingCardGame.SheddingCardGameRefusedSettings", "SheddingCardGame: refused settings - %#", rangeError.c_str() );
+                if ( ConfigRangeUtil::acceptRanges( settings, "SheddingCardGame" ) == false )
                     return false;
-                }
                 if ( settings._playerCount * settings._handSize + 1 > kDeckCardCount )
                 {
                     SW_LOG_ERROR_ID( "SheddingCardGame.SheddingCardGameRefusedSettingsPlayers", "SheddingCardGame: refused settings - %# players x %# cards leaves no card for the first discard (deck has %# cards)", settings._playerCount, settings._handSize, kDeckCardCount );

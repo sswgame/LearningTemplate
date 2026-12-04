@@ -16,12 +16,8 @@ namespace sw
 
     bool IntentRewindBuffer::initialize( const IntentRewindDesc& config )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( config );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "IntentRewind.IntentRewindBufferRefusedStartSettings", "IntentRewindBuffer: refused to start - settings '%#'", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( config, "IntentRewindBuffer" ) == false )
             return false;
-        }
         _intervalTicks = static_cast<uint32>( config._intervalTicks );
         _maxBytes      = static_cast<size_t>( config._maxMegabytes ) * constant::memory::kBytesPerMegabyte;
         clear();

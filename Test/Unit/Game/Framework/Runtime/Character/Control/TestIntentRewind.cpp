@@ -333,7 +333,7 @@ SW_TEST_CASE( IntentRewindTest, RefusesToStartWithoutWorldOrRange )
     IntentRewindSession session;
     SW_EXPECT_LOG( "IntentRewindSession.IntentRewindSessionRefusedStartNo" );
     SW_EXPECT_FALSE( session.initialize( makeConfig( 10, 64 ), nullptr ) );
-    SW_EXPECT_LOG( "IntentRewind.IntentRewindBufferRefusedStartSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     SW_EXPECT_FALSE( session.initialize( makeConfig( 0, 64 ), &world ) );
     SW_EXPECT_EQUAL( 0u, session.getWorldTick() );
 }

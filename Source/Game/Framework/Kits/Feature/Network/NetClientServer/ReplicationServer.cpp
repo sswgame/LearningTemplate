@@ -60,13 +60,9 @@ namespace sw
     bool ReplicationServer::initialize( INetPeers* pHost, const ReplicationServerDesc& settings, IReplicationPolicy* pPolicy )
     {
         // 실패하면 호스트 없는 서버로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
-        _pHost                  = nullptr;
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerRefusedStartSettings", "ReplicationServer: refused to start - settings '%#'", rangeError.c_str() );
+        _pHost = nullptr;
+        if ( ConfigRangeUtil::acceptRanges( settings, "ReplicationServer" ) == false )
             return false;
-        }
         _pHost    = pHost;
         _settings = settings;
         _pPolicy  = pPolicy != nullptr ? pPolicy : &_defaultPolicy;

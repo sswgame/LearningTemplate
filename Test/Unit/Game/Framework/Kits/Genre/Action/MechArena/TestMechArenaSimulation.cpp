@@ -804,7 +804,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, BrokenPilotConfigsAreRefused )
  */
 SW_TEST_CASE_F( MechArenaRulesTest, BrokenSettingsAreRefused )
 {
-    SW_EXPECT_LOG( "MechArenaSimulation.MechArenaSimulationRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     MechArenaRules broken;
     broken._fixedStep = 0.0f;

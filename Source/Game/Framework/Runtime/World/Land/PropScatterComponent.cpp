@@ -333,14 +333,7 @@ namespace sw
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
-        {
-            for ( const GameObjectHandle& handle : _listSpawned )
-            {
-                GameObject* pProp = pManager->resolveGameObject( handle );
-                if ( pProp != nullptr )
-                    pManager->destroyGameObject( pProp );
-            }
-        }
+            pManager->destroyGameObjects( _listSpawned );
         _listSpawned.clear();
     }
 } // namespace sw

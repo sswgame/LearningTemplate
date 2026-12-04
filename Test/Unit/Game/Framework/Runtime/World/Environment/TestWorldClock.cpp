@@ -39,7 +39,7 @@ namespace
 // 틀린 설정은 고쳐 쓰지 않고 거절한다.
 SW_TEST_CASE( WorldClockTest, RefusesSettingsOutOfRange )
 {
-    SW_EXPECT_LOG( "WorldClock.WorldClockRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     WorldClockRules settings   = WorldClockTestUtil::makeSettings();
     settings._dayLengthSeconds = Duration::zero();
     WorldClock clock;

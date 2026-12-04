@@ -79,9 +79,7 @@ namespace sw
     {
         for ( const Slot& slot : _listSlot )
         {
-            GameObject* const pObject = manager.resolveGameObject( slot._object );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
+            manager.destroyGameObject( slot._object );
         }
         _listSlot.clear();
         _tintCache.clear();

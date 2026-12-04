@@ -536,7 +536,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownStartArea )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesBadGauge )
 {
-    SW_EXPECT_LOG( "RegenGauge.RegenGaugeRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     _session.applyDamage( 10.0f );
     SW_EXPECT_FALSE( reopen( []( SurvivalHorrorRules& rules )
     { rules._maxSanity = 0.0f; } ) );

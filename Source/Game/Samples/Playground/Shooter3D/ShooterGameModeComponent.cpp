@@ -544,12 +544,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterGameMode.EnemyPresetsNotSet", "[Shooter] enemy kinds are not set (or no appearance database) - no enemies will come" );
             return;
         }
-        const string growthError = ConfigRangeUtil::describeRangeErrors( _enemyGrowth );
-        if ( growthError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "ShooterGameMode.EnemyGrowthRefused", "[Shooter] enemy growth rules are missing or out of range - no enemies will come: %#", growthError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( _enemyGrowth, "ShooterGameMode enemy growth" ) == false )
             return;
-        }
         bool bPresetsKnown = pAppearance->getPresets().findPreset( _eliteEnemyKind._preset.key() ) != nullptr;
         if ( bPresetsKnown == false )
             SW_LOG_ERROR_ID( "ShooterGameMode.ElitePresetNotAppearance", "[Shooter] elite preset '%#' is not in the appearance presets", _eliteEnemyKind._preset.c_str() );

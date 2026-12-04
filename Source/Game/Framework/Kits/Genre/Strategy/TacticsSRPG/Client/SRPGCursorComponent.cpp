@@ -15,6 +15,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 namespace sw
 {
@@ -24,14 +25,6 @@ namespace sw
         {
             /** @brief 축이 이보다 기울어야 커서를 한 칸 옮긴다(스틱 떨림을 칸 이동으로 읽지 않게). */
             static constexpr float32 kCursorThreshold = 0.5f;
-
-            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
-            static int32 computeStep( float32 axis )
-            {
-                if ( axis > kCursorThreshold )
-                    return 1;
-                return axis < -kCursorThreshold ? -1 : 0;
-            }
         };
     } // namespace
 
@@ -63,9 +56,10 @@ namespace sw
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
     {
-        const float2 axis = input.getVector2D( _moveAction );
-        const int2   step{ SRPGCursorComponentInternal::computeStep( axis._x ), SRPGCursorComponentInternal::computeStep( axis._y ) };
-        const int2   fresh{ step._x != _lastStep._x ? step._x : 0, step._y != _lastStep._y ? step._y : 0 };
+        const float2  axis      = input.getVector2D( _moveAction );
+        const float32 threshold = SRPGCursorComponentInternal::kCursorThreshold;
+        const int2    step{ ControlIntent::toStep( axis._x, threshold ), ControlIntent::toStep( axis._y, threshold ) };
+        const int2    fresh{ step._x != _lastStep._x ? step._x : 0, step._y != _lastStep._y ? step._y : 0 };
         _lastStep = step;
         const int2 moved{ _cursor._x + fresh._x, _cursor._y + fresh._y };
         if ( director.getField().isInside( moved ) )

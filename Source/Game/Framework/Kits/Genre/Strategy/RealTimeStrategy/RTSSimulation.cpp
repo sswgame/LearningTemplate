@@ -213,13 +213,9 @@ namespace sw
 
     bool RTSSimulation::initialize( const RTSCatalog& catalog, int32 width, int32 height )
     {
-        const RTSRules& settings   = catalog.getRules();
-        const string    rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "RTSSimulation.RTSSimulationRefusedSettings", "RTSSimulation: refused settings - %#", rangeError.c_str() );
+        const RTSRules& settings = catalog.getRules();
+        if ( ConfigRangeUtil::acceptRanges( settings, "RTSSimulation" ) == false )
             return false;
-        }
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "RTSSimulation.RTSSimulationRefusedSizeX", "RTSSimulation: refused size %#x%# (both need 1 or more)", width, height );

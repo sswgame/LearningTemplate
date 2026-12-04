@@ -36,7 +36,7 @@ namespace
  */
 SW_TEST_CASE( AdventureVitalsTest, RefusesOutOfRangeSettingsInsteadOfClamping )
 {
-    SW_EXPECT_LOG( "AdventureVitals.AdventureVitalsRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     sw::AdventureVitals vitals;
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
     SW_EXPECT_EQUAL( 12, vitals.computeHealthQuarters() );

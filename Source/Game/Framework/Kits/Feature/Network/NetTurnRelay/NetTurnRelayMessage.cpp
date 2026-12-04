@@ -90,13 +90,9 @@ namespace sw
     bool TurnRelayServer::initialize( INetPeers* pHost, const TurnRelayDesc& settings, const ITurnPolicy* pPolicy, uint64 tokenSeed )
     {
         // 실패하면 호스트 없는 중계기로 남긴다. 메시지와 `update` 가 아무것도 하지 않는다. 값을 범위 안으로 맞춰 돌지 않는다.
-        _pHost                  = nullptr;
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "TurnRelay.TurnRelayServerRefusedStartSettings", "TurnRelayServer: refused to start - settings '%#'", rangeError.c_str() );
+        _pHost = nullptr;
+        if ( ConfigRangeUtil::acceptRanges( settings, "TurnRelayServer" ) == false )
             return false;
-        }
         _pHost             = pHost;
         _seatCount         = settings._seatCount;
         _maxRoomCount      = settings._maxRoomCount;

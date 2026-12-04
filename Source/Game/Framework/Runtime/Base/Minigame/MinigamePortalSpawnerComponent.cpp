@@ -38,12 +38,8 @@ namespace sw
     {
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        for ( const GameObjectHandle& handle : _listPortal )
-        {
-            GameObject* const pPortal = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
-            if ( pPortal != nullptr )
-                pManager->destroyGameObject( pPortal );
-        }
+        if ( pManager != nullptr )
+            pManager->destroyGameObjects( _listPortal );
         _listPortal.clear();
         SceneComponent::onEndPlay();
     }

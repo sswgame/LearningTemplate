@@ -39,12 +39,8 @@ namespace sw
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 가방을 다시 비우지 않는다
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "InventoryComponent.RefusedOpenSettings", "InventoryComponent: refused to open - settings '%#'", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "InventoryComponent" ) == false )
             return GameStateInitResult::Refused;
-        }
         if ( _inventory.initialize( itemCatalog, settings._slotCount ) == false )
             return GameStateInitResult::Refused;
         _catalog       = SharedAssetRef<ItemCatalog>::shareLive( &itemCatalog );

@@ -135,12 +135,8 @@ namespace sw
             SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedPlayerCount", "TrampolineArena: refused %# players (%# to %#)", playerCount, Internal::kMinPlayers, Internal::kMaxPlayers );
             return false;
         }
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedSettings", "TrampolineArena: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "TrampolineArena" ) == false )
             return false;
-        }
         if ( roundTime < Duration::zero() || scoreLimit < 0 )
         {
             SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedRoundTimeScoreLimit", "TrampolineArena: refused roundTime %# or scoreLimit %# (0 means no limit, negative is not a limit)", roundTime.toSeconds(), scoreLimit );
