@@ -248,7 +248,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
 /** @brief [NetMMOStreamingTest] 보류 시한이 없는 설정(기본값 0)은 거절된다 — 기본값으로 메우지 않는다. 월드를 떼면 보류한 동적 복제 객체는 보이고 정적 복제 객체는 계속 보류한다 */
 SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic )
 {
-    SW_EXPECT_LOG( "MMOClientView.RefusedWorldSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     Internal::FakeClientWorld world;
     MMOClientView             view{ test::kMMOTestTypes };
     SW_EXPECT_FALSE( view.setWorld( world, MMOClientViewDesc{} ) );

@@ -10,6 +10,7 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -79,9 +80,7 @@ namespace sw
     {
         for ( const Slot& slot : _listSlot )
         {
-            GameObject* const pObject = manager.resolveGameObject( slot._object );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
+            destroyViewObject( manager, slot._object );
         }
         _listSlot.clear();
         _tintCache.clear();

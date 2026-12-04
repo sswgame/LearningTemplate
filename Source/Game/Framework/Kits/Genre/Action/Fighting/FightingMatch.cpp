@@ -83,12 +83,8 @@ namespace sw
 
     bool FightingMatch::initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "FightingMatch.FightingMatchRefusedSettings", "FightingMatch: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "FightingMatch" ) == false )
             return false;
-        }
         if ( _series.initialize( FightingMatchInternal::makeSeriesSettings( settings ) ) == false )
             return false;
         _settings = settings;

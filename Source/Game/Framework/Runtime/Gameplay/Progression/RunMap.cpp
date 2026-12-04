@@ -136,12 +136,8 @@ namespace sw
 
     bool RunMap::generate( const RunMapRules& settings, uint32 seed )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "RunMap.RunMapRefusedSettings", "RunMap: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "RunMap" ) == false )
             return false;
-        }
         if ( seed == 0u )
         {
             // 0 은 난수의 고정점이다(`DeterministicRandom32::setSeed` 가 단언한다).

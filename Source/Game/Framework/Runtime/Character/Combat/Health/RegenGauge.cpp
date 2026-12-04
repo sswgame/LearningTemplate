@@ -23,12 +23,8 @@ namespace sw
 
     bool RegenGauge::initialize( const RegenGaugeRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "RegenGauge.RegenGaugeRefusedSettings", "RegenGauge: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "RegenGauge" ) == false )
             return false;
-        }
         applySettings( settings );
         return true;
     }

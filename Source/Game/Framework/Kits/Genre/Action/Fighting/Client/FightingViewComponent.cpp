@@ -18,6 +18,7 @@
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -71,19 +72,12 @@ namespace sw
     {
         struct FightingViewComponentInternal
         {
-            /** @brief 축 하나를 −1 · 0 · 1 로 바꿉니다. */
-            static int32 toStep( float32 value, float32 deadZone )
-            {
-                if ( value > deadZone )
-                    return 1;
-                return value < -deadZone ? -1 : 0;
-            }
             /** @brief 2D 축을 넘패드 방향으로 바꿉니다(가운데 5, 오른쪽 +1, 위 +3). */
             static uint8 toDirection( const float2& move, float32 deadZone )
             {
                 constexpr int32 kCenter    = 5;
                 constexpr int32 kRowLength = 3;
-                return static_cast<uint8>( kCenter + toStep( move._x, deadZone ) + kRowLength * toStep( move._y, deadZone ) );
+                return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
             }
             /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
             static float32 findBodyHeight( const FighterRuntime& fighter, const FightingRules& rules )

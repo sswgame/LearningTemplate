@@ -24,6 +24,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelChunkComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -129,9 +130,7 @@ namespace sw
         {
             for ( const auto& entry : _mapChunkView )
             {
-                GameObject* const pObject = pManager->resolveGameObject( entry.second._object );
-                if ( pObject != nullptr )
-                    pManager->destroyGameObject( pObject );
+                destroyViewObject( *pManager, entry.second._object );
             }
         }
         _mapChunkView.clear();
@@ -194,10 +193,8 @@ namespace sw
         }
         for ( const uint64 key : listGoneKey )
         {
-            const auto        viewIt  = _mapChunkView.find( key );
-            GameObject* const pObject = manager.resolveGameObject( viewIt->second._object );
-            if ( pObject != nullptr )
-                manager.destroyGameObject( pObject );
+            const auto viewIt = _mapChunkView.find( key );
+            destroyViewObject( manager, viewIt->second._object );
             _mapChunkView.erase( viewIt );
         }
     }

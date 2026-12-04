@@ -310,12 +310,8 @@ namespace sw
     bool MechArenaSimulation::initialize( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
                                           const MoveCatalog& moveCatalog )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "MechArenaSimulation.MechArenaSimulationRefusedSettings", "MechArenaSimulation: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "MechArenaSimulation" ) == false )
             return false;
-        }
         // 무기 → 탄은 다른 파일의 연결이라 참조 표가 보지 못한다 — 둘을 함께 쥐는 이 월드가 시작할 때 본다(게임 기능 Shooter3D 와 같은 정책, 깨지면 서지 않는다).
         if ( weaponCatalog.validateProjectiles( projectileCatalog ) == false )
             return false; // 오류는 validateProjectiles 가 남겼다

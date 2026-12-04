@@ -698,7 +698,7 @@ SW_TEST_CASE_F( FightingRulesTest, InputByteRoundTripsAndMissingPlayerIsNeutral 
  */
 SW_TEST_CASE_F( FightingRulesTest, BrokenSettingsAndHealthAreRefused )
 {
-    SW_EXPECT_LOG( "FightingMatch.FightingMatchRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     SW_EXPECT_LOG( "FightingMatch.FighterHealthOutOfRange" );
     FightingRules broken;
     broken._roundsToWin = 0;

@@ -40,24 +40,16 @@ namespace sw
 
     bool HealthStateMachine::initialize( const HealthRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "HealthStateMachine.VitalityRefusedSettings", "HealthStateMachine: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "HealthStateMachine" ) == false )
             return false;
-        }
         applySettings( settings );
         return true;
     }
 
     bool HealthStateMachine::replaceSettings( const HealthRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "HealthStateMachine.VitalityRefusedSettings", "HealthStateMachine: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "HealthStateMachine" ) == false )
             return false;
-        }
         if ( _health > settings._maxHealth || _shield > settings._maxShield || _downedHealth > settings._downedHealth )
         {
             SW_LOG_ERROR_ID( "HealthStateMachine.RestoredStateAboveSettings", "HealthStateMachine: the restored state (health %#, shield %#, downed %#) is above the settings (%#, %#, %#)", _health, _shield,

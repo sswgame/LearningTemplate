@@ -334,7 +334,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
  */
 SW_TEST_CASE( BattleRoyaleDropTest, MakeRandomRefusesBadSettings )
 {
-    SW_EXPECT_LOG( "BattleRoyaleDrop.BattleRoyaleFlightPathRefusedFlightSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     SW_EXPECT_LOG( "BattleRoyaleDrop.BattleRoyaleFlightPathRefusedMapSize" );
     sw::BattleRoyaleFlightPath path;
     path._speed = 77.0f;

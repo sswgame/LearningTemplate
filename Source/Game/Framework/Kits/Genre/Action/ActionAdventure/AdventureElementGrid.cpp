@@ -182,12 +182,8 @@ namespace sw
 
     bool AdventureElementGrid::initialize( int32 width, int32 height, const AdventureElementRules& settings )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "AdventureElementGrid.AdventureElementGridRefusedSettings", "AdventureElementGrid: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "AdventureElementGrid" ) == false )
             return false;
-        }
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "AdventureElementGrid.AdventureElementGridRefusedSizeX", "AdventureElementGrid: refused size %#x%# (both need 1 or more)", width, height );

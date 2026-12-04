@@ -148,12 +148,8 @@ namespace sw
 
     bool PokerTable::initialize( const PokerRules& settings, const vector<int32>& listStack )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "PokerTable.PokerTableRefusedSettings", "PokerTable: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "PokerTable" ) == false )
             return false;
-        }
         for ( const int32 stack : listStack )
         {
             if ( stack < 0 )

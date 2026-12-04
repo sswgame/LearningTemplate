@@ -47,13 +47,11 @@ namespace sw
 
     void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
     {
-        const string rangeError    = ConfigRangeUtil::describeRangeErrors( static_cast<const AccountServicePolicy&>( settings ) );
-        const string presenceError = ConfigRangeUtil::describeRangeErrors( settings._presence );
-        if ( rangeError.empty() == false || presenceError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "AccountService.PolicyRefused", "AccountService refused its operating values (account kit _server): %# %#", rangeError.c_str(), presenceError.c_str() );
+        // 앞이 틀려도 뒤를 함께 보고 알린다.
+        const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( static_cast<const AccountServicePolicy&>( settings ), "AccountService (account kit _server)" );
+        const bool bPresenceOk = ConfigRangeUtil::acceptRanges( settings._presence, "AccountService (account kit _server._presence)" );
+        if ( bPolicyOk == false || bPresenceOk == false )
             return; // 준비되지 않은 서비스로 남는다
-        }
         _pLoginLogic = pLoginLogic;
         _settings    = settings;
         _presence.setSettings( settings._presence );

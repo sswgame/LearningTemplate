@@ -22,6 +22,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
@@ -443,19 +444,13 @@ namespace sw
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle )
     {
-        GameObject* pObject = manager.resolveGameObject( inoutHandle );
-        if ( pObject != nullptr )
-            manager.destroyGameObject( pObject );
+        destroyViewObject( manager, inoutHandle );
         inoutHandle = GameObjectHandle{};
     }
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, vector<GameObjectHandle>& inoutListHandle )
     {
-        for ( GameObjectHandle& handle : inoutListHandle )
-        {
-            destroySpawned( manager, handle );
-        }
-        inoutListHandle.clear();
+        destroyViewObjects( manager, inoutListHandle );
     }
 
     const GameObject* GameModeComponent::findGameObject( GameObjectHandle handle ) const

@@ -183,12 +183,8 @@ namespace sw
             SW_LOG_ERROR_ID( "CitySimulation.CitySimulationRefusedMapSize", "CitySimulation: refused map size %#x%# (needs >= 1 in both)", width, height );
             return false;
         }
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "CitySimulation.CitySimulationRefusedSettings", "CitySimulation: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "CitySimulation" ) == false )
             return false;
-        }
         _pCatalog = &catalog;
         _pWallet  = &wallet;
         _settings = settings;

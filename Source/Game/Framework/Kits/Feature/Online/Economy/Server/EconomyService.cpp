@@ -103,12 +103,8 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
             return false;
         }
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const EconomyPolicy&>( settings ) );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "EconomyService.PolicyRefused", "EconomyService refused its operating values (economy kit _policy): %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( static_cast<const EconomyPolicy&>( settings ), "EconomyService (economy kit _policy)" ) == false )
             return false;
-        }
         // 서명 없는 개발 전용 제공자는 DevOnline 단위가 있는 구성(개발)에서만 받는다 — 배포는 그 단위를 짓지 않는다.
         const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
         if ( bDevValidatorRefused )

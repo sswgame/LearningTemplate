@@ -362,7 +362,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesUnknownKiller )
  */
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesBadStep )
 {
-    SW_EXPECT_LOG( "AsymmetricHorrorMatch.AsymmetricHorrorMatchRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
     AsymmetricHorrorMatchRules settings = AsymmetricHorrorTestUtil::makeSettings();
     settings._fixedStep                 = 0.0f;
     AsymmetricHorrorMatch match;

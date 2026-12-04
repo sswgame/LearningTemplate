@@ -33,12 +33,8 @@ namespace sw
 
     bool PartyItemSpawner::initialize( const PartyItemSpawnRules& settings, uint32 seed )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        if ( rangeError.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "PartyItemSpawner.PartyItemSpawnerRefusedSettings", "PartyItemSpawner: refused settings - %#", rangeError.c_str() );
+        if ( ConfigRangeUtil::acceptRanges( settings, "PartyItemSpawner" ) == false )
             return false;
-        }
         _settings = settings;
         _spawn._table.setIntervalPacing( _settings._minIntervalSeconds, _settings._maxIntervalSeconds );
         _spawn._table.setMaxAlive( _settings._maxActive );

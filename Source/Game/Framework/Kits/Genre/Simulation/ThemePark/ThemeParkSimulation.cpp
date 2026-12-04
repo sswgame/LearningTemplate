@@ -102,12 +102,13 @@ namespace sw
 
     bool ThemeParkSimulation::initialize( const ThemeParkRules& settings, Wallet& wallet, const NavGrid& walkGrid )
     {
-        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
-        const bool   bPairsOk   = settings._guestCashMin <= settings._guestCashMax && settings._guestMaxIntensityMin <= settings._guestMaxIntensityMax &&
+        if ( ConfigRangeUtil::acceptRanges( settings, "ThemeParkSimulation" ) == false )
+            return false;
+        const bool bPairsOk = settings._guestCashMin <= settings._guestCashMax && settings._guestMaxIntensityMin <= settings._guestMaxIntensityMax &&
                               settings._guestNauseaToleranceMin <= settings._guestNauseaToleranceMax;
-        if ( rangeError.empty() == false || bPairsOk == false )
+        if ( bPairsOk == false )
         {
-            SW_LOG_ERROR_ID( "ThemePark.RefusedSettings", "ThemeParkSimulation: refused settings - %# %#", rangeError.c_str(), bPairsOk ? "" : "(a minimum is above its maximum: guest cash, intensity or nausea tolerance)" );
+            SW_LOG_ERROR_ID( "ThemePark.RefusedSettings", "ThemeParkSimulation: refused settings - a minimum is above its maximum (guest cash, intensity or nausea tolerance)" );
             return false;
         }
         _settings  = settings;

@@ -35,7 +35,7 @@ namespace
 SW_TEST_CASE( AdventureElementGridTest, InitializeRefusesBadInput )
 {
     SW_EXPECT_LOG( "AdventureElementGrid.AdventureElementGridRefusedSizeX" );
-    SW_EXPECT_LOG( "AdventureElementGrid.AdventureElementGridRefusedSettings" );
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
 
     sw::AdventureElementGrid empty;
     SW_EXPECT_FALSE( empty.applyFire( sw::int2{ 0, 0 } ) );
