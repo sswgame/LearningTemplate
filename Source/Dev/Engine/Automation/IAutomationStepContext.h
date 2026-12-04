@@ -76,9 +76,12 @@ namespace sw
         /**
          * @brief 대기가 시한(`WaitTimeout`) · 정지 시한(`WaitStalled`)에 걸렸다 — 실패를 적고 시나리오를 끝냅니다(포기는 그 시나리오의 끝이다). 부른 붙잡기 함수는 Skip 을 돌려준다.
          * @details 실패를 적고 다음 단계로 가면 뒤의 대기가 모두 다시 시한까지 기다린다. 단계가 붙잡기를 포기하는 길은 이것 하나다.
-         * @param repeatKey 반복 실패 차단의 열쇠(`<단계 종류> <대상 · 조건 이름>` — 같은 열쇠가 체인에서 되풀이되면 체인을 멈춘다)
+         *          반복 실패 차단 열쇠(`<단계 종류> <target>`)는 실행기가 짓는다. 같은 열쇠가 체인에서 되풀이되면 체인을 멈춘다.
+         * @param target 기다린 대상 · 조건 이름(열쇠의 꼬리)
          */
-        virtual void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view reason, string_view repeatKey ) = 0;
+        virtual void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason ) = 0;
+        /** @brief @p frameCount 프레임을 기다리고 포기합니다. 실패 줄은 `gave up after <frameCount> frame(s) waiting for <waitingFor>` 한 꼴이다(`giveUpWait`). */
+        virtual void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) = 0;
         /** @brief 시나리오를 바로 끝냅니다. 이미 끝났으면 무시합니다. */
         virtual void endScenario( AutomationStepEnd end, string_view reason ) = 0;
         /**

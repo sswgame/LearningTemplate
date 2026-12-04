@@ -123,11 +123,7 @@ namespace sw::editor
             {
                 vector<PendingCapture>& listPending = findSession()->_listPending; // 항목이 있으므로 세션이 있다
                 listPending.erase( listPending.begin() + ( &pending - listPending.data() ) );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "gave up after %# frame(s) waiting for %#", kCaptureWaitFrames, reason );
-                fixed_string<constant::buffer::kMax128> repeatKey;
-                formatstring( repeatKey.data(), repeatKey.capacity(), "%# %#", step._kind, phase );
-                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, textBuilder.view(), repeatKey );
+                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, phase, kCaptureWaitFrames, reason );
                 return AutomationStepHold::Skip;
             }
 

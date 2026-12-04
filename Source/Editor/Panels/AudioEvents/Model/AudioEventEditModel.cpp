@@ -4,12 +4,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
+#include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -174,9 +174,10 @@ namespace sw::editor
     void AudioEventEditModel::filterEventNames( const vector<hashed_string>& listName, string_view filter, vector<hashed_string>& outListName )
     {
         outListName.clear();
+        const EditorListFilter listFilter{ filter };
         for ( const hashed_string& name : listName )
         {
-            if ( StringUtil::contains( name.view(), filter, TextCase::IgnoreCase ) )
+            if ( listFilter.matches( name.view() ) )
                 outListName.push_back( name );
         }
         VectorUtil::sort( outListName, HashedStringLexicalLess{} );

@@ -701,17 +701,14 @@ namespace sw
                 // 덮개 · 에셋 일 · 기록을 버린 프레임의 렌더 큐는 바깥 일이라 정지 시한을 세지 않는다(위 설명).
                 (void)run._stabilityStallClock.advance( pendingJobCount > 0 || cover.isWaiting() || bRestartPending ? nullptr : condition._pName, condition._progress );
             }
-            const string                             conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string( condition._pName )
-                                                                                                                                                : string( bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" );
-            StringBuilder<constant::buffer::kMax256> repeatKeyBuilder;
-            repeatKeyBuilder.appendFormat( "%# %#", step._kind, conditionName );
-            const string_view repeatKey = repeatKeyBuilder.view();
+            const string conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string( condition._pName )
+                                                                                                                    : string( bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" );
             if ( run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName.c_str(), run._stabilityStallClock.getUnchangedCount(),
                                           condition._pWhat != nullptr ? condition._pWhat : "" );
-                runner.giveUpWait( step, AutomationFailureKind::WaitStalled, textBuilder.view(), repeatKey );
+                runner.giveUpWait( step, AutomationFailureKind::WaitStalled, conditionName, textBuilder.view() );
                 return AutomationStepHold::Skip;
             }
             StringBuilder<constant::buffer::kMax256> waitingForBuilder;
@@ -729,7 +726,7 @@ namespace sw
                 return hold;
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "the render did not settle within its wall-clock limit - waited for %#", waitingFor );
-            runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, reason.view(), repeatKey );
+            runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, conditionName, reason.view() );
             return AutomationStepHold::Skip;
         }
 
@@ -794,9 +791,7 @@ namespace sw
                     formatstring( reason.data(), reason.capacity(), "the screen did not settle before the screenshot was due (still covered by %#)", cover._pName );
                 else
                     formatstring( reason.data(), reason.capacity(), "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
-                StringBuilder<constant::buffer::kMax256> repeatKey;
-                repeatKey.appendFormat( "%# %#", step._kind, cover.isWaiting() ? cover._pName : "Assets.Pending" );
-                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, reason.view(), repeatKey.view() );
+                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : "Assets.Pending", reason.view() );
                 return AutomationStepHold::Skip;
             }
             run.clearScreenshotStability();

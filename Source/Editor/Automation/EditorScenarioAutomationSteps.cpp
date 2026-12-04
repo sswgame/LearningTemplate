@@ -164,11 +164,7 @@ namespace sw::editor
                 const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, kStabilityWaitFrames, waitingFor );
                 if ( hold != AutomationStepHold::Run || bReady )
                     return hold;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "gave up after %# frame(s) waiting for %#", kStabilityWaitFrames, waitingFor );
-                fixed_string<constant::buffer::kMax128> repeatKey;
-                formatstring( repeatKey.data(), repeatKey.capacity(), "%# %#", step._kind, target );
-                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, textBuilder.view(), repeatKey );
+                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, target, kStabilityWaitFrames, waitingFor );
                 return AutomationStepHold::Skip;
             }
 
@@ -269,10 +265,8 @@ namespace sw::editor
                 if ( readiness.isWaiting() && pState->_wait.isStalled() )
                 {
                     // 포기는 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
-                    const string                            reason = pState->_wait.describeOscillation();
-                    fixed_string<constant::buffer::kMax128> repeatKey;
-                    formatstring( repeatKey.data(), repeatKey.capacity(), "%# %#", step._kind, ScreenStabilityState::kConditionName );
-                    runner.giveUpWait( step, AutomationFailureKind::WaitStalled, reason, repeatKey );
+                    const string reason = pState->_wait.describeOscillation();
+                    runner.giveUpWait( step, AutomationFailureKind::WaitStalled, ScreenStabilityState::kConditionName, reason );
                     return AutomationStepHold::Skip;
                 }
                 // 진행 중인 일에는 시한이 없다(`ScreenStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.

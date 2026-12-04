@@ -1166,16 +1166,18 @@ namespace sw
         };
         if ( _run._bDrawnProbe )
         {
-            const uint32                             heldFrames = _run._drawnProbeHeldFrames;
-            const AutomationFailureKind              kind       = _run.finishDrawnProbe( bReady, readValueText() );
-            StringBuilder<constant::buffer::kMax256> textBuilder;
+            const uint32                heldFrames = _run._drawnProbeHeldFrames;
+            const AutomationFailureKind kind       = _run.finishDrawnProbe( bReady, readValueText() );
             if ( kind == AutomationFailureKind::WatchSourceMismatch )
+            {
+                StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "watch '%#' is registered as Simulation but only changed after a drawn frame - register it as Render", watchName );
+                giveUpWait( step, kind, watchName, textBuilder.view() );
+            }
             else
-                textBuilder.appendFormat( "WaitUntil gave up after %# frame(s): %#", heldFrames, message );
-            StringBuilder<constant::buffer::kMax256> repeatKey;
-            repeatKey.appendFormat( "WaitUntil %#", watchName );
-            giveUpWait( step, kind, textBuilder.view(), repeatKey.view() );
+            {
+                giveUpAfterFrames( step, kind, watchName, heldFrames, waitingFor );
+            }
             return false;
         }
         const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
@@ -1209,13 +1211,7 @@ namespace sw
         if ( bReady && heldFrameCount == 0 )
             SW_LOG_INFO_ID( "Automation.AlreadyTrue", "[Scenario] %# was already true", step.describe().c_str() );
         if ( bReady == false )
-        {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "WaitUntil gave up after %# frame(s): %#", heldFrameCount, message );
-            StringBuilder<constant::buffer::kMax256> repeatKey;
-            repeatKey.appendFormat( "WaitUntil %#", watchName );
-            giveUpWait( step, AutomationFailureKind::WaitTimeout, textBuilder.view(), repeatKey.view() );
-        }
+            giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, watchName, heldFrameCount, waitingFor );
         return false;
     }
 
@@ -1235,9 +1231,7 @@ namespace sw
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );
-        StringBuilder<constant::buffer::kMax256> repeatKey;
-        repeatKey.appendFormat( "WaitUntil %#", *pWatch );
-        giveUpWait( step, AutomationFailureKind::WaitStalled, textBuilder.view(), repeatKey.view() );
+        giveUpWait( step, AutomationFailureKind::WaitStalled, *pWatch, textBuilder.view() );
         return false;
     }
 
@@ -1295,14 +1289,23 @@ namespace sw
         return &*_runPolicy;
     }
 
-    void AutomationRunner::giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view reason, string_view repeatKey )
+    void AutomationRunner::giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason )
     {
+        StringBuilder<constant::buffer::kMax256> repeatKey;
+        repeatKey.appendFormat( "%# %#", step._kind, target );
         _evaluator.addFailure( step, reason, kind );
         _run._holdFrameCount = 0;
         _run.clearHeldStepState();
         _run.clearScreenshotStability();
         _renderStablePause.reset();
-        finish( AutomationRunResult::failed( kind, reason, step.describe() ).withRepeatKey( repeatKey ) );
+        finish( AutomationRunResult::failed( kind, reason, step.describe() ).withRepeatKey( repeatKey.view() ) );
+    }
+
+    void AutomationRunner::giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor )
+    {
+        StringBuilder<constant::buffer::kMax512> reason;
+        reason.appendFormat( "gave up after %# frame(s) waiting for %#", frameCount, waitingFor );
+        giveUpWait( step, kind, target, reason.view() );
     }
 
     uint32 AutomationRunner::convertToFrames( Duration gameTime ) const

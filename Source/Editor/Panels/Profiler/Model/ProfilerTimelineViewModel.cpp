@@ -6,8 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -202,9 +202,7 @@ namespace sw::editor
 
     bool ProfilerTimelineViewModel::matchesTraceSearch( const utf8* pName ) const
     {
-        if ( _arrTraceSearch[0] == '\0' )
-            return true;
-        return pName != nullptr && StringUtil::contains( pName, _arrTraceSearch, TextCase::IgnoreCase );
+        return EditorListFilter{ _arrTraceSearch }.matches( pName != nullptr ? string_view{ pName } : string_view{} );
     }
 
     bool ProfilerTimelineViewModel::consumeTimelineTabRequest()
