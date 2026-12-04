@@ -11,7 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 namespace sw

@@ -15,7 +15,7 @@
 
 #include "Editor/Common/Config/EditorIconName.h"
 #include "Editor/Common/Config/EditorThemeColorKey.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"

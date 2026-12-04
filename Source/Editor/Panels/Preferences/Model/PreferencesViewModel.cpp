@@ -54,7 +54,7 @@ namespace sw::editor
 
     const vector<const EditorPreferencesRegistration*>& PreferencesViewModel::refreshVisibleSections( const utf8* pFilterText )
     {
-        using PreferencesRegistry      = EditorExtensionRegistry<EditorPreferencesRegistration>;
+        using PreferencesRegistry      = NamedEntryRegistry<EditorPreferencesRegistration>;
         const uint32 listGeneration    = PreferencesRegistry::getList().getGeneration();
         const uint32 typeGeneration    = TypeRegistry::getGeneration();
         const bool   bSameAsLastBuild  = _bSectionListBuilt && _sectionListGeneration == listGeneration && _sectionTypeGeneration == typeGeneration;
@@ -124,7 +124,7 @@ namespace sw::editor
 
     void PreferencesViewModel::syncHistorySource()
     {
-        using PreferencesRegistry = EditorExtensionRegistry<EditorPreferencesRegistration>;
+        using PreferencesRegistry = NamedEntryRegistry<EditorPreferencesRegistration>;
         EditorStateTextSource source;
         if ( _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr ) // 그리기 함수 페이지는 값의 주인이 따로 있다
         {
@@ -142,7 +142,7 @@ namespace sw::editor
 
     void PreferencesViewModel::restoreSection( const string& sectionID, string_view text )
     {
-        const EditorPreferencesRegistration* pSection = EditorExtensionRegistry<EditorPreferencesRegistration>::find( sectionID );
+        const EditorPreferencesRegistration* pSection = NamedEntryRegistry<EditorPreferencesRegistration>::find( sectionID );
         // 글은 이 화면이 되돌리기 기록에 써 둔 값이다(`syncHistorySource`). orphan 은 버린다.
         vector<SchemaOrphanValue> listOrphan;
         if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )

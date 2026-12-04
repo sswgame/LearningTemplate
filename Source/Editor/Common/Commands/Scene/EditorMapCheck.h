@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -192,7 +192,7 @@ namespace sw::editor
              */
             static void runGameSteps( const EditorPlaySessionWriteKey& key )
             {
-                using Registry = EditorExtensionRegistry<EditorGameStepRegistration>;
+                using Registry = NamedEntryRegistry<EditorGameStepRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index ) // 개수를 매번 다시 읽는다(`runFrameSteps` 와 같다)
                 {
                     const EditorGameStepRegistration& registration = Registry::getAt( index );
@@ -203,7 +203,7 @@ namespace sw::editor
 
             static void runFrameSteps()
             {
-                using Registry = EditorExtensionRegistry<EditorFrameStepRegistration>;
+                using Registry = NamedEntryRegistry<EditorFrameStepRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
                     const EditorFrameStepRegistration& registration = Registry::getAt( index );

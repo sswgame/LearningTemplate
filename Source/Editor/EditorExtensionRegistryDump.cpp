@@ -28,7 +28,7 @@ namespace sw::editor
             template <typename TRegistration>
             static void dumpIDs()
             {
-                using Registry = EditorExtensionRegistry<TRegistration>;
+                using Registry = NamedEntryRegistry<TRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
                     SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistry", "EditorExtensionRegistry|%#|%#", TRegistration::kKindName, Registry::getAt( index )._pID );

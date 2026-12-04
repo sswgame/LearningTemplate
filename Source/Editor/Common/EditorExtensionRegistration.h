@@ -1,16 +1,16 @@
 /**
- * @file EditorExtensionRegistry.h
- * @brief 에디터 확장(패널, 팝업, 인스펙터, 뷰포트 시각화)을 각자의 파일에서 등록하는 공통 정적 레지스트리입니다.
+ * @file EditorExtensionRegistration.h
+ * @brief 에디터 확장(패널, 팝업, 인스펙터, 뷰포트 시각화) 등록 줄의 기반 · 종류 매크로 · 모듈 등록자입니다. 읽기와 올리기는 공용 `NamedEntryRegistry<종류>` 로 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/EditorExports.h"
-
-#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 
 #include <type_traits>
 
@@ -33,10 +33,10 @@ namespace sw::editor
         const utf8* _pID;   ///< 종류 안에서 유일한 id. 같은 id 의 두 번째 등록은 거절된다
         int32       _order; ///< 표시 순서. 작을수록 앞이고, 같으면 id 사전순이다
 
-        /** @brief @p registration 을 종류 목록 @p list 에 (순서, id) 자리로 올립니다. id 가 비었거나 같은 id 가 이미 있으면 종류 이름으로 거절을 남기고 false 입니다(앞의 것을 둔다). */
-        [[nodiscard]] SW_EDITOR_API static bool addTo( RegistrationList<const EditorExtensionRegistration>& list, const EditorExtensionRegistration& registration );
-        /** @brief 그 객체가 올라 있으면 뺍니다. 같은 id 의 다른 객체는 건드리지 않습니다. 목록의 세대가 올라 인스턴스를 만든 쪽이 다음 맞추기에서 거둔다. */
-        SW_EDITOR_API static void removeFrom( RegistrationList<const EditorExtensionRegistration>& list, const EditorExtensionRegistration& registration );
+        /** @brief `NamedEntryRegistry` 가 찾기 · 겹침에 쓰는 이름(id)입니다. */
+        const utf8* getEntryName() const { return _pID; }
+        /** @brief `NamedEntryRegistry` 가 (순서, id) 자리를 정하는 값입니다. */
+        int32 getEntryOrder() const { return _order; }
     };
 
     /**
@@ -49,45 +49,18 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 등록 줄 종류 구조체 안에 둡니다 — 종류 이름 `kKindName` 과 그 종류의 목록을 돌려주는 내보낸 함수 `getRegistrationList` 를 선언한다.
- * @details 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이 EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)
- *          에서 `SW_DEFINE_EDITOR_EXTENSION_KIND` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고, 확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
+ * @brief 등록 줄 종류 구조체 안에 둡니다. 종류 이름 `kKindName`(= 거절 로그의 `kEntryKind`)과 그 종류의 목록을 돌려주는 내보낸 함수 `getEntries` 를 선언한다.
+ * @details 종류는 공용 `NamedEntryRegistry<종류>` 로 읽고 올린다. 목록은 EditorModule 이미지에 하나다. 템플릿 안 함수 정적이면 DLL 마다 사본이 생겨 확장의 등록이
+ *          EditorModule 에 보이지 않으므로, 정의는 종류의 .cpp(EditorModule)에서 `SW_DEFINE_EDITOR_EXTENSION_KIND` 로 한다. 목록은 EditorModule 을 언로드할 때 사라지고,
+ *          확장 모듈은 EditorModule 에 의존하므로 늘 먼저 내려간다.
  */
-#define SW_EDITOR_EXTENSION_KIND( pKindName )                                                  \
-    static constexpr const utf8*                                        kKindName = pKindName; \
-    SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getRegistrationList()
+#define SW_EDITOR_EXTENSION_KIND( pKindName )                                                   \
+    static constexpr const utf8*                                        kKindName  = pKindName; \
+    static constexpr const utf8*                                        kEntryKind = pKindName; \
+    SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
 
 /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
-#define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getRegistrationList, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName, true )
-
-namespace sw::editor
-{
-    /**
-     * @class EditorExtensionRegistry
-     * @brief 등록 항목 타입 하나의 레지스트리입니다. `TRegistration` 은 `EditorExtensionRegistration` 을 상속하고 `kKindName` 을 가집니다.
-     * @details 목록은 EditorModule 이 보관한다(`SW_EDITOR_EXTENSION_KIND`). 확장 모듈(DLL)의 등록도 같은 목록에 오르고,
-     *          EditorModule 을 핫 리로드하면 등록자와 함께 새로 만들어진다.
-     */
-    template <typename TRegistration>
-    class EditorExtensionRegistry
-    {
-        static_assert( std::is_base_of_v<EditorExtensionRegistration, TRegistration>, "등록 줄은 EditorExtensionRegistration 을 상속해야 합니다" );
-
-    public:
-        /** @brief 이 종류의 목록입니다. EditorModule 의 것이다(`SW_EDITOR_EXTENSION_KIND`). */
-        static EditorExtensionRegistrationList& getList() { return TRegistration::getRegistrationList(); }
-
-        /** @brief 등록 수를 반환합니다. */
-        static uint32 getCount() { return getList().getCount(); }
-        /** @brief 순서대로 index 번째 항목을 반환합니다. */
-        static const TRegistration& getAt( uint32 index ) { return static_cast<const TRegistration&>( *getList().getAt( index ) ); }
-        /** @brief id 로 찾습니다. 없으면 nullptr 입니다. */
-        static const TRegistration* find( string_view id )
-        {
-            return static_cast<const TRegistration*>( getList().findByName( id ) );
-        }
-    };
-} // namespace sw::editor
+#define SW_DEFINE_EDITOR_EXTENSION_KIND( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, TRegistration::kKindName, ::sw::RegistrationOrder::ByOrderThenName, true )
 
 namespace sw::editor
 {
@@ -102,18 +75,20 @@ namespace sw::editor
     template <typename TRegistration>
     class EditorExtensionRegistrar : public ModuleObjectRegistrar
     {
+        static_assert( std::is_base_of_v<EditorExtensionRegistration, TRegistration>, "등록 줄은 EditorExtensionRegistration 을 상속해야 합니다" );
+
     public:
         explicit EditorExtensionRegistrar( const TRegistration& registration )
             : _registration{ registration }
             , _bRegistered{ SW_FALSE }
         {
-            (void)EditorExtensionRegistry<TRegistration>::getList(); // 목록을 먼저 세운다 — 같은 이미지의 목록이 이 등록자보다 먼저 사라지지 않게(정적 소멸은 역순)
+            (void)TRegistration::getEntries(); // 목록을 먼저 세운다 — 같은 이미지의 목록이 이 등록자보다 먼저 사라지지 않게(정적 소멸은 역순)
         }
         /** @brief 모듈 경로 밖에서 붙은 채 사라지면(프로세스 끝) 뺍니다. */
         ~EditorExtensionRegistrar()
         {
             if ( _bRegistered )
-                EditorExtensionRegistration::removeFrom( EditorExtensionRegistry<TRegistration>::getList(), _registration );
+                NamedEntryRegistry<TRegistration>::unregisterEntry( &_registration );
         }
 
         EditorExtensionRegistrar( const EditorExtensionRegistrar& )            = delete;
@@ -121,7 +96,7 @@ namespace sw::editor
 
         void attach( const ISubsystemLocator& /*scope*/ ) override
         {
-            _bRegistered = EditorExtensionRegistration::addTo( EditorExtensionRegistry<TRegistration>::getList(), _registration );
+            _bRegistered = NamedEntryRegistry<TRegistration>::registerEntry( &_registration );
             if ( _bRegistered )
                 TRegistration::onAttached( _registration );
         }
@@ -131,7 +106,7 @@ namespace sw::editor
                 return;
             TRegistration::onDetaching( _registration );
             _bRegistered = SW_FALSE;
-            EditorExtensionRegistration::removeFrom( EditorExtensionRegistry<TRegistration>::getList(), _registration );
+            NamedEntryRegistry<TRegistration>::unregisterEntry( &_registration );
         }
         uint32 getDetachPass() const override { return TRegistration::kDetachPass; }
 

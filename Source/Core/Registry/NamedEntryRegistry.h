@@ -1,10 +1,12 @@
 /**
  * @file NamedEntryRegistry.h
- * @brief 이름 → 정적 등록 줄 표의 공통 함수 `NamedEntryRegistry<TEntry>` 입니다(동작 · 조건 · 지역 모듈 종류 · 화면 스위치 · 감시 값 등).
- * @details 저장소(정적 목록)는 항목 형식의 이미지가 하나 정의하고(`TEntry::getEntries`), 올리기 · 내리기 · 찾기 · 이름 목록 · 세대는 여기 한 벌이다. 표마다 손으로 쓰던
+ * @brief 이름 → 정적 등록 줄 표의 공통 함수 `NamedEntryRegistry<TEntry>` 입니다(동작 · 조건 · 지역 모듈 종류 · 화면 스위치 · 감시 값 · 에디터 확장 종류 등).
+ * @details 저장소(정적 목록)는 항목 형식의 이미지가 하나 정의하고(`TEntry::getEntries`), 올리기 · 내리기 · 찾기 · 훑기 · 이름 목록 · 세대는 여기 한 벌이다. 표마다 손으로 쓰던
  *          등록 함수 묶음과 손 등록자(등록 자리를 남기지 않아 겹친 이름이 시작 검사를 지나갔다)를 대신한다.
+ *          정본: 등록 줄은 모두 `RegistrationList`(겹침 · 순서 · 핫 리로드 그림자 · 세대)에 오르고 형식 있는 읽기는 이 틀 하나로 한다(언리얼 `IModularFeatures` · Godot `ClassDB` 처럼 표 하나, 등록 시점은 등록자가 고른다).
  *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
- *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`),
+ *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`. 목록 항목은 `TEntry` 의 기반이어도 된다 — 에디터 확장 종류는
+ *          내보낸 함수를 한 벌로 두려고 `RegistrationList<const EditorExtensionRegistration>` 을 든다),
  *          `kEntryKind`(거절 로그의 영문 이름), `getEntryName()`(`const utf8*` 또는 글).
  *          고를 것 둘: `int32 getEntryOrder() const`(`ByOrderThenName` 목록의 정렬 값), `bool isEntryValid() const`(필수 함수 칸이 찼는지 — 거짓이면 거절 로그를 남긴다).
  *          잠금 없는 목록(`RegistrationList`)은 게임 스레드와 정적 초기화에서만 만지는 표가 쓴다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 스레드)가 겹치면 `LockedRegistrationList` 다.
@@ -40,7 +42,7 @@ namespace sw
     template <typename TEntry>
     struct NamedEntryRegistry
     {
-        /** @brief 올립니다. 필수 칸이 비었거나(`isEntryValid`) 이름이 비었거나 겹치면 공용 오류 로그를 남기고 false 입니다(먼저 것을 둔다). */
+        /** @brief 올립니다. 같은 줄이 이미 올라 있어도 true 입니다. 필수 칸이 비었거나(`isEntryValid`) 이름이 비었거나 겹치면 공용 오류 로그를 남기고 false 입니다(먼저 것을 둔다). */
         [[nodiscard]] static bool registerEntry( const TEntry* pEntry )
         {
             if ( pEntry == nullptr )
@@ -63,7 +65,9 @@ namespace sw
             int32 order = 0;
             if constexpr ( HasEntryOrder<TEntry>::value )
                 order = pEntry->getEntryOrder();
-            return TEntry::getEntries().addLogged( pEntry, TEntry::kEntryKind, name, order ) == RegistrationResult::Added;
+            // 이미 올라 있으면 성공이다. 거짓을 주면 등록자가 내리지 않아 사라진 줄이 목록에 남는다.
+            const RegistrationResult result = TEntry::getEntries().addLogged( pEntry, TEntry::kEntryKind, name, order );
+            return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
         }
         static void unregisterEntry( const TEntry* pEntry )
         {
@@ -71,7 +75,13 @@ namespace sw
         }
 
         /** @brief 이름의 등록 줄입니다. 없으면 nullptr 입니다(대소문자 규칙은 목록이 정한다). */
-        static const TEntry* find( string_view name ) { return TEntry::getEntries().findByName( name ); }
+        static const TEntry* find( string_view name ) { return static_cast<const TEntry*>( TEntry::getEntries().findByName( name ) ); }
+        /** @brief 이 종류의 목록입니다. */
+        static decltype( auto ) getList() { return TEntry::getEntries(); }
+        /** @brief 올라 있는 줄 수입니다(잠금 없는 목록만). */
+        static uint32 getCount() { return TEntry::getEntries().getCount(); }
+        /** @brief 순서대로 index 번째 줄입니다(잠금 없는 목록만). */
+        static const TEntry& getAt( uint32 index ) { return static_cast<const TEntry&>( *TEntry::getEntries().getAt( index ) ); }
         /** @brief @p pEntry 가 지금 등록되어 있는지입니다(훑기 — 세대가 바뀐 뒤에만 부른다). */
         static bool isRegistered( const TEntry* pEntry ) { return TEntry::getEntries().contains( pEntry ); }
         /**

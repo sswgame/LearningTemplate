@@ -392,7 +392,7 @@ namespace sw::editor
 {
     void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
     {
-        using CommandRegistry = EditorExtensionRegistry<EditorCommandRegistration>;
+        using CommandRegistry = NamedEntryRegistry<EditorCommandRegistration>;
         for ( uint32 index = 0; index < CommandRegistry::getCount(); ++index )
         {
             const EditorCommandRegistration& row = CommandRegistry::getAt( index );

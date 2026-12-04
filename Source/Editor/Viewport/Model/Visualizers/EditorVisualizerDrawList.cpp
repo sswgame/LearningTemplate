@@ -78,10 +78,10 @@ namespace sw::editor
     void EditorVisualizerDrawList::gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles )
     {
         clear();
-        const uint32 count = EditorExtensionRegistry<EditorVisualizerRegistration>::getCount();
+        const uint32 count = NamedEntryRegistry<EditorVisualizerRegistration>::getCount();
         for ( uint32 index = 0; index < count; ++index )
         {
-            const EditorVisualizerRegistration& registration = EditorExtensionRegistry<EditorVisualizerRegistration>::getAt( index );
+            const EditorVisualizerRegistration& registration = NamedEntryRegistry<EditorVisualizerRegistration>::getAt( index );
             if ( registration._pGather != nullptr && toggles.isOn( registration ) )
                 registration._pGather( args, *this );
         }

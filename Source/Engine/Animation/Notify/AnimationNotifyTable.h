@@ -308,7 +308,7 @@ namespace sw
         const IAnimationNotifyHandler* findHandler( const hashed_string& name ) const;
 
     private:
-        NameRegistry<unique_ptr<IAnimationNotifyHandler>> _registry; ///< 이름 → 처리기(등록 순서)
+        RegistrationList<IAnimationNotifyHandler> _registry; ///< 이름 → 처리기(등록 순서, 목록이 소유)
 
         SW_SUBSYSTEM_SLOT( AnimationNotifyHandlerRegistrySubsystem, Required );
     };

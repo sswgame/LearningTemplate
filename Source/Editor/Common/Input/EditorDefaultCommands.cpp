@@ -450,7 +450,7 @@ namespace sw::editor
     {
         const EditorDefaultCommandsInternal::GUIState& guiState     = getEditorState<EditorDefaultCommandsInternal::GUIState>();
         const uint32                                   textRevision = EditorDataLocalization::getRevision();
-        const bool                                     bSynced      = EditorExtensionRegistry<EditorCommandRegistration>::getList().getGeneration() == guiState._syncedGeneration && textRevision == guiState._syncedTextRevision;
+        const bool                                     bSynced      = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration() == guiState._syncedGeneration && textRevision == guiState._syncedTextRevision;
         if ( bSynced == false )
             registerDefaults();
         // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
@@ -463,7 +463,7 @@ namespace sw::editor
         EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         registry.clear();
         EditorDefaultCommandsInternal::GUIState& guiState = getEditorState<EditorDefaultCommandsInternal::GUIState>();
-        guiState._syncedGeneration                        = EditorExtensionRegistry<EditorCommandRegistration>::getList().getGeneration();
+        guiState._syncedGeneration                        = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
         guiState._syncedTextRevision                      = EditorDataLocalization::getRevision();
 
         // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).

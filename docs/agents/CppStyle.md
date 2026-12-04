@@ -50,7 +50,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Registries and failure
 
 - 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
-- 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(`bRequireName`) · `NamedEntryRegistry<T>` · `NameRegistry` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
+- 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(`bRequireName`, 값을 보관하면 `addOwnedLogged` · 덮기는 `addOverride`) · `NamedEntryRegistry<T>` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
 - 구독은 `RegistrationList::addSubscribed` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
 - 이어 갈 수 없으면 `reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
 - 그래픽스 장치 결과는 버리지 않는다: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).

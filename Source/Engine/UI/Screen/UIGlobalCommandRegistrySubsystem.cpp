@@ -7,24 +7,24 @@
 namespace sw
 {
     UIGlobalCommandRegistrySubsystem::UIGlobalCommandRegistrySubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
     }
 
     Subscription UIGlobalCommandRegistrySubsystem::registerCommand( const hashed_string& command, const UICommandDelegate& handler )
     {
-        return _registry.addOwned( command, handler, "UI global command" );
+        return _registry.addOverride( make_unique<UICommandDelegate>( handler ), "UI global command", command.view() );
     }
 
     bool UIGlobalCommandRegistrySubsystem::hasCommand( const hashed_string& command ) const
     {
-        const UICommandDelegate* pHandler = _registry.find( command );
+        const UICommandDelegate* pHandler = _registry.findByName( command.view() );
         return pHandler != nullptr && pHandler->isBound();
     }
 
     bool UIGlobalCommandRegistrySubsystem::tryExecute( const hashed_string& command, Widget& source ) const
     {
-        const UICommandDelegate* pHandler = _registry.find( command );
+        const UICommandDelegate* pHandler = _registry.findByName( command.view() );
         if ( pHandler == nullptr || pHandler->isBound() == false )
             return false;
         // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다.

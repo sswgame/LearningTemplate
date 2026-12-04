@@ -68,7 +68,7 @@ namespace sw
     } // namespace
 
     RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         (void)RigNodeLibrary::registerEngineNodes( *this ); // 빈 표의 엔진 이름이다 — 겹치면 레지스트리가 오류로 알린다
     }
@@ -77,19 +77,19 @@ namespace sw
 
     bool RigNodeRegistrySubsystem::registerNode( const hashed_string& typeName, RigNodeFactory factory )
     {
-        return _registry.addLogged( typeName, factory, "Rig node type" );
+        return _registry.addOwnedLogged( make_unique<RigNodeFactory>( factory ), "Rig node type", typeName.view() ) == RegistrationResult::Added;
     }
 
     unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
     {
         for ( uint32 index = 0; index < _registry.getCount(); ++index )
         {
-            if ( _registry.getNameAt( index ) != typeName )
+            if ( StringUtil::equals( string_view{ _registry.getNameAt( index ) }, typeName.view(), TextCase::IgnoreCase ) == false )
                 continue;
-            const RigNodeFactory pFactory = _registry.getItems()[index];
+            const RigNodeFactory pFactory = *_registry.getAt( index );
             unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
             if ( node != nullptr )
-                node->_typeName = _registry.getNameAt( index ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
+                node->_typeName = hashed_string( string_view{ _registry.getNameAt( index ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
             return node;
         }
         return nullptr;
@@ -101,7 +101,7 @@ namespace sw
         listName.reserve( _registry.getCount() );
         for ( uint32 index = 0; index < _registry.getCount(); ++index )
         {
-            listName.push_back( _registry.getNameAt( index ) );
+            listName.push_back( hashed_string( string_view{ _registry.getNameAt( index ) } ) );
         }
         return listName;
     }

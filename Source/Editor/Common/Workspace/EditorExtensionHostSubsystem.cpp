@@ -18,7 +18,7 @@ namespace sw::editor
 
     void EditorExtensionHostSubsystem::syncWithRegistry()
     {
-        using SubsystemRegistry                     = EditorExtensionRegistry<EditorSubsystemRegistration>;
+        using SubsystemRegistry                     = NamedEntryRegistry<EditorSubsystemRegistration>;
         const EditorExtensionRegistrationList& list = SubsystemRegistry::getList();
         if ( list.getGeneration() == _syncedGeneration )
             return;

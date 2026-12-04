@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Config/EditorIconName.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"

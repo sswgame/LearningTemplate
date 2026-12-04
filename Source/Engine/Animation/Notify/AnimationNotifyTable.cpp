@@ -279,7 +279,7 @@ namespace sw
 namespace sw
 {
     AnimationNotifyHandlerRegistrySubsystem::AnimationNotifyHandlerRegistrySubsystem()
-        : _registry{}
+        : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
         (void)AnimationNotifyHandlerRegistrySubsystem::registerBuiltInHandlers( *this ); // 빈 표의 내장 이름이다 — 겹치면 레지스트리가 오류로 알린다
     }
@@ -291,13 +291,12 @@ namespace sw
     bool AnimationNotifyHandlerRegistrySubsystem::registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler )
     {
         SW_ASSERT( handler != nullptr );
-        return _registry.addLogged( name, std::move( handler ), "Animation notify handler" );
+        return _registry.addOwnedLogged( std::move( handler ), "Animation notify handler", name.view() ) == RegistrationResult::Added;
     }
 
     const IAnimationNotifyHandler* AnimationNotifyHandlerRegistrySubsystem::findHandler( const hashed_string& name ) const
     {
-        const unique_ptr<IAnimationNotifyHandler>* pHandler = _registry.find( name );
-        return pHandler == nullptr ? nullptr : pHandler->get();
+        return _registry.findByName( name.view() );
     }
 } // namespace sw
 

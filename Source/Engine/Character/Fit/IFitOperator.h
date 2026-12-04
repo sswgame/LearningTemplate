@@ -77,6 +77,6 @@ namespace sw
         uint32 getOperatorCount() const { return _registry.getCount(); }
 
     private:
-        NameRegistry<unique_ptr<IFitOperator>> _registry;
+        RegistrationList<IFitOperator> _registry; ///< 연산 이름 → 연산(목록이 소유, 대소문자 무시)
     };
 } // namespace sw

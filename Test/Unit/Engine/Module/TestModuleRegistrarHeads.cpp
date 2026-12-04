@@ -1,12 +1,12 @@
 // ModuleRegistrarHeadsTest — 같은 등록자 머리로 올리고 걷고 다시 올리기. 모듈 관리자가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다(`ModuleLibrary::registerTypes`).
 #include "pch.h"
 
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"

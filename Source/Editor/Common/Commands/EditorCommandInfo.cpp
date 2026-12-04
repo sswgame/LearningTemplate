@@ -16,7 +16,7 @@ namespace sw::editor
     EditorCommandInfoSet EditorCommandInfoSet::loadRegistered()
     {
         EditorCommandInfoSet set;
-        using TextRegistry = EditorExtensionRegistry<EditorCommandInfoRegistration>;
+        using TextRegistry = NamedEntryRegistry<EditorCommandInfoRegistration>;
         for ( uint32 index = 0; index < TextRegistry::getCount(); ++index )
         {
             const EditorCommandInfoRegistration& registration = TextRegistry::getAt( index );

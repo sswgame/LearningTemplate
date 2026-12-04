@@ -304,7 +304,7 @@ namespace sw
         [[nodiscard]] bool makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
 
     private:
-        NameRegistry<AnimationPoseNodeType> _registry; ///< 종류 이름 → 계약(등록 순서)
+        RegistrationList<AnimationPoseNodeType> _registry; ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
 
         SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required );
     };

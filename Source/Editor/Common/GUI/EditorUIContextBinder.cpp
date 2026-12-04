@@ -25,7 +25,7 @@ namespace sw::editor
 {
     void EditorUIContextBinder::publish( const EditorUIContextBinder& state )
     {
-        using BinderRegistry = EditorExtensionRegistry<EditorUIBinderRegistration>;
+        using BinderRegistry = NamedEntryRegistry<EditorUIBinderRegistration>;
         for ( uint32 index = 0; index < BinderRegistry::getCount(); ++index )
         {
             const EditorUIBinderRegistration& registration = BinderRegistry::getAt( index );

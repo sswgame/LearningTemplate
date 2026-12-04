@@ -372,8 +372,8 @@ namespace sw
         }
 
     private:
-        NameRegistry<AbilityFactoryFunc>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리
-        NameRegistry<AttributeSetFactoryFunc> _attributeSetFactories; ///< 어트리뷰트 세트 클래스 이름 → 팩토리
+        RegistrationList<AbilityFactoryFunc>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리(목록이 소유)
+        RegistrationList<AttributeSetFactoryFunc> _attributeSetFactories; ///< 어트리뷰트 세트 클래스 이름 → 팩토리(목록이 소유)
     };
 
     /**

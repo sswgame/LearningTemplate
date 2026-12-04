@@ -10,12 +10,12 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Base/EngineScope.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/ModuleObjectRegistrar.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
