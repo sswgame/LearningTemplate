@@ -30,6 +30,19 @@ namespace sw
         return true;
     }
 
+    bool ServiceKeyUtil::parseHexPair( string_view key, uint64& outFirst, uint64& outSecond )
+    {
+        const size_t width  = static_cast<size_t>( kHexWidth );
+        uint64       first  = 0;
+        uint64       second = 0;
+        if ( key.size() != width * 2 + 1 || key[width] != '/' || parseHex64( key.substr( 0, width ), first ) == false ||
+             parseHex64( key.substr( width + 1 ), second ) == false )
+            return false;
+        outFirst  = first;
+        outSecond = second;
+        return true;
+    }
+
     string ServiceKeyUtil::makeHex64( uint64 value )
     {
         string key;

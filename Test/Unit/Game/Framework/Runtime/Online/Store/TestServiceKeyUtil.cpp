@@ -4,7 +4,9 @@
 
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/TimePoint.h"
 
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -37,6 +39,53 @@ SW_TEST_CASE( ServiceKeyUtilTest, HexKeysAreFixedWidthLowercaseAndOrdered )
     string key{ "sd/srv/" };
     ServiceKeyUtil::appendHex64( key, 0x2a );
     SW_EXPECT_EQUAL( string( "sd/srv/000000000000002a" ), key );
+}
+
+namespace
+{
+    struct TestPairKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%x";
+    };
+    struct TestMixedKeyShape
+    {
+        static constexpr const utf8* kLayout = "lb/%s/%t.%x/end";
+    };
+} // namespace
+
+/** @brief [ServiceKeyUtilTest] 강형 키는 모양 글대로 칸을 붙이고(접두 · 구분 · 꼬리 글자 그대로), 시각의 음수는 0 이다 */
+SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
+{
+    // 틀리면: 칸 사이 글자를 빼먹으면 "/" · "." 단언이, 꼬리 글자를 붙이지 않으면 "/end" 단언이, 음수 시각을 그대로 바꾸면 "ffff…" 가 되어 0 단언이 진다.
+    SW_EXPECT_EQUAL( string_view( "000000000000002a/00000000000000ff" ), ServiceKey<TestPairKeyShape>( uint64( 0x2a ), uint64( 0xff ) ).view() );
+    SW_EXPECT_EQUAL( string_view( "lb/board/0000000000000010.0000000000000003/end" ),
+                     ServiceKey<TestMixedKeyShape>( string_view( "board" ), UnixMilliseconds{ 16 }, uint64( 3 ) ).view() );
+    SW_EXPECT_EQUAL( string_view( "lb/b/0000000000000000.0000000000000001/end" ), ServiceKey<TestMixedKeyShape>( "b", UnixMilliseconds{ -5 }, uint64( 1 ) ).view() );
+
+    static_assert( ServiceKeyLayout::matches<uint64, uint64>( "%x/%x" ), "two hex parts" );
+    static_assert( ServiceKeyLayout::matches<uint64>( "%x/%x" ) == false, "a missing part does not compile" );
+    static_assert( ServiceKeyLayout::matches<string_view, uint64>( "%x/%x" ) == false, "text in a hex part does not compile" );
+    static_assert( ServiceKeyLayout::matches<uint64, UnixMilliseconds>( "%x/%x" ) == false, "a time in a plain hex part does not compile" );
+    static_assert( ServiceKeyLayout::matches<uint64>( "%q" ) == false, "an unknown part marker does not compile" );
+}
+
+/** @brief [ServiceKeyUtilTest] 두 칸 키 읽기는 `<16자>/<16자>` 모양만 받고 거절하면 출력을 건드리지 않는다 */
+SW_TEST_CASE( ServiceKeyUtilTest, ParseHexPairAcceptsOnlyTheExactShape )
+{
+    // 틀리면: 길이를 보지 않으면 짧은 키 단언이(범위 밖 읽기), 구분 글자를 보지 않으면 "." 단언이, 칸 순서를 바꾸면 첫 단언이 진다.
+    uint64 first  = 0;
+    uint64 second = 0;
+    SW_REQUIRE_TRUE( ServiceKeyUtil::parseHexPair( ServiceKey<TestPairKeyShape>( uint64( 7 ), uint64( 9 ) ).view(), first, second ) );
+    SW_EXPECT_EQUAL( uint64( 7 ), first );
+    SW_EXPECT_EQUAL( uint64( 9 ), second );
+
+    first = 1;
+    SW_EXPECT_FALSE( ServiceKeyUtil::parseHexPair( "", first, second ) );
+    SW_EXPECT_FALSE( ServiceKeyUtil::parseHexPair( "0000000000000007", first, second ) );
+    SW_EXPECT_FALSE( ServiceKeyUtil::parseHexPair( "0000000000000007.0000000000000009", first, second ) );
+    SW_EXPECT_FALSE( ServiceKeyUtil::parseHexPair( "0000000000000007/0000000000000009/", first, second ) );
+    SW_EXPECT_FALSE( ServiceKeyUtil::parseHexPair( "0000000000000007/000000000000000G", first, second ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), first );
 }
 
 /** @brief [ServiceKeyUtilTest] 길이 붙은 문자열은 상한 그대로를 받고, 상한 + 1 과 길이보다 짧은 몸은 거절한다 */

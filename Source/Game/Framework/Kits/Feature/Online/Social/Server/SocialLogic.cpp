@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -28,28 +29,23 @@ namespace sw
 {
     namespace
     {
+        /** @brief 친구 · 막음 줄(`social_link`) 키 `<주인>/<상대>` 입니다. */
+        struct SocialLinkKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%x";
+        };
+        /** @brief 막음 역색인(`social_blocked_by`) 키 `<막힌 사람>/<막은 사람>` 입니다. 줄 `<주인>/<상대>` 의 칸을 뒤집은 것이다. */
+        struct SocialBlockedByKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%x";
+        };
+        using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
+        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
+
         struct SocialLogicInternal
         {
             static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
-
-            /** @brief 줄 키 `<주인>/<상대>` 의 역색인 키 `<상대>/<주인>` 입니다. */
-            static string makeReverseKey( const string& key )
-            {
-                const size_t                             width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                const string_view                        keyView( key );
-                StringBuilder<constant::buffer::kMax128> reverseKey;
-                reverseKey.appendFormat( "%#/%#", keyView.substr( width + 1 ), keyView.substr( 0, width ) );
-                return string( reverseKey.view() );
-            }
-
-            static string makeLinkKey( AccountID ownerID, AccountID otherID )
-            {
-                string key = ServiceKeyUtil::makeHex64( ownerID );
-                key.push_back( '/' );
-                ServiceKeyUtil::appendHex64( key, otherID );
-                return key;
-            }
 
             static string makePresenceKey( AccountID accountID )
             {
@@ -113,27 +109,28 @@ namespace sw
                 return result == ServiceStoreResult::Ok || result == ServiceStoreResult::NotFound;
             }
 
-            /** @brief 줄 하나의 새 상태를 트랜잭션에 붙입니다. 상태가 같으면 아무것도 쓰지 않습니다. */
-            static void stageLink( ServiceTransaction& inoutTransaction, const string& key, const ServiceRecord& record, SocialLinkState oldState, SocialLinkState newState,
-                                   UnixMilliseconds now )
+            /** @brief 줄 `<주인 @p ownerID>/<상대 @p otherID>` 의 새 상태를 트랜잭션에 붙입니다. 상태가 같으면 아무것도 쓰지 않습니다. */
+            static void stageLink( ServiceTransaction& inoutTransaction, AccountID ownerID, AccountID otherID, const ServiceRecord& record, SocialLinkState oldState,
+                                   SocialLinkState newState, UnixMilliseconds now )
             {
-                const bool bWasBlocked = oldState == SocialLinkState::Blocked;
-                const bool bBlocked    = newState == SocialLinkState::Blocked;
+                const SocialLinkKey key{ ownerID, otherID };
+                const bool          bWasBlocked = oldState == SocialLinkState::Blocked;
+                const bool          bBlocked    = newState == SocialLinkState::Blocked;
                 if ( bWasBlocked != bBlocked ) // 막음이 서거나 풀릴 때 역색인을 같은 트랜잭션에서 맞춘다
                 {
                     if ( bBlocked )
-                        inoutTransaction.put( SocialLogic::getBlockedByTable(), makeReverseKey( key ) );
+                        inoutTransaction.put( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ otherID, ownerID }.view() );
                     else
-                        inoutTransaction.erase( SocialLogic::getBlockedByTable(), makeReverseKey( key ) );
+                        inoutTransaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ otherID, ownerID }.view() );
                 }
                 if ( newState == SocialLinkState::None )
                 {
                     if ( record._version != ServiceRecord::kAbsentVersion )
-                        inoutTransaction.erase( SocialLogic::getLinkTable(), key, record._version );
+                        inoutTransaction.erase( SocialLogic::getLinkTable(), key.view(), record._version );
                     return;
                 }
                 if ( newState != oldState )
-                    inoutTransaction.put( SocialLogic::getLinkTable(), key, encodeLink( newState, now ), record._version );
+                    inoutTransaction.put( SocialLogic::getLinkTable(), key.view(), encodeLink( newState, now ), record._version );
             }
 
             /** @brief 개수 변화를 트랜잭션에 붙입니다. 바뀌지 않은 개수(상한 판정의 근거)의 버전 조건은 읽기 집합 연결(`ServiceReadSetConnection`)이 붙인다. */
@@ -165,13 +162,13 @@ namespace sw
              */
             static ServiceStoreResult removePair( IServiceStoreConnection& connection, AccountID selfID, AccountID otherID, const ServiceRecord* pSelfLink )
             {
-                using Internal         = SocialLogicInternal;
-                const string  selfKey  = Internal::makeLinkKey( selfID, otherID );
-                const string  otherKey = Internal::makeLinkKey( otherID, selfID );
-                const string  countKey = ServiceKeyUtil::makeHex64( otherID );
-                ServiceRecord otherLink;
-                ServiceRecord otherCount;
-                if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey, otherLink ) == false ||
+                using Internal               = SocialLogicInternal;
+                const SocialLinkKey selfKey  = SocialLinkKey{ selfID, otherID };
+                const SocialLinkKey otherKey = SocialLinkKey{ otherID, selfID };
+                const string        countKey = ServiceKeyUtil::makeHex64( otherID );
+                ServiceRecord       otherLink;
+                ServiceRecord       otherCount;
+                if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey.view(), otherLink ) == false ||
                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), countKey, otherCount ) == false )
                     return ServiceStoreResult::Unavailable;
                 SocialLinkState  selfState  = SocialLinkState::None;
@@ -186,14 +183,14 @@ namespace sw
                     counts = SocialCounts{};
                 ServiceTransaction transaction;
                 if ( pSelfLink != nullptr )
-                    transaction.erase( SocialLogic::getLinkTable(), selfKey, pSelfLink->_version );
+                    transaction.erase( SocialLogic::getLinkTable(), selfKey.view(), pSelfLink->_version );
                 if ( otherLink._version != ServiceRecord::kAbsentVersion )
-                    transaction.erase( SocialLogic::getLinkTable(), otherKey, otherLink._version );
+                    transaction.erase( SocialLogic::getLinkTable(), otherKey.view(), otherLink._version );
                 Internal::stageCounts( transaction, countKey, otherCount, counts, makeOtherDelta( otherState ) );
                 if ( selfState == SocialLinkState::Blocked )
-                    transaction.erase( SocialLogic::getBlockedByTable(), Internal::makeReverseKey( selfKey ) );
+                    transaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ otherID, selfID }.view() );
                 if ( otherState == SocialLinkState::Blocked || pSelfLink == nullptr )
-                    transaction.erase( SocialLogic::getBlockedByTable(), Internal::makeReverseKey( otherKey ) );
+                    transaction.erase( SocialLogic::getBlockedByTable(), SocialBlockedByKey{ selfID, otherID }.view() );
                 return ServiceCommitRunner::commitOnce( connection, transaction );
             }
         };
@@ -275,12 +272,10 @@ namespace sw
                 ServiceRecord otherLink;
                 ServiceRecord selfCount;
                 ServiceRecord otherCount;
-                const string  selfLinkKey   = Internal::makeLinkKey( _accountID, _otherID );
-                const string  otherLinkKey  = Internal::makeLinkKey( _otherID, _accountID );
                 const string  selfCountKey  = ServiceKeyUtil::makeHex64( _accountID );
                 const string  otherCountKey = ServiceKeyUtil::makeHex64( _otherID );
-                const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), selfLinkKey, selfLink ) &&
-                                     Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherLinkKey, otherLink ) &&
+                const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _accountID, _otherID }.view(), selfLink ) &&
+                                     Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
                 if ( bReadOk == false )
@@ -305,8 +300,8 @@ namespace sw
                     return ServiceStoreResult::Ok;
 
                 ServiceTransaction transaction;
-                Internal::stageLink( transaction, selfLinkKey, selfLink, selfState, _decision._newSelfState, _now );
-                Internal::stageLink( transaction, otherLinkKey, otherLink, otherState, _decision._newOtherState, _now );
+                Internal::stageLink( transaction, _accountID, _otherID, selfLink, selfState, _decision._newSelfState, _now );
+                Internal::stageLink( transaction, _otherID, _accountID, otherLink, otherState, _decision._newOtherState, _now );
                 Internal::stageCounts( transaction, selfCountKey, selfCount, selfCounts, _decision._selfDelta );
                 Internal::stageCounts( transaction, otherCountKey, otherCount, otherCounts, _decision._otherDelta );
                 return connection.commit( transaction );
