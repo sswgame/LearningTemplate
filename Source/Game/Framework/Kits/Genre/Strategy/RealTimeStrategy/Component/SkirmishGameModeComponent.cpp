@@ -1,0 +1,186 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
+
+#include "Core/Math/SecureRandom.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
+
+#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SkirmishGameModeComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "RTMS" };
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    SkirmishGameModeComponent::SkirmishGameModeComponent()
+        : _pCommanderTree{}
+        , _commanderDebugSource{ *this }
+        , _match{}
+        , _listStepEvent{}
+        , _speed{}
+        , _matchID{ 0 }
+        , _bAutoPlayChangeReported{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    SkirmishGameModeComponent::~SkirmishGameModeComponent() = default;
+
+    void SkirmishGameModeComponent::CommanderDebugSource::collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const
+    {
+        for ( int32 player = 0; player < _owner._match.getPlayerCount(); ++player )
+        {
+            const RTSCommanderAI* pAI = _owner._match.findAI( player );
+            if ( pAI == nullptr )
+                continue;
+            fixed_string<constant::buffer::kMax256> name;
+            formatstring( name.data(), name.capacity(), "Player %#", player );
+            BehaviorTreeDebugRunner& entry = outList.emplace_back();
+            entry._name                    = name.view();
+            entry._treePath                = _owner._commanderTreePath.path();
+            entry._pRunner                 = &pAI->getRunner();
+        }
+    }
+
+    SkirmishGameModeComponent* SkirmishGameModeComponent::findInScene( const GameObjectManager& manager )
+    {
+        return manager.getComponentRegistry().findUnique<SkirmishGameModeComponent>();
+    }
+
+    void SkirmishGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( SkirmishGameModeComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        if ( io.isReading() && findCatalog() != nullptr )
+            _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+        uint64 matchID = _matchID;
+        io.value( matchID );
+        io.value( _match );
+        float32 timeScale = _speed.getTimeScale();
+        uint8   bPaused   = _speed.isPaused() ? SW_TRUE : SW_FALSE;
+        io.value( timeScale );
+        io.value( bPaused );
+        io.end();
+        if ( io.isReading() && io.isOk() )
+        {
+            if ( io.check( _speed.restore( timeScale, bPaused != SW_FALSE ) && matchID != 0 ) == false )
+                return; // 범위 밖 배속 · 정체 없는 판(깨진 세이브)은 거절한다
+            _matchID = matchID;
+            _listStepEvent.clear();
+        }
+    }
+
+    bool SkirmishGameModeComponent::startGame()
+    {
+        if ( acquireCatalog() == false )
+            return false;
+        if ( acquireRequired( _commanderTreePath, _pCommanderTree ) == false )
+            return false;
+        // AI · 맵 배치가 쓰는 유닛 id 는 유닛 카탈로그에 있어야 한다.
+        const RTSCommanderUnits& units = _matchSettings._units;
+        if ( hasUnits( { &units._workerID, &units._depotID, &units._supplyID, &units._productionID, &units._armyUnitID } ) == false )
+            return false;
+        if ( _speed.initialize( _speedRange ) == false )
+            return false; // 까닭은 남았다
+        const bool bAIStylesSet = _matchSettings._rushAI.isSet() && _matchSettings._macroAI.isSet() && _matchSettings._opponentAI.isSet();
+        if ( bAIStylesSet == false )
+        {
+            SW_LOG_ERROR_ID( "SkirmishGameMode.DirectorNeedsRushAIMacroAI", "[Skirmish] the game mode needs _matchSettings._rushAI, _macroAI and _opponentAI (every target, interval and radius) - the match cannot start" );
+            return false;
+        }
+        TileMapXMLData tileMap;
+        if ( tileMap.load( AssetID{ _map._tileMapPath } ) == false )
+        {
+            SW_LOG_ERROR_ID( "SkirmishGameMode.MapMissing", "[Skirmish] the game mode needs a readable _map._tileMapPath (got '%#') - the match cannot start", _map._tileMapPath.c_str() );
+            return false;
+        }
+        const optional<uint8> humanMask = openPlayers( isAutoPlayOn() );
+        if ( humanMask.has_value() == false )
+            return false; // 까닭은 대전을 여는 파생이 남겼다
+        if ( _match.initialize( findCatalog(), _map, tileMap, *humanMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
+            return false;
+        _listStepEvent.clear();
+        // 판의 정체는 앞 판과 겹치지 않아야 하는 식별자라 운영체제 난수다. 판 걸음은 읽지 않고, 재생은 키 상태에서 되돌려 받는다.
+        do
+        {
+            _matchID = SecureRandom::nextUint64();
+        } while ( _matchID == 0 );
+        return true;
+    }
+
+    void SkirmishGameModeComponent::updateGame( GameSeconds frameTime )
+    {
+        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
+        RTSGameModeComponent::updateGame( frameTime );
+    }
+
+    void SkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        // 자동 플레이는 판을 열 때 한 번 읽는다(누가 사람인지 판에 박힌다) — 판이 열린 뒤 바뀌면 조용히 무시하지 않고 알린다(시나리오는 <Launch> 로 켠다).
+        if ( _bAutoPlayChangeReported == SW_FALSE && isAutoPlayOn() == _match.hasHumanPlayer() )
+        {
+            SW_LOG_ERROR_ID( "SkirmishGameMode.AutoPlayChangedAfterStart", "[Skirmish] autoplay changed after the match opened - it is read once when the match opens (set the game's autoplay variable at launch)" );
+            _bAutoPlayChangeReported = SW_TRUE;
+        }
+        stepMatch( frameTime );
+        _match.pollEvents( _listStepEvent );
+        const RTSSimulation& world = _match.getWorld();
+        if ( world.isMatchOver() == false )
+            return;
+        const optional<int32> winningTeam = world.getWinningTeam();
+        if ( winningTeam.has_value() == false )
+        {
+            finishMatch( MatchResult::Draw ); // 마지막 팀들이 같은 걸음에 함께 탈락했다. 2 인 대전도 두 프로세스가 같은 걸음에서 무승부로 끝낸다
+            return;
+        }
+        // 결과는 이 화면의 플레이어 쪽에서 본다. 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝낸다.
+        const RTSPlayer* const pLocal = world.findPlayer( getLocalPlayer() );
+        finishMatch( pLocal != nullptr && pLocal->_team == *winningTeam ? MatchResult::Win : MatchResult::Lose );
+    }
+
+    optional<uint8> SkirmishGameModeComponent::openPlayers( bool bAutoPlay )
+    {
+        return bAutoPlay ? uint8{ 0 } : SkirmishMatch::kHumanPlayer0;
+    }
+
+    void SkirmishGameModeComponent::stepMatch( GameSeconds frameTime )
+    {
+        if ( _speed.isPaused() == false )
+            _match.update( frameTime, _speed.getTimeScale() );
+    }
+
+    int32 SkirmishGameModeComponent::submitCommand( RTSCommand&& command )
+    {
+        return isMatchInProgress() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
+    }
+
+    bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )
+    {
+        if ( isStarted() == false )
+            return false;
+        _speed.applyCommand( command );
+        return true;
+    }
+} // namespace sw

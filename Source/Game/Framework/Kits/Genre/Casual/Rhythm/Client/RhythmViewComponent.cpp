@@ -1,0 +1,288 @@
+#include "pch.h"
+
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Asset/AssetRef.h"
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Presentation/AudioPlayableAsset.h"
+
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObjectManager;
+    class RhythmGameModeComponent;
+    class RhythmHUDViewModel;
+    struct AudioMusicAsset;
+
+    /**
+     * @class RhythmViewComponent
+     * @brief 레인마다 액션 하나 — 누르기 시작한 프레임에 누름, 뗀 프레임에 뗌을 디렉터에 넘깁니다.
+     */
+    REFLECT( Category = "Rhythm", DisplayName = "Rhythm View", Tooltip = "Client side of a rhythm song: plays the music and hands its segment clock over, presses lanes from input, shows the notes and fills the HUD" )
+    class RhythmViewComponent : public GameModeViewComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+
+        RhythmViewComponent();
+        ~RhythmViewComponent() override;
+
+        /** @brief 레인 액션이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰와 같은 `PostUpdate` 입니다. */
+        void onBeginPlay() override;
+        /** @brief 음악을 멈추고, 세운 모습을 지우고, HUD 에서 뷰모델을 뗍니다. */
+        void onEndPlay() override;
+
+    private:
+        /** @brief 음악의 단계입니다. */
+        enum class MusicPhase : uint8
+        {
+            Idle = 0, ///< 아직 틀지 않았다
+            Stopping, ///< 앞 음악이 멈추기를 기다린다
+            Playing,  ///< 이 곡을 틀었다
+            Refused   ///< 틀지 못했다 — 다시 해 보지 않는다(오류는 남겼다)
+        };
+
+        /** @brief 틱 뒤 게임 스레드: 음악 시계를 넘기고 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
+        void updateView( GameObjectManager& manager, RhythmGameModeComponent& director );
+        /** @brief 음악을 틀고 그 시각을 디렉터에 넘깁니다. 멈춘 프레임의 시간은 건너뜁니다. */
+        void updateMusic( RhythmGameModeComponent& director );
+        /** @brief 이번 프레임의 레인 누름 · 뗌을 디렉터에 냅니다. */
+        void submitInput( const GameModeInput& input, RhythmGameModeComponent& director );
+        /** @brief 레인 · 판정선 · 다가오는 노트를 보입니다. */
+        void showNotes( GameObjectManager& manager, const RhythmGameModeComponent& director );
+        /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
+        void updateHUD( const RhythmGameModeComponent& director );
+
+    private:
+        PROPERTY( Category = "Song", DisplayName = "Music", Required, Tooltip = "Adaptive music (*.music.xml) whose start segment is the song" )
+        AssetRef<AudioMusicAsset> _music{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Lane Actions", Tooltip = "InputMap action of each lane, left to right (one per chart lane)" )
+        vector<hashed_string> _listLaneAction{};
+        PROPERTY( Category = "View", DisplayName = "Note Prefab", Required, Tooltip = "Unit piece used for lanes, the judge line and notes" )
+        AssetRef<PrefabAsset> _notePrefab{};
+        PROPERTY( Category = "View", DisplayName = "Lane Width", Min = 0.1, Units = m )
+        float32 _laneWidth{ 1.0f };
+        PROPERTY( Category = "View", DisplayName = "Hi Speed", Tooltip = "Distance a note travels in one second", Min = 0.1, Units = "m/s" )
+        float32 _hiSpeed{ 8.0f };
+        PROPERTY( Category = "View", DisplayName = "View Length", Tooltip = "Notes within this distance of the judge line are shown", Min = 1.0, Units = m )
+        float32 _viewLength{ 16.0f };
+        PROPERTY( Required, Category = "View", DisplayName = "Lane Color" )
+        SRGBColor _laneColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Held Color" )
+        SRGBColor _heldColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
+        SRGBColor _noteColor{};
+
+        SW_TRANSIENT PrefabViewBatch _laneViews;
+        SW_TRANSIENT PrefabViewBatch _noteViews;
+        SW_TRANSIENT unique_ptr<RhythmHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        SW_TRANSIENT vector<uint8> _listLaneHeld;                  ///< 레인마다 지난 프레임에 눌려 있었는가
+        SW_TRANSIENT float32       _musicStart;                    ///< 음악을 튼 때의 곡 시각(초) — 되살린 판은 그 자리부터 흐른다
+        SW_TRANSIENT MusicPhase    _musicPhase;                    ///< 음악의 단계
+        SW_TRANSIENT uint8         _bMusicPaused : 1;              ///< 게임이 멈춰 음악을 멈춰 두었다
+        [[maybe_unused]] uint8     _reserved     : 7;
+    };
+
+    namespace
+    {
+        struct RhythmViewComponentInternal
+        {
+            static constexpr float32 kLaneThickness = 0.05f; ///< 레인 바닥의 두께(m)
+            static constexpr float32 kNoteHeight    = 0.15f; ///< 노트의 두께(m)
+            static constexpr float32 kNoteLength    = 0.35f; ///< 보통 노트의 길이(m)
+            static constexpr float32 kNoteGap       = 0.9f;  ///< 노트 폭이 레인 폭에서 차지하는 비율
+            static constexpr float32 kLineLength    = 0.15f; ///< 판정선의 길이(m)
+        };
+    } // namespace
+
+    RhythmViewComponent::RhythmViewComponent()
+        : GameModeViewComponent( GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
+        , _laneViews{}
+        , _noteViews{}
+        , _hudViewModel{ nullptr }
+        , _listLaneHeld{}
+        , _musicStart{ 0.0f }
+        , _musicPhase{ MusicPhase::Idle }
+        , _bMusicPaused{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+        setCanEverTick( true );
+    }
+
+    RhythmViewComponent::~RhythmViewComponent() = default;
+
+    void RhythmViewComponent::onBeginPlay()
+    {
+        GameModeViewComponent::onBeginPlay();
+        _listLaneHeld.assign( _listLaneAction.size(), SW_FALSE );
+        _musicPhase = MusicPhase::Idle;
+    }
+
+    void RhythmViewComponent::onEndPlay()
+    {
+        if ( _musicPhase == MusicPhase::Playing )
+            GameSound::stopMusic();
+        _musicPhase                       = MusicPhase::Idle;
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( pManager != nullptr )
+        {
+            _laneViews.destroyAll( *pManager );
+            _noteViews.destroyAll( *pManager );
+        }
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+        GameModeViewComponent::onEndPlay();
+    }
+
+    void RhythmViewComponent::updateView( GameObjectManager& manager, RhythmGameModeComponent& director )
+    {
+        updateMusic( director );
+        dispatchInput( manager, director );
+        showNotes( manager, director );
+        updateHUD( director );
+    }
+
+    void RhythmViewComponent::updateMusic( RhythmGameModeComponent& director )
+    {
+        const optional<float32> musicSeconds = GameSound::findMusicSeconds();
+        switch ( _musicPhase )
+        {
+            case MusicPhase::Idle:
+            {
+                GameSound::stopMusic();
+                _musicPhase = MusicPhase::Stopping;
+                return;
+            }
+            case MusicPhase::Stopping:
+            {
+                // 앞 음악의 위치를 이 곡의 시각으로 읽으면 노트가 한꺼번에 지나간다 — 멈춘 것을 본 뒤에 튼다.
+                if ( musicSeconds.has_value() )
+                    return;
+                const bool bPlaying = GameSound::playAdaptiveMusic( _music.id() );
+                if ( bPlaying == false )
+                    SW_LOG_ERROR_ID( "Rhythm.MusicNotPlaying", "Rhythm view: the music '%#' could not be played - the song does not advance", _music.c_str() );
+                _musicPhase   = bPlaying ? MusicPhase::Playing : MusicPhase::Refused;
+                _musicStart   = director.getMusicTime();
+                _bMusicPaused = SW_FALSE;
+                return;
+            }
+            case MusicPhase::Playing:
+            {
+                if ( ( _bMusicPaused == SW_TRUE ) == isTimeRunning() ) // 시간이 멈추거나 다시 흐르기 시작한 프레임이다
+                {
+                    _bMusicPaused = isTimeRunning() ? SW_FALSE : SW_TRUE;
+                    GameSound::setMusicPaused( _bMusicPaused == SW_TRUE );
+                }
+                if ( musicSeconds.has_value() == false || director.getClock() != RhythmClock::Music )
+                    return;                                                    // 오디오 스레드가 아직 시작하지 않았거나, 시뮬레이션 시계의 판이다
+                (void)director.submitMusicTime( _musicStart + *musicSeconds ); // 끝난 판은 받지 않는다 — 할 일이 없다
+                return;
+            }
+            case MusicPhase::Refused:
+            {
+                return;
+            }
+        }
+    }
+
+    void RhythmViewComponent::submitInput( const GameModeInput& input, RhythmGameModeComponent& director )
+    {
+        for ( size_t laneIndex = 0; laneIndex < _listLaneAction.size(); ++laneIndex )
+        {
+            const uint8 bHeld = input.isActionDown( _listLaneAction[laneIndex] ) ? SW_TRUE : SW_FALSE;
+            if ( bHeld == _listLaneHeld[laneIndex] )
+                continue;
+            _listLaneHeld[laneIndex] = bHeld;
+            // 채보에 없는 레인은 디렉터가 거절한다 — 액션이 레인보다 많은 씬에서 남는 키다.
+            if ( bHeld == SW_TRUE )
+                (void)director.pressLane( static_cast<int32>( laneIndex ) );
+            else
+                (void)director.releaseLane( static_cast<int32>( laneIndex ) );
+        }
+    }
+
+    void RhythmViewComponent::showNotes( GameObjectManager& manager, const RhythmGameModeComponent& director )
+    {
+        using Internal                     = RhythmViewComponentInternal;
+        const RhythmChart* const pChart    = director.findChart(); // 열린 판은 채보가 있다
+        const int32              laneCount = pChart->getLaneCount();
+        const float32            firstX    = -0.5f * _laneWidth * static_cast<float32>( laneCount - 1 );
+        _laneViews.begin();
+        for ( int32 lane = 0; lane < laneCount; ++lane )
+        {
+            const bool    bHeld = static_cast<size_t>( lane ) < _listLaneHeld.size() && _listLaneHeld[static_cast<size_t>( lane )] == SW_TRUE;
+            const float32 x     = firstX + _laneWidth * static_cast<float32>( lane );
+            (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
+                                                             float3{ x, -Internal::kLaneThickness, _viewLength * 0.5f }
+            },
+                                   float3{ _laneWidth * Internal::kNoteGap, Internal::kLaneThickness, _viewLength }, 0.0f, bHeld ? _heldColor : _laneColor );
+        }
+        (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
+                                                         float3{ 0.0f, 0.0f, 0.0f }
+        },
+                               float3{ _laneWidth * static_cast<float32>( laneCount ), Internal::kLaneThickness, Internal::kLineLength }, 0.0f, _heldColor );
+        _laneViews.end( manager );
+
+        // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
+        _noteViews.begin();
+        const float32 now = director.getMusicTime();
+        for ( const RhythmNote& note : pChart->getNotes() )
+        {
+            const float32 startZ = ( note._time - now ) * _hiSpeed;
+            if ( startZ > _viewLength )
+                break;
+            const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( ( note._endTime - now ) * _hiSpeed, _viewLength ) : startZ + Internal::kNoteLength;
+            if ( endZ < 0.0f )
+                continue;
+            const float32 fromZ = MathUtil::max( startZ, 0.0f );
+            const float32 x     = firstX + _laneWidth * static_cast<float32>( note._lane );
+            (void)_noteViews.show( manager, _notePrefab, AbsolutePosition{
+                                                             float3{ x, Internal::kNoteHeight * 0.5f, ( fromZ + endZ ) * 0.5f }
+            },
+                                   float3{ _laneWidth * Internal::kNoteGap, Internal::kNoteHeight, MathUtil::max( endZ - fromZ, Internal::kLineLength ) }, 0.0f, _noteColor );
+        }
+        _noteViews.end( manager );
+    }
+
+    void RhythmViewComponent::updateHUD( const RhythmGameModeComponent& director )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        if ( _hudViewModel == nullptr )
+            _hudViewModel = make_unique<RhythmHUDViewModel>();
+        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
+        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
+            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        const RhythmPlaySession& session = director.getSession();
+        _hudViewModel->setScore( director.getScore() );
+        _hudViewModel->setCombo( session.getCombo() );
+        _hudViewModel->setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
+        _hudViewModel->setLifeRatio( session.getLife() / director.getMaxLife() );
+        _hudViewModel->setClearedShown( session.getState() == MatchResult::Win );
+        _hudViewModel->setFailedShown( session.getState() == MatchResult::Lose );
+    }
+} // namespace sw
+
+#include "RhythmViewComponent.cpp.gen.inl"

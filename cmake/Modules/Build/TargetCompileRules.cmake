@@ -442,7 +442,7 @@ function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)
 	if(KIND STREQUAL "rhi")
 		sw_apply_target_layer_guard(${TARGET_NAME} engine)
 	elseif(KIND STREQUAL "gameframework")
-		# 개발 전용 공유 모듈(GameFrameworkDev)은 자기 폴더(`GameFramework/Developer`)를 보는 제 가드를 표에 둔다 — 종류 가드는 그 폴더를 런타임에서 막는다.
+		# 개발 전용 공유 모듈(GameFrameworkDev)은 자기 폴더(`Game/Framework/Developer`)를 보는 제 가드를 표에 둔다 — 종류 가드는 그 폴더를 런타임에서 막는다.
 		string(TOLOWER "${MODULE_NAME}" module_guard)
 		if(module_guard IN_LIST SW_TARGET_LAYER_GUARDS)
 			sw_apply_target_layer_guard(${TARGET_NAME} ${module_guard})

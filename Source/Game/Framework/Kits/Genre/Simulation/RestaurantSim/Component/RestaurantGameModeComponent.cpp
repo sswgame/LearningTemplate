@@ -1,0 +1,282 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/Component/RestaurantGameModeComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct RestaurantGameModeComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "RSGM" };
+
+            static constexpr const utf8* kCookName       = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
+            static constexpr const utf8* kServerName     = "server";
+            static constexpr float32     kMinutesPerHour = 60.0f;
+
+            /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
+            static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
+            {
+                static const ReputationCatalog s_withoutTier{};
+                return pScene != nullptr ? *pScene : s_withoutTier;
+            }
+        };
+    } // namespace
+
+    RestaurantGameModeComponent::RestaurantGameModeComponent()
+        : _pCatalog{}
+        , _pRecipes{}
+        , _pShops{}
+        , _pItemCatalog{}
+        , _clock{}
+        , _pReputationCatalog{}
+        , _reputation{}
+        , _wallet{}
+        , _pantry{}
+        , _simulation{}
+        , _listEvent{}
+    {
+    }
+
+    RestaurantGameModeComponent::~RestaurantGameModeComponent() = default;
+
+    void RestaurantGameModeComponent::initializeSimulation( RestaurantSimulation& outSimulation )
+    {
+        outSimulation.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, _reputation, _clock, _pantry, _settings );
+    }
+
+    bool RestaurantGameModeComponent::startGame()
+    {
+        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _shops.path(), _pShops ) == false )
+            return false;
+        if ( _listIngredient.empty() || _pShops->find( _shop ) == nullptr || _pCatalog->getDishes().empty() )
+        {
+            SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _listIngredient.size(),
+                             _pCatalog->getDishes().size(), _shop.c_str() );
+            return false;
+        }
+        WorldClockRules clockSettings;
+        clockSettings._startHour = static_cast<float32>( _pCatalog->getOpenHour() );
+        if ( _pantry.initialize( *_pItemCatalog, _pantrySlotCount ) == false || _clock.initialize( clockSettings ) == false )
+            return false;
+        if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
+            return false;
+        _reputation.initialize( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+        _wallet.clear();
+        if ( _startGold > 0 )
+            _wallet.add( Wallet::getDefaultCurrency(), _startGold );
+        _simulation = RestaurantSimulation{};
+        initializeSimulation( _simulation );
+        for ( const hashed_string& station : _listStation )
+        {
+            _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
+        }
+        for ( int32 cookIndex = 0; cookIndex < _cookCount; ++cookIndex )
+        {
+            (void)_simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage ); // 번호는 쓰지 않는다
+        }
+        for ( int32 serverIndex = 0; serverIndex < _serverCount; ++serverIndex )
+        {
+            (void)_simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kServerName ), StaffRole::Server, _dailyWage );
+        }
+        return true;
+    }
+
+    void RestaurantGameModeComponent::onGameStarted()
+    {
+        SW_LOG_INFO_ID( "Restaurant.Started", "[Restaurant] %# gold, %# days to make %# profit - the input arrives as commands (buy, price, open, next day)", getGold(), _dayCount, _targetProfit );
+    }
+
+    int32 RestaurantGameModeComponent::getGold() const
+    {
+        return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    }
+
+    hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
+    {
+        if ( isStarted() == false || dishIndex < 0 || dishIndex >= static_cast<int32>( _pCatalog->getDishes().size() ) )
+            return hashed_string{};
+        const RecipeDef* const pRecipe = _pRecipes->find( _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._recipeID );
+        return pRecipe != nullptr ? pRecipe->_station : hashed_string{};
+    }
+
+    int32 RestaurantGameModeComponent::getFirstStationCount() const
+    {
+        return _simulation.countStations( findDishStation( 0 ) );
+    }
+
+    bool RestaurantGameModeComponent::submitAddStation( int32 dishIndex )
+    {
+        const hashed_string station = findDishStation( dishIndex );
+        if ( _phase != RestaurantPhase::Prepare || station.empty() || ( _stationPrice > 0 && _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) == false ) )
+            return false;
+        _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
+        _totalProfit -= _stationPrice; // 들인 돈도 장사의 비용이다
+        getSoundQueue().queueEvent( _stationSound );
+        SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", _simulation.countStations( station ), station.c_str(), getGold() );
+        return true;
+    }
+
+    int32 RestaurantGameModeComponent::getFirstMenuPrice() const
+    {
+        if ( isStarted() == false || _pCatalog->getDishes().empty() )
+            return 0;
+        return static_cast<int32>( _simulation.getMenuPrice( _pCatalog->getDishes().front()._id ) );
+    }
+
+    bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
+    {
+        const bool bMarketOpen = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
+        if ( bMarketOpen == false || ingredientIndex < 0 || ingredientIndex >= static_cast<int32>( _listIngredient.size() ) )
+            return false;
+        const hashed_string& itemID = _listIngredient[static_cast<size_t>( ingredientIndex )].key();
+        const ShopResult     result = _simulation.buyIngredient( _shop, itemID, _buyCount );
+        if ( result != ShopResult::Ok )
+        {
+            SW_LOG_INFO_ID( "Restaurant.BuyRefused", "[Restaurant] could not buy %# '%#' (result %#)", _buyCount, itemID.c_str(), static_cast<int32>( result ) );
+            return false;
+        }
+        getSoundQueue().queueEvent( _buySound );
+        SW_LOG_INFO_ID( "Restaurant.Bought", "[Restaurant] bought %# '%#', %# gold left", _buyCount, itemID.c_str(), getGold() );
+        return true;
+    }
+
+    bool RestaurantGameModeComponent::submitPriceChange( int32 dishIndex, int32 steps )
+    {
+        const bool bMenuOpen = isStarted() && _phase == RestaurantPhase::Prepare;
+        if ( bMenuOpen == false || dishIndex < 0 || dishIndex >= static_cast<int32>( _pCatalog->getDishes().size() ) )
+            return false;
+        const hashed_string& dishID = _pCatalog->getDishes()[static_cast<size_t>( dishIndex )]._id;
+        return _simulation.setMenuPrice( dishID, _simulation.getMenuPrice( dishID ) + static_cast<int64>( steps ) * _priceStep );
+    }
+
+    bool RestaurantGameModeComponent::submitOpen()
+    {
+        if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
+            return false;
+        _simulation.openDay( _weather );
+        _phase = RestaurantPhase::Open;
+        getSoundQueue().queueEvent( _openSound );
+        SW_LOG_INFO_ID( "Restaurant.Opened", "[Restaurant] day %# is open", _day );
+        return true;
+    }
+
+    bool RestaurantGameModeComponent::submitNextDay()
+    {
+        if ( isMatchInProgress() == false || _phase != RestaurantPhase::Closed )
+            return false;
+        _clock.advanceToHour( static_cast<float32>( _pCatalog->getOpenHour() ) ); // 다음 날 여는 시각
+        _simulation.advanceDay();
+        _reputation.advanceDay();
+        reportEvents();
+        ++_day;
+        _phase = RestaurantPhase::Prepare;
+        return true;
+    }
+
+    bool RestaurantGameModeComponent::isDayOver() const
+    {
+        const float32 openMinutes = static_cast<float32>( _pCatalog->getCloseHour() - _pCatalog->getOpenHour() ) * RestaurantGameModeComponentInternal::kMinutesPerHour;
+        if ( _simulation.getMinutes() < openMinutes )
+            return false;
+        return VectorUtil::containsIf( _simulation.getCustomers(), []( const RestaurantCustomer& customer )
+        { return customer._state != CustomerState::Paid && customer._state != CustomerState::Left; } ) == false;
+    }
+
+    void RestaurantGameModeComponent::closeDay()
+    {
+        RestaurantDaySummary summary;
+        _simulation.closeDay( summary );
+        _totalProfit += summary._profit;
+        SW_LOG_INFO_ID( "Restaurant.DayClosed", "[Restaurant] day %#: served %#, revenue %#, profit %# (total %#)", _day, summary._served, summary._revenue, summary._profit, _totalProfit );
+        _phase = RestaurantPhase::Closed;
+        if ( _day < _dayCount )
+        {
+            getSoundQueue().queueEvent( _closeSound );
+            return;
+        }
+        finishMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
+        if ( _targetProfit <= _totalProfit )
+        {
+            getSoundQueue().queueEvent( _wonSound );
+            SW_LOG_INFO_ID( "Restaurant.Victory", "[Restaurant] the target %# is reached", _targetProfit );
+        }
+        else
+        {
+            getSoundQueue().queueEvent( _lostSound );
+            SW_LOG_INFO_ID( "Restaurant.Defeat", "[Restaurant] the target %# is not reached", _targetProfit );
+        }
+    }
+
+    void RestaurantGameModeComponent::reportEvents()
+    {
+        _listEvent.clear();
+        _simulation.pollEvents( _listEvent );
+        for ( const RestaurantEvent& event : _listEvent )
+        {
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
+            if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
+                SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );
+            else if ( event._kind == RestaurantEvent::Kind::IngredientSpoiled )
+                SW_LOG_INFO_ID( "Restaurant.IngredientSpoiled", "[Restaurant] %# '%#' spoiled", event._value, event._id.c_str() );
+        }
+    }
+
+    void RestaurantGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        if ( _phase != RestaurantPhase::Open )
+            return; // 준비 · 결산은 명령이 진행한다
+        _simulation.update( frameTime, _minutesPerSecond );
+        reportEvents();
+        if ( isDayOver() )
+            closeDay();
+    }
+
+    void RestaurantGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        addMoneyResult( outListValue, _totalProfit );
+    }
+
+    void RestaurantGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( RestaurantGameModeComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 날 · 이익 합 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 지갑 · 창고 · 평판을 먼저 읽는다.
+        if ( io.isReading() && ( _pCatalog == nullptr || _pRecipes == nullptr || _pShops == nullptr || _pItemCatalog == nullptr ) )
+        {
+            SW_LOG_ERROR_ID( "Restaurant.StateNeedsCatalog", "Restaurant game mode: state read before the restaurant, recipe, shop and item catalogs are loaded - refused" );
+            io.fail();
+            return;
+        }
+        io.value( _wallet );
+        const bool bBorrowed = io.valueInitialized( _pantry, [this]( Inventory& pantry )
+        { return pantry.initialize( *_pItemCatalog, _pantrySlotCount ); } ) &&
+                               io.valueInitialized( _reputation, [this]( ReputationState& reputation )
+        {
+            reputation.initialize( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+            return true;
+        } );
+        if ( bBorrowed == false )
+            return;
+        io.value( _clock ); // 설정은 이 판의 것이다
+        if ( io.valueInitialized( _simulation, [this]( RestaurantSimulation& simulation )
+        {
+            initializeSimulation( simulation );
+            return true;
+        } ) == false )
+            return;
+        io.end();
+        io.check( io.isWriting() || ( _day <= _dayCount && ( _phase == RestaurantPhase::Open ) == _simulation.isOpen() ) );
+    }
+} // namespace sw

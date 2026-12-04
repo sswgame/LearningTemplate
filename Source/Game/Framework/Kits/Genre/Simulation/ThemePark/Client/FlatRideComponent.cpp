@@ -1,0 +1,48 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/FlatRideComponent.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
+
+namespace sw
+{
+    FlatRideComponent::FlatRideComponent()
+        : _angle{ 0.0f }
+    {
+        setCanEverTick( true );
+    }
+
+    void FlatRideComponent::assignRide( GameObjectHandle gameMode, int32 rideIndex, float32 spin, float32 startAngle )
+    {
+        linkGameMode( gameMode );
+        _rideIndex = rideIndex;
+        _spin      = spin;
+        _angle     = startAngle;
+    }
+
+    void FlatRideComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _spin == 0.0f )
+            return;
+        GameObject*    pOwner = getOwner();
+        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();
+        if ( pGameMode == nullptr )
+            return;
+        const vector<ParkRide>& listRide = pGameMode->getSimulation().getRides();
+        const bool              bInRange = 0 <= _rideIndex && _rideIndex < static_cast<int32>( listRide.size() );
+        const ParkRide*         pRide    = bInRange ? listRide.data() + _rideIndex : nullptr;
+        if ( pRide == nullptr || pRide->_listRider.empty() )
+            return;
+        _angle += _spin * context.getDeltaTime().count();
+        pMesh->setLocalRotation( float3{ 0.0f, _angle, 0.0f } );
+    }
+} // namespace sw

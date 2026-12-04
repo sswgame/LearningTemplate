@@ -1,0 +1,126 @@
+// LocalPlatformServicesTest — SDK 없는 플랫폼: 업적 · 통계가 다음 실행에 이어지고(깨진 슬롯은 직전 세대로), 다른 이름으로 읽힐 글 · 규칙 밖 슬롯 이름을 거절하며, 읽지 못한 기록을 덮어쓰지 않는다(nogpu).
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Game/Framework/Runtime/Foundation/Save/Local/FileLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
+#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Foundation/Save/Local/LocalStoreContract.h"
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 폴더 @p root 의 파일 저장소를 연 플랫폼입니다(게임이 여는 것과 같은 바닥). */
+    struct LocalPlatformFixture
+    {
+        test::LocalStoreSealParts _seal;
+        AbsolutePath              _root{ test::makeScratchPath( "local_platform" ) };
+
+        unique_ptr<ILocalStore>           makeStore() { return make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( _root ), _seal.makeSealContext() ); }
+        unique_ptr<LocalPlatformServices> makePlatform() { return make_unique<LocalPlatformServices>( makeStore() ); }
+    };
+} // namespace
+
+/** @brief [LocalPlatformServicesTest] 푼 업적과 통계는 `update` 뒤 다음 실행이 이어 읽는다. 이미 푼 업적을 다시 풀어도 하나다 */
+SW_TEST_CASE( LocalPlatformServicesTest, ProgressSurvivesARestart )
+{
+    LocalPlatformFixture fixture;
+    {
+        const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+        SW_EXPECT_TRUE( platform->unlockAchievement( "first_blood" ) );
+        SW_EXPECT_TRUE( platform->unlockAchievement( "first_blood" ) );
+        SW_EXPECT_TRUE( platform->unlockAchievement( "long run" ) );
+        SW_EXPECT_TRUE( platform->setStat( "kills", 12 ) );
+        SW_EXPECT_TRUE( platform->setStat( "kills", -3 ) );
+        platform->update();
+    }
+    const unique_ptr<LocalPlatformServices> restarted = fixture.makePlatform();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, restarted->getUnlockedAchievements().size() );
+    SW_EXPECT_EQUAL( string( "first_blood" ), restarted->getUnlockedAchievements()[0] );
+    SW_EXPECT_EQUAL( string( "long run" ), restarted->getUnlockedAchievements()[1] );
+    SW_EXPECT_EQUAL( int64{ -3 }, restarted->getStat( "kills" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, restarted->getStat( "deaths" ) );
+}
+
+/** @brief [LocalPlatformServicesTest] 통계 슬롯을 두 번 쓰고 지금 파일을 깨뜨리면 다음 실행은 첫 세대 값으로 잇는다(예전 글 파일 쓰기는 봉투가 없어 깨진 파일을 잡지 못했다) */
+SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
+{
+    LocalPlatformFixture fixture;
+    {
+        const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+        SW_REQUIRE_TRUE( platform->setStat( "kills", 3 ) );
+        platform->update();
+        SW_REQUIRE_TRUE( platform->setStat( "kills", 7 ) );
+        platform->update();
+    } // 소멸이 남은 쓰기를 마친다
+    const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ fixture._root }.makeSlotPath( LocalPlatformServices::kStatsSlot ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    unique_ptr<LocalPlatformServices> restarted;
+    {
+        SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
+        restarted = fixture.makePlatform();
+    }
+    SW_EXPECT_EQUAL( int64{ 3 }, restarted->getStat( "kills" ) );
+}
+
+/** @brief [LocalPlatformServicesTest] 다음 실행이 다른 이름 · 값으로 읽을 글(빈 이름 · 줄바꿈 · `=` · 앞뒤 공백)은 거절한다 */
+SW_TEST_CASE( LocalPlatformServicesTest, RefusesTextThatReadsBackDifferently )
+{
+    LocalPlatformFixture                    fixture;
+    const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+    SW_EXPECT_FALSE( platform->unlockAchievement( "" ) );
+    SW_EXPECT_FALSE( platform->unlockAchievement( "a\nb" ) );
+    SW_EXPECT_FALSE( platform->unlockAchievement( " padded" ) );
+    SW_EXPECT_FALSE( platform->setStat( "kills=99", 1 ) );
+    SW_EXPECT_FALSE( platform->setStat( "kills\r", 1 ) );
+    SW_EXPECT_FALSE( platform->setRichPresence( "status", "in town\nstats=1" ) );
+    SW_EXPECT_FALSE( platform->setRichPresence( "", "in town" ) );
+    SW_EXPECT_TRUE( platform->setRichPresence( "status", "level = 3" ) ); // 값의 `=` 는 첫 `=` 뒤라 그대로 읽힌다
+    SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
+}
+
+/** @brief [LocalPlatformServicesTest] 클라우드 파일은 왕복하고, 슬롯 이름 규칙 밖(폴더 밖 · 드라이브 · 대체 스트림 · 대문자)은 읽기 · 쓰기 모두 거절한다 */
+SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
+{
+    LocalPlatformFixture                    fixture;
+    const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+    const vector<uint8>                     bytes{ 1, 2, 3 };
+    vector<uint8>                           read{ 9 };
+    SW_EXPECT_FALSE( platform->readCloudFile( "save.bin", read ) );
+    SW_EXPECT_TRUE( read.empty() );
+    SW_REQUIRE_TRUE( platform->writeCloudFile( "save.bin", bytes ) );
+    SW_REQUIRE_TRUE( platform->readCloudFile( "save.bin", read ) ); // 읽기는 앞서 맡긴 쓰기 뒤에 돈다
+    SW_EXPECT_TRUE( read == bytes );
+    const utf8* arrOutside[] = { "", "../save.bin", "a/b", "a\\b", "C:save.bin", "save.bin:stream", "..", "Save.bin" };
+    for ( const utf8* pName : arrOutside )
+    {
+        SW_EXPECT_FALSE_MSG( platform->writeCloudFile( pName, bytes ), pName );
+        SW_EXPECT_FALSE_MSG( platform->readCloudFile( pName, read ), pName );
+    }
+    vector<uint8> ticket{ 1 };
+    SW_EXPECT_FALSE( platform->requestAuthTicket( "server", ticket ) );
+    SW_EXPECT_TRUE( ticket.empty() );
+}
+
+/** @brief [LocalPlatformServicesTest] 숫자가 아닌 통계는 0 이고, 이름 없는 줄 · 겹친 업적 줄은 건너뛴다 */
+SW_TEST_CASE( LocalPlatformServicesTest, ReadsDamagedLinesWithoutGuessing )
+{
+    using Contract = test::LocalStoreContract;
+    LocalPlatformFixture fixture;
+    {
+        const unique_ptr<ILocalStore> store    = fixture.makeStore();
+        const string_view             stats    = "kills=abc\n=5\nnoequals\nwins=7\r\n";
+        const string_view             unlocked = "one\n\n one \r\ntwo";
+        SW_REQUIRE_TRUE( Contract::write( *store, LocalPlatformServices::kStatsSlot, vector<uint8>( stats.begin(), stats.end() ) ) == LocalStoreResult::Ok );
+        SW_REQUIRE_TRUE( Contract::write( *store, LocalPlatformServices::kAchievementsSlot, vector<uint8>( unlocked.begin(), unlocked.end() ) ) == LocalStoreResult::Ok );
+    }
+    const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
+    SW_EXPECT_EQUAL( int64{ 0 }, platform->getStat( "kills" ) );
+    SW_EXPECT_EQUAL( int64{ 7 }, platform->getStat( "wins" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, platform->getUnlockedAchievements().size() );
+}

@@ -128,7 +128,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
 
     list_problem: list[str] = []
     set_every_game: set[str] | None = None
-    list_game_folder = sorted(path.parent for path in (source_root / "Games").glob("*/SWGame.module.json"))
+    list_game_folder = sorted(path.parent for path in (source_root / "Game" / "Samples").glob("*/SWGame.module.json"))
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
@@ -139,7 +139,7 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         list_problem += find_problems(pack_root, pack_folder, set_module, map_owner,
-                                    f"Source/Games/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
+                                    f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
     list_problem += find_problems("common", content_root / "common", set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
     list_problem += find_problems("editor", content_root / "editor", {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")

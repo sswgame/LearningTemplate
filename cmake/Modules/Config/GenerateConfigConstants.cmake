@@ -43,10 +43,10 @@ include("${CMAKE_BINARY_DIR}/generated/sw/config/ProcessExitCodes.cmake")
 #    게임은 Playground 하나다. 새 기능은 Playground 의 장소 · 미니게임으로 더하고 시나리오로 본다(docs/agents/Gameplay.md "게임 기능 · 미니게임").
 #    다른 게임 폴더 · 게임 프리셋은 폴백 없이 구성을 세운다(언리얼 .uproject 하나에 게임 모드 · 맵을 더하는 자리). 게임을 고르는 캐시 옵션은 없다.
 # ------------------------------------------------------------------------------
-file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Games" "${CMAKE_SOURCE_DIR}/Source/Games/*")
+file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Game/Samples" "${CMAKE_SOURCE_DIR}/Source/Game/Samples/*")
 foreach(game_folder IN LISTS list_game_folder)
-	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Games/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
-		message(FATAL_ERROR "[Games] Source/Games/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Playground place or minigame (Source/Games/${SW_GAME_NAME}/<Name>, Content/game/playground/minigames)")
+	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Game/Samples/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
+		message(FATAL_ERROR "[Games] Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Playground place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, Content/game/playground/minigames)")
 	endif()
 endforeach()
 file(GLOB list_game_preset RELATIVE "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}" "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/*.json")

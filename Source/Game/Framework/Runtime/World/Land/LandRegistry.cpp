@@ -1,0 +1,197 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+namespace sw
+{
+    LandRegistry::LandRegistry()
+        : _listCell{}
+        , _listOwnerName{}
+        , _topology{}
+        , _origin{}
+        , _cellSize{ 1.0f }
+        , _revision{ 0 }
+    {
+    }
+
+    void LandRegistry::initialize( int32 width, int32 height, float32 cellSize, const AbsolutePosition& origin )
+    {
+        SW_ASSERT( cellSize > 0.0f ); // 전제 조건이다. 맞춰 돌지 않는다(판 상태는 받을 때 거절한다)
+        _topology = GridTopology( width, height );
+        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), Cell{} );
+        _listOwnerName.clear();
+        _origin   = origin._value;
+        _cellSize = cellSize;
+        ++_revision;
+    }
+
+    uint16 LandRegistry::registerOwner( const hashed_string& ownerName )
+    {
+        if ( ownerName.empty() || isInitialized() == false )
+            return kNoOwner;
+        for ( size_t index = 0; index < _listOwnerName.size(); ++index )
+        {
+            if ( _listOwnerName[index] == ownerName )
+                return static_cast<uint16>( index + 1 );
+        }
+        _listOwnerName.push_back( ownerName );
+        return static_cast<uint16>( _listOwnerName.size() );
+    }
+
+    bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim )
+    {
+        const bool bValid = owner != kNoOwner && owner <= _listOwnerName.size() && minX <= maxX && minY <= maxY && _topology.isInside( minX, minY ) &&
+                            _topology.isInside( maxX, maxY );
+        if ( bValid == false )
+            return false;
+        for ( int32 y = minY; y <= maxY; ++y )
+        {
+            for ( int32 x = minX; x <= maxX; ++x )
+            {
+                if ( isUsableBy( owner, x, y ) == false )
+                    return false;
+            }
+        }
+        for ( int32 y = minY; y <= maxY; ++y )
+        {
+            for ( int32 x = minX; x <= maxX; ++x )
+            {
+                Cell& cell      = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                cell._owner     = owner;
+                cell._bBlocking = claim == LandClaim::Blocking ? SW_TRUE : SW_FALSE;
+            }
+        }
+        ++_revision;
+        return true;
+    }
+
+    void LandRegistry::releaseRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY )
+    {
+        if ( owner == kNoOwner )
+            return;
+        const int32 fromX    = MathUtil::max( 0, minX );
+        const int32 fromY    = MathUtil::max( 0, minY );
+        const int32 toX      = MathUtil::min( _topology._width - 1, maxX );
+        const int32 toY      = MathUtil::min( _topology._height - 1, maxY );
+        bool        bChanged = false;
+        for ( int32 y = fromY; y <= toY; ++y )
+        {
+            for ( int32 x = fromX; x <= toX; ++x )
+            {
+                Cell& cell = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                if ( cell._owner != owner )
+                    continue;
+                cell     = Cell{};
+                bChanged = true;
+            }
+        }
+        if ( bChanged )
+            ++_revision;
+    }
+
+    bool LandRegistry::claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandClaim claim )
+    {
+        int2 minCell;
+        int2 maxCell;
+        computeWorldRect( center, size, minCell, maxCell );
+        return claimRect( owner, minCell._x, minCell._y, maxCell._x, maxCell._y, claim );
+    }
+
+    void LandRegistry::releaseWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size )
+    {
+        int2 minCell;
+        int2 maxCell;
+        computeWorldRect( center, size, minCell, maxCell );
+        releaseRect( owner, minCell._x, minCell._y, maxCell._x, maxCell._y );
+    }
+
+    uint16 LandRegistry::getOwner( int32 x, int32 y ) const
+    {
+        return _topology.isInside( x, y ) ? _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )]._owner : kNoOwner;
+    }
+
+    hashed_string LandRegistry::getOwnerName( int32 x, int32 y ) const
+    {
+        const uint16 owner = getOwner( x, y );
+        return owner != kNoOwner ? _listOwnerName[static_cast<size_t>( owner - 1 )] : hashed_string{};
+    }
+
+    bool LandRegistry::isUsableBy( uint16 owner, int32 x, int32 y ) const
+    {
+        if ( _topology.isInside( x, y ) == false )
+            return false;
+        const uint16 cellOwner = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )]._owner;
+        return cellOwner == kNoOwner || cellOwner == owner;
+    }
+
+    bool LandRegistry::isBlockedFor( uint16 owner, int32 x, int32 y ) const
+    {
+        if ( _topology.isInside( x, y ) == false )
+            return false;
+        const Cell& cell = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        return cell._owner != kNoOwner && cell._owner != owner && cell._bBlocking == SW_TRUE;
+    }
+
+    int2 LandRegistry::computeCell( const AbsolutePosition& position ) const
+    {
+        return int2{ static_cast<int32>( MathUtil::floor( ( position._value._x - _origin._x ) / _cellSize ) ),
+                     static_cast<int32>( MathUtil::floor( ( position._value._z - _origin._z ) / _cellSize ) ) };
+    }
+
+    void LandRegistry::computeWorldRect( const AbsolutePosition& center, const float3& size, int2& outMin, int2& outMax ) const
+    {
+        const float32 halfX = MathUtil::max( 0.0f, size._x * 0.5f - MathUtil::kLooseEpsilon );
+        const float32 halfZ = MathUtil::max( 0.0f, size._z * 0.5f - MathUtil::kLooseEpsilon );
+        outMin              = computeCell( center + float3{ -halfX, 0.0f, -halfZ } );
+        outMax              = computeCell( center + float3{ halfX, 0.0f, halfZ } );
+    }
+
+    void LandRegistry::serializeState( StateIO& io )
+    {
+        // 땅 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮긴다(감사 A-6, `GridTopology::serializeCells`).
+        const GridTopology savedTopology = _topology.serializeSize( io );
+        uint32             ownerCount    = static_cast<uint32>( _listOwnerName.size() );
+        io.count( sizeof( uint32 ), ownerCount );
+        if ( io.isOk() == false )
+            return;
+        // 저장된 번호(1..) → 지금 번호. 이름이 지금 등록에 없으면 새로 등록한다(그 키트가 아직 묶이지 않았어도 칸은 그 이름의 것이다).
+        vector<uint16> listOwnerMap;
+        for ( uint32 index = 0; index < ownerCount; ++index )
+        {
+            hashed_string ownerName = io.isWriting() ? _listOwnerName[index] : hashed_string{};
+            io.value( ownerName );
+            if ( io.isReading() )
+            {
+                if ( io.isOk() == false || io.check( ownerName.empty() == false ) == false )
+                    return;
+                listOwnerMap.push_back( registerOwner( ownerName ) );
+            }
+        }
+        // 칸마다 주인(2) + 막음(1)
+        _topology.serializeCells(
+            io, savedTopology, _listCell, kCellStateMinBytes,
+            [&]( StateIO& cellIO, Cell& cell )
+        {
+            uint16 savedOwner = cell._owner;
+            uint8  bBlocking  = cell._bBlocking;
+            cellIO.value( savedOwner );
+            cellIO.value( bBlocking );
+            if ( cellIO.isWriting() )
+                return;
+            if ( cellIO.check( savedOwner <= ownerCount && bBlocking <= SW_TRUE ) == false )
+                return;
+            cell._owner     = savedOwner == kNoOwner ? kNoOwner : listOwnerMap[static_cast<size_t>( savedOwner - 1 )];
+            cell._bBlocking = savedOwner == kNoOwner ? SW_FALSE : bBlocking;
+        },
+            []( const Cell& cell )
+        { return cell._owner == kNoOwner; } );
+        if ( io.isReading() && io.isOk() )
+            ++_revision;
+    }
+
+} // namespace sw

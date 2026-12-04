@@ -94,8 +94,8 @@ from lint.rule_tables import get_table_path
 
 
 BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
-ONLINE_KIT_FOLDER = "Source/GameFramework/Kits/Feature/Online/"
-ONLINE_CORE_FOLDER = "Source/GameFramework/Kits/Feature/Online/OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
+ONLINE_KIT_FOLDER = "Source/Game/Framework/Kits/Feature/Online/"
+ONLINE_CORE_FOLDER = "Source/Game/Framework/Kits/Feature/Online/OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
 ONLINE_INTERFACE_PATTERN = re.compile(r"public\s+(IOnlineServerService|OnlineClientService)\b")
 RULE_ID = "cpp-style"
 HINT = get_table_path(RULE_ID) + " 의 {} 에 까닭과 함께"   # 예외를 어디에 적는가
@@ -806,7 +806,7 @@ def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
 
 def find_manual_depletion_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """게임 수치(체력 · 내구도 · 정신력)는 `DepletingValue::take` 로 깎는다 — 0 고정과 소진 판정을 손으로 적으면 곳마다 갈린다(음수 체력이 저장 검사에 걸린다)."""
-    is_game_code = relative.startswith(("Source/GameFramework/", "Source/Games/")) and not is_test_path(relative)
+    is_game_code = relative.startswith(("Source/Game/Framework/", "Source/Game/Samples/")) and not is_test_path(relative)
     if not is_game_code:
         return []
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` 를 손으로 깎는다 — DepletingValue::take 를 쓴다") for match in MANUAL_DEPLETION.finditer(code)]
@@ -823,7 +823,7 @@ def find_online_protocol_table_problems(code: str, relative: str) -> list[tuple[
     return list_problem
 
 
-NET_MESSAGE_FOLDERS = ("Source/GameFramework/Kits/Feature/Network/", "Source/Engine/Network/", "Source/Games/")
+NET_MESSAGE_FOLDERS = ("Source/Game/Framework/Kits/Feature/Network/", "Source/Engine/Network/", "Source/Game/Samples/")
 MANUAL_NET_MESSAGE_PATTERNS = (
     (re.compile(r"NetKitMessageRange::k\w+\s*\+\s*\d"), "손으로 적은 메시지 종류 — 표의 서술자(`NetMessageDesc`)와 `Table::getKindOf` 를 쓴다"),
     (re.compile(r"1u\s*<<\s*\(\s*\w*Message::k"), "손으로 쓴 종류 마스크 — `NetTableHandler` 나 `Table::makeMask` 를 쓴다"),

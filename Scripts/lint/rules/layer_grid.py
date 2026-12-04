@@ -167,7 +167,7 @@ class LayerGridRule(LintRule):
         assert grid.find_cell("Kits/A/B/Dev/x.h") == (2, 1) and grid.find_cell("Kits/A/Editor/y.h") == (2, 2), "키트 아래 어느 Dev/ · Editor/ 든 종류를 올린다"
         assert grid.find_cell("Kits/A/Dev.h") == (2, 0), "파일 이름은 폴더가 아니다"
         assert grid.find_cell("Engine/Scene/Dev/z.h") == (1, 1) and grid.find_cell("Engine/Scene/Other/Dev/z.h") == (1, 0), "`Dev/` 로 끝나는 값은 그 폴더 하나"
-        assert grid.find_cell("Games/g.h") is None
+        assert grid.find_cell("Game/Samples/g.h") is None
         assert find_runtime_dev_roots(grid, dev_folders) == []
         assert len(find_runtime_dev_roots(grid, {"_devModuleRoots": {"Source/Engine/": ""}})) == 1, "개발 전용 모듈이 Runtime 칸이면 진다"
         set_repo = {f"{SOURCE}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "EngineDev/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
@@ -175,11 +175,11 @@ class LayerGridRule(LintRule):
                  "Source/Engine/e.cpp": ["Core/a.h", "EngineDev/d.h", "Editor/ed.h"],
                  "Source/EngineDev/d.cpp": ["Engine/e.h", "Editor/ed.h"],
                  "Source/Kits/A/Dev/k.cpp": ["EngineDev/d.h", "Engine/e.h"],
-                 "Source/Games/g.cpp": []}
+                 "Source/Game/Samples/g.cpp": []}
         actual, list_uncovered = find_violations(grid, found, set_repo)
         assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"EngineDev/d.h": 1, "Editor/ed.h": 1},
                           "Source/EngineDev/d.cpp": {"Editor/ed.h": 1}}, actual
-        assert len(list_uncovered) == 1 and "Games/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"
+        assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"
         baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1, "Engine/gone.h": 1}}})
         list_change = baseline.find_changes(actual, ["Source/Core/a.cpp", "Source/Engine/e.cpp"], {})
         assert ("Source/Core/a.cpp", "Engine/gone.h", 1, 0) in list_change and ("Source/Engine/e.cpp", "Editor/ed.h", 0, 1) in list_change, "고친 줄은 줄고 새 줄은 는다"

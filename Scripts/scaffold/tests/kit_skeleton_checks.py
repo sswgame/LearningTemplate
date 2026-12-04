@@ -37,7 +37,7 @@ def find_included_file(include: str, include_path: str, map_file: dict[str, str]
 
 def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own: set[str]) -> list[str]:
     """
-    `map_file` 은 키트 폴더 기준 경로 → 글, `include_path` 는 키트 폴더의 include 머리(`GameFramework/Kits/<묶음>/<이름>`), `tag` 는 키트 이름(그 이름이 든 것은 뼈대 자신의 것),
+    `map_file` 은 키트 폴더 기준 경로 → 글, `include_path` 는 키트 폴더의 include 머리(`Game/Framework/Kits/<묶음>/<이름>`), `tag` 는 키트 이름(그 이름이 든 것은 뼈대 자신의 것),
     `set_own` 은 키트 이름이 들지 않은 뼈대 자신의 이름이다.
     """
     list_problem: list[str] = []

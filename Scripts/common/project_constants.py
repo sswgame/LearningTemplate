@@ -26,7 +26,7 @@ FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
 DIR_SAVED_EDITOR = "Saved/Editor"
 # 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). Dev 는 빌드의 활성 게임(`ActiveGame.txt`), Shipping 은 구운 게임의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
-# 하나뿐인 게임의 이름(Source/Games · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
+# 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
 # 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
 GAME_NAME = "Playground"
 # 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_cmake_build).

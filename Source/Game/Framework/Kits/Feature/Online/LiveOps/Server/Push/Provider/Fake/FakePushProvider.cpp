@@ -1,0 +1,57 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
+
+namespace sw
+{
+    FakePushProvider::FakePushProvider()
+        : _listSent{}
+        , _resultBuffer{}
+        , _mapTokenToScript{}
+    {
+    }
+
+    void FakePushProvider::scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count, Duration retryAfter )
+    {
+        Script& script         = _mapTokenToScript[string( deviceToken )];
+        script._status         = status;
+        script._remainingCount = count;
+        script._retryAfter     = retryAfter;
+    }
+
+    void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
+    {
+        (void)locale;
+        (void)now;
+        _listSent.push_back( SentRecord{ message, deviceToken, {}, deliveryID } );
+        queueResult( deliveryID, deviceToken );
+    }
+
+    void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
+    {
+        (void)now;
+        _listSent.push_back( SentRecord{ message, {}, string( topic ), deliveryID } );
+        queueResult( deliveryID, string( topic ) );
+    }
+
+    void FakePushProvider::queueResult( uint64 deliveryID, const string& scriptKey )
+    {
+        PushDeliveryResult result;
+        result._deliveryID  = deliveryID;
+        const auto scriptIt = _mapTokenToScript.find( scriptKey );
+        if ( scriptIt != _mapTokenToScript.end() && scriptIt->second._remainingCount > 0 )
+        {
+            result._status     = scriptIt->second._status;
+            result._retryAfter = scriptIt->second._retryAfter;
+            --scriptIt->second._remainingCount;
+        }
+        _resultBuffer.push( result );
+    }
+
+    int32 FakePushProvider::pollResults( vector<PushDeliveryResult>& outListResult )
+    {
+        const int32 count = static_cast<int32>( _resultBuffer.getCount() );
+        _resultBuffer.moveAllTo( outListResult );
+        return count;
+    }
+} // namespace sw

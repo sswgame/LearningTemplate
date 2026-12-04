@@ -11,7 +11,7 @@
 		<item>playground.strings.xml</item>
 	</stringTables>
 	<codeRoots>
-		<item>Source/Games/Playground</item>
+		<item>Source/Game/Samples/Playground</item>
 	</codeRoots>
 	<assetRoots>
 		<item>game/playground</item>

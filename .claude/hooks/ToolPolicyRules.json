@@ -302,7 +302,7 @@
         "Write"
       ],
       "path": "/Source/.+\\.h$",
-      "exceptPath": "/Source/GameFramework/Kits/Feature/Online/(\\w+)/.*/\\1Types\\.h$",
+      "exceptPath": "/Source/Game/Framework/Kits/Feature/Online/(\\w+)/.*/\\1Types\\.h$",
       "newFileOnly": true,
       "stemTables": [
         {

@@ -13,7 +13,7 @@
 	</stringTables>
 	<codeRoots>
 		<item>Source/Engine</item>
-		<item>Source/GameFramework</item>
+		<item>Source/Game/Framework</item>
 	</codeRoots>
 	<assetRoots>
 		<item>engine/settings</item>

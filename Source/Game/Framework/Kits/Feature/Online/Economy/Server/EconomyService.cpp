@@ -1,0 +1,667 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
+
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Time/TimePoint.h"
+
+#include "Engine/Observability/MetricRegistry.h"
+
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Fake/FakeReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
+#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+
+#include "Foundation/Network/DevOnlineExtension.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct EconomyServiceInternal
+        {
+            static constexpr int32 kWalletIndex   = EconomyMethod::toIndex( EconomyMethod::GetWallet::kID );
+            static constexpr int32 kHistoryIndex  = EconomyMethod::toIndex( EconomyMethod::GetHistory::kID );
+            static constexpr int32 kPurchaseIndex = EconomyMethod::toIndex( EconomyMethod::Purchase::kID );
+            static constexpr int32 kRedeemIndex   = EconomyMethod::toIndex( EconomyMethod::RedeemReceipt::kID );
+            static constexpr int32 kWithdrawIndex = EconomyMethod::toIndex( EconomyMethod::WithdrawPurchase::kID );
+
+            /** @brief 호스트 호출의 공통 칸을 채운 요청입니다. */
+            template <typename TMethod>
+            static EconomyCall makeCall( const OnlineCallContext& context )
+            {
+                EconomyCall call{ context._now };
+                call._method         = TMethod::kID;
+                call._accountID      = context._accountID;
+                call._idempotencyKey = context._idempotencyKey;
+                return call;
+            }
+        };
+
+        /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
+        struct EconomyRefundResult
+        {
+            ReceiptRefundNotification    _notification{};
+            vector<EconomyBalanceChange> _listChange{};
+            EconomyServiceResult         _serviceResult{ EconomyServiceResult::fail( OnlineError::kUnavailable ) };
+        };
+
+        struct EconomyDevOnlineInternal
+        {
+            static unique_ptr<IReceiptValidator> createFakeReceiptValidator()
+            {
+                return make_unique<FakeReceiptValidator>();
+            }
+
+            static constexpr EconomyDevExtension kDevExtension{ &createFakeReceiptValidator };
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "_bFakeReceipts" )
+
+    EconomyService::EconomyService()
+        : _localCalls{}
+        , _mapTicketToCall{}
+        , _settings{}
+        , _presenceFinds{}
+        , _uniqueSetDeliveryInFlight{}
+        , _uniqueSetDeliveryAlarmed{}
+        , _balanceNotification{ *this }
+        , _pHost{ nullptr }
+        , _pMetricRegistry{ nullptr }
+        , _auditJob{}
+        , _refundCursorJob{}
+        , _deliveryJob{}
+        , _bLastAuditBalanced{ SW_FALSE }
+        , _bRefundCursorsRestored{ SW_FALSE }
+        , _now{ 0 }
+    {
+        setReady( false );
+    }
+
+    EconomyService::~EconomyService()
+    {
+        SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
+    }
+
+    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings )
+    {
+        const bool bMissingDependencies = settings._pCurrencyCatalog == nullptr || settings._pOfferCatalog == nullptr;
+        if ( bMissingDependencies )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
+            return false;
+        }
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const EconomyPolicy&>( settings ) );
+        if ( rangeError.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.PolicyRefused", "EconomyService refused its operating values (economy kit _policy): %#", rangeError.c_str() );
+            return false;
+        }
+        // 서명 없는 개발 전용 제공자는 DevOnline 단위가 있는 구성(개발)에서만 받는다 — 배포는 그 단위를 짓지 않는다.
+        const bool bDevValidatorRefused = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->hasDevelopmentValidator() && DevOnlineExtension<EconomyDevExtension>::isRegistered() == false;
+        if ( bDevValidatorRefused )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceRefusesDevelopmentOnly", "EconomyService refuses a development-only receipt validator in a build without the DevOnline unit (Shipping)" );
+            return false;
+        }
+        const bool bBuyerLinksMissing = settings._pReceiptRegistry != nullptr && settings._pReceiptRegistry->needsExternalLinks() && settings._pExternalLinks == nullptr;
+        if ( bBuyerLinksMissing )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsExternalLinks", "EconomyService: a receipt validator binds buyers to linked logins but the account kit's link port is missing" );
+            return false;
+        }
+        if ( settings._refundRecovery >= EconomyRefundRecoveryMode::Count )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsRefundRecovery", "EconomyService needs a refund recovery policy (_refundRecovery: Debt or Unspent)" );
+            return false;
+        }
+        _store.linkStore( &store );
+        _settings = settings;
+        _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
+        _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
+        _presenceFinds.link( settings._pPresence );
+        _pMetricRegistry = settings._pMetricRegistry;
+        if ( settings._pScheduler != nullptr )
+        {
+            ScheduleDef schedule;
+            schedule._jobID       = kAuditJobID;
+            schedule._kind        = ScheduleKind::Daily;
+            schedule._minuteOfDay = settings._auditMinuteOfDay;
+            if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &EconomyService::onScheduledRun, this ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditJob", "EconomyService: the ledger audit job could not be scheduled (minute of day %#)", settings._auditMinuteOfDay );
+                return false;
+            }
+        }
+        initializeCalls( settings._pMetricRegistry, "economy" );
+        setReady( true );
+        return true;
+    }
+
+    void EconomyService::shutdown()
+    {
+        // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
+        _store.flushUntilIdle( [this]()
+        { return getOpenJobCount() == 0; }, [this]()
+        { pollReceipts(); } );
+        _calls.abandonAll();
+        _localCalls.clear();
+        _mapTicketToCall.clear();
+        setReady( false );
+        _presenceFinds.unlink(); // 잔액 알림 찾기가 이 객체를 부르지 않게 한다(저장 작업을 회수한 뒤 — 그 완료가 찾기를 낼 수 있다). 기다리던 알림은 버린다
+        _store.linkStore( nullptr );
+    }
+
+    void EconomyService::submitCall( const EconomyCall& call, const ReplyDelegate& onReply )
+    {
+        startCall( call, _localCalls.open( onReply ) );
+    }
+
+    uint16 EconomyService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
+    {
+        const bool          bMutating = context._method == EconomyMethod::Purchase::kID || context._method == EconomyMethod::RedeemReceipt::kID || context._method == EconomyMethod::WithdrawPurchase::kID;
+        const RemoteConfig* pConfig   = host.getRemoteConfig();
+        return bMutating && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    {
+        (void)request;
+        startCall( EconomyServiceInternal::makeCall<EconomyMethod::GetWallet>( context ), call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetHistory> call, const OnlineCallContext& context, const EconomyHistoryRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::GetHistory>( context );
+        economyCall._history    = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::Purchase> call, const OnlineCallContext& context, const EconomyPurchaseRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::Purchase>( context );
+        economyCall._purchase   = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::RedeemReceipt> call, const OnlineCallContext& context, const EconomyRedeemRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::RedeemReceipt>( context );
+        economyCall._redeem     = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::WithdrawPurchase> call, const OnlineCallContext& context, const EconomyWithdrawRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::WithdrawPurchase>( context );
+        economyCall._withdraw   = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
+    {
+        _pHost = &host;
+        (void)host;
+        update( now );
+    }
+
+    void EconomyService::update( UnixMilliseconds now )
+    {
+        _now = now;
+        if ( _store.hasStore() == false )
+            return;
+        if ( _settings._pReceiptRegistry != nullptr )
+            _settings._pReceiptRegistry->update( now );
+        pollReceipts();
+        pollRefunds();
+        updateRefundCursors( now );
+        updateDeliveries( now );
+        _calls.publishPendingCount();
+    }
+
+    void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )
+    {
+        ReceiptDeliveryTask task;
+        if ( EconomyStoreLogic::makeDeliveryTask( receipt, task ) )
+            startDelivery( task );
+    }
+
+    void EconomyService::startDelivery( const ReceiptDeliveryTask& task )
+    {
+        if ( _settings._pReceiptRegistry == nullptr || _uniqueSetDeliveryInFlight.insert( task._recordKey ).second == false )
+            return; // 이미 날아가는 중이다
+        if ( _settings._pReceiptRegistry->confirmDelivery( task, _now ) )
+            return;
+        _uniqueSetDeliveryInFlight.erase( task._recordKey );
+        SW_LOG_WARNING_ID( "EconomyService.DeliveryStoreNotConfigured", "EconomyService: a delivery record belongs to store '%#' which this server does not have - it stays until a server with that store sends it", task._storeName.c_str() );
+    }
+
+    void EconomyService::updateDeliveries( UnixMilliseconds now )
+    {
+        if ( _settings._pReceiptRegistry == nullptr || _settings._pReceiptRegistry->usesDeliveryConfirmation() == false )
+            return;
+        vector<ReceiptDeliveryResult> listServiceResult;
+        _settings._pReceiptRegistry->pollDeliveryResults( listServiceResult );
+        for ( ReceiptDeliveryResult& serviceResult : listServiceResult )
+        {
+            _uniqueSetDeliveryInFlight.erase( serviceResult._recordKey );
+            if ( serviceResult._status == ReceiptDeliveryStatus::Retry )
+                continue; // 레코드가 남아 다음 훑기가 다시 보낸다
+            _uniqueSetDeliveryAlarmed.erase( serviceResult._recordKey );
+            _store.submit( [recordKey = serviceResult._recordKey]( IServiceStoreConnection& connection )
+            { return EconomyStoreLogic::removeDelivery( connection, recordKey ); },
+                           [this, recordKey = serviceResult._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
+            { completeDeliveryRemoval( recordKey, result, completion ); } );
+        }
+        if ( _deliveryJob.tryStart( now ) == false )
+            return;
+        const int32 maxCount = _settings._deliveryScanMaxCount;
+        _store.submit( [maxCount]( IServiceStoreConnection& connection )
+        {
+            ServiceStoreRead<vector<ReceiptDeliveryTask>> read;
+            read._result = EconomyStoreLogic::listDeliveries( connection, maxCount, read._value );
+            return read;
+        }, [this]( const ServiceStoreRead<vector<ReceiptDeliveryTask>>& read, ServiceStoreCompletion completion )
+        { completeDeliveryList( read._value, read._result, completion ); } );
+    }
+
+    void EconomyService::completeDeliveryList( const vector<ReceiptDeliveryTask>& listTask, ServiceStoreResult result, ServiceStoreCompletion completion )
+    {
+        _deliveryJob.finish();
+        if ( result != ServiceStoreResult::Ok )
+        {
+            if ( completion.isCancelled() == false )
+                SW_LOG_WARNING_ID( "EconomyService.DeliveryScanFailed", "EconomyService: the delivery records could not be read - the next scan reads them again" );
+            return;
+        }
+        for ( const ReceiptDeliveryTask& task : listTask )
+        {
+            const bool bLate = _now >= task._deadline - _settings._deliveryAlarmMarginMs;
+            if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
+                SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _now.count() );
+            startDelivery( task );
+        }
+    }
+
+    void EconomyService::completeDeliveryRemoval( const string& recordKey, ServiceStoreResult result, ServiceStoreCompletion completion )
+    {
+        if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 다음 훑기가 다시 보내고 스토어가 거절하면 그때 지운다
+            SW_LOG_WARNING_ID( "EconomyService.DeliveryEraseFailed", "EconomyService: the finished delivery record '%#' could not be erased", recordKey.c_str() );
+    }
+
+    void EconomyService::updateRefundCursors( UnixMilliseconds now )
+    {
+        if ( _settings._pReceiptRegistry == nullptr )
+            return;
+        if ( _bRefundCursorsRestored == SW_TRUE )
+        {
+            for ( IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
+            {
+                UnixMilliseconds lastRead;
+                if ( pValidator->takeRefundCursor( lastRead ) == false )
+                    continue;
+                const EconomyRefundCursor cursor{ pValidator->getStoreName(), lastRead };
+                _store.submit( [cursor]( IServiceStoreConnection& connection )
+                { return EconomyStoreLogic::writeRefundCursor( connection, cursor._storeName, cursor._lastRead ); },
+                               [this, cursor]( ServiceStoreResult result, ServiceStoreCompletion completion )
+                { completeRefundCursorWrite( cursor, result, completion ); } );
+            }
+            return;
+        }
+        if ( _refundCursorJob.tryStart( now ) == false )
+            return;
+        vector<EconomyRefundCursor> listCursor;
+        for ( const IReceiptValidator* pValidator : _settings._pReceiptRegistry->getValidators() )
+        {
+            if ( pValidator->usesRefundCursor() )
+                listCursor.push_back( EconomyRefundCursor{ pValidator->getStoreName(), UnixMilliseconds{} } );
+        }
+        if ( listCursor.empty() )
+        {
+            _refundCursorJob.finish();
+            _bRefundCursorsRestored = SW_TRUE;
+            return;
+        }
+        _store.submit( [listCursor = std::move( listCursor )]( IServiceStoreConnection& connection ) mutable
+        {
+            ServiceStoreRead<vector<EconomyRefundCursor>> read;
+            read._result = ServiceStoreResult::Ok;
+            for ( EconomyRefundCursor& cursor : listCursor )
+            {
+                read._result = EconomyStoreLogic::readRefundCursor( connection, cursor._storeName, cursor._lastRead );
+                if ( read._result != ServiceStoreResult::Ok )
+                    break; // 하나라도 못 읽으면 다시 읽는다 — 그 스토어를 기준 없이 시작하면 구간을 건너뛴다
+            }
+            read._value = std::move( listCursor );
+            return read;
+        }, [this]( const ServiceStoreRead<vector<EconomyRefundCursor>>& read, ServiceStoreCompletion completion )
+        { completeRefundCursorRead( read._value, read._result, completion ); } );
+    }
+
+    void EconomyService::completeRefundCursorRead( const vector<EconomyRefundCursor>& listCursor, ServiceStoreResult result, ServiceStoreCompletion completion )
+    {
+        _refundCursorJob.finish(); // 못 읽었으면 다음 주기(`_refundCursorRetryMs`)에 다시 읽는다
+        if ( result != ServiceStoreResult::Ok )
+        {
+            if ( completion.isCancelled() == false )
+                SW_LOG_WARNING_ID( "EconomyService.RefundCursorReadFailed", "EconomyService: the refund cursors could not be read - refund polling waits and reads them again" );
+            return;
+        }
+        for ( const EconomyRefundCursor& cursor : listCursor )
+        {
+            IReceiptValidator* pValidator = _settings._pReceiptRegistry->findValidator( cursor._storeName );
+            if ( pValidator != nullptr )
+                pValidator->restoreRefundCursor( cursor._lastRead );
+        }
+        _bRefundCursorsRestored = SW_TRUE;
+    }
+
+    void EconomyService::completeRefundCursorWrite( const EconomyRefundCursor& cursor, ServiceStoreResult result, ServiceStoreCompletion completion )
+    {
+        if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 다음 조회가 다시 쓴다. 그 사이 재시작하면 옛 기준에서 더 겹쳐 읽을 뿐이다
+            SW_LOG_WARNING_ID( "EconomyService.RefundCursorWriteFailed", "EconomyService: the refund cursor of store '%#' could not be written", cursor._storeName.c_str() );
+    }
+
+    void EconomyService::startCall( const EconomyCall& call, uint64 callID )
+    {
+        const int32 methodIndex = EconomyMethod::toIndex( call._method );
+
+        EconomyServiceResult refused{ EconomyResult::Ok };
+        if ( methodIndex < 0 || _store.hasStore() == false )
+            refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest );
+        else if ( call._accountID == kInvalidAccountID )
+            refused = EconomyServiceResult::fail( OnlineError::kUnauthenticated ); // 호스트가 이미 막지만 submitCall 경로도 같은 규칙을 따른다
+        else if ( call._method == EconomyMethod::Purchase::kID && call._idempotencyKey.isValid() == false )
+            refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 상태를 바꾸는 요청에는 멱등 키가 필수이다
+        if ( refused != EconomyResult::Ok )
+        {
+            failCallByID( callID, refused._errorCode );
+            return;
+        }
+        const AccountID                      accountID   = call._accountID;
+        const UnixMilliseconds               now         = call._now;
+        const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;         // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
+        const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
+        switch ( methodIndex )
+        {
+            case EconomyServiceInternal::kWalletIndex:
+            {
+                submitStoreCall<EconomyWalletReply>( callID, [accountID]( IServiceStoreConnection& connection, EconomyWalletReply& outReply )
+                { return EconomyStoreLogic::readWallet( connection, accountID, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kHistoryIndex:
+            {
+                submitStoreCall<EconomyHistoryReply>( callID, [accountID, history = call._history]( IServiceStoreConnection& connection, EconomyHistoryReply& outReply )
+                { return EconomyStoreLogic::readHistory( connection, accountID, history, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kPurchaseIndex:
+            {
+                EconomyPurchaseInput purchase;
+                purchase._offerID    = call._purchase._offerID;
+                purchase._count      = call._purchase._count;
+                purchase._accountID  = accountID;
+                purchase._now        = now;
+                purchase._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
+                submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
+                { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kRedeemIndex:
+            {
+                const uint64 ticket = _settings._pReceiptRegistry != nullptr
+                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._now )
+                                        : 0;
+                if ( ticket == 0 )
+                {
+                    EconomyRedeemReply invalid;
+                    invalid._result = EconomyResult::ReceiptInvalid;
+                    completeCall( callID, EconomyServiceResult{ EconomyResult::ReceiptInvalid }, invalid );
+                    return;
+                }
+                _mapTicketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
+                return;
+            }
+            case EconomyServiceInternal::kWithdrawIndex:
+            {
+                EconomyWithdrawInput withdraw;
+                withdraw._storeName     = call._withdraw._storeName;
+                withdraw._transactionID = call._withdraw._transactionID;
+                withdraw._accountID     = accountID;
+                withdraw._now           = now;
+                withdraw._window        = _settings._withdrawalWindowMs;
+                submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
+                { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
+                return;
+            }
+            default:
+            {
+                failCallByID( callID, OnlineError::kInvalidRequest );
+                return;
+            }
+        }
+    }
+
+    template <typename TReply, typename TRun>
+    void EconomyService::submitStoreCall( uint64 callID, TRun&& run )
+    {
+        _store.submit( [run = std::forward<TRun>( run )]( IServiceStoreConnection& connection )
+        {
+            ServiceStoreCallResult<EconomyServiceResult, TReply> done;
+            done._serviceResult = run( connection, done._reply );
+            return done;
+        }, [this, callID]( const ServiceStoreCallResult<EconomyServiceResult, TReply>& done )
+        { completeCall( callID, done._serviceResult, done._reply ); } );
+    }
+
+    void EconomyService::pollReceipts()
+    {
+        if ( _settings._pReceiptRegistry == nullptr )
+            return;
+        vector<ReceiptValidationResult> listResult;
+        _settings._pReceiptRegistry->pollCompletions( listResult );
+        for ( ReceiptValidationResult& result : listResult )
+        {
+            const auto callIt = _mapTicketToCall.find( result._ticket );
+            if ( callIt == _mapTicketToCall.end() )
+                continue;
+            const EconomyReceiptCall receiptCall = callIt->second;
+            _mapTicketToCall.erase( callIt );
+            EconomyRedeemInput redeem;
+            redeem._receipt                                  = std::move( result );
+            redeem._pExternalLinks                           = _settings._pExternalLinks;
+            redeem._accountID                                = receiptCall._accountID;
+            redeem._now                                      = _now;
+            redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
+            const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
+            const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
+            ReceiptValidationResult              receipt     = redeem._receipt;                     // 지급이 커밋되면 완료가 스토어에 알린다
+            _store.submit( [pCurrencies, pOffers, redeem = std::move( redeem )]( IServiceStoreConnection& connection )
+            {
+                ServiceStoreCallResult<EconomyServiceResult, EconomyRedeemReply> done;
+                done._serviceResult = EconomyStoreLogic::redeemReceipt( connection, *pCurrencies, *pOffers, redeem, done._reply );
+                return done;
+            }, [this, callID = receiptCall._callID, receipt = std::move( receipt )]( const ServiceStoreCallResult<EconomyServiceResult, EconomyRedeemReply>& done )
+            {
+                if ( done._serviceResult == EconomyResult::Ok )
+                    confirmDelivery( receipt ); // 지급이 커밋된 뒤다
+                completeCall( callID, done._serviceResult, done._reply );
+            } );
+        }
+    }
+
+    void EconomyService::onScheduledRun( const ScheduledRun& run )
+    {
+        _auditJob.holdRun( run );
+        requestLedgerAudit();
+    }
+
+    void EconomyService::requestLedgerAudit()
+    {
+        if ( _store.hasStore() == false || _auditJob.isRunning() )
+            return; // 도는 중이면 그 검사가 끝나며 차지한 회차를 돌려준다
+        _auditJob.request();
+        if ( _auditJob.tryStart( _now ) == false )
+            return;
+        // 한 시점에서 읽는다 — 쪽마다 다른 시점이면 그사이 끼는 이동 때문에 분개와 잔액이 어긋나 보인다(거짓 불균형)
+        _store.submitSnapshotRead( []( IServiceStoreConnection& connection )
+        {
+            ServiceStoreRead<LedgerAuditReport> read;
+            read._result = LedgerAuditReport::computeReport( connection, read._value );
+            return read;
+        }, [this]( const ServiceStoreRead<LedgerAuditReport>& read, ServiceStoreCompletion completion )
+        { completeLedgerAudit( read._result, read._value, completion ); } );
+    }
+
+    void EconomyService::completeLedgerAudit( ServiceStoreResult result, const LedgerAuditReport& report, ServiceStoreCompletion completion )
+    {
+        _auditJob.finish();
+        const bool bRead    = result == ServiceStoreResult::Ok;
+        _bLastAuditBalanced = bRead && report.isBalanced() ? SW_TRUE : SW_FALSE;
+        if ( bRead == false )
+        {
+            if ( completion.isCancelled() == false ) // 종료 때문에 취소된 검사는 오류가 아니다
+                SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditCould", "EconomyService: the ledger audit could not read the store" );
+        }
+        else if ( report.isBalanced() == false )
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerNotBalanced", "EconomyService: the ledger is not balanced (negative escrows %#, unreadable records %#)", report._negativeEscrowCount, report._unreadableRecordCount );
+        }
+        if ( bRead && _pMetricRegistry != nullptr )
+        {
+            for ( const LedgerAssetAudit& asset : report._listAsset )
+            {
+                const vector<MetricLabel> listLabel = {
+                    { "asset", asset._assetID.getText() }
+                };
+                MetricGauge* pIssued    = _pMetricRegistry->registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
+                MetricGauge* pBurned    = _pMetricRegistry->registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );
+                MetricGauge* pHeld      = _pMetricRegistry->registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", listLabel );
+                MetricGauge* pImbalance = _pMetricRegistry->registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", listLabel );
+                if ( pIssued != nullptr )
+                    pIssued->set( static_cast<float64>( asset._issued ) );
+                if ( pBurned != nullptr )
+                    pBurned->set( static_cast<float64>( asset._burned ) );
+                if ( pHeld != nullptr )
+                    pHeld->set( static_cast<float64>( asset._held ) );
+                if ( pImbalance != nullptr )
+                    pImbalance->set( static_cast<float64>( asset._held - ( asset._issued - asset._burned ) ) );
+            }
+        }
+        ScheduledRun run;
+        if ( _auditJob.takeHeldRun( run ) && _settings._pScheduler != nullptr )
+            _settings._pScheduler->completeRun( run, bRead );
+    }
+
+    void EconomyService::onHostShutdown( OnlineServiceHost& host )
+    {
+        (void)host;
+        _pHost = nullptr;
+        _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
+    }
+
+    void EconomyService::notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance )
+    {
+        const bool bNothingToSend = _pHost == nullptr || accountID == kInvalidAccountID || listBalance.empty();
+        if ( bNothingToSend )
+            return;
+        EconomyBalanceChanged changed;
+        changed._listBalance = listBalance;
+        BitWriter body;
+        if ( EconomyProtocol::MessageTypes::write( body, changed ) == false )
+        {
+            SW_LOG_WARNING_ID( "EconomyService.EconomyServiceBalanceNotificationAccount", "EconomyService: a balance notice for account %# is too large to send", accountID );
+            return;
+        }
+        if ( _pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kKind, body ) )
+            return; // 이 서버에 붙어 있다
+        // 서버가 하나면 찾지 않는다 — 붙어 있지 않으니 다음 로그인이 지갑을 읽는다.
+        (void)_presenceFinds.findByAccount( accountID, accountID, [this, changed = std::move( changed )]( const AccountPresenceResult& result )
+        {
+            if ( result.isOnline() && _presenceFinds.hasPresence() )
+                (void)_presenceFinds.getPresence()->sendRemotePush( result._identity._accountID, EconomyPushName::BalanceChanged, changed ); // 붙어 있지 않으면 보내지 않는다
+        } );
+    }
+
+    void EconomyService::pollRefunds()
+    {
+        if ( _settings._pReceiptRegistry == nullptr )
+            return;
+        vector<ReceiptRefundNotification> listNotification;
+        _settings._pReceiptRegistry->pollRefunds( listNotification );
+        for ( ReceiptRefundNotification& notification : listNotification )
+        {
+            const CurrencyCatalog*          pCurrencies = _settings._pCurrencyCatalog;
+            const UnixMilliseconds          now         = _now;
+            const EconomyRefundRecoveryMode recovery    = _settings._refundRecovery;
+            _store.submit( [pCurrencies, now, recovery, notification = std::move( notification )]( IServiceStoreConnection& connection )
+            {
+                EconomyRefundResult done;
+                done._notification  = notification;
+                done._serviceResult = EconomyStoreLogic::revokeRefund( connection, *pCurrencies, notification, recovery, now, done._listChange );
+                return done;
+            }, [this]( const EconomyRefundResult& done, ServiceStoreCompletion completion )
+            { completeRefund( done._notification, done._serviceResult, done._listChange, completion ); } );
+        }
+    }
+
+    void EconomyService::completeRefund( const ReceiptRefundNotification& notification, EconomyServiceResult result, const vector<EconomyBalanceChange>& listChange, ServiceStoreCompletion completion )
+    {
+        for ( const EconomyBalanceChange& change : listChange )
+        {
+            notifyBalancesChanged( change._accountID, vector<LedgerBalance>{ change._balance } );
+        }
+        const bool bFailed = result != EconomyResult::Ok && result != EconomyResult::AlreadyRefunded;
+        if ( bFailed && completion.isCancelled() == false ) // 종료 때문에 취소된 회수는 오류가 아니다(다음 기동의 겹친 조회가 다시 읽는다)
+        {
+            SW_LOG_ERROR_ID( "EconomyService.EconomyServiceStoreRefundCould", "EconomyService: a store refund could not be revoked (result %#, error %#) - the next overlapping poll reports it again",
+                             static_cast<int32>( result._result ), static_cast<int32>( result._errorCode ) );
+            // 제공자의 겹침 거름이 이 거래를 기억하면 겹친 조회가 다시 알리지 않아 회수할 기회가 없어진다.
+            if ( _settings._pReceiptRegistry != nullptr )
+                _settings._pReceiptRegistry->removeRefund( notification );
+        }
+        if ( _pMetricRegistry == nullptr )
+            return;
+        const vector<MetricLabel> listLabel = {
+            { "result", result == EconomyResult::Ok ? "revoked" : ( result == EconomyResult::AlreadyRefunded ? "duplicate" : "failed" ) }
+        };
+        MetricCounter* pCounter = _pMetricRegistry->registerCounter( "economy_refund_total", "Store refunds revoked from accounts", listLabel );
+        if ( pCounter != nullptr )
+            pCounter->add();
+    }
+
+    void EconomyService::failCallByID( uint64 callID, uint16 errorCode )
+    {
+        if ( LocalCallTable::isLocal( callID ) )
+        {
+            OnlineResult<EconomyCallReply> local;
+            local._errorCode = errorCode;
+            (void)_localCalls.finish( callID, local );
+        }
+        else if ( failCall( callID, errorCode ) == false )
+        {
+            _calls.warnUnknownCall( callID );
+        }
+    }
+} // namespace sw
+
+namespace sw
+{
+    const OnlinePushRelayEntry kEconomyBalanceChangedRelay{ "Economy.BalanceChanged", EconomyMethod{}, EconomyPushName::BalanceChanged, EconomyProtocol::MessageTypes{},
+                                                            OnlinePushBody<EconomyBalanceChanged>{} };
+
+    SW_REGISTER_DEV_ONLINE_EXTENSION( EconomyDevExtension, EconomyDevOnlineInternal::kDevExtension );
+} // namespace sw

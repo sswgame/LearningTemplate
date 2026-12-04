@@ -2,7 +2,7 @@
  * @file ModulesViewModel.h
  * @brief 모듈 창의 모델 — 카탈로그 · 해석, 종류 · 켜짐 필터, 고른 모듈, 켜고 끄기 미리보기(함께 꺼지고 켜지는 모듈), 프로젝트 매니페스트 고쳐 쓰기. ImGui 를 모릅니다.
  * @details 패널(`ModulesPanel`)은 표 · 상세 · 확인 창을 그리고 검색 글 · 팝업 열기만 든다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
- *          (언리얼 Plugins 창이 `IPluginManager` 데이터와 Slate 화면을 나누는 것과 같다). 쓰는 곳은 `Source/Games/<활성 게임>/SWGame.module.json` 의 `_listModuleOverride` 이고,
+ *          (언리얼 Plugins 창이 `IPluginManager` 데이터와 Slate 화면을 나누는 것과 같다). 쓰는 곳은 `Source/Game/Samples/<활성 게임>/SWGame.module.json` 의 `_listModuleOverride` 이고,
  *          적용은 Build(매니페스트가 구성 의존이라 ninja 가 다시 구성한다) 뒤 다시 시작이다.
  */
 #pragma once

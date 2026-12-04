@@ -69,11 +69,12 @@ patterns = [
     "^Engine/Graphics/RHI/IRHIDevice[.]h", # 장치는 ViewModel 이 값으로 모은다(`ProfilerViewModel::gatherGPUMemory`)
 ]
 # 기본 금지 폴더 — 여기 맞는 헤더는 `[panelViewAllowedFolders]` 의 폴더 접두나 `[panelViewAllowed]` 에 없으면 View 가 include 하지 못한다(차단 목록이 아니라 허용 목록 — 검토 A 1 · B 대안 ③④).
-# 새 엔진 · 개발 도구 · 게임 프레임워크 폴더는 이 표에 오르기 전까지 View 에서 막힌다. `patterns` 는 폴더 허용보다 앞선다(허용 폴더 안의 서비스 헤더를 막는다).
+# 새 엔진 · 개발 도구 · 게임 폴더는 이 표에 오르기 전까지 View 에서 막힌다. `patterns` 는 폴더 허용보다 앞선다(허용 폴더 안의 서비스 헤더를 막는다).
+# 값은 최상위 폴더 하나다. `Game/` 은 Samples 도 막지만, 에디터 · 확장 타깃은 TargetLayers 가드가 이미 Samples 를 막아 달라지는 것이 없다.
 defaultGuard = [
     "^Engine/",
     "^DevTools/",
-    "^GameFramework/",
+    "^Game/",
 ]
 
 # View 가드(`[panelViewGuard]`)를 받지 않는 층 · 폴더 · 파일(Source/Editor 기준) → 까닭. 층 이름이면 그 층 파일 전부, 아니면 그 경로 아래 파일이다.
@@ -105,28 +106,28 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 # 에디터 확장 모듈(`sw_add_editor_extension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.
 [extensionViewExempt]
-"GameFramework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimWatches.cpp" = "감시 값 등록 줄"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/Sample" = "샘플 게임이라 씬을 만든다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminLoginSubsystem.cpp" = "관리자 로그인 서브시스템이라 연결 상태를 쥔다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.cpp" = "서버 연결이라 네트워크 서비스를 쥔다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp" = "관리 도구 서브시스템이라 연결 · 명령 제공자를 쥔다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp" = "명령 제공자 확장 인터페이스"
-"GameFramework/Kits/Feature/World/Housing/Editor" = "맵 검사와 뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp" = "맥락 메뉴 명령 등록 줄"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
-"GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
-"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
-"GameFramework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
-"GameFramework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
-"GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
+"Game/Framework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
+"Game/Framework/Kits/Feature/Network/NetSimulation/Editor/NetSimWatches.cpp" = "감시 값 등록 줄"
+"Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample" = "샘플 게임이라 씬을 만든다"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminLoginSubsystem.cpp" = "관리자 로그인 서브시스템이라 연결 상태를 쥔다"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.cpp" = "서버 연결이라 네트워크 서비스를 쥔다"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp" = "관리 도구 서브시스템이라 연결 · 명령 제공자를 쥔다"
+"Game/Framework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp" = "명령 제공자 확장 인터페이스"
+"Game/Framework/Kits/Feature/World/Housing/Editor" = "맵 검사와 뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
+"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
+"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp" = "맥락 메뉴 명령 등록 줄"
+"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
+"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
+"Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
+"Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
+"Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
+"Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
+"Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
+"Game/Framework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
+"Game/Framework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
+"Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,
 # 아래 표의 층만 빠진다(새 층은 표에 오르기 전까지 가드를 받는다). 확장 모듈(`sw_add_editor_extension`)은 자기 모듈의 `Model` 폴더 밖 헤더가 View 헤더다.
@@ -178,11 +179,11 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyDrawerSubsystem 로 등록 표를 찾는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 "Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
-"GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelPreview.cpp · CharacterEditorPanelScene.cpp 다"
+"Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelPreview.cpp · CharacterEditorPanelScene.cpp 다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]
-"GameFramework/GameFrameworkExports.h" = "내보내기 매크로"
+"Game/Framework/GameFrameworkExports.h" = "내보내기 매크로"
 "Engine/EngineMinimal.h" = "엔진 최소 머리(형식 · 매크로)"
 "Engine/pch.h" = "모든 번역 단위의 미리 컴파일 머리 — CoreMinimal · EngineMinimal · EngineSharedPch 만 담는다"
 "Engine/Base/EngineSharedPch.h" = "엔진 기초 형식(핸들 · 값) — Engine/pch.h 가 담는다"
@@ -262,6 +263,6 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Engine/UserSettings/" = "사용자 설정 값"
 "Engine/VFX/" = "파티클 정의 값"
 "Engine/Window/" = "창 · DPI 값"
-"GameFramework/Kits/" = "키트 정의 값과 확장 모듈 자신의 View · Model 헤더"
-"GameFramework/Plugin/" = "에디터 확장 모듈 자신의 View · Model 헤더"
-"GameFramework/Runtime/" = "게임 프레임워크 정의 값(능력 · 일정 · 외형)을 확장 창이 그린다"
+"Game/Framework/Kits/" = "키트 정의 값과 확장 모듈 자신의 View · Model 헤더"
+"Game/Framework/Plugin/" = "에디터 확장 모듈 자신의 View · Model 헤더"
+"Game/Framework/Runtime/" = "게임 프레임워크 정의 값(능력 · 일정 · 외형)을 확장 창이 그린다"

@@ -1,0 +1,162 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardBattleGameModeComponent.h"
+#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct CardBattleViewComponentInternal
+        {
+            static constexpr float32 kPickThreshold = 0.5f;  ///< 축이 이보다 기울어야 한 장 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+            static constexpr float32 kCardWidth     = 1.0f;  ///< 카드 폭(m)
+            static constexpr float32 kCardLength    = 1.5f;  ///< 카드 길이(m)
+            static constexpr float32 kCardThickness = 0.05f; ///< 카드 두께(m)
+            static constexpr float32 kCardSpacing   = 1.2f;  ///< 손패 사이 간격(m)
+            static constexpr float32 kPickedLift    = 0.4f;  ///< 고른 카드를 들어 올리는 높이(m)
+            static constexpr float32 kPileX         = -5.0f; ///< 뽑을 더미 자리(m)
+            static constexpr float32 kDiscardX      = 5.0f;  ///< 버린 더미 자리(m)
+            static constexpr float32 kEnemyZ        = 5.0f;  ///< 상대 자리(m)
+
+            /** @brief 축 값의 방향(-1 · 0 · 1)입니다. */
+            static int32 computeStep( float32 axis )
+            {
+                return static_cast<int32>( axis > kPickThreshold ) - static_cast<int32>( axis < -kPickThreshold );
+            }
+        };
+    } // namespace
+
+    CardBattleViewComponent::CardBattleViewComponent()
+        : GameModeViewComponent( GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
+        , _cardViews{}
+        , _enemyViews{}
+        , _hudViewModel{ nullptr }
+        , _selectedCard{ 0 }
+        , _lastStep{ 0 }
+    {
+        setCanEverTick( true );
+    }
+
+    CardBattleViewComponent::~CardBattleViewComponent() = default;
+
+    void CardBattleViewComponent::onBeginPlay()
+    {
+        GameModeViewComponent::onBeginPlay();
+        _selectedCard = 0;
+        _lastStep     = 0;
+    }
+
+    void CardBattleViewComponent::onEndPlay()
+    {
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( pManager != nullptr )
+        {
+            _cardViews.destroyAll( *pManager );
+            _enemyViews.destroyAll( *pManager );
+        }
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+        GameModeViewComponent::onEndPlay();
+    }
+
+    void CardBattleViewComponent::updateView( GameObjectManager& manager, CardBattleGameModeComponent& director )
+    {
+        dispatchInput( manager, director );
+        _selectedCard = MathUtil::clamp( _selectedCard, 0, MathUtil::max( 0, director.getHandCount() - 1 ) ); // 낸 카드만큼 손이 줄었다
+        showBattle( manager, director );
+        updateHUD( director );
+    }
+
+    void CardBattleViewComponent::submitInput( const GameModeInput& input, CardBattleGameModeComponent& director )
+    {
+        const int32 step  = CardBattleViewComponentInternal::computeStep( input.getVector2D( _moveAction )._x );
+        const int32 fresh = step != _lastStep ? step : 0;
+        _lastStep         = step;
+        _selectedCard     = MathUtil::clamp( _selectedCard + fresh, 0, MathUtil::max( 0, director.getHandCount() - 1 ) );
+        // 낼 수 없는 카드는 디렉터가 거절한다 — 고른 자리는 결과로 바뀌지 않는다.
+        if ( input.wasActionTriggered( _confirmAction ) )
+            (void)director.playCard( _selectedCard );
+        if ( input.wasActionTriggered( _endTurnAction ) )
+            (void)director.endTurn(); // 카드를 내어 이겼으면 받지 않는다
+    }
+
+    void CardBattleViewComponent::showBattle( GameObjectManager& manager, const CardBattleGameModeComponent& director )
+    {
+        using Internal           = CardBattleViewComponentInternal;
+        const CardBattle& battle = director.getBattle();
+        const int32       count  = director.getHandCount();
+        const float32     firstX = -0.5f * Internal::kCardSpacing * static_cast<float32>( count - 1 );
+        const float3      cardScale{ Internal::kCardWidth, Internal::kCardThickness, Internal::kCardLength };
+        _cardViews.begin();
+        for ( int32 handIndex = 0; handIndex < count; ++handIndex )
+        {
+            const bool       bPicked = handIndex == _selectedCard;
+            const SRGBColor& color   = bPicked ? _pickedColor : director.isPlayable( handIndex ) ? _playableColor
+                                                                                                 : _disabledColor;
+            (void)_cardViews.show( manager, _cardPrefab, AbsolutePosition{
+                                                             float3{ firstX + Internal::kCardSpacing * static_cast<float32>( handIndex ), bPicked ? Internal::kPickedLift : 0.0f, 0.0f }
+            },
+                                   cardScale, 0.0f, color );
+        }
+        // 더미는 장수만큼 두꺼운 한 덩이로 보인다.
+        const auto showPile = [&]( float32 x, const CardPile& pile )
+        {
+            if ( pile.isEmpty() )
+                return;
+            const float32 thickness = Internal::kCardThickness * static_cast<float32>( pile.getCount() );
+            (void)_cardViews.show( manager, _cardPrefab, AbsolutePosition{
+                                                             float3{ x, thickness * 0.5f, 0.0f }
+            },
+                                   float3{ Internal::kCardWidth, thickness, Internal::kCardLength }, 0.0f, _pileColor );
+        };
+        showPile( Internal::kPileX, battle.getDrawPile() );
+        showPile( Internal::kDiscardX, battle.getDiscardPile() );
+        _cardViews.end( manager );
+
+        _enemyViews.begin();
+        if ( battle.getPhase() != MatchResult::Win )
+        {
+            (void)_enemyViews.show( manager, _enemyPrefab, AbsolutePosition{
+                                                               float3{ 0.0f, 0.0f, Internal::kEnemyZ }
+            },
+                                    float3{ 1.0f, 1.0f, 1.0f }, MathUtil::kPi, _enemyColor );
+        }
+        _enemyViews.end( manager );
+    }
+
+    void CardBattleViewComponent::updateHUD( const CardBattleGameModeComponent& director )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        if ( _hudViewModel == nullptr )
+            _hudViewModel = make_unique<CardBattleHUDViewModel>();
+        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
+        if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
+            (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
+        const CardBattle&              battle  = director.getBattle();
+        const CardBattleEffect* const  pIntent = director.findEnemyIntent();
+        const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.getCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
+        _hudViewModel->setPlayerHP( battle.getPlayerHP() );
+        _hudViewModel->setPlayerBlock( battle.getPlayerBlock() );
+        _hudViewModel->setEnemyHP( battle.getEnemy()._hp );
+        _hudViewModel->setEnemyIntent( pIntent != nullptr ? pIntent->_amount : 0 );
+        _hudViewModel->setEnergy( battle.getEnergy() );
+        _hudViewModel->setTurn( battle.getTurn() );
+        _hudViewModel->setCost( pPicked != nullptr ? pPicked->_cost : 0 );
+        _hudViewModel->setDrawCount( battle.getDrawPile().getCount() );
+        _hudViewModel->setResult( battle.getPhase() );
+    }
+} // namespace sw

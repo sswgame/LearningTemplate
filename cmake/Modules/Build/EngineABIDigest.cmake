@@ -32,8 +32,8 @@ function(sw_define_engine_abi_digest)
 		"${CMAKE_SOURCE_DIR}/Source/Host/ModuleAPI/*.h"
 		"${CMAKE_SOURCE_DIR}/Source/Host/ModuleAPI/*.xxx"
 		# GameFramework 는 Kits 까지 잡히지만 상관없다 — 스크립트가 Kits 를 빼고 해시하고, 결과가 같으면 파일을 다시 쓰지 않는다.
-		"${CMAKE_SOURCE_DIR}/Source/GameFramework/*.h"
-		"${CMAKE_SOURCE_DIR}/Source/GameFramework/*.xxx"
+		"${CMAKE_SOURCE_DIR}/Source/Game/Framework/*.h"
+		"${CMAKE_SOURCE_DIR}/Source/Game/Framework/*.xxx"
 	)
 	add_custom_command(
 		OUTPUT "${SW_ENGINE_ABI_DIGEST_HEADER}"

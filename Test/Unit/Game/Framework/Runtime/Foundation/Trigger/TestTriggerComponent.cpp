@@ -1,0 +1,168 @@
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Foundation/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Foundation/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Foundation/Subsystem/SceneNetLinkTestBinding.h"
+
+// TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 자동 저장 관리자를 게임 범위에 걸고 볼륨과 걷는 오브젝트를 둔 씬입니다. */
+    struct AutosaveVolumeRig
+    {
+        MemoryLocalStoreBackend         _database;
+        unique_ptr<LocalStoreSubsystem> _pStore;
+        SaveLock                        _saveLock;
+        AutosaveController              _autosave;
+        SubsystemCollection             _scope;
+        GameObjectManager               _manager;
+        GameObject*                     _pWalker{ nullptr };
+        SceneComponent*                 _pWalkerRoot{ nullptr };
+        TriggerComponent*               _pVolume{ nullptr };
+
+        AutosaveVolumeRig()
+            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
+        {
+            AutosaveRules settings;
+            settings._intervalSeconds = Duration::zero();
+            SW_REQUIRE_TRUE( _autosave.initialize( settings, *_pStore, _saveLock, SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, []( vector<uint8>& outBytes, float64& outPlayTime )
+            {
+                outBytes.push_back( 1 );
+                outPlayTime = 0.0;
+                return true;
+            } ),
+                                                   SW_DELEGATE_LAMBDA( AutosaveController::LoadDelegate, []( const string& slot, const AutosaveController::RestoreCompletedFunction& onCompleted )
+            {
+                (void)slot;
+                onCompleted( true );
+                return true;
+            } ) ) );
+            _autosave.update( 0.0f ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
+            _pStore->update();
+            SW_REQUIRE_TRUE( _scope.registerBorrowed( &_autosave ) );
+
+            GameObject* pVolumeObject = _manager.createGameObject( hashed_string( "Volume" ) );
+            (void)pVolumeObject->addComponent<SceneComponent>();
+            _pVolume = pVolumeObject->addComponent<TriggerComponent>();
+            SW_REQUIRE_TRUE( _pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
+            _pWalker     = _manager.createGameObject( hashed_string( "Walker" ) );
+            _pWalkerRoot = _pWalker->addComponent<SceneComponent>();
+            _pWalkerRoot->setWorldPosition( float3{ 100.0f, 0.0f, 0.0f } );
+            _manager.beginPlay();
+        }
+
+        void moveWalkerAndTick( float32 x )
+        {
+            _pWalkerRoot->setWorldPosition( float3{ x, 0.0f, 0.0f } );
+            _manager.update( 1.0f / 60.0f );
+        }
+    };
+} // namespace
+
+/** @brief [TriggerComponentTest] 한 번만 하는 볼륨은 두 번째 활성자를 거절하고, 관리자에 체크포인트 이름을 넘긴다 */
+SW_TEST_CASE( TriggerComponentTest, OnceFiresOnlyTheFirstTime )
+{
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    SW_EXPECT_FALSE( rig._pVolume->activate( nullptr ) );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_TRUE( rig._pVolume->hasFired() );
+    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+}
+
+/** @brief [TriggerComponentTest] 일을 못 하면(관리자가 없는 게임) 발동한 것으로 치지 않는다 */
+SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
+{
+    AutosaveVolumeRig   rig;
+    SubsystemCollection emptyScope;
+    {
+        game::ScopedGameScope scopedScope( emptyScope );
+        SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+        SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+    }
+    game::ScopedGameScope scopedScope( rig._scope );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+}
+
+/** @brief [TriggerComponentTest] 물리 몸이 없는 활성자는 거리로 들어오고, 반지름이 0 이면 재지 않는다(틱도 없다) */
+SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
+{
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    SW_EXPECT_FALSE( rig._pVolume->hasTickJobs() ); // 겹침만 받는 볼륨은 틱하지 않는다
+    rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
+    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+
+    rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
+    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
+    rig.moveWalkerAndTick( 50.0f );
+    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+    rig.moveWalkerAndTick( 1.5f );
+    SW_EXPECT_TRUE( rig._pVolume->hasFired() );
+    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+}
+
+/** @brief [TriggerComponentTest] 자동 저장 동작은 서버 판정이다(동작이 스스로 거른다) — 클라이언트 넷 월드는 진입을 받아도 저장을 부르지 않고(발동 아님), 서버 넷 월드는 부른다 */
+SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
+{
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    {
+        SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
+        SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+        rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
+        rig.moveWalkerAndTick( 1.0f ); // 거리로 들어와도 같다
+        SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+        SW_EXPECT_FALSE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+    }
+    SceneNetLinkTestBinding server( rig._manager, NetPeerRole::Server );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+}
+
+/** @brief [TriggerComponentTest] 읽히지 않는 진입 동작 글은 오류를 남기고, 고칠 때까지 볼륨이 일하지 않는다(맞은 동작만으로 돌지 않는다) */
+SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
+{
+    SW_EXPECT_LOG( "GameAction.Invalid" );
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    SW_EXPECT_FALSE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate); no.such.action" ) );
+    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+    SW_EXPECT_TRUE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+}
+
+/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldownSeconds`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
+SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
+{
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    rig._pVolume->setOnce( false );
+    rig._pVolume->setCooldown( Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    for ( uint32 frame = 0; frame < 40; ++frame )
+    {
+        rig._manager.update( 1.0f / 60.0f );
+    }
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
+}

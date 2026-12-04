@@ -283,8 +283,8 @@ class ShippingLinkCheckTest(unittest.TestCase):
         "App": ("Source/Host/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "GF_Housing", "unofficial::imgui", "ws2_32"]),
         "Engine": ("Source/Engine/", ["Core"]),
         "Core": ("Source/Core/", []),
-        "GameFramework": ("Source/GameFramework/", ["Engine"]),
-        "GF_Housing": ("Source/GameFramework/Kits/Feature/World/Housing/", ["GameFramework"]),
+        "GameFramework": ("Source/Game/Framework/", ["Engine"]),
+        "GF_Housing": ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework"]),
     }
 
     def test_runtime_closure_passes(self) -> None:
@@ -292,15 +292,15 @@ class ShippingLinkCheckTest(unittest.TestCase):
 
     def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
         graph = dict(self.RUNTIME)
-        graph["GameFramework"] = ("Source/GameFramework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
+        graph["GameFramework"] = ("Source/Game/Framework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
         graph["EngineDev"] = ("Source/EngineDev/", ["Engine"])
-        graph["GF_Housing"] = ("Source/GameFramework/Kits/Feature/World/Housing/", ["GameFramework", "GF_EditorPlugin_Housing"])
-        graph["GF_EditorPlugin_Housing"] = ("Source/GameFramework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
+        graph["GF_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "GF_EditorPlugin_Housing"])
+        graph["GF_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
         self.assertEqual(sorted(dev_kind_links(graph, ["App"])), [
             "App -> EditorModule (Source/Editor/)",
             "App -> EngineDev (Source/EngineDev/)",
-            "App -> GF_EditorPlugin_Housing (Source/GameFramework/Kits/Feature/World/Housing/Editor/)",
+            "App -> GF_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
         ])
 
 
@@ -311,8 +311,8 @@ class ShippingLinkCheckTest(unittest.TestCase):
                 self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/DevTools/)"])
 
     def test_dev_folder_targets_are_dev_kind(self) -> None:
-        graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Games/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
-        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Games/Playground/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
+        graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
+        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Playground/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):

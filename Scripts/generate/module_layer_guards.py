@@ -4,7 +4,7 @@
 Scripts/generate/module_layer_guards.py
 
 모듈 층 표(`Config/Rules/Layers/<모듈>Layers.toml`)를 CMake 가 읽는 `<모듈>Layers.cmake` 로 옮긴다. 표 하나가 모듈 폴더 하나를 맡는다(`LIST_LAYER_TABLE`):
-Engine(`Source/Engine`)과 GameFramework 런타임(`Source/GameFramework/Runtime`).
+Engine(`Source/Engine`)과 GameFramework 런타임(`Source/Game/Framework/Runtime`).
 
 왜 린트가 아니라 빌드인가. include 는 글자라 `#include "Engine/..."` 줄을 읽는 린트는 직접 include 만 본다.
 그래서 모듈의 CMakeLists 가 층마다 부분(OBJECT 라이브러리 — 오브젝트는 모듈 이미지 안)을 짓고, 부분마다 자기 층보다 위 층의

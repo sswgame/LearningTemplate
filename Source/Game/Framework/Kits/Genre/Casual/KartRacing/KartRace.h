@@ -1,0 +1,427 @@
+/**
+ * @file KartRace.h
+ * @brief 카트 경기 한 판의 규칙을 구현합니다.
+ * @details 출발 격자와 카운트다운을 처리하고, 체크포인트를 순서대로 지나야 한 바퀴로 인정한다(지름길 방지). 바퀴 수와 중심선 진행 거리로 실시간 순위를 구하고,
+ *          역주행을 감지하며, 랩 타임과 최고 기록을 남기고, 결승과 순위를 확정한다. 아이템 상자, 순위 가중 뽑기, 아이템 효과(바나나, 껍질, 유도, 부스터, 방어막, 1등 공격),
+ *          맞았을 때의 회전과 감속, AI 운전과 러버밴딩, 고스트 기록도 이 클래스가 다룬다.
+ *          차는 기반 `KinematicVehicleMotor` 이고 트랙이 그 차의 땅이다. 경기는 고정 걸음(`FixedStepTimer`)으로 돌고 난수는 시드를 고정(`GameRandom`)하므로
+ *          같은 입력이면 같은 경기가 나온다(리플레이, 락스텝). 차끼리의 충돌은 처리하지 않으며, 게임(물리)이 `KinematicVehicleMotor::addImpulse` 로 넣는다.
+ *
+ *          한 바퀴: 결승선(문 0)을 앞으로 지날 때 그 바퀴의 체크포인트(문 1..)를 모두 차례로 지났으면 바퀴가 오른다. 체크포인트를 뒤로 지나면 그 통과가
+ *          취소되고, 결승선을 뒤로 넘으면 바퀴가 내려간다. 그 바퀴 기록도 지우므로 앞뒤로 넘나들며 짧은 랩 타임을 만들 수 없다.
+ *          출발 격자는 결승선 뒤에 있으므로 처음 결승선을 지나면 1바퀴째가 시작된다. `getLapCount()` 바퀴를 마치면 결승이다.
+ *
+ *          순위 진행값은 (바퀴 - 1) x 길이 + 중심선 거리이다. 거리는 지금 사이에 있는 두 문의 거리로 잘라, 문을 건너뛴 차가 앞선 것처럼 보이지 않게 한다.
+ */
+#pragma once
+#include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
+#include "Core/Event/EventBuffer.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
+#include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
+#include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
+#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Gameplay/Match/MatchPhase.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class BitReader;
+    class BitWriter;
+    class ItemCatalog;
+    class KartTrack;
+
+    /** @brief 한 걸음의 양자화한 입력입니다. */
+    struct KartGhostFrame
+    {
+        int8  _throttle{ 0 }; ///< -127..127 이 -1..1 에 대응한다
+        int8  _steer{ 0 };
+        uint8 _buttons{ 0 }; ///< `KartGhost::kButton*` 비트이다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class KartGhost
+     * @brief 한 번의 주행 기록입니다. 출발 위치, 방향, 걸음 크기와 걸음마다의 입력을 가집니다.
+     */
+    class SW_KIT_API KartGhost
+    {
+    public:
+        static constexpr uint8      kButtonDrift   = 1u << 0;
+        static constexpr uint8      kButtonBoost   = 1u << 1;
+        static constexpr uint8      kButtonJump    = 1u << 2;
+        static constexpr uint8      kButtonUseItem = 1u << 3;
+        static constexpr FormatDesc kFormat{ "KGHT" };
+
+        KartGhost();
+
+        static KartGhostFrame        encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
+        static KinematicVehicleInput decodeInput( const KartGhostFrame& frame );
+        /** @brief 기록했다가 되돌린 것과 똑같은 입력을 반환합니다. 기록하는 차는 이 입력으로 달립니다. */
+        static KinematicVehicleInput quantizeInput( const KinematicVehicleInput& input ) { return decodeInput( encodeInput( input ) ); }
+        /** @brief 프레임 하나를 씁니다. 축이 -127..127 밖이면(-128) 아무것도 쓰지 않고 false 입니다. */
+        [[nodiscard]] static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
+        /** @brief 프레임 하나를 읽습니다. 비트가 모자라거나 축이 범위 밖이면 false 입니다. */
+        [[nodiscard]] static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
+
+        /** @brief 기록을 비우고 출발 위치, 방향(라디안), 걸음 크기를 설정합니다. */
+        void begin( const float3& startPosition, float32 startYaw, float32 step );
+        void record( const KinematicVehicleInput& input, bool bUseItem = false );
+        void setFinishTime( float32 finishTime ) { _finishTime = finishTime; }
+
+        /** @brief 바이트로 씁니다(세이브와 서버 순위표용). 프레임 하나라도 쓰지 못하면(`writeFrame`) false 이고 @p outBuffer 는 쓰면 안 됩니다. */
+        [[nodiscard]] bool serialize( vector<uint8>& outBuffer ) const;
+        /** @brief 바이트를 읽습니다. 형식이 다르거나 잘렸거나 걸음 크기 · 기록이 범위 밖이면 false 를 반환하고 상태는 그대로입니다. */
+        [[nodiscard]] bool deserialize( const uint8* pData, int32 byteCount );
+
+        const vector<KartGhostFrame>& getFrames() const { return _listFrame; }
+        int32                         getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
+        const float3&                 getStartPosition() const { return _startPosition; }
+        float32                       getStartYaw() const { return _startYaw; }
+        float32                       getStep() const { return _step; }
+        float32                       getFinishTime() const { return _finishTime; }
+
+    private:
+        vector<KartGhostFrame> _listFrame;
+        float3                 _startPosition;
+        float32                _startYaw;
+        float32                _step;
+        float32                _finishTime; ///< 0 이면 끝까지 달리지 않은 기록이다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class KartGhostPlayer
+     * @brief 고스트를 자기 차로 다시 돌립니다. 트랙의 땅과 부스트 패드를 기록할 때와 같이 씁니다(고스트와 트랙은 빌려 쓴다).
+     */
+    class SW_KIT_API KartGhostPlayer
+    {
+    public:
+        KartGhostPlayer();
+
+        /** @brief @p ghost 를 @p track 위에서 처음부터 돌릴 준비를 합니다. */
+        void initialize( const KartGhost& ghost, const KinematicVehicleSettings& settings, const KartTrack& track );
+        /** @brief 한 걸음 진행합니다. 기록이 끝났으면 false 를 반환합니다. */
+        bool step();
+        /** @brief 프레임 시간만큼(고정 걸음으로 나눠) 진행하고, 진행한 걸음 수를 반환합니다. */
+        int32 advance( GameSeconds frameTime );
+
+        bool                         isFinished() const;
+        int32                        getFrameIndex() const { return _frameIndex; }
+        const KinematicVehicleMotor& getMotor() const { return _motor; }
+
+    private:
+        KinematicVehicleMotor _motor;
+        FixedStepTimer        _timer;
+        const KartGhost*      _pGhost;
+        const KartTrack*      _pTrack;
+        int32                 _frameIndex;
+        int32                 _lastBoostPad;
+    };
+} // namespace sw
+
+namespace sw
+{
+    class Archive;
+    class KartGhost;
+    class KartTrack;
+    class ProjectileCatalog;
+    struct ProjectileDef;
+
+    /** @brief 경기 설정입니다. 값은 데이터(디렉터의 `_raceSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
+    REFLECT()
+    struct SW_KIT_API KartRaceRules
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        KartAIRules _ai{}; ///< AI 가 모는 차의 운전 수치. 비면 `KartRace::initialize` 가 거절한다
+        PROPERTY( Required, Min = 0.001, Units = s )
+        float32 _step{ 0.0f }; ///< 고정 걸음
+        PROPERTY( Required, Min = 0.0 )
+        Duration _countdownSeconds{};
+        PROPERTY( Required, Min = 0.0, Tooltip = "Time after the first finish before the rest is ranked as it stands" )
+        Duration _finishTimeoutSeconds{}; ///< 1등이 들어온 뒤 이 시간(초)이 지나면 남은 차를 지금 순위로 끝낸다
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _gridFirstDistance{ 0.0f }; ///< 결승선 뒤 첫 줄까지의 거리(m)
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _gridRowSpacing{ 0.0f }; ///< 줄 간격(m)이다. 한 줄에 두 대가 선다
+        PROPERTY( Required, Min = 0.0 )
+        Duration _wrongWayDelaySeconds{}; ///< 이 시간(초) 동안 거꾸로 달리면 역주행으로 본다
+        PROPERTY( Required, Min = 0.0 )
+        float32 _wrongWaySpeed{ 0.0f }; ///< 트랙 방향 속도가 이보다 크게 음수이면 거꾸로 달리는 것이다
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _kartRadius{ 0.0f }; ///< 아이템과 상자에 맞는 차의 반지름
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _itemBoxRadius{ 0.0f };
+        PROPERTY( Required, Min = 0.0 )
+        Duration _itemBoxRespawnSeconds{};
+        PROPERTY( Required, Min = 0.0 )
+        Duration _ownerGraceSeconds{}; ///< 쏜 차는 이 시간(초) 동안 자기 껍질에 맞지 않는다
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _dropBehindDistance{ 0.0f }; ///< 바나나를 놓는 거리(차 뒤쪽)
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _projectionRange{ 0.0f }; ///< 지난 거리 앞뒤로 이만큼 안에서만 중심선을 찾는다(트랙이 겹치는 경우를 위해서이다)
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _rubberBandDistance{ 0.0f }; ///< 1등과 이만큼 벌어지면 보너스가 최대가 된다
+        PROPERTY( Required, Min = 0.0 )
+        float32 _rubberBandMaxBonus{ 0.0f }; ///< AI 최고 속도 보너스이다(0.15 는 +15 %)
+        PROPERTY( Required, Min = 0.0 )
+        float32 _rubberBandLeadPenalty{ 0.0f }; ///< 사람보다 앞선 AI 1등의 최고 속도 감소량
+        PROPERTY( Required, Min = 0.0, Units = m )
+        float32 _redShellLockDistance{ 0.0f };
+        PROPERTY( Required ) // 글은 도(Radians 칸)
+        Radians _redShellLockAngle{};
+        PROPERTY( Required )
+        uint32 _seed{ 0 };
+        PROPERTY( Required )
+        bool _bRubberBand{ false };
+        PROPERTY( Required, Tooltip = "Races with item boxes; off is the only way to race without items" )
+        bool _bItems{ false }; ///< 아이템 상자가 있는 경기다 — 켜면 카탈로그가 필요하다(`KartRace::initialize`)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 사람 차가 한 걸음에 받는 입력입니다. 눌림(`_bBoostPressed`, `_bJumpPressed`, `_bUseItem`)은 다음 걸음 하나에만 반영합니다. */
+    struct KartRacerInput
+    {
+        KinematicVehicleInput _vehicle{};
+        uint8                 _bUseItem{ SW_FALSE };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 차 한 대의 경기 상태입니다. */
+    struct KartRacer
+    {
+        KinematicVehicleMotor    _motor{};
+        KartAIDriver             _ai{};
+        KinematicVehicleSettings _baseSettings{};
+        KartRacerInput           _input{};
+        vector<float32>          _listLapTime{};
+        hashed_string            _itemID{}; ///< 들고 있는 아이템이다(비어 있으면 없다)
+        float3                   _previousPosition{};
+        float32                  _distance{ 0.0f }; ///< 중심선 거리
+        float32                  _progress{ 0.0f }; ///< 순위 진행값
+        float32                  _lapStartTime{ 0.0f };
+        float32                  _bestLapTime{ 0.0f }; ///< 0 이면 아직 없다
+        float32                  _finishTime{ 0.0f };  ///< 0 이면 결승 전이거나 들어오지 못한 것이다
+        Countdown                _spinTime{};          ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
+        Countdown                _shieldTime{};
+        float32                  _wrongWayTime{ 0.0f };
+        float32                  _itemHeldTime{ 0.0f };
+        float32                  _speedScale{ 1.0f };  ///< 러버밴딩 배율
+        int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
+        int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
+        int32                    _place{ 0 };
+        int32                    _finishPlace{ 0 }; ///< 확정 순위이다(0 은 아직 정해지지 않음)
+        int32                    _lastBoostPad{ constant::invalid_index::kInt32 };
+        uint8                    _bAI{ SW_FALSE };
+        uint8                    _bFinished{ SW_FALSE };
+        uint8                    _bWrongWay{ SW_FALSE };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class KartRaceEventKind : uint8
+    {
+        RaceStarted = 0,
+        CheckpointMissed, ///< 결승선을 지났지만 체크포인트가 모자라다. `_value` 는 지난 수이다
+        LapCompleted,     ///< `_value` 는 마친 바퀴이고 `_time` 은 랩 타임이다
+        LapRevoked,       ///< 결승선을 뒤로 넘었다. `_value` 는 돌아간 바퀴이다
+        FinalLap,
+        NewBestLap,   ///< 경기 전체의 최고 기록이며 `_time` 을 쓴다
+        Finished,     ///< `_value` 는 순위이고 `_time` 은 기록이다
+        WrongWay,     ///< `_value` 가 1 이면 시작, 0 이면 끝이다
+        PlaceChanged, ///< `_value` 는 새 순위이다
+        ItemBoxTaken, ///< `_value` 는 상자 번호이고 `_itemID` 는 받은 아이템이다(비어 있으면 이미 들고 있었다)
+        ItemUsed,
+        Hit,           ///< `_racer` 는 맞은 차이고 `_other` 는 쏜 차이다
+        ShieldBlocked, ///< `_racer` 는 막은 차이다
+        BoostPad,
+        DriftCharged, ///< 드리프트가 미니터보 단계에 올랐다. `_value` 는 단계이다
+        MiniTurbo,    ///< 드리프트를 풀어 부스트했다. `_value` 는 단계이다
+        Landed,       ///< 뛰었다가 땅에 닿았다
+        RaceEnded,
+        Count
+    };
+
+    /** @brief 경기에서 일어난 일을 알리는 이벤트입니다. */
+    struct KartRaceEvent
+    {
+        using Kind = KartRaceEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `KartRaceEventKind` 이다
+        hashed_string   _itemID{};
+        float32         _time{ 0.0f };
+        optional<int32> _racer{};
+        optional<int32> _other{};
+        int32           _value{ 0 };
+        Kind            _kind{ Kind::RaceStarted };
+    };
+} // namespace sw
+
+namespace sw
+{
+    class KartProjectileQuery;
+
+    /**
+     * @class KartRace
+     * @brief 한 경기를 진행합니다. 트랙과 아이템 · 탄 카탈로그는 빌려 쓰므로 경기보다 오래 살아야 합니다.
+     * @details 카탈로그는 생성 인자로 받는다(기체 대전과 같은 길 — 경기가 게임 서비스를 찾지 않아 테스트 · 리플레이 · 서버가 같은 판을 그대로 연다).
+     * @code
+     *     if ( race.initialize( settings, track, &items, &projectiles ) == false ) { ... } // 아이템의 탄이 탄 카탈로그에 없다
+     *     (void)race.addRacer( kartSettings, false ); // 사람
+     *     (void)race.addRacer( kartSettings, true );  // AI
+     *     race.start();
+     *     // 매 프레임: race.setInput( 0, input ); race.update( deltaTime ); race.pollEvents( listEvent );
+     * @endcode
+     */
+    REFLECT()
+    class SW_KIT_API KartRace
+    {
+        friend class KartProjectileQuery;
+
+    public:
+        REFLECT_BODY();
+
+        KartRace();
+
+        /**
+         * @brief 경기를 엽니다. 아이템은 설정(`KartRaceRules::_bItems`)으로만 끕니다. 꺼진 경기만 세 카탈로그가 nullptr 이어도 됩니다.
+         * @param pItemCatalog 공통 아이템 카탈로그(아이템의 `KartItem` 조각)
+         * @param pRankTableCatalog 순위별 뽑기 표(`.kartitems.xml`)
+         * @return 아이템을 켠 채 카탈로그를 주지 않으면 오류를 남기고 false 이며 경기는 그대로입니다. 뽑기 표의 아이템에 `KartItem` 조각이 없거나,
+         *         날거나 놓이는 아이템의 탄(`KartItemFragment::_projectileID`)이 탄 카탈로그에 없어도 오류와 false 이고, 그 아이템은 써도 나가지 않습니다.
+         */
+        [[nodiscard]] bool initialize( const KartRaceRules& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
+                                       const ProjectileCatalog* pProjectileCatalog );
+        /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
+        [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
+        void                          setRacerAI( int32 racer, const KartAIRules& settings );
+        /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
+        void start();
+
+        void setInput( int32 racer, const KartRacerInput& input );
+        /** @brief 프레임 시간만큼 고정 걸음으로 진행하고, 진행한 걸음 수를 반환합니다. */
+        int32 update( GameSeconds frameTime );
+        /** @brief 한 걸음 진행합니다. */
+        void step();
+
+        /**
+         * @brief 차를 멈춰 세운 채 옮깁니다(코스 밖이나 낙사 구조, 테스트용). 옮겨도 문을 지난 것으로 치지 않습니다.
+         * @details 드리프트는 보상 없이 끊고, 부스트와 니트로는 남긴다(`KinematicVehicleMotor::reset` 은 니트로까지 비운다).
+         */
+        void placeRacer( int32 racer, const float3& position, float32 yaw );
+        /** @brief 차 @p racer 의 입력을 @p ghost 에 기록합니다(빌려 쓴다). 출발 위치에서 기록을 시작하고 결승에서 멈춥니다. */
+        void startGhostRecording( int32 racer, KartGhost& ghost );
+        /** @brief 아이템을 쥐여 줍니다(테스트와 이벤트용). 들고 있던 아이템은 바뀝니다. */
+        void giveItem( int32 racer, const hashed_string& itemID );
+        /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
+        [[nodiscard]] bool useItem( int32 racer );
+        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p item 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
+        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& item );
+        /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
+        float32 computeRubberBandScale( int32 racer ) const;
+
+        /**
+         * @brief 차마다 차체, 드리프트 상태, 받아 둔 입력, 랩 기록, 아이템, 진행, 타이머, 순위를 쓰고, 이어서 투사체, 아이템 상자 타이머, 순위 순서, 난수, 고정 걸음, 시간, 단계를 씁니다.
+         *        설정, 트랙, 아이템 카탈로그, 고스트(빌린 기록기)와 차마다의 기본 차 설정, AI 설정, 사람과 AI 의 구분(`addRacer` 와 `setRacerAI` 가 정한 값)은 저장하지 않는다.
+         *        이벤트는 읽을 때 비운다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 차 수나 상자 수가 다르거나, 모르는 아이템 id 이거나, 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         */
+        SW_DECLARE_STATE_IO();
+
+        /** @brief 단계입니다. `Waiting` 은 차를 더하는 때, `Warmup` 은 카운트다운(차가 서 있다), `InProgress` 는 경기 중이고 `Ended` 는 끝입니다(장르 공통 `MatchPhase`). */
+        MatchPhase       getPhase() const { return _phase; }
+        float32          getRaceTime() const { return _raceTime; }
+        float32          getCountdown() const { return _countdown.getRemaining(); }
+        float32          getBestLapTime() const { return _bestLapTime; }
+        int32            getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
+        const KartRacer* findRacer( int32 racer ) const;
+        /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findRacerAtPlace( int32 place ) const;
+        /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */
+        const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
+        bool                           isItemBoxActive( int32 boxIndex ) const;
+        const KartTrack*               getTrack() const { return _pTrack; }
+        void                           pollEvents( vector<KartRaceEvent>& outListEvent );
+
+    private:
+        bool isValidRacer( int32 racer ) const { return 0 <= racer && racer < static_cast<int32>( _listRacer.size() ); }
+        bool isKnownItem( const hashed_string& itemID ) const; ///< 빈 id 이거나 `KartItem` 조각이 붙은 아이템인지 반환한다(상태 읽기에서 쓴다)
+        /** @brief 아이템 @p itemID 의 `KartItem` 조각입니다. 아이템 카탈로그가 없거나 조각이 없으면 nullptr 입니다. */
+        const KartItemFragment* findKartItem( const hashed_string& itemID ) const;
+        /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 탄 카탈로그가 없거나 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. */
+        const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
+        KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
+        /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
+        void    pushVehicleEvents( int32 racer );
+        void    updateProgress( int32 racer );
+        void    finishLap( int32 racer );
+        void    finishRacer( int32 racer );
+        float32 computeProgress( const KartRacer& kart ) const;
+        void    updateItemBoxes( StepSeconds step );
+        void    updateProjectiles( float32 deltaTime );
+        /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
+        void explode( const ProjectileState& projectile, const KartItemFragment& item );
+        /** @brief 빨간 등껍질이 쫓을 차입니다. 원뿔 안에 없으면 비어 있습니다(곧게 나간다). */
+        optional<int32> pickRedShellTarget( int32 owner ) const;
+        /** @brief 아직 들어오지 않은 차 중 가장 앞선 차의 번호를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findLeaderInRace() const;
+        void            updatePlaces();
+        void            updateRubberBand( int32 racer );
+        void            resolveRaceEnd();
+        void            pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time );
+
+    private:
+        SW_CODEC_STATE vector<KartRacer>    _listRacer;
+        SW_CODEC_STATE ProjectileSimulation _projectiles;
+        SW_TRANSIENT NotificationBuffer<KartRaceEvent> _eventBuffer;
+        SW_TRANSIENT vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
+        SW_CODEC_STATE vector<Countdown> _listItemBoxTimer;           ///< 끝나 있으면 상자가 놓여 있는 것이다
+        SW_CODEC_STATE vector<int32>  _listPlaceOrder;                ///< 순위 순서로 나열한 차 번호
+        SW_TRANSIENT KartRaceRules    _settings;
+        SW_CODEC_STATE GameRandom     _random;
+        SW_CODEC_STATE FixedStepTimer _timer;
+        const KartTrack*              _pTrack;
+        const ItemCatalog*            _pItemCatalog;
+        const KartItemCatalog*        _pRankTableCatalog;
+        const ProjectileCatalog*      _pProjectileCatalog;
+        KartGhost*                    _pGhost;
+        PROPERTY( RuntimeState, Min = 0 )
+        float32                  _raceTime{ 0.0f };
+        SW_CODEC_STATE Countdown _countdown;
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _bestLapTime{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32            _firstFinishTime{ -1.0f }; ///< 0 보다 작으면 아직 아무도 들어오지 않은 것이다
+        SW_TRANSIENT int32 _ghostRacer;
+        PROPERTY( RuntimeState, Min = 0 )
+        int32                     _finishedCount{ 0 };
+        SW_CODEC_STATE MatchPhase _phase;
+    };
+} // namespace sw

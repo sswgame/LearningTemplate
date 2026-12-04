@@ -144,7 +144,7 @@ REFLECT_INTERFACE_TYPE = re.compile(r"\bREFLECT\(\s*Interface\b[^)]*\)\s*(?:clas
 TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microseconds|Milliseconds))\s*\(")   # 선언 자리만 — `x.get…(` · `p->get…(` · `A::get…(` 부르기는 뺀다
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
 CMAKE_FUNCTION_BODY = re.compile(r"^[ \t]*function\s*\(\s*(sw_[a-z0-9_]+)(.*?)^[ \t]*endfunction\s*\(", re.M | re.S | re.I)
-SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Foundation/", "Source/Engine/", "Source/GameFramework/")
+SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Foundation/", "Source/Engine/", "Source/Game/Framework/")
 SHIPPING_HEADER_SKIP_PARTS = ("/DevTools/", "/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
 COMPONENT_SUFFIX = "Component"
 
@@ -627,7 +627,7 @@ class NamingWordsRule(LintRule):
         assert shape_found["interface"] == {"Bad"}, shape_found   # 양성: I 없는 인터페이스. 음성: IGood
         timing_table = dict(table, _timingAccessorKeep={"getElapsedMicroseconds": "시계 형식"})
         timing_code = ("int64 getLastStepMicroseconds() const { return watch.getElapsedMicroseconds(); } int64 getElapsedMicroseconds() const; uint64 Foo::getPeakNanoseconds();")
-        assert find_code_problems(timing_code, timing_table, "Source/GameFramework/a.h")["timing"] == {"getLastStepMicroseconds"}   # 양성: 배포 헤더의 선언. 음성: 부르기 · 예외 표 · `A::` 정의
+        assert find_code_problems(timing_code, timing_table, "Source/Game/Framework/a.h")["timing"] == {"getLastStepMicroseconds"}   # 양성: 배포 헤더의 선언. 음성: 부르기 · 예외 표 · `A::` 정의
         for path in ("Source/Editor/a.h", "Test/Unit/Engine/a.h", "Source/DevTools/a.h", "Source/Engine/a.cpp"):
             assert find_code_problems(timing_code, timing_table, path)["timing"] == set(), path   # 음성: 배포에 없는 모듈 · 테스트 · .cpp
         assert find_first_base("public sw::Map<Key, Value>, private Other") == "Map" and find_first_base(None) == ""
@@ -667,13 +667,13 @@ class NamingWordsRule(LintRule):
             assert item in declared, (item, declared)
         assert split_lower_words("outbChanged", "variable") == ["changed"] and split_lower_words("inoutListCrumb", "variable") == ["crumb"]
         assert split_lower_words("D3D12Vector3D", "type") == ["vector"] and split_lower_words("setAxisTags", "function") == ["set", "axis", "tags"]
-        assert collect_path_names("Source/Games/Walk/WalkPath.h") == [("folder", "Games"), ("folder", "Walk"), ("file", "WalkPath")]
+        assert collect_path_names("Source/Game/Samples/Walk/WalkPath.h") == [("folder", "Game"), ("folder", "Samples"), ("folder", "Walk"), ("file", "WalkPath")]
         table_words = {"_words": {"a": ["scene", "key", "speed", "area", "mark", "hover", "rc", "at", "panel", "project"], "b": ["ghost"]}, "_keep": {},
-                      "_scopedWords": {"walk": {"paths": ["Source/Games"], "hint": "순회는 iterate"}, "settings": {"exceptPaths": ["Source/Editor"], "keepCompounds": ["ProjectSettings"], "hint": "Preferences"}},
+                      "_scopedWords": {"walk": {"paths": ["Source/Game/Samples"], "hint": "순회는 iterate"}, "settings": {"exceptPaths": ["Source/Editor"], "keepCompounds": ["ProjectSettings"], "hint": "Preferences"}},
                       "_externalPatterns": [r"^PFN_"], "_externalPaths": [".claude/skills/ponytail"], "_keepTerms": ["WorkArea"]}
-        found = find_word_problems([("type", "SceneWalkKey", "Source/Engine/a.h"), ("member", "_walkSpeed", "Source/Games/b.h"), ("member", "_ghostKey", "Source/a.h"),
+        found = find_word_problems([("type", "SceneWalkKey", "Source/Engine/a.h"), ("member", "_walkSpeed", "Source/Game/Samples/b.h"), ("member", "_ghostKey", "Source/a.h"),
                                ("variable", "rcWorkArea", "Source/a.h"), ("alias", "PFN_vkWeirdo", "Source/a.h"), ("function", "aimAtMark", "Source/a.h"),
-                               ("folder", "Walk", "Source/Games/Walk/x.h"), ("member", "_walkSpeed", "Test/Unit/Games/c.cpp")], table_words)   # 단위 테스트는 비춘 모듈 폴더의 범위
+                               ("folder", "Walk", "Source/Game/Samples/Walk/x.h"), ("member", "_walkSpeed", "Test/Unit/Game/Samples/c.cpp")], table_words)   # 단위 테스트는 비춘 모듈 폴더의 범위
         assert set(found) == {"SceneWalkKey", "aimAtMark"} and "iterate" in found["SceneWalkKey"] and "'aim'" in found["aimAtMark"], found
         found = find_word_problems([("type", "SettingsPanel", "Source/Editor/a.h"), ("type", "SettingsPanel", "Source/Engine/a.h"), ("type", "ProjectSettingsPanel", "Source/Editor/a.h")], table_words)
         assert list(found) == ["SettingsPanel"] and "Source/Editor/a.h" in found["SettingsPanel"], found   # exceptPaths 양성: 에디터의 settings. 음성: 엔진 · 표준 합성어

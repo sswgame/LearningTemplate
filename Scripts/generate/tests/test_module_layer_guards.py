@@ -62,10 +62,10 @@ class EngineLayerTableTest(unittest.TestCase):
         map_layer = dict(read_layer_table("GameFramework")["layer"])
         key = "Foundation/Save/Local/TestLocalStore.cpp"
         self.assertEqual(map_layer.get(key), 1)
-        source_dir = project_root / "Source" / "GameFramework" / "Runtime"
+        source_dir = project_root / "Source" / "Game" / "Framework" / "Runtime"
         with self.assertRaises(GeneratorError):
             require_no_stale_keys({key: 1}, (source_dir,), "GameFrameworkLayers.toml")
-        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / "GameFramework" / "Runtime"), "GameFrameworkLayers.toml")
+        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / "Game" / "Framework" / "Runtime"), "GameFrameworkLayers.toml")
 
 
 class LayerLookupTest(unittest.TestCase):

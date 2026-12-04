@@ -88,7 +88,7 @@ include(cmake/Modules/Build/CookTargets.cmake)
 # 모듈 매니페스트를 먼저 해석한다 — 모듈을 만드는 함수가 "켜져 있는가" 를 묻는다(`cmake/Modules/Build/ModuleManifest.cmake`).
 sw_resolve_module_manifests()
 
-# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → ModuleAPI → Editor → ModuleManager → App · Server → GameFramework/Games.
+# 순서: Core → ReflectionParser(Core 를 링크한다) → Foundation → Engine(파서가 있어야 리플렉션 단계가 선다) → ModuleAPI → Editor → ModuleManager → App · Server → Game(Framework · Samples).
 add_subdirectory(Source/Core)
 if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)
@@ -103,8 +103,7 @@ add_subdirectory(Source/Host/ModuleManager)
 add_subdirectory(Source/Host/App)
 add_subdirectory(Source/Host/Server)
 
-add_subdirectory(Source/GameFramework)
-add_subdirectory(Source/Games)
+add_subdirectory(Source/Game)
 
 # 온라인 부하 테스트 봇 — 개발 도구. 클라이언트 · 서버 키트가 함께 있는 개발 구성(Game 타깃)에서만 짓는다(배포물 · Client · Server 타깃에 없다).
 if(NOT SW_SHIPPING_BUILD AND SW_TARGET_TYPE STREQUAL "Game")

@@ -2,18 +2,18 @@
 // 저장소 앞의 커밋 · 충돌 수(Conflict 재시도율)가 일의 입구에서 세어지는지, 스냅샷 읽기 감사가 도중의 쓰기를 보지 않는지도 본다. 메모리 저장소(nogpu), `UnitTests.OnlineKits` 가 돌린다.
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
-#include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
-#include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
 

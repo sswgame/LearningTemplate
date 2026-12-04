@@ -34,17 +34,17 @@ class VerifyHistoryTest(unittest.TestCase):
         list_changed = parse_name_status("A\tTest/Unit/Engine/Foo/TestFoo.cpp\nM\tSource/Engine/Foo/Foo.cpp\nD\tSource/Gone.cpp\n"
                                          "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tTest/Unit/Editor/Panel/TestPanel.cpp\n"
                                          "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
-                                         "A\tTest/Unit/GameFramework/Kits/Feature/Inv/TestInv.cpp\n"
+                                         "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\n"
                                          "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
         list_test_file = ["Source/Engine/Foo/TestFoo.cpp", "Source/Engine/Bar/TestBar.cpp", "Source/Editor/Panel/TestPanel.cpp",
-                          "Source/GameFramework/Kits/Feature/Inv/TestInv.cpp"]
+                          "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"]
         assert find_feature_folder("Source/Engine/Foo/Foo.cpp", list_test_file) == "Source/Engine/Foo/"
         assert find_feature_folder("Source/Engine/Bar/Deep/Bar.cpp", list_test_file) == "Source/Engine/Bar/", "테스트 없는 폴더는 한 단계 위"
         assert find_feature_folder("Source/Engine/NoTests/X.cpp", list_test_file) is None
         map_folder = select_unit_folders(list_changed, list_test_file)
-        assert sorted(map_folder) == ["Source/Engine/Bar/", "Source/Engine/Foo/", "Source/GameFramework/Kits/Feature/Inv/"], map_folder   # 에디터 · 테스트 없는 폴더는 빠진다
+        assert sorted(map_folder) == ["Source/Engine/Bar/", "Source/Engine/Foo/", "Source/Game/Framework/Kits/Feature/Inv/"], map_folder   # 에디터 · 테스트 없는 폴더는 빠진다
         assert len(map_folder["Source/Engine/Foo/"]) == 3, "케이스 · 소스 · 스냅숏이 한 폴더로 모인다"
 
         list_scenario_file = ["Content/game/g/automation/new.scenario.xml", "Content/game/g/automation/old.scenario.xml",
@@ -68,7 +68,7 @@ class VerifyHistoryTest(unittest.TestCase):
                        "Source/Engine/Foo/Hidden.cpp": 'REFLECT( Meta = "Icon=Curve" )\nclass HiddenComponent : public Component\n{\n};\n#include "Hidden.cpp.gen.inl"\n'}
         assert [changed.path for changed in select_editor_files(header_changed, lambda path: header_text[path])] == ["Source/Engine/Foo/Light.h", "Source/Engine/Foo/Hidden.cpp"], \
             "메타만 바뀐 엔진 헤더 · .cpp 안의 리플렉션 형식(.cpp.gen.inl)"
-        editor_changed = [ChangedFile("M", path) for path in ("Source/GameFramework/Plugin/Editor/X.cpp", "Content/game/g/automation/editor/e.scenario.xml",
+        editor_changed = [ChangedFile("M", path) for path in ("Source/Game/Framework/Plugin/Editor/X.cpp", "Content/game/g/automation/editor/e.scenario.xml",
                                                               "Content/editor/fonts/i.glyphs.xml", "Content/game/g/automation/editor/golden/e.dx12.ppm")]
         assert len(select_editor_files(editor_changed, read_no_text)) == 3, "편집기 확장 · 편집기 시나리오 · 에디터 데이터(골든은 아니다)"
         editor_item = CtestItem(EDITOR_UNIT_TEST_ITEM, ("App.exe", "--test-editor", "-unattended", "-log-file=L/E.log", "--test-report=R/E.json"), "B/Bin")
@@ -82,8 +82,8 @@ class VerifyHistoryTest(unittest.TestCase):
             {"name": "UnitTests", "command": ["App.exe", "--test", "-unattended", "-log-file=L/UnitTests.log", "--test-report=R/UnitTests.json"],
              "properties": [{"name": "WORKING_DIRECTORY", "value": "B/Bin"}, {"name": "TIMEOUT", "value": 600.0}]},
             {"name": "UnitTests.OtherWorkingFolder", "command": ["App.exe", "--test", "--test-filter=FileSystemTest.*"]},
-            {"name": "UnitTests.Rpg", "command": ["App.exe", "--test", "--test-source=Source/GameFramework/Kits/Feature/Inv/,Source/Games/Rpg/"]},
-            {"name": "UnitTests.OnlineKits", "command": ["Bot.exe", "-test", "-test-source=Source/GameFramework/Kits/Online/"]},
+            {"name": "UnitTests.Rpg", "command": ["App.exe", "--test", "--test-source=Source/Game/Framework/Kits/Feature/Inv/,Source/Game/Samples/Rpg/"]},
+            {"name": "UnitTests.OnlineKits", "command": ["Bot.exe", "-test", "-test-source=Source/Game/Framework/Kits/Online/"]},
             {"name": "Scenario.g", "command": ["App.exe", "-scenario=game/g/automation/first.scenario.xml,game/g/automation/new.scenario.xml", "-scenario-keep-going",
                                                "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended", "-log-file=L/Scenario.g.log"]},
             {"name": "Scenario.g.sequence.pair", "command": ["cmake", "-DAPP=App.exe", "-DPAIR=game/g/automation/sequence/pair", "-P", "Run.cmake"],
@@ -95,7 +95,7 @@ class VerifyHistoryTest(unittest.TestCase):
         by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다
         assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/", "Source/Engine/Foo/"]
-        assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/GameFramework/Kits/Feature/Inv/", "게임 항목은 제 폴더 아래 것만"
+        assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/Game/Framework/Kits/Feature/Inv/", "게임 항목은 제 폴더 아래 것만"
         unit_command = by_item["UnitTests"].command
         assert "--record-missing-snapshots" in unit_command and f"--test-report={Path('O') / 'UnitTests.json'}" in unit_command
         assert f"-log-file={Path('O') / 'UnitTests.log'}" in unit_command and "-log-file=L/UnitTests.log" not in unit_command

@@ -35,7 +35,7 @@ class NewKitTest(unittest.TestCase):
         self.assertIn("sw_add_editor_extension(GF_EditorPlugin_ZzFishing)", self._files["Editor/CMakeLists.txt"])
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
-        prefix = f'#include "GameFramework/Kits/{GROUP}/ZzFishing/'
+        prefix = f'#include "Game/Framework/Kits/{GROUP}/ZzFishing/'
         for relative, text in self._files.items():
             for line in text.splitlines():
                 if line.startswith(prefix):
@@ -43,7 +43,7 @@ class NewKitTest(unittest.TestCase):
 
     def test_code_uses_only_names_the_repository_has(self) -> None:
         set_own = {"getEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
-        self.assertEqual(find_problems(self._files, f"GameFramework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
+        self.assertEqual(find_problems(self._files, f"Game/Framework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
         self.assertEqual(find_naming_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing"), [])

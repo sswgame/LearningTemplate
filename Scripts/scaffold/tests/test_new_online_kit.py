@@ -22,7 +22,7 @@ from scaffold.new_online_kit import GROUP, KIT_NAME_HEADER, KIT_ROOT, RANGE_HEAD
 from scaffold.tests.kit_skeleton_checks import find_naming_problems, find_problems  # noqa: E402
 
 NAME = "ZzGuildHall"
-INCLUDE_PATH = f"GameFramework/Kits/Feature/Online/{NAME}"
+INCLUDE_PATH = f"Game/Framework/Kits/Feature/Online/{NAME}"
 
 
 def read_repository_text(relative: str) -> str:
@@ -58,8 +58,8 @@ class NewOnlineKitTest(unittest.TestCase):
             for include in re.findall(r'#include "([^"]+)"', text):
                 if relative.startswith("Runtime/"):
                     self.assertNotIn("/Server/", include, f"{relative}: 공유 모듈은 클라이언트에도 든다")
-                if include.startswith("GameFramework/Kits/"):
-                    self.assertTrue(include.startswith((INCLUDE_PATH + "/", "GameFramework/Kits/Feature/Online/OnlineCore/")), f"{relative}: {include}")
+                if include.startswith("Game/Framework/Kits/"):
+                    self.assertTrue(include.startswith((INCLUDE_PATH + "/", "Game/Framework/Kits/Feature/Online/OnlineCore/")), f"{relative}: {include}")
 
     def test_code_uses_only_names_the_repository_has(self) -> None:
         self.assertEqual(find_problems(self._files, INCLUDE_PATH, NAME, {"Echo", "ResultName", "Table", "EchoIsInsideTheKitRange"}), [])
@@ -98,7 +98,7 @@ class NewOnlineKitTest(unittest.TestCase):
             (root / KIT_ROOT).mkdir(parents=True)
             self.assertIsNone(describe_invalid_request(root, NAME, GROUP))
             self.assertIn("PascalCase", describe_invalid_request(root, "guildHall", GROUP) or "")
-            other = root / "Source/GameFramework/Kits/Genre/Other"
+            other = root / "Source/Game/Framework/Kits/Genre/Other"
             other.mkdir(parents=True)
             (other / f"GF_{NAME}.module.json").write_text("{}", encoding="utf-8")
             self.assertIn("already exists", describe_invalid_request(root, NAME, GROUP) or "")

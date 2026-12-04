@@ -1,0 +1,142 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct RhythmGameModeComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "RHGM" };
+        };
+    } // namespace
+
+    RhythmGameModeComponent::RhythmGameModeComponent()
+        : _pChart{}
+        , _judge{}
+        , _session{}
+        , _listEvent{}
+    {
+    }
+
+    RhythmGameModeComponent::~RhythmGameModeComponent() = default;
+
+    bool RhythmGameModeComponent::initializeSession( RhythmPlaySession& outSession ) const
+    {
+        return outSession.initialize( *_pChart, _judge, _playSettings, isAutoPlayOn() ); // 거절하면 판이 까닭을 남긴다
+    }
+
+    bool RhythmGameModeComponent::startGame()
+    {
+        if ( acquireRequired( _chart, _pChart ) == false )
+            return false;
+        vector<TimingWindow> listWindow;
+        for ( const RhythmJudgeWindow& window : _playSettings._listWindow )
+        {
+            listWindow.push_back( window._window );
+        }
+        _judge.setWindows( listWindow );
+        RhythmPlaySession session;
+        if ( initializeSession( session ) == false )
+            return false;
+        _session = std::move( session );
+        return true;
+    }
+
+    void RhythmGameModeComponent::onGameStarted()
+    {
+        SW_LOG_INFO_ID( "Rhythm.Started", "[Rhythm] '%#' by '%#', %# lanes, %# judgments - song time and lanes arrive as commands", _pChart->getTitle().c_str(), _pChart->getArtist().c_str(),
+                        _pChart->getLaneCount(), _pChart->getJudgmentCount() );
+    }
+
+    bool RhythmGameModeComponent::isAcceptingInput() const
+    {
+        return isStarted() && _session.isFinished() == false && isAutoPlayOn() == false;
+    }
+
+    bool RhythmGameModeComponent::submitMusicTime( float32 seconds )
+    {
+        if ( isStarted() == false || _clock != RhythmClock::Music || _session.isFinished() )
+            return false;
+        _musicTime = MathUtil::max( _musicTime, seconds );
+        return true;
+    }
+
+    bool RhythmGameModeComponent::pressLane( int32 lane )
+    {
+        if ( isAcceptingInput() == false || lane < 0 || lane >= _pChart->getLaneCount() )
+            return false;
+        _session.press( lane, _musicTime );
+        return true;
+    }
+
+    bool RhythmGameModeComponent::releaseLane( int32 lane )
+    {
+        if ( isAcceptingInput() == false || lane < 0 || lane >= _pChart->getLaneCount() )
+            return false;
+        _session.release( lane, _musicTime );
+        return true;
+    }
+
+    void RhythmGameModeComponent::reportEvents()
+    {
+        _listEvent.clear();
+        _session.pollEvents( _listEvent );
+        for ( const RhythmEvent& event : _listEvent )
+        {
+            if ( event._kind == RhythmEvent::Kind::Judged )
+            {
+                getSoundQueue().queueEvent( event._grade.empty() ? _missedSound : _judgedSound );
+            }
+            else if ( event._kind == RhythmEvent::Kind::EmptyPress )
+            {
+                getSoundQueue().queueEvent( _emptyPressSound );
+            }
+            else if ( event._kind == RhythmEvent::Kind::Cleared )
+            {
+                SW_LOG_INFO_ID( "Rhythm.Cleared", "[Rhythm] cleared - score %#, max combo %#, accuracy %#%%, rank '%#'", _session.getScore(), _session.getMaxCombo(), _session.computeAccuracy(),
+                                _session.computeRank().c_str() );
+            }
+            else if ( event._kind == RhythmEvent::Kind::Failed )
+            {
+                SW_LOG_INFO_ID( "Rhythm.Failed", "[Rhythm] failed after %# of %# judgments", _session.getJudgedCount(), _pChart->getJudgmentCount() );
+            }
+        }
+    }
+
+    void RhythmGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        const float32 deltaTime = frameTime.count();
+        if ( _clock == RhythmClock::Simulation )
+            _musicTime += deltaTime;
+        _session.update( _musicTime );
+        reportEvents();
+        if ( _session.isFinished() )
+            finishMatch( _session.getState() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
+    }
+
+    void RhythmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        if ( _session.getState() == MatchResult::Win )
+            addMoneyResult( outListValue, _clearReward );
+    }
+
+    void RhythmGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( RhythmGameModeComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 판은 같은 채보 · 같은 판정 창으로 연 뒤에 읽는다(키트 계약).
+        if ( io.valueInitialized( _session, [this]( RhythmPlaySession& session )
+        { return _pChart != nullptr && initializeSession( session ); } ) )
+            io.end();
+    }
+} // namespace sw

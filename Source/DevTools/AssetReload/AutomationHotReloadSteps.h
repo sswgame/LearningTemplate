@@ -44,7 +44,7 @@ namespace sw
         static constexpr ConfigFileID<ModuleRebuildVariantTable> kConfigFile{ kDevConfigFile, "_moduleRebuildVariants" };
 
         /**
-         * @brief 판 머리의 기본 글입니다. CMake 는 파일이 없을 때만 이 글로 만들고(Games/Playground/CMakeLists.txt), 시나리오 끝에 실행기가 이 글로 되돌린다.
+         * @brief 판 머리의 기본 글입니다. CMake 는 파일이 없을 때만 이 글로 만들고(Game/Samples/Playground/CMakeLists.txt), 시나리오 끝에 실행기가 이 글로 되돌린다.
          * @details 디스크에서 읽은 글을 원본으로 맡기지 않는다. 앞 실행이 중간에 죽어 남긴 판을 원본으로 알고 되돌리면 그 판이 다음 실행까지 남는다.
          */
         PROPERTY( Required )

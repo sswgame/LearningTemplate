@@ -30,9 +30,9 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 
-#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Security/NetSecurity.h"
-#include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"

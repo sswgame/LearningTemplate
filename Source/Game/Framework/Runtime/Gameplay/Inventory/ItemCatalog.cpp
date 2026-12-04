@@ -1,0 +1,260 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
+
+#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
+
+#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ItemCatalogInternal
+        {
+            /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
+            [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
+            {
+                auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context, { "bodyShape" } );
+                if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
+                    return false;
+                const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
+                const int32 kindCount  = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
+                if ( kindCount != 1 )
+                {
+                    context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
+                    return false;
+                }
+                // 속성은 공통 조건 · 동작의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.
+                StringBuilder<constant::buffer::kMax256> text;
+                if ( params._set.has_value() )
+                {
+                    outCondition._setID = *params._set;
+                    outCondition._kind  = params._pieces > 0 ? EquipmentConditionKind::SetPieces : EquipmentConditionKind::SetComplete;
+                    if ( outCondition._setID.empty() )
+                        return false;
+                    if ( params._pieces > 0 )
+                        text.appendFormat( "setPieces(%#, %#)", outCondition._setID.c_str(), params._pieces );
+                    else
+                        text.appendFormat( "setComplete(%#)", outCondition._setID.c_str() );
+                }
+                else if ( params._equippedTag.has_value() || params._characterTag.has_value() )
+                {
+                    const bool        bEquipped = params._equippedTag.has_value();
+                    const string_view tagText   = bEquipped ? string_view( *params._equippedTag ) : string_view( *params._characterTag );
+                    outCondition._kind          = bEquipped ? EquipmentConditionKind::EquippedTag : EquipmentConditionKind::CharacterTag;
+                    outCondition._tag           = TagID::request( tagText );
+                    if ( outCondition._tag.isValid() == false )
+                        return false;
+                    text.appendFormat( "%#(%#)", bEquipped ? "equippedTag" : "tag", tagText );
+                }
+                else
+                {
+                    outCondition._kind = EquipmentConditionKind::BodyShape;
+                    text.append( "bodyShape(" );
+                    const uint32 openSize = text.size();
+                    StringUtil::forEachToken( string_view( pBodyShape ), XMLReadUtil::kListSeparators, [&]( string_view token )
+                    {
+                        if ( text.size() > openSize )
+                            text.append( ", " );
+                        text.append( token );
+                    } );
+                    if ( text.size() == openSize )
+                        return false;
+                    text.append( ')' );
+                }
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr );
+            }
+
+            /**
+             * @brief 키트가 선언한 모든 조각 이름입니다. 키트 DLL 이 없는 바이너리(에디터 · 서버 · 쿠커 · 다른 게임 모드)도 이 표로 오타와 안 올라온 키트의 조각을 가른다.
+             * @details 등록된 조각이 이 표에 없으면 읽기 오류라, 키트가 이름을 빠뜨리면 그 키트의 테스트가 진다.
+             */
+            static constexpr const utf8* kArrDeclaredFragment[] = {
+                "GridShape",            // GameFramework(ItemGridShape)
+                "AdventureIngredient",  // GF_ActionAdventure
+                "BattleRoyaleArmor",    // GF_BattleRoyale
+                "BattleRoyaleBackpack", // GF_BattleRoyale
+                "SurvivalHorrorItem",   // GF_SurvivalHorror
+                "MonsterHuntAlchemy",   // GF_MonsterHuntRPG
+                "RestaurantIngredient", // GF_RestaurantSim
+                "WesternFood",          // GF_OpenWorldWestern
+                "WesternClothing",      // GF_OpenWorldWestern
+                "WesternHuntWeapon",    // GF_OpenWorldWestern
+                "KartItem",             // GF_KartRacing
+                "PartyItem",            // GF_PartyArena
+                "MetroidvaniaTrinket",  // GF_Metroidvania
+#if !defined( SW_SHIPPING )
+                "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
+#endif
+            };
+
+            static string joinDeclaredNames()
+            {
+                StringBuilder<constant::buffer::kMax512> text;
+                for ( const utf8* pName : kArrDeclaredFragment )
+                {
+                    if ( text.size() > 0 )
+                        text.append( ", " );
+                    text.append( pName );
+                }
+                return string( text.view() );
+            }
+
+            /**
+             * @brief `Stats` · `Requires` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
+             */
+            [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
+            {
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires" };
+                bool                         bValid             = true;
+                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                {
+                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
+                        continue;
+                    const bool              bDeclared = XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
+                    const ItemFragmentType* pType     = ItemFragmentRegistry::find( child.getName() );
+                    if ( bDeclared == false )
+                    {
+                        if ( pType != nullptr )
+                        {
+                            context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
+                                              outDef._id.c_str(), child.getName() );
+                        }
+                        else
+                        {
+                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), joinDeclaredNames() );
+                        }
+                        bValid = false;
+                        continue;
+                    }
+                    if ( pType == nullptr )
+                    {
+                        if ( VectorUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
+                        { return XMLNode::isSameName( opaque._elementName.c_str(), child.getName() ); } ) )
+                        {
+                            context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), child.getName() );
+                            bValid = false;
+                            continue;
+                        }
+                        outDef._listOpaqueFragment.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
+                        continue;
+                    }
+                    if ( VectorUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
+                    { return slot._pType == pType; } ) )
+                    {
+                        context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
+                        bValid = false;
+                        continue;
+                    }
+                    shared_ptr<const void> pValue = pType->_pfnRead( child, context );
+                    if ( pValue == nullptr )
+                    {
+                        bValid = false; // 오류는 조각 읽기가 남겼다
+                        continue;
+                    }
+                    outDef._listFragment.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
+                }
+                return bValid;
+            }
+        };
+    } // namespace
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ItemFragmentType::getEntries, const ItemFragmentType, "ItemFragmentRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
+
+    /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
+    SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
+
+    bool ItemDef::hasTag( const hashed_string& tag ) const
+    {
+        return VectorUtil::contains( _listTag, tag );
+    }
+
+    bool ItemDef::hasTagUnder( TagID parentTag ) const
+    {
+        return VectorUtil::containsIf( _listTag, [&]( const hashed_string& ownTag )
+        { return TagID::request( ownTag.view() ).isSubtagOf( parentTag ); } );
+    }
+
+    int32 ItemCatalog::getMaxStack( const hashed_string& id ) const
+    {
+        const ItemDef* pDef = find( id );
+        return pDef != nullptr ? pDef->_maxStack : 1;
+    }
+
+    GridInventory::ShapeDelegate ItemCatalog::makeShapeLookup() const
+    {
+        const ItemCatalog* pCatalog = this;
+        return SW_DELEGATE_LAMBDA( GridInventory::ShapeDelegate, [pCatalog]( const hashed_string& itemID, GridItemShape& outShape )
+        {
+            const ItemDef* pItem = pCatalog->find( itemID );
+            if ( pItem == nullptr )
+                return false;
+            const ItemGridShape* pShape = pItem->findFragment<ItemGridShape>();
+            outShape._width             = pShape != nullptr ? pShape->_width : 1;
+            outShape._height            = pShape != nullptr ? pShape->_height : 1;
+            outShape._maxStack          = pItem->_maxStack;
+            return true;
+        } );
+    }
+
+    uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    {
+        using Element                          = XMLCatalogElement<ItemCatalog>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&ItemCatalog::loadItem>( "Item" ),
+        };
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result._loadedCount;
+    }
+
+    bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
+    {
+
+        // 적지 않은 칸은 ItemDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 깨짐 정책은 그 아이템을 넣지 않는 오류다(자르지 않는다).
+        auto [def, bValid] = XMLFields::readProperties<ItemDef>( node, context );
+        if ( def._id.empty() )
+            return false;
+        const utf8* const pID = def._id.c_str();
+        if ( def._name.empty() )
+            def._name = pID;
+        if ( def._maxDurability > 0.0f && def._maxStack > 1 )
+        {
+            // 칸마다 내구도가 따로라 겹칠 수 없다. 1 로 자르면 데이터의 겹침 수가 말없이 사라진다.
+            context.addError( "ItemCatalog.DurabilityStacks", "item '%#' has durability and maxStack %# - an item with durability does not stack (maxStack 1)", pID, def._maxStack );
+            bValid = false;
+        }
+        const XMLNode statNode = node.findChild( "Stats" );
+        if ( statNode )
+            def._stats.addAttributes( statNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 빈 스탯이다
+        bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
+        {
+            return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
+        } ) && bValid;
+        bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
+        if ( bValid == false )
+        {
+            context.addError( "ItemCatalog.ItemInvalidFieldsSkipped", "item '%#' has invalid fields - skipped", pID );
+            return false;
+        }
+        add( def );
+        return true;
+    }
+} // namespace sw
+
+namespace sw
+{
+    /** @brief `ItemCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
+    SW_MODULE_SHARED_ASSET_CACHE( Items, ItemCatalog, SW_GF_API, ItemCatalog::kAssetType.withLoader( AssetTypeLoader::of<ItemCatalog>( MemoryTag::Game ) ) );
+} // namespace sw

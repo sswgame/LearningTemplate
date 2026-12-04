@@ -32,7 +32,7 @@ RATCHET_COMMAND = "py -3 -m Scripts lint folder-layout --ratchet"
 BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type: 파일 이름 = 주 형식, stem:<낱말>: 잡동사니 파일 줄기) → 수. 새 파일만 멈춘다. "
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
-ONLINE_KIT_ROOT = "Source/GameFramework/Kits/Feature/Online/"
+ONLINE_KIT_ROOT = "Source/Game/Framework/Kits/Feature/Online/"
 KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기준선에 세지 않고 낡은 예외 판정에만 쓴다)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
@@ -190,17 +190,17 @@ class FolderLayoutRule(LintRule):
         return count_rows(found)
 
     def self_check(self) -> None:
-        table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/GameFramework/Runtime/"], "_componentSuffixes": ["Component"]}
+        table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/Game/Framework/Runtime/"], "_componentSuffixes": ["Component"]}
         list_problem = find_problems(["Source/Engine/Utils/A.h", "Source/Engine/utils/B.h", "Source/Engine/X/Component/FooComponent.h",
-                                    "Source/Engine/X/Component/FooQuery.h", "Source/GameFramework/Runtime/Component/Any.h", "Test/Unit/Engine/X/Component/T.cpp"], table)
+                                    "Source/Engine/X/Component/FooQuery.h", "Source/Game/Framework/Runtime/Component/Any.h", "Test/Unit/Engine/X/Component/T.cpp"], table)
         assert list_problem == ["Source/Engine/Utils/: 잡동사니 폴더 'Utils' — 기능 이름으로", "Source/Engine/utils/: 잡동사니 폴더 'utils' — 기능 이름으로",
                                "Source/Engine/X/Component/FooQuery.h: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)"], list_problem
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성
-        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h", banned) is None   # 음성: 온라인 키트 뼈대 자리
-        assert find_banned_stem("Test/Unit/GameFramework/Kits/Feature/Online/Chat/Runtime/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
-        assert find_banned_stem("Test/Unit/GameFramework/Kits/Feature/Online/Chat/Runtime/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
+        assert find_banned_stem("Source/Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h", banned) is None   # 음성: 온라인 키트 뼈대 자리
+        assert find_banned_stem("Test/Unit/Game/Framework/Kits/Feature/Online/Chat/Runtime/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
+        assert find_banned_stem("Test/Unit/Game/Framework/Kits/Feature/Online/Chat/Runtime/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
         assert find_banned_stem("Source/Engine/Gameplay/TypeRegistry.h", banned) is None   # 음성: 끝 낱말이 아니다
 
         assert find_main_type_problem("Source/A/Foo.h", "namespace sw { class SW_API Foo final { }; }", True) is None

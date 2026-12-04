@@ -1,0 +1,163 @@
+#include "pch.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/String/StringUtil.h"
+#include "Core/Time/WallClock.h"
+
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeService.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
+#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 거래 키트의 서버 조립 — 거래 서비스(양쪽 확정 → 원장 분개 하나로 정산)와 바인딩을 만든다. 상대 찾기는 계정 키트(필수), 다른 서버의 상대는 접속 상태,
+// 계정 잔액 상한과 이전 가능 여부는 경제 키트의 원장 정책을 받는다(필수 의존).
+// 설정은 `TradeKitConfig` 이다.
+
+namespace sw
+{
+    /** @brief 거래 키트의 서버 설정입니다. */
+    REFLECT()
+    struct TradeKitConfig
+    {
+        REFLECT_BODY();
+        /** @brief 거래할 수 있는 자산 id 접두어입니다(예: `cur.gold`, `item.`). 하나는 있어야 합니다. */
+        PROPERTY( Required )
+        vector<string> _listTradablePrefix{};
+        /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _maxLegsPerSide{ 0 };
+        /** @brief 닫힌 거래 레코드의 TTL 입니다. TTL 쓸기가 닫은 뒤 이 기간이 지난 거래를 지웁니다(분쟁 조회 기간). */
+        PROPERTY( Required )
+        ServiceTTLConfig _closedSessionTTL{};
+        /** @brief 신청이 답을 기다리는 시간입니다. 지나면 거래가 닫힌다. */
+        PROPERTY( Required, Min = 1000, Max = 600000 )
+        Duration _inviteTimeoutMs{};
+        /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간입니다. 지나면 거래가 닫힌다. */
+        PROPERTY( Required, Min = 1000, Max = 3600000 )
+        Duration _idleTimeoutMs{};
+    };
+
+    namespace
+    {
+        /** @brief 설정의 접두어로 거래 가능 여부를 답하는 거래 정책입니다. 게임이 더 세밀한 규칙을 원하면 자기 정책으로 조립합니다. */
+        class PrefixTradePolicy final : public ITradePolicy
+        {
+        public:
+            vector<string> _listTradablePrefix;
+            int32          _maxLegsPerSide;
+            PrefixTradePolicy()
+                : _listTradablePrefix{}
+                , _maxLegsPerSide{ 0 }
+            {
+            }
+
+            bool isTradable( string_view assetID ) const override
+            {
+                return VectorUtil::containsIf( _listTradablePrefix, [&]( const string& prefix )
+                { return StringUtil::startsWith( assetID, prefix ); } );
+            }
+            int32 getMaxLegsPerSide() const override { return _maxLegsPerSide; }
+        };
+
+        /**
+         * @class TradeOnlineServerKit
+         * @brief 거래 키트의 서버 조립입니다.
+         */
+        // 원장 정책은 필수다. 정산이 계정 상한과 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 유료 재화가 상대 계정으로 간다.
+        class TradeOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy, IAccountDirectory>, OnlineKitOptional<AccountPresence, IBalanceChangedListener>>
+        {
+        public:
+            TradeOnlineServerKit()
+                : _policy{}
+                , _serviceSettings{}
+                , _service{}
+                , _server{}
+            {
+            }
+
+            [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
+            {
+                TradeKitConfig kitConfig;
+                expected<void> result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
+                    return result;
+                if ( kitConfig._listTradablePrefix.empty() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradablePrefix entry (an asset id prefix)" } );
+                _policy._listTradablePrefix                = std::move( kitConfig._listTradablePrefix );
+                _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
+                _serviceSettings._inviteTimeout            = kitConfig._inviteTimeoutMs;
+                _serviceSettings._idleTimeout              = kitConfig._idleTimeoutMs;
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
+                if ( registerServerServiceResult.has_value() == false )
+                    return registerServerServiceResult;
+                return addTTLRule( context, entry,
+                                   TradeStoreLogic::makeTTLRule( kitConfig._closedSessionTTL.getExpireAfter() ), kitConfig._closedSessionTTL );
+            }
+
+            expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
+            {
+                _service.initialize( *context._pStore, _policy, interfaces.get<const ILedgerPolicy>(), context._serverID, _serviceSettings );
+                // 상대 찾기와 원장 정책은 필수 키트라 정렬이 없으면 기동 오류로 막았다.
+                _server.initialize( &_service, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._pMetricRegistry );
+                _server.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
+                _service.recoverOwnedTrades( WallClock::nowUnixMilliseconds() );              // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다
+                return {};
+            }
+
+            /**
+             * @brief 거래 레코드는 정산 분쟁의 근거라 닫힌 뒤 보존 기간(`_closedRetentionDays`)까지 남기고 보존 규칙이 지운다 — 원장 분개와 같은 보존 예외(GDPR 17 조 3 항 (b) · (e)).
+             *        열린 거래는 만료가 닫고, 지운 계정이 낀 정산은 원장의 AccountDeleted 로 PartyLeft 실패가 된다. 따로 지울 표가 없다.
+             */
+            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; }
+
+            /** @brief 종료 드레인이 기다릴 진행 중인 일 — 정산을 맡긴 요청과 열려 있는 거래(재시작 복구가 마무리하지만 서버가 비는 동안 끝나는 편이 낫다). */
+            int32 getOpenJobCount() const override { return _service.getPendingCount() + _service.getOpenTradeCount(); }
+
+            void beginShutdown( const ServerShutdownNotice& notification ) override
+            {
+                // 새 일을 막는 길은 없고(클라이언트는 `kShutdownNotice` 로 먼저 사유를 받는다) 드레인이 끝나기를 기다리는 일의 수만 남긴다 — 운영자가 왜 오래 걸리는지 로그로 본다.
+                SW_LOG_INFO_ID( "TradeOnlineServerKit.TradeKitShutdownDrain", "Trade kit: shutdown drain starts with %# open job(s), grace %# s", getOpenJobCount(), notification._graceSeconds );
+            }
+
+            void stop() override
+            {
+                if ( isStarted() )
+                    _server.shutdown();
+            }
+
+            void shutdown() override
+            {
+                // 거래 로직은 맡긴 정산 일을 회수한 뒤(저장소를 종료한 뒤) 종료한다 — 정산 중 거래는 재시작 복구가 마무리한다.
+                if ( isStarted() )
+                    _service.shutdown();
+            }
+
+        private:
+            PrefixTradePolicy _policy;
+            TradeLogicDesc    _serviceSettings; ///< 키트 설정의 시한(필수)
+            TradeLogic        _service;
+            TradeService      _server;
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    SW_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
+} // namespace sw
+
+#include "TradeOnlineServerKit.cpp.gen.inl"
