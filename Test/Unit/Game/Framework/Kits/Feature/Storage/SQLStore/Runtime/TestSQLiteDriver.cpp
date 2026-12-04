@@ -11,20 +11,6 @@
 #include <algorithm>
 #include <limits>
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // SQLiteDriverTest · SQLDriverRegistryTest — 드라이버 계약을 실제 SQLite(메모리 DB)로 본다: 값 왕복, 매개변수가 문장이 되지 않음, 한 문 규칙, 자리 수,
 // 제약 종류, 바뀐 행 수, 실패 뒤 문장 재사용, 여는 실패. 등록표는 이름 찾기와 범위 등록(nogpu, 외부 DB 없음).
 
@@ -53,7 +39,7 @@ namespace
 SW_TEST_CASE( SQLDriverRegistryTest, UnknownNameExplainsWhatIsAvailable )
 {
     string error;
-    error = describeError( SQLDriverRegistry::findDriver( "no_such_driver" ) );
+    error = test::describeError( SQLDriverRegistry::findDriver( "no_such_driver" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos );
     SW_EXPECT_TRUE( error.find( "sqlite" ) != string::npos ); // 있는 드라이버를 알려 준다 — 다른 드라이버로 대신하지 않는다
@@ -250,19 +236,19 @@ SW_TEST_CASE( SQLiteDriverTest, OpenFailuresExplainAndLeaveNoConnection )
     ISQLDriver* pDriver = SQLiteDriverTestUtil::findDriver();
     SW_REQUIRE_NOT_NULL( pDriver );
     string error;
-    error = describeError( pDriver->openConnection( "", "" ) );
+    error = test::describeError( pDriver->openConnection( "", "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 
     error.clear();
     const AbsolutePath garbagePath = test::makeScratchPath( "not_a_database.db" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( garbagePath, "this file is long enough that SQLite reads a header from it and refuses it as not a database at all." ).has_value() );
-    error = describeError( pDriver->openConnection( garbagePath.str(), "" ) ); // 설정 문장이 파일 머리를 읽다 진다 — 핸들을 닫고 까닭을 돌려준다
+    error = test::describeError( pDriver->openConnection( garbagePath.str(), "" ) ); // 설정 문장이 파일 머리를 읽다 진다 — 핸들을 닫고 까닭을 돌려준다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( garbagePath.str() ) != string::npos );
 
     error.clear();
-    error = describeError( pDriver->openConnection( test::makeScratchPath( "no_such_folder" ).join( "x.db" ).str(), "" ) );
+    error = test::describeError( pDriver->openConnection( test::makeScratchPath( "no_such_folder" ).join( "x.db" ).str(), "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

@@ -10,20 +10,6 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 using namespace sw;
 
 namespace
@@ -680,11 +666,11 @@ SW_TEST_CASE_F( RESPStoreTest, InitializeNeedsTransportAndAddress )
     config._address = NetAddress::makeLoopback( FakeRESPServer::kPort );
     StreamTransportDesc settings;
     settings._ioThreadCount = 0;
-    error                   = describeError( _store.initialize( nullptr, settings, config, nullptr ) );
+    error                   = test::describeError( _store.initialize( nullptr, settings, config, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
     error.clear();
-    error = describeError( _store.initialize( _network.createTransport(), settings, RESPStoreDesc{}, nullptr ) );
+    error = test::describeError( _store.initialize( _network.createTransport(), settings, RESPStoreDesc{}, nullptr ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 }

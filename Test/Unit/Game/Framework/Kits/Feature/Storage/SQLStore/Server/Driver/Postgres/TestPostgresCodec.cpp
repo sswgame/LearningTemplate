@@ -7,20 +7,6 @@
 
 #include <limits>
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // PostgresCodecTest — PostgreSQL 드라이버의 변환을 DB 없이 본다: 자리표시자 바꾸기, 매개변수 인코딩(NUL · 자리 수 · 빈 바이트), 이진 칸 읽기(길이는 믿지 않는다), SQLSTATE 분류, 전송 보안 판정(nogpu).
 
 /**
@@ -139,11 +125,11 @@ SW_TEST_CASE( PostgresCodecTest, ParameterCountMustMatch )
     const SQLValue     arrParam[] = { SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
     PostgresParameters parameters;
     string             error;
-    error = describeError( PostgresCodec::encodeParameters( arrParam, 1, 2, parameters ) );
+    error = test::describeError( PostgresCodec::encodeParameters( arrParam, 1, 2, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     error.clear();
-    error = describeError( PostgresCodec::encodeParameters( arrParam, 2, 1, parameters ) );
+    error = test::describeError( PostgresCodec::encodeParameters( arrParam, 2, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_TRUE( PostgresCodec::encodeParameters( nullptr, 0, 0, parameters ) );
@@ -159,7 +145,7 @@ SW_TEST_CASE( PostgresCodecTest, TextWithNulIsRefusedNotTruncated )
     const SQLValue     arrParam[] = { SQLValue::makeText( withNul ) };
     PostgresParameters parameters;
     string             error;
-    error = describeError( PostgresCodec::encodeParameters( arrParam, 1, 1, parameters ) );
+    error = test::describeError( PostgresCodec::encodeParameters( arrParam, 1, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -195,7 +181,7 @@ SW_TEST_CASE( PostgresCodecTest, IntegerLengthIsNotTrusted )
     string      error;
     SQLValue    value;
     const uint8 arrByte[16] = {};
-    error                   = describeError( PostgresCodec::decodeColumn( kOidInt8, arrByte, 0, value ) );
+    error                   = test::describeError( PostgresCodec::decodeColumn( kOidInt8, arrByte, 0, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt8, arrByte, 16, value ) );
@@ -230,7 +216,7 @@ SW_TEST_CASE( PostgresCodecTest, UnknownTypeIsRefused )
     string      error;
     SQLValue    value;
     const uint8 arrByte[8] = {};
-    error                  = describeError( PostgresCodec::decodeColumn( kOidFloat8, arrByte, 8, value ) );
+    error                  = test::describeError( PostgresCodec::decodeColumn( kOidFloat8, arrByte, 8, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -264,7 +250,7 @@ SW_TEST_CASE( PostgresCodecTest, EmptyConnectionStringIsRefused )
     string      error;
     ISQLDriver* pDriver = SQLDriverRegistry::findDriver( "postgres" ).value_or( nullptr );
     SW_REQUIRE_NOT_NULL( pDriver );
-    error = describeError( pDriver->openConnection( "", "" ) );
+    error = test::describeError( pDriver->openConnection( "", "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

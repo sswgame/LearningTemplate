@@ -9,20 +9,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // PropScatterTest — 흩뿌릴 모델 검사(구간 머티리얼: 이름 · 머티리얼 필수, 겹침 거절, 컴포넌트 머티리얼과 함께 적으면 거절, 구간 없는 모델은 컴포넌트 머티리얼)와
 // 비중 고르기 · 배치의 결정성, Placement 채널 마스크 볼륨 비우기. 마스크 테스트만 씬(오브젝트 관리자)을 쓴다. nogpu.
 
@@ -73,7 +59,7 @@ SW_TEST_CASE( PropScatterTest, SectionAndComponentMaterialAreExclusive )
 {
     sw::string                       error;
     sw::vector<sw::PropScatterModel> listTree{ makeTree( "common/models/tree_a.mesh" ) };
-    error = describeError( sw::PropScatterPlacement::validateModels( listTree, "game/park/materials/palette.material" ) );
+    error = sw::test::describeError( sw::PropScatterPlacement::validateModels( listTree, "game/park/materials/palette.material" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 

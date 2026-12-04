@@ -21,20 +21,6 @@
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // SQLServiceStoreTest · ServiceStoreParityTest — SQL 서비스 저장소: 가짜 드라이버로 문장 · 트랜잭션 · 실패 처리를 보고, 실제 SQLite 가 메모리 구현과 같은 시나리오를 같은 결과로 지나는지 본다.
 // 서버 키트 케이스다(Game 타깃의 `App --test`, nogpu). PostgreSQL 은 쓰지 않는다 — 외부 DB 없이 돈다.
 
@@ -133,7 +119,7 @@ namespace
             StringBuilder<constant::buffer::kMax128> migrationFolder;
             migrationFolder.appendFormat( "%#/sql", test::ScopedScratchDomain::kDomain );
             const expected<void> started = _store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } );
-            SW_EXPECT_TRUE_MSG( started.has_value(), describeError( started ) );
+            SW_EXPECT_TRUE_MSG( started.has_value(), test::describeError( started ) );
             _driver.clearLog();
         }
 
@@ -151,7 +137,7 @@ namespace
             settings._connection         = test::makeScratchPath( "store.db" ).str();
             settings._workerCount        = 2;
             const expected<void> started = _store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } );
-            SW_EXPECT_TRUE_MSG( started.has_value(), describeError( started ) );
+            SW_EXPECT_TRUE_MSG( started.has_value(), test::describeError( started ) );
         }
     };
 
@@ -721,7 +707,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
     string error;
     {
         SQLServiceStore store;
-        error = describeError( store.initialize( "no_such_driver", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error = test::describeError( store.initialize( "no_such_driver", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos ); // 다른 드라이버로 대신하지 않는다
     }
@@ -729,7 +715,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         SQLServiceStore store;
         error.clear();
         settings._workerCount = 0;
-        error                 = describeError( store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
+        error                 = test::describeError( store.initialize( "sqlite", settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) );
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.empty() == false );
         settings._workerCount = 1;
@@ -739,7 +725,7 @@ SW_TEST_CASE( SQLServiceStoreTest, InitializeFailuresAreStartupErrors )
         const SQLDriverRegistration registration{ driver };
         SQLServiceStore             store;
         error.clear();
-        error = describeError( store.initialize( test::FakeSQLDriver::kName, settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
+        error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, SQLServiceStore::kMigrationFolder, UnixMilliseconds{ 1 } ) ); // 0000 에 "fake" 방언이 없고 공통 파일도 없다
         SW_EXPECT_FALSE( error.empty() );
         SW_EXPECT_TRUE( error.find( test::FakeSQLDriver::kName ) != string::npos );
         SW_EXPECT_EQUAL( 0, driver.getOpenCount() );
@@ -763,7 +749,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
     string                                   error;
     StringBuilder<constant::buffer::kMax128> migrationFolder;
     migrationFolder.appendFormat( "%#/sql", test::ScopedScratchDomain::kDomain );
-    error = describeError( store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } ) );
+    error = test::describeError( store.initialize( test::FakeSQLDriver::kName, settings, migrationFolder.view(), UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_EQUAL( 1, driver.getOpenCount() ); // 마이그레이션 연결 하나뿐이다 — 워커가 없다
@@ -785,10 +771,10 @@ SW_TEST_CASE( SQLServiceStoreTest, StoreDriverSubsystemMakesStores )
     ServiceRecord record;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::read( *second, "factorytestshared", record ) == ServiceStoreResult::Ok );
 
-    error = describeError( pDriver->createServiceStore( "no_such_driver", "", "", 1, UnixMilliseconds{ 1 } ) );
+    error = test::describeError( pDriver->createServiceStore( "no_such_driver", "", "", 1, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "no_such_driver" ) != string::npos );
 
     expected<unique_ptr<ServiceStore>> sqlite = pDriver->createServiceStore( "sqlite", test::makeScratchPath( "factory.db" ).str(), "", 1, UnixMilliseconds{ 1 } );
-    SW_EXPECT_TRUE_MSG( sqlite.has_value() && *sqlite != nullptr, describeError( sqlite ) );
+    SW_EXPECT_TRUE_MSG( sqlite.has_value() && *sqlite != nullptr, test::describeError( sqlite ) );
 }

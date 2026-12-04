@@ -214,6 +214,18 @@ namespace sw::test
         }
     }
 
+    /** @brief 실패의 문장과 대상을 공백으로 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 단언 · `*_MSG` 단언의 글에 쓴다. */
+    template <typename T>
+    string describeError( const expected<T>& result )
+    {
+        if ( result.has_value() )
+            return string{};
+        // 문장은 짧은 리터럴이고 대상은 `Error::kDetailCapacity`(383) 바이트 이하라 512 에 다 들어간다.
+        utf8 arrBuffer[constant::buffer::kMax512];
+        formatstring( arrBuffer, constant::buffer::kMax512, "%# %#", result.error().message(), result.error().detail() );
+        return string( arrBuffer );
+    }
+
     /**
      * @brief 두 값이 같은지 봅니다. 부호가 다른 정수끼리는 값으로 견준다(C++20 `std::cmp_equal` 과 같다) — `SW_TRUE`(int) 와 부호 없는 비트필드처럼 섞인 비교가
      *        `==` 의 부호 변환(-1 == 0xFFFFFFFF)으로 잘못 통과하지 않고 경고도 내지 않는다.

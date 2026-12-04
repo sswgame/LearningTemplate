@@ -11,20 +11,6 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
 
-namespace
-{
-    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 테스트가 씁니다. */
-    template <typename T>
-    sw::string describeError( const sw::expected<T>& result )
-    {
-        if ( result.has_value() )
-            return sw::string{};
-        sw::StringBuilder<sw::constant::buffer::kMax512> text;
-        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
-        return sw::string( text.view() );
-    }
-} // namespace
-
 // SQLConnectionPoolTest — 연결 풀: 기동 오류, 워커 실행과 완료 회수, 끊긴 연결 다시 열기와 백오프, 종료가 남은 일을 취소로 끝내기, 완료 안에서 새 일 맡기기(가짜 드라이버, nogpu).
 
 using namespace sw;
@@ -168,19 +154,19 @@ SW_TEST_CASE( SQLConnectionPoolTest, InitializeRefusesWhatCannotRun )
     SQLConnectionPool   pool;
     test::FakeSQLDriver driver;
     string              error;
-    error = describeError( pool.initialize( nullptr, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) );
+    error = test::describeError( pool.initialize( nullptr, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 
     error.clear();
-    error = describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 0 ) ) ); // 0 을 1 로 맞추지 않는다
+    error = test::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 0 ) ) ); // 0 을 1 로 맞추지 않는다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_EQUAL( 0, driver.getOpenCount() );
 
     error.clear();
     driver.setAllowedOpenCount( 0 );
-    error = describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) ); // 기동 오류를 바로 알린다
+    error = test::describeError( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ) ); // 기동 오류를 바로 알린다
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

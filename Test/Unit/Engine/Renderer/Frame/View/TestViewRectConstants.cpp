@@ -16,10 +16,7 @@ using namespace sw;
 
 namespace
 {
-    bool isNear( float32 a, float32 b )
-    {
-        return MathUtil::abs( a - b ) < 1.0e-6f;
-    }
+    constexpr float32 kTolerance = 1.0e-6f;
 } // namespace
 
 /** @brief [ViewRectConstantsTest] 사각형 = 풀이면 배율은 정확히 1 이다 — 셰이더의 UV 변환(uv × 1, 상한 1)이 값을 바꾸지 않아 기존 골든이 그대로다. */
@@ -28,21 +25,27 @@ SW_TEST_CASE( ViewRectConstantsTest, FullRectIsIdentity )
     const FrameRendererUtil::ViewRectConstants constants = FrameRendererUtil::makeViewRectConstants( 1280, 720, 1280, 720, float2::UnitScale );
     SW_EXPECT_TRUE( constants._scale._x == 1.0f && constants._scale._y == 1.0f );
     SW_EXPECT_TRUE( constants._scale._z == 1.0f && constants._scale._w == 1.0f );
-    SW_EXPECT_TRUE( isNear( constants._size._x, 1280.0f ) && isNear( constants._size._y, 720.0f ) );
-    SW_EXPECT_TRUE( isNear( constants._size._z, 1.0f / 1280.0f ) && isNear( constants._size._w, 1.0f / 720.0f ) );
+    SW_EXPECT_NEAR( 1280.0f, constants._size._x, kTolerance );
+    SW_EXPECT_NEAR( 720.0f, constants._size._y, kTolerance );
+    SW_EXPECT_NEAR( 1.0f / 1280.0f, constants._size._z, kTolerance );
+    SW_EXPECT_NEAR( 1.0f / 720.0f, constants._size._w, kTolerance );
 }
 
 /** @brief [ViewRectConstantsTest] 줄어든 사각형은 그 비율의 배율이고, 지난 프레임 배율(TAA 히스토리)을 zw 에 싣는다. 풀보다 큰 사각형은 풀로 자른다. */
 SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
 {
     const FrameRendererUtil::ViewRectConstants constants = FrameRendererUtil::makeViewRectConstants( 896, 504, 1280, 720, float2{ 0.8f, 0.8f } );
-    SW_EXPECT_TRUE( isNear( constants._scale._x, 0.7f ) && isNear( constants._scale._y, 0.7f ) );
-    SW_EXPECT_TRUE( isNear( constants._scale._z, 0.8f ) && isNear( constants._scale._w, 0.8f ) );
-    SW_EXPECT_TRUE( isNear( constants._size._x, 896.0f ) && isNear( constants._size._y, 504.0f ) );
+    SW_EXPECT_NEAR( 0.7f, constants._scale._x, kTolerance );
+    SW_EXPECT_NEAR( 0.7f, constants._scale._y, kTolerance );
+    SW_EXPECT_NEAR( 0.8f, constants._scale._z, kTolerance );
+    SW_EXPECT_NEAR( 0.8f, constants._scale._w, kTolerance );
+    SW_EXPECT_NEAR( 896.0f, constants._size._x, kTolerance );
+    SW_EXPECT_NEAR( 504.0f, constants._size._y, kTolerance );
 
     const FrameRendererUtil::ViewRectConstants clipped = FrameRendererUtil::makeViewRectConstants( 2000, 900, 1280, 720, float2::UnitScale );
     SW_EXPECT_TRUE( clipped._scale._x == 1.0f && clipped._scale._y == 1.0f );
-    SW_EXPECT_TRUE( isNear( clipped._size._x, 1280.0f ) && isNear( clipped._size._y, 720.0f ) );
+    SW_EXPECT_NEAR( 1280.0f, clipped._size._x, kTolerance );
+    SW_EXPECT_NEAR( 720.0f, clipped._size._y, kTolerance );
 
     const FrameRendererUtil::ViewRectConstants empty = FrameRendererUtil::makeViewRectConstants( 0, 0, 0, 0, float2::UnitScale );
     SW_EXPECT_TRUE( empty._scale._x == 1.0f && empty._size._z == 0.0f );

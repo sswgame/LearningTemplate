@@ -61,10 +61,7 @@ namespace
         uint32 _serial{ 0 };
     };
 
-    bool isNear( float32 a, float32 b )
-    {
-        return MathUtil::abs( a - b ) < 1.0e-5f;
-    }
+    constexpr float32 kTolerance = 1.0e-5f;
 } // namespace
 
 SW_TEST_CASE( RenderScaleAdjusterTest, StaysAtOneWithinBudget )
@@ -73,7 +70,7 @@ SW_TEST_CASE( RenderScaleAdjusterTest, StaysAtOneWithinBudget )
     SampleSequence      samples;
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 16.7f, 100 ); // 예산 그대로는 깬 것이 아니다
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
 }
 
 SW_TEST_CASE( RenderScaleAdjusterTest, StepsDownAfterConsecutiveOverBudget )
@@ -82,12 +79,12 @@ SW_TEST_CASE( RenderScaleAdjusterTest, StepsDownAfterConsecutiveOverBudget )
     SampleSequence      samples;
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 25.0f, 2 );
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 10.0f, 1 ); // 연속이 끊기면 다시 센다
     samples.feed( adjuster, 25.0f, 2 );
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 25.0f, 1 );
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 }
 
 SW_TEST_CASE( RenderScaleAdjusterTest, StopsAtMinScale )
@@ -96,7 +93,7 @@ SW_TEST_CASE( RenderScaleAdjusterTest, StopsAtMinScale )
     SampleSequence      samples;
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 40.0f, 300 );
-    SW_EXPECT_TRUE( isNear( 0.5f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.5f, adjuster.getScale(), kTolerance );
 }
 
 SW_TEST_CASE( RenderScaleAdjusterTest, StepsUpSlowlyAndCapsAtOne )
@@ -106,11 +103,11 @@ SW_TEST_CASE( RenderScaleAdjusterTest, StepsUpSlowlyAndCapsAtOne )
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 40.0f, 6 ); // 0.8
     samples.feed( adjuster, 8.0f, 4 );
-    SW_EXPECT_TRUE( isNear( 0.8f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.8f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 8.0f, 1 );
-    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 8.0f, 200 );
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
 }
 
 SW_TEST_CASE( RenderScaleAdjusterTest, MiddleBandHoldsScale )
@@ -120,7 +117,7 @@ SW_TEST_CASE( RenderScaleAdjusterTest, MiddleBandHoldsScale )
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 40.0f, 3 );   // 0.9
     samples.feed( adjuster, 15.0f, 200 ); // 여유(예산의 0.8배 = 13.4)도 깸(17.5)도 아닌 구간
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 }
 
 /**
@@ -134,11 +131,11 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ScaleReturnsWhenGPUHasHeadroomAtFixedVsyn
     RenderScaleAdjusterSettings config = makeConfig();
     SW_EXPECT_TRUE( adjuster.configure( config ) );
     samples.feed( adjuster, 30.0f, config._downFrames * 5u ); // 무거운 장면 — 0.5 까지
-    SW_EXPECT_TRUE( isNear( 0.5f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.5f, adjuster.getScale(), kTolerance );
     // 부하가 걷혔다. 화면은 여전히 16.67 ms 마다 바뀌지만(vsync) GPU 는 6 ms 만 쓴다.
     const uint32 stepCount = 10; // (1 - 0.5) / 0.05
     samples.feed( adjuster, 6.0f, config._upFrames * stepCount );
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 같은 순번의 표본(시계가 아직 새 프레임을 읽지 못했다)은 한 번만 센다. 순번 0(아직 없음)은 세지 않는다. */
@@ -151,10 +148,10 @@ SW_TEST_CASE( RenderScaleAdjusterTest, SameSerialCountsOnce )
         adjuster.update( GPUFrameSample{ 0, 40.0f } );
         adjuster.update( GPUFrameSample{ 7, 40.0f } );
     }
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) ); // 깬 표본은 하나뿐이다(내림은 셋)
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance ); // 깬 표본은 하나뿐이다(내림은 셋)
     adjuster.update( GPUFrameSample{ 8, 40.0f } );
     adjuster.update( GPUFrameSample{ 9, 40.0f } );
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 단계를 바꾼 뒤 `_discardSamples` 개의 표본은 옛 배율로 그린 프레임이라 버린다 — 연속으로 두 단계 내려가지 않는다. */
@@ -166,11 +163,11 @@ SW_TEST_CASE( RenderScaleAdjusterTest, SamplesAfterAStepAreDiscarded )
     config._discardSamples             = 4;
     SW_EXPECT_TRUE( adjuster.configure( config ) );
     samples.feed( adjuster, 40.0f, 3 );
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 40.0f, 4 + 2 ); // 버림 넷 + 둘 — 아직 셋이 아니다
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
     samples.feed( adjuster, 40.0f, 1 );
-    SW_EXPECT_TRUE( isNear( 0.8f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.8f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 타임스탬프가 없는 시계(Unsupported)면 배율을 1 로 되돌리고 꺼야 한다고 알린다. 데우는 중 · 꺼짐 · 준비는 받는다. */
@@ -183,13 +180,13 @@ SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
     SW_EXPECT_TRUE( adjuster.applyClockState( GPUFrameClockState::WarmingUp ) );
     SW_EXPECT_TRUE( adjuster.applyClockState( GPUFrameClockState::Ready ) );
     samples.feed( adjuster, 40.0f, 3 );
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 
     GPUFrameClock clock;
     clock.setWanted( true );
     std::ignore = clock.readBack( nullptr, false ); // 타임스탬프 능력이 없는 디바이스
     SW_EXPECT_FALSE( adjuster.applyClockState( clock.getState() ) );
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 열 상태마다 배율 상한이 설정의 `_maxScale` 이고, Unknown · None 은 제한하지 않는다. 상한이 지금 배율보다 낮으면 바로 내린다. */
@@ -214,14 +211,14 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
     for ( const auto& testCase : arrCase )
     {
         adjuster.setThermalStatus( testCase._status );
-        SW_EXPECT_TRUE( isNear( testCase._maxScale, adjuster.getMaxScale() ) );
+        SW_EXPECT_NEAR( testCase._maxScale, adjuster.getMaxScale(), kTolerance );
     }
     adjuster.setThermalStatus( ThermalStatus::None );
-    SW_EXPECT_TRUE( isNear( 0.5f, adjuster.getScale() ) ); // 식으면 상한만 풀리고 배율은 여유 표본으로 오른다
+    SW_EXPECT_NEAR( 0.5f, adjuster.getScale(), kTolerance ); // 식으면 상한만 풀리고 배율은 여유 표본으로 오른다
     adjuster.reset();
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
     adjuster.setThermalStatus( ThermalStatus::Severe );
-    SW_EXPECT_TRUE( isNear( 0.7f, adjuster.getScale() ) ); // 기다리지 않고 바로 상한으로
+    SW_EXPECT_NEAR( 0.7f, adjuster.getScale(), kTolerance ); // 기다리지 않고 바로 상한으로
 }
 
 /** @brief [RenderScaleAdjusterTest] 열 상한 아래에서만 오르고, 식으면 상한이 풀려 다시 한 단계씩 오른다. 상한이 걸린 동안 reset 도 상한으로 돌아간다. */
@@ -232,13 +229,13 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalCapHoldsStepUpUntilCooled )
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     adjuster.setThermalStatus( ThermalStatus::Moderate );
     samples.feed( adjuster, 8.0f, 200 ); // 여유가 길어도 0.85 를 넘지 않는다
-    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance );
     adjuster.reset();
-    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance );
     adjuster.setThermalStatus( ThermalStatus::None );
-    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) ); // 식어도 튀어 오르지 않는다
+    SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance ); // 식어도 튀어 오르지 않는다
     samples.feed( adjuster, 8.0f, 5 );
-    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.9f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 열 단계의 `_budgetRatio` 가 예산을 줄여, 평소 예산 안의 GPU 시간도 깬 것으로 센다. */
@@ -248,14 +245,14 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalBudgetRatioStepsDownEarlier )
     SampleSequence      samples;
     SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
     samples.feed( adjuster, 15.0f, 10 ); // 16.7 ms 예산 안
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 1.0f, adjuster.getScale(), kTolerance );
     adjuster.setThermalStatus( ThermalStatus::Moderate ); // 상한 0.85 로 바로 내린다
     adjuster.setThermalStatus( ThermalStatus::Light );    // 예산은 그대로(1.0), 상한 1
     samples.feed( adjuster, 15.0f, 10 );
-    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) ); // 깸도 여유도 아니다
+    SW_EXPECT_NEAR( 0.85f, adjuster.getScale(), kTolerance ); // 깸도 여유도 아니다
     adjuster.setThermalStatus( ThermalStatus::Severe );     // 상한 0.7, 예산 16.7 x 0.8 = 13.4 ms
     samples.feed( adjuster, 15.0f, 3 );                     // 15 > 13.4 x 1.05 — 깸
-    SW_EXPECT_TRUE( isNear( 0.6f, adjuster.getScale() ) );
+    SW_EXPECT_NEAR( 0.6f, adjuster.getScale(), kTolerance );
 }
 
 /** @brief [RenderScaleAdjusterTest] 열 단계 제한은 범위 안이고, 뜨거운 단계일수록 느슨해지지 않아야 한다. */
@@ -287,5 +284,5 @@ SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )
     config._downFrames = 0;
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( RenderScaleAdjusterSettings{}, {} ).has_value() == false ); // 파일이 빈 칸을 남기면 거절한다(기본값이 없다)
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ) ) );                                  // 설정 전에는 건드리지 않는다
+    SW_EXPECT_NEAR( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ), kTolerance );                                  // 설정 전에는 건드리지 않는다
 }
