@@ -1412,7 +1412,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.lastSurvivor( 17 ), 4 ) );
     SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 45 ), 2.0f ) );  // 몸부림 진행
     SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 37 ), -1.0f ) ); // 소음 반경
-    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 53 ), -1.0f ) ); // 갈고리 시간
+    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 53 ), std::numeric_limits<float32>::quiet_NaN() ) ); // 갈고리 시계(Countdown 은 음수 늦음을 실으므로 NaN 만 거절한다)
 
     // 살인마.
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, size - 13, 1 ) ); // 들린 상태가 아닌 사람을 든다
