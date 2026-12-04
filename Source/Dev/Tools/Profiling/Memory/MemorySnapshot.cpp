@@ -153,24 +153,12 @@ namespace sw
                 }
             }
 
-            /** @brief @p text 의 다음 줄을 @p outLine 에 담고 읽은 자리를 옮깁니다. 끝이면 false 입니다. */
-            [[nodiscard]] static bool readLine( string_view text, size_t& inoutOffset, string_view& outLine )
-            {
-                if ( inoutOffset >= text.size() )
-                    return false;
-                const size_t end  = text.find( '\n', inoutOffset );
-                const size_t stop = end == string_view::npos ? text.size() : end;
-                outLine           = text.substr( inoutOffset, stop - inoutOffset );
-                inoutOffset       = stop + 1;
-                return true;
-            }
-
             /** @brief `<이름>\t<값>` 머리 줄 하나를 읽습니다. */
             [[nodiscard]] static bool readHeaderField( string_view text, size_t& inoutOffset, string_view name, string& outValue )
             {
                 string_view         line;
                 vector<string_view> listField;
-                if ( readLine( text, inoutOffset, line ) == false )
+                if ( StringUtil::takeLine( text, inoutOffset, line ) == false )
                     return false;
                 splitTabs( line, listField );
                 return listField.size() == 2 && listField[0] == name && readEscaped( listField[1], outValue );
@@ -265,7 +253,7 @@ namespace sw
         outSnapshot = MemorySnapshot{};
         size_t      offset{ 0 };
         string_view line;
-        if ( MemorySnapshotInternal::readLine( text, offset, line ) == false || line != MemorySnapshotInternal::kTextMagic )
+        if ( StringUtil::takeLine( text, offset, line ) == false || line != MemorySnapshotInternal::kTextMagic )
             return false;
         string     cpuText;
         string     gpuBytesText;
@@ -282,7 +270,7 @@ namespace sw
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
             const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
-            if ( MemorySnapshotInternal::readLine( text, offset, line ) == false )
+            if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
             MemorySnapshotInternal::splitTabs( line, listField );
             uint64 rowCount{ 0 };
@@ -292,7 +280,7 @@ namespace sw
             sheet._listRow.reserve( static_cast<size_t>( rowCount ) );
             for ( uint64 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
             {
-                if ( MemorySnapshotInternal::readLine( text, offset, line ) == false )
+                if ( StringUtil::takeLine( text, offset, line ) == false )
                     return false;
                 MemorySnapshotInternal::splitTabs( line, listField );
                 if ( listField.size() != schema._columnCount )

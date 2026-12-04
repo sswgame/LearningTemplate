@@ -67,13 +67,8 @@ namespace sw
             static constexpr const utf8* kKeyInputFrames  = "input_frames";
             static constexpr const utf8* kKeyInputSeconds = "input_seconds";
 
-            /** @brief 값 하나를 소수 세 자리(C 로캘)로 씁니다. */
-            static string formatFloat( float32 value )
-            {
-                fixed_string<constant::buffer::kMax32> text;
-                formatstring( text.data(), text.capacity(), "%#", Fmt( value, Format().precision( 3 ) ) );
-                return string( text.view() );
-            }
+            /** @brief 초 값의 서식입니다(소수 세 자리, C 로캘). */
+            static constexpr Format kSecondsFormat{ 3 };
 
             /** @brief 씬 원본 바이트의 해시입니다. 원본 경로는 에셋 id 이거나 절대 경로다(`Scene::getSourcePath`). 못 읽으면 빈 값. */
             static string computeSceneHash( string_view scenePath )
@@ -246,7 +241,7 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeySceneHash, _sceneHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyConfigHash, _configHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
-        text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Internal::formatFloat( _inputSeconds ) );
+        text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Fmt( _inputSeconds, Internal::kSecondsFormat ) );
         return FileUtil::writeFile( directory.join( kInfoFileName ), text.view() ).has_value();
     }
 
@@ -489,7 +484,7 @@ namespace sw
             if ( inputs._pInputRecording->saveToFile( directory.join( kInputFileName ) ) == false )
                 SW_LOG_WARNING_ID( "BugReport.BugreportInputCould", "bugreport: the input recording could not be saved" );
             else
-                SW_LOG_INFO_ID( "BugReport.InputSaved", "bugreport: input recording saved (%# frames, %# s)", report._inputFrameCount, BugReportInternal::formatFloat( report._inputSeconds ) );
+                SW_LOG_INFO_ID( "BugReport.InputSaved", "bugreport: input recording saved (%# frames, %# s)", report._inputFrameCount, Fmt( report._inputSeconds, BugReportInternal::kSecondsFormat ) );
         }
         if ( inputs._pSceneManager != nullptr )
         {

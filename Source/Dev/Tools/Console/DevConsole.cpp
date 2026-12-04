@@ -270,19 +270,14 @@ namespace sw
 
     void DevConsole::appendOutput( string_view text, bool bError )
     {
-        // 여러 줄 답은 줄마다 나눈다(오버레이가 한 줄씩 그린다).
-        size_t begin = 0;
-        while ( begin <= text.size() )
+        // 여러 줄 답은 줄마다 나눈다(오버레이가 한 줄씩 그린다). 끝 줄바꿈 뒤에 빈 줄을 더 만들지 않는다.
+        StringUtil::forEachLine( text, [&]( string_view lineText )
         {
-            const size_t   end = text.find( '\n', begin );
             DevConsoleLine line{};
-            line._text   = string( text.substr( begin, end == string_view::npos ? string_view::npos : end - begin ) );
+            line._text   = string( lineText );
             line._bError = bError ? SW_TRUE : SW_FALSE;
             _listOutput.push_back( std::move( line ) );
-            if ( end == string_view::npos )
-                break;
-            begin = end + 1;
-        }
+        } );
         while ( _listOutput.size() > kMaxOutputCount )
         {
             _listOutput.erase( _listOutput.begin() );

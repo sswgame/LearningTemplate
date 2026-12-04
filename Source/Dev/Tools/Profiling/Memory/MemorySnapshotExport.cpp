@@ -38,16 +38,12 @@ namespace sw
                     }
                     case MemoryColumnKind::Count:
                     {
-                        string value;
-                        StringUtil::appendNumber( value, cell._value );
-                        outListField.push_back( std::move( value ) );
+                        outListField.push_back( to_string( cell._value ) );
                         return;
                     }
                     case MemoryColumnKind::Bytes:
                     {
-                        string value;
-                        StringUtil::appendNumber( value, cell._value );
-                        outListField.push_back( std::move( value ) );
+                        outListField.push_back( to_string( cell._value ) );
                         outListField.push_back( MemorySnapshotExport::formatMegabytes( cell._value ) );
                         return;
                     }
@@ -73,13 +69,6 @@ namespace sw
             static void appendNamedRow( CSVTable& outTable, string_view name, string value )
             {
                 outTable._listRow.push_back( vector<string>{ string{ name }, std::move( value ) } );
-            }
-
-            static string toText( uint64 value )
-            {
-                string text;
-                StringUtil::appendNumber( text, value );
-                return text;
             }
         };
     } // namespace
@@ -209,7 +198,7 @@ namespace sw
             vector<string>& listField = table._listRow.emplace_back( row._listKeyText );
             for ( const uint64 value : { row._before, row._after } )
             {
-                listField.push_back( MemorySnapshotExportInternal::toText( value ) );
+                listField.push_back( to_string( value ) );
                 if ( bBytes )
                     listField.push_back( formatMegabytes( value ) );
             }
@@ -231,16 +220,16 @@ namespace sw
         Internal::appendNamedRow( table, "Label", snapshot._label );
         Internal::appendNamedRow( table, "Source", snapshot._source );
         Internal::appendNamedRow( table, "GPU", snapshot._gpuDescription );
-        Internal::appendNamedRow( table, "CPU Live (bytes)", Internal::toText( snapshot._cpuLiveBytes ) );
+        Internal::appendNamedRow( table, "CPU Live (bytes)", to_string( snapshot._cpuLiveBytes ) );
         Internal::appendNamedRow( table, "CPU Live (MB)", formatMegabytes( snapshot._cpuLiveBytes ) );
-        Internal::appendNamedRow( table, "GPU Live (bytes)", Internal::toText( snapshot._gpuLiveBytes ) );
+        Internal::appendNamedRow( table, "GPU Live (bytes)", to_string( snapshot._gpuLiveBytes ) );
         Internal::appendNamedRow( table, "GPU Live (MB)", formatMegabytes( snapshot._gpuLiveBytes ) );
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
             formatstring( name.data(), name.capacity(), "%# rows", MemorySheetSchema::find( kind )._pName );
-            Internal::appendNamedRow( table, name.view(), Internal::toText( snapshot.getSheet( kind )._listRow.size() ) );
+            Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( kind )._listRow.size() ) );
         }
         return table;
     }

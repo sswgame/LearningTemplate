@@ -76,19 +76,6 @@ namespace sw
                 return nullopt;
             }
 
-            /** @brief `\r` 를 뺀 글입니다. 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다. */
-            [[nodiscard]] static string removeCarriageReturns( string_view text )
-            {
-                string out;
-                out.reserve( text.size() );
-                for ( const utf8 c : text )
-                {
-                    if ( c != '\r' )
-                        out.push_back( c );
-                }
-                return out;
-            }
-
             /** @brief 훑은 파일 하나입니다. */
             struct ScannedFile
             {
@@ -450,7 +437,7 @@ namespace sw
         const bool                 bHeaderKind = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
         const bool                 bOutput     = bHeaderKind && AssetDatabaseInternal::isImportOutput( *this, assetID );
         const bool                 bHeader     = bHeaderKind && bOutput == false;
-        const string               existingLF  = AssetDatabaseInternal::removeCarriageReturns( existing );
+        const string               existingLF  = StringUtil::replace( existing, "\r", "" ); // 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다
         string                     desired     = bOutput ? AssetGUIDHeader::remove( text ) : read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text )
                                                                                                                       : string( text );
         const AssetGUIDHeaderState state       = AssetGUIDHeader::read( desired )._state;

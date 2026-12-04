@@ -22,13 +22,6 @@ namespace sw
         /** @brief 쿠킹 밖의 개발 헤드리스 작업(단위 테스트 · 백엔드마다 시나리오 · 리플렉션 문서 · 리타깃 베이크)입니다. */
         struct DevCommandletsInternal
         {
-            /** @brief bool 인자 @p argument 가 켜져 주어졌으면 true 입니다. */
-            static bool isFlagGiven( const CommandLine& commandLine, CommandLineArgument argument )
-            {
-                bool bGiven = false;
-                return commandLine.getArgument( argument, bGiven ) && bGiven;
-            }
-
             /** @brief 글 인자 @p argument 가 비지 않게 주어졌으면 true 입니다. */
             static bool isTextGiven( const CommandLine& commandLine, CommandLineArgument argument )
             {
@@ -36,7 +29,7 @@ namespace sw
                 return commandLine.getArgument( argument, value ) && value.empty() == false;
             }
 
-            static bool isUnitTestRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::TEST ); }
+            static bool isUnitTestRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::TEST ); }
 
             /**
              * @brief `--test` — 엔진 안 단위 테스트(`Test/Unit/<모듈 경로>/` 의 `SW_TEST_CASE`)를 돌린다.

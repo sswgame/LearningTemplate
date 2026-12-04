@@ -44,19 +44,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 값 앞뒤의 OWS(공백 · 탭)를 뺍니다. */
-            static string_view trimSpaces( string_view text )
-            {
-                while ( text.empty() == false && ( text.front() == ' ' || text.front() == '\t' ) )
-                {
-                    text.remove_prefix( 1 );
-                }
-                while ( text.empty() == false && ( text.back() == ' ' || text.back() == '\t' ) )
-                {
-                    text.remove_suffix( 1 );
-                }
-                return text;
-            }
+            /** @brief 값 앞뒤에서 떼는 OWS 글자(공백 · 탭, RFC 9110 5.6.3)입니다. `StringUtil::trim` 의 공백은 `\f` · `\v` 까지라 쓰지 않는다. */
+            static constexpr string_view kOptionalWhitespace = " \t";
 
             static bool isVersion( string_view text ) { return text == kVersion10 || text == kVersion11; }
 
@@ -116,7 +105,7 @@ namespace sw
                 if ( StringUtil::equals( value, "chunked", TextCase::IgnoreCase ) )
                     return true;
                 const size_t      lastComma = value.rfind( ',' );
-                const string_view last      = trimSpaces( lastComma == string_view::npos ? value : value.substr( lastComma + 1 ) );
+                const string_view last      = StringUtil::trim( lastComma == string_view::npos ? value : value.substr( lastComma + 1 ), kOptionalWhitespace );
                 return reject( out, StringUtil::equals( last, "chunked", TextCase::IgnoreCase ) ? "unsupported transfer coding before chunked" : "chunked is not the final transfer coding" );
             }
         };
@@ -167,7 +156,7 @@ namespace sw
             const string_view name = line.substr( 0, colon );
             if ( Internal::isToken( name ) == false ) // 앞 공백(obs-fold) · 이름 뒤 공백 · 빈 이름이 여기서 걸린다
                 return Internal::reject( out, "malformed header name" );
-            const string_view value = Internal::trimSpaces( line.substr( colon + 1 ) );
+            const string_view value = StringUtil::trim( line.substr( colon + 1 ), Internal::kOptionalWhitespace );
             if ( StringUtil::equals( name, "Content-Length", TextCase::IgnoreCase ) )
             {
                 if ( Internal::readContentLength( value, contentLength, out ) == false )

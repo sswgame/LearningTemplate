@@ -274,10 +274,12 @@ namespace sw
         template <typename T>
         bool getArgument( CommandLineArgument argument, T& outValue ) const;
 
-        /** @brief bool 인자 @p argument 가 켜져 적혔으면 true 입니다(언리얼 `FParse::Param`). 적지 않았거나 bool 인자가 아니면 false 다. */
-        [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const;
-        /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자). */
-        [[nodiscard]] bool isFlagGiven( string_view key ) const;
+        /** @brief 철자 @p key 로 찾는 `isFlagGiven` 입니다(`addArgument` 로 더한 인자, 언리얼 `FParse::Param`). */
+        [[nodiscard]] bool isFlagGiven( string_view key ) const
+        {
+            bool bGiven = false;
+            return getArgument( key, bGiven ) && bGiven;
+        }
 
         /**
          * @brief 그 인자가 커맨드라인에 실제로 적혔는지 반환합니다.
@@ -289,6 +291,13 @@ namespace sw
 
         /** @brief 표준 인자가 커맨드라인에 실제로 적혔는지 반환합니다. */
         bool isArgumentProvided( CommandLineArgument argument ) const;
+
+        /** @brief bool 인자 @p argument 가 켜져 적혔으면 true 입니다. 안 적혔거나 `=false` 로 적혔으면 false 다. */
+        [[nodiscard]] bool isFlagGiven( CommandLineArgument argument ) const
+        {
+            bool bGiven = false;
+            return getArgument( argument, bGiven ) && bGiven;
+        }
 
         /**
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
@@ -499,18 +508,6 @@ namespace sw
             return false;
 
         return readValue( *pArgument, outValue );
-    }
-
-    inline bool CommandLine::isFlagGiven( const CommandLineArgument argument ) const
-    {
-        bool bGiven = false;
-        return getArgument( argument, bGiven ) && bGiven;
-    }
-
-    inline bool CommandLine::isFlagGiven( string_view key ) const
-    {
-        bool bGiven = false;
-        return getArgument( key, bGiven ) && bGiven;
     }
 
     template <typename T>

@@ -143,21 +143,6 @@ namespace sw
                 return bOk;
             }
 
-            /** @brief 숫자를 가장 짧은 왕복 표기로 적습니다. 실수는 float32 를 한 번 거쳐 `0.15000000000000002` 같은 꼬리를 없앱니다. */
-            static string formatFloat( float64 value )
-            {
-                utf8 arrBuffer[constant::buffer::kMax64]{};
-                StringUtil::formatNumber( arrBuffer, constant::buffer::kMax64, static_cast<float32>( value ) );
-                return string( arrBuffer );
-            }
-
-            static string formatInt( int64 value )
-            {
-                utf8 arrBuffer[constant::buffer::kMax32]{};
-                StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, value );
-                return string( arrBuffer );
-            }
-
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
             static bool fitNumber( const UserSettingDef& def, float64& inoutValue )
             {
@@ -774,7 +759,7 @@ namespace sw
                 const float64 rounded  = MathUtil::round( number );
                 float64       fitted   = rounded;
                 const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > 1.0e-9;
-                outValue               = Internal::formatInt( MathUtil::roundToInt<int64>( fitted ) );
+                outValue               = to_string( MathUtil::roundToInt<int64>( fitted ) );
                 return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
             case UserSettingKind::Float:
@@ -783,7 +768,7 @@ namespace sw
                 if ( StringUtil::parseDouble( value, number ) == false )
                     return UserSettingSetResult::Rejected;
                 const bool bClamped = Internal::fitNumber( def, number );
-                outValue            = Internal::formatFloat( number );
+                outValue            = to_string( static_cast<float32>( number ) ); // float32 를 거쳐 `0.15000000000000002` 같은 꼬리를 없앤다(최단 왕복 표기)
                 return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
             case UserSettingKind::Enum:
