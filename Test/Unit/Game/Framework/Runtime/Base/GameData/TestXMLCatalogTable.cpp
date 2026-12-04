@@ -78,7 +78,7 @@ SW_TEST_CASE( XMLCatalogTableTest, DocumentOrderFollowsTheFile )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
     (void)context.report();
 
     SW_EXPECT_EQUAL( 2u, result._loadedCount );
@@ -99,7 +99,7 @@ SW_TEST_CASE( XMLCatalogTableTest, TableOrderReadsEarlierRowsFirst )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
     (void)context.report();
 
     SW_EXPECT_EQUAL( 3u, result._loadedCount );
@@ -121,8 +121,8 @@ SW_TEST_CASE( XMLCatalogTableTest, UnknownElementIsAnError )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLCatalogReadResult documentResult = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
-    const XMLCatalogReadResult tableResult    = XMLCatalogReadResult::readInTableOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult documentResult = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult tableResult    = XMLCatalogReadResult::readInTableOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
     (void)context.report();
 
     SW_EXPECT_EQUAL( 1u, documentResult._loadedCount );
@@ -153,7 +153,7 @@ SW_TEST_CASE( XMLCatalogTableTest, FailedElementIsCountedAsFailed )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
     (void)context.report();
 
     SW_EXPECT_EQUAL( 0u, result._loadedCount );
@@ -171,11 +171,11 @@ SW_TEST_CASE( XMLCatalogTableTest, EmptyFileWarnsOnlyWhenRowsCount )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
-    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
     SW_EXPECT_EQUAL( 0u, result._loadedCount );
     SW_EXPECT_TRUE( result.isClean() );
 
-    const XMLCatalogReadResult uncounted = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ root }, context, XMLCatalogTableTestUtil::kArrUncounted );
+    const XMLCatalogReadResult uncounted = XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrUncounted );
     (void)context.report();
     SW_EXPECT_TRUE( uncounted.isClean() );
 }
@@ -222,4 +222,21 @@ SW_TEST_CASE( XMLCatalogTableTest, NameErrorsCarryTheElementLine )
     SW_EXPECT_EQUAL( string( "a.xml:3: <Root> has <First> more than once" ), listIssue[1]._message );
     SW_EXPECT_EQUAL( string( "a.xml: <Root> has unknown element <Mystery>" ), listIssue[2]._message );
     SW_EXPECT_EQUAL( string( "a.xml: <Root> has <First> more than once" ), listIssue[3]._message );
+}
+
+/**
+ * @brief [XMLCatalogTableTest] 문서로 만든 루트는 이름 오류의 줄을 결과 칸에 적는다. 경로는 문맥의 출처 이름이라 글에 다시 붙이지 않는다(`report` 가 `출처:줄:` 로 낸다)
+ */
+SW_TEST_CASE( XMLCatalogTableTest, RootReadCarriesTheDocumentLine )
+{
+    XMLDocument                document;
+    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, "<Root>\n<First/>\n<Mystery/>\n</Root>" );
+    XMLCatalogTableTestCatalog catalog;
+
+    sw::ValidationContext context( "a.xml" );
+    (void)XMLCatalogReadResult::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
+    const vector<ValidationIssue>& listIssue = context.getIssues();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listIssue.size() );
+    SW_EXPECT_EQUAL( 3u, listIssue[0]._line );
+    SW_EXPECT_EQUAL( string( "<Root> has unknown element <Mystery>" ), listIssue[0]._message );
 }

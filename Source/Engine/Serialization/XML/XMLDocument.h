@@ -427,6 +427,8 @@ namespace sw
         static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
         static string makeSourceError( string_view path, uint32 line, string_view message );
+        /** @brief 노드의 위치(`XMLNode::getSourceOffset`)를 줄로 셀 원문입니다. 부모 · 조건 · 층을 펼친 글이나 쿠킹본을 읽었으면 비어 있다(그 위치는 파일의 줄이 아니다). */
+        [[nodiscard]] string_view getSourceText() const;
 
         /** @brief 이진 쿠킹본(`XMLBinary`)을 읽은 문서이면 true 입니다 — 쿠커가 부모 · 조건 · 참조 규칙을 이미 풀고 본 한 벌이다. 읽기 전용이다(쓰기 함수는 아무것도 하지 않는다). */
         bool isCooked() const;
@@ -473,13 +475,16 @@ namespace sw
      * @struct XMLSourceText
      * @brief 노드를 읽은 원문과 그 경로입니다. 읽기 오류를 `경로:줄: 까닭` 으로 적습니다.
      * @details 노드는 바이트 위치만 알아서(pugixml `offset_debug`) 줄은 원문으로 센다. 부모 · 조건을 펼친 글을 읽었으면 위치가 파일의 줄과 맞지 않으므로
-     *          `_text` 를 비운다. 그러면 줄 0 이고 오류 글에는 경로만 붙는다(`makeSourceError`). 경로도 비면 까닭만 적는다.
+     *          `_text` 를 비운다. 그러면 줄 0 이고 오류 글에는 경로만 붙는다(`makeSourceError`).
+     *          경로가 비면 오류를 받는 문맥의 출처 이름이 곧 경로다. 줄은 결과의 칸(`ValidationIssue::_line`)에 적고 `report` 가 `출처:줄:` 로 낸다.
      */
     struct SW_API XMLSourceText
     {
-        string_view _path; ///< 오류 글 앞에 붙는 이름(대개 경로)
+        string_view _path; ///< 오류 글 앞에 붙는 이름(대개 경로). 비면 문맥의 출처 이름이다
         string_view _text; ///< 문서를 파싱한 원문. 펼친 글이면 비운다
 
+        /** @brief 문서 @p document 를 연 문맥에 적는 원문입니다(경로는 문맥의 출처 이름). 문서를 여는 자리가 만들어 표 읽기에 넘긴다. */
+        [[nodiscard]] static XMLSourceText of( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
         /** @brief @p node 의 줄(1 부터)입니다. 모르면 0 입니다. */
         [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */

@@ -47,6 +47,7 @@ namespace sw
         hashed_string          _typeName;     ///< 검증 함수가 속한 타입(FQN)
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
+        uint32                 _line{ 0 };                     ///< 출처 안의 줄(1 부터, 0 은 모름). `report` 가 `출처:줄:` 로 낸다
         const utf8*            _pLogID{ nullptr };             ///< 로그 id(`"영역.사건"` 글자 상수). 리플렉션 검증 함수가 적은 것은 비어 있다
         LogLevel               _severity{ LogLevel::Warning }; ///< `addError` 는 Error, `addWarning` 은 Warning 만 적는다(`report` 가 이 수준으로 로그를 낸다)
     };
@@ -85,6 +86,8 @@ namespace sw
         {
             addFormatted( LogLevel::Warning, pLogID, format, std::forward<Args>( args )... );
         }
+        /** @brief 출처의 줄 @p line(1 부터, 0 은 모름)에서 난 오류 @p message 를 적습니다. 글은 서식을 풀지 않는다. `report` 가 `출처:줄: 글` 로 낸다. */
+        void addErrorAtLine( const utf8* pLogID, uint32 line, string_view message ) { add( LogLevel::Error, pLogID, message, ValidationPropertyEdit{}, line ); }
 #if !defined( SW_SHIPPING )
         /** @brief 안전한 고침이 있는 문제를 적습니다. @p fix 의 프로퍼티가 비면 지금 범위의 프로퍼티입니다. 고침은 맵 검사 패널의 데이터라 배포 구성에는 선언이 없다(배포 코드는 부르지 못한다). */
         void addErrorWithFix( const string_view message, const ValidationPropertyEdit& fix ) { add( LogLevel::Error, nullptr, message, fix ); }
@@ -144,7 +147,7 @@ namespace sw
             builder.appendFormat( format, std::forward<Args>( args )... );
             add( severity, pLogID, builder.view(), ValidationPropertyEdit{} );
         }
-        void add( LogLevel severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix );
+        void add( LogLevel severity, const utf8* pLogID, string_view message, const ValidationPropertyEdit& fix, uint32 line = 0 );
 
     private:
         vector<ValidationIssue> _listIssue;

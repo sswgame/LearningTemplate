@@ -191,7 +191,7 @@ namespace sw
             }
 
             /** @brief `<Tile>`(@p bRuleTile 이 false) 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-            static bool parseBrush( const XMLNode& node, bool bRuleTile, ValidationContext& context, TileBrush& outBrush )
+            static bool parseBrush( const XMLNode& node, bool bRuleTile, const XMLSourceText& source, ValidationContext& context, TileBrush& outBrush )
             {
                 auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context, { "cell", "frames", "fps" } );
                 if ( bParamsRead == false || params._name.empty() )
@@ -216,7 +216,7 @@ namespace sw
                     return node.reportUnknownChildren( nullptr, 0, context ); // `<Tile>` 은 자식이 없다
                 using Row                      = XMLElementRow<TileBrush>;
                 static constexpr Row kArrRow[] = { Row::of<&readRule>( "Rule" ) };
-                if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow ).isClean() == false )
+                if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow, source ).isClean() == false )
                     return false;
                 // 규칙 없는 규칙 타일은 형식 오류다 — 내용(`TileSetContent`)에는 "규칙 타일" 표시가 따로 없어 규칙이 비면 그냥 타일이 된다.
                 if ( brush._listRule.empty() )
@@ -227,23 +227,30 @@ namespace sw
                 return true;
             }
 
-            /** @brief 루트의 `<Tile>` 하나를 @p inoutContent 에 더합니다. */
-            static bool readTile( TileSetContent& inoutContent, const XMLNode& node, ValidationContext& context )
+            /** @brief 루트 표의 읽는 쪽입니다. 규칙 타일 아래 표가 같은 원문으로 줄을 세도록 원문을 함께 든다. */
+            struct ContentReader
+            {
+                TileSetContent& _content;
+                XMLSourceText   _source;
+            };
+
+            /** @brief 루트의 `<Tile>` 하나를 내용에 더합니다. */
+            static bool readTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
             {
                 TileBrush brush{};
-                if ( parseBrush( node, false, context, brush ) == false )
+                if ( parseBrush( node, false, reader._source, context, brush ) == false )
                     return false;
-                inoutContent._listBrush.push_back( std::move( brush ) );
+                reader._content._listBrush.push_back( std::move( brush ) );
                 return true;
             }
 
-            /** @brief 루트의 `<RuleTile>` 하나를 @p inoutContent 에 더합니다. */
-            static bool readRuleTile( TileSetContent& inoutContent, const XMLNode& node, ValidationContext& context )
+            /** @brief 루트의 `<RuleTile>` 하나를 내용에 더합니다. */
+            static bool readRuleTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
             {
                 TileBrush brush{};
-                if ( parseBrush( node, true, context, brush ) == false )
+                if ( parseBrush( node, true, reader._source, context, brush ) == false )
                     return false;
-                inoutContent._listBrush.push_back( std::move( brush ) );
+                reader._content._listBrush.push_back( std::move( brush ) );
                 return true;
             }
         };
@@ -450,12 +457,14 @@ namespace sw
         loaded._rowCount        = rootParams._rows;
         loaded._tileSize        = rootParams._tileSize;
 
-        using Row                      = XMLElementRow<TileSetContent>;
+        using Reader                   = TileSetAssetInternal::ContentReader;
+        using Row                      = XMLElementRow<Reader>;
         static constexpr Row kArrRow[] = {
             Row::of<&TileSetAssetInternal::readTile>( "Tile" ),
             Row::of<&TileSetAssetInternal::readRuleTile>( "RuleTile" ),
         };
-        if ( XMLElementReadResult::readChildren( loaded, root, context, kArrRow ).isClean() == false )
+        Reader reader{ loaded, XMLSourceText::of( doc ) };
+        if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )
         {
             (void)context.report();
             return false;

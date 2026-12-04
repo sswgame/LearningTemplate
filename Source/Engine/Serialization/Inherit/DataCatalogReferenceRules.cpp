@@ -251,6 +251,7 @@ namespace sw
         using Internal = DataCatalogReferencesInternal;
 
         DataCatalogReferenceRules& _rules;
+        XMLSourceText              _source;
         string_view                _rootName{}; ///< 읽고 있는 `<Catalog root>` 의 루트 이름
 
         [[nodiscard]] bool readKeyTarget( const XMLNode& row, ValidationContext& issues )
@@ -353,7 +354,7 @@ namespace sw
                 Row::of<&TableReader::readRule>( Internal::kReferenceElement ),
                 Row::of<&TableReader::readRule>( Internal::kUniqueElement ),
             };
-            return XMLElementReadResult::readChildren( *this, catalog, issues, kArrRow ).isClean();
+            return XMLElementReadResult::readChildren( *this, catalog, issues, kArrRow, _source ).isClean();
         }
 
         [[nodiscard]] bool readRule( const XMLNode& row, ValidationContext& issues )
@@ -386,8 +387,8 @@ namespace sw
             Row::of<&TableReader::readCatalog>( Internal::kCatalogElement ),
         };
         ValidationContext issues( sourceName );
-        TableReader       reader{ *this };
-        (void)XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow ); // 오류는 모두 issues 에 있다
+        TableReader       reader{ *this, XMLSourceText::of( doc ) };
+        (void)XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kArrRow, reader._source ); // 오류는 모두 issues 에 있다
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
         for ( const DataCatalogKeyField& field : _listKeyField )
         {

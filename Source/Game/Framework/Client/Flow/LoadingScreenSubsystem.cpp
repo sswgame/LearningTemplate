@@ -73,15 +73,15 @@ namespace sw
             }
         };
 
-        /** @brief 팁 파일 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
-        [[nodiscard]] bool readTips( const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
+        /** @brief 팁 파일 @p document 의 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
+        [[nodiscard]] bool readTips( const XMLDocument& document, const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
         {
             TipList list;
             using Element                          = XMLCatalogElement<TipList>;
             static constexpr Element kArrElement[] = {
                 Element::of<&TipList::readTip>( "Tip" ).uncounted(), // 팁이 없는 파일도 맞다 — 팁 위젯을 접는다
             };
-            if ( XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ root }, context, kArrElement ).isClean() == false )
+            if ( XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
                 return false;
             outListTip = std::move( list._listTip );
             return true;
@@ -290,7 +290,7 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context;
-        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) && readTips( root, context, outListTip );
+        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "LoadingTips", root, context ) && readTips( doc, root, context, outListTip );
         (void)context.report();
         return bLoaded;
     }
@@ -301,7 +301,7 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) && readTips( root, context, outListTip );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "LoadingTips", root ) && readTips( doc, root, context, outListTip );
         (void)context.report();
         return bLoaded;
     }

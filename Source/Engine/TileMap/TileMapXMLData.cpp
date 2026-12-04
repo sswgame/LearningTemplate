@@ -529,7 +529,7 @@ namespace sw
                 Row::of<&Reader::readDataLayersElement>( "dataLayers" ).once(),
             };
             Reader reader{ staged, count, bValid };
-            if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow ).isClean() == false )
+            if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, XMLSourceText::of( doc ) ).isClean() == false )
                 return false;
             bValid = reader._bValid;
             if ( bValid == false )

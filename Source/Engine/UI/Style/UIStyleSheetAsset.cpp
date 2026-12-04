@@ -417,9 +417,8 @@ namespace sw
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/settings/datacataloginheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
-        const bool             bFlattened = text.find( DataInheritance::kBaseAttribute ) != string_view::npos;
         Internal::ParseContext context{
-            XMLSourceText{ path, bFlattened ? string_view{} : text },
+            XMLSourceText{ path, document.getSourceText() }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다
             {},
             &sheet
         };

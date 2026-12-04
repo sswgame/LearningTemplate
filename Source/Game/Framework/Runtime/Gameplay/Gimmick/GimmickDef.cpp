@@ -65,7 +65,7 @@ namespace sw
         const bool bLoaded = bFound && StagedRead::into( *this, [&]( GimmickDef& staged )
         {
             staged._sourceName = context.getSourceLabel();
-            return staged.loadRoot( XMLCatalogRoot{ root }, context );
+            return staged.loadRoot( XMLCatalogRoot{ doc, root }, context );
         } );
         (void)context.report();
         return bLoaded;
@@ -80,7 +80,7 @@ namespace sw
         const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, GimmickDefInternal::kRootName, root ) && StagedRead::into( *this, [&]( GimmickDef& staged )
                {
             staged._sourceName = label;
-            return staged.loadRoot( XMLCatalogRoot{ root }, context );
+            return staged.loadRoot( XMLCatalogRoot{ doc, root }, context );
         } );
         (void)context.report();
         return bLoaded;
@@ -89,7 +89,7 @@ namespace sw
     bool GimmickDef::load( const XMLNode& element, ValidationContext& context )
     {
         _sourceName = context.getSourceLabel();
-        return loadRoot( XMLCatalogRoot{ element }, context );
+        return loadRoot( XMLCatalogRoot{ element, XMLSourceText{} }, context ); // 다른 문서 안의 원소다. 그 원문을 받지 않아 줄이 없다
     }
 
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

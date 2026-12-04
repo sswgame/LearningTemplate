@@ -44,7 +44,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&ModAllowList::readMod>( "Mod" ).uncounted(), // 빈 목록은 모드를 하나도 허락하지 않는 맞는 목록이다
         };
-        const bool bClean = XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ root }, context, kArrElement ).isClean();
+        const bool bClean = XMLCatalogReadResult::readInDocumentOrder( list, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean();
         (void)context.report();
         if ( bClean == false )
             return false;

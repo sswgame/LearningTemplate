@@ -28,8 +28,16 @@ namespace sw
     class XMLCatalogRoot
     {
     public:
-        explicit XMLCatalogRoot( const XMLNode& node )
+        /** @brief 문서 @p document 의 루트 @p node 입니다. 표의 이름 오류는 문서의 원문으로 줄을 센다(경로는 문맥의 출처 이름). */
+        XMLCatalogRoot( const XMLDocument& document, const XMLNode& node )
             : _node( node )
+            , _source( XMLSourceText::of( document ) )
+        {
+        }
+        /** @brief 다른 문서 안에 든 원소를 루트로 읽습니다. 원문을 모르면 @p source 를 비워 넘긴다(줄 없음). */
+        XMLCatalogRoot( const XMLNode& node, const XMLSourceText& source )
+            : _node( node )
+            , _source( source )
         {
         }
 
@@ -63,10 +71,13 @@ namespace sw
 
         /** @brief 표로 적을 수 없는 손 읽기의 입구입니다. 부르는 자리마다 왜 표가 아닌지 한 줄 적는다. */
         [[nodiscard]] const XMLNode& getRawNode() const { return _node; }
+        /** @brief 루트를 읽은 원문입니다. 루트 읽기 안에서 자식 원소 아래를 다시 표로 읽는 곳이 넘긴다. */
+        [[nodiscard]] const XMLSourceText& getSource() const { return _source; }
 
     private:
         friend struct XMLCatalogReadResult;
 
         const XMLNode& _node;
+        XMLSourceText  _source;
     };
 } // namespace sw

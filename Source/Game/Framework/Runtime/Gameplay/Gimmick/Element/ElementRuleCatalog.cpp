@@ -171,7 +171,7 @@ namespace sw
         ValidationContext context;
         // 새 표에 읽고 통과해야 옮긴다 — 진 다시 읽기가 쓰던 표를 지우지 않는다.
         const bool bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
-        { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
+        { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
         (void)context.report();
         return bLoaded;
     }
@@ -182,7 +182,7 @@ namespace sw
         XMLNode           root;
         ValidationContext context( sourceName );
         const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
-               { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
+               { return staged.loadRoot( XMLCatalogRoot{ doc, root }, context ); } );
         (void)context.report();
         return bLoaded;
     }

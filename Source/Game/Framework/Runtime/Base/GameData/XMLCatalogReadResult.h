@@ -73,7 +73,7 @@ namespace sw
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLCatalogReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
         {
-            const XMLCatalogReadResult result{ readChildren( catalog, root._node, context, arrElement ) };
+            const XMLCatalogReadResult result{ readChildren( catalog, root._node, context, arrElement, root._source ) };
             reportIfEmpty( root._node, context, result, arrElement );
             return result;
         }
@@ -81,7 +81,7 @@ namespace sw
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLCatalogReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLCatalogElement<TCatalog> ( &arrElement )[Count] )
         {
-            const XMLCatalogReadResult result{ readChildrenInTableOrder( catalog, root._node, context, arrElement ) };
+            const XMLCatalogReadResult result{ readChildrenInTableOrder( catalog, root._node, context, arrElement, root._source ) };
             reportIfEmpty( root._node, context, result, arrElement );
             return result;
         }

@@ -167,7 +167,7 @@ namespace sw
                 Element::of<&ModManifest::readOverride>( "Override" ).uncounted(),
                 Element::of<&ModManifest::readLayer>( "Layer" ).uncounted(),
             };
-            if ( XMLCatalogReadResult::readInDocumentOrder( manifest, XMLCatalogRoot{ root }, context, kArrElement ).isClean() == false )
+            if ( XMLCatalogReadResult::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
                 return false;
             for ( const ModDependency& dependency : manifest._listDependency )
             {

@@ -145,7 +145,8 @@ namespace sw
         /** 원소를 읽는 쪽은 id 글을 받고 알림은 스스로 남기므로 줄 모양으로 잇는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. id 는 원소마다의 칸 구조체가 필수로 읽는다 — 여기서는 오류 문장에 쓸 글만 꺼낸다. */
         struct ScheduleElementReader
         {
-            ScheduleCatalog& _catalog;
+            ScheduleCatalog&     _catalog;
+            const XMLSourceText& _source; ///< 루틴 · 블록 아래 표가 루트의 원문으로 줄을 센다
 
             static const utf8* findID( const XMLNode& node ) { return node.getAttributeText( "id" ).data(); }
 
@@ -176,13 +177,13 @@ namespace sw
             }
             bool loadArchetype( const XMLNode& node, ValidationContext& context )
             {
-                _catalog.loadArchetype( node, context, findID( node ) );
+                _catalog.loadArchetype( node, _source, context, findID( node ) );
                 return true;
             }
-            bool loadNPC( const XMLNode& node, ValidationContext& context ) { return _catalog.loadNPC( node, context, findID( node ) ); }
+            bool loadNPC( const XMLNode& node, ValidationContext& context ) { return _catalog.loadNPC( node, _source, context, findID( node ) ); }
             bool loadEvent( const XMLNode& node, ValidationContext& context )
             {
-                _catalog.loadEvent( node, context, findID( node ) );
+                _catalog.loadEvent( node, _source, context, findID( node ) );
                 return true;
             }
         };
@@ -199,7 +200,7 @@ namespace sw
             Element::of<&ScheduleElementReader::loadEvent>( "Event" ).uncounted(),
         };
         _bUnknownIdleActivity = SW_FALSE;
-        ScheduleElementReader reader{ *this };
+        ScheduleElementReader reader{ *this, root.getSource() };
         const uint32          loadedCount = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement )._loadedCount;
         resolveReferences( context );
         // 같은 파일의 id 연결은 참조 표가 본다(로드 실패). 코드 등록 이름(활동)은 여기서 보고 같은 정책(로드 실패)으로 맞춘다.
@@ -259,18 +260,19 @@ namespace sw
             (void)_appointmentCatalog.add( appointment );
     }
 
-    void ScheduleCatalog::readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
+    void ScheduleCatalog::readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
     {
         /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
         struct RoutineReader
         {
             const ScheduleCatalog&      _catalog;
+            const XMLSourceText&        _source;
             string_view                 _ownerID;
             vector<ScheduleRoutineDef>& _listRoutine;
 
             bool readRoutine( const XMLNode& child, ValidationContext& readContext )
             {
-                auto [routine, bRoutineRead] = _catalog.readRoutine( child, readContext, _ownerID );
+                auto [routine, bRoutineRead] = _catalog.readRoutine( child, _source, readContext, _ownerID );
                 if ( bRoutineRead )
                     _listRoutine.push_back( std::move( routine ) );
                 return bRoutineRead;
@@ -280,11 +282,11 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RoutineReader::readRoutine>( "Routine" ),
         };
-        RoutineReader reader{ *this, ownerID, outListRoutine };
-        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement );
+        RoutineReader reader{ *this, source, ownerID, outListRoutine };
+        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
     }
 
-    void ScheduleCatalog::readBlockChildren( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
+    void ScheduleCatalog::readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
     {
         /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
         struct BlockReader
@@ -305,19 +307,19 @@ namespace sw
             Element::of<&BlockReader::readBlock>( "Block" ),
         };
         BlockReader reader{ *this, ownerName, bInRoutine, inoutListBlock };
-        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement );
+        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
     }
 
-    void ScheduleCatalog::loadArchetype( const XMLNode& node, ValidationContext& context, const utf8* pID )
+    void ScheduleCatalog::loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
     {
         auto [archetype, bArchetypeRead] = XMLFields::readProperties<ScheduleArchetypeDef>( node, context );
         if ( bArchetypeRead == false )
             return;
-        readRoutineChildren( node, context, pID, archetype._listRoutine );
+        readRoutineChildren( node, source, context, pID, archetype._listRoutine );
         (void)_archetypeCatalog.add( archetype );
     }
 
-    bool ScheduleCatalog::loadNPC( const XMLNode& node, ValidationContext& context, const utf8* pID )
+    bool ScheduleCatalog::loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
     {
         auto [npc, bNPCRead] = XMLFields::readProperties<NPCScheduleDef>( node, context );
         if ( bNPCRead == false ) // 속도 >= 0.01 은 PROPERTY 가 본다
@@ -334,12 +336,12 @@ namespace sw
             _bUnknownIdleActivity = SW_TRUE; // 코드 등록 이름이라 표가 보지 못한다 — 블록의 활동과 같은 정책(로드 실패)
             return false;
         }
-        readRoutineChildren( node, context, pID, npc._listRoutine );
+        readRoutineChildren( node, source, context, pID, npc._listRoutine );
         (void)_npcCatalog.add( npc );
         return true;
     }
 
-    void ScheduleCatalog::loadEvent( const XMLNode& node, ValidationContext& context, const utf8* pID )
+    void ScheduleCatalog::loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
     {
         auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
         bValid               = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
@@ -348,12 +350,12 @@ namespace sw
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields - skipped", pID );
             return;
         }
-        readBlockChildren( node, context, pID, false, event._listBlock );
+        readBlockChildren( node, source, context, pID, false, event._listBlock );
         warnOverlappingBlocks( event._listBlock, context, pID );
         (void)_eventCatalog.add( event );
     }
 
-    PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName ) const
+    PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const
     {
         PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
         ScheduleRoutineDef&                    routine = read._value;
@@ -363,7 +365,7 @@ namespace sw
             read._bValid = false;
         }
         read._bValid = routine._condition.load( node, _conditionSchema, context, ownerName ) && read._bValid;
-        readBlockChildren( node, context, ownerName, true, routine._listBlock );
+        readBlockChildren( node, source, context, ownerName, true, routine._listBlock );
         warnOverlappingBlocks( routine._listBlock, context, ownerName );
         return read;
     }

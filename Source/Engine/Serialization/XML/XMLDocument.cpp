@@ -534,6 +534,7 @@ namespace sw
         bool               _bSwAllocator{ XMLDocumentInternal::installSwAllocator() }; ///< `doc` 보다 먼저 선다(할당 함수를 먼저 바꾼다)
         pugi::xml_document doc;
         vector<uint8>      _listCookedByte{}; ///< 이진 쿠킹본이면 그 바이트(글 나무는 비었다)
+        string             _sourceText{};     ///< 파일의 원문(`getSourceText`). 펼친 글 · 쿠킹본이면 비었다
     };
 
     const utf8* XMLAttribute::getName() const
@@ -1091,7 +1092,9 @@ namespace sw
         }
         if ( bNumericReference || xmlText.find( kRawTextBegin ) != string_view::npos )
             joinElementText( doc, bNumericReference );
-        _impl = std::move( staged );
+        // pugixml 은 제 버퍼를 제자리에서 고쳐 쓴다(속성의 줄바꿈 → 공백, 끝 글자 → 널). 줄은 원문으로 세야 해서 따로 든다.
+        staged->_sourceText = string( xmlText );
+        _impl               = std::move( staged );
         return true;
     }
 
@@ -1184,7 +1187,16 @@ namespace sw
             _bLastErrorNotFound = SW_FALSE;
             return false;
         }
-        return parse( bComposed ? string_view( flatText ) : xmlText, sourceName );
+        if ( parse( bComposed ? string_view( flatText ) : xmlText, sourceName ) == false )
+            return false;
+        if ( bComposed )
+            _impl->_sourceText = string(); // 펼친 글의 줄은 파일의 줄이 아니다
+        return true;
+    }
+
+    string_view XMLDocument::getSourceText() const
+    {
+        return _impl != nullptr ? string_view( _impl->_sourceText ) : string_view{};
     }
 
     uint32 XMLDocument::computeLineNumber( string_view text, const optional<size_t>& offset )
@@ -1218,7 +1230,7 @@ namespace sw
     void XMLSourceText::addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const
     {
         if ( _path.empty() )
-            context.addError( pLogID, "%#", message );
+            context.addErrorAtLine( pLogID, findLine( node ), message );
         else
             context.addError( pLogID, "%#", XMLDocument::makeSourceError( _path, findLine( node ), message ) );
     }
