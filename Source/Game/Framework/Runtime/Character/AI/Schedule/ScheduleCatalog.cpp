@@ -259,19 +259,53 @@ namespace sw
             (void)_appointmentCatalog.add( appointment );
     }
 
-    void ScheduleCatalog::readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerKind, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
+    void ScheduleCatalog::readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
     {
-        for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+        /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
+        struct RoutineReader
         {
-            if ( child.isNamed( "Routine" ) == false )
+            const ScheduleCatalog&      _catalog;
+            string_view                 _ownerID;
+            vector<ScheduleRoutineDef>& _listRoutine;
+
+            bool readRoutine( const XMLNode& child, ValidationContext& readContext )
             {
-                context.addWarning( "ScheduleCatalog.UnknownElement", "%# '%#' has unknown element <%#>", ownerKind, ownerID, child.getName() );
-                continue;
+                auto [routine, bRoutineRead] = _catalog.readRoutine( child, readContext, _ownerID );
+                if ( bRoutineRead )
+                    _listRoutine.push_back( std::move( routine ) );
+                return bRoutineRead;
             }
-            auto [routine, bRoutineRead] = readRoutine( child, context, ownerID );
-            if ( bRoutineRead )
-                outListRoutine.push_back( std::move( routine ) );
-        }
+        };
+        using Element                          = XMLCatalogElement<RoutineReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&RoutineReader::readRoutine>( "Routine" ),
+        };
+        RoutineReader reader{ *this, ownerID, outListRoutine };
+        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement );
+    }
+
+    void ScheduleCatalog::readBlockChildren( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
+    {
+        /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
+        struct BlockReader
+        {
+            const ScheduleCatalog&    _catalog;
+            string_view               _ownerName;
+            bool                      _bInRoutine;
+            vector<ScheduleBlockDef>& _listBlock;
+
+            bool readBlock( const XMLNode& child, ValidationContext& readContext )
+            {
+                _catalog.readBlock( child, readContext, _ownerName, _bInRoutine, _listBlock );
+                return true;
+            }
+        };
+        using Element                          = XMLCatalogElement<BlockReader>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&BlockReader::readBlock>( "Block" ),
+        };
+        BlockReader reader{ *this, ownerName, bInRoutine, inoutListBlock };
+        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement );
     }
 
     void ScheduleCatalog::loadArchetype( const XMLNode& node, ValidationContext& context, const utf8* pID )
@@ -279,7 +313,7 @@ namespace sw
         auto [archetype, bArchetypeRead] = XMLFields::readProperties<ScheduleArchetypeDef>( node, context );
         if ( bArchetypeRead == false )
             return;
-        readRoutineChildren( node, context, "archetype", pID, archetype._listRoutine );
+        readRoutineChildren( node, context, pID, archetype._listRoutine );
         (void)_archetypeCatalog.add( archetype );
     }
 
@@ -300,7 +334,7 @@ namespace sw
             _bUnknownIdleActivity = SW_TRUE; // 코드 등록 이름이라 표가 보지 못한다 — 블록의 활동과 같은 정책(로드 실패)
             return false;
         }
-        readRoutineChildren( node, context, "npc", pID, npc._listRoutine );
+        readRoutineChildren( node, context, pID, npc._listRoutine );
         (void)_npcCatalog.add( npc );
         return true;
     }
@@ -314,15 +348,7 @@ namespace sw
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields - skipped", pID );
             return;
         }
-        for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Block" ) == false )
-            {
-                context.addWarning( "ScheduleCatalog.EventUnknownElement", "event '%#' has unknown element <%#>", pID, child.getName() );
-                continue;
-            }
-            readBlock( child, context, pID, false, event._listBlock );
-        }
+        readBlockChildren( node, context, pID, false, event._listBlock );
         warnOverlappingBlocks( event._listBlock, context, pID );
         (void)_eventCatalog.add( event );
     }
@@ -337,15 +363,7 @@ namespace sw
             read._bValid = false;
         }
         read._bValid = routine._condition.load( node, _conditionSchema, context, ownerName ) && read._bValid;
-        for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
-        {
-            if ( child.isNamed( "Block" ) == false )
-            {
-                context.addWarning( "ScheduleCatalog.RoutineUnknownElement", "routine '%#' of '%#' has unknown element <%#>", routine._id.c_str(), ownerName, child.getName() );
-                continue;
-            }
-            readBlock( child, context, ownerName, true, routine._listBlock );
-        }
+        readBlockChildren( node, context, ownerName, true, routine._listBlock );
         warnOverlappingBlocks( routine._listBlock, context, ownerName );
         return read;
     }
