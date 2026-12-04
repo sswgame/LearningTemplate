@@ -13,7 +13,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -21,6 +20,7 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/IContentFileSource.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

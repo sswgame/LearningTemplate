@@ -4,10 +4,11 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::test
 {

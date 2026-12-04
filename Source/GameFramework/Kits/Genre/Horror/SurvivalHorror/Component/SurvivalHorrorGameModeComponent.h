@@ -19,7 +19,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -35,6 +34,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

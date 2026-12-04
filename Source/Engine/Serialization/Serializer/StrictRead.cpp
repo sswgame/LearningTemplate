@@ -4,7 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

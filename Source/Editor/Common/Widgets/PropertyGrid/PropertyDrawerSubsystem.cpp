@@ -36,9 +36,6 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
@@ -47,6 +44,9 @@
 #include "EngineDev/Reflection/PropertyNameSource.h"
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -540,7 +540,7 @@ namespace sw::editor
         const DrawMethodArgumentFn kArrDrawMethodArgument[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) &drawMethodArgument<CppType>,
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
         };
@@ -1125,7 +1125,7 @@ namespace sw::editor
         // 빈 표의 내장 이름들이다 — 겹치면 레지스트리가 오류로 알린다.
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) (void)_registry.addLogged( hashed_string( #Canon ), createBuiltinProperty<CppType>(), kRegistryLabel );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
         (void)_registry.addLogged( hashed_string( AssetRefBase::kTypeName ), make_unique<AssetRefProperty>(), kRegistryLabel );

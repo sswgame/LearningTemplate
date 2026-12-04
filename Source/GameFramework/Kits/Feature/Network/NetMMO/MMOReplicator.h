@@ -44,7 +44,6 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Network/NetTableID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -58,6 +57,7 @@
 #include "Foundation/Network/Replication/NetInterestGrid.h"
 #include "Foundation/Network/Replication/NetParallelFor.h"
 #include "Foundation/Network/Replication/NetPrioritizer.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

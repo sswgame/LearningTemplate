@@ -89,7 +89,7 @@
         "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
     },
     "_nameHashKey": {
-        "Source/Engine/Reflection/TypeRegistry.cpp": "기반 자신이다 — 해시 표는 NameHashIndex(find 로 종류 · 지운 이름을 먼저 본다)이고, tryFindNameHashClash 는 열거자 해시 충돌을 찾는 검사 표다",
+        "Source/Foundation/Reflection/TypeRegistry.cpp": "기반 자신이다 — 해시 표는 NameHashIndex(find 로 종류 · 지운 이름을 먼저 본다)이고, tryFindNameHashClash 는 열거자 해시 충돌을 찾는 검사 표다",
         "Source/Engine/Serialization/Serializer/BinarySerializer.cpp": "LogOnce 키(경고를 필드마다 한 번)다 — 겹치면 경고 한 줄이 빠질 뿐 데이터는 바뀌지 않는다",
         "Source/Engine/Serialization/Serializer/ValueSerializer.cpp": "LogOnce 키(모르는 열거자 경고를 한 번)다 — 겹쳐도 데이터는 바뀌지 않는다",
         "Source/GameFramework/Runtime/Online/Bus/ServerBus.cpp": "LogOnce 키(버린 메시지 경고를 한 번)다 — 겹쳐도 거절 수는 그대로 센다",
@@ -128,7 +128,7 @@
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },
     "_statics": {
-        "Source/Engine/Reflection/EnumInfo.cpp|s_compressionCodecKindRegistrar": "정적 등록 항목 — 생성 코드(.gen.cpp)의 EnumRegistrar 와 같은 자리다. Foundation 열거(CompressionCodecKind)는 Foundation 반사 생성 단계가 없어 ENUM() 을 붙일 수 없어 Engine 이 손으로 서술자를 사슬에 단다.",
+        "Source/Foundation/Reflection/EnumInfo.cpp|s_compressionCodecKindRegistrar": "정적 등록 항목 — 생성 코드(.gen.cpp)의 EnumRegistrar 와 같은 자리다. Foundation 열거(CompressionCodecKind)는 Foundation 반사 생성 단계가 없어 ENUM() 을 붙일 수 없어 Engine 이 손으로 서술자를 사슬에 단다.",
         "Source/Foundation/Compression/CompressionCodecRegistrySubsystem.cpp|s_activeRegistrySlot": "압축 바닥 — CompressionStream 의 문맥 없는 정적 입구가 읽는 활성 코덱 레지스트리 칸이다(Engine · 테스트 호스트가 건다).",
         "Source/Foundation/Compression/CompressionStream.cpp|s_nullCodec": "정적 등록 항목 — 칸이 없는(상태 없는) 내장 코덱이다. 레지스트리를 걸지 않은 실행의 기본 코덱으로 이미지 수명 동안 하나다.",
         "Source/Foundation/Compression/CompressionStream.cpp|s_rleCodec": "정적 등록 항목 — 칸이 없는(상태 없는) 내장 코덱이다. 레지스트리를 걸지 않은 실행의 기본 코덱으로 이미지 수명 동안 하나다.",
@@ -247,8 +247,8 @@
         "Source/Engine/Profiling/ProfilerBackend.cpp|s_taskProfileHookBinding": "프로파일러 바닥 — 계측 지점(SW_PROFILE_SCOPE)은 모든 스레드 · 층에서 문맥 없이 불리고 엔진이 내려간 뒤 닫히는 구간도 받는다. Tracy 는 프로세스 전역 라이브러리이고 지점 표 · 이름 저장소는 그 지점이 가리키는 정적 저장소다.",
         "Source/Engine/Profiling/ProfilerBackend.cpp|s_activeBackendRegistration": "프로파일러 바닥 — 외부 출력을 켠 동안 쥐는 활성 출력 칸의 토큰이다(shutdown 이 놓는다). 태스크 훅 · 할당 관찰 토큰과 같은 자리다.",
         "Source/DevTools/Profiling/Tracy/TracyProfilerBackend.cpp|s_tracy": "프로파일러 바닥 — 계측 지점(SW_PROFILE_SCOPE)은 모든 스레드 · 층에서 문맥 없이 불리고 엔진이 내려간 뒤 닫히는 구간도 받는다. Tracy 는 프로세스 전역 라이브러리이고 지점 표 · 이름 저장소는 그 지점이 가리키는 정적 저장소다.",
-        "Source/Engine/Reflection/TypeRegistry.cpp|_s_typeIDCounter": "리플렉션 바닥 — 타입 등록은 정적 초기화(침입형 등록 머리와 같은 경로)에서 엔진보다 먼저 돈다. 타입 번호 발급과 타입 표 세대는 그 등록과 인라인 캐시(TypeCacheSlot)가 읽는 프로세스 칸이다.",
-        "Source/Engine/Reflection/TypeRegistry.cpp|s_typeTableGeneration": "리플렉션 바닥 — 타입 등록은 정적 초기화(침입형 등록 머리와 같은 경로)에서 엔진보다 먼저 돈다. 타입 번호 발급과 타입 표 세대는 그 등록과 인라인 캐시(TypeCacheSlot)가 읽는 프로세스 칸이다.",
+        "Source/Foundation/Reflection/TypeRegistry.cpp|_s_typeIDCounter": "리플렉션 바닥 — 타입 등록은 정적 초기화(침입형 등록 머리와 같은 경로)에서 엔진보다 먼저 돈다. 타입 번호 발급과 타입 표 세대는 그 등록과 인라인 캐시(TypeCacheSlot)가 읽는 프로세스 칸이다.",
+        "Source/Foundation/Reflection/TypeRegistry.cpp|s_typeTableGeneration": "리플렉션 바닥 — 타입 등록은 정적 초기화(침입형 등록 머리와 같은 경로)에서 엔진보다 먼저 돈다. 타입 번호 발급과 타입 표 세대는 그 등록과 인라인 캐시(TypeCacheSlot)가 읽는 프로세스 칸이다.",
         "Source/DevTools/Client/Cook/ShaderCookService.cpp|s_shaderCookService": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/Engine/Window/Android/AndroidJNIScope.cpp|s_detachKey": "OS 바닥 — 엔진이 JVM 에 붙인 스레드를 그 스레드가 끝날 때 떼는 pthread 키(소멸자는 문맥 없이 OS 가 부른다)와 그 한 번 만들기 표지다. 프로세스에 하나다(언리얼 AndroidJavaEnv 의 TlsKey 자리).",
         "Source/Engine/Window/Android/AndroidJNIScope.cpp|s_detachKeyOnce": "OS 바닥 — 엔진이 JVM 에 붙인 스레드를 그 스레드가 끝날 때 떼는 pthread 키(소멸자는 문맥 없이 OS 가 부른다)와 그 한 번 만들기 표지다. 프로세스에 하나다(언리얼 AndroidJavaEnv 의 TlsKey 자리).",
@@ -288,7 +288,7 @@
         "Source/Engine/Graphics/Shader/Compile/ShaderBackendRunResult.cpp|s_uavShift": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Graphics/Shader/Compile/ShaderBackendRunResult.cpp|kArrDxcTargetRow": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Network/SecureURL.cpp|s_pDevelopment": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
-        "Source/Engine/Reflection/TypeFqn.h|kFqn": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
+        "Source/Foundation/Reflection/TypeFqn.h|kFqn": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Renderer/Frame/Execute/ViewGraphResource.h|kArrAccess": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Renderer/Pipeline/RenderPassKindInfo.cpp|s_listFilter": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
         "Source/Engine/Serialization/Serializer/PropertyConstraints.cpp|kArrNameType": "지연 상수 표 — 입력이 코드 상수뿐인 순수 계산(이름 해시 · 열거 표 · 문자열 변환)이라 어느 스레드가 먼저 지어도 같은 값이다. constexpr 로 못 하는 형식(hashed_string · vector · wstring)이라 함수 정적으로 한 번 짓는다.",
@@ -315,7 +315,7 @@
         "Source/Engine/Input/Windows/XInputGamepadDevice.cpp|s_pfn": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Navigation/Recast/RecastNavMesh.cpp|s_bRouted": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Object/GameObject/Serialization/ObjectStateSerializer.cpp|s_processToken": "프로세스 번호 — 이 프로세스가 쓴 상태를 가르는 값이라 프로세스마다 하나다.",
-        "Source/Engine/Reflection/TypeLookupCache.h|s_generationCounter": "리플렉션 바닥 — 타입 표 세대 칸(s_typeTableGeneration)을 가리키는 참조를 한 번 받는다. 칸은 프로세스 수명이다.",
+        "Source/Foundation/Reflection/TypeLookupCache.h|s_generationCounter": "리플렉션 바닥 — 타입 표 세대 칸(s_typeTableGeneration)을 가리키는 참조를 한 번 받는다. 칸은 프로세스 수명이다.",
         "Source/Engine/Serialization/XML/XMLDocument.cpp|s_bInstalled": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Window/Linux/X11InputMethod.cpp|s_pFunction": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",
         "Source/Engine/Window/Linux/X11Monitors.cpp|s_api": "프로세스 바닥 — OS · 외부 라이브러리 함수 찾기 · 프로세스 한 번 설정(DLL 함수 포인터 · 시계 주기 · 할당기 연결)이다. 값은 프로세스 이미지와 함께 정해지고 엔진을 다시 세워도 같아야 한다(언리얼 FPlatformMisc 의 정적 캐시 자리).",

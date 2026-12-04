@@ -8,7 +8,8 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

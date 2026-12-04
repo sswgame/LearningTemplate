@@ -1,11 +1,11 @@
 // ReflectedXMLFileTest — desc 읽기(`loadDesc*`)는 엄격 읽기가 지면 부르기 전 값을 그대로 둔다(nogpu).
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

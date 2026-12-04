@@ -8,7 +8,8 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
+
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 namespace sw
 {

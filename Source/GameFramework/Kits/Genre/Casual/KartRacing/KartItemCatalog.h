@@ -13,12 +13,13 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

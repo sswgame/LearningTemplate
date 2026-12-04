@@ -14,9 +14,10 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/TileMap/TileMapXMLData.h"
 #include "Engine/TileMap/TileSetAsset.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

@@ -5,13 +5,14 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

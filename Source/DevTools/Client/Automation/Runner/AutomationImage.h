@@ -12,7 +12,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

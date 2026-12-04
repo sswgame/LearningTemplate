@@ -1,8 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -12,6 +9,9 @@
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 // CreatureTownReadStateTest — 생물 마을 상태 바이트의 신뢰 경계: 없는 종 · 서식지 · 집, 겹친 항목, 서로 맞지 않는 입주, 범위 밖 값을 거절하고 마을을 그대로 둔다.

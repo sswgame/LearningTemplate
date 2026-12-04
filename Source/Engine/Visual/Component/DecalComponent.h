@@ -12,10 +12,11 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "binding_slots.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

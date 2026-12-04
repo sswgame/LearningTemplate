@@ -31,8 +31,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -42,6 +40,8 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

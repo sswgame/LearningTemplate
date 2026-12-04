@@ -7,7 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {

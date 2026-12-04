@@ -39,9 +39,10 @@
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 // FrameSystemParallelPlan
 namespace sw

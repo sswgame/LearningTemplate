@@ -38,7 +38,8 @@
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {

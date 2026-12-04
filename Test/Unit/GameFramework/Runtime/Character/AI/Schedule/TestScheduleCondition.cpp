@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 // ScheduleConditionTest — NPC 일정 조건(루틴 · 일정 블록 · 축제 · 약속이 같이 쓴다)의 절마다 판정과 읽기 오류. 세계 상태는 문맥 구조로 직접 준다(nogpu).

@@ -17,13 +17,13 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "EngineDev/Automation/AutomationStepParams.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

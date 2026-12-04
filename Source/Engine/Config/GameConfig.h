@@ -3,8 +3,9 @@
 
 #include "Engine/Config/GameCookRules.h"
 #include "Engine/Config/IConfig.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

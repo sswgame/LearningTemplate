@@ -10,9 +10,10 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Games/Playground/Dev/ScenarioTest/NavWanderComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -8,13 +8,13 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

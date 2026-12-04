@@ -16,7 +16,8 @@
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

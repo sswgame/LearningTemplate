@@ -11,8 +11,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

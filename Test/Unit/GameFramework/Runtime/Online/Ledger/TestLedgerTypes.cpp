@@ -4,12 +4,12 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

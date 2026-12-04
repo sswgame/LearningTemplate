@@ -14,7 +14,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
@@ -22,6 +21,8 @@
 #include "GameFramework/Runtime/Character/Input/TimingJudge.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -14,7 +14,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 

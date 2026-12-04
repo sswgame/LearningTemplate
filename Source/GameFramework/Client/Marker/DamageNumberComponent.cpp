@@ -9,12 +9,13 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Presentation/IDamageNumberSink.h"
 #include "GameFramework/Runtime/World/Lifetime/LifeSpanUtil.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

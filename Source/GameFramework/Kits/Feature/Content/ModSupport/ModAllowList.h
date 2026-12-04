@@ -12,10 +12,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -11,10 +11,10 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
 

@@ -5,10 +5,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

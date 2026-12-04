@@ -9,7 +9,6 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -22,6 +21,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

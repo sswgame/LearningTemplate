@@ -3,14 +3,14 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/AssetRefSample.h"
 

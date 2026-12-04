@@ -11,8 +11,9 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Network/SecureURL.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

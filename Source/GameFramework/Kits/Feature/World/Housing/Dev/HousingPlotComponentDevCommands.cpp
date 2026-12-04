@@ -18,10 +18,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -32,6 +28,10 @@
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

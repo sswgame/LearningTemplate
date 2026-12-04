@@ -29,7 +29,8 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
+
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

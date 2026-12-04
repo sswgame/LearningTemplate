@@ -5,12 +5,12 @@
 
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "EngineDev/Reflection/PropertyNameSource.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

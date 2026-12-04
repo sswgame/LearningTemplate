@@ -4,9 +4,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 
-#include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/TypeInfo.h"
-
+#include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

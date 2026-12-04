@@ -7,7 +7,8 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

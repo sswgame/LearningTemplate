@@ -8,8 +8,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIViewModel.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIScreen.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

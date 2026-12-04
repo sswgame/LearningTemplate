@@ -5,12 +5,12 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/XML/XMLBinary.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 

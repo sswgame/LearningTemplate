@@ -14,7 +14,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -27,6 +26,7 @@
 #include "GameFramework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 

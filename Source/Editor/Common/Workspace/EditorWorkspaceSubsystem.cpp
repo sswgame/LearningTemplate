@@ -22,11 +22,12 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

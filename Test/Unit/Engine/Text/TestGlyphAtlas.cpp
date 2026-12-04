@@ -3,10 +3,10 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 

@@ -15,7 +15,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -27,6 +26,8 @@
 #include "GameFramework/Runtime/Character/AI/IBehaviorTreeDebugSource.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSpeedControl.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

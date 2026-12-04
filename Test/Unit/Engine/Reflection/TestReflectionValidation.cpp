@@ -2,11 +2,10 @@
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
-
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 

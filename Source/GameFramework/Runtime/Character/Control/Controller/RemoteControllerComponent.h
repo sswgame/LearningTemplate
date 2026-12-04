@@ -8,11 +8,11 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/KeyedRingBuffer.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

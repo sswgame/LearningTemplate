@@ -15,9 +15,10 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Games/Playground/Shooter3D/ShooterBlockerComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

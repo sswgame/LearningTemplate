@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -18,6 +17,8 @@
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

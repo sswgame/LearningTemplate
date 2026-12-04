@@ -6,8 +6,9 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

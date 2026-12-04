@@ -21,12 +21,13 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

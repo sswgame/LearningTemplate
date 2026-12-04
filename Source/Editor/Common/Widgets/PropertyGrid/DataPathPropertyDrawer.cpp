@@ -14,7 +14,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

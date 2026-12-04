@@ -8,7 +8,6 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
@@ -17,6 +16,8 @@
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

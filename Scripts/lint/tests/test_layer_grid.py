@@ -34,7 +34,7 @@ class LayerGridTest(unittest.TestCase):
             "Foundation/Network/Socket.h": "Foundation.Runtime",
             "Foundation/File/AsyncFileIOSubsystem.h": "Foundation.Runtime",
             "Core/File/FileUtil.h": "Core.Runtime",
-            "Engine/Reflection/TypeInfo.h": "Foundation.Runtime",
+            "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/Reflection/ReflectionSubsystem.h": "Engine.Runtime",
             "Foundation/Object/GameObjectHandle.h": "Foundation.Runtime",
             "Engine/Scene/Dev/DevSceneStreamingAccess.h": "Engine.Dev",

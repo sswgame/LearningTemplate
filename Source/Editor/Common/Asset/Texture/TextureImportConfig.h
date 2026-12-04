@@ -11,8 +11,9 @@
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
 
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

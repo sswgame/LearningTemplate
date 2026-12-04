@@ -20,11 +20,11 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

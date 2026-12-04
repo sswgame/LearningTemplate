@@ -47,7 +47,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Renderer/Capture/FrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -69,6 +68,8 @@
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

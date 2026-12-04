@@ -21,9 +21,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -13,11 +13,12 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

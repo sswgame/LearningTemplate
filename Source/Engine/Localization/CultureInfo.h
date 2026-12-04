@@ -16,7 +16,8 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Localization/PluralRuleSet.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 /*
  * 통화(ISO 4217) 한 줄 — 코드 · 기호 · 소수 자리입니다. 줄은 문화권 표(`*.cultures.xml` 의 `<currencies>`)의 데이터이고, `CultureInfo::formatCurrency` 와 `{n, number, currency}` 가 읽습니다.

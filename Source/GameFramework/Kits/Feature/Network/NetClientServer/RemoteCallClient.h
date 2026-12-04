@@ -14,9 +14,6 @@
 #include "Core/Event/EventBuffer.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Reflection/ReflectMetadataBox.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
@@ -28,6 +25,9 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Reflection/ReflectMetadataBox.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

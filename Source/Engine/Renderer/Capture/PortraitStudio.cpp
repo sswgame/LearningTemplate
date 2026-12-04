@@ -20,12 +20,13 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

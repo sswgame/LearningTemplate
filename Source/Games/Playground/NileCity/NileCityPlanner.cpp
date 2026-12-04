@@ -6,8 +6,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -16,6 +14,9 @@
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

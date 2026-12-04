@@ -8,12 +8,12 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

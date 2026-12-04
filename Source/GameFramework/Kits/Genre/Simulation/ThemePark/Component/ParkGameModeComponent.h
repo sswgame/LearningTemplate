@@ -21,7 +21,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -34,6 +33,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

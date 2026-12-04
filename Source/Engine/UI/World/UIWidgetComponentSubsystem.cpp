@@ -12,7 +12,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -24,6 +23,8 @@
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 #include <utility>
 

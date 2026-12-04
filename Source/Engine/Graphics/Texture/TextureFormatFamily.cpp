@@ -12,7 +12,8 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

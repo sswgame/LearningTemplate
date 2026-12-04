@@ -2,7 +2,6 @@
 
 #include "GameFramework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -11,6 +10,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/WalletComponent.h"
 #include "GameFramework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "GameFramework/Runtime/Gameplay/Quest/QuestLogComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

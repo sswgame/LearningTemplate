@@ -13,11 +13,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Identity/AccountIdentity.h"
 #include "GameFramework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

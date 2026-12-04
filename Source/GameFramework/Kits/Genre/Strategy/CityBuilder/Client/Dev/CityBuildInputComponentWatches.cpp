@@ -12,7 +12,6 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildInputComponent.h"
@@ -25,6 +24,7 @@
 
 #include "EngineDev/Automation/AutomationComponentWatch.h"
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

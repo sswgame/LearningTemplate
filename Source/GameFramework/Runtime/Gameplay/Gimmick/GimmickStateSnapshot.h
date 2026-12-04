@@ -18,11 +18,12 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickState.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

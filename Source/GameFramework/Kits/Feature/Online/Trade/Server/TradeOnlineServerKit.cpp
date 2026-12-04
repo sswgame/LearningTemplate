@@ -8,8 +8,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
@@ -22,6 +20,8 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 거래 키트의 서버 조립 — 거래 서비스(양쪽 확정 → 원장 분개 하나로 정산)와 바인딩을 만든다. 상대 찾기는 계정 키트(필수), 다른 서버의 상대는 접속 상태,
 // 계정 잔액 상한과 이전 가능 여부는 경제 키트의 원장 정책을 받는다(필수 의존).

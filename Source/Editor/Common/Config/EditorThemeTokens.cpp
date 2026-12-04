@@ -15,7 +15,8 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 

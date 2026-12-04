@@ -8,7 +8,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIMinimal.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

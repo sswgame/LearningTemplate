@@ -12,9 +12,9 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "binding_slots.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

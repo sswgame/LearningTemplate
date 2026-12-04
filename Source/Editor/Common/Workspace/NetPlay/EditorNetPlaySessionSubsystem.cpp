@@ -29,11 +29,11 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <thread>
 

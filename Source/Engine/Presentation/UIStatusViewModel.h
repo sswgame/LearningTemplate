@@ -6,7 +6,8 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

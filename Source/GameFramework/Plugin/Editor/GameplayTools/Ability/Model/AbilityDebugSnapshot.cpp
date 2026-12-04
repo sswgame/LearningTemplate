@@ -2,10 +2,10 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugSnapshot.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {

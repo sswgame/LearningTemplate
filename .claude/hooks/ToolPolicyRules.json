@@ -290,7 +290,7 @@
       "tools": [
         "Write"
       ],
-      "path": "/Source/(?!Core/Base/Constants\\.h$|Engine/Reflection/ReflectionConstants\\.h$|Engine/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
+      "path": "/Source/(?!Core/Base/Constants\\.h$|Foundation/Reflection/ReflectionConstants\\.h$|Engine/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
       "requiresAny": [
         "never"
       ],

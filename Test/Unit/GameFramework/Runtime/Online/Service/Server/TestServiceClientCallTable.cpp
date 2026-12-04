@@ -2,13 +2,12 @@
 
 #include "Core/Time/IClock.h"
 
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeInfo.h"
-
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/ServiceClientCallTable.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"

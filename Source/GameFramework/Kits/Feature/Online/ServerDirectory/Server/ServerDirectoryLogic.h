@@ -24,8 +24,6 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
@@ -37,6 +35,8 @@
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

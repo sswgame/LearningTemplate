@@ -24,7 +24,8 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

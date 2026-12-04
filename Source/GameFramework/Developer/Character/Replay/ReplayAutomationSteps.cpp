@@ -19,7 +19,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Replay/ReplayFile.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -30,6 +29,7 @@
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

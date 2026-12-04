@@ -5,8 +5,8 @@
 #include "Editor/Common/Asset/ModelImport/MeshFractureUtil.h"
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

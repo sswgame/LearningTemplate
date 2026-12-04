@@ -8,11 +8,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

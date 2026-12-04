@@ -37,13 +37,13 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 #include "EngineDev/Automation/IAutomationRuntime.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

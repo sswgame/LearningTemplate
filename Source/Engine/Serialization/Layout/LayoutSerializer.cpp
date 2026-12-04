@@ -10,11 +10,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -47,7 +48,7 @@ namespace sw
                 {
                     const LayoutSchema::Dependency& dependency = schema._pDependency[index];
                     const TypeInfo*                 pType      = registry.findType( dependency._fqn );
-                    const LayoutSchema*             pNested    = pType != nullptr ? pType->_pLayoutSchema : nullptr;
+                    const LayoutSchema*             pNested    = pType != nullptr ? static_cast<const LayoutSchema*>( pType->_pLayoutSchema ) : nullptr;
                     string_view                     nestedReason;
                     expected<void>                  nested{};
                     if ( pType == nullptr )
@@ -387,7 +388,7 @@ namespace sw
                     return schema;
                 const LayoutSchema::Dependency& dependency = schema._pDependency[dependencyIndex];
                 const TypeInfo*                 pType      = dependency._cache.find( dependency._fqn );
-                const LayoutSchema*             pNested    = pType != nullptr ? pType->_pLayoutSchema : nullptr;
+                const LayoutSchema*             pNested    = pType != nullptr ? static_cast<const LayoutSchema*>( pType->_pLayoutSchema ) : nullptr;
                 if ( pNested == nullptr || pNested->isEligible() == false )
                     reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fqn.c_str() );
                 return *pNested;
@@ -825,7 +826,7 @@ namespace sw
 {
     expected<const LayoutSchema*> LayoutSerializer::findSchema( const TypeInfo& type )
     {
-        const LayoutSchema* pCodec = type._pLayoutSchema;
+        const LayoutSchema* pCodec = static_cast<const LayoutSchema*>( type._pLayoutSchema );
         if ( pCodec == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "type has no generated layout schema", type._name.c_str() } );
         expected<void> valid = validateSchema( *pCodec );

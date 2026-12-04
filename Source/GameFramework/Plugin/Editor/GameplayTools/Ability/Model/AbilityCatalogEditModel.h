@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

@@ -8,7 +8,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

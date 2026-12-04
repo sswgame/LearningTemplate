@@ -6,10 +6,6 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
@@ -19,6 +15,11 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

@@ -6,9 +6,9 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

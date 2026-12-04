@@ -24,10 +24,11 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneObjectReference.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

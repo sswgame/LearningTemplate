@@ -19,7 +19,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -29,6 +28,8 @@
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

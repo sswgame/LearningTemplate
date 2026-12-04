@@ -23,11 +23,12 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectMetadataBox.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h"
-#include "Engine/Reflection/ReflectionFwd.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeLookupCache.h"
+
+#include "Foundation/Reflection/ReflectMetadataBox.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw
 {
@@ -70,7 +71,7 @@ namespace sw
      *          적격 여부와 의존 타입 확인을 `LayoutSerializer::findSchema` 한 곳에 두어, 확인 없이 부르는 길을 만들지 않습니다.
      *          모듈 코드(생성된 표 · 접근 함수)를 가리키므로 모듈을 해제하면 `TypeInfo` 가 이 포인터를 비웁니다.
      */
-    struct SW_API LayoutSchema
+    struct SW_API LayoutSchema : LayoutSchemaBase
     {
         /** @brief 파생 객체 주소에서 기반 클래스 부분의 주소를 얻습니다. 생성 코드의 캡처 없는 람다입니다(기반이 오프셋 0 이 아닐 수 있다). */
         using BaseCastFunction = const void* (*)( const void* pObject );

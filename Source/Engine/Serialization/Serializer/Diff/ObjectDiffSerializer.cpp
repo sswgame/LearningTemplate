@@ -2,9 +2,10 @@
 
 #include "Engine/Serialization/Serializer/Diff/ObjectDiffSerializer.h"
 
-#include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
 
 namespace sw
 {

@@ -20,14 +20,15 @@
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 #include <algorithm>

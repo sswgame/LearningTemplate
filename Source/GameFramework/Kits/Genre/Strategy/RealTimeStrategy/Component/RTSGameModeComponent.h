@@ -10,13 +10,14 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <initializer_list>
 

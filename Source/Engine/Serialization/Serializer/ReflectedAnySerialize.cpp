@@ -4,10 +4,11 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/ReflectedAny.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+
+#include "Foundation/Reflection/ReflectedAny.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

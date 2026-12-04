@@ -4,12 +4,13 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

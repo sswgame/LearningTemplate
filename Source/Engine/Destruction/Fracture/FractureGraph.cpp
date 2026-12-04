@@ -7,7 +7,8 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Destruction/UnionFind.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

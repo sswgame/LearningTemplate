@@ -23,7 +23,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

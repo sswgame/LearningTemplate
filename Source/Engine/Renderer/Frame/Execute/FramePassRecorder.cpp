@@ -25,7 +25,6 @@
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
@@ -35,6 +34,8 @@
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Visual/MeshLODSettings.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

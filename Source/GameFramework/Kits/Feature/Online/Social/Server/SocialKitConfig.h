@@ -7,11 +7,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialCounts.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

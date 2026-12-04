@@ -13,11 +13,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/TextDirection.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

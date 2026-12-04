@@ -15,13 +15,13 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepParams.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

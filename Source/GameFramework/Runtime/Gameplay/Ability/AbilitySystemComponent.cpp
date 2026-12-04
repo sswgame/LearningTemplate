@@ -10,8 +10,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
 #include "GameFramework/Runtime/Foundation/Presentation/IDamageNumberSink.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -19,6 +17,9 @@
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 /**
  * @file AbilitySystemComponent.cpp

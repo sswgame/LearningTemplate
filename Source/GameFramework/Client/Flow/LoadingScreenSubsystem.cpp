@@ -7,7 +7,6 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -22,6 +21,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveGameSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <utility>
 

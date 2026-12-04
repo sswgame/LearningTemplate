@@ -9,10 +9,11 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

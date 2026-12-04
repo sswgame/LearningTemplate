@@ -22,7 +22,6 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -32,6 +31,7 @@
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

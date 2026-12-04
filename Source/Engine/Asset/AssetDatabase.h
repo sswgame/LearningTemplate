@@ -22,7 +22,8 @@
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

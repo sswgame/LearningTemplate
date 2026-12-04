@@ -15,10 +15,11 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Config/RenderScaleAdjusterSettings.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "sw/config/CookContract.gen.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

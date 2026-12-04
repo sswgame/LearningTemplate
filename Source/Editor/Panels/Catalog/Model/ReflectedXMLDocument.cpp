@@ -7,11 +7,12 @@
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

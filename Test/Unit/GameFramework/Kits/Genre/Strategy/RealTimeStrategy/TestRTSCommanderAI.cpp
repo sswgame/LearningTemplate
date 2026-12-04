@@ -2,9 +2,6 @@
 #include "pch.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Reflection/PropertyInfo.h"
-#include "Engine/Reflection/TypeFqn.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -13,6 +10,9 @@
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>
@@ -34,14 +34,14 @@ namespace
     /** @brief 플레이어 넷을 꾸린 빈 판과, 작업 하나로 된 트리를 도는 AI 입니다. 플레이어 0 이 AI 이고 1 은 같은 팀, 2 · 3 은 적입니다. */
     struct CommanderFixture
     {
-        static inline const hashed_string kMinerals{ "minerals" };
-        static inline const hashed_string kDepot{ "command_center" };
-        static inline const hashed_string kSupply{ "supply_depot" };
-        static inline const hashed_string kBarracks{ "barracks" };
-        static inline const hashed_string kWorker{ "worker" };
-        static inline const hashed_string kMarine{ "marine" };
+        static inline const hashed_string      kMinerals{ "minerals" };
+        static inline const hashed_string      kDepot{ "command_center" };
+        static inline const hashed_string      kSupply{ "supply_depot" };
+        static inline const hashed_string      kBarracks{ "barracks" };
+        static inline const hashed_string      kWorker{ "worker" };
+        static inline const hashed_string      kMarine{ "marine" };
         static constexpr BlackboardKey<float3> kThreat{ "Threat" }; // 지휘관이 선언한 키와 같은 이름 · 종류
-        static inline int32               s_thinkCount = 0;
+        static inline int32                    s_thinkCount = 0;
 
         RTSCatalog          _catalog;
         RTSSimulation       _world;

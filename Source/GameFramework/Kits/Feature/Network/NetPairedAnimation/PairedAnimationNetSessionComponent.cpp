@@ -7,13 +7,14 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
 #include "GameFramework/Runtime/Foundation/Network/NetSessionComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -3,7 +3,8 @@
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

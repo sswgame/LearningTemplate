@@ -6,10 +6,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

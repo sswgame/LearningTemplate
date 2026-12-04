@@ -30,7 +30,6 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
@@ -46,6 +45,7 @@
 #include "Games/Playground/PlaygroundNetIDs.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

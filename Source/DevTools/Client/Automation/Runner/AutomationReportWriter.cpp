@@ -7,10 +7,9 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "sw/config/AutomationReportKeys.gen.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestReportWriter.h"
 
 namespace sw

@@ -12,7 +12,8 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

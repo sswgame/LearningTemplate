@@ -8,12 +8,12 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

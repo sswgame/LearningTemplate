@@ -10,12 +10,12 @@
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

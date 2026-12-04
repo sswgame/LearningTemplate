@@ -1,9 +1,9 @@
 // InputMapSourceList — 입력 맵 묶음: 차례대로 쌓기, 레이어 겹침, 차이(덮기 · 지우기), 재배치 우선순위, 파일별 저장 글, 저장소의 모든 게임 묶음(nogpu).
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
@@ -11,8 +11,8 @@
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
-#include "Engine/Reflection/TypeInfo.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -79,7 +79,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","otherlayer" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "otherlayer" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == Util::firstSlot( map, "Game.Fire" ) );
 
     const hashed_string gameplay( "Gameplay" );
@@ -100,7 +100,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
     SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common","samelayer" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "samelayer" } ) ) );
     SW_EXPECT_TRUE( map.getActionNames().empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getSourceCount() );
 }
@@ -111,7 +111,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
 SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","samelayer", "unsnarl" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "samelayer", "unsnarl" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::G ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputSlot::fromKey( Key::E ) );
 }
@@ -125,7 +125,7 @@ SW_TEST_CASE( InputMapSourceListTest, OneDiffPerAction )
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common","unsnarl", "secondoverride" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "unsnarl", "secondoverride" } ) ) );
 }
 
 /**
@@ -245,7 +245,7 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "diff" } ) ) );
     const hashed_string action( "Use" );
     SW_REQUIRE_TRUE( map.rebindSlot( action, InputSlot::fromKey( Key::H ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::H ) );

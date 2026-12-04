@@ -5,7 +5,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXEffectDef.h"
@@ -13,6 +12,7 @@
 #include "curve_math.hlsli"
 #include "vfx_module_math.hlsli"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

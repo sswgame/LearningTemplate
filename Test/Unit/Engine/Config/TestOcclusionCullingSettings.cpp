@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include "Engine/Config/OcclusionCullingSettings.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

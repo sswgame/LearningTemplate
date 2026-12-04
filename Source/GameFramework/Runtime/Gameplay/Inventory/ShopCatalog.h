@@ -17,7 +17,6 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -26,6 +25,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

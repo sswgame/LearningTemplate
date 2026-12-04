@@ -9,11 +9,11 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

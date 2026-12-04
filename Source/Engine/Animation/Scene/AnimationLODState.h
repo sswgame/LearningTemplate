@@ -18,7 +18,8 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/View/LODView.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

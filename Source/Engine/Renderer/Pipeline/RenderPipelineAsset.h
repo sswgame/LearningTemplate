@@ -19,11 +19,12 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

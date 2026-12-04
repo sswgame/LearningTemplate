@@ -12,8 +12,9 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 

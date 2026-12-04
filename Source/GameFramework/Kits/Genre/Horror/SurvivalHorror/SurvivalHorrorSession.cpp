@@ -6,8 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -17,6 +15,9 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 

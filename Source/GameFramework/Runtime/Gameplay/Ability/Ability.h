@@ -14,12 +14,13 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "GameFramework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

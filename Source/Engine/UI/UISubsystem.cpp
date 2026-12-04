@@ -28,8 +28,6 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Presentation/UIViewModel.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphAtlas.h"
@@ -57,6 +55,9 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 /** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScale.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );

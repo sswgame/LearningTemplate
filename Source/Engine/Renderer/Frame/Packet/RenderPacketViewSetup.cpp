@@ -9,7 +9,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Renderer/Frame/View/RenderScaleAdjuster.h"
@@ -18,6 +17,8 @@
 #include "Engine/Renderer/Frame/View/RenderViewScheduler.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Window/PlatformThermal.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

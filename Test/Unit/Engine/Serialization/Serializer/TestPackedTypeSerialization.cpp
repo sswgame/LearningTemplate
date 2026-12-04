@@ -8,9 +8,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <cstring>
@@ -114,7 +114,7 @@ SW_TEST_CASE( PackedValueSerializationTest, EveryBuiltinTypeHasBinaryAndTextHand
         ++rowCount;                                                  \
     }
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
     SW_EXPECT_EQUAL( static_cast<uint32>( ReflectBuiltinIndex::kCount ), rowCount );

@@ -8,9 +8,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "EngineDev/EngineDevAPI.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

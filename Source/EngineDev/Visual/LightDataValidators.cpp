@@ -7,12 +7,13 @@
 
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 #include "Engine/Visual/Component/PointLightComponent.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
+
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

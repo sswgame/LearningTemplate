@@ -15,7 +15,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -23,6 +22,8 @@
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "GameFramework/Runtime/Foundation/Grid/FacingDirection.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

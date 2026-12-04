@@ -11,7 +11,6 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
@@ -21,6 +20,7 @@
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

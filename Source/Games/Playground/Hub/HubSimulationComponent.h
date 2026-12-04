@@ -16,11 +16,12 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
 #include "Games/Playground/Hub/HubSimulation.h"
 #include "Games/Playground/Hub/IHubServer.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

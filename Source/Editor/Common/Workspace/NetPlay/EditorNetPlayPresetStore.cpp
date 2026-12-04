@@ -8,8 +8,9 @@
 #include "Editor/Common/Config/EditorPaths.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

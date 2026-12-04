@@ -13,11 +13,12 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Client/View/GameModeViewComponent.h"
 #include "GameFramework/Client/View/PrefabViewBatch.h"
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

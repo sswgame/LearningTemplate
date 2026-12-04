@@ -11,12 +11,13 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

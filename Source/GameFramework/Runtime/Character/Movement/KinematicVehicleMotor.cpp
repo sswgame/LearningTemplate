@@ -6,13 +6,14 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

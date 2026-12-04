@@ -6,8 +6,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

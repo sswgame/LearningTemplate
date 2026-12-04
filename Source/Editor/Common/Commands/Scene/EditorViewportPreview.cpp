@@ -19,10 +19,6 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Sequencer/SequenceAsset.h"
@@ -31,6 +27,10 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

@@ -13,6 +13,8 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 #include <type_traits>
 #include <utility>
 
@@ -117,7 +119,7 @@ namespace sw
      *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
      *          손으로 `writeState` · `readState` 를 짝지어 쓰는 모양은 린트(`code-patterns` 의 `statePair`)가 막는다.
      */
-    class SW_API StateIO final
+    class SW_API StateIO final : public StateIOBase
     {
     public:
         /** @brief `readSection` 이 읽은 구간 하나입니다. 본문은 읽은 바이트를 가리키는 읽기 전용 보기입니다. */
@@ -218,7 +220,7 @@ namespace sw
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
         /** @brief 값 형식 하나를 형식을 지운 채 싣는 함수입니다(`PropertyInfo::StateValueFunction` 과 같은 꼴). */
-        using StateValueFunction = void ( * )( StateIO& io, void* pValue );
+        using StateValueFunction = void ( * )( StateIOBase& io, void* pValue );
         /**
          * @brief 상태 칸 형식 @p TField(시퀀스 · C 배열이면 원소)가 낸 상태 코덱입니다. 생성 코드가 `PROPERTY( RuntimeState )` 칸마다 묶습니다(`PropertyInfo::_pStateValue`). 없으면 nullptr 입니다.
          * @details 값 형식은 `serializeState( StateIO& )` 를 두거나(위층 형식, `RTSUnitID`) 이 클래스의 `value` 오버로드를 가진다(Core 의 `Countdown` · `FixedStepTimer` ·
@@ -693,9 +695,9 @@ namespace sw
         void reflectedProperties( const TypeInfo& type, void* pObject, bool bStateRoleOnly, uint32 depth );
 
         template <typename T>
-        static void valueErased( StateIO& io, void* pValue )
+        static void valueErased( StateIOBase& io, void* pValue )
         {
-            io.value( *static_cast<T*>( pValue ) );
+            static_cast<StateIO&>( io ).value( *static_cast<T*>( pValue ) );
         }
 
         /** @brief 난수 상태입니다. 0 은 있을 수 없는 상태라 거절합니다. */

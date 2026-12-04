@@ -15,9 +15,9 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

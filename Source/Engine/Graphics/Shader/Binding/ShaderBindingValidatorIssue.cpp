@@ -16,9 +16,10 @@
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "sw/config/CookContract.gen.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

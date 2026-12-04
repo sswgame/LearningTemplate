@@ -16,7 +16,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -26,6 +25,7 @@
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 // 개발 구성에만 있다(GameFrameworkDev 모듈, 매니페스트가 배포에서 끈다). 배포의 길은 쿠킹이 구운 메시만 읽는다.
 namespace sw

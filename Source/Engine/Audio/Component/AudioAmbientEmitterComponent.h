@@ -11,7 +11,8 @@
 
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Object/Component/VolumeShape.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

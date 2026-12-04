@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 에디터 메타데이터(툴팁 · 슬라이더 범위)는 개발 전용 단위(.gen.meta.cpp)로만 가고, 등록 단위(.gen.cpp)에는 런타임 메타데이터(허용 범위)만 남는다.
 namespace sw::fixture

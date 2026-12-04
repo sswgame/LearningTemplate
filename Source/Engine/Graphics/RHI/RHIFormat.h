@@ -10,7 +10,8 @@
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Graphics/RenderState/RenderState.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

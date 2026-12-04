@@ -6,8 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectUnit.h"
-
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
@@ -15,6 +13,8 @@
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+
+#include "Foundation/Reflection/ReflectUnit.h"
 
 namespace sw
 {

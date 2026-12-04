@@ -21,13 +21,14 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneProfile.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneTracker.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

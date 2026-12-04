@@ -55,7 +55,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Observability/ProcessMetrics.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -79,6 +78,7 @@
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

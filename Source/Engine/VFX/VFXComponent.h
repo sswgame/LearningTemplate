@@ -12,11 +12,12 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/VFX/GPUParticle.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXEffectDef.h"
 #include "Engine/VFX/VFXGPUEmitter.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <variant>
 

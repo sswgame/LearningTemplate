@@ -5,8 +5,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
@@ -15,6 +13,9 @@
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/Window/CursorShape.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

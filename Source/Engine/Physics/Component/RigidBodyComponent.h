@@ -17,8 +17,9 @@
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 #include "Engine/Physics/Scene/ISocketPhysicsBody.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

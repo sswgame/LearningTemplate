@@ -1,4 +1,4 @@
-// 압축 코덱 종류 목록(`CompressionCodecKind`). 열거형 정의와 Engine 리플렉션 등록(`Engine/Reflection/EnumInfo.cpp`)이 이 한 벌에서 펼친다.
+// 압축 코덱 종류 목록(`CompressionCodecKind`). 열거형 정의와 리플렉션 등록(`Foundation/Reflection/EnumInfo.cpp`)이 이 한 벌에서 펼친다.
 // 값은 디스크 · 와이어에 박힌다(스트림 헤더 · 팩 헤더 · 네트워크 봉투 · 로컬 슬롯 봉투). 새 코덱은 뒤에 덧붙인다.
 SW_COMPRESSION_CODEC_KIND( None, 0 )     // 무압축(그대로 복사)
 SW_COMPRESSION_CODEC_KIND( RLE, 1 )      // 빠른 바이트 단위 RLE

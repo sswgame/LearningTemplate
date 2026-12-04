@@ -7,7 +7,8 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

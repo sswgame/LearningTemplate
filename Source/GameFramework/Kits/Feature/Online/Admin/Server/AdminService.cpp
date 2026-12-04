@@ -2,8 +2,6 @@
 
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminService.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-
 #include "GameFramework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
@@ -14,6 +12,8 @@
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
 #include "GameFramework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

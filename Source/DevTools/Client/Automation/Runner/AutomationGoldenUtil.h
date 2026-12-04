@@ -16,9 +16,9 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Config/ConfigFileID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestRunner.h"
 
 namespace sw

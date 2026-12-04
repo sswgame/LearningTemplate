@@ -21,7 +21,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -37,6 +36,8 @@
 #include "Games/Playground/Shooter3D/ShooterAutoAimControllerComponent.h"
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

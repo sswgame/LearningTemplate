@@ -11,8 +11,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

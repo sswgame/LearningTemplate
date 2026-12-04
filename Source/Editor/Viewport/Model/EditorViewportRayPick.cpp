@@ -27,10 +27,11 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Physics/Component/BoxCollider2DComponent.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

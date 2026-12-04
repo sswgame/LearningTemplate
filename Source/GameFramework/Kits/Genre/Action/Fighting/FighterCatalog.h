@@ -19,12 +19,13 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/MoveFrameData.h"
 #include "GameFramework/Runtime/Character/Input/InputCommandBuffer.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -6,7 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

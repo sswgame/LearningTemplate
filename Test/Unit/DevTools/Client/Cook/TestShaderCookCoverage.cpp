@@ -11,9 +11,9 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

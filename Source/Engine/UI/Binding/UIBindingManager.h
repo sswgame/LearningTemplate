@@ -12,11 +12,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UIViewModel.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 // 문서 속성 값의 바인딩 식(`{bind:_health, mode=TwoWay}`)을 해석한 결과입니다.
 namespace sw

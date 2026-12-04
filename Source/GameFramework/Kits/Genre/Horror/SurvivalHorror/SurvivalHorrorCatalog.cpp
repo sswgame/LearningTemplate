@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -15,6 +14,8 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

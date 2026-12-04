@@ -13,9 +13,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

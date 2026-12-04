@@ -16,10 +16,10 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

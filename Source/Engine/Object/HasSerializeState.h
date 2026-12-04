@@ -11,16 +11,17 @@
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Reflection/IContainerWrapper.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectUnit.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeDesc.h"
-#include "Engine/Reflection/TypeRegistrar.h"
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectUnit.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeDesc.h"
+#include "Foundation/Reflection/TypeRegistrar.h"
 
 namespace sw
 {

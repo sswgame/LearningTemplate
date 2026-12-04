@@ -1,11 +1,12 @@
 #include "pch.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

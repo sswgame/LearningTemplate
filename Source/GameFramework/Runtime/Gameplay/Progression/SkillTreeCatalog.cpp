@@ -10,12 +10,13 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

@@ -11,9 +11,10 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

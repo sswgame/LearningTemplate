@@ -7,9 +7,9 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneProfile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

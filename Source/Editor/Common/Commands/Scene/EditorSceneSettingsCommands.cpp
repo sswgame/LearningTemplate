@@ -9,10 +9,11 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw::editor
 {

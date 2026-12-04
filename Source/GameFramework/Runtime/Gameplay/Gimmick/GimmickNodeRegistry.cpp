@@ -9,11 +9,12 @@
 #include "Engine/Base/LoopMode.h"
 #include "Engine/Curve/BlendCurve.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickState.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <cstdlib>
 

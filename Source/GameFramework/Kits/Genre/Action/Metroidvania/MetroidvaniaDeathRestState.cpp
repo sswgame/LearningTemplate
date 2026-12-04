@@ -5,7 +5,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -16,6 +15,8 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

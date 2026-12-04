@@ -17,10 +17,10 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationScratch.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

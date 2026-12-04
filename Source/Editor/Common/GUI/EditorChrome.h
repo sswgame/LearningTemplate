@@ -11,7 +11,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

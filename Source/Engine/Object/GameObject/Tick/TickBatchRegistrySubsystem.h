@@ -47,7 +47,8 @@
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

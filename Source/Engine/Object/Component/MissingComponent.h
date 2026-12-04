@@ -7,8 +7,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

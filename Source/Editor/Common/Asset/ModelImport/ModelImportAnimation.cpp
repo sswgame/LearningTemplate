@@ -18,9 +18,10 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <algorithm>
 

@@ -25,11 +25,11 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <cmath>
 

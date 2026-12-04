@@ -7,11 +7,11 @@
 #include "DevTools/Cook/CookReflectionDigest.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/FunctionInfo.h"
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
 

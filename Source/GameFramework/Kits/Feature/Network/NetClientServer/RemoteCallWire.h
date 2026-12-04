@@ -9,17 +9,16 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/ReflectionInvoke.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeLookupCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeLookupCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cmath>
 #include <limits>

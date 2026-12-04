@@ -15,12 +15,12 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepParams.h"
 #include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

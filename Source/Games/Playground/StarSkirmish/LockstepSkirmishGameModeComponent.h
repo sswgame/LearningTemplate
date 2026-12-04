@@ -8,11 +8,11 @@
 #include "Core/Base/expected.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
 #include "Games/Playground/StarSkirmish/SkirmishLockstepSession.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -4,8 +4,8 @@
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Sky/SkyLightCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 // 스카이 라이트 — 하늘을 거칠기 단계마다 거른 데이터(반사 · SH9)와 다시 거르는 때. 셰이더 쪽 읽기(lighting.hlsli SkyLight)는 시나리오 그림으로 본다.

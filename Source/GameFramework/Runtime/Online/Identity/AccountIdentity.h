@@ -9,9 +9,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

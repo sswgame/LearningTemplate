@@ -8,13 +8,14 @@
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

@@ -32,7 +32,8 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderReachableText.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
 

@@ -19,9 +19,10 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Config/IConfig.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

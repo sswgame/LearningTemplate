@@ -18,7 +18,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

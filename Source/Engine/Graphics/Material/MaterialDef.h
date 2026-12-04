@@ -9,9 +9,10 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "shading_model_ids.hlsli"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

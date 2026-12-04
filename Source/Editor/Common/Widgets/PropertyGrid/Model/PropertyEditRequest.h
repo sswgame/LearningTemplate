@@ -16,7 +16,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
-#include "Engine/Reflection/TextAddress.h"
+#include "Foundation/Reflection/TextAddress.h"
 
 namespace sw
 {

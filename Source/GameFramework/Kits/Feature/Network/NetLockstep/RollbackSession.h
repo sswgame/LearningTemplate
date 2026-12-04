@@ -22,7 +22,6 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -32,6 +31,7 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

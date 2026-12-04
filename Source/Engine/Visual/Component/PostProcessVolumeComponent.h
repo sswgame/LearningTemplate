@@ -9,7 +9,8 @@
 
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Object/Component/BlendVolumeComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

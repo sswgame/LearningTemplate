@@ -20,8 +20,9 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

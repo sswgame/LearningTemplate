@@ -10,7 +10,6 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
@@ -32,6 +31,7 @@
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

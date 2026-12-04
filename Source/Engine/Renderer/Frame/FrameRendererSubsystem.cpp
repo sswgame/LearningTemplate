@@ -23,7 +23,6 @@
 #include "Engine/Graphics/View/RenderViewSettings.h"
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
@@ -35,6 +34,8 @@
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

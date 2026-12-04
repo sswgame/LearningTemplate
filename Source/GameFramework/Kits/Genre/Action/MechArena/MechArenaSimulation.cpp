@@ -9,7 +9,6 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -19,6 +18,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
 

@@ -33,8 +33,9 @@
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Window/IRenderSurface.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

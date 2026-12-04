@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <initializer_list>
 

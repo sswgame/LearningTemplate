@@ -45,11 +45,11 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationScratch.h"
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

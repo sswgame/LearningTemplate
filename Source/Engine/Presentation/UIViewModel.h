@@ -13,7 +13,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 /**
  * @brief 뷰모델 멤버 @p member 에 @p value 를 넣고 바뀌었으면 그 멤버 이름의 필드를 알립니다(`UIViewModel::setField`). 바뀌었으면 true 입니다.

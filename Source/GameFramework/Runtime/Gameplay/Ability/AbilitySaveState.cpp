@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 
-#include "Engine/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

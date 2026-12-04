@@ -12,10 +12,11 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Killcam/KillcamShot.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

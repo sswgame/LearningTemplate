@@ -11,12 +11,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/ITextShaper.h"
 #include "Engine/Text/RichTextParser.h"
 #include "Engine/Text/TextMeasureCache.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

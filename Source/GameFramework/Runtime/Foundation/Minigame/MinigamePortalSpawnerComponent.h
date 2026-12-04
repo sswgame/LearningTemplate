@@ -9,11 +9,11 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/PrefabAssetKind.h"
 #include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

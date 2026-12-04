@@ -13,7 +13,8 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Navigation/INavMover.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

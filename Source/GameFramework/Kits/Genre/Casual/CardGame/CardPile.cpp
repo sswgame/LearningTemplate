@@ -6,9 +6,10 @@
 #include "Core/Base/Constants.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 

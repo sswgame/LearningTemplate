@@ -27,9 +27,10 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -2,9 +2,9 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

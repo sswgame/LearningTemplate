@@ -16,8 +16,9 @@
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

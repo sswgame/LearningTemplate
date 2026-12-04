@@ -13,12 +13,6 @@ kinds = ["Runtime", "Dev", "Editor"]
 "Programs/ReflectionParser" = ["Core", "Runtime"]   # Core STATIC 만 링크한다
 
 "Foundation" = ["Foundation", "Runtime"]
-# 아직 Foundation 폴더로 옮기지 않은 Foundation 칸은 지금 자리 그대로 분류한다(NEXT 0 절 나.).
-"Engine/Reflection" = ["Foundation", "Runtime"]
-"Engine/Reflection/ReflectionSubsystem.h" = ["Engine", "Runtime"]   # 서브시스템 조회 대신 Foundation 이 가진 칸으로 찾게 한 뒤 내린다
-"Engine/Reflection/ReflectionSubsystem.cpp" = ["Engine", "Runtime"]
-"Engine/Reflection/InstancedStruct.h" = ["Engine", "Runtime"]
-"Engine/Reflection/InstancedStruct.cpp" = ["Engine", "Runtime"]
 
 "Engine" = ["Engine", "Runtime"]
 "EngineDev" = ["Engine", "Dev"]

@@ -14,9 +14,10 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 

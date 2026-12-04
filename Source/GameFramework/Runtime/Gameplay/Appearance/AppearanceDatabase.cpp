@@ -14,11 +14,12 @@
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetReadOrigin.h"
-#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

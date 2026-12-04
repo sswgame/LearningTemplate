@@ -29,8 +29,6 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
@@ -38,6 +36,8 @@
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

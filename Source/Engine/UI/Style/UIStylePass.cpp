@@ -4,13 +4,14 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

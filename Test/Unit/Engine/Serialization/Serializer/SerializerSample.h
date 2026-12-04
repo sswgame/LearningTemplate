@@ -11,9 +11,10 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

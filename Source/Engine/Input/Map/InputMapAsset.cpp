@@ -9,10 +9,11 @@
 #include "Engine/Input/Map/InputMapParams.h"
 #include "Engine/Input/Map/InputMapXML.h"
 #include "Engine/Input/Virtual/VirtualCursor.h"
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 /**
  * @file InputMapAsset.cpp

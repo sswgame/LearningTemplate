@@ -4,8 +4,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw

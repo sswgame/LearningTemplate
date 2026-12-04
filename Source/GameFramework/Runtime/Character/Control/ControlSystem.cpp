@@ -15,7 +15,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
@@ -27,6 +26,8 @@
 #include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {

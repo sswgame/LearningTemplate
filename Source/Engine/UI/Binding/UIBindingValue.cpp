@@ -7,14 +7,15 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Reflection/ReflectBuiltinClass.h"
-#include "Engine/Reflection/ReflectValueBinding.h"
-#include "Engine/Reflection/ReflectedValue.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+
+#include "Foundation/Reflection/ReflectBuiltinClass.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -210,7 +211,7 @@ namespace sw
         constexpr UIBindingValueInternal::NumberOps UIBindingValueInternal::kArrNumberOps[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) makeRowNumberOps<CppType>(),
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
-#include "Engine/Reflection/ReflectBuiltins.xxx"
+#include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_REFLECT_BUILTIN_CONTAINER
         };

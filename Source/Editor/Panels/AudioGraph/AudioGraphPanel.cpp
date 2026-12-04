@@ -24,7 +24,8 @@
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>

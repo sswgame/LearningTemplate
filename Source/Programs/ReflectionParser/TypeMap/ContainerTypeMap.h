@@ -7,7 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/IContainerWrapper.h"
 
 namespace sw
 {

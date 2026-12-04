@@ -6,7 +6,8 @@
 #include "Core/Base/Macros.h"
 
 #include "Engine/Object/Component/Component.h" // HitInfo
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

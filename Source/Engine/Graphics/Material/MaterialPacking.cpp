@@ -13,8 +13,9 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {

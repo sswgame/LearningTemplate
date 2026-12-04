@@ -6,7 +6,7 @@
  *          위층의 분류는 그 층의 한 파일에 같은 `sw::constant::<분류>` 로 둔다:
  *          - 엔진 기본값(`window` · `physics` · `locale`)과 팩 · 폴더 이름(`path`): `Engine/Base/EngineConstants.h`
  *          - 렌더 백엔드 계약(`render` — RHI 형식 값이 필요하다): `Engine/Graphics/RHI/RHIConstants.h`
- *          - 리플렉션 이름 조각(`reflection`): `Engine/Reflection/ReflectionConstants.h`
+ *          - 리플렉션 이름 조각(`reflection`): `Foundation/Reflection/ReflectionConstants.h`
  *          언리얼의 `MAX_*` · `FPlatformTime` 단위, Godot `core/math/math_defs.h` · `core/typedefs.h` 의 상수와 같은 자리다.
  */
 #pragma once

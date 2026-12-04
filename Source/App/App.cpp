@@ -40,8 +40,6 @@
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
@@ -56,6 +54,9 @@
 #include "ModuleManager/GameModuleManager.h"
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 
 #if defined( SW_PLATFORM_WEB )
     #include <emscripten/emscripten.h>

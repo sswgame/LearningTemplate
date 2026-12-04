@@ -3,9 +3,9 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

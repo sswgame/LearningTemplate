@@ -6,14 +6,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Reflection/ReflectionEnumNames.h"
-
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/MemberCollector.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+
+#include "Foundation/Reflection/ReflectionEnumNames.h"
 
 namespace sw
 {
@@ -442,7 +442,7 @@ namespace sw
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTUsedClass", typeInfo._site,
                                     "REFLECT() is used in class/struct '%#', but it lacks REFLECT_BODY()! "
                                     "Add REFLECT_BODY(); as the first line of the type body "
-                                    "(and include \"Engine/Reflection/ReflectionMacros.h\").",
+                                    "(and include \"Foundation/Reflection/ReflectionMacros.h\").",
                                     typeInfo._fullyQualifiedName.c_str() );
             markHeaderError( outHeader );
             return;

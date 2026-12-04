@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

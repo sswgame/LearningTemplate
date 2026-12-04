@@ -6,7 +6,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {

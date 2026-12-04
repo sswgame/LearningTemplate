@@ -11,9 +11,8 @@
 #include "Editor/Panels/Preferences/PreferencesPanel.h"
 #include "Editor/Panels/Preferences/ShortcutsPanel.h"
 
-#include "Engine/Reflection/TypeInfo.h"
-
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {

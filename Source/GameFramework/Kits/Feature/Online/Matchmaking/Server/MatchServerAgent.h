@@ -19,11 +19,11 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IConnectAdmission.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

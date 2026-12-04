@@ -20,7 +20,6 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
@@ -34,6 +33,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

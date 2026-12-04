@@ -7,14 +7,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Reflection/TypeRegistry.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 

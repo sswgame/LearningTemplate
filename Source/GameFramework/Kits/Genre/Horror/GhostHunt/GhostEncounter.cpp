@@ -7,12 +7,13 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

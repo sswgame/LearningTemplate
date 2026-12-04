@@ -30,8 +30,9 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
+
+#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
 {

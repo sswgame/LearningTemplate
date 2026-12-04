@@ -9,10 +9,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Text/RichTextParser.h"
 #include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

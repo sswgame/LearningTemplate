@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Foundation/CMakeLists.txt
-# @brief Core 바로 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기, 다음은 반사 몸통)을 짓는 OBJECT 묶음
+# @brief Core 바로 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통)을 짓는 OBJECT 묶음
 # @details
 # 언리얼 Core → CoreUObject → Engine 의 CoreUObject 자리다. Core 층 부분처럼 한 번만 컴파일해 Engine 이 오브젝트를 가져가 Engine.dll(SW_API)로 내보낸다.
 # ReflectionParser 는 링크하지 않는다(파서는 Core STATIC 만 링크한다). 그래서 반사 몸통이 Core 대신 여기에 선다.
@@ -31,6 +31,7 @@ endif()
 target_compile_definitions(Foundation_objects PRIVATE "SW_LOG_TAG=\"Engine\"" "SW_REGISTRAR_MODULE=\"Engine\"")
 sw_configure_pch(Foundation_objects "${CMAKE_CURRENT_SOURCE_DIR}/pch.h")
 sw_set_unity_build(Foundation_objects)
+# 반사 헤더의 생성 코드는 Engine 의 반사 단계가 만들고 Engine 이 컴파일한다(`SCAN_DIRS`, Source/Engine/CMakeLists.txt 8) 의 까닭).
 target_link_libraries(Foundation_objects PRIVATE sw_global_options)
 
 message(STATUS "[Foundation] OBJECT - Engine shares the objects; ReflectionParser does not link Foundation")

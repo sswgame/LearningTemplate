@@ -17,8 +17,8 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
-#include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <cstddef>
 #include <initializer_list>

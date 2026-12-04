@@ -27,11 +27,11 @@
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

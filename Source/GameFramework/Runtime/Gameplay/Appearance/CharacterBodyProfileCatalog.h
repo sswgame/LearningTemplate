@@ -30,10 +30,11 @@
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigBodyInput.h"
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/BodyChannelLayerDef.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

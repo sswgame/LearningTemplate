@@ -16,7 +16,8 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

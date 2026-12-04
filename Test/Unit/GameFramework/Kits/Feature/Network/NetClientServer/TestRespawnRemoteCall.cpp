@@ -4,8 +4,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Reflection/TypeRegistry.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -13,6 +11,7 @@
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRemoteTarget.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 

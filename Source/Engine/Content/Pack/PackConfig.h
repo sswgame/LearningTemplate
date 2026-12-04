@@ -19,7 +19,8 @@
 #include "Engine/Config/GameCookRules.h"
 #include "Engine/Config/IConfig.h"
 #include "Engine/Content/Pack/PackHeader.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

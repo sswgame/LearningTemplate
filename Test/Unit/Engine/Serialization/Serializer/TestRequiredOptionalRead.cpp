@@ -2,10 +2,10 @@
 // JSON 의 형 거절 · 없는 필수 멤버는 `JSONDocumentTest.TypedReadsRefuseWrongValues` 가 본다.
 #include "pch.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 /**

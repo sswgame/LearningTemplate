@@ -37,7 +37,6 @@
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetKitMessageRange.h"
@@ -50,6 +49,7 @@
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Foundation/Network/Replication/NetClock.h"
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

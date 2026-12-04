@@ -9,10 +9,11 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

@@ -10,8 +10,6 @@
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
@@ -20,6 +18,9 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <utility>
 

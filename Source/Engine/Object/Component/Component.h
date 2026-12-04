@@ -14,10 +14,10 @@
 
 #include "Engine/Base/AnimationNotifyPhase.h"
 #include "Engine/Base/PhysicsHandle.h"
-#include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Reflection/TypeCastHeader.h"
 
 #include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeCastHeader.h"
 
 namespace sw
 {

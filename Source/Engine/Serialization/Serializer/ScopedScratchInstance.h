@@ -4,8 +4,9 @@
  */
 #pragma once
 #include "Engine/EngineMinimal.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

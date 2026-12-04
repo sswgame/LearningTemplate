@@ -9,10 +9,10 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetRemap.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace

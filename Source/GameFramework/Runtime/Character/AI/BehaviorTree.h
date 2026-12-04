@@ -19,10 +19,11 @@
 
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

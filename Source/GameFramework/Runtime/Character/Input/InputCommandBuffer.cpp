@@ -5,9 +5,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Reflection/ReflectionValidation.h"
-
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

@@ -31,8 +31,9 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Physics/Asset/PhysicsRagdoll.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

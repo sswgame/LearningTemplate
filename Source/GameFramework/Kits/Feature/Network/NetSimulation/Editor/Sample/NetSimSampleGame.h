@@ -23,9 +23,9 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
-
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

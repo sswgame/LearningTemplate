@@ -3,7 +3,6 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -15,6 +14,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 // InventoryCommandTest — 가방 · 장비 조작 명령의 검사와 적용: 옮기기(겹치기 · 바꾸기), 나누기, 버리기, 장착 · 해제, 사용, 서버가 거절할 요청(범위 밖 · 복제 수량 · 음수), 인벤토리 화면이 드는 장비 컴포넌트 약한 참조(nogpu).

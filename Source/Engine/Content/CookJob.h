@@ -25,8 +25,9 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

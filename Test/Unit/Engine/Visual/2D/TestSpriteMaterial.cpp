@@ -2,9 +2,9 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
 // SpriteMaterialTest — 스프라이트 머티리얼은 데이터에 적어야 한다(기본 머티리얼 없음). 디바이스 없음(nogpu).

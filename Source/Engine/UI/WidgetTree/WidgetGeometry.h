@@ -12,7 +12,8 @@
 #include "Core/Memory/IdentityToken.h"
 
 #include "Engine/Presentation/WidgetVisibility.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

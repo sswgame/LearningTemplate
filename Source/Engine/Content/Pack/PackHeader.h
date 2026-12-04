@@ -22,10 +22,10 @@
 #include "Core/Container/string.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>
 

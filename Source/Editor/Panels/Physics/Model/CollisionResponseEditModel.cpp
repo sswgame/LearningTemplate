@@ -11,7 +11,8 @@
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Reflection/EnumNameCache.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {

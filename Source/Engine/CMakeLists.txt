@@ -125,6 +125,9 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.inl"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.xxx"
+	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.h" # 반사 몸통 · 압축이 Foundation 에 있다
+	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.cpp"
+	"${CMAKE_SOURCE_DIR}/Source/Foundation/*.xxx"
 	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
 	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
@@ -312,8 +315,11 @@ sw_set_unity_build(Engine)
 # 8) 리플렉션 코드젠 — ReflectionParser 필요 (루트가 Tools 이후 이 파일을 호출)
 # ------------------------------------------------------------------------------
 # 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다(자동 훑기가 구성의 표로 거른다).
+# Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/Object/HasSerializeState.h`)가
+# Component · GameObject 를 보기 때문에 Foundation 가드 안에서는 컴파일되지 않는다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
 	MODULE Engine
+	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"
 )
 sw_add_reflect_builtins_step(Engine)
 

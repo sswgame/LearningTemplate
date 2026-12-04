@@ -17,7 +17,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Network/NetTableID.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
@@ -30,6 +29,7 @@
 #include "Foundation/Network/Replication/NetInputReceiveBuffer.h"
 #include "Foundation/Network/Replication/NetParallelFor.h"
 #include "Foundation/Network/Replication/NetPrioritizer.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

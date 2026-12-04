@@ -6,9 +6,10 @@
 #include "pch.h"
 
 #include "Engine/Physics/Cloth/ClothComponent.h"
-#include "Engine/Reflection/DataValidator.h"
-#include "Engine/Reflection/HasStaticType.h"
-#include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {

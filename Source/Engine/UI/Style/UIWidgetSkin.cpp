@@ -11,10 +11,11 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

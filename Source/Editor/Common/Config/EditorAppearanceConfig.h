@@ -12,7 +12,8 @@
 #include "Editor/Common/Config/EditorThemeTokens.h"
 
 #include "Engine/Config/IConfig.h"
-#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {

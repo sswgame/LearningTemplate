@@ -9,12 +9,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveGame.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

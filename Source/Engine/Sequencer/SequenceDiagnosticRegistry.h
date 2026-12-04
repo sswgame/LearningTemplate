@@ -16,7 +16,7 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

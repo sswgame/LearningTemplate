@@ -28,12 +28,13 @@
 
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "GameFramework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
