@@ -68,7 +68,7 @@
 - 자동 플레이 조종 동기화 4 벌과 뷰 동기화 모델 셋을 하나로 모은다.
 - 개발 명령 인자 개수 검사(`invalidArguments()` 266 곳 / 93 파일)를 사용법 글에서 최소 · 최대를 구해 `DevCommandRegistrySubsystem::run` 입구에서 한 번 하게 한다.
 - 에디터 `giveUpWait` 문구 9 곳, `EditorListFilter` 를 거치지 않는 목록 필터 3 곳, 공통 문서 패널을 쓰지 않는 그래프 편집기 4 개를 모은다.
-- 서버 HTTP 클라이언트 4 개, `ToolHostScope` 와 `ServerApp` 부팅 중복, 상수 시간 비교 2 벌, 환경 변수 토큰 읽기 2 곳, Source 의 sleep 폴링 5 곳을 하나씩으로 모은다.
+- 서버 HTTP 프로토콜 엔진 `HTTPClient`(1.1) · `HTTP2Client` 를 ALPN 으로 고르는 클라이언트 하나로 모은다(소유 묶음은 `OwnedClient` 하나로 모았다). `ToolHostScope`(OnlineLoadBot 의 자체 모듈 목록 · 등록 거두기)를 `HostLaunch::loadModuleLibraries` 길로 옮기고, Source 의 sleep 폴링 5 곳을 대기 객체로 바꾼다.
 - `GridTopology` 를 Core/Spatial 로 올리고 Engine 의 손 인덱스(`y×폭+x`, TileMapComponent · TileGridUtil · SurfaceDeformGrid)를 바꾼다.
 - 백엔드 다섯의 되읽기 poll · take · discard 를 `RHITextureTransferDriver` 로 올리고, 셰이더 해시 · `computeViewDepth` · `loadArgsWord` 중복을 hlsli 로, 전환 도우미 · Vulkan 간접 그리기 · post_chain 오버로드 세 벌을 하나로 모은다.
 - 스크립트의 include 닫힘 · 파일 지문 계산 9 곳과 병렬 풀 3 벌(tidy · syntax · shader_syntax)을 하나로 모은다.
