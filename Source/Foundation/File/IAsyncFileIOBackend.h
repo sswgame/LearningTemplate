@@ -231,3 +231,62 @@ namespace sw
         TaskStageHandle _deliveryStage;
     };
 } // namespace sw
+
+namespace sw
+{
+    /**
+     * @class AsyncReadOperationList
+     * @brief 플랫폼 백엔드(IOCP · io_uring)가 OS 에 건 읽기 연산을 소유하는 목록입니다. IO 스레드만 만집니다.
+     * @details OS 가 완료를 알릴 때까지 연산의 주소가 움직이면 안 되어 하나씩 힙에 둔다. @p TOperation 은 `_pRequest` · `_listIndex` 를 가진다.
+     *          기반 클래스로 묶지 않는 까닭은 IOCP 연산의 맨 앞이 `OVERLAPPED` 여야 완료 패킷의 포인터에서 연산을 되찾기 때문이다.
+     */
+    template <class TOperation>
+    class AsyncReadOperationList
+    {
+    public:
+        explicit AsyncReadOperationList( AsyncFileIOQueue& queue )
+            : _pQueue{ &queue }
+            , _listOperation{}
+        {
+        }
+
+        AsyncReadOperationList( const AsyncReadOperationList& )            = delete;
+        AsyncReadOperationList& operator=( const AsyncReadOperationList& ) = delete;
+
+        /** @brief 요청 하나의 연산을 만들어 목록에 넣습니다. OS 가 완료를 알릴 때까지 목록이 소유하고 `finish` 가 지웁니다. */
+        TOperation* add( shared_ptr<AsyncReadRequest> pRequest )
+        {
+            TOperation* pOperation = make_unique<TOperation>().release();
+            pOperation->_pRequest  = std::move( pRequest );
+            pOperation->_listIndex = _listOperation.size();
+            _listOperation.push_back( pOperation );
+            return pOperation;
+        }
+
+        /** @brief 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
+        void finish( TOperation* pOperation, AsyncIOStatus status )
+        {
+            const size_t index = pOperation->_listIndex;
+            if ( index + 1 != _listOperation.size() )
+            {
+                _listOperation[index]             = _listOperation.back();
+                _listOperation[index]->_listIndex = index;
+            }
+            _listOperation.pop_back();
+            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
+            sw_delete( pOperation );
+            _pQueue->finish( pRequest, status );
+        }
+
+        bool        empty() const { return _listOperation.empty(); }
+        size_t      size() const { return _listOperation.size(); }
+        TOperation* operator[]( size_t index ) const { return _listOperation[index]; }
+        TOperation* back() const { return _listOperation.back(); }
+        auto        begin() const { return _listOperation.begin(); }
+        auto        end() const { return _listOperation.end(); }
+
+    private:
+        AsyncFileIOQueue*   _pQueue;
+        vector<TOperation*> _listOperation;
+    };
+} // namespace sw

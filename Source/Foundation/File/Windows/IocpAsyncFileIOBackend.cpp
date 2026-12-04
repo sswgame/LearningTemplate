@@ -39,7 +39,7 @@ namespace sw
         {
             OVERLAPPED                   _overlapped{};
             shared_ptr<AsyncReadRequest> _pRequest;
-            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`IocpAsyncFileIOBackend::_listOperation`)
+            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`AsyncReadOperationList`)
         };
     } // namespace
 } // namespace sw
@@ -59,7 +59,7 @@ namespace sw
             : _thread{}
             , _pQueue{ &queue }
             , _hPort{ nullptr }
-            , _listOperation{}
+            , _listOperation{ queue }
         {
         }
 
@@ -154,7 +154,7 @@ namespace sw
                 for ( size_t index = _listOperation.size(); index-- > 0; )
                 {
                     if ( HasOverlappedIoCompleted( &_listOperation[index]->_overlapped ) )
-                        finishOperation( _listOperation[index], AsyncIOStatus::ReadFailed );
+                        _listOperation.finish( _listOperation[index], AsyncIOStatus::ReadFailed );
                 }
                 if ( _listOperation.empty() )
                     return;
@@ -165,21 +165,6 @@ namespace sw
                 }
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
-        }
-
-        /** @brief 걸린 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
-        void finishOperation( IocpReadOperation* pOperation, AsyncIOStatus status )
-        {
-            const size_t index = pOperation->_listIndex;
-            if ( index + 1 != _listOperation.size() )
-            {
-                _listOperation[index]             = _listOperation.back();
-                _listOperation[index]->_listIndex = index;
-            }
-            _listOperation.pop_back();
-            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
-            sw_delete( pOperation );
-            _pQueue->finish( pRequest, status );
         }
 
         /** @brief 상한까지 큐에서 꺼내 겁니다. */
@@ -218,12 +203,8 @@ namespace sw
                 return;
             }
 
-            // 완료 패킷이 올 때까지 OS 가 `OVERLAPPED` 를 쥔다 — 백엔드 목록이 소유를 맡고 완료 처리(`finishOperation`)가 `sw_delete` 로 푼다.
-            IocpReadOperation* pOperation = make_unique<IocpReadOperation>().release();
-            pOperation->_pRequest         = pRequest;
-            pOperation->_listIndex        = _listOperation.size();
-            _listOperation.push_back( pOperation );
-            issueRead( pOperation );
+            // 완료 패킷이 올 때까지 OS 가 `OVERLAPPED` 를 쥔다. 목록이 소유하고 완료 처리(`finish`)가 지운다.
+            issueRead( _listOperation.add( pRequest ) );
         }
 
         /** @brief 남은 구간의 다음 조각을 제출합니다. 제출하자마자 실패하면(완료 패킷이 오지 않는다) 바로 끝냅니다. */
@@ -270,7 +251,7 @@ namespace sw
             else
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.ReadFileFailedError", "ReadFile failed on '%#' (error %#)", request._pFile != nullptr ? request._pFile->_path.c_str() : "", static_cast<uint32>( errorCode ) );
 
-            finishOperation( pOperation, status );
+            _listOperation.finish( pOperation, status );
         }
 
         /**
@@ -296,10 +277,10 @@ namespace sw
         }
 
     private:
-        sw::thread                 _thread;
-        AsyncFileIOQueue*          _pQueue;
-        HANDLE                     _hPort;
-        vector<IocpReadOperation*> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
+        sw::thread                                _thread;
+        AsyncFileIOQueue*                         _pQueue;
+        HANDLE                                    _hPort;
+        AsyncReadOperationList<IocpReadOperation> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
 } // namespace sw
 

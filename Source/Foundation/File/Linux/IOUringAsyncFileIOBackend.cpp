@@ -57,7 +57,7 @@ namespace sw
         {
             iovec                        _iov;
             shared_ptr<AsyncReadRequest> _pRequest;
-            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`IOUringAsyncFileIOBackend::_listOperation`)
+            size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`AsyncReadOperationList`)
         };
     } // namespace
 } // namespace sw
@@ -99,7 +99,7 @@ namespace sw
             , _maxInFlightCount{ maxInFlightCount > 0 ? maxInFlightCount : 1 }
             , _ringFd{ -1 }
             , _eventFd{ -1 }
-            , _listOperation{}
+            , _listOperation{ queue }
             , _bRingFailed{ SW_FALSE }
         {
         }
@@ -271,23 +271,8 @@ namespace sw
             releaseRing();
             while ( _listOperation.empty() == false )
             {
-                finishOperation( _listOperation.back(), AsyncIOStatus::ReadFailed );
+                _listOperation.finish( _listOperation.back(), AsyncIOStatus::ReadFailed );
             }
-        }
-
-        /** @brief 걸린 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
-        void finishOperation( IOUringReadOperation* pOperation, AsyncIOStatus status )
-        {
-            const size_t index = pOperation->_listIndex;
-            if ( index + 1 != _listOperation.size() )
-            {
-                _listOperation[index]             = _listOperation.back();
-                _listOperation[index]->_listIndex = index;
-            }
-            _listOperation.pop_back();
-            const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
-            sw_delete( pOperation );
-            _pQueue->finish( pRequest, status );
         }
 
         /** @brief 상한까지 큐에서 꺼내 SQE 를 채웁니다. */
@@ -310,12 +295,8 @@ namespace sw
                     _pQueue->finish( pRequest, AsyncIOStatus::Succeeded );
                     continue;
                 }
-                // 완료 항목이 올 때까지 커널이 연산을 쥔다 — 백엔드 목록이 소유를 맡고 완료 처리(`finishOperation`)가 `sw_delete` 로 푼다.
-                IOUringReadOperation* pOperation = make_unique<IOUringReadOperation>().release();
-                pOperation->_pRequest            = std::move( pRequest );
-                pOperation->_listIndex           = _listOperation.size();
-                _listOperation.push_back( pOperation );
-                if ( pushReadSqe( pOperation ) == false )
+                // 완료 항목이 올 때까지 커널이 연산을 쥔다. 목록이 소유하고 완료 처리(`finish`)가 지운다.
+                if ( pushReadSqe( _listOperation.add( std::move( pRequest ) ) ) == false )
                     return;
             }
         }
@@ -332,7 +313,7 @@ namespace sw
             io_uring_sqe* pSqe = acquireSqe();
             if ( pSqe == nullptr )
             {
-                finishOperation( pOperation, AsyncIOStatus::ReadFailed );
+                _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed );
                 return false;
             }
             pSqe->opcode    = IORING_OP_READV;
@@ -443,7 +424,7 @@ namespace sw
                 const bool bMoreToRead = result > 0 && request._bytesDone < request._size;
                 if ( bMoreToRead && _bRingFailed )
                 {
-                    finishOperation( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
+                    _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
                     return;
                 }
                 if ( bMoreToRead && request._bCancelRequested.load( std::memory_order_acquire ) == false )
@@ -453,7 +434,7 @@ namespace sw
                 }
                 status = IAsyncFileIOBackend::classifyReadResult( true, request._bytesDone, request._size );
             }
-            finishOperation( pOperation, status );
+            _listOperation.finish( pOperation, status );
         }
 
         /** @brief 매핑과 서술자를 놓습니다. */
@@ -501,8 +482,8 @@ namespace sw
         int32             _ringFd;
         int32             _eventFd;
         /// @brief 커널에 건 읽기 연산(소유). 링이 실패하면 이 목록을 모두 끝내야 스레드가 빠져나간다(`failRing`).
-        vector<IOUringReadOperation*> _listOperation;
-        uint8                         _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
+        AsyncReadOperationList<IOUringReadOperation> _listOperation;
+        uint8                                        _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
 
         /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한입니다. 지나면 링을 닫아 커널이 취소하게 한다.
         static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );

@@ -20,12 +20,6 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 지금 리포트를 쓰는 스레드의 ID 입니다(0 이면 아무도 쓰지 않는다).
-         * @details bool 로 두면 두 스레드가 거의 동시에 죽을 때 두 번째 스레드가 "이미 보고 중" 을 보고 곧장 기본 동작으로 시그널을 다시
-         *          올려 프로세스를 끝냅니다 — 첫 스레드가 리포트를 쓰는 도중에.
-         */
-        atomic<uint64> s_reportingThreadID{ 0 };
         /** @brief 지금 보고 중인 시그널 — 시한이 지나 끝낼 때 종료 코드(128 + 시그널)로 쓴다. */
         atomic<int32> s_reportSignalNumber{ 0 };
         /** @brief 지금 보고 중인 처리기입니다 — 시한 시그널(사용자 인자를 받지 않는다)이 그 진척을 본다. */
@@ -83,21 +77,14 @@ namespace sw
             /** @brief 폴트 종류와 콜 스택을 @p handler 의 폴더에 남깁니다. */
             static void reportCrash( CrashHandler& handler, int32 signalNumber, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext )
             {
-                const uint64 selfThreadID = currentThreadID64();
-                uint64       expectedID   = 0;
-                if ( s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) == false )
+                // nanosleep 은 시그널 안에서 불러도 된다(async-signal-safe).
+                const auto fnSleep = []()
                 {
-                    // 같은 스레드가 보고하다 또 죽었다 — 더 할 수 있는 것이 없다.
-                    if ( expectedID == selfThreadID )
-                        return;
-                    // 다른 스레드가 보고 중이다. 그 스레드가 끝낼 때까지 기다린다(nanosleep 은 시그널 안에서 불러도 된다). 상한을 둔다.
                     const timespec waitStep{ 0, 10 * constant::time::kNanosecondsPerMillisecond };
-                    for ( uint32 waitIndex = 0; waitIndex < 3000 && s_reportingThreadID.load() != 0; ++waitIndex )
-                    {
-                        ::nanosleep( &waitStep, nullptr );
-                    }
+                    ::nanosleep( &waitStep, nullptr );
+                };
+                if ( CrashHandlerProcessHook::tryClaimReport( currentThreadID64(), fnSleep ) == false )
                     return;
-                }
 
                 // 시한을 설정한다(CrashHandler::setReportDeadline). 보고는 죽어 가는 프로세스 안에서 돈다 — glibc 는 힙 손상을 malloc 의 락을
                 // 쥔 채 abort 하고, 아래의 할당은 그 락을 같은 스레드에서 영영 기다린다(시한이 없으면 그대로 서 있다).
@@ -124,7 +111,7 @@ namespace sw
 
                 ::alarm( 0 );
                 s_pReportingHandler.store( nullptr );
-                s_reportingThreadID.store( 0 );
+                CrashHandlerProcessHook::releaseReport();
             }
 
             /** @brief 시그널 번호를 이름으로 바꿉니다. */

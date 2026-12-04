@@ -151,6 +151,29 @@ namespace sw
         return CrashHandler::_s_pInstalled.load();
     }
 
+    atomic<uint64> CrashHandler::_s_reportingThreadID{ 0 };
+
+    bool CrashHandlerProcessHook::tryClaimReport( const uint64 selfThreadID, void ( *pfnSleep10Milliseconds )() )
+    {
+        uint64 expectedID = 0;
+        if ( CrashHandler::_s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
+            return true;
+        // 같은 스레드가 보고하다 또 죽었다. 더 할 수 있는 것이 없다.
+        if ( expectedID == selfThreadID )
+            return false;
+        // 다른 스레드가 보고 중이다. 그 스레드가 보고를 끝내고 프로세스를 내릴 때까지 기다린다.
+        for ( uint32 waitIndex = 0; waitIndex < CrashHandler::kReportWaitStepCount && CrashHandler::_s_reportingThreadID.load() != 0; ++waitIndex )
+        {
+            pfnSleep10Milliseconds();
+        }
+        return false;
+    }
+
+    void CrashHandlerProcessHook::releaseReport()
+    {
+        CrashHandler::_s_reportingThreadID.store( 0 );
+    }
+
     void CrashHandler::setContextValue( string_view key, string_view value )
     {
         _contextStore.set( key, value );

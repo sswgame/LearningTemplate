@@ -158,6 +158,8 @@ namespace sw
     private:
         /// @brief 진척 없이 버틸 기본 시간(초)입니다(`setReportDeadline`).
         static constexpr uint32 kDefaultReportDeadlineSeconds = 20;
+        /// @brief 다른 스레드의 보고를 기다리는 횟수입니다(10 ms 씩, 보고가 멈춘 경우를 위한 30 초 상한 — `CrashHandlerProcessHook::tryClaimReport`).
+        static constexpr uint32 kReportWaitStepCount = 3000;
 
         /**
          * @brief OS 진입점이 보고를 맡길 가장 안쪽(나중에 설치한) 처리기입니다. 없으면 nullptr.
@@ -165,6 +167,12 @@ namespace sw
          *          바꾸는 것은 `install` · `uninstall` 뿐이고(잠금 안에서), 크래시 경로는 원자로 읽기만 한다.
          */
         static atomic<CrashHandler*> _s_pInstalled;
+        /**
+         * @brief 지금 크래시를 보고하는 스레드의 ID 입니다(0 이면 아무도 쓰지 않는다). 플랫폼 진입점이 `CrashHandlerProcessHook::tryClaimReport` 로 잡는다.
+         * @details bool 로 두면 두 스레드가 거의 동시에 죽을 때 두 번째 스레드가 "이미 보고 중" 을 보고 곧장 프로세스를 끝내, 첫 스레드가 덤프를
+         *          쓰는 도중에 끊긴다. 같은 스레드가 보고하다 또 죽은 경우와 다른 스레드가 죽은 경우를 가르려고 ID 를 둔다.
+         */
+        static atomic<uint64> _s_reportingThreadID;
 
         fixed_string<constant::buffer::kMax1024>       _reportFolder;
         CrashContextTable                              _contextStore;
