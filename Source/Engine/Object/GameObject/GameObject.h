@@ -659,6 +659,9 @@ namespace sw
             return nullptr;
 
         T* pComp = sw_placement_new( storage._pMemory ) T( std::forward<Args>( args )... );
+        // 반사 호출 · 칸 캐스트는 `Component*` 를 그대로 `void*` 로 넘긴다 — 기반이 객체 맨 앞이어야 맞다(`SubsystemCollection::add` 와 같은 검사, RTTI 가 없다)
+        if ( static_cast<const void*>( static_cast<Component*>( pComp ) ) != static_cast<const void*>( pComp ) )
+            ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), "GameObject::addComponent: the Component base is not at the start of the object (multiple inheritance) - keep one base chain" );
         attachCreatedComponent( pComp, pTypeInfo, storage._pPoolEntry, HasOnTickOverride_v<T>, T::kTickGroup, T::kTickInterval );
         if ( bFreezeLocalID )
             freezeAddedLocalID( pComp );

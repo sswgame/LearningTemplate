@@ -37,6 +37,12 @@ namespace sw
      * @details 질의 감시 값을 적는 .cpp 는 질의 형식의 정의(`AutomationWatchRegistry.h`)를 include 한다.
      */
     using AutomationQueryWatchFunction = bool ( * )( const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+    struct AutomationWatchRegistration;
+    /**
+     * @brief 등록 항목 자신을 받는 감시 값 함수입니다. 실행 중에 지은 항목(반사 감시 값 `FUNCTION( Watch )`)이 쓴다 — 어느 함수를 읽는지는 항목의 `_pContext` 가 든다.
+     * @details 정적 등록 줄의 함수 포인터는 상태가 없어 항목 하나에 함수 하나를 따로 적는다. 반사 함수마다 C++ 함수를 지을 수 없으므로 항목이 문맥을 들고 함수 하나가 받는다.
+     */
+    using AutomationBoundWatchFunction = bool ( * )( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
 } // namespace sw
 
 namespace sw
@@ -66,15 +72,17 @@ namespace sw
         /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 줄에 `kMeasuredRecordTag` 가 붙고 백엔드 비교(`findRecordMismatches`)에서 빠진다.
         bool _bMeasured{ false };
         /// 값이 무엇을 따라 바뀌는가 — 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationReadSource`)
-        AutomationReadSource _source;
+        AutomationReadSource         _source;
+        AutomationBoundWatchFunction _pBoundFunction{ nullptr }; ///< 항목 자신을 받는 감시 값(실행 중에 지은 항목)
+        const void*                  _pContext{ nullptr };       ///< `_pBoundFunction` 이 읽는 문맥(지은 쪽이 소유한다)
 
         static constexpr const utf8* kEntryKind = "Automation watch";
         /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
         static constexpr const utf8* kMeasuredRecordTag = " [measured]";
 
         const utf8* getEntryName() const { return _pName; }
-        /** @brief 값 함수 셋 가운데 꼭 하나만 있습니다. */
-        bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) == 1; }
+        /** @brief 값 함수 넷 가운데 꼭 하나만 있습니다. */
+        bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) + ( _pBoundFunction != nullptr ) == 1; }
         /**
          * @brief 등록 목록입니다(등록 순서 · 이름은 대소문자를 가린다). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
          *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드와 정적 초기화에서만 만진다.

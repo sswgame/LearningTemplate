@@ -69,6 +69,14 @@ namespace sw
         /** @brief 구독자에게 @p moduleName 이 내려간다고 알립니다(`engine::unregisterModuleTypes`). */
         void publishModuleUnloading( string_view moduleName );
         /**
+         * @brief 모듈의 타입 · 모듈 서브시스템 · 등록 줄이 모두 오른 뒤의 알림을 받습니다(`subscribeModuleUnloading` 의 짝). 구독이 사라지면 뗍니다.
+         * @details 모듈 타입을 훑어 무언가를 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 그 모듈의 타입만 더한다. 핫 리로드는 내림 알림 뒤 이 알림이 다시 온다.
+         *          언리얼이 모듈을 올린 뒤 그 패키지의 클래스를 훑는 자리다. `engine::registerModuleTypes` 가 부른다. 모듈을 올리고 내리는 스레드에서만 불린다.
+         */
+        [[nodiscard]] Subscription subscribeModuleTypesRegistered( const ModuleUnloadingDelegate& delegate );
+        /** @brief 구독자에게 @p moduleName 의 타입이 올랐다고 알립니다(`engine::registerModuleTypes`). */
+        void publishModuleTypesRegistered( string_view moduleName );
+        /**
          * @brief 모듈의 등록 줄을 한 차례(`ModuleObjectRegistrar::getDetachPass`) 뗀 뒤의 알림을 받습니다(그 모듈의 코드가 아직 살아 있을 때). 구독이 사라지면 뗍니다.
          * @details 등록 줄로 인스턴스를 만든 쪽(에디터 패널 · 팝업 · 확장 서브시스템)이 목록의 세대 번호(`RegistrationList::getGeneration`)와 맞춰 빠진 줄의 인스턴스를 거둔다.
          *          목록이 빼는 자리에서 전역 신호를 쏘던 것을 대신한다 — 신호는 모듈 범위의 이 서브시스템이 들고, 바뀜 판단은 받는 쪽이 번호로 한다.
@@ -357,6 +365,8 @@ namespace sw
         vector<unique_ptr<EnumEditorMetadata>> _listRetiredEnumEditorMetadata    SW_GUARDED_BY( _mutex );
         /** @brief 모듈 내림 알림 구독자입니다(`subscribeModuleUnloading`). 모듈을 올리고 내리는 스레드만 만진다. */
         MulticastDelegate<void( string_view )> _moduleUnloading;
+        /** @brief 모듈 타입 오름 알림 구독자입니다(`subscribeModuleTypesRegistered`). 모듈을 올리고 내리는 스레드만 만진다. */
+        MulticastDelegate<void( string_view )> _moduleTypesRegistered;
         /** @brief 등록 줄 떼기 알림 구독자입니다(`subscribeModuleObjectsDetached`). 모듈을 올리고 내리는 스레드만 만진다. */
         MulticastDelegate<void( string_view )> _moduleObjectsDetached;
         /** @brief 모든 타입 공급자가 등록을 끝냈는지 나타냅니다(`markAllModuleTypesRegistered`). 기동 스레드가 쓰고 씬을 읽는 쪽이 읽습니다. */

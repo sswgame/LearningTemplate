@@ -161,6 +161,12 @@ namespace sw
                     case EditorMetadataField::Exec:
                         outMetadata._bExec = SW_TRUE;
                         break;
+                    case EditorMetadataField::DevCommand:
+                        outMetadata._devCommand = row._pText;
+                        break;
+                    case EditorMetadataField::Watch:
+                        outMetadata._watch = row._pText;
+                        break;
                     default:
                         failUnknownField( row );
                 }
@@ -252,6 +258,8 @@ namespace sw
         , _displayName{}
         , _tooltip{}
         , _editorPreview{}
+        , _devCommand{}
+        , _watch{}
         , _mapCustomMeta{}
         , _bCallInEditor{ SW_FALSE }
         , _bExec{ SW_FALSE }

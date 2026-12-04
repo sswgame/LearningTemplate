@@ -161,6 +161,10 @@ REGISTER_ANNOTATION_FIELD( Function, Tooltip, _tooltip, Display )
 REGISTER_ANNOTATION_FIELD( Function, CallInEditor, _bCallInEditor, Editor )
 // 콘솔 명령 `exec <오브젝트> <메서드> [인자…]` 로 부를 수 있는 메서드다(`ExecFunctionCommand`, 언리얼 UFUNCTION(Exec)). 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Function, Exec, _bExec, Editor )
+// 이 이름의 개발 명령이다(`DevCommand = "game.save"`). 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 에디터 메타데이터라 배포에는 없다
+REGISTER_ANNOTATION_FIELD( Function, DevCommand, _devCommand, Editor )
+// 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
+REGISTER_ANNOTATION_FIELD( Function, Watch, _watch, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_ANNOTATION_FIELD( Function, EditorPreview, _editorPreview, Editor )
 REGISTER_ANNOTATION_FIELD_FN( Function, Meta, _listCustomMeta, appendCustomMeta, Display )

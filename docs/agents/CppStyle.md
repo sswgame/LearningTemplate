@@ -20,6 +20,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 `_bannedNames` 에 올린다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
 - 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(인터페이스 데코레이터 · `DecoratorSlot` · `ObserverSlot` · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
+- 값을 읽기만 하는 감시 값과 함수 하나를 부르는 개발 명령은 Dev 파일 대신 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 로 적는다(언리얼 `UFUNCTION(Exec)`). Dev 는 형식 이름으로 찾아 부르므로 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템이면 `kSubsystemName` 이 형식 이름과 같아야 하고(생성 코드가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다). 벽시계 감시 값 · 여러 단계를 잇는 명령 · HUD 그리기는 Dev 파일에 남는다.
 
 ## C++ style
 

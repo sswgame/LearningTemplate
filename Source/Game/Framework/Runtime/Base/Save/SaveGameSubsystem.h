@@ -17,6 +17,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct GameSettings;
@@ -27,7 +29,7 @@ namespace sw
     class Scene;
 
     /**
-     * @brief 끝난 게임 상태 세이브 슬롯 쓰기 · 읽기(복원까지) 중 성공한 수입니다. 감시 값 `Save.Written` · `Save.Loaded` 가 읽는다.
+     * @brief 끝난 게임 상태 세이브 슬롯 쓰기 · 읽기(복원까지) 중 성공한 수입니다. 감시 값 `Save.Written` · `Save.Loaded` 가 읽는다(`SaveGameSubsystem` 의 게터).
      * @details 세이브 찍기 시간(`Save.CaptureMs`)은 여기 없다 — 프로파일러 구간으로 재서 배포에 칸도 비용도 남지 않는다.
      */
     struct SaveSlotCounts
@@ -39,10 +41,16 @@ namespace sw
 
 namespace sw
 {
-    /** @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다. */
+    /**
+     * @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다.
+     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
+     */
+    REFLECT()
     class SW_GAME_API SaveGameSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 슬롯(플랫폼)
         static constexpr const utf8*              kSubsystemName   = "SaveGameSubsystem";
 
@@ -85,8 +93,10 @@ namespace sw
         void    setPlayTime( float64 playTime ) { _playTime = playTime; }
         /** @brief 플레이 시간을 @p deltaTime 만큼 셉니다. 타이틀과 씬을 여는 동안은 세지 않습니다(게임 인스턴스가 프레임마다 부른다). */
         void updatePlayTime( float32 deltaTime );
-        /** @brief 성공한 세이브 슬롯 쓰기 · 읽기 수입니다. */
-        const SaveSlotCounts& getCounts() const { return _counts; }
+        FUNCTION( Watch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
+        uint32 getWrittenSlotCount() const { return _counts._written; }
+        FUNCTION( Watch = "Save.Loaded", Tooltip = "Game state save slots read and restored successfully by the running game" )
+        uint32 getLoadedSlotCount() const { return _counts._loaded; }
         /**
          * @brief 읽은 세이브 바이트를 적용합니다 — 슬롯 불러오기와 자동 저장 되돌리기가 함께 지나는 한 길(감사 G-7).
          * @details 옛 판 봉투는 먼저 이 빌드의 판으로 올린다(`GameStateSnapshot::upgradeEnvelope`). 봉투 머리의 씬 정체가 활성 씬이면 바로 복원하고, 다른 씬이거나 활성 씬이 서버의 월드이면 `GameSceneSubsystem::requestSceneThen` 으로 그 씬을 연 뒤 복원한다. 끝에 `SaveGameLoadedEvent` 를 내고 @p onApplied 를 부른다.

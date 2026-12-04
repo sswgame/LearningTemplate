@@ -32,6 +32,7 @@ PATH_TOKEN = re.compile(r"[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
 OWN_GUID = re.compile(r'<\?asset guid="([0-9a-f]{32})"\?>')
 WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
+REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+)"')  # 반사 감시 값은 런타임 헤더의 `FUNCTION( Watch = "…" )` 다(`ReflectedDevEntrySubsystem`)
 STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
@@ -155,7 +156,7 @@ def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[
     list_reach: list[Reach] = []
     for path, text in map_source.items():
         set_scenario: set[str] = set()
-        for kind, pattern in (("watch", WATCH_DEFINITION), ("step", STEP_DEFINITION), ("log", LOG_DEFINITION)):
+        for kind, pattern in (("watch", WATCH_DEFINITION), ("watch", REFLECTED_WATCH_DEFINITION), ("step", STEP_DEFINITION), ("log", LOG_DEFINITION)):
             for name in pattern.findall(text):
                 set_scenario |= map_use.get((kind, name), set())
         if set_scenario:

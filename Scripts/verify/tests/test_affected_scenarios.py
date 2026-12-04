@@ -54,7 +54,8 @@ class ScenarioReachTest(unittest.TestCase):
     def test_source_of_used_names_reaches_the_scenario(self) -> None:
         map_scenario = {path: text for path, text in TEXT.items() if path.endswith(".scenario.xml")}
         for source in ('SW_AUTOMATION_WATCH( navAgents, "Nav.Agents", "x", &read );', 'SW_AUTOMATION_QUERY_WATCH( navAgents, "Nav.Agents", "x", &read, false, false );',
-                       'SW_AUTOMATION_STEP( click, "Click", &run, nullptr, {} );', 'SW_LOG_ERROR_ID( "Nav.Lost", "x" );'):
+                       'SW_AUTOMATION_STEP( click, "Click", &run, nullptr, {} );', 'SW_LOG_ERROR_ID( "Nav.Lost", "x" );',
+                       'FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;'):
             self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("game/g/automation/idle.scenario.xml",)], source)
         self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario), [])
 

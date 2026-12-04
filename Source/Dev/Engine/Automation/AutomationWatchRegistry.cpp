@@ -97,6 +97,8 @@ namespace sw
 
     bool AutomationWatchRegistry::read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
     {
+        if ( registration._pBoundFunction != nullptr )
+            return registration._pBoundFunction( registration, query, outValue );
         if ( registration._pQueryFunction != nullptr )
             return registration._pQueryFunction( query, outValue );
         if ( registration._pSceneFunction != nullptr )

@@ -235,6 +235,8 @@ namespace sw
             // 엔진 밖 레지스트리(편집기 확장 · 키트)의 등록자도 새로 뗀 것만 붙인다. 모듈을 내리기 전에 같은 이름으로 뗀다. 모듈 서브시스템이 선 뒤다 — 그 레지스트리가 모듈 서브시스템일 수 있다(내릴 때는 떼고 나서 서브시스템을 내린다).
             if ( heads._pObject != nullptr )
                 attachModuleObjects( moduleName, heads._pObject );
+            // 타입 · 서브시스템 · 등록 줄이 다 올랐다 — 모듈 타입을 훑어 짓는 쪽(반사 개발 명령 · 감시 값 색인)이 이 모듈 몫을 더한다. 내릴 때의 `publishModuleUnloading` 과 짝이다.
+            getSubsystem<TypeRegistry>().publishModuleTypesRegistered( moduleName );
             // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다. 크래시 처리기는 코어 범위(기동 단계 바깥)라
             // 바로 부르고, 기동 단계의 받는 쪽은 구독한다 — 이 길은 Reflection 초기화 안에서도 돌아 같은 범위를 찾으면 선언하지 않은 의존이다.
             CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>();

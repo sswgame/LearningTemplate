@@ -1,0 +1,76 @@
+// ReflectedDevEntrySubsystemTest — `FUNCTION( Watch | DevCommand )` 메타데이터만으로 감시 값 · 개발 명령 줄이 서고, 감시 값은 대상 오브젝트의 컴포넌트를 이름으로 찾아 읽는다(nogpu).
+#include "pch.h"
+
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Game/ReflectedDevEntrySubsystem.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
+
+using namespace sw;
+
+/**
+ * @brief [ReflectedDevEntrySubsystemTest] 형식의 메서드에서 감시 값 · 명령 줄을 짓는다 — 이름 · 설명 · 컴포넌트 대상 · 사용법(기본값 있는 인자는 대괄호)
+ * @details 변이: 메타데이터 칸(`_watch` · `_devCommand`)을 읽지 않으면 줄 수가, 사용법에서 `<object>` 나 대괄호를 빠뜨리면 사용법 기대가 진다.
+ */
+SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
+{
+    const TypeInfo* const pType = ReflectedDevEntryTestComponent::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
+    ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
+    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
+    {
+        SW_EXPECT_TRUE( pEntry->_bComponent == SW_TRUE );
+        SW_EXPECT_FALSE( pEntry->_help.empty() );
+        if ( pEntry->_bWatch == SW_TRUE )
+        {
+            SW_EXPECT_EQUAL( string( "Test.ReflectedCount" ), pEntry->_name );
+        }
+        else
+        {
+            SW_EXPECT_EQUAL( string( "test.reflected.add" ), pEntry->_name );
+            SW_EXPECT_EQUAL( string( "test.reflected.add <object> <amount> [times]" ), pEntry->_usage );
+        }
+    }
+}
+
+/**
+ * @brief [ReflectedDevEntrySubsystemTest] 올린 감시 값은 단계의 대상 오브젝트에서 그 형식의 컴포넌트를 찾아 반사 함수로 읽고, 서브시스템을 내리면 빠진다
+ * @details 개발 모듈이 이미 색인을 세운 실행이면 그 줄을 쓴다(같은 이름을 둘 올리지 않는다). 변이: 대상 컴포넌트를 형식으로 찾지 않으면 값이 없다.
+ */
+SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
+{
+    unique_ptr<ReflectedDevEntrySubsystem> pOwnIndex;
+    if ( AutomationWatchRegistry::find( "Test.ReflectedCount" ) == nullptr )
+    {
+        pOwnIndex = make_unique<ReflectedDevEntrySubsystem>();
+        SW_REQUIRE_TRUE( pOwnIndex->initializeSubsystem() == SubsystemInitResult::Succeeded );
+    }
+    const AutomationWatchRegistration* const pWatch = AutomationWatchRegistry::find( "Test.ReflectedCount" );
+    SW_REQUIRE_NOT_NULL( pWatch );
+
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "ReflectedTarget" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    ReflectedDevEntryTestComponent* const pComponent = pObject->addComponent<ReflectedDevEntryTestComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    pComponent->add( 3, 2 );
+
+    AutomationWatchValue value;
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 6.0, value._number );
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "NoSuchObject", {} ), value ) );
+
+    if ( pOwnIndex != nullptr )
+    {
+        pOwnIndex->shutdownSubsystem();
+        SW_EXPECT_NULL( AutomationWatchRegistry::find( "Test.ReflectedCount" ) );
+    }
+}

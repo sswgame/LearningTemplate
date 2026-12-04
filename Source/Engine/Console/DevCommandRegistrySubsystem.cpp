@@ -51,6 +51,8 @@ namespace sw
 
     DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument )
     {
+        if ( command._pBoundFunc != nullptr )
+            return command._pBoundFunc( command, listArgument );
         return command._pSceneFunc != nullptr ? command._pSceneFunc( SceneIterationKey{}, listArgument ) : command._pFunc( listArgument );
     }
 
@@ -79,7 +81,8 @@ namespace sw
     bool DevCommandRegistrySubsystem::registerEntry( const DevCommandRegistration* pRegistration )
     {
         const bool bInvalidRegistration =
-            pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) || ( pRegistration->_pFunc == nullptr ) == ( pRegistration->_pSceneFunc == nullptr );
+            pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) ||
+            ( pRegistration->_pFunc != nullptr ) + ( pRegistration->_pSceneFunc != nullptr ) + ( pRegistration->_pBoundFunc != nullptr ) != 1; // 본문은 꼭 하나
         if ( bInvalidRegistration )
             return false;
         return _registration.addLogged( pRegistration, "Dev command", pRegistration->_pName ) == RegistrationResult::Added;

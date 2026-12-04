@@ -47,6 +47,18 @@ namespace sw
     }
 } // namespace sw
 
+namespace sw
+{
+    /** @brief 두 글자 상수가 같으면 true 입니다. 생성 코드가 서브시스템 이름(`kSubsystemName`)과 반사 형식 이름을 컴파일에서 견준다. */
+    constexpr bool isSameReflectText( const utf8* pLeft, const utf8* pRight ) noexcept
+    {
+        for ( ; *pLeft != '\0' && *pLeft == *pRight; ++pLeft, ++pRight )
+        {
+        }
+        return *pLeft == *pRight;
+    }
+} // namespace sw
+
 namespace sw::generated
 {
     /**

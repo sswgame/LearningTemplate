@@ -454,6 +454,25 @@ namespace sw
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
         }
 
+        // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다 — 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
+        const bool bHasDevEntry = VectorUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
+        { return method._devCommand.empty() == false || method._watch.empty() == false; } );
+        for ( const ParsedFunctionInfo& method : typeInfo._listMethod )
+        {
+            if ( ( method._devCommand.empty() == false || method._watch.empty() == false ) && method._tooltip.empty() )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
+            const bool bWatchTakesArgument = VectorUtil::containsIf( method._listParameter, []( const ParsedParameterInfo& parameter )
+            { return parameter._defaultValue.empty(); } );
+            if ( method._watch.empty() == false && ( method._returnTypeName == "void" || bWatchTakesArgument ) )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool or enum and takes no argument\" );", typeInfo._name, method._name );
+        }
+        if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
+        {
+            emit.linef( "static_assert( std::is_base_of_v<::sw::Subsystem, Self>, \"%#: FUNCTION( DevCommand | Watch ) needs a Component or a Subsystem\" );", typeInfo._name );
+            emit.linef( "static_assert( ::sw::isSameReflectText( Self::kSubsystemName, %# ), \"%#::kSubsystemName must equal its type name - dev tools find the subsystem by that name\" );",
+                        CodeEmit::quoted( typeInfo._name ), typeInfo._name );
+        }
+
         // 서술자에 이을 조각이며 적은 것만 잇는다(`TypeDesc::withX`). 부모는 리플렉션된 형식일 때만 적는다. 리플렉션 밖 기반(`Subsystem` 같은 Core 인터페이스)은
         // 등록부 사슬에 없어 끊긴 고리가 된다(언리얼 UCLASS 사슬도 UObject 계열 기반만 잇는다).
         vector<string> listPart;

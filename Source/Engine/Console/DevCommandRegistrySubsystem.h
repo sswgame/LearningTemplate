@@ -46,14 +46,20 @@ namespace sw
     /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다(틱 코드는 열쇠가 없다, `SceneIterationKey`). */
     using DevSceneCommandFunc = DevCommandResult ( * )( const SceneIterationKey& key, const vector<string>& listArgument );
 
-    /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 두 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
+    struct DevCommandRegistration;
+    /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
+    using DevBoundCommandFunc = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
+
+    /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
-        const utf8*         _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
-        const utf8*         _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`)
-        const utf8*         _pHelp;      ///< 설명 한 줄입니다.
-        DevCommandFunc      _pFunc;      ///< 보통 명령
-        DevSceneCommandFunc _pSceneFunc; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
+        const utf8*         _pName{ nullptr };      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
+        const utf8*         _pUsage{ nullptr };     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`)
+        const utf8*         _pHelp{ nullptr };      ///< 설명 한 줄입니다.
+        DevCommandFunc      _pFunc{ nullptr };      ///< 보통 명령
+        DevSceneCommandFunc _pSceneFunc{ nullptr }; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
+        DevBoundCommandFunc _pBoundFunc{ nullptr }; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
+        const void*         _pContext{ nullptr };   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
     };
 
     /**

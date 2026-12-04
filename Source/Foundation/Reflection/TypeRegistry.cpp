@@ -858,6 +858,16 @@ namespace sw
         _moduleUnloading.broadcast( moduleName );
     }
 
+    Subscription TypeRegistry::subscribeModuleTypesRegistered( const ModuleUnloadingDelegate& delegate )
+    {
+        return _moduleTypesRegistered.add( delegate );
+    }
+
+    void TypeRegistry::publishModuleTypesRegistered( string_view moduleName )
+    {
+        _moduleTypesRegistered.broadcast( moduleName );
+    }
+
     Subscription TypeRegistry::subscribeModuleObjectsDetached( const ModuleUnloadingDelegate& delegate )
     {
         return _moduleObjectsDetached.add( delegate );

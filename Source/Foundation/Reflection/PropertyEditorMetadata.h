@@ -73,6 +73,8 @@ namespace sw
         string                               _displayName;
         string                               _tooltip;
         string                               _editorPreview; ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
+        string                               _devCommand;    ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntryIndex`)
+        string                               _watch;         ///< `FUNCTION( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntryIndex`)
         unordered_map<hashed_string, string> _mapCustomMeta;
         uint8                                _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
         uint8                                _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
@@ -150,6 +152,8 @@ namespace sw
         Multiline,
         CallInEditor,
         Exec,
+        DevCommand,
+        Watch,
         Hidden,
         Color,
         Unit,

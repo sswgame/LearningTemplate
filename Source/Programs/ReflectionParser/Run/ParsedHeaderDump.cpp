@@ -125,6 +125,10 @@ namespace sw
                     out.append( "  [Exec]" );
                 if ( method._editorPreview.empty() == false )
                     out.appendFormat( "  [EditorPreview=%#]", method._editorPreview );
+                if ( method._devCommand.empty() == false )
+                    out.appendFormat( "  [DevCommand=%#]", method._devCommand );
+                if ( method._watch.empty() == false )
+                    out.appendFormat( "  [Watch=%#]", method._watch );
                 if ( method._bConstructor == SW_TRUE )
                     out.append( "  [constructor]" );
                 out.append( "\n" );
