@@ -35,7 +35,6 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
@@ -43,6 +42,7 @@
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 

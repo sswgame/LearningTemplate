@@ -9,6 +9,7 @@
  *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 표에 없는 산출물은 정체성이 없다(이름으로 짐작하지 않는다).
  *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 원본 · 머리 없는 글)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
  *          개발 실행은 이 색인을 런타임 색인(`AssetIndex`)의 층으로 건다(`AssetManager`), 배포 구성은 팩마다 든 `assetindex.xml` 을 건다.
+ *          `.meta` · 리다이렉트 표를 XML 로 읽어서 직렬화 폴더에 둔다. 언리얼 AssetRegistry 도 CoreUObject 직렬화 위에 있다(콘텐츠 경로 층은 이것을 모른다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

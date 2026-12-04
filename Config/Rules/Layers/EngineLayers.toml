@@ -100,4 +100,4 @@ Module = 11
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
-"1" = "Content ↔ Serialization(7/41)이 남았다. Content 쪽 7 개: XML 파서(AssetCookPath.h · PackChunkManifest · PackPatchManifest 둘) 4, AssetCookPath 의 XML 판 올림(FormatUpgradeStep) 1, AssetDatabase 의 리다이렉트 · XML 직렬화 2. XML 목록 읽기와 AssetXMLFormat 은 글을 넘겨받거나 에셋 층(2)으로 올리면 끊긴다"
+"1" = "Content ↔ Serialization(3/47)이 남았다. Content 쪽 3 개는 팩 목록 XML 파서(PackChunkManifest 1, PackPatchManifest 2)다. PackManager::scanAndMountPacks 가 목록을 직접 읽는다. 목록 읽기를 위 층으로 올리고 PackManager 가 읽은 값을 받게 하면 끊긴다"

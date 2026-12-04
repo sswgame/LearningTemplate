@@ -37,7 +37,6 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -45,6 +44,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationScratch.h"

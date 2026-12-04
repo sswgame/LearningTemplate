@@ -27,12 +27,12 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 

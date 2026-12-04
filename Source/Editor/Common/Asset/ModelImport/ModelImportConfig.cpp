@@ -14,10 +14,10 @@
 #include "Editor/Common/Config/EditorPaths.h"
 
 #include "Engine/Animation/Codec/IAnimationCodec.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "sw/config/ConfigConstants.h"
 

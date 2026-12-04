@@ -15,12 +15,12 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/PackConfig.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 

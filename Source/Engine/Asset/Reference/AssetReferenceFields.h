@@ -21,8 +21,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

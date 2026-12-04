@@ -10,8 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

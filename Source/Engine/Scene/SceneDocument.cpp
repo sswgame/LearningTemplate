@@ -21,6 +21,7 @@
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"

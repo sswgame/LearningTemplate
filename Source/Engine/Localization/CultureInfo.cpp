@@ -8,9 +8,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Localization/TimeZoneInfo.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/StrictRead.h"

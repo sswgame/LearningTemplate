@@ -5,7 +5,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetCookPath.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"

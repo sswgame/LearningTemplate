@@ -28,7 +28,7 @@ namespace sw
 
 namespace sw
 {
-    struct AssetIdentityRules; // Engine/Content/AssetDatabase.h — 엔진 이름 공간이다
+    struct AssetIdentityRules; // Engine/Serialization/Reference/AssetDatabase.h — 엔진 이름 공간이다
 
     class IModuleStateTable;
 } // namespace sw

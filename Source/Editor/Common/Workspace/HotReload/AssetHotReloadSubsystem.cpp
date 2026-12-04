@@ -32,7 +32,6 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -43,6 +42,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Host/ModuleAPI/Service/IModuleStateTable.h"

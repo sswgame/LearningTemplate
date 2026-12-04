@@ -15,12 +15,12 @@
 #include "DevTools/Material/MaterialGraphDef.h"
 #include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw
 {

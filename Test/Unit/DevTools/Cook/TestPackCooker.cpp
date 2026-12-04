@@ -12,11 +12,11 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackConfig.h"
-#include "Engine/Content/AssetDatabase.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
 #include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
