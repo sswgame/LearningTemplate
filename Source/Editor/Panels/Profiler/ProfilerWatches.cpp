@@ -1,15 +1,11 @@
 /**
  * @file ProfilerWatches.cpp
  * @brief 프로파일러 패널의 자동화 감시 값입니다 — `Editor.Profiler*`.
- * @details 감시 값 레지스트리(`Engine/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 하며 대상 id 를 정하는 시나리오용 전역 변수는
- *          `EditorWatchState.h` 에 있습니다.
+ * @details 감시 값 레지스트리(`Engine/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 합니다. 패널 값은 창이 열려 있을 때만 냅니다.
  */
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 
@@ -19,85 +15,29 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 프로파일러 패널 값 하나를 읽습니다. 열려 있지 않으면 값을 내지 않습니다. */
-        [[nodiscard]] bool tryGetProfilerPanelValue( uint32 which, float64& outValue )
+        /** @brief 트레이스 값(`which` 0 스레드 수, 1 검색 일치 수)입니다. 배포 구성에는 트레이스가 없어 0 입니다. */
+        [[nodiscard]] bool tryGetProfilerTraceValue( uint32 which, float64& outValue )
         {
-            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
-            const ProfilerPanel*                pPanel  = pPanels != nullptr ? pPanels->findPanel<ProfilerPanel>() : nullptr;
-            if ( pPanel == nullptr || pPanel->isOpen() == false )
+            const ProfilerPanel* pPanel = EditorPanelWatch::findPanel<ProfilerPanel>();
+            if ( pPanel == nullptr )
                 return false;
-            switch ( which )
-            {
-                case 0:
-                {
-                    outValue = static_cast<float64>( pPanel->getCallTreeNodeCount() );
-                    break;
-                }
-                case 1:
-                {
-                    outValue = static_cast<float64>( pPanel->getSelectedFrameOffset() );
-                    break;
-                }
-                case 2:
-                {
-                    outValue = pPanel->isCapturePaused() ? 1.0 : 0.0;
-                    break;
-                }
-                case 4:
-                {
 #if !defined( SW_SHIPPING )
-                    outValue = static_cast<float64>( pPanel->getLoadedTraceThreadCount() );
+            outValue = static_cast<float64>( which == 0 ? pPanel->getLoadedTraceThreadCount() : pPanel->getTraceSearchMatchCount() );
 #else
-                    outValue = 0.0;
+            (void)which;
+            outValue = 0.0;
 #endif
-                    break;
-                }
-                case 5:
-                {
-#if !defined( SW_SHIPPING )
-                    outValue = static_cast<float64>( pPanel->getTraceSearchMatchCount() );
-#else
-                    outValue = 0.0;
-#endif
-                    break;
-                }
-                default:
-                {
-                    outValue = static_cast<float64>( pPanel->getCapturedFrameCount() );
-                    break;
-                }
-            }
             return true;
-        }
-
-        [[nodiscard]] bool tryGetProfilerCallTreeNodes( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerPanelValue( 0, outValue );
-        }
-
-        [[nodiscard]] bool tryGetProfilerSelectedFrame( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerPanelValue( 1, outValue );
-        }
-
-        [[nodiscard]] bool tryGetProfilerCapturePaused( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerPanelValue( 2, outValue );
-        }
-
-        [[nodiscard]] bool tryGetProfilerCapturedFrames( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerPanelValue( 3, outValue );
         }
 
         [[nodiscard]] bool tryGetProfilerLoadedTraceThreads( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return tryGetProfilerPanelValue( 4, outValue );
+            return tryGetProfilerTraceValue( 0, outValue );
         }
 
         [[nodiscard]] bool tryGetProfilerTraceSearchMatches( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return tryGetProfilerPanelValue( 5, outValue );
+            return tryGetProfilerTraceValue( 1, outValue );
         }
 
         /** @brief 프로파일러 타임라인이 최근 4프레임에 이벤트를 남긴 스레드 수입니다. 녹화를 켜지 않았으면 0 입니다. */
@@ -115,13 +55,13 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorProfilerCallTreeNodes, "Editor.ProfilerCallTreeNodes", "Nodes of the profiler call tree drawn last", &tryGetProfilerCallTreeNodes, Simulation );
-    SW_AUTOMATION_WATCH( editorProfilerSelectedFrame, "Editor.ProfilerSelectedFrame", "Frame the profiler table shows: 0 latest, n frames ago",
-                         &tryGetProfilerSelectedFrame, Simulation );
-    SW_AUTOMATION_WATCH( editorProfilerCapturePaused, "Editor.ProfilerCapturePaused", "1 while the profiler panel does not capture (spike, opened capture, Pause)",
-                         &tryGetProfilerCapturePaused, Simulation );
-    SW_AUTOMATION_WATCH( editorProfilerCapturedFrames, "Editor.ProfilerCapturedFrames", "Frames the profiler panel captured (or the opened capture holds)",
-                         &tryGetProfilerCapturedFrames, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerCallTreeNodes, "Editor.ProfilerCallTreeNodes", "Nodes of the profiler call tree drawn last", ProfilerPanel, &ProfilerPanel::getCallTreeNodeCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerSelectedFrame, "Editor.ProfilerSelectedFrame", "Frame the profiler table shows: 0 latest, n frames ago",
+                               ProfilerPanel, &ProfilerPanel::getSelectedFrameOffset, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerCapturePaused, "Editor.ProfilerCapturePaused", "1 while the profiler panel does not capture (spike, opened capture, Pause)",
+                               ProfilerPanel, &ProfilerPanel::isCapturePaused, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerCapturedFrames, "Editor.ProfilerCapturedFrames", "Frames the profiler panel captured (or the opened capture holds)",
+                               ProfilerPanel, &ProfilerPanel::getCapturedFrameCount, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerLoadedTraceThreads, "Editor.ProfilerLoadedTraceThreads", "Threads of the trace file loaded into the profiler Timeline tab (0 when none)",
                          &tryGetProfilerLoadedTraceThreads, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerTraceSearchMatches, "Editor.ProfilerTraceSearchMatches",

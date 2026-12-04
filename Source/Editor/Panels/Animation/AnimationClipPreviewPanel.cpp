@@ -79,7 +79,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AnimationClipPreviewPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<AnimationClipPreviewPanel>();
+                const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
                 float32                          seconds{ 0.0f };
                 if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
                     return false;

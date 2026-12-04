@@ -38,7 +38,7 @@ namespace sw::editor
             /** @brief 열린 데이터 테이블 창의 현지화 표 레코드 수 · 보이는 행 수를 읽습니다. 창이 닫혔거나 표를 읽지 않았으면 false 입니다. */
             [[nodiscard]] static bool readRecordCounts( uint32& outRecordCount, uint32& outVisibleCount )
             {
-                const DataTablePanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<DataTablePanel>();
+                const DataTablePanel* pPanel = EditorPanelWatch::findPanel<DataTablePanel>();
                 return pPanel != nullptr && pPanel->findLocalizationRecordCounts( outRecordCount, outVisibleCount );
             }
 

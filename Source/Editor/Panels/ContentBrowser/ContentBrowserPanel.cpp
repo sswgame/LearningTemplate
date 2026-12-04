@@ -115,7 +115,7 @@ namespace sw::editor
             /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
             [[nodiscard]] static bool readReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
+                const ContentBrowserPanel* pPanel = EditorPanelWatch::findPanel<ContentBrowserPanel, false>();
                 if ( pPanel == nullptr || pPanel->isReferenceIndexCurrent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getReferenceIndex().countReferrerFiles( gv_editorWatchAsset.get() ) );

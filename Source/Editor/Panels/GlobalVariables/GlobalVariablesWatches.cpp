@@ -7,7 +7,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/GlobalVariables/GlobalVariablesPanel.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -22,7 +22,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool tryGetGlobalVariablesRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const GlobalVariablesPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<GlobalVariablesPanel>();
+            const GlobalVariablesPanel* pPanel = EditorPanelWatch::findPanel<GlobalVariablesPanel, false>();
             if ( pPanel == nullptr )
                 return false;
             outValue = static_cast<float64>( pPanel->getListRebuildCount() );

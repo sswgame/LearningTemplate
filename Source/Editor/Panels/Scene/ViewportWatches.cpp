@@ -8,9 +8,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
@@ -34,8 +32,7 @@ namespace sw::editor
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
-            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
-            const SceneViewPanel*               pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
+            const SceneViewPanel* pPanel = EditorPanelWatch::findPanel<SceneViewPanel, false>();
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
 
@@ -228,7 +225,7 @@ namespace sw::editor
         /** @brief 이번 UI 프레임에 셸이 호스트에 그 뷰의 렌더 타깃을 알렸는지 확인합니다. `ImGuiEditor::getSceneViewport` 와 `getGameViewport` 가 쓰는 판정과 같습니다. */
         [[nodiscard]] bool tryGetViewRequested( EditorViewKind kind, float64& outValue )
         {
-            if ( getWatchPanelManager( __func__ ) == nullptr )
+            if ( isWatchEditorActive( __func__ ) == false )
                 return false;
             outValue = EditorViewSurface::isViewRequested( kind ) ? 1.0 : 0.0;
             return true;
@@ -247,7 +244,7 @@ namespace sw::editor
         /** @brief 이번 UI 프레임에 Scene 패널이 씬 뷰를 그렸는지 확인합니다. 앞 탭으로 보이는 경우입니다. 두 뷰가 모두 가려져도 `Editor.SceneViewRequested` 는 1 입니다. */
         [[nodiscard]] bool tryGetSceneViewDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( getWatchPanelManager( __func__ ) == nullptr )
+            if ( isWatchEditorActive( __func__ ) == false )
                 return false;
             outValue = EditorViewSurface::wasViewDrawn( EditorViewKind::Scene ) ? 1.0 : 0.0;
             return true;
@@ -256,14 +253,11 @@ namespace sw::editor
         /** @brief 씬 뷰가 `-gv_editorWatchVisualizer` 의 시각화를 켜 두었으면 1 입니다. 패널이나 그 id 의 시각화가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetVisualizerOn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
-            if ( pPanels == nullptr )
-                return false;
-            const SceneViewPanel*               pPanel        = pPanels->findPanel<SceneViewPanel>();
+            const EditorViewportClient*         pClient       = findSceneViewClient();
             const EditorVisualizerRegistration* pRegistration = EditorExtensionRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
-            if ( pPanel == nullptr || pRegistration == nullptr )
+            if ( pClient == nullptr || pRegistration == nullptr )
                 return false;
-            outValue = pPanel->getViewportClient().getOverlayBars()._visualizerToggles.isOn( *pRegistration ) ? 1.0 : 0.0;
+            outValue = pClient->getOverlayBars()._visualizerToggles.isOn( *pRegistration ) ? 1.0 : 0.0;
             return true;
         }
 
@@ -408,7 +402,7 @@ namespace sw::editor
         /** @brief 기즈모 조작 모드입니다. 0 은 이동, 1 은 회전, 2 는 크기입니다. */
         [[nodiscard]] bool tryGetGizmoOperation( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            if ( getWatchPanelManager( __func__ ) == nullptr )
+            if ( isWatchEditorActive( __func__ ) == false )
                 return false;
             outValue.setEnum( SceneViewModel::getGizmoOperation() );
             return true;

@@ -265,7 +265,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MaterialPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<MaterialPanel>();
+                const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
                 float32              value{ 0.0f };
                 if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
                     return false;

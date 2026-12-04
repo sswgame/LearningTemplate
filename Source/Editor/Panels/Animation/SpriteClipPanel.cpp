@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -113,7 +113,7 @@ namespace sw::editor
             /** @brief 문서를 읽은 열린 스프라이트 클립 창입니다. 닫혔거나 문서가 없으면 nullptr 입니다. */
             [[nodiscard]] static const SpriteClipPanel* findLoadedPanel()
             {
-                const SpriteClipPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<SpriteClipPanel>();
+                const SpriteClipPanel* pPanel = EditorPanelWatch::findPanel<SpriteClipPanel>();
                 return pPanel != nullptr && pPanel->isClipDocumentLoaded() ? pPanel : nullptr;
             }
 

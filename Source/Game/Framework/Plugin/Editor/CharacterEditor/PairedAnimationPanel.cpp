@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.PairedAnimationRoleCount` — 연 파일의 역할 수입니다(창이 닫혔거나 파일을 읽지 못했으면 실패). */
             [[nodiscard]] static bool readRoleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const PairedAnimationPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<PairedAnimationPanel>();
+                const PairedAnimationPanel* pPanel = EditorPanelWatch::findPanel<PairedAnimationPanel>();
                 if ( pPanel == nullptr || pPanel->getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
                     return false;
                 outValue = static_cast<float64>( pPanel->getModel().getContent()._listRole.size() );

@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorThumbnailCache.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -91,7 +91,7 @@ namespace sw::editor
             /** @brief 문서를 읽은 열린 타일셋 창입니다. 없으면 nullptr 입니다. */
             [[nodiscard]] static const TileSetPanel* findLoadedPanel()
             {
-                const TileSetPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<TileSetPanel>();
+                const TileSetPanel* pPanel = EditorPanelWatch::findPanel<TileSetPanel>();
                 return pPanel != nullptr && pPanel->isTileSetDocumentLoaded() ? pPanel : nullptr;
             }
 
