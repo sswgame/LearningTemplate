@@ -563,6 +563,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ProviderEntryRequiresABuyerBinding )
         SW_EXPECT_TRUE( read( R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"none"})", config ) );
         SW_EXPECT_TRUE( config._buyerRule._binding == ReceiptBuyerBinding::None );
     }
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // buyerBinding 을 빠뜨린 줄
     for ( const utf8* pText : {
               R"({"kind":"steam","appId":"480","keySecretEnvironment":"K"})",
               R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin"})",

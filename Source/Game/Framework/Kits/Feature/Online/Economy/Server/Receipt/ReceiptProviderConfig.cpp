@@ -2,13 +2,13 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
@@ -18,8 +18,81 @@
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 제공자 파일의 항목은 종류마다 반사 구조체 하나로 읽는다(`JSONFields`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 스토어의 키도 철자 오류와 같이 거절된다.
+// 환불 조회 주기는 1 분 이상이고 적지 않으면 1 시간이다. 구매자 규칙(`buyerBinding`)은 스토어마다 받는 값이 달라 읽은 뒤 `readBuyerRule` 이 본다.
 namespace sw
 {
+    /** @brief `steam` 항목입니다. */
+    REFLECT()
+    struct SteamReceiptEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "appId" )
+        string _appID{};
+        PROPERTY( Required )
+        string _keySecretEnvironment{};
+        PROPERTY()
+        bool _bSandbox{ false };
+        PROPERTY( Min = 60 )
+        Duration _reportPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        PROPERTY( Required )
+        string _buyerBinding{};
+        PROPERTY()
+        string _buyerLoginProvider{};
+        PROPERTY( Name = "baseUrl" )
+        string _baseURL{};
+    };
+
+    /** @brief `google` 항목입니다. */
+    REFLECT()
+    struct GoogleReceiptEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _packageName{};
+        PROPERTY( Required )
+        string _serviceAccountEnvironment{};
+        PROPERTY( Name = "tokenUrl" )
+        string _tokenURL{};
+        PROPERTY( Min = 60 )
+        Duration _voidedPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        PROPERTY( Required )
+        string _buyerBinding{};
+        PROPERTY()
+        string _buyerLoginProvider{};
+        PROPERTY( Name = "baseUrl" )
+        string _baseURL{};
+    };
+
+    /** @brief `apple` 항목입니다. */
+    REFLECT()
+    struct AppleReceiptEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Name = "issuerId" )
+        string _issuerID{};
+        PROPERTY( Required, Name = "keyId" )
+        string _keyID{};
+        PROPERTY( Required, Name = "bundleId" )
+        string _bundleID{};
+        PROPERTY( Required )
+        string _signingKeySecretEnvironment{};
+        PROPERTY( Required )
+        string _rootCertificateFile{};
+        PROPERTY()
+        bool _bSandbox{ false };
+        PROPERTY( Min = 60 )
+        Duration _historyPollSeconds{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        PROPERTY( Required )
+        string _buyerBinding{};
+        PROPERTY()
+        string _buyerLoginProvider{};
+        PROPERTY( Name = "baseUrl" )
+        string _baseURL{};
+    };
+
     namespace
     {
         struct ReceiptProviderConfigInternal
@@ -27,14 +100,6 @@ namespace sw
             static constexpr const utf8* kKindSteam  = "steam";
             static constexpr const utf8* kKindGoogle = "google";
             static constexpr const utf8* kKindApple  = "apple";
-
-            static constexpr const utf8* kKnownKeys[] = { "kind", "appId", "keySecretEnvironment", "packageName", "serviceAccountEnvironment",
-                                                          "baseUrl", "tokenUrl", "sandbox", "reportPollSeconds", "voidedPollSeconds", "issuerId",
-                                                          "keyId", "bundleId", "signingKeySecretEnvironment", "rootCertificateFile", "historyPollSeconds", "buyerBinding",
-                                                          "buyerLoginProvider" };
-
-            static constexpr int64 kMinPollSeconds     = 60;
-            static constexpr int64 kDefaultPollSeconds = constant::time::kSecondsPerHour;
 
             static constexpr const utf8* kBuyerNone         = "none";
             static constexpr const utf8* kBuyerLinkedLogin  = "linkedLogin";
@@ -101,24 +166,13 @@ namespace sw
                 { return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &pClient->get() ) ); } );
             }
 
-            /** @brief 항목의 `sandbox`(참 · 거짓, 없으면 거짓)를 읽습니다. 참 · 거짓이 아니면 대상이 제공자 종류인 오류입니다. */
-            [[nodiscard]] static expected<void> readSandbox( const JSONValue& entry, const utf8* pKind, ReceiptProviderConfig& outConfig )
-            {
-                bool bSandbox = false;
-                if ( entry.readMember( "sandbox", Requirement::Optional, bSandbox ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider has a sandbox that is not true or false", pKind } );
-                outConfig._bSandbox = bSandbox ? SW_TRUE : SW_FALSE;
-                return {};
-            }
-
             /**
-             * @brief 항목의 구매자 규칙을 읽습니다. 필수 키입니다 — 묶지 않는 것도 `none` 으로 적어야 한다. 그 스토어가 줄 수 없는 묶기(@p allowedBinding 밖)나 모르는 값은 오류입니다.
-             * @details 대응 데이터가 없는 경우를 조용히 넘기지 않으려는 것이다 — 키를 빠뜨린 설정이 "먼저 낸 계정이 받는다" 로 뜨면 그 결함을 다시 만든다.
+             * @brief 읽은 구매자 규칙 글(@p binding · @p loginProvider)을 검사해 담습니다. `buyerBinding` 은 필수 칸이라 묶지 않는 것도 `none` 으로 적어야 한다. 그 스토어가 줄 수 없는 묶기(@p allowedBinding 밖)나 모르는 값은 오류입니다.
+             * @details 대응 데이터가 없는 경우를 조용히 넘기지 않으려는 것이다. 키를 빠뜨린 설정이 "먼저 낸 계정이 받는다" 로 뜨면 그 결함을 다시 만든다.
              */
-            [[nodiscard]] static expected<void> readBuyerRule( const JSONValue& entry, ReceiptBuyerBinding allowedBinding, ReceiptProviderConfig& outConfig )
+            [[nodiscard]] static expected<void> readBuyerRule( const string& binding, const string& loginProvider, ReceiptBuyerBinding allowedBinding, ReceiptProviderConfig& outConfig )
             {
-                const string binding                = OnlineProviderFile::readText( entry, "buyerBinding" );
-                outConfig._buyerRule._loginProvider = OnlineProviderFile::readText( entry, "buyerLoginProvider" );
+                outConfig._buyerRule._loginProvider = loginProvider;
                 const bool bLinked                  = binding == kBuyerLinkedLogin && allowedBinding == ReceiptBuyerBinding::LinkedLogin;
                 const bool bToken                   = binding == kBuyerAccountToken && allowedBinding == ReceiptBuyerBinding::AccountToken;
                 if ( bLinked == false && bToken == false && binding != kBuyerNone )
@@ -136,51 +190,57 @@ namespace sw
                 return {};
             }
 
-            /** @brief 스팀 항목의 설정을 읽고 검사합니다. 틀리면 오류를 남기고 false 입니다. */
+            /** @brief 키 오류는 JSONFields 가 키 이름과 함께 로그로 남겼다. 기동 오류는 어느 종류인지만 말한다. */
+            [[nodiscard]] static Error makeEntryError( const utf8* pNeeds )
+            {
+                return Error{ ErrorKind::InvalidArgument, "the receipt provider has an unknown, missing or invalid setting (the log names the key)", pNeeds };
+            }
+
+            /** @brief 스팀 항목을 읽고 검사합니다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다. */
             [[nodiscard]] static expected<void> readSteamEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                outConfig._appID                = OnlineProviderFile::readText( entry, "appId" );
-                outConfig._keySecretEnvironment = OnlineProviderFile::readText( entry, "keySecretEnvironment" );
-                expected<void> read             = readSandbox( entry, kKindSteam, outConfig ).and_then( [&]
-                { return readBuyerRule( entry, ReceiptBuyerBinding::LinkedLogin, outConfig ); } );
-                if ( read.has_value() == false )
-                    return read;
-                if ( SteamReceiptValidator::isOrderID( outConfig._appID ) == false || outConfig._keySecretEnvironment.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider 'steam' needs a numeric appId and keySecretEnvironment" } );
-                return {};
+                const auto [steam, bRead] = JSONFields::readProperties<SteamReceiptEntry>( entry, "receipt provider steam", { "kind" } );
+                if ( bRead == false || SteamReceiptValidator::isOrderID( steam._appID ) == false || steam._keySecretEnvironment.empty() )
+                    return unexpected( makeEntryError( "steam needs a numeric appId and keySecretEnvironment" ) );
+                outConfig._appID                = steam._appID;
+                outConfig._keySecretEnvironment = steam._keySecretEnvironment;
+                outConfig._bSandbox             = steam._bSandbox ? SW_TRUE : SW_FALSE;
+                outConfig._pollInterval         = steam._reportPollSeconds;
+                outConfig._baseURL              = steam._baseURL;
+                return readBuyerRule( steam._buyerBinding, steam._buyerLoginProvider, ReceiptBuyerBinding::LinkedLogin, outConfig );
             }
 
-            /** @brief 애플 항목의 설정을 읽고 검사합니다. 틀리면 오류를 남기고 false 입니다. */
+            /** @brief 애플 항목을 읽고 검사합니다. */
             [[nodiscard]] static expected<void> readAppleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                outConfig._issuerID                    = OnlineProviderFile::readText( entry, "issuerId" );
-                outConfig._keyID                       = OnlineProviderFile::readText( entry, "keyId" );
-                outConfig._bundleID                    = OnlineProviderFile::readText( entry, "bundleId" );
-                outConfig._signingKeySecretEnvironment = OnlineProviderFile::readText( entry, "signingKeySecretEnvironment" );
-                outConfig._rootCertificateFile         = OnlineProviderFile::readText( entry, "rootCertificateFile" );
-                expected<void> read                    = readSandbox( entry, kKindApple, outConfig ).and_then( [&]
-                { return readBuyerRule( entry, ReceiptBuyerBinding::AccountToken, outConfig ); } );
-                if ( read.has_value() == false )
-                    return read;
-                const bool bIdentityGiven = outConfig._issuerID.empty() == false && outConfig._keyID.empty() == false && outConfig._bundleID.empty() == false;
-                const bool bFilesGiven    = outConfig._signingKeySecretEnvironment.empty() == false && outConfig._rootCertificateFile.empty() == false;
-                if ( bIdentityGiven == false || bFilesGiven == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider 'apple' needs issuerId, keyId, bundleId, signingKeySecretEnvironment and rootCertificateFile" } );
-                return {};
+                const auto [apple, bRead] = JSONFields::readProperties<AppleReceiptEntry>( entry, "receipt provider apple", { "kind" } );
+                const bool bIdentityGiven = apple._issuerID.empty() == false && apple._keyID.empty() == false && apple._bundleID.empty() == false;
+                const bool bFilesGiven    = apple._signingKeySecretEnvironment.empty() == false && apple._rootCertificateFile.empty() == false;
+                if ( bRead == false || bIdentityGiven == false || bFilesGiven == false )
+                    return unexpected( makeEntryError( "apple needs issuerId, keyId, bundleId, signingKeySecretEnvironment and rootCertificateFile" ) );
+                outConfig._issuerID                    = apple._issuerID;
+                outConfig._keyID                       = apple._keyID;
+                outConfig._bundleID                    = apple._bundleID;
+                outConfig._signingKeySecretEnvironment = apple._signingKeySecretEnvironment;
+                outConfig._rootCertificateFile         = apple._rootCertificateFile;
+                outConfig._bSandbox                    = apple._bSandbox ? SW_TRUE : SW_FALSE;
+                outConfig._pollInterval                = apple._historyPollSeconds;
+                outConfig._baseURL                     = apple._baseURL;
+                return readBuyerRule( apple._buyerBinding, apple._buyerLoginProvider, ReceiptBuyerBinding::AccountToken, outConfig );
             }
 
-            /** @brief 구글 항목의 설정을 읽고 검사합니다. 틀리면 오류를 남기고 false 입니다. */
+            /** @brief 구글 항목을 읽고 검사합니다. */
             [[nodiscard]] static expected<void> readGoogleEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
             {
-                outConfig._packageName               = OnlineProviderFile::readText( entry, "packageName" );
-                outConfig._serviceAccountEnvironment = OnlineProviderFile::readText( entry, "serviceAccountEnvironment" );
-                outConfig._tokenURL                  = OnlineProviderFile::readText( entry, "tokenUrl" );
-                expected<void> result                = readBuyerRule( entry, ReceiptBuyerBinding::AccountToken, outConfig );
-                if ( result.has_value() == false )
-                    return result;
-                if ( outConfig._packageName.empty() || outConfig._serviceAccountEnvironment.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider 'google' needs packageName and serviceAccountEnvironment" } );
-                return {};
+                const auto [google, bRead] = JSONFields::readProperties<GoogleReceiptEntry>( entry, "receipt provider google", { "kind" } );
+                if ( bRead == false || google._packageName.empty() || google._serviceAccountEnvironment.empty() )
+                    return unexpected( makeEntryError( "google needs packageName and serviceAccountEnvironment" ) );
+                outConfig._packageName               = google._packageName;
+                outConfig._serviceAccountEnvironment = google._serviceAccountEnvironment;
+                outConfig._tokenURL                  = google._tokenURL;
+                outConfig._pollInterval              = google._voidedPollSeconds;
+                outConfig._baseURL                   = google._baseURL;
+                return readBuyerRule( google._buyerBinding, google._buyerLoginProvider, ReceiptBuyerBinding::AccountToken, outConfig );
             }
         };
     } // namespace
@@ -190,34 +250,15 @@ namespace sw
 {
     expected<void> ReceiptProviderConfig::readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
     {
-        using Internal = ReceiptProviderConfigInternal;
-        for ( const string& key : entry.getMemberNames() )
-        {
-            if ( VectorUtil::contains( Internal::kKnownKeys, key ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown receipt provider setting", key } );
-        }
-        outConfig._kind       = OnlineProviderFile::readText( entry, "kind" );
-        outConfig._baseURL    = OnlineProviderFile::readText( entry, "baseUrl" );
-        const bool bSteam     = outConfig._kind == Internal::kKindSteam;
-        const bool bGoogle    = outConfig._kind == Internal::kKindGoogle;
-        const bool bApple     = outConfig._kind == Internal::kKindApple;
-        const bool bKnownKind = bSteam || bGoogle || bApple;
-        if ( bKnownKind == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
-        const utf8* pPollKey     = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
-        Duration    pollInterval = Duration::fromSeconds( Internal::kDefaultPollSeconds );
-        if ( entry.readMember( pPollKey, Requirement::Optional, pollInterval ) == false || pollInterval < Duration::fromSeconds( Internal::kMinPollSeconds ) )
-        {
-            StringBuilder<constant::buffer::kMax128> detailBuilder;
-            detailBuilder.appendFormat( "%# needs %# of at least %#", outConfig._kind, pPollKey, Internal::kMinPollSeconds );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider poll interval is too short or not a number", detailBuilder.view() } );
-        }
-        outConfig._pollInterval = pollInterval;
-        if ( bSteam )
+        using Internal  = ReceiptProviderConfigInternal;
+        outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        if ( outConfig._kind == Internal::kKindSteam )
             return Internal::readSteamEntry( entry, outConfig );
-        if ( bApple )
+        if ( outConfig._kind == Internal::kKindApple )
             return Internal::readAppleEntry( entry, outConfig );
-        return Internal::readGoogleEntry( entry, outConfig );
+        if ( outConfig._kind == Internal::kKindGoogle )
+            return Internal::readGoogleEntry( entry, outConfig );
+        return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
     }
 
     expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
@@ -235,3 +276,5 @@ namespace sw
         } );
     }
 } // namespace sw
+
+#include "ReceiptProviderConfig.cpp.gen.inl"

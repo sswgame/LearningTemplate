@@ -2,11 +2,11 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/Provider/FCM/FCMPushProvider.h"
@@ -17,23 +17,56 @@
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 제공자 파일의 `fcm` 항목입니다. 받는 키는 이 칸들과 `kind` 뿐이라 다른 종류의 키는 철자 오류와 같이 거절된다(`JSONFields`). */
+    REFLECT()
+    struct FCMPushEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _serviceAccountEnvironment{};
+        PROPERTY( Name = "tokenUrl" )
+        string _tokenURL{};
+        PROPERTY( Name = "sendUrl" )
+        string _sendBaseURL{};
+    };
+
+    /**
+     * @brief 제공자 파일의 `apns` 항목입니다.
+     * @details 재서명 최소 간격은 [20 분, 40 분]이다. APNs 는 20 분보다 자주 갱신하면 429 로 거절하고, 정기 재서명(`APNSPushProvider::kTokenRefresh`)보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
+     */
+    REFLECT()
+    struct APNSPushEntry
+    {
+        REFLECT_BODY();
+        PROPERTY( Required )
+        string _keyEnvironment{};
+        PROPERTY( Required, Name = "keyId" )
+        string _keyID{};
+        PROPERTY( Required, Name = "teamId" )
+        string _teamID{};
+        PROPERTY( Required )
+        string _topic{};
+        PROPERTY( Name = "sendUrl" )
+        string _sendBaseURL{};
+        PROPERTY( Required, Min = 1200, Max = 2400 )
+        Duration _tokenRefreshMinSeconds{};
+    };
+
     namespace
     {
         struct PushProviderConfigInternal
         {
+            /** @brief `APNSPushEntry::_tokenRefreshMinSeconds` 의 `Max` 입니다. PROPERTY 인자는 글자 그대로라 정기 재서명 간격과 같은지 여기서 묶는다. */
+            static constexpr int64 kTokenRefreshMaxSeconds = 2400;
+            static_assert( APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond == kTokenRefreshMaxSeconds,
+                           "APNSPushEntry::_tokenRefreshMinSeconds Max follows APNSPushProvider::kTokenRefresh" );
+
             static constexpr const utf8* kKindFCM  = "fcm";
             static constexpr const utf8* kKindAPNS = "apns";
-
-            /** @brief 종류마다 쓸 수 있는 키입니다 — 다른 종류의 키는 철자 오류와 같이 거절한다. */
-            static constexpr const utf8* kKeysFCM[]  = { "kind", "serviceAccountEnvironment", "tokenUrl", "sendUrl" };
-            static constexpr const utf8* kKeysAPNS[] = { "kind", "keyEnvironment", "keyId", "teamId", "topic", "sendUrl", "tokenRefreshMinSeconds" };
-            /** @brief 재서명 최소 간격의 허용 범위(초)입니다. APNs 는 20 분보다 자주 갱신하면 429 로, 60 분을 넘긴 토큰은 403 으로 거절한다. */
-            static constexpr int64 kTokenRefreshFloorSeconds = 20 * constant::time::kSecondsPerMinute;
-            // 최소 간격은 정기 재서명(`kTokenRefresh`)에도 걸린다 — 그보다 길면 토큰이 남았는데도 배달이 RateLimited 로 밀린다.
-            static constexpr int64 kTokenRefreshCeilingSeconds = APNSPushProvider::kTokenRefresh.toNanoseconds() / constant::time::kNanosecondsPerSecond;
 
             /** @brief 환경 변수의 서비스 계정으로 FCM 제공자를 만들고 HTTP 클라이언트의 TLS 를 준비합니다. */
             [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createFCM( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
@@ -89,42 +122,30 @@ namespace sw
     expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
     {
         using Internal  = PushProviderConfigInternal;
-        outConfig._kind = OnlineProviderFile::readText( entry, "kind" );
-        const bool bFCM = outConfig._kind == Internal::kKindFCM;
-        if ( bFCM == false && outConfig._kind != Internal::kKindAPNS )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._kind } );
-        for ( const string& key : entry.getMemberNames() )
+        outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
+        // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
+        if ( outConfig._kind == Internal::kKindFCM )
         {
-            const bool bKnown = bFCM ? VectorUtil::contains( Internal::kKeysFCM, key ) : VectorUtil::contains( Internal::kKeysAPNS, key );
-            if ( bKnown == false )
-            {
-                Error error{ ErrorKind::InvalidArgument, "unknown push provider setting", outConfig._kind };
-                error.appendDetail( " " ).appendDetail( key );
-                return unexpected( error );
-            }
-        }
-        outConfig._sendBaseURL = OnlineProviderFile::readText( entry, "sendUrl" );
-        if ( bFCM )
-        {
-            outConfig._serviceAccountEnvironment = OnlineProviderFile::readText( entry, "serviceAccountEnvironment" );
-            outConfig._tokenURL                  = OnlineProviderFile::readText( entry, "tokenUrl" );
-            if ( outConfig._serviceAccountEnvironment.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' needs serviceAccountEnvironment" } );
+            const auto [fcm, bRead] = JSONFields::readProperties<FCMPushEntry>( entry, "push provider fcm", { "kind" } );
+            if ( bRead == false || fcm._serviceAccountEnvironment.empty() )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
+            outConfig._serviceAccountEnvironment = fcm._serviceAccountEnvironment;
+            outConfig._tokenURL                  = fcm._tokenURL;
+            outConfig._sendBaseURL               = fcm._sendBaseURL;
             return {};
         }
-        outConfig._keyEnvironment = OnlineProviderFile::readText( entry, "keyEnvironment" );
-        outConfig._keyID          = OnlineProviderFile::readText( entry, "keyId" );
-        outConfig._teamID         = OnlineProviderFile::readText( entry, "teamId" );
-        outConfig._topic          = OnlineProviderFile::readText( entry, "topic" );
-        Duration   refreshMin; // 없으면 0 이라 아래 범위 검사가 거절한다
-        const bool bRefreshRead = entry.readMember( "tokenRefreshMinSeconds", Requirement::Optional, refreshMin );
-        if ( bRefreshRead == false || refreshMin < Duration::fromSeconds( Internal::kTokenRefreshFloorSeconds ) || refreshMin > Duration::fromSeconds( Internal::kTokenRefreshCeilingSeconds ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs tokenRefreshMinSeconds in [1200, 2400] (APNs refuses refreshes more often than every 20 minutes, and the token is re-signed every 40 minutes)" } );
-        outConfig._tokenRefreshMin  = refreshMin;
-        const bool bKeyMissing      = outConfig._keyEnvironment.empty() || outConfig._keyID.empty();
-        const bool bIdentityMissing = outConfig._teamID.empty() || outConfig._topic.empty();
-        if ( bKeyMissing || bIdentityMissing )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' needs keyEnvironment, keyId, teamId and topic" } );
+        if ( outConfig._kind != Internal::kKindAPNS )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._kind } );
+        const auto [apns, bRead] = JSONFields::readProperties<APNSPushEntry>( entry, "push provider apns", { "kind" } );
+        const bool bEmpty        = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
+        if ( bRead == false || bEmpty )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );
+        outConfig._keyEnvironment  = apns._keyEnvironment;
+        outConfig._keyID           = apns._keyID;
+        outConfig._teamID          = apns._teamID;
+        outConfig._topic           = apns._topic;
+        outConfig._sendBaseURL     = apns._sendBaseURL;
+        outConfig._tokenRefreshMin = apns._tokenRefreshMinSeconds;
         return {};
     }
 
@@ -137,3 +158,5 @@ namespace sw
         { return Internal::createAPNS( config, trustFile, *pClient ); } );
     }
 } // namespace sw
+
+#include "PushProviderConfig.cpp.gen.inl"
