@@ -123,6 +123,8 @@ REGISTER_ANNOTATION_FIELD( Property, InheritKey, _bInheritKey, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, RequiredAtRoot, _bRequiredAtRoot, Runtime )
 // 이 칸이 부모 원소를 가리킨다 — 적혀 있으면 RequiredAtRoot 칸은 물려받은 값으로 채워진 것이다
 REGISTER_ANNOTATION_FIELD( Property, InheritParent, _bInheritParent, Runtime )
+// 바깥 문서(`JSONFields::readExternal`)의 이 글 · 수 칸은 숫자 · 숫자 글을 둘 다 받는다. 다른 칸은 JSON 형식이 칸 형식과 맞아야 읽힌다(Newtonsoft 의 기본 숫자 ↔ 글 변환을 칸마다 켜는 자리)
+REGISTER_ANNOTATION_FIELD( Property, LooseNumber, _bLooseNumber, Runtime )
 // 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
 // 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류

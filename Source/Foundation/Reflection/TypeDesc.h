@@ -44,6 +44,7 @@ namespace sw
         static constexpr uint32 kRuntimeState   = 1u << 12;
         static constexpr uint32 kRequiredAtRoot = 1u << 13;
         static constexpr uint32 kInheritParent  = 1u << 14;
+        static constexpr uint32 kLooseNumber    = 1u << 15;
     };
 
     /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */

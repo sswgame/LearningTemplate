@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 
 namespace sw
 {
@@ -78,6 +79,46 @@ namespace sw
                         return true;
                 }
                 return false;
+            }
+
+            /**
+             * @brief 바깥 문서 값 @p field 의 JSON 형식이 칸 @p prop 의 형식(글 · 불리언 · 정수 · 실수)과 맞는지 봅니다. 내장 스칼라가 아닌 칸(열거 · 구조체 · 벡터 · 시간 · 컨테이너)은 늘 true 이고 그 읽기가 본다.
+             * @details 글 처리기는 숫자 · 객체를 덤프한 글도, 수 처리기는 숫자 글도 받는다. 그대로 두면 서명한 클레임의 `iss` 자리에 숫자가 와도 읽힌다.
+             *          `PROPERTY( LooseNumber )` 칸만 글 칸이 정수를, 수 칸이 글을 받는다(그 글은 수 처리기가 읽는다). 설정 파일 읽기는 이 검사를 거치지 않는다.
+             */
+            [[nodiscard]] static bool hasExternalShape( const JSONValue& field, const PropertyInfo& prop )
+            {
+                const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
+                if ( pOptional != nullptr && field.isNull() )
+                    return true; // null 은 빈 optional 이다
+                if ( prop._bIsBitField == SW_TRUE )
+                    return field.isBool();
+                if ( prop._bIsContainer == SW_TRUE && pOptional == nullptr )
+                    return true;
+                const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._elementTypeName : prop._typeName );
+                const bool                bLoose       = prop._metadata->_bLooseNumber == SW_TRUE;
+                switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
+                {
+                    case ReflectBuiltinClass::Bool:
+                    {
+                        return field.isBool();
+                    }
+                    case ReflectBuiltinClass::Text:
+                    {
+                        return field.isString() || ( bLoose && field.isInteger() );
+                    }
+                    case ReflectBuiltinClass::Number:
+                    {
+                        const bool bNumber = ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? field.isInteger() : field.isNumber();
+                        return bNumber || ( bLoose && field.isString() );
+                    }
+                    case ReflectBuiltinClass::None:
+                    case ReflectBuiltinClass::Other:
+                    {
+                        return true;
+                    }
+                }
+                return true;
             }
         };
     } // namespace
@@ -169,14 +210,20 @@ namespace sw
                 bOk = false;
                 continue;
             }
+            // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
+            const bool bExternal = pOutListIgnoredKey != nullptr;
+            if ( bExternal && JSONFieldsInternal::hasExternalShape( field, prop ) == false )
+            {
+                SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as %#", sourceName, key, prop._typeName.c_str() );
+                bOk = false;
+                continue;
+            }
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
             const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
             // 구조체 원소의 vector · deque 는 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 바깥 문서의 새 키가 오류가 되고, 빠진 필수 키 오류 글에 원소 번호 · 키 이름이 없다.
             const bool            bVariableLength = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false && pSequence->isOptional() == false;
             const TypeInfo* const pElementType    = bVariableLength && prop._nestedContainer == nullptr ? ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context ) : nullptr;
-            // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
-            const bool bExternal = pOutListIgnoredKey != nullptr;
             if ( pElementType != nullptr )
             {
                 // 원소의 오류는 안에서 원소 번호와 함께 남는다.

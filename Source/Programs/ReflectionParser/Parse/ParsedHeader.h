@@ -293,7 +293,9 @@ namespace sw
         /** @brief 부모가 없는 원소만 반드시 적는 칸입니다(PROPERTY(RequiredAtRoot)). */
         uint8 _bRequiredAtRoot : 1;
         /** @brief 부모 원소를 가리키는 칸입니다(PROPERTY(InheritParent)). */
-        uint8 _bInheritParent   : 1;
+        uint8 _bInheritParent : 1;
+        /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
+        uint8 _bLooseNumber     : 1;
         uint8 _bHideInInspector : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
@@ -373,6 +375,7 @@ namespace sw
             , _bInheritKey{ SW_FALSE }
             , _bRequiredAtRoot{ SW_FALSE }
             , _bInheritParent{ SW_FALSE }
+            , _bLooseNumber{ SW_FALSE }
             , _bHideInInspector{ SW_FALSE }
             , _bIsAccessor{ SW_FALSE }
             , _bReplicated{ SW_FALSE }

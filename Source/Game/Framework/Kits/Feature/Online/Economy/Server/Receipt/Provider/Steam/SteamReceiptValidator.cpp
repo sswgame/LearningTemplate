@@ -14,7 +14,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // 스팀 답(QueryTxn · GetReport)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`amount` · `vat` · `currency`)는 넘긴다.
-// 스팀은 주문 번호 · 품목 번호 · 수를 숫자로도 글로도 보낸다. 글 칸 · 정수 칸은 두 꼴을 모두 받는다(`ReflectionContainersTest.JSONExternalReadsStructElements`).
+// 스팀은 주문 번호 · 구매자 · 품목 번호 · 수를 숫자로도 글로도 보낸다. 그 칸만 `LooseNumber` 로 두 꼴을 받고, 나머지는 JSON 형식이 맞아야 읽힌다(`ReflectionContainersTest.JSONExternalReadsStructElements`).
 namespace sw
 {
     /** @brief 답의 `response.error` 입니다. */
@@ -51,9 +51,9 @@ namespace sw
     struct SteamOrderItem
     {
         REFLECT_BODY();
-        PROPERTY( Required, Name = "itemid" )
+        PROPERTY( Required, LooseNumber, Name = "itemid" )
         string _itemID{};
-        PROPERTY( Required, Name = "qty" )
+        PROPERTY( Required, LooseNumber, Name = "qty" )
         int64 _quantity{ 0 };
         PROPERTY( Name = "itemstatus" )
         string _itemStatus{};
@@ -64,11 +64,11 @@ namespace sw
     struct SteamOrderParams
     {
         REFLECT_BODY();
-        PROPERTY( Required, Name = "orderid" )
+        PROPERTY( Required, LooseNumber, Name = "orderid" )
         string _orderID{};
         PROPERTY( Required, Name = "status" )
         string _status{};
-        PROPERTY( Name = "steamid" )
+        PROPERTY( LooseNumber, Name = "steamid" )
         string _steamID{};
         PROPERTY( Name = "time" )
         string _time{};
@@ -81,7 +81,7 @@ namespace sw
     struct SteamReportOrder
     {
         REFLECT_BODY();
-        PROPERTY( Required, Name = "orderid" )
+        PROPERTY( Required, LooseNumber, Name = "orderid" )
         string _orderID{};
         PROPERTY( Required, Name = "status" )
         string _status{};

@@ -75,6 +75,8 @@ namespace sw
         bool isBool() const { return getType() == JSONType::Bool; }
         /** @brief null 이면 true 입니다. */
         bool isNull() const { return getType() == JSONType::Null; }
+        /** @brief 정수로 적은 숫자이면 true 입니다(`3` 은 참, `3.0` · `3e0` 은 거짓). 크기는 보지 않는다(범위는 읽는 칸이 본다). 값을 로그에 남기지 않는다. */
+        bool isInteger() const;
 
         /** @brief 문자열 내용을 반환합니다. 문자열이 아니면 스칼라를 dump 한 값(따옴표 없음)을 반환합니다. */
         string asString() const;

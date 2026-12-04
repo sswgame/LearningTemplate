@@ -1048,7 +1048,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadCollectsUnknownKeysAndMo
 
 /**
  * @brief [ReflectionContainersTest] 구조체 원소 벡터는 원소마다 같은 규칙으로 읽는다. 바깥 문서는 원소의 모르는 키를 `<키>[<번호>]` 경로로 모으고, 설정 읽기는 오류로 본다
- * @details 스토어 응답의 품목 배열은 판이 오르면 키가 는다. 숫자로 온 글 칸 · 글로 온 정수 칸도 읽는다(스팀 응답이 두 꼴을 섞어 보낸다). 원소의 필수 키 · 범위 · 꼴 오류는 문서째 실패다.
+ * @details 스토어 응답의 품목 배열은 판이 오르면 키가 는다. `LooseNumber` 칸이라 숫자로 온 글 칸 · 글로 온 정수 칸도 읽는다(스팀 응답이 두 꼴을 섞어 보낸다). 원소의 필수 키 · 범위 · 꼴 오류는 문서째 실패다.
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
 {
@@ -1080,6 +1080,47 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
         listIgnored.clear();
         SW_EXPECT_FALSE_MSG( sw::JSONFields::readExternal<sw::ExternalListSubject>( broken.getRoot(), "Answer", listIgnored )._bValid, pBody );
     }
+}
+
+/**
+ * @brief [ReflectionContainersTest] 바깥 문서는 JSON 형식이 칸 형식과 맞을 때만 읽는다. 글 칸은 글, 정수 칸은 정수로 적은 수, 불리언 칸은 true · false 다. `LooseNumber` 칸만 숫자 · 숫자 글을 둘 다 받는다
+ * @details 글 처리기는 숫자 · 객체의 덤프 글을, 수 처리기는 숫자 글을, 불리언 처리기는 "yes" · 1 을 받는다. 서명한 토큰의 `iss` 나 영수증 수량이 다른 형식으로 와도 읽히지 않게 한다.
+ *          정수는 JSON 정수 그대로 읽어 2^53 밖도 정확하고, int64 밖(2^63)은 거절한다. 설정 파일 읽기(`readProperties`)는 이 검사를 하지 않는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONExternalScalarShapeMustMatch )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({ "text": "a", "count": 9007199254740993, "flag": true, "ratio": 1, "when": null, "looseText": 123, "looseCount": "42" })" ) );
+    sw::vector<sw::string> listIgnored;
+    auto [subject, bRead] = sw::JSONFields::readExternal<sw::ExternalScalarSubject>( document.getRoot(), "Answer", listIgnored );
+    SW_REQUIRE_TRUE( bRead );
+    SW_EXPECT_TRUE( subject._text == "a" );
+    SW_EXPECT_EQUAL( sw::int64{ 9007199254740993 }, subject._count );
+    SW_EXPECT_TRUE( subject._bFlag );
+    SW_EXPECT_EQUAL( 1.0f, subject._ratio );
+    SW_EXPECT_FALSE( subject._when.has_value() );
+    SW_EXPECT_TRUE( subject._looseText == "123" );
+    SW_EXPECT_EQUAL( sw::int64{ 42 }, subject._looseCount );
+
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    for ( const char* pBody : { R"({ "text": 5 })", R"({ "text": { "a": 1 } })", R"({ "text": [ "a" ] })", R"({ "text": null })", R"({ "count": 1.5 })", R"({ "count": 3.0 })",
+                                R"({ "count": 1e3 })", R"({ "count": "3" })", R"({ "count": 9223372036854775808 })", R"({ "flag": "yes" })", R"({ "flag": 1 })", R"({ "ratio": "0.5" })",
+                                R"({ "when": "1700000000000" })", R"({ "looseText": 1.5 })", R"({ "looseCount": true })", R"({ "looseCount": 2.5 })" } )
+    {
+        sw::JSONDocument broken;
+        SW_REQUIRE_TRUE( broken.parse( pBody ) );
+        listIgnored.clear();
+        SW_EXPECT_FALSE_MSG( sw::JSONFields::readExternal<sw::ExternalScalarSubject>( broken.getRoot(), "Answer", listIgnored )._bValid, pBody );
+    }
+
+    // 우리가 쓰는 설정 파일 읽기는 처리기의 글 읽기 그대로다(숫자 글 · "yes" · 숫자로 쓴 글을 받는다)
+    sw::JSONDocument settings;
+    SW_REQUIRE_TRUE( settings.parse( R"({ "text": 5, "count": "3", "flag": "yes" })" ) );
+    auto [loose, bLooseRead] = sw::JSONFields::readProperties<sw::ExternalScalarSubject>( settings.getRoot(), "Settings" );
+    SW_REQUIRE_TRUE( bLooseRead );
+    SW_EXPECT_TRUE( loose._text == "5" );
+    SW_EXPECT_EQUAL( sw::int64{ 3 }, loose._count );
+    SW_EXPECT_TRUE( loose._bFlag );
 }
 
 /**

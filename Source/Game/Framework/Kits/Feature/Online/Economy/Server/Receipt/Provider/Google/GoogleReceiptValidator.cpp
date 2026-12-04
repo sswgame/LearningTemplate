@@ -15,7 +15,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // 구글 답(purchases.products · voidedpurchases)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`kind` · `regionCode` · `consumptionState`)는 넘긴다.
-// 구글은 int64 를 글("1700000000000")로 보낸다. 정수 칸은 글을 받는다.
+// 구글은 int64 를 글("1700000000000")로 보낸다. 그 칸(시각)만 `LooseNumber` 로 글을 받고, 나머지는 JSON 형식이 맞아야 읽힌다.
 namespace sw
 {
     /** @brief `purchases.products.get` 의 답입니다. 구글 문서가 없을 수 있다고 한 칸은 필수가 아니고, 기본값이 그 뜻이다. */
@@ -31,7 +31,7 @@ namespace sw
         string _buyerToken{}; ///< 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
         PROPERTY( Name = "productId" )
         string _productID{}; ///< 없으면 주소에 넣은 상품이다
-        PROPERTY( Name = "purchaseTimeMillis" )
+        PROPERTY( LooseNumber, Name = "purchaseTimeMillis" )
         int64 _purchaseTime{ 0 };
         PROPERTY( Required, Name = "purchaseState" )
         int32 _purchaseState{ constant::invalid_index::kInt32 };
@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Name = "orderId" )
         string _orderID{};
-        PROPERTY( Name = "voidedTimeMillis" )
+        PROPERTY( LooseNumber, Name = "voidedTimeMillis" )
         optional<int64> _voidedTime{}; ///< 없으면 지금이다
         PROPERTY( Name = "voidedQuantity" )
         int64 _voidedQuantity{ 0 }; ///< 수량 부분 환불에만 있다

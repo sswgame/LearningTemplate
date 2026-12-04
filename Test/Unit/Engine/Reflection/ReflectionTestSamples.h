@@ -1163,16 +1163,38 @@ namespace sw
         OptionalFieldSubject _nested{};
     };
 
-    /** @brief 구조체 원소 벡터의 원소 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). 스토어 응답의 품목 줄 꼴이다. */
+    /** @brief 구조체 원소 벡터의 원소 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). 스팀 응답의 품목 줄 꼴이라 숫자 · 숫자 글을 둘 다 받는다. */
     REFLECT()
     struct ExternalLineSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Name = "itemid" )
+        PROPERTY( Required, LooseNumber, Name = "itemid" )
         string _itemID{};
-        PROPERTY( Required, Min = 1, Name = "qty" )
+        PROPERTY( Required, LooseNumber, Min = 1, Name = "qty" )
         int64 _quantity{ 0 };
+    };
+
+    /** @brief 바깥 문서의 JSON 형식 검사 샘플입니다(`ReflectionContainersTest.JSONExternalScalarShapeMustMatch`). */
+    REFLECT()
+    struct ExternalScalarSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "text" )
+        string _text{};
+        PROPERTY( Name = "count" )
+        int64 _count{ 0 };
+        PROPERTY( Name = "flag" )
+        bool _bFlag{ false };
+        PROPERTY( Name = "ratio" )
+        float32 _ratio{ 0.0f };
+        PROPERTY( Name = "when" )
+        optional<int64> _when{};
+        PROPERTY( LooseNumber, Name = "looseText" )
+        string _looseText{};
+        PROPERTY( LooseNumber, Name = "looseCount" )
+        int64 _looseCount{ 0 };
     };
 
     /** @brief 구조체 원소 벡터 칸 샘플입니다(`ReflectionContainersTest.JSONExternalReadsStructElements`). */

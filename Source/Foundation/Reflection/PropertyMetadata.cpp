@@ -73,6 +73,7 @@ namespace sw
         , _bRuntimeState{ SW_FALSE }
         , _bRequiredAtRoot{ SW_FALSE }
         , _bInheritParent{ SW_FALSE }
+        , _bLooseNumber{ SW_FALSE }
     {
     }
 
@@ -100,6 +101,7 @@ namespace sw
         outMetadata._bRuntimeState   = toFlag( PropertyMetadataFlag::kRuntimeState );
         outMetadata._bRequiredAtRoot = toFlag( PropertyMetadataFlag::kRequiredAtRoot );
         outMetadata._bInheritParent  = toFlag( PropertyMetadataFlag::kInheritParent );
+        outMetadata._bLooseNumber    = toFlag( PropertyMetadataFlag::kLooseNumber );
         outMetadata._minRange        = _minRange;
         outMetadata._maxRange        = _maxRange;
         outMetadata._unit            = _unit;
