@@ -91,8 +91,12 @@ namespace sw
             uint64                            _subscriptionID{ 0 }; ///< 이 줄을 소유하는 구독의 번호(바꾸면 새 번호)
         };
 
-        const HandlerEntry*  findHandlerEntry( const hashed_string& name ) const;
-        const ProviderEntry* findProviderEntry( const hashed_string& name ) const;
+        /**
+         * @brief 이름의 줄을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 줄입니다.
+         * @details 부른 델리게이트가 등록 · 해제를 하면 벡터가 다시 할당되거나 뒤 줄이 당겨진다. 그래서 줄 주소를 내는 찾기는 두지 않고, 부르는 길은 모두 사본을 부른다.
+         */
+        [[nodiscard]] HandlerEntry  copyHandlerEntry( const hashed_string& name ) const;
+        [[nodiscard]] ProviderEntry copyProviderEntry( const hashed_string& name ) const;
         /** @brief 구독 @p id 가 풀렸습니다. 그 번호의 핸들러 · 공급자 줄을 지웁니다(바뀐 줄이면 번호가 달라 남는다). */
         void releaseSubscription( uint64 id );
 

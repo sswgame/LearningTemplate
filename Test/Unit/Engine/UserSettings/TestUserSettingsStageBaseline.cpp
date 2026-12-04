@@ -1,4 +1,4 @@
-// UserSettingsStageBaselineTest — 자동화 단계 경계의 사용자 설정 되돌리기(핸들러 대상 · 대상 없는 값)와 언어 설정 빈 값("게임 기본")으로 돌아가기(nogpu).
+// UserSettingsStageBaselineTest — 자동화 단계 경계의 사용자 설정 되돌리기(핸들러 대상 · 대상 없는 값)와 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
 #include "pch.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -35,6 +35,43 @@ namespace
                                                "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
                                                "target=\"handler:localization.language\"/>"
                                                "</UserSettingsSchema>";
+
+    /** @brief 부르면 자기 구독을 풀고 자기 표지를 적는 콜백입니다. 세 델리게이트가 같은 형식을 품어, 지운 줄 자리로 당겨진 뒤 줄의 표지가 읽히면 드러난다. */
+    struct SelfReleasingCallback
+    {
+        Subscription* _pOwn;
+        int32         _tag;
+        int32*        _pSeen;
+
+        void run() const
+        {
+            _pOwn->reset();
+            *_pSeen = _tag;
+        }
+    };
+
+    UserSettingHandlerDelegate makeSelfReleasingHandler( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingHandlerDelegate, [callback]( const UserSettingApplyParams& )
+        {
+            callback.run();
+            return true;
+        } );
+    }
+
+    UserSettingValueFilterDelegate makeSelfReleasingFilter( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingValueFilterDelegate, [callback]( string_view )
+        {
+            callback.run();
+            return true;
+        } );
+    }
+
+    UserSettingOptionProviderDelegate makeSelfReleasingProvider( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [callback]( vector<UserSettingOption>& ) { callback.run(); } );
+    }
 } // namespace
 
 /** @brief [UserSettingsStageBaselineTest] 단계 경계는 앞 단계가 바꾼 확정 값을 기준으로 되돌리고 핸들러 대상에도 다시 넣는다 — 바뀐 것이 없으면 아무것도 부르지 않는다 */
@@ -127,4 +164,49 @@ SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Unchanged );
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.missing" ), "x" ) == UserSettingSetResult::Unknown );
+}
+
+/**
+ * @brief [UserSettingsHandlerRegistryTest] 결함: 필터 · 선택지 공급자를 벡터 줄 안에서 제자리로 불러, 콜백이 자기 구독을 풀면 뒤 줄이 그 자리로 당겨진 채 실행이 이어졌다.
+ *        핸들러 · 필터 · 공급자 모두 사본을 부르므로 콜백은 끝까지 자기 값을 읽는다
+ */
+SW_TEST_CASE( UserSettingsHandlerRegistryTest, CallbackMayReleaseItsOwnEntry )
+{
+    UserSettingsHandlerRegistry registry;
+    const hashed_string         firstName( "test.first" );
+    const hashed_string         secondName( "test.second" );
+    int32                       seen = 0;
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerHandler( firstName, makeSelfReleasingHandler( { &first, 1, &seen } ) );
+        second = registry.registerHandler( secondName, makeSelfReleasingHandler( { &second, 2, &seen } ) );
+        SW_EXPECT_TRUE( registry.invokeHandler( firstName, UserSettingApplyParams{} ) );
+        SW_EXPECT_EQUAL( int32( 1 ), seen );
+        SW_EXPECT_FALSE( registry.hasHandler( firstName ) );
+        SW_EXPECT_TRUE( registry.hasHandler( secondName ) );
+    }
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerHandler( firstName, {}, makeSelfReleasingFilter( { &first, 3, &seen } ) );
+        second = registry.registerHandler( secondName, {}, makeSelfReleasingFilter( { &second, 4, &seen } ) );
+        SW_EXPECT_TRUE( registry.canAcceptValue( firstName, "x" ) );
+        SW_EXPECT_EQUAL( int32( 3 ), seen );
+        SW_EXPECT_FALSE( registry.hasHandler( firstName ) );
+    }
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerOptionProvider( firstName, makeSelfReleasingProvider( { &first, 5, &seen } ) );
+        second = registry.registerOptionProvider( secondName, makeSelfReleasingProvider( { &second, 6, &seen } ) );
+        vector<UserSettingOption> listOption;
+        SW_EXPECT_TRUE( registry.collectChoices( firstName, listOption ) );
+        SW_EXPECT_EQUAL( int32( 5 ), seen );
+        SW_EXPECT_FALSE( registry.hasOptionProvider( firstName ) );
+        SW_EXPECT_TRUE( registry.hasOptionProvider( secondName ) );
+    }
 }
