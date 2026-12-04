@@ -674,7 +674,7 @@ namespace sw
             return false;
         }
         Archive fixedArch( fixedHead.data(), fixedHead.size() );
-        if ( SceneDocumentInternal::kBinFormat.read( fixedArch, absPath ) == false )
+        if ( fixedArch.readFormatHead( SceneDocumentInternal::kBinFormat, absPath ) == false )
             return false;
         uint64 headSize{ 0 };
         uint64 contentSize{ 0 };
@@ -798,7 +798,7 @@ namespace sw
         }
         arch << maxCellFileID;
         Archive file;
-        SceneDocumentInternal::kBinFormat.write( file );
+        file.writeFormatHead( SceneDocumentInternal::kBinFormat );
         file << static_cast<uint64>( SceneDocumentInternal::kFixedHeadBytes + arch.getSize() )
              << static_cast<uint64>( content.getSize() );
         file.writeBytes( arch.getData(), arch.getSize() );

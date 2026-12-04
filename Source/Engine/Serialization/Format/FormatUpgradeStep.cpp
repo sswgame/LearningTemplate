@@ -11,28 +11,27 @@
 
 namespace sw
 {
-    // 바이트 형식의 판 올림이다. 단계가 `Archive` 를 받으므로 형식(층 0)이 아니라 이 층에서 정의한다(`FormatDesc.h`).
-    bool FormatDesc::raise( uint32 fromVersion, vector<uint8>& inoutBody ) const
+    bool FormatUpgradeStep::raise( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody )
     {
-        if ( fromVersion == _version )
+        if ( fromVersion == format._version )
             return true;
-        if ( fromVersion > _version || _pSteps == nullptr )
+        if ( fromVersion > format._version || format._pSteps == nullptr )
         {
-            reportCannotRaise( makeTagText().view(), fromVersion, _version );
+            FormatDesc::reportCannotRaise( format.makeTagText().view(), fromVersion, format._version );
             return false;
         }
-        for ( uint32 version = fromVersion; version < _version; ++version )
+        for ( uint32 version = fromVersion; version < format._version; ++version )
         {
-            if ( runStep( _pSteps[version], inoutBody ) == false )
+            if ( runStep( format._pSteps[version], inoutBody ) == false )
             {
-                SW_LOG_ERROR_ID( "FormatUpgrade.StepFailed", "%# format upgrade %# -> %# failed", makeTagText(), version, version + 1 );
+                SW_LOG_ERROR_ID( "FormatUpgrade.StepFailed", "%# format upgrade %# -> %# failed", format.makeTagText(), version, version + 1 );
                 return false;
             }
         }
         return true;
     }
 
-    bool FormatDesc::runStep( FormatStep pStep, vector<uint8>& inoutBody )
+    bool FormatUpgradeStep::runStep( FormatStep pStep, vector<uint8>& inoutBody )
     {
         Archive oldBody( inoutBody.data(), inoutBody.size() );
         Archive newBody;

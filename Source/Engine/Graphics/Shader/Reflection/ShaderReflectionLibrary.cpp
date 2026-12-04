@@ -178,7 +178,7 @@ namespace sw
                 return false;
 
             // 낡은 매니페스트는 다시 구우면 되는 산출물이라 오류(`Format.HeadRefused`) 대신 경고로 남긴다.
-            const expected<void> head = kFormat.check( archive );
+            const expected<void> head = archive.validateFormatHead( kFormat );
             if ( head.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestFormatDoes", "The reflection manifest format does not match (%# %#): %#", head.error().message(), head.error().detail(),
@@ -278,7 +278,7 @@ namespace sw
         }
 
         Archive archive;
-        kFormat.write( archive );
+        archive.writeFormatHead( kFormat );
         archive << static_cast<uint32>( listReflectionBytes.size() );
         for ( const vector<uint8>& reflectionBytes : listReflectionBytes )
         {

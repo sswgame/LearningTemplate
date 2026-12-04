@@ -19,6 +19,7 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 
@@ -68,7 +69,7 @@ namespace sw
              */
             static bool readHeader( const void* pInBuffer, uint32 size, Archive& arch, Header& outHeader )
             {
-                if ( pInBuffer == nullptr || size < sizeof( uint32 ) || kFormat.read( arch, "state snapshot" ) == false )
+                if ( pInBuffer == nullptr || size < sizeof( uint32 ) || arch.readFormatHead( kFormat, "state snapshot" ) == false )
                     return false;
                 arch >> outHeader._processToken;
                 const string  sceneReference = arch.readString();
@@ -486,7 +487,7 @@ namespace sw
                                            vector<uint8>& outBytes )
     {
         Archive arch;
-        StateEnvelopeInternal::kFormat.write( arch );
+        arch.writeFormatHead( StateEnvelopeInternal::kFormat );
         arch << ObjectStateSerializer::getProcessToken();
         // 이 세이브를 찍은 씬 — 읽는 쪽이 같은 씬 위인지 봉투를 풀기 전에 본다(씬이 없으면 빈 글). 세이브가 남은 뒤 씬을 옮겨도 풀리게 GUID 로 적는다.
         const string sceneID = GameStateSnapshotInternal::findActiveSceneID();
@@ -660,7 +661,7 @@ namespace sw
         if ( reader.hasFailed() || tag != kFormat._tag || version >= kFormat._version )
             return true; // 잘린 봉투 · 다른 바이트 · 새 판은 읽기가 까닭을 남긴다
         vector<uint8> body( inoutBytes.begin() + static_cast<ptrdiff_t>( reader.getOffset() ), inoutBytes.end() );
-        if ( kFormat.raise( version, body ) == false )
+        if ( FormatUpgradeStep::raise( kFormat, version, body ) == false )
             return false;
         inoutBytes.clear();
         kFormat.write( inoutBytes );

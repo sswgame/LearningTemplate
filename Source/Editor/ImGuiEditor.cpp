@@ -268,7 +268,7 @@ namespace sw::editor
                 }
                 // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
                 Archive archive;
-                kSessionFormat.write( archive );
+                archive.writeFormatHead( kSessionFormat );
                 archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved();
                 writeUndoArgument( archive, listSelectedObjectID );
                 writeUndoArgument( archive, selection.getSelectedAssets() );
@@ -296,7 +296,7 @@ namespace sw::editor
                 bool           bSceneDirty{ false };
                 vector<uint64> listSelectedObjectID;
                 vector<string> listSelectedAsset;
-                const bool     bRead = kSessionFormat.check( archive ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
+                const bool     bRead = archive.validateFormatHead( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty ).isOk() && readUndoArgument( archive, listSelectedObjectID ) && readUndoArgument( archive, listSelectedAsset );
                 if ( bRead == false || storedGeneration != generation )
                     return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
                 // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.

@@ -2,6 +2,8 @@
 
 #include "GameFramework/Runtime/Foundation/Save/SaveGame.h"
 
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
+
 namespace sw
 {
     uint64 SaveGame::saveToSlot( ILocalStore& store, string_view slot, const LocalStoreWriteParams& params ) const
@@ -24,7 +26,7 @@ namespace sw
             return false;
         // 옛 판: 사본을 형식의 단계로 올린 뒤 현재 리더가 읽는다(언리얼 FCustomVersion 자리). 새 판 · 단계 없는 판은 읽지 않는다.
         vector<uint8> bytes = completion._bytes;
-        if ( getFormat().raise( completion._formatVersion, bytes ) == false )
+        if ( FormatUpgradeStep::raise( getFormat(), completion._formatVersion, bytes ) == false )
         {
             SW_LOG_WARNING_ID( "SaveGame.SaveGameSlotFormatVersion", "SaveGame slot %# has format version %# that could not be upgraded — not read", completion._slot.c_str(), completion._formatVersion );
             return false;

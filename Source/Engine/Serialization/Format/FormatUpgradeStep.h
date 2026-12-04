@@ -64,6 +64,15 @@ namespace sw
         [[nodiscard]] static bool upgrade( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload );
         /** @brief (자리, 종류)에 등록된 단계 수입니다(진단 · 테스트). */
         static uint32 countSteps( FormatUpgradeDomain domain, string_view kind );
+
+        /**
+         * @brief 바이트 형식 @p format 의 판 @p fromVersion 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.
+         * @details 단계는 형식이 든다(`FormatDesc::_pSteps`). 단계가 `Archive` 를 받아 형식(층 0)이 아니라 이 층에 둔다.
+         * @return 새 판(내리기) · 단계 없음 · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
+         */
+        [[nodiscard]] static bool raise( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
+        /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`SW_TYPE_VERSION_PATCH` 가 부른다). */
+        [[nodiscard]] static bool runStep( FormatStep pStep, vector<uint8>& inoutBody );
     };
 } // namespace sw
 
@@ -89,4 +98,4 @@ namespace sw
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFqn, fromVersion, toVersion, pFunction )                                \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatDesc::runStep( pFunction, *payload._pBytes ); } )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeRegistrar, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFqn, fromVersion, +[]( ::sw::FormatUpgradePayload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, *payload._pBytes ); } )
