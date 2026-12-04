@@ -26,7 +26,6 @@
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
-#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
@@ -42,12 +41,14 @@ namespace sw
     class LocalizationSubsystem;
     class TextLayoutEngine;
     class UIDocumentCacheSubsystem;
+    class UIInputRouter; ///< 소유 포인터로만 든다(UIInputRouter.h 는 입력 장치 · 포커스 · 포인터 헤더를 끌어와 헤더 포함 상한을 넘는다)
     class UIStyleSheetCacheSubsystem;
     class UIScreen;
     class UIThemeSubsystem;
     class UserSettingsSubsystem;
     struct EngineDefaultAssets;
-    struct UILayoutContext; ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
+    struct UILayoutContext;         ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
+    enum class UIInputMode : uint8; ///< 정의는 UIInputRouter.h
 } // namespace sw
 
 namespace sw
@@ -114,8 +115,9 @@ namespace sw
      *
      *          핫 리로드: 언로드되는 모듈 라이브러리에 vtable 이 있는 화면과 위젯(게임이나 키트가 만든 타입)을 가진 화면은 그 자리에서 닫는다. 게임 스레드에서만 호출한다.
      *
-     *          화면 스택 자신의 책임(값 멤버, 비가상 직접 호출 — 화면 목록 · 포커스 경로와 떼면 매 프레임 서로를 되묻는 것들이라 남긴다):
-     *          입력 라우팅 `UIInputRouter`(포인터 · 포커스 · 소비는 화면 트리를 따라 간다 — `getInputRouter`, 포커스를 함께 옮기는 `setInputMode`),
+     *          화면 스택 자신의 책임(멤버, 비가상 직접 호출 — 화면 목록 · 포커스 경로와 떼면 매 프레임 서로를 되묻는 것들이라 남긴다):
+     *          입력 라우팅 `UIInputRouter`(포인터 · 포커스 · 소비는 화면 트리를 따라 간다 — `getInputRouter`, 포커스를 함께 옮기는 `setInputMode`.
+     *          언리얼이 헤더에서 `TUniquePtr` 와 전방 선언으로 끊듯 소유 포인터로 들어, 이 헤더를 포함하는 쪽이 입력 장치 · 포커스 헤더를 끌어오지 않는다),
      *          그리기 목록과 재사용 판정 상태 · 레이어 숨김 요청 수 `UICanvasPaintState`(스택을 칠한 결과다 — `getPaintState`. 숨김 요청은 화면마다 `_bHiddenByLayer` 를 맞추므로
      *          `addLayerHideRequest` 가 이 클래스에 있다). 화면 스택과 프레임 순서도 이 클래스에 남는다(순서는 `processInput` 과 `update` 본문이 기준이다).
      *          따로 선 서브시스템(값 멤버가 아니다, `engine::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
@@ -143,7 +145,7 @@ namespace sw
         [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
         /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
         void shutdown();
-        bool isInitialized() const { return _input.getInputManager() != nullptr; }
+        bool isInitialized() const;
 
         // Subsystem — 기동 단계 `UI`. 배율 규칙 · UI 행동 맵을 못 읽으면 데이터 오류라 기동 실패다(테마 목록은 서브시스템 `UIThemes` 가 읽는다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
@@ -334,14 +336,14 @@ namespace sw
          * @details 플레이어 컨트롤러가 의도를 만들 때 `getInputRouter().isActionConsumed( map, action )` 만 확인하면 된다. 입력 방식을 바꾸는 일은 화면 포커스를 함께
          *          옮기므로 `setInputMode` 가 맡는다.
          */
-        UIInputRouter&       getInputRouter() { return _input; }
-        const UIInputRouter& getInputRouter() const { return _input; }
+        UIInputRouter&       getInputRouter() { return *_input; }
+        const UIInputRouter& getInputRouter() const { return *_input; }
 
         // --- 입력 방식 ---------------------------------------------------------------------
         /** @brief 입력 방식을 바꿉니다. 탐색으로 바뀌는 순간 활성 화면에 포커스가 없으면 기본 포커스로 옮깁니다. */
         void setInputMode( UIInputMode mode );
 
-        InputSubsystem*   getInputManager() const { return _input.getInputManager(); }
+        InputSubsystem*   getInputManager() const;
         FontSubsystem*    getFontSubsystem() const { return _pFontSubsystem; }
         const UIViewport& getViewport() const { return _viewport; }
         /** @brief 텍스트 측정 엔진입니다(글꼴이 없으면 nullptr). 레이아웃 컨텍스트가 넘깁니다. */
@@ -531,7 +533,7 @@ namespace sw
         UIUpdateDelegate                                               _onUpdateAfterPaint;             ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
         UIUpdateDelegate                                               _onPointerProcessed;             ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
         UIActionGlyphSource                                            _actionGlyphs;                   ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
-        UIInputRouter                                                  _input;                          ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다.
+        unique_ptr<UIInputRouter>                                      _input;                          ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
         FontSubsystem*                                                 _pFontSubsystem;
         const LocalizationSubsystem*                                   _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
         UserSettingsSubsystem*                                         _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).

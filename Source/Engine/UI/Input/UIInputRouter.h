@@ -1,6 +1,6 @@
 /**
  * @file UIInputRouter.h
- * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISubsystem` 의 값 멤버).
+ * @brief 입력을 UI 이벤트로 보내는 쪽입니다. 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식을 가집니다(`UISubsystem` 이 소유합니다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

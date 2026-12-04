@@ -23,6 +23,7 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Input/InputGlyphStyle.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"

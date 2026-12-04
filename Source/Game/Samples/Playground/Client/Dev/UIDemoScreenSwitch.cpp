@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"

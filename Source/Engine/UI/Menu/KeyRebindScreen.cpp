@@ -6,6 +6,7 @@
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
