@@ -486,7 +486,7 @@ namespace sw
         /** @brief 문서 @p document 를 연 문맥에 적는 원문입니다(경로는 문맥의 출처 이름). 문서를 여는 자리가 만들어 표 읽기에 넘긴다. */
         [[nodiscard]] static XMLSourceText of( const XMLDocument& document ) { return XMLSourceText{ {}, document.getSourceText() }; }
         /** @brief @p node 의 줄(1 부터)입니다. 모르면 0 입니다. */
-        [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
+        [[nodiscard]] uint32 findLine( const XMLNode& node ) const { return _text.empty() ? 0 : XMLDocument::computeLineNumber( _text, node.getSourceOffset() ); }
         /** @brief @p node 에서 난 읽기 오류를 id @p pLogID 로 @p context 에 적습니다. */
         void addError( ValidationContext& context, const utf8* pLogID, const XMLNode& node, string_view message ) const;
         /** @brief 원문을 모르는 읽기(`XMLFields::readProperties`)가 @p issues 에 적은 결과를 id 그대로 @p node 의 줄에서 난 오류로 @p context 에 옮깁니다. */
