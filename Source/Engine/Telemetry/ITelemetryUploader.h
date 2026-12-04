@@ -74,6 +74,8 @@ namespace sw
         }
     };
 
+    // 기반 형식은 Engine 한 TU 에서 인스턴스화한다(ITelemetryUploader.cpp) — 내보낸 파생(`HTTPTelemetryUploader`)을 쓰는 TU 마다 암묵 인스턴스화하지 않게.
+    extern template class SW_API IUploader<TelemetryUploadBatch>;
     using ITelemetryUploader    = IUploader<TelemetryUploadBatch>;
     using NullTelemetryUploader = NullUploader<TelemetryUploadBatch>;
 } // namespace sw

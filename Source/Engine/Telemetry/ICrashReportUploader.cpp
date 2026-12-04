@@ -8,6 +8,8 @@
 
 namespace sw
 {
+    template class IUploader<CrashReportPayload>;
+
     namespace
     {
         struct CrashReportUploaderInternal

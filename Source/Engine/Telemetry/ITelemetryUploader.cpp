@@ -8,6 +8,8 @@
 
 namespace sw
 {
+    template class IUploader<TelemetryUploadBatch>;
+
     HTTPTelemetryUploader::HTTPTelemetryUploader( IHTTPClient& client, const SecureURL& endpoint, const SecretText& apiKey )
         : _endpoint{ endpoint }
         , _apiKey{ apiKey }

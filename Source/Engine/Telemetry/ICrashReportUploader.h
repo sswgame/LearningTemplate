@@ -32,6 +32,7 @@ namespace sw
 namespace sw
 {
     /** @brief 보고 프로세스(`App -crash-reporter=<폴더>`)에서 막고 돌아 게임 프로세스를 세우지 않습니다. */
+    extern template class SW_API IUploader<CrashReportPayload>; // 인스턴스화는 ICrashReportUploader.cpp 한 곳(ITelemetryUploader.h 와 같은 까닭)
     using ICrashReportUploader    = IUploader<CrashReportPayload>;
     using NullCrashReportUploader = NullUploader<CrashReportPayload>;
 } // namespace sw
