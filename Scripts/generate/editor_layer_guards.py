@@ -22,8 +22,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, get_editor_layer_name, get_layer_table_path, read_layer_table
-from common.project_constants import DIR_SOURCE_EDITOR
+from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from generate.target_guards import write_guard_set
 from common.paths import get_project_root
@@ -31,6 +30,9 @@ from common.paths import get_project_root
 TAG = "EditorLayers"
 RULE_FILE = get_layer_table_path("Editor")
 EDITOR_HEADER_SUFFIX = {".h", ".hpp", ".inl"}
+#: 에디터 헤더의 `Source/` 기준 앞머리. 폴더 이름은 층 표 모듈 폴더 한 곳에서 읽는다(move-source 가 그 값만 고친다).
+EDITOR_PREFIX = MODULE_ROOT_FOLDER["Editor"] + "/"
+DIR_SOURCE_EDITOR = "Source/" + MODULE_ROOT_FOLDER["Editor"]
 #: 가드 폴더 이름(`<빌드>/generated/sw` 아래). CMake(Source/Editor/CMakeLists.txt · sw_add_editor_extension)가 같은 이름을 include 앞에 둔다.
 EDITOR_LAYER_GUARD_FOLDER = "EditorLayerGuards"
 EDITOR_MODEL_VIEW_GUARD_FOLDER = "EditorModelViewGuards"
@@ -232,8 +234,8 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
     def is_view_header(header: str) -> bool:
         if "/Model/" in header:
             return False
-        if header.startswith("Editor/"):
-            return get_editor_layer_name(header[len("Editor/"):]) in list_layer
+        if header.startswith(EDITOR_PREFIX):
+            return get_editor_layer_name(header[len(EDITOR_PREFIX):]) in list_layer
         return any(header.startswith(extension + "/") for extension in list_extension)
 
     # [prelude] 잎 헤더는 어느 층에서나 쓰므로 Model 에서도 열린다. 같은 헤더를 [modelViewAllowed] 에 또 적으면 낡은 줄로 멈춘다.
@@ -285,7 +287,7 @@ def read_editor_layer_rules(root: Path) -> EditorLayerRules:
     if list_stale:
         raise GeneratorError(RULE_FILE, f"폴더가 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
     for include in data["prelude"]:
-        if not include.startswith("Editor/") or not (root / "Source" / include).is_file():
+        if not include.startswith(EDITOR_PREFIX) or not (root / "Source" / include).is_file():
             raise GeneratorError(RULE_FILE, f"[prelude] 의 파일이 없습니다: {include}")
     list_guard_pattern, list_allowed = read_panel_view_guard(data, root)
     list_view_exempt_layer, list_view_exempt_path = read_panel_view_exempt(data, root, list_actual)
@@ -312,7 +314,7 @@ def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tupl
     """
     editor_dir = root / DIR_SOURCE_EDITOR
     map_layer: dict[str, int] = rules.data["layer"]
-    map_layer_header = {layer: [f"Editor/{header}" for header in _list_layer_headers(editor_dir, layer)] for layer in rules.list_actual}
+    map_layer_header = {layer: [EDITOR_PREFIX + header for header in _list_layer_headers(editor_dir, layer)] for layer in rules.list_actual}
     set_prelude = set(rules.data["prelude"])
     map_guard: dict[str, tuple[list[str], str]] = {}
     for number in sorted(set(map_layer.values())):
@@ -321,7 +323,7 @@ def collect_editor_guards(root: Path, rules: EditorLayerRules) -> dict[str, tupl
                                                                                "A lower layer must not see an upper layer: move what you need down, or invert the dependency.\"\n")
     set_model_view_allowed = set(rules.list_model_view_allowed)
     list_model_view = sorted(header for layer in rules.list_model_view_layer for header in map_layer_header[layer]
-                             if not re.search(r"(^|/)Model/", header[len("Editor/"):]) and header not in set_model_view_allowed)
+                             if not re.search(r"(^|/)Model/", header[len(EDITOR_PREFIX):]) and header not in set_model_view_allowed)
     map_guard[EDITOR_MODEL_VIEW_GUARD_FOLDER] = (list_model_view, "#error \"Editor model/view model (a Model folder file) cannot include the view header '@HEADER@' (Config/Rules/Layers/EditorLayers.toml [modelViewExempt] · [modelViewAllowed]). "
                                                                   "Queue a request the view applies, or move the shared value into a Model folder.\"\n")
     source_dir = root / "Source"
