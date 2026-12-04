@@ -17,6 +17,7 @@
 namespace sw
 {
     struct ModuleResolution;
+    struct ProgramModule;
 
     class DebugKeyActionsSubsystem;
     class FileChangeWatcher;
@@ -48,10 +49,11 @@ namespace sw
          * @details 모듈을 로드하는 GameModuleManager 보다 먼저 불러야 합니다. GameModuleManager 가 이 매니저로 모듈을 로드하고 리로드 콜백을 등록합니다.
          *          App 은 `ModuleCatalog::getBuildTargetMask()`, 전용 서버는 `ModuleTarget::Server` 를 넘깁니다. 배포는 모듈을 정적으로 링크해 매니페스트가 없다 —
          *          아무것도 하지 않고 true 다(@p outCatalog · @p outResolution 은 비어 있다).
+         *          도구 프로그램(@p pProgram)은 그 모듈과 의존만 남기고 원본을 연다(`ModuleOpenMode::Direct`). 프로그램 모듈은 의존을 이름으로 링크하므로 복사본을 열면 원본이 한 번 더 올라온다.
          * @return 매니페스트를 읽거나 해석하지 못하면 false 입니다(기동 실패).
          */
-        [[nodiscard]] bool initialize( uint8 targetMask, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch, ModuleCatalog& outCatalog,
-                                       ModuleResolution& outResolution );
+        [[nodiscard]] bool initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
+                                       ModuleCatalog& outCatalog, ModuleResolution& outResolution );
         /**
          * @brief 리로드 배치 직전 콜백을 겁니다(전용 서버가 모듈 안의 서버 서비스를 먼저 멈춘다). 배치 콜백은 나중에 건 것이 먼저 불립니다.
          * @return 구독입니다. 매니저가 없으면(배포, `initialize` 앞) 빈 구독이고 콜백은 불리지 않습니다.

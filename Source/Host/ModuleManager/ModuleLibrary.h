@@ -2,7 +2,7 @@
  * @file ModuleLibrary.h
  * @brief 동적 모듈 라이브러리 하나를 올리고 내리는 형식입니다. 라이브러리 소유, 엔진 ABI 대조, 정적 등록자 떼기, 모듈 타입 등록 · 해제가 한 수명에 묶인다.
  * @details 언리얼 `FModuleManager::LoadModule` · `UnloadModule` 자리다. 핫 리로드(`ModuleHotReloadManager` 의 공용 모듈 · 리로드 모듈 · 섀도 복사본), 헤드리스 에디터 작업
- *          (`EditorModuleHeadlessSession`), 부하 봇(`OnlineLoadBot`)이 이 입구를 지나 ABI 대조 순서, 실패한 라이브러리 처리, 내리기 순서가 한 가지다.
+ *          (`EditorModuleHeadlessSession`), 퍼즈 하네스(`FuzzEngineScope`)가 이 입구를 지나 ABI 대조 순서, 실패한 라이브러리 처리, 내리기 순서가 한 가지다.
  *          내리기는 `unload` 하나이고 소멸이 부르므로 등록을 걷지 않고 라이브러리를 내리는 꼴은 짓지 못한다.
  */
 #pragma once
@@ -59,7 +59,7 @@ namespace sw
          *          `keepLoadedForProcessLifetime` 를 부른 모듈도 등록만 걷고 라이브러리는 둔다.
          */
         void unload();
-        /** @brief 내릴 때 등록만 걷고 라이브러리는 프로세스 끝까지 둡니다. 정적 소멸자가 그 코드를 부르는 모듈(부하 봇이 올린 키트)이 쓴다. */
+        /** @brief 내릴 때 등록만 걷고 라이브러리는 프로세스 끝까지 둡니다. 정적 소멸자가 그 코드를 부르는 모듈(퍼즈 하네스가 올린 키트)이 쓴다. */
         void keepLoadedForProcessLifetime() { _bKeepLoaded = SW_TRUE; }
         /**
          * @brief 타입을 걷은 라이브러리를 넘겨주고 빈 값이 됩니다. 핫 리로드가 옛 이미지의 언로드를 미룰 때(`DeferredLibraryUnloadQueue`) 쓴다.

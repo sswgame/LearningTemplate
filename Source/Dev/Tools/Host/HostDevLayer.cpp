@@ -98,10 +98,10 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            bool initializeModuleReload( uint8 targetMask, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
+            bool initializeModuleReload( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog,
                                          ModuleResolution& outResolution ) override
             {
-                return _moduleReload.initialize( targetMask, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
+                return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
             unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
@@ -128,7 +128,7 @@ namespace sw
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 공통 `GameModuleManager` 가 정적 표를 쓴다.
-            bool                          initializeModuleReload( uint8, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            bool                          initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
             unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
             {
                 // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.

@@ -148,12 +148,21 @@ namespace sw
 
     ModuleReloadDriver::~ModuleReloadDriver() = default;
 
-    bool ModuleReloadDriver::initialize( uint8 targetMask, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch, ModuleCatalog& outCatalog,
-                                         ModuleResolution& outResolution )
+    bool ModuleReloadDriver::initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
+                                         ModuleCatalog& outCatalog, ModuleResolution& outResolution )
     {
-        // 무엇을 로드할지는 모듈 매니페스트가 정한다(App 은 빌드가 담은 모든 대상, 전용 서버는 Server 대상).
+        // 무엇을 로드할지는 모듈 매니페스트가 정한다(App 은 빌드가 담은 모든 대상, 전용 서버는 Server 대상, 도구 프로그램은 그 대상 가운데 제 모듈과 의존).
         if ( ModuleCatalogLoader::loadAndResolve( targetMask, outCatalog, outResolution ) == false )
             return false;
+        if ( pProgram != nullptr )
+        {
+            const expected<void> added = outCatalog.addProgramModule( *pProgram, outResolution );
+            if ( added.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "ModuleReloadDriver.ProgramModuleUnresolved", "Program module %#: %# (%#)", pProgram->_pName, added.error().message(), added.error().detail() );
+                return false;
+            }
+        }
         const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
         // 테스트 자식(자식 역할 · 격리 케이스)은 그 케이스가 등록된 모듈과 그 의존만 연다 — 엔진 · 개발 도구의 케이스면 하나도 열지 않는다.
         string childModule;
@@ -162,7 +171,8 @@ namespace sw
         moduleLibraryHost.setResolution( outResolution );
 
         // 여는 방법은 청해진 헤드리스 작업의 등록 줄이 정한다. 대개 리로드할 프레임이 없어 원본을 바로 열고, 자식 App 을 띄워 기다리는 작업은 자식의 다시 짓기를 막지 않게 복사본으로 연다.
-        const ModuleOpenMode openMode    = CommandletRegistration::findModuleOpenMode( commandLine );
+        // 도구 프로그램은 언리얼 Program 타깃처럼 라이브 코딩이 없다 — 원본을 연다(프로그램 모듈이 이름으로 링크한 의존과 같은 이미지).
+        const ModuleOpenMode openMode    = pProgram != nullptr ? ModuleOpenMode::Direct : CommandletRegistration::findModuleOpenMode( commandLine );
         _pState->_moduleHotReloadManager = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
         _pState->_pHostScope             = &hostScope;
         const bool bBound                = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
