@@ -23,7 +23,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 namespace sw::editor
 {

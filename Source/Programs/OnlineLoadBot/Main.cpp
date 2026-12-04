@@ -19,9 +19,9 @@
 #include "Engine/Engine.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
-#include "ModuleManager/Host/HostLaunch.h"
-#include "ModuleManager/Host/IHostDevLayer.h"
-#include "ModuleManager/ModuleLibrary.h"
+#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/ModuleLibrary.h"
 
 #include "Programs/OnlineLoadBot/LoadBotModuleEntry.h"
 

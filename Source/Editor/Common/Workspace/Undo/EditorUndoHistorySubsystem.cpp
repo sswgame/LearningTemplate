@@ -13,7 +13,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateTable.h"
+#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {

@@ -22,7 +22,7 @@
 
 - **Dev** 빌드는 에디터 도구와 `HotReload`(동적 DLL)를 담고, **Shipping** 은 에디터 코드를 빼고 실행 파일 하나에 정적으로 링크한다.
 - Engine · GameFramework 의 `Runtime/` 폴더는 층으로 나뉜다(`Config/Rules/Layers/*.toml`). 위층 include 는 컴파일되지 않는다. 기능 폴더가 자기 컴포넌트를 갖는다(`Physics/Component`).
-- `Source/ModuleAPI` 는 헤더만 있는 C-ABI 계약이다 — 구현을 두지 않는다.
+- `Source/Host/ModuleAPI` 는 헤더만 있는 C-ABI 계약이다 — 구현을 두지 않는다.
 - **에디터 기능은 모두 `Source/Editor` 나 키트의 `Editor/` 에 둔다.** Engine · Core 는 에디터만 부르는 함수를 두지 않는다(`WITH_EDITOR` 없음). 에디터는 데이터 사본을 고쳐 엔진 직렬화기로 쓰고, 런타임이 다시 읽는다. 모듈을 다시 읽어도 살아야 하는 상태는 바이트로 `IModuleStateTable` 을 지나고, 되돌리기 단계는 데이터다(`SW_UNDO_STEP`).
 - 게임은 Playground 하나다: `Scripts/common/project_constants.py` 의 `GAME_NAME`(CMake 는 `SW_GAME_NAME` 으로 읽는다). 게임을 고르는 명령 · 캐시 옵션은 없다.
 

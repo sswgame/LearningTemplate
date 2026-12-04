@@ -14,7 +14,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "ModuleAPI/Service/IModuleCompiler.h"
+#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 namespace sw
 {

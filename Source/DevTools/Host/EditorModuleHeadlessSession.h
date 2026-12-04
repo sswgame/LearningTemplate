@@ -14,9 +14,8 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
-
-#include "ModuleManager/ModuleLibrary.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {

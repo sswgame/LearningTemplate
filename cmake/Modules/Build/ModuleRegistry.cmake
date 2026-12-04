@@ -13,7 +13,7 @@
 # ------------------------------------------------------------------------------
 # 서버 전용 모듈(매니페스트 `_listTarget` 이 Server 뿐)에 표식 글 `sw-server-only-module:<이름>` 을 박는다 — 클라이언트 산출물에 그 글이 없음을
 # `BuildTargetImageTest` 가 바이트로 확인한다. 정적 초기화 객체가 글을 읽어(volatile) 링커가 Shipping 정적 링크 · 섹션 GC 에서 버리지 못한다
-# (Shipping 은 모듈을 통째로 링크한다 — `sw_link_whole_archive`). 서버 실행 파일 자신의 표식은 `Source/Server/ServerApp.cpp` 에 있다.
+# (Shipping 은 모듈을 통째로 링크한다 — `sw_link_whole_archive`). 서버 실행 파일 자신의 표식은 `Source/Host/Server/ServerApp.cpp` 에 있다.
 function(sw_add_server_only_marker TARGET_NAME MODULE_NAME)
 	get_property(targets GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TARGETS)
 	if(NOT targets STREQUAL "Server")

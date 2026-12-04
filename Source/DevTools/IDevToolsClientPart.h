@@ -14,7 +14,7 @@
 
 #include "Engine/EngineFrameHooks.h"
 
-#include "ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 namespace sw
 {

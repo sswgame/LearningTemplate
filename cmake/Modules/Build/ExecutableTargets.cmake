@@ -106,7 +106,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 function(sw_add_executable TARGET_NAME)
 	set_property(GLOBAL APPEND PROPERTY SW_EXECUTABLE_TARGETS ${TARGET_NAME}) # 배포 링크 검사(`sw_require_shipping_link_closure`)의 뿌리
-	# Android 는 실행 파일이 없다 — NativeActivity 가 공유 라이브러리(lib<이름>.so)를 열고 android_main 을 부른다(App/Android/AndroidMain.cpp).
+	# Android 는 실행 파일이 없다 — NativeActivity 가 공유 라이브러리(lib<이름>.so)를 열고 android_main 을 부른다(Host/App/Android/AndroidMain.cpp).
 	if(CMAKE_SYSTEM_NAME STREQUAL "Android")
 		add_library(${TARGET_NAME} SHARED ${ARGN})
 		target_link_libraries(${TARGET_NAME} PRIVATE sw_android_native_app_glue)

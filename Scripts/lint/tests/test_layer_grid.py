@@ -46,7 +46,7 @@ class LayerGridTest(unittest.TestCase):
             "GameFramework/Plugin/Editor/X.cpp": "Game.Editor",
             "Games/Playground/Dev/X.cpp": "Game.Dev",
             "Games/Playground/X.cpp": "Game.Runtime",
-            "ModuleAPI/ABI/X.h": "Host.Runtime",
+            "Host/ModuleAPI/ABI/X.h": "Host.Runtime",
             "Programs/OnlineLoadBot/Main.cpp": "Host.Dev",
         }
         self.assertEqual({path: self.describe(path) for path in cases}, cases)

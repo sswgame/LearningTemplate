@@ -14,7 +14,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "ModuleManager/ModuleInstanceUtil.h"
+#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 

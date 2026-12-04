@@ -44,7 +44,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/SceneDocument.h"
 
-#include "ModuleAPI/Service/IModuleCompiler.h"
+#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 namespace sw::editor
 {

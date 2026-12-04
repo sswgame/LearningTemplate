@@ -32,7 +32,7 @@
         "Source/GameFramework/Runtime/Online/Store/Server/": "서비스 저장소(커밋 실행기 · 메모리 드라이버)",
         "Source/Games/Playground/Hub/Server/": "허브 월드의 서버 쪽 프로필 저장 · 서버 연결",
         "Source/Games/Playground/Online/Server/": "Playground 온라인 우편의 개발 전용 서버 몫(Dev/OnlineSelfMail)",
-        "Source/Server/": "전용 서버 실행 파일 — 제 CMakeLists 가 Server 대상에서만 선다"
+        "Source/Host/Server/": "전용 서버 실행 파일 — 제 CMakeLists 가 Server 대상에서만 선다"
     },
     "_serverExcludedEngineFolders": {
         "Source/Engine/Audio/": "오디오 장치 · 믹서 — 서버는 `IEngineAudioDriver` · `ISoundPlayer` 창구만 본다",

@@ -13,7 +13,7 @@
 
 #include "DevTools/ModuleReload/DynamicGameModuleManager.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 namespace sw
 {

@@ -16,7 +16,7 @@
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Window/GenericWindow.h"
 
-#include "ModuleManager/ModuleInstanceUtil.h"
+#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 

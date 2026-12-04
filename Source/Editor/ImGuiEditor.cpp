@@ -86,8 +86,8 @@
 #include "Engine/Window/MainWindowSubsystem.h"
 #include "Engine/Window/NativeWindowEvent.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
-#include "ModuleAPI/Service/IModuleStateTable.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>

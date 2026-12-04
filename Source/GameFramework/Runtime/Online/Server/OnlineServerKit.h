@@ -35,7 +35,7 @@
 #include "GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
-#include "ModuleAPI/Service/IServerKitLocator.h"
+#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include <iterator>
 #include <tuple>

@@ -23,7 +23,7 @@
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetPaths.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"

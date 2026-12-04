@@ -15,7 +15,7 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
-#include "ModuleAPI/Service/IServerKitLocator.h"
+#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/TypeRegistry.h"

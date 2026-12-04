@@ -44,7 +44,7 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
-#include "ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #include "EngineDev/Automation/AutomationScratch.h"
 #include "EngineDev/Automation/AutomationStageResetRegistry.h"

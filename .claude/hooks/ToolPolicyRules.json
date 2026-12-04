@@ -83,7 +83,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/(Kits/Feature/Online|Runtime/Online|Source/Server|Foundation/Network/Security)/",
+      "path": "/(Kits/Feature/Online|Runtime/Online|Source/Host/Server|Foundation/Network/Security)/",
       "requiresAny": [
         "skill:security-and-hardening"
       ],

@@ -47,7 +47,7 @@
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
-#include "ModuleAPI/Export/GameModuleExports.h"
+#include "Host/ModuleAPI/Export/GameModuleExports.h"
 
 namespace sw
 {

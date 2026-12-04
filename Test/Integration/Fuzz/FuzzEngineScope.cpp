@@ -14,7 +14,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
-#include "ModuleManager/ModuleLibrary.h"
+#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {

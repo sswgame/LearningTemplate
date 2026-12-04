@@ -12,7 +12,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 namespace sw
 {
