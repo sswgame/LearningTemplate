@@ -4,12 +4,10 @@
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Container/map.h"
-    #include "Core/Container/string.h"
-    #include "Core/Time/MonotonicClock.h"
 
     #include "Editor/Common/Backend/ImGuiCursorShape.h"
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
-    #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
+    #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
 
     #include "Engine/InputCore/InputKeyTable.h"
     #include "Engine/Window/CursorShape.h"
@@ -58,22 +56,16 @@ namespace sw::editor
      * @details Wayland 클라이언트는 창 자리를 정하지 못하고 최상위 창을 나란히 놓을 수도 없다(xdg-shell). 그래서 ImGui 멀티 뷰포트(패널을 OS 창으로 떼어 내기)는 켜지 않는다 —
      *          `PlatformHasViewports` 를 알리지 않으면 ImGui 가 `ViewportsEnable` 을 스스로 끄고 패널은 메인 창 안에서만 도킹한다.
      *          입력은 창이 `NativeWindowEvent::kMessageWayland` 로 넘기는 `WaylandInputEvent` 이고(키 · 포인터 · 휠 · 포커스), 클립보드는 창의 클립보드 능력(`GenericWindow::supportsClipboard`)에,
-     *          커서 모양은 창의 커서 모양 능력(`supportsCursorShape`)에 잇는다.
+     *          커서 모양은 창의 커서 모양 능력(`supportsCursorShape`)에 잇는다(`ImGuiLinuxPlatformBackendBase`).
      */
-    class ImGuiWaylandPlatformBackend : public IImGuiPlatformBackend
+    class ImGuiWaylandPlatformBackend : public ImGuiLinuxPlatformBackendBase
     {
     public:
         /** @brief `ImGuiIO::BackendPlatformName` 에 거는 이름입니다. */
         static constexpr const utf8* kPlatformName = "imgui_impl_wayland";
 
         ImGuiWaylandPlatformBackend()
-            : _pWindow{ nullptr }
-            , _timer{}
-            , _clipboardText{}
-            , _textInput{}
-            , _lastCursor{ CursorShape::Arrow }
-            , _bCursorKnown{ SW_FALSE }
-            , _heldModifierKeyMask{ 0 }
+            : _heldModifierKeyMask{ 0 }
         {
         }
 
@@ -89,61 +81,18 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "ImGuiWayland.ImGuiWaylandPlatformBackend", "The ImGui Wayland platform backend needs a Wayland window" );
                 return false;
             }
-            _pWindow = pWindow;
-            _timer.restart();
-            ImGui::GetIO().BackendPlatformUserData = this; // 활성 백엔드의 주인은 ImGui 컨텍스트다(콜백이 거기서 찾는다) - 프로세스 정적 포인터를 두지 않는다
-
-            ImGuiIO& io            = ImGui::GetIO();
-            io.BackendPlatformName = kPlatformName;
-            io.BackendFlags |= ImGuiBackendFlags_HasMouseCursors; // 창이 커서 모양을 스스로 바꾼다(없으면 `newFrame` 이 건너뛴다)
-
             // 메인 뷰포트의 `PlatformHandle` 은 비워 둔다 — Wayland 의 연결 · 표면은 ImGui 뷰포트로 내보내지 않는다(렌더러는 메인 창의 스왑체인을 쓰고,
             // 활성 백엔드가 X11 이 아니라 `tryGetViewportX11Surface` 는 false 다).
-            ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
-            platformIO.Platform_GetClipboardTextFn = &getClipboardTextThunk;
-            platformIO.Platform_SetClipboardTextFn = &setClipboardTextThunk;
-            _textInput.initialize( *pWindow );
-
-            updateMonitor();
+            bindWindow( *pWindow, kPlatformName );
+            refreshMonitors();
             return true;
         }
 
-        void shutdown() override
+        void shutdown() override { unbindWindow(); }
+
+    protected:
+        bool processPlatformEvent( const NativeWindowEvent& event ) override
         {
-            // 초기화한 적이 없어도(실패를 수습하는 경로) 안전해야 한다 — 활성 백엔드가 이 백엔드일 때만 ImGui 쪽 끈을 푼다.
-            _textInput.shutdown();
-            ImGuiIO& io = ImGui::GetIO();
-            if ( io.BackendPlatformUserData == this )
-            {
-                ImGuiPlatformIO& platformIO            = ImGui::GetPlatformIO();
-                platformIO.Platform_GetClipboardTextFn = nullptr;
-                platformIO.Platform_SetClipboardTextFn = nullptr;
-                io.BackendPlatformUserData             = nullptr;
-            }
-            _pWindow = nullptr;
-        }
-
-        void newFrame() override
-        {
-            if ( _pWindow == nullptr )
-                return;
-            ImGuiIO& io    = ImGui::GetIO();
-            io.DisplaySize = ImVec2( static_cast<float32>( _pWindow->getWidth() ), static_cast<float32>( _pWindow->getHeight() ) );
-            updateMonitor();
-
-            io.DeltaTime = _timer.lap().toSecondsFloat32();
-            if ( io.DeltaTime <= 0.0f )
-                io.DeltaTime = 0.00001f;
-
-            updateCursor( io );
-        }
-
-        void drawOverlay() override { _textInput.drawComposition(); }
-
-        bool processEvent( const NativeWindowEvent& event ) override
-        {
-            if ( _textInput.processEvent( event ) )
-                return ImGui::GetIO().WantCaptureKeyboard;
             if ( event._message != NativeWindowEvent::kMessageWayland || event._lParam == 0 )
                 return false;
             const WaylandInputEvent& input = *reinterpret_cast<const WaylandInputEvent*>( event._lParam );
@@ -222,65 +171,22 @@ namespace sw::editor
             return ( _heldModifierKeyMask & pairMask ) != 0;
         }
 
-        float32 getDPIScale() const override
+        /** @brief ImGui 커서를 창의 커서 모양으로 겁니다. 창이 커서 모양을 못 바꾸면 false 입니다. */
+        bool applyMouseCursor( int32 cursor ) override
         {
-            if ( _pWindow == nullptr )
-                return 1.0f;
-            const float32 scale = _pWindow->getContentScale();
-            return scale > 0.0f ? scale : 1.0f;
+            GenericWindow& window = *getWindow();
+            return window.supportsCursorShape() && window.setCursorShape( ImGuiCursorShape::toCursorShape( cursor ) );
         }
 
-    private:
-        /** @brief 지금 ImGui 컨텍스트에 걸린 이 백엔드입니다(`initialize` 가 `BackendPlatformUserData` 에 건다). 걸려 있지 않으면 nullptr 입니다. */
-        static ImGuiWaylandPlatformBackend* getActive() { return static_cast<ImGuiWaylandPlatformBackend*>( ImGui::GetIO().BackendPlatformUserData ); }
-
-        static const utf8* getClipboardTextThunk( ImGuiContext* pContext )
+        /** @brief 모니터 목록을 창 크기의 하나로 둡니다. Wayland 클라이언트는 출력(모니터)의 전역 자리를 모르고, 멀티 뷰포트를 켜지 않아 창 밖 자리가 필요 없다. */
+        void refreshMonitors() override
         {
-            (void)pContext;
-            ImGuiWaylandPlatformBackend* pBackend     = getActive();
-            const bool                   bNoClipboard = pBackend == nullptr || pBackend->_pWindow == nullptr || pBackend->_pWindow->supportsClipboard() == false;
-            if ( bNoClipboard )
-                return nullptr; // 글이 없음 — ImGui 는 안 붙여 넣는다
-            if ( pBackend->_pWindow->readClipboardText( pBackend->_clipboardText ) == false )
-                return nullptr;
-            return pBackend->_clipboardText.c_str();
-        }
-
-        static void setClipboardTextThunk( ImGuiContext* pContext, const utf8* pText )
-        {
-            (void)pContext;
-            ImGuiWaylandPlatformBackend* pBackend     = getActive();
-            const bool                   bCannotWrite = pBackend == nullptr || pBackend->_pWindow == nullptr || pText == nullptr || pBackend->_pWindow->supportsClipboard() == false;
-            if ( bCannotWrite )
-                return;
-            // 마지막 입력 일련번호가 없으면(입력 없이 복사를 시킨 자동화) 창이 경고를 남기고 false 를 돌려준다 — 여기서 다시 알리지 않는다.
-            (void)pBackend->_pWindow->writeClipboardText( pText );
-        }
-
-        /** @brief ImGui 가 권하는 커서를 창에 알립니다(바뀔 때만). 창이 커서 모양을 못 바꾸면 하지 않는다. */
-        void updateCursor( const ImGuiIO& io )
-        {
-            const bool bCannotChange = ( io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange ) != 0 || _pWindow->supportsCursorShape() == false;
-            if ( bCannotChange )
-                return;
-            const CursorShape shape = ImGuiCursorShape::toCursorShape( ImGui::GetMouseCursor() );
-            if ( _bCursorKnown && shape == _lastCursor )
-                return;
-            if ( _pWindow->setCursorShape( shape ) )
-            {
-                _lastCursor   = shape;
-                _bCursorKnown = SW_TRUE;
-            }
-        }
-
-        /** @brief 모니터 목록을 창 크기의 하나로 둡니다 — Wayland 클라이언트는 출력(모니터)의 전역 자리를 모른다. */
-        void updateMonitor()
-        {
-            ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
+            const GenericWindow& window     = *getWindow();
+            ImGuiPlatformIO&     platformIO = ImGui::GetPlatformIO();
             platformIO.Monitors.resize( 0 );
             ImGuiPlatformMonitor monitor{};
             monitor.MainPos  = ImVec2( 0.0f, 0.0f );
-            monitor.MainSize = ImVec2( static_cast<float32>( _pWindow->getWidth() ), static_cast<float32>( _pWindow->getHeight() ) );
+            monitor.MainSize = ImVec2( static_cast<float32>( window.getWidth() ), static_cast<float32>( window.getHeight() ) );
             monitor.WorkPos  = monitor.MainPos;
             monitor.WorkSize = monitor.MainSize;
             monitor.DpiScale = getDPIScale();
@@ -288,13 +194,7 @@ namespace sw::editor
         }
 
     private:
-        GenericWindow*       _pWindow;
-        Stopwatch            _timer;
-        string               _clipboardText; ///< `Platform_GetClipboardTextFn` 이 돌려주는 글(다음 호출까지 살아 있어야 한다)
-        ImGuiTextInputBridge _textInput;     ///< 창의 입력기와 ImGui 를 잇는다
-        CursorShape          _lastCursor;
-        uint8                _bCursorKnown : 1;
-        uint8                _heldModifierKeyMask; ///< 누른 좌우 수정 키(`ImGuiKey_LeftCtrl` 부터 8 개 — 왼쪽 넷, 오른쪽 넷)
+        uint8 _heldModifierKeyMask; ///< 누른 좌우 수정 키(`ImGuiKey_LeftCtrl` 부터 8 개 — 왼쪽 넷, 오른쪽 넷)
     };
 
     unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackendFor( const GenericWindow& window )

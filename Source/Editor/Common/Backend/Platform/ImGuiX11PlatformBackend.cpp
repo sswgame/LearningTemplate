@@ -4,14 +4,12 @@
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"
-    #include "Core/Container/string.h"
     #include "Core/Container/vector.h"
     #include "Core/String/StringUtil.h"
-    #include "Core/Time/MonotonicClock.h"
 
     #include "Editor/Common/Backend/ImGuiCursorShape.h"
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
-    #include "Editor/Common/Backend/Platform/ImGuiTextInputBridge.h"
+    #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
 
     #include "Engine/InputCore/InputKeyTable.h"
     #include "Engine/Window/GenericWindow.h"
@@ -41,25 +39,20 @@ namespace sw::editor
         } );
     } // namespace
 
-    class ImGuiX11PlatformBackend : public IImGuiPlatformBackend
+    class ImGuiX11PlatformBackend : public ImGuiLinuxPlatformBackendBase
     {
     public:
         /** @brief `ImGuiIO::BackendPlatformName` 에 거는 이름입니다. `tryGetViewportX11Surface` 가 활성 플랫폼 백엔드의 종류를 이 이름으로 알아본다. */
         static constexpr const utf8* kPlatformName = "imgui_impl_x11";
 
         ImGuiX11PlatformBackend()
-            : _pWindow{ nullptr }
-            , _pDisplay{ nullptr }
+            : _pDisplay{ nullptr }
             , _mainWindow{ 0 }
             , _wmDelete{ 0 }
-            , _timer{}
-            , _clipboardText{}
-            , _textInput{}
             , _lastPointer{}
             , _lastPointerMask{ 0 }
             , _monitorGeneration{ 0 }
             , _arrCursor{}
-            , _lastCursor{ ImGuiMouseCursor_COUNT }
             , _bPointerRead{ SW_FALSE }
         {
         }
@@ -80,17 +73,11 @@ namespace sw::editor
             Display* pDisplay = static_cast<Display*>( x11Surface._pDisplay );
             Window   window   = static_cast<Window>( x11Surface._window );
 
-            _pWindow    = pWindow;
             _pDisplay   = pDisplay;
             _mainWindow = window;
             _wmDelete   = XInternAtom( pDisplay, "WM_DELETE_WINDOW", 0 );
-            _timer.restart();
-            ImGui::GetIO().BackendPlatformUserData = this; // 활성 백엔드의 주인은 ImGui 컨텍스트다(thunk 가 거기서 찾는다) - 프로세스 정적 포인터를 두지 않는다
-
-            ImGuiIO& io            = ImGui::GetIO();
-            io.BackendPlatformName = kPlatformName;
-            io.BackendFlags |= ImGuiBackendFlags_HasMouseCursors;
-            io.BackendFlags |= ImGuiBackendFlags_PlatformHasViewports;
+            bindWindow( *pWindow, kPlatformName );
+            ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_PlatformHasViewports;
 
             ImGuiViewport* pMainViewport     = ImGui::GetMainViewport();
             pMainViewport->PlatformHandle    = pDisplay;
@@ -114,9 +101,6 @@ namespace sw::editor
             platformIO.Platform_GetWindowFocus     = getWindowFocusThunk;
             platformIO.Platform_GetWindowMinimized = getWindowMinimizedThunk;
             platformIO.Platform_SetWindowTitle     = setWindowTitleThunk;
-            platformIO.Platform_GetClipboardTextFn = &getClipboardTextThunk;
-            platformIO.Platform_SetClipboardTextFn = &setClipboardTextThunk;
-            _textInput.initialize( *pWindow );
 
             // 모니터를 하나도 못 읽으면 가짜 모니터로 계속하지 않고 초기화 실패로 멈춘다(호출 쪽이 실패를 처리한다)
             if ( updateMonitors() == false )
@@ -127,11 +111,8 @@ namespace sw::editor
             return true;
         }
 
-        void drawOverlay() override { _textInput.drawComposition(); }
-
         void shutdown() override
         {
-            _textInput.shutdown();
             ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
             if ( pMainViewport != nullptr && pMainViewport->PlatformUserData != nullptr )
             {
@@ -144,30 +125,23 @@ namespace sw::editor
                     XFreeCursor( _pDisplay, static_cast<Cursor>( cursor ) );
                 cursor = 0;
             }
-            _pWindow                               = nullptr;
-            _pDisplay                              = nullptr;
-            _mainWindow                            = 0;
-            _wmDelete                              = 0;
-            ImGui::GetIO().BackendPlatformUserData = nullptr;
+            _pDisplay   = nullptr;
+            _mainWindow = 0;
+            _wmDelete   = 0;
+            unbindWindow();
         }
 
-        void newFrame() override
+    protected:
+        /** @brief 모니터가 바뀌면(연결 · 해상도 · 패널) 다시 읽습니다. 다 빠져 비면 ImGui 는 뷰포트 자리를 정할 곳이 없다 - 다음 변화까지 전의 목록을 쓰지 않고 그대로 알린다. */
+        void refreshMonitors() override
         {
-            ImGuiIO& io = ImGui::GetIO();
-            if ( _pDisplay == nullptr || _mainWindow == 0 )
-                return;
-
-            // 창이 ConfigureNotify 로 아는 크기다(Wayland 와 같다) - 스왑체인도 이 값으로 바뀌고, 서버에 묻는 XGetWindowAttributes 는 프레임마다 왕복이다.
-            io.DisplaySize = ImVec2( static_cast<float32>( _pWindow->getWidth() ), static_cast<float32>( _pWindow->getHeight() ) );
-
-            // 모니터가 바뀌면(연결 · 해상도 · 패널) 다시 읽는다. 다 빠져 비면 ImGui 는 뷰포트 자리를 정할 곳이 없다 - 다음 변화까지 전의 목록을 쓰지 않고 그대로 알린다.
-            if ( _monitorGeneration != _pWindow->getMonitorGeneration() && updateMonitors() == false )
+            if ( _monitorGeneration != getWindow()->getMonitorGeneration() && updateMonitors() == false )
                 SW_LOG_WARNING_ID( "ImGuiX11.NoMonitorAfterChange", "The X11 window reports no monitor after a display change" );
+        }
 
-            io.DeltaTime = _timer.lap().toSecondsFloat32();
-            if ( io.DeltaTime <= 0.0f )
-                io.DeltaTime = 0.00001f;
-
+        /** @brief 실제 포인터 위치 · 버튼을 서버에 묻습니다(`XQueryPointer`). */
+        void pollInput( ImGuiIO& io ) override
+        {
             Window rootReturn = 0, childReturn = 0;
             int32  rootX = 0, rootY = 0, winX = 0, winY = 0;
             uint32 maskReturn{ 0 };
@@ -191,14 +165,10 @@ namespace sw::editor
                 _lastPointerMask = buttonMask;
                 _bPointerRead    = SW_TRUE;
             }
-
-            updateCursor( io );
         }
 
-        bool processEvent( const NativeWindowEvent& event ) override
+        bool processPlatformEvent( const NativeWindowEvent& event ) override
         {
-            if ( _textInput.processEvent( event ) )
-                return ImGui::GetIO().WantCaptureKeyboard;
             if ( event._message != NativeWindowEvent::kMessageX11 )
                 return false;
 
@@ -228,7 +198,7 @@ namespace sw::editor
                 case KeyPress:
                 case KeyRelease:
                 {
-                    // 글자는 창이 키 뒤에 글 이벤트로 낸다(`X11InputMethod`) - 위의 `_textInput` 이 받는다.
+                    // 글자는 창이 키 뒤에 글 이벤트로 낸다(`X11InputMethod`) - 기반의 글 입력 다리가 먼저 받는다.
                     submitKey( io, pEvent->xkey, pEvent->type == KeyPress );
                     return io.WantCaptureKeyboard;
                 }
@@ -313,8 +283,19 @@ namespace sw::editor
             return false;
         }
 
-        /** @brief 데스크톱의 `Xft.dpi` / 96 입니다(`X11Window::getContentScale`). 리소스가 없는 화면(Xvfb · 설정하지 않은 데스크톱)은 1 이 맞는 값이다 - GLFW · Godot 도 같은 출처를 읽는다. */
-        float32 getDPIScale() const override { return _pWindow->getContentScale(); }
+        /** @brief ImGui 커서를 모든 뷰포트 창에 겁니다. 늘 된다. */
+        bool applyMouseCursor( int32 cursor ) override
+        {
+            const Cursor           xCursor    = getOrCreateCursor( cursor );
+            const ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
+            for ( int32 viewportIndex = 0; viewportIndex < platformIO.Viewports.Size; ++viewportIndex )
+            {
+                const ViewportData* pData = static_cast<const ViewportData*>( platformIO.Viewports[viewportIndex]->PlatformUserData );
+                if ( pData != nullptr && pData->_windowHandle != 0 )
+                    XDefineCursor( _pDisplay, pData->_windowHandle, xCursor );
+            }
+            return true;
+        }
 
     private:
         struct ViewportData
@@ -329,8 +310,8 @@ namespace sw::editor
         /** @brief 창 관리자 힌트로 옮기는 뷰포트 깃발입니다. */
         static constexpr ImGuiViewportFlags kHintFlags = ImGuiViewportFlags_NoDecoration | ImGuiViewportFlags_NoTaskBarIcon | ImGuiViewportFlags_TopMost;
 
-        /** @brief 지금 ImGui 컨텍스트에 걸린 이 백엔드입니다(`initialize` 가 `BackendPlatformUserData` 에 건다). 걸려 있지 않으면 nullptr 입니다. */
-        static ImGuiX11PlatformBackend* getActive() { return static_cast<ImGuiX11PlatformBackend*>( ImGui::GetIO().BackendPlatformUserData ); }
+        /** @brief 지금 걸린 X11 백엔드입니다. 뷰포트 콜백은 이 백엔드만 걸어 다른 종류일 수 없다. */
+        static ImGuiX11PlatformBackend* getActive() { return static_cast<ImGuiX11PlatformBackend*>( ImGuiLinuxPlatformBackendBase::getActive() ); }
 
         static void createWindowThunk( ImGuiViewport* pViewport )
         {
@@ -403,42 +384,6 @@ namespace sw::editor
             if ( _arrCursor[index] == 0 )
                 _arrCursor[index] = XCreateFontCursor( _pDisplay, kArrFontCursorID[static_cast<ImGuiMouseCursor_>( index )] );
             return static_cast<Cursor>( _arrCursor[index] );
-        }
-
-        /** @brief ImGui 가 권하는 커서를 모든 뷰포트 창에 겁니다(바뀔 때만). `HasMouseCursors` 를 알리고 하지 않아 커서가 늘 그대로였다. */
-        void updateCursor( const ImGuiIO& io )
-        {
-            const ImGuiMouseCursor cursor = ImGui::GetMouseCursor();
-            if ( ( io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange ) != 0 || cursor == _lastCursor )
-                return;
-            _lastCursor                       = cursor;
-            const Cursor           xCursor    = getOrCreateCursor( cursor );
-            const ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
-            for ( int32 viewportIndex = 0; viewportIndex < platformIO.Viewports.Size; ++viewportIndex )
-            {
-                const ViewportData* pData = static_cast<const ViewportData*>( platformIO.Viewports[viewportIndex]->PlatformUserData );
-                if ( pData != nullptr && pData->_windowHandle != 0 )
-                    XDefineCursor( _pDisplay, pData->_windowHandle, xCursor );
-            }
-        }
-
-        static const utf8* getClipboardTextThunk( ImGuiContext* pContext )
-        {
-            (void)pContext;
-            ImGuiX11PlatformBackend* pBackend = getActive();
-            if ( pBackend == nullptr || pBackend->_pWindow->readClipboardText( pBackend->_clipboardText ) == false )
-                return nullptr; // 글이 없음 — ImGui 는 안 붙여 넣는다
-            return pBackend->_clipboardText.c_str();
-        }
-
-        static void setClipboardTextThunk( ImGuiContext* pContext, const utf8* pText )
-        {
-            (void)pContext;
-            ImGuiX11PlatformBackend* pBackend = getActive();
-            if ( pBackend == nullptr || pText == nullptr )
-                return;
-            if ( pBackend->_pWindow->writeClipboardText( pText ) == false )
-                SW_LOG_WARNING_ID( "ImGuiX11.ClipboardWriteFailed", "Could not take the X11 clipboard - nothing copied" );
         }
 
         /** @brief 키 하나를 ImGui 에 넣습니다. 번호 표는 입력 관리자와 같은 `InputKeyTable` 이고 레이아웃 0 번 칸(시프트 없는 값)으로 읽는다. 수정 키는 `xkey.state` 로 맞춰 포커스 밖에서 바뀐 것도 다음 키에서 바로잡힌다. */
@@ -598,7 +543,7 @@ namespace sw::editor
                 WhitePixel( _pDisplay, DefaultScreen( _pDisplay ) ) );
 
             applyWindowHints( *pViewport, *pData );
-            XDefineCursor( _pDisplay, pData->_windowHandle, getOrCreateCursor( _lastCursor ) ); // 지금 커서가 바뀔 때까지 기다리지 않는다
+            XDefineCursor( _pDisplay, pData->_windowHandle, getOrCreateCursor( getAppliedMouseCursor() ) ); // 지금 커서가 바뀔 때까지 기다리지 않는다
             XSelectInput( _pDisplay, pData->_windowHandle,
                           ExposureMask | StructureNotifyMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | FocusChangeMask | KeyPressMask | KeyReleaseMask );
             if ( _wmDelete == 0 )
@@ -740,10 +685,10 @@ namespace sw::editor
         {
             ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
             platformIO.Monitors.resize( 0 );
-            _monitorGeneration = _pWindow->getMonitorGeneration();
+            _monitorGeneration = getWindow()->getMonitorGeneration();
 
             vector<WindowMonitor> listMonitor;
-            if ( _pWindow->tryGetMonitors( listMonitor ) == false )
+            if ( getWindow()->tryGetMonitors( listMonitor ) == false )
                 return false;
             for ( const WindowMonitor& source : listMonitor )
             {
@@ -760,19 +705,14 @@ namespace sw::editor
         }
 
     private:
-        GenericWindow*       _pWindow;
-        Display*             _pDisplay;
-        Window               _mainWindow;
-        Atom                 _wmDelete;
-        Stopwatch            _timer;
-        string               _clipboardText;                     ///< `Platform_GetClipboardTextFn` 이 돌려주는 글(다음 호출까지 살아 있어야 한다)
-        ImGuiTextInputBridge _textInput;                         ///< 창의 입력기와 ImGui 를 잇는다
-        int2                 _lastPointer;                       ///< 마지막으로 ImGui 에 알린 실제 포인터 위치
-        uint32               _lastPointerMask;                   ///< 마지막으로 ImGui 에 알린 실제 버튼 상태
-        uint32               _monitorGeneration;                 ///< `platformIO.Monitors` 를 읽은 때의 `GenericWindow::getMonitorGeneration`
-        uint64               _arrCursor[ImGuiMouseCursor_COUNT]; ///< 모양마다 만든 X 커서(0 이면 아직 없음). 이 연결의 자원이라 `shutdown` 이 놓는다
-        ImGuiMouseCursor     _lastCursor;                        ///< 창에 건 커서. 처음에는 `ImGuiMouseCursor_COUNT` 라 첫 프레임에 건다
-        uint8                _bPointerRead : 1;                  ///< 포인터를 한 번이라도 읽었는지
+        Display* _pDisplay;
+        Window   _mainWindow;
+        Atom     _wmDelete;
+        int2     _lastPointer;                       ///< 마지막으로 ImGui 에 알린 실제 포인터 위치
+        uint32   _lastPointerMask;                   ///< 마지막으로 ImGui 에 알린 실제 버튼 상태
+        uint32   _monitorGeneration;                 ///< `platformIO.Monitors` 를 읽은 때의 `GenericWindow::getMonitorGeneration`
+        uint64   _arrCursor[ImGuiMouseCursor_COUNT]; ///< 모양마다 만든 X 커서(0 이면 아직 없음). 이 연결의 자원이라 `shutdown` 이 놓는다
+        uint8    _bPointerRead : 1;                  ///< 포인터를 한 번이라도 읽었는지
     };
 
     unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackend()
