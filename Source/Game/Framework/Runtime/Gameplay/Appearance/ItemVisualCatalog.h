@@ -33,6 +33,7 @@ namespace sw
     class SocketSet;
     class SpriteClipAsset;
     class XMLNode;
+    struct XMLSourceText;
 
     /**
      * @brief 몸마다 다른 외형입니다(`<ForBody bodies="body_ubc_male body_ubc_female" visual="cape_heraldic_ubc"/>`) — 이 몸 외형이면 이 외형으로 그린다.
@@ -84,7 +85,8 @@ namespace sw
     class SW_GAME_API ItemVisualCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear() { _listVisual.clear(); }
 
         const ItemVisualDef* findVisual( const hashed_string& id ) const;

@@ -267,7 +267,7 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
     sw::XMLDocument       doc;
     SW_REQUIRE_TRUE( doc.parseData( R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
     sw::EquipmentSetCatalog sets;
-    SW_REQUIRE_TRUE( sets.load( doc.getRoot(), context, "InventoryCommandTest" ) );
+    SW_REQUIRE_TRUE( sets.load( doc.getRoot(), context, sw::XMLSourceText{ "InventoryCommandTest", doc.getSourceText() } ) );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Back", &sets, nullptr );
     SW_EXPECT_TRUE( equipment.evaluateEquip( sw::hashed_string( "Back" ), sw::hashed_string( "cape" ) ) == sw::EquipResult::ConditionNotMet );

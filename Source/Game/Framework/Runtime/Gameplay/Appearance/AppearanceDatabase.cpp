@@ -135,7 +135,7 @@ namespace sw
                 continue;
             }
             // 실패는 각 섹션이 _content._loadIssues 에 오류로 남긴다
-            (void)loadSectionFromNode( doc.getRoot(), origin.empty() ? path : origin.toString() );
+            (void)loadSectionFromDocument( doc, origin.empty() ? path : origin.toString() );
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
         // 다른 파일(또는 presets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
@@ -217,21 +217,23 @@ namespace sw
             _content._loadIssues.addError( "Appearance.DataUnparsable", "%#: cannot parse appearance data (%#)", sourceName, doc.getLastError() );
             return false;
         }
-        return loadSectionFromNode( doc.getRoot(), sourceName );
+        return loadSectionFromDocument( doc, sourceName );
     }
 
-    bool AppearanceDatabase::loadSectionFromNode( const XMLNode& root, string_view sourceName )
+    bool AppearanceDatabase::loadSectionFromDocument( const XMLDocument& document, string_view sourceName )
     {
-        const utf8* pName = root.getName();
+        const XMLNode       root = document.getRoot();
+        const XMLSourceText source{ sourceName, document.getSourceText() };
+        const utf8*         pName = root.getName();
         ++_revision;
         if ( XMLNode::isSameName( pName, "SlotCatalog" ) )
-            return _content._slotCatalog.load( root, _content._loadIssues, sourceName );
+            return _content._slotCatalog.load( root, _content._loadIssues, source );
         if ( XMLNode::isSameName( pName, "EquipmentSetCatalog" ) )
-            return _content._sets.load( root, _content._loadIssues, sourceName );
+            return _content._sets.load( root, _content._loadIssues, source );
         if ( XMLNode::isSameName( pName, "ItemVisualCatalog" ) )
-            return _content._visuals.load( root, _content._loadIssues, sourceName );
+            return _content._visuals.load( root, _content._loadIssues, source );
         if ( XMLNode::isSameName( pName, "CustomizationSchemaCatalog" ) )
-            return _content._schemas.load( root, _content._loadIssues, sourceName );
+            return _content._schemas.load( root, _content._loadIssues, source );
         if ( XMLNode::isSameName( pName, "AppearanceRuleCatalog" ) )
             return _content._rules.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "CharacterAppearanceCatalog" ) )

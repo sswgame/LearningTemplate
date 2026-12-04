@@ -18,6 +18,7 @@ namespace sw
 {
     class ValidationContext;
     class XMLNode;
+    struct XMLSourceText;
 
     /** @brief 슬롯 하나입니다. 테이블의 순서가 해석 순서입니다. */
     REFLECT()
@@ -56,7 +57,8 @@ namespace sw
     class SW_GAME_API SlotCatalog
     {
     public:
-        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        /** @brief @p source 는 그 파일의 경로와 원문이다. 표가 원소 이름 오류에 `경로:줄:` 을 단다. */
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
         void               clear();
 
         [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const;

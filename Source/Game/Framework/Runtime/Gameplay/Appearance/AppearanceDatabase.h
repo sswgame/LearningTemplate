@@ -29,7 +29,7 @@
 namespace sw
 {
     class ItemCatalog;
-    class XMLNode;
+    class XMLDocument;
 
     /**
      * @class AppearanceDatabase
@@ -120,7 +120,8 @@ namespace sw
         bool isOwnerName( const hashed_string& name ) const;
 
     private:
-        [[nodiscard]] bool loadSectionFromNode( const XMLNode& root, string_view sourceName );
+        /** @brief 파일 하나(@p document, 출처 이름 @p sourceName)를 루트 이름의 카탈로그로 읽습니다. 여러 파일이 한 문맥에 쌓이므로 표에는 경로와 그 문서의 원문을 함께 넘긴다. */
+        [[nodiscard]] bool loadSectionFromDocument( const XMLDocument& document, string_view sourceName );
         /** @brief 프리셋 에셋 파일 하나를 읽어 카탈로그에 더합니다(검사 없음). 읽지 못하면 false 이고 오류는 `_loadIssues` 에 있습니다. */
         [[nodiscard]] bool readPresetFile( const AssetID& presetID );
         /**
