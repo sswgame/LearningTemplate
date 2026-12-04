@@ -10,6 +10,7 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"

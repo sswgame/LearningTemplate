@@ -1,8 +1,8 @@
 /**
  * @file ITelemetryUploader.h
- * @brief 닫힌 스풀 파일(JSON lines) 하나를 바깥으로 보내는 창구 — 인터페이스, 아무것도 보내지 않는 기본값, HTTP 창구로 보내는 구현입니다.
- * @details 언리얼 `IAnalyticsProvider` 의 자리입니다(공급자를 갈아 끼운다). 업로더는 동의를 모릅니다 — 동의 · 표본 · 묶음 · 상한은
- *          `TelemetrySubsystem` 가 지키고, 업로더는 동의가 켜져 있을 때만 불립니다.
+ * @brief 묶음을 바깥으로 보내는 업로더 꼴(`IUploader` · `NullUploader`)과, 닫힌 스풀 파일(JSON lines) 하나를 HTTP 창구로 보내는 구현입니다.
+ * @details 언리얼 `IAnalyticsProvider` 의 자리입니다(공급자를 갈아 끼운다). 동의 · 표본 · 묶음 · 상한은 `TelemetrySubsystem` 가 지키고,
+ *          업로더는 동의가 켜져 있을 때만 불립니다. 크래시 보고(`ICrashReportUploader.h`)도 같은 꼴을 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -41,32 +41,41 @@ namespace sw
 namespace sw
 {
     /**
-     * @class ITelemetryUploader
-     * @brief 묶음 하나를 보냅니다. 서비스의 스풀 워커 스레드(`TelemetrySpool`)에서 막고 돕니다 — 어느 서비스 잠금도 쥐지 않은 채 불린다.
+     * @class IUploader
+     * @brief 묶음 하나를 보냅니다. 텔레메트리 스풀 파일(`TelemetryUploadBatch`)과 크래시 보고 묶음(`CrashReportPayload`)이 같은 꼴을 씁니다.
+     * @details 업로더는 동의를 모릅니다. 동의는 서비스가 지키고(`ConsentLink`), 업로더는 보내기로 정해진 것에만 불립니다. 텔레메트리는 스풀 워커 스레드
+     *          (`TelemetrySpool`)에서 어느 서비스 잠금도 쥐지 않은 채, 크래시 보고는 보고 프로세스 · 전용 스레드에서 막고 돕니다.
+     * @tparam TPayload 올릴 묶음 형식
      */
-    class SW_API ITelemetryUploader
+    template <typename TPayload>
+    class IUploader
     {
     public:
-        ITelemetryUploader()                                       = default;
-        ITelemetryUploader( const ITelemetryUploader& )            = default;
-        ITelemetryUploader& operator=( const ITelemetryUploader& ) = default;
-        virtual ~ITelemetryUploader()                              = default;
+        IUploader()                              = default;
+        IUploader( const IUploader& )            = default;
+        IUploader& operator=( const IUploader& ) = default;
+        virtual ~IUploader()                     = default;
 
-        virtual TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) = 0;
+        virtual TelemetryUploadResult upload( const TPayload& payload ) = 0;
     };
-} // namespace sw
 
-namespace sw
-{
     /**
-     * @class NullTelemetryUploader
-     * @brief 아무것도 보내지 않습니다(`Kept`). 기본 업로더입니다 — 동의해도 기계 밖으로 나가는 것은 없습니다.
+     * @class NullUploader
+     * @brief 아무것도 보내지 않습니다(`Kept`). 기본 업로더라 동의해도 기계 밖으로 나가는 것은 없습니다.
      */
-    class SW_API NullTelemetryUploader final : public ITelemetryUploader
+    template <typename TPayload>
+    class NullUploader final : public IUploader<TPayload>
     {
     public:
-        TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) override;
+        TelemetryUploadResult upload( const TPayload& payload ) override
+        {
+            (void)payload;
+            return TelemetryUploadResult::Kept;
+        }
     };
+
+    using ITelemetryUploader    = IUploader<TelemetryUploadBatch>;
+    using NullTelemetryUploader = NullUploader<TelemetryUploadBatch>;
 } // namespace sw
 
 namespace sw

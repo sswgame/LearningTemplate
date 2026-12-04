@@ -72,7 +72,7 @@ namespace sw
 {
     XInputGamepadDevice::XInputGamepadDevice( uint32 userIndex )
         : GamepadDevice{ userIndex }
-        , _reconnectTimer{ 1.0f }
+        , _reconnectTimer{}
         , _bConnected{ SW_FALSE }
         , _reservedPad{ 0 }
     {
@@ -102,13 +102,8 @@ namespace sw
         // _previousButtonMask 는 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
         const bool bWasConnected = ( _bConnected == SW_TRUE );
 
-        if ( bWasConnected == false )
-        {
-            _reconnectTimer += deltaTime;
-            if ( _reconnectTimer < 1.0f )
-                return;
-            _reconnectTimer = 0.0f;
-        }
+        if ( bWasConnected == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
+            return;
 
         XInputGamepadDeviceInternal::PFN_XInputGetState pfnGetState = XInputGamepadDeviceInternal::resolveXInputGetState();
         if ( pfnGetState == nullptr )
@@ -125,8 +120,8 @@ namespace sw
             return;
         }
 
-        _bConnected     = SW_TRUE;
-        _reconnectTimer = 0.0f;
+        _bConnected = SW_TRUE;
+        _reconnectTimer.start( kReconnectInterval ); // 끊기면 한 간격 뒤에 다시 묻는다
         if ( bWasConnected == false && _onConnectionChanged.isBound() )
             _onConnectionChanged( userIndex, true );
 

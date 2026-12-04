@@ -24,7 +24,7 @@ namespace sw
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
         , _arrPitchPeak{ 0.0f, 0.0f }
-        , _peakWindowElapsed{ 0.0f }
+        , _peakWindow{ kPeakWindowSeconds }
     {
     }
 
@@ -82,16 +82,14 @@ namespace sw
         return 0.5f * WindSettings::kAirDensity * apparentWindSpeed * apparentWindSpeed * sailArea * efficiency;
     }
 
-    void BoatComponent::recordTilt( float32 roll, float32 pitch, float32 deltaTime )
+    void BoatComponent::recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime )
     {
-        _peakWindowElapsed += deltaTime;
-        if ( _peakWindowElapsed >= kPeakWindowSeconds.toSecondsFloat32() ) // 누적기 _peakWindowElapsed 가 float 라 견주는 자리에서 한 번 되돌린다
+        if ( _peakWindow.updateRepeat( deltaTime, kPeakWindowSeconds, true ) )
         {
-            _peakWindowElapsed = 0.0f;
-            _arrRollPeak[0]    = _arrRollPeak[1];
-            _arrPitchPeak[0]   = _arrPitchPeak[1];
-            _arrRollPeak[1]    = 0.0f;
-            _arrPitchPeak[1]   = 0.0f;
+            _arrRollPeak[0]  = _arrRollPeak[1];
+            _arrPitchPeak[0] = _arrPitchPeak[1];
+            _arrRollPeak[1]  = 0.0f;
+            _arrPitchPeak[1] = 0.0f;
         }
         _arrRollPeak[1]  = MathUtil::max( _arrRollPeak[1], MathUtil::abs( roll ) );
         _arrPitchPeak[1] = MathUtil::max( _arrPitchPeak[1], MathUtil::abs( pitch ) );
@@ -133,7 +131,7 @@ namespace sw
         _state._yawRate              = angularVelocity._y;
         _state._roll                 = DeterministicMathUtil::asin( MathUtil::clamp( right._y, -1.0f, 1.0f ) );
         _state._pitch                = DeterministicMathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
-        recordTilt( _state._roll, _state._pitch, fixedDeltaTime );
+        recordTilt( _state._roll, _state._pitch, context.getFixedDeltaTime() );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
         const BuoyancyComponent* pFloat       = getOwner()->getComponent<BuoyancyComponent>();

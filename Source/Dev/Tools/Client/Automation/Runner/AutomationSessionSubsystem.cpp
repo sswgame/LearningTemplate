@@ -43,6 +43,7 @@
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"

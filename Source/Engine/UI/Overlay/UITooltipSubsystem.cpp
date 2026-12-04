@@ -9,6 +9,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
@@ -35,7 +36,7 @@ namespace sw
         , _screen{}
         , _hoverOwner{ kInvalidWidgetID }
         , _shownOwner{ kInvalidWidgetID }
-        , _hoverSeconds{ 0.0f }
+        , _hoverDelay{}
         , _bDocumentFailed{ SW_FALSE }
     {
     }
@@ -115,20 +116,20 @@ namespace sw
         if ( pInputManager != nullptr )
             pInputManager->setCursorShape( pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : CursorShape::Arrow );
 
-        // 툴팁: 같은 주인 위에 머문 시간을 센다. 주인이 바뀌면 처음부터, 포인터 입력이 아니면 닫는다.
+        // 툴팁: 같은 주인 위에 머무는 동안 지연을 센다. 주인이 바뀌면 그때의 지연으로 다시 걸고, 포인터 입력이 아니면 닫는다.
         const Widget*  pOwner  = pHoverTree != nullptr && bPointerMode ? findTooltipOwner( *pHoverTree, pointer.getHoverPath() ) : nullptr;
         const WidgetID ownerID = pOwner != nullptr ? pOwner->getID() : kInvalidWidgetID;
         if ( ownerID != _hoverOwner )
         {
-            _hoverOwner   = ownerID;
-            _hoverSeconds = 0.0f;
+            _hoverOwner = ownerID;
+            _hoverDelay.start( Duration::fromSeconds( static_cast<float32>( gv_uiTooltipDelay ) ) );
             if ( _shownOwner != kInvalidWidgetID )
                 hide();
         }
         if ( pOwner == nullptr )
             return;
-        _hoverSeconds += unscaledDeltaTime.count();
-        if ( _hoverSeconds >= static_cast<float32>( gv_uiTooltipDelay ) )
+        (void)_hoverDelay.update( unscaledDeltaTime ); // 띄운 뒤에도 매 프레임 포인터 옆으로 옮기므로 끝난 스텝이 아니라 끝난 상태를 본다
+        if ( _hoverDelay.isActive() == false )
             show( *pOwner );
     }
 
@@ -146,8 +147,8 @@ namespace sw
     void UITooltipSubsystem::clear()
     {
         hide();
-        _hoverOwner   = kInvalidWidgetID;
-        _hoverSeconds = 0.0f;
+        _hoverOwner = kInvalidWidgetID;
+        _hoverDelay.clear();
     }
 
     void UITooltipSubsystem::show( const Widget& owner )

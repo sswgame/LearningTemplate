@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
 
@@ -42,10 +43,13 @@ namespace sw
          */
         void markDisconnected( uint32 userIndex, bool bWasConnected );
 
+        /** @brief 끊긴 동안 다시 물어보는 간격입니다. 없는 패드에 `XInputGetState` 를 매 프레임 부르면 느리다. */
+        static constexpr Duration kReconnectInterval = Duration::fromSeconds( 1 );
+
     private:
-        [[maybe_unused]] float32 _reconnectTimer;
-        uint8                    _bConnected  : 1;
-        [[maybe_unused]] uint8   _reservedPad : 7;
+        [[maybe_unused]] RealCountdown _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
+        uint8                          _bConnected  : 1;
+        [[maybe_unused]] uint8         _reservedPad : 7;
     };
 
 } // namespace sw

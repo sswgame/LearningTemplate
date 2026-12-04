@@ -289,7 +289,7 @@ namespace sw
         const ActiveGameplayEffect* pActiveEffect = findActiveEffect( handle );
         if ( pActiveEffect == nullptr || pActiveEffect->_spec._pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
             return 0.0f;
-        return MathUtil::max( 0.0f, pActiveEffect->_remainingTime );
+        return pActiveEffect->_remaining.getRemaining();
     }
 
     int32 AbilitySystemComponent::getActiveEffectStackCount( ActiveEffectHandle handle ) const
@@ -305,7 +305,7 @@ namespace sw
         {
             const bool bTimed = pActiveEffect->_bPendingRemove == SW_FALSE && pActiveEffect->_spec._pDef->_durationPolicy == EffectDurationPolicy::HasDuration;
             if ( bTimed && pActiveEffect->_grantedTags.hasAnyTag( tags ) )
-                longestTime = MathUtil::max( longestTime, pActiveEffect->_remainingTime );
+                longestTime = MathUtil::max( longestTime, pActiveEffect->_remaining.getRemaining() );
         }
         return longestTime;
     }
@@ -523,7 +523,7 @@ namespace sw
                 if ( def._bRefreshDurationOnStack == SW_TRUE )
                 {
                     pExisting->_durationSeconds = spec.computeDuration();
-                    pExisting->_remainingTime   = pExisting->_durationSeconds.toSecondsFloat32();
+                    pExisting->_remaining.start( pExisting->_durationSeconds );
                 }
                 dispatchCues( pExisting->_spec, AbilityPresentationPhase::Added, static_cast<float32>( pExisting->_stackCount ) );
                 _effectAppliedMulticast.broadcast( *pExisting );
@@ -535,11 +535,11 @@ namespace sw
         pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
         pNewEffect->_spec                           = spec;
         pNewEffect->_durationSeconds                = spec.computeDuration();
-        pNewEffect->_remainingTime                  = pNewEffect->_durationSeconds.toSecondsFloat32();
-        pNewEffect->_periodTimer                    = def._periodSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
-        pNewEffect->_startTime                      = _time;
-        pNewEffect->_stackCount                     = 1;
-        pNewEffect->_grantedTags                    = def._grantedTags;
+        pNewEffect->_remaining.start( pNewEffect->_durationSeconds );
+        pNewEffect->_periodTimer = def._periodSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
+        pNewEffect->_startTime   = _time;
+        pNewEffect->_stackCount  = 1;
+        pNewEffect->_grantedTags = def._grantedTags;
         for ( const TagID& tag : spec._dynamicGrantedTags.getTags() )
         {
             pNewEffect->_grantedTags.addTag( tag );
@@ -666,7 +666,7 @@ namespace sw
                 if ( bPeriodic )
                     step = MathUtil::min( step, MathUtil::max( 0.0f, pActiveEffect->_periodTimer ) );
                 if ( bTimed )
-                    step = MathUtil::min( step, MathUtil::max( 0.0f, pActiveEffect->_remainingTime ) );
+                    step = MathUtil::min( step, pActiveEffect->_remaining.getRemaining() );
                 timeLeft -= step;
 
                 if ( bPeriodic )
@@ -682,8 +682,8 @@ namespace sw
                 }
                 if ( bTimed && pActiveEffect->_bPendingRemove == SW_FALSE )
                 {
-                    pActiveEffect->_remainingTime -= step;
-                    if ( pActiveEffect->_remainingTime > MathUtil::kLooseEpsilon )
+                    (void)pActiveEffect->_remaining.update( GameSeconds{ step } );
+                    if ( pActiveEffect->_remaining.getRemaining() > MathUtil::kLooseEpsilon ) // 다음 사건까지 잘라 흘리므로 float 오차로 남은 찌꺼기는 끝난 것으로 본다
                         continue;
 
                     const bool bRemoveSingleStack = def._stackExpirationPolicy == EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration &&
@@ -691,7 +691,7 @@ namespace sw
                     if ( bRemoveSingleStack )
                     {
                         --pActiveEffect->_stackCount;
-                        pActiveEffect->_remainingTime = pActiveEffect->_durationSeconds.toSecondsFloat32();
+                        pActiveEffect->_remaining.start( pActiveEffect->_durationSeconds );
                         for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
                         {
                             computeAttribute( modifier._attribute );

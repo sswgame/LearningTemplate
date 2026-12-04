@@ -184,16 +184,15 @@ namespace sw
         , _context{}
         , _stats{}
         , _frames{}
-        , _settingSubscription{}
+        , _consentLink{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentLink<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
         , _listPendingLine{}
         , _listBreadcrumb{}
         , _listEventOccurrence{}
         , _spoolFolder{}
         , _currentScene{}
-        , _pSettings{ nullptr }
         , _sessionSeconds{ 0.0 }
         , _lastSubmittedJob{ 0 }
-        , _flushTimer{ 0.0f }
+        , _flushTimer{}
         , _sequence{ 0 }
         , _breadcrumbHead{ 0 }
         , _bInitialized{ SW_FALSE }
@@ -255,9 +254,9 @@ namespace sw
         _sequence       = 0;
         _breadcrumbHead = 0;
         _sessionSeconds = 0.0;
-        _flushTimer     = 0.0f;
-        _bConsent       = SW_FALSE;
-        _bInitialized   = SW_TRUE;
+        _flushTimer.start( _schema.getSettings()._flushSeconds ); // 첫 flush 도 한 간격 뒤다
+        _bConsent     = SW_FALSE;
+        _bInitialized = SW_TRUE;
         _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
         _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( Hash::compute( _context->_sessionID, TextCase::IgnoreCase ) ) ) ? SW_TRUE : SW_FALSE;
 
@@ -275,8 +274,7 @@ namespace sw
 
     void TelemetrySubsystem::shutdown()
     {
-        _settingSubscription.reset();
-        _pSettings     = nullptr;
+        _consentLink.unlink();
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
@@ -420,29 +418,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _bConsent == SW_TRUE;
-    }
-
-    void TelemetrySubsystem::linkConsentSetting( UserSettingsSubsystem& settings )
-    {
-        _pSettings           = &settings;
-        _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &TelemetrySubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다
-        refreshConsentFromSetting();
-    }
-
-    void TelemetrySubsystem::onSettingEvent( const UserSettingEvent& event )
-    {
-        // 보류 값(메뉴에서 바꾸는 중)은 동의가 아니다 — 적용 · 되돌리기 · 로드 뒤의 확정 값만 본다.
-        if ( event.hasAppliedValueChange( hashed_string( kConsentSettingID ) ) )
-            refreshConsentFromSetting();
-    }
-
-    void TelemetrySubsystem::refreshConsentFromSetting()
-    {
-        if ( _pSettings == nullptr )
-            return;
-        const string_view value = _pSettings->getAppliedValue( hashed_string( kConsentSettingID ) );
-        bool              bConsent{ false };
-        setConsent( StringUtil::tryParseBool( value, bConsent ) && bConsent ); // 읽지 못한 값은 동의가 아니다
     }
 
     void TelemetrySubsystem::setUploader( ITelemetryUploader& uploader )
@@ -649,10 +624,9 @@ namespace sw
         _sessionSeconds += static_cast<float64>( deltaSeconds );
         if ( _bConsent == SW_FALSE )
             return;
-        _flushTimer += deltaSeconds;
-        if ( _flushTimer < _schema.getSettings()._flushSeconds.toSecondsFloat32() )
+        // 프레임 문맥의 시간은 게임 시간이다(`EngineFrameContext::_deltaSeconds`).
+        if ( _flushTimer.updateRepeat( GameSeconds{ deltaSeconds }, _schema.getSettings()._flushSeconds, true ) == false )
             return;
-        _flushTimer = 0.0f;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
     }
 

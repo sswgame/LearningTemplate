@@ -8,16 +8,6 @@
 
 namespace sw
 {
-} // namespace sw
-
-namespace sw
-{
-    TelemetryUploadResult NullTelemetryUploader::upload( const TelemetryUploadBatch& batch )
-    {
-        (void)batch;
-        return TelemetryUploadResult::Kept;
-    }
-
     HTTPTelemetryUploader::HTTPTelemetryUploader( IHTTPClient& client, const SecureURL& endpoint, const SecretText& apiKey )
         : _endpoint{ endpoint }
         , _apiKey{ apiKey }

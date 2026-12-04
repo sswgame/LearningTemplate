@@ -131,7 +131,7 @@ namespace sw
         , _keyboardFocus{}
         , _lastPointerPosition{}
         , _lastMousePixel{}
-        , _stickRepeatSeconds{ 0.0f }
+        , _stickRepeat{}
         , _inputDeltaSeconds{ 0.0f }
         , _stickDirection{ UINavigationDirection::Next }
         , _inputMode{ UIInputMode::Pointer }
@@ -521,22 +521,17 @@ namespace sw
         // 큰 축 방향으로 한 번 이동한다. 스틱 위(+y)는 화면 위다.
         const UINavigationDirection direction = absX >= absY ? ( value._x > 0.0f ? UINavigationDirection::Right : UINavigationDirection::Left )
                                                              : ( value._y > 0.0f ? UINavigationDirection::Up : UINavigationDirection::Down );
-        bool                        bStep     = false;
+        const InputSettings&        settings  = _pInput->getTriggerRules().getSettings();
+        bool                        bStep     = true;
         if ( _bStickHeld == SW_FALSE || direction != _stickDirection )
         {
-            _bStickHeld         = SW_TRUE;
-            _stickDirection     = direction;
-            _stickRepeatSeconds = _pInput->getTriggerRules().getSettings()._navRepeatDelaySeconds.toSecondsFloat32();
-            bStep               = true;
+            _bStickHeld     = SW_TRUE;
+            _stickDirection = direction;
+            _stickRepeat.start( settings._navRepeatDelaySeconds );
         }
         else
         {
-            _stickRepeatSeconds -= deltaSeconds;
-            if ( _stickRepeatSeconds <= 0.0f )
-            {
-                _stickRepeatSeconds += _pInput->getTriggerRules().getSettings()._navRepeatRateSeconds.toSecondsFloat32();
-                bStep = true;
-            }
+            bStep = _stickRepeat.updateRepeat( RealSeconds{ deltaSeconds }, settings._navRepeatRateSeconds, true );
         }
         if ( bStep )
             (void)handleNavigation( screen, stickAction, direction );

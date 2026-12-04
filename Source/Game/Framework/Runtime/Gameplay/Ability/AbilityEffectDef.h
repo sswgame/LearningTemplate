@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
@@ -302,11 +303,11 @@ namespace sw
         ActiveEffectHandle        _handle{};
         AbilityEffectSpec         _spec{};
         vector<EvaluatedModifier> _listEvaluatedModifier{};
-        TagContainer              _grantedTags{};         ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
-        Duration                  _durationSeconds{};     ///< 걸려 있을 시간(무한이면 0). 누적기 `_remainingTime` 을 채울 때 초로 바꾼다
-        float32                   _remainingTime{ 0.0f }; ///< 남은 시간(무한이면 의미 없음)
-        float32                   _periodTimer{ 0.0f };   ///< 다음 주기 실행까지 남은 시간
-        float32                   _startTime{ 0.0f };     ///< 적용된 순간의 컴포넌트 시각
+        TagContainer              _grantedTags{};       ///< 실제로 대상에 붙인 태그(정의의 태그와 스펙의 동적 태그)
+        Duration                  _durationSeconds{};   ///< 걸려 있을 시간(무한이면 0). `_remaining` 을 이 길이로 건다
+        Countdown                 _remaining{};         ///< 남은 시간(무한이면 의미 없음)
+        float32                   _periodTimer{ 0.0f }; ///< 다음 주기 실행까지 남은 시간
+        float32                   _startTime{ 0.0f };   ///< 적용된 순간의 컴포넌트 시각
         int32                     _stackCount{ 1 };
         vector<AbilitySpecHandle> _listGrantedAbilityHandle{}; ///< 이 이펙트가 준 어빌리티(멈추거나 해제되면 거둔다)
         uint8                     _bPendingRemove{ SW_FALSE }; ///< 지우는 중이다. 알리는 도중에 다시 지우지 않는다

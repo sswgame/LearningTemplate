@@ -46,12 +46,6 @@ namespace sw
 
 namespace sw
 {
-    TelemetryUploadResult NullCrashReportUploader::upload( const CrashReportPayload& payload )
-    {
-        (void)payload;
-        return TelemetryUploadResult::Kept;
-    }
-
     HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint )
         : _endpoint{ endpoint }
         , _pClient{ &client }

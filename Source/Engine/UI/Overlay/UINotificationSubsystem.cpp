@@ -103,7 +103,7 @@ namespace sw
             if ( pSame != nullptr )
             {
                 ++pSame->_count;
-                pSame->_ageSeconds     = 0.0f;
+                pSame->_remaining.start( pSame->_desc._durationSeconds );
                 pSame->_desc._priority = desc._priority > pSame->_desc._priority ? desc._priority : pSame->_desc._priority;
                 refreshEntry( *pSame );
                 return;
@@ -132,20 +132,20 @@ namespace sw
         // 시간을 더하고 끝난 것의 뒤처리를 한 번 돈 뒤, 지우는 것은 `removeIf` 한 번이다(한 프레임에 여럿이 끝나도 뒤 원소를 한 번만 옮긴다).
         // 위젯을 지우거나 페이드를 거는 호출은 두 목록을 건드리지 않는다. 남은 순서는 그대로다(보이는 알림의 쌓는 순서).
         const auto isFadeDone = []( const FadingEntry& fading )
-        { return ( fading._remainingSeconds > 0.0f ) == false; };
+        { return fading._fade.isActive() == false; };
         for ( FadingEntry& fading : _listFading )
         {
-            fading._remainingSeconds -= unscaledDeltaTime.count();
+            (void)fading._fade.update( unscaledDeltaTime ); // 끝났는지는 isFadeDone 이 본다(removeIf 와 같은 판정)
             if ( isFadeDone( fading ) )
                 removeEntryWidget( fading._widget );
         }
         VectorUtil::removeIf( _listFading, isFadeDone );
         // 1) 보이는 알림의 시간: 끝난 것을 내린다(자리는 바로 비고, 위젯은 페이드 뒤에 지운다).
         const auto isTimeUp = []( const Entry& entry )
-        { return ( entry._ageSeconds < entry._desc._durationSeconds.toSecondsFloat32() ) == false; };
+        { return entry._remaining.isActive() == false; };
         for ( Entry& entry : _listVisible )
         {
-            entry._ageSeconds += unscaledDeltaTime.count();
+            (void)entry._remaining.update( unscaledDeltaTime ); // 0 초 알림도 한 번 보인 뒤 내리도록 끝남은 isTimeUp 이 본다
             if ( isTimeUp( entry ) )
                 startFadeOut( entry ); // 페이드 목록에 더한다(위 순회는 이미 끝났다)
         }
@@ -164,7 +164,7 @@ namespace sw
             }
             Entry entry = _listQueued[best];
             _listQueued.erase( _listQueued.begin() + static_cast<ptrdiff_t>( best ) );
-            entry._ageSeconds = 0.0f;
+            entry._remaining.start( entry._desc._durationSeconds );
             _listVisible.push_back( entry );
             showEntry( _listVisible.back() );
         }
@@ -308,8 +308,8 @@ namespace sw
             return;
         }
         FadingEntry fading{};
-        fading._widget           = entry._widget;
-        fading._remainingSeconds = kFadeSeconds.toSecondsFloat32(); // 남은 시간은 프레임마다 깎는 누적기라 float
+        fading._widget = entry._widget;
+        fading._fade.start( kFadeSeconds );
         _listFading.push_back( fading );
     }
 

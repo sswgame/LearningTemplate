@@ -48,7 +48,7 @@ namespace sw::editor
             AbilityDebugEffectRow row;
             row._name          = pEffect->_spec._pDef != nullptr ? pEffect->_spec._pDef->_id.c_str() : "(no definition)";
             row._bInfinite     = pEffect->_durationSeconds <= Duration::zero();
-            row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remainingTime;
+            row._remainingTime = row._bInfinite ? 0.0f : pEffect->_remaining.getRemaining();
             row._stackCount    = pEffect->_stackCount;
             row._source        = pEffect->_spec._context._sourceName.c_str();
             outSnapshot._listEffect.push_back( std::move( row ) );

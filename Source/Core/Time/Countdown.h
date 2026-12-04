@@ -76,6 +76,29 @@ namespace sw
          *          0.1 초 스텝에 0.25 초 간격이면 0.3 초마다 발생한다.
          */
         constexpr bool updateRepeat( GameSeconds deltaTime, Duration interval, bool bWant ) { return repeatSeconds( deltaTime.count(), toRemaining( interval ), bWant ); }
+        /**
+         * @brief 반복 간격 하나를 한 스텝 돌리고, 이번 스텝에 끝난 간격 수를 @p maxCount 까지 반환합니다. 밀린 횟수만큼 한 스텝에 몰아 냅니다.
+         * @details `updateRepeat` 는 스텝마다 한 번까지다. 스폰 풀처럼 긴 스텝에서도 빈도(1 / 간격)를 지켜야 하는 쪽이 쓴다.
+         *          언리얼 `FTimerManager` 의 반복 타이머도 밀린 호출 수만큼 부른다(`bMaxOncePerFrame` 을 켜면 한 번).
+         *          @p maxCount 를 넘는 밀림은 버려서 멈춘 프레임 뒤에 쏟아지지 않는다. 끝난 뒤 남은 시간은 0 이상이며, 0 이면 다음 스텝에 바로 끝난다.
+         *          쉬던 상태(0)에서 부르면 첫 스텝에 끝나므로, 첫 발생을 한 간격 뒤로 두려면 `start` 로 건다.
+         */
+        constexpr int32 updateRepeatCount( GameSeconds deltaTime, Duration interval, int32 maxCount )
+        {
+            const float32 seconds = toRemaining( interval );
+            if ( deltaTime.count() <= 0.0f || seconds <= 0.0f )
+                return 0;
+            _remaining  = ( _remaining > 0.0f ? _remaining : 0.0f ) - deltaTime.count();
+            int32 count = 0;
+            while ( count < maxCount && _remaining <= 0.0f )
+            {
+                _remaining += seconds;
+                ++count;
+            }
+            if ( _remaining < 0.0f )
+                _remaining = 0.0f;
+            return count;
+        }
 
         /** @brief 아직 남아 있으면(쿨다운 중이거나 지속 중이면) true 입니다. */
         constexpr bool isActive() const { return _remaining > 0.0f; }
@@ -115,6 +138,29 @@ namespace sw
             restartSeconds( startRemaining );
             return true;
         }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct RealCountdown
+     * @brief 실제 시간(`RealSeconds`)으로 흐르는 `Countdown` 입니다. 입력 장치 · UI 처럼 정지 · 배율과 상관없이 도는 반복 간격과 시한에 씁니다.
+     * @details 동작은 `Countdown` 과 같고 받는 시계만 다르다. 그래서 한 칸에 게임 시간과 실제 시간을 섞어 흘릴 수 없다.
+     *          템플릿으로 합치지 않은 까닭은 `Countdown` 이름이 상태 코덱(`StateIO::value`)과 반사 스키마에 박혀 있기 때문이다.
+     *          화면 · 장치 쪽 값이라 상태 바이트에 싣지 않는다.
+     */
+    struct RealCountdown
+    {
+        constexpr void    start( Duration duration ) { _countdown.start( duration ); }
+        constexpr void    clear() { _countdown.clear(); }
+        constexpr bool    update( RealSeconds deltaTime ) { return _countdown.update( GameSeconds{ deltaTime.count() } ); }
+        constexpr bool    updateRepeat( RealSeconds deltaTime, Duration interval, bool bWant ) { return _countdown.updateRepeat( GameSeconds{ deltaTime.count() }, interval, bWant ); }
+        constexpr bool    isActive() const { return _countdown.isActive(); }
+        constexpr float32 getRemaining() const { return _countdown.getRemaining(); }
+
+    private:
+        Countdown _countdown{};
     };
 } // namespace sw
 

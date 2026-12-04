@@ -40,8 +40,8 @@ namespace sw
                 }
             }
 
-            /** @brief 0 ~ 1 사이 [min, max] 의 값입니다. */
-            static float32 pickBetween( Duration minValue, Duration maxValue, float32 random ) { return static_cast<float32>( minValue.toSeconds() + ( maxValue - minValue ).toSeconds() * random ); } // 타이머는 float 누적기라 초로 돌려준다
+            /** @brief 0 ~ 1 사이 @p random 으로 고른 [min, max] 의 길이입니다. */
+            static Duration pickBetween( Duration minValue, Duration maxValue, float32 random ) { return minValue + Duration::fromSeconds( ( maxValue - minValue ).toSeconds() * random ); }
 
             /** @brief 깜빡임 정도입니다 — 길이의 앞 절반에 감고 뒤 절반에 뜬다. */
             static float32 computeBlinkAmount( float32 elapsed, Duration duration )
@@ -143,10 +143,10 @@ namespace sw
         , _saccadeOffset{}
         , _speechTime{ 0.0f }
         , _speechSampleRate{ 0 }
-        , _blinkTimer{ 1.0f }
+        , _blinkTimer{ Duration::fromSeconds( 1 ) }
         , _blinkElapsed{ -1.0f }
         , _blinkAmount{ 0.0f }
-        , _saccadeTimer{ 0.0f }
+        , _saccadeTimer{}
         , _random{}
         , _bBlink{ SW_TRUE }
         , _bSaccades{ SW_TRUE }
@@ -175,7 +175,7 @@ namespace sw
         if ( isAnimationActive() == false )
             loadRig();
         linkToUnit();
-        _blinkTimer = FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minIntervalSeconds, getFacialRig().getBlink()._maxIntervalSeconds, _random.nextFloat() );
+        _blinkTimer.start( FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minIntervalSeconds, getFacialRig().getBlink()._maxIntervalSeconds, _random.nextFloat() ) );
     }
 
     void FacialAnimationComponent::onEndPlay()
@@ -427,13 +427,13 @@ namespace sw
                 if ( _blinkElapsed >= blinkDuration )
                 {
                     _blinkElapsed = -1.0f;
-                    _blinkTimer   = FacialAnimationInternal::pickBetween( blink._minIntervalSeconds, blink._maxIntervalSeconds, _random.nextFloat() );
+                    _blinkTimer.start( FacialAnimationInternal::pickBetween( blink._minIntervalSeconds, blink._maxIntervalSeconds, _random.nextFloat() ) ); // 간격은 깜빡임이 끝난 뒤부터 잰다
                 }
             }
             else
             {
-                _blinkTimer -= deltaSeconds;
-                if ( _blinkTimer <= 0.0f )
+                (void)_blinkTimer.update( GameSeconds{ deltaSeconds } ); // 끝났는지는 아래 isActive 로 본다 — 0 간격도 깜빡인다
+                if ( _blinkTimer.isActive() == false )
                     _blinkElapsed = 0.0f;
             }
             _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blink._durationSeconds );
@@ -448,12 +448,12 @@ namespace sw
         const bool           bSaccadeActive = _bSaccades == SW_TRUE && _bLookAt == SW_TRUE && gaze._listEyeBone.empty() == false;
         if ( bSaccadeActive )
         {
-            _saccadeTimer -= deltaSeconds;
-            if ( _saccadeTimer <= 0.0f )
+            (void)_saccadeTimer.update( GameSeconds{ deltaSeconds } ); // 다음 간격은 끝난 뒤에 뽑으므로 updateRepeat 에 미리 넘길 수 없다
+            if ( _saccadeTimer.isActive() == false )
             {
                 const float32 amplitude = gaze._saccadeAmplitude.radians();
                 _saccadeOffset          = float2{ ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude, ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude };
-                _saccadeTimer           = FacialAnimationInternal::pickBetween( gaze._saccadeMinIntervalSeconds, gaze._saccadeMaxIntervalSeconds, _random.nextFloat() );
+                _saccadeTimer.restart( FacialAnimationInternal::pickBetween( gaze._saccadeMinIntervalSeconds, gaze._saccadeMaxIntervalSeconds, _random.nextFloat() ) ); // 늦음을 다음 간격에서 뺀다
             }
         }
         else

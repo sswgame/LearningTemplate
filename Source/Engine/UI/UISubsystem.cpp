@@ -38,6 +38,7 @@
 #include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Menu/PauseMenuScreen.h"
@@ -215,7 +216,7 @@ namespace sw
         , _onUpdateAfterPaint{}
         , _onPointerProcessed{}
         , _actionGlyphs{}
-        , _input{}
+        , _input{ make_unique<UIInputRouter>() }
         , _pFontSubsystem{ nullptr }
         , _pLocalization{ nullptr }
         , _pUserSettings{ nullptr }
@@ -252,6 +253,16 @@ namespace sw
         shutdown();
     }
 
+    bool UISubsystem::isInitialized() const
+    {
+        return _input->getInputManager() != nullptr;
+    }
+
+    InputSubsystem* UISubsystem::getInputManager() const
+    {
+        return _input->getInputManager();
+    }
+
     bool UISubsystem::initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID )
     {
         _pFontSubsystem                 = pFontSubsystem;
@@ -265,17 +276,17 @@ namespace sw
         _pThemes                        = &engine::getSubsystem<UIThemeSubsystem>();
         _themeChangedSubscription       = _pThemes->onThemeChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &UISubsystem::onThemeChanged, this ) );
         _textLayout                     = pFontSubsystem != nullptr ? make_unique<TextLayoutEngine>( *pFontSubsystem ) : nullptr;
-        if ( _input.initialize( inputManager, assetID ) == false )
+        if ( _input->initialize( inputManager, assetID ) == false )
             return false; // 오류는 UIInputRouter::initialize 가 남겼다
-        _actionGlyphs._pUIInputMap = _input.getUIInputMap();
-        _input.syncInputLayers( getActiveScreen(), _pauseMenuDocument.empty() == false );
+        _actionGlyphs._pUIInputMap = _input->getUIInputMap();
+        _input->syncInputLayers( getActiveScreen(), _pauseMenuDocument.empty() == false );
         return true;
     }
 
     void UISubsystem::shutdown()
     {
         _listSwitchScreen.clear();
-        _input.getFocusManager().clearFocus();
+        _input->getFocusManager().clearFocus();
         while ( _listScreen.empty() == false )
         {
             destroyScreenAt( static_cast<uint32>( _listScreen.size() ) - 1 );
@@ -287,7 +298,7 @@ namespace sw
         _widgetSkinChangedSubscription.reset();
         _themeChangedSubscription.reset();
         refreshActiveScreen();
-        _input.shutdown();
+        _input->shutdown();
         _paintState.releasePaintScratch(); // 종료 누수 보고는 이 시스템의 소멸보다 먼저다 — 기동 뒤 자란 스크래치를 지금 놓는다
         _textLayout.reset();
         _pFontSubsystem = nullptr;
@@ -318,7 +329,7 @@ namespace sw
         setLocalization( &engine::getSubsystem<LocalizationSubsystem>() );
         setUserSettings( &userSettings );
         // UI 행동(일시정지 · 확인 · 뒤로 …)도 키 바인딩 설정의 대상이다 — 사용자 파일의 UI 키를 지금 넣고, 옵션 메뉴가 바꿀 수 있게 한다.
-        InputMap* pUIInputMap = _input.getUIInputMap();
+        InputMap* pUIInputMap = _input->getUIInputMap();
         if ( pUIInputMap != nullptr )
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
@@ -349,24 +360,24 @@ namespace sw
     {
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI };
-        if ( _input.getInputManager() == nullptr )
+        if ( _input->getInputManager() == nullptr )
             return;
-        _input.update( deltaSeconds );
-        UIInputMode mode = _input.getInputMode();
-        if ( _input.pollInputMode( mode ) )
+        _input->update( deltaSeconds );
+        UIInputMode mode = _input->getInputMode();
+        if ( _input->pollInputMode( mode ) )
             setInputMode( mode );
         if ( _bOnScreenSuppressed == SW_FALSE )
         {
-            _input.processPointer( _listScreen, _viewport );
+            _input->processPointer( _listScreen, _viewport );
             _onPointerProcessed.broadcast( unscaledDeltaTime ); // World 위젯 광선(위젯 컴포넌트 서비스)
         }
         // 액션: 화면이 없으면 일시정지 메뉴를 먼저 연다. 활성 화면은 여기서 한 번 정하며, 방금 연 메뉴는 다음 프레임부터 액션을 받는다.
         UIScreen* pActive = getActiveScreen();
-        if ( pActive == nullptr && _input.pollPauseAction( _pauseMenuDocument.empty() == false ) )
+        if ( pActive == nullptr && _input->pollPauseAction( _pauseMenuDocument.empty() == false ) )
             (void)openScreen<PauseMenuScreen>( _pauseMenuDocument ); // 실패는 문서 생성 단계가 로그에 남긴다
-        _input.processActions( pActive, deltaSeconds );
+        _input->processActions( pActive, deltaSeconds );
         applyPendingCloses();
-        _input.updateKeyboardFocus( _viewport );
+        _input->updateKeyboardFocus( _viewport );
     }
 
     void UISubsystem::update( const RealSeconds unscaledDeltaTime, const UIViewport& viewport )
@@ -397,7 +408,7 @@ namespace sw
         // 스타일: 스타일이 더티한 위젯만 계산된 스타일을 다시 정한다(레이아웃 앞이다. 여백과 글꼴이 크기를 바꾸기 때문이다).
         {
             SW_PROFILE_SCOPE( "GT.UI.Style" );
-            const bool bNavigation   = _input.getInputMode() == UIInputMode::Navigation;
+            const bool bNavigation   = _input->getInputMode() == UIInputMode::Navigation;
             uint32     restyledCount = 0;
             for ( const unique_ptr<UIScreen>& screen : _listScreen )
             {
@@ -631,7 +642,7 @@ namespace sw
             return false; // 기존 트리를 유지한다. 오류는 instantiateDocument 가 남겼다
 
         // 이름으로 이어 갈 것: 포커스 위젯, 덮였을 때의 포커스, 스크롤 오프셋.
-        UIFocusManager&       focus         = _input.getFocusManager();
+        UIFocusManager&       focus         = _input->getFocusManager();
         WidgetTree&           tree          = screen.getTree();
         const bool            bHadFocus     = focus.getFocusedTree() == &tree;
         const Widget*         pFocused      = bHadFocus ? tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
@@ -662,7 +673,7 @@ namespace sw
         rebuildStyleResolver( screen );
         // 스크롤 오프셋은 내용 크기 안으로 제한되므로, 새 트리를 지금 한 번 측정해 배치한 뒤에 복원한다.
         if ( screen._styleResolver != nullptr )
-            (void)UIStylePass::update( tree, *screen._styleResolver, _input.getInputMode() == UIInputMode::Navigation );
+            (void)UIStylePass::update( tree, *screen._styleResolver, _input->getInputMode() == UIInputMode::Navigation );
         (void)UILayoutPass::update( tree, makeLayoutContext() );
 
         for ( size_t index = 0; index < listScrollName.size(); ++index )
@@ -678,7 +689,7 @@ namespace sw
         {
             const Widget* pNewFocus = focusedName.empty() ? nullptr : tree.findWidgetByName( focusedName );
             if ( pNewFocus == nullptr || focus.setFocus( tree, pNewFocus->getID() ) == false )
-                _input.restoreFocus( screen );
+                _input->restoreFocus( screen );
         }
         return true;
     }
@@ -778,14 +789,14 @@ namespace sw
 
     void UISubsystem::setInputMode( UIInputMode mode )
     {
-        if ( _input.setInputMode( mode ) == false )
+        if ( _input->setInputMode( mode ) == false )
             return;
         UIScreen*  pActive                 = getActiveScreen();
-        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input.getFocusManager().getFocusedTree() != &pActive->getTree();
+        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input->getFocusManager().getFocusedTree() != &pActive->getTree();
         if ( bRestoreNavigationFocus )
         {
-            _input.restoreFocus( *pActive );
-            _input.holdNavigationThisFrame(); // 바꾼 그 입력은 기본 포커스를 보이는 데만 쓴다
+            _input->restoreFocus( *pActive );
+            _input->holdNavigationThisFrame(); // 바꾼 그 입력은 기본 포커스를 보이는 데만 쓴다
         }
     }
 
@@ -863,11 +874,11 @@ namespace sw
 
     void UISubsystem::refreshInputGlyphs()
     {
-        const InputSubsystem* pInput = _input.getInputManager();
+        const InputSubsystem* pInput = _input->getInputManager();
         if ( pInput == nullptr )
             return;
         const InputGlyphStyle style           = pInput->getActiveGlyphStyle();
-        const InputMap* const pUIInputMap     = _input.getUIInputMap();
+        const InputMap* const pUIInputMap     = _input->getUIInputMap();
         const uint32          bindingRevision = pInput->getInputMap().getBindingRevision() + ( pUIInputMap != nullptr ? pUIInputMap->getBindingRevision() : 0u );
         if ( _bGlyphStyleKnown == SW_TRUE && ( style != _glyphStyle || bindingRevision != _glyphBindingRevision ) )
             ++_glyphRevision; // 트리마다의 레이아웃이 위젯에 알린다(`UILayoutPass::update`)
@@ -948,7 +959,7 @@ namespace sw
     {
         unique_ptr<UIScreen> screen = std::move( _listScreen[index] );
         _listScreen.erase( _listScreen.begin() + index );
-        _input.removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
+        _input->removeScreen( *screen ); // 포인터와 포커스가 트리를 놓는다(트리가 지워질 때 포커스 매니저에게 알릴 일이 없다)
         screen->_pUISystem = nullptr;
     }
 
@@ -973,7 +984,7 @@ namespace sw
         UIScreen* pOldActive = findScreen( _activeScreen );
         if ( pNewActive != pOldActive )
         {
-            UIFocusManager& focus = _input.getFocusManager();
+            UIFocusManager& focus = _input->getFocusManager();
             if ( pOldActive != nullptr && focus.getFocusedTree() == &pOldActive->getTree() )
             {
                 pOldActive->_lastFocused = focus.getFocusedWidget();
@@ -981,11 +992,11 @@ namespace sw
             }
             _activeScreen = pNewActive != nullptr ? pNewActive->_handle : kInvalidUIScreenHandle;
             if ( pNewActive != nullptr )
-                _input.restoreFocus( *pNewActive );
+                _input->restoreFocus( *pNewActive );
         }
 
         // UI 액션은 활성 화면이 있을 때만 받는다. HUD 만 있으면 패드 A 는 게임의 것이다(UI 맵이 없으면 아무것도 하지 않는다).
-        _input.syncInputLayers( pNewActive, _pauseMenuDocument.empty() == false );
+        _input->syncInputLayers( pNewActive, _pauseMenuDocument.empty() == false );
         syncPauseRequest();
     }
 
@@ -1046,7 +1057,7 @@ namespace sw
     void UISubsystem::setPauseMenuDocument( string_view documentPath )
     {
         _pauseMenuDocument = documentPath;
-        _input.syncInputLayers( getActiveScreen(), _pauseMenuDocument.empty() == false );
+        _input->syncInputLayers( getActiveScreen(), _pauseMenuDocument.empty() == false );
     }
 
     UserSettingsSubsystem* UISubsystem::findUserSettings() const
@@ -1154,7 +1165,7 @@ namespace sw
         // 이어 붙이기와 같은 내용 비교(사각형 수 × 144 바이트씩)를 건너뛴다. 움직이는 화면 마커만 있는 프레임이 이 길이다(앵커만 바뀐다).
         // 판정 순서(프레임 조건 → 트리마다 같은 트리인지 → `canReuseOutput`)를 바꾸지 않는다 — 재사용을 잘못 고르면 화면이 깜박인다.
         // 개발 겹치기 화면은 이 목록에 들지 않는다(위에서 따로 칠했다) — 재사용 판정에서도 뺀다.
-        const bool bFocusRingMode = _input.getInputMode() == UIInputMode::Navigation && _input.getFocusManager().getFocusedTree() != nullptr;
+        const bool bFocusRingMode = _input->getInputMode() == UIInputMode::Navigation && _input->getFocusManager().getFocusedTree() != nullptr;
         const bool bReusableFrame = bFocusRingMode == false && _bOnScreenSuppressed == SW_FALSE;
         bool       bUnchanged     = _paintState.canReuseLastCanvas( bReusableFrame, getGameScreenCount(), _viewport._physicalSize );
         size_t     paintedIndex   = 0;
@@ -1190,9 +1201,9 @@ namespace sw
             WidgetTree& tree = screen->getTree();
             paintedCount += UIPaintContext::paint( tree, context, painter, target );
             // 포커스 테두리는 패드나 키보드로 다룰 때만 그린다(언리얼 CommonUI, 콘솔 게임과 같다). 그 화면 위, 위 화면 아래에 놓는다.
-            if ( _input.getInputMode() != UIInputMode::Navigation || _input.getFocusManager().getFocusedTree() != &tree )
+            if ( _input->getInputMode() != UIInputMode::Navigation || _input->getFocusManager().getFocusedTree() != &tree )
                 continue;
-            const Widget* pFocused = tree.findWidgetByID( _input.getFocusManager().getFocusedWidget() );
+            const Widget* pFocused = tree.findWidgetByID( _input->getFocusManager().getFocusedWidget() );
             if ( pFocused != nullptr && pFocused->isVisible() )
                 UIPaintContext::paintFocusRing( *pFocused, painter );
         }

@@ -500,7 +500,7 @@ namespace sw
             return false;
         leaveActivity( rescuer );
         restoreInjured( target );
-        target._hookTimer    = 0.0f;
+        target._hookStageRemaining.clear();
         target._struggleIdle = 0.0f;
         target._bStruggling  = SW_FALSE;
         pushEvent( AsymmetricHorrorEvent::Kind::Rescued, rescuer, hooked, 0.0f, target._position );
@@ -744,7 +744,7 @@ namespace sw
         _killer._carrying                  = constant::invalid_index::kInt32;
         target._position                   = position;
         target._hookStage += 1;
-        target._hookTimer    = 0.0f;
+        target._hookStageRemaining.start( rules._hook._stageTimeSeconds );
         target._struggleIdle = 0.0f;
         awardScore( _killer._score, "Hook", 1.0f );
         pushEvent( AsymmetricHorrorEvent::Kind::Hooked, survivor, hook, static_cast<float32>( target._hookStage ), position );
@@ -1157,7 +1157,7 @@ namespace sw
         {
             AsymmetricHorrorSurvivorSnapshot entry;
             entry._position       = survivor._position;
-            entry._hookTimer      = survivor._hookTimer;
+            entry._hookRemaining  = survivor._hookStageRemaining.getRemaining();
             entry._healProgress   = survivor._healing.getProgress();
             entry._bleedout       = survivor._healthMachine.isDowned() ? survivor._healthMachine.getDownedHealth() : 0.0f;
             entry._wiggleProgress = survivor._wiggleProgress;
@@ -1433,7 +1433,7 @@ namespace sw
         io.value( survivor._score );
         io.value( survivor._lastMoveSpeed );
         io.value( survivor._hasteRemaining );
-        io.value( survivor._hookTimer );
+        io.value( survivor._hookStageRemaining );
         io.value( survivor._struggleIdle );
         io.value( survivor._wiggleProgress );
         io.value( survivor._vaultRemaining );
@@ -1448,7 +1448,7 @@ namespace sw
         io.flag( survivor._bStruggling );
         io.flag( survivor._bWiggling );
         io.flag( survivor._bBledOut );
-        io.check( 0.0f <= survivor._lastMoveSpeed && 0.0f <= survivor._hookTimer && 0.0f <= survivor._struggleIdle && 0.0f <= survivor._wiggleProgress && survivor._wiggleProgress < 1.0f && 0.0f <= survivor._noiseRadius && 0 <= survivor._hookStage );
+        io.check( 0.0f <= survivor._lastMoveSpeed && 0.0f <= survivor._struggleIdle && 0.0f <= survivor._wiggleProgress && survivor._wiggleProgress < 1.0f && 0.0f <= survivor._noiseRadius && 0 <= survivor._hookStage );
     }
 
     void AsymmetricHorrorMatch::serializeStage( StateIO& io, uint32& inoutPalletCount )
@@ -1656,7 +1656,7 @@ namespace sw
             }
             case SurvivorState::Hooked:
             {
-                survivor._hookTimer += deltaTime;
+                const bool bStageEnded = survivor._hookStageRemaining.updateRepeat( step, rules._hook._stageTimeSeconds, true ); // 늦음을 다음 단계에서 뺀다
                 if ( survivor._hookStage >= 2 )
                 {
                     // 몸부림 단계에서는 멈추면 희생이 앞당겨진다.
@@ -1667,9 +1667,8 @@ namespace sw
                         return;
                     }
                 }
-                if ( survivor._hookTimer >= rules._hook._stageTimeSeconds.toSecondsFloat32() )
+                if ( bStageEnded )
                 {
-                    survivor._hookTimer = 0.0f;
                     survivor._hookStage += 1;
                     if ( survivor._hookStage >= rules._hook._stages )
                     {

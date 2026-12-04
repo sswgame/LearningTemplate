@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -115,7 +116,7 @@ namespace sw
         {
             UINotificationDef _desc{};
             uint64            _order{ 0 };
-            float32           _ageSeconds{ 0.0f };
+            RealCountdown     _remaining{}; ///< 보이는 남은 시간(보이기 시작할 때 `_desc._durationSeconds` 로 건다)
             uint32            _count{ 1 };
             WidgetID          _widget{ kInvalidWidgetID };
             bool              _bAnnounced{ false }; ///< 스크린 리더에 읽어 달라고 알렸는지 나타냅니다(보이는 글이 정해진 뒤 한 번).
@@ -124,8 +125,8 @@ namespace sw
         /** @struct FadingEntry @brief 시간이 다 돼 사라지는 중인 항목의 위젯입니다. */
         struct FadingEntry
         {
-            WidgetID _widget{ kInvalidWidgetID };
-            float32  _remainingSeconds{ 0.0f };
+            WidgetID      _widget{ kInvalidWidgetID };
+            RealCountdown _fade{}; ///< 페이드가 끝날 때까지 남은 시간
         };
 
         /** @brief 보이는 알림 중 아직 알리지 않은 것의 글(해석한 보이는 글)을 스크린 리더에 읽어 달라고 합니다. 글은 첫 레이아웃 뒤에야 정해지므로 정해진 알림부터 알린다. */

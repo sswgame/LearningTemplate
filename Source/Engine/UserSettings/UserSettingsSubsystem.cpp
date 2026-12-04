@@ -59,7 +59,7 @@ namespace sw
         , _carriedFile{}
         , _onEvent{}
         , _userFilePath{}
-        , _confirmSecondsLeft{ 0.0f }
+        , _confirm{}
         , _bUserFileLoaded{ SW_FALSE }
         , _bStartupApplied{ SW_FALSE }
         , _listStartupSchemaField{}
@@ -82,10 +82,10 @@ namespace sw
         _listState.clear();
         _carriedFile = {};
         _onEvent.clear();
-        _userFilePath       = {};
-        _confirmSecondsLeft = 0.0f;
-        _bUserFileLoaded    = SW_FALSE;
-        _bStartupApplied    = SW_FALSE;
+        _userFilePath = {};
+        _confirm.clear();
+        _bUserFileLoaded = SW_FALSE;
+        _bStartupApplied = SW_FALSE;
     }
 
     Subscription UserSettingsSubsystem::addKeyBindingInputMap( InputMap& inputMap )
@@ -675,7 +675,7 @@ namespace sw
 
         if ( confirmDuration > Duration::zero() )
         {
-            _confirmSecondsLeft      = confirmDuration.toSecondsFloat32(); // 매 프레임 줄이는 누적기라 float
+            _confirm.start( confirmDuration );
             result._bAwaitingConfirm = true;
             broadcast( {}, UserSettingEventKind::ConfirmStarted );
         }
@@ -718,9 +718,9 @@ namespace sw
 
     void UserSettingsSubsystem::confirmChanges()
     {
-        if ( _confirmSecondsLeft <= 0.0f )
+        if ( _confirm.isActive() == false )
             return;
-        _confirmSecondsLeft = 0.0f;
+        _confirm.clear();
         for ( SettingState& state : _listState )
         {
             state._bRollback = false;
@@ -732,13 +732,9 @@ namespace sw
 
     void UserSettingsSubsystem::update( float32 deltaSeconds )
     {
-        if ( _confirmSecondsLeft <= 0.0f )
-            return;
-        _confirmSecondsLeft -= deltaSeconds;
-        if ( _confirmSecondsLeft > 0.0f )
+        if ( _confirm.update( RealSeconds{ deltaSeconds } ) == false )
             return;
 
-        _confirmSecondsLeft = 0.0f;
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
             SettingState& state = _listState[settingIndex];
@@ -768,8 +764,8 @@ namespace sw
     uint32 UserSettingsSubsystem::restoreStageBaseline()
     {
         const vector<UserSettingDef>& listSetting = _schema.getSettings();
-        _confirmSecondsLeft                       = 0.0f;
-        uint32 restoredCount                      = 0;
+        _confirm.clear();
+        uint32 restoredCount = 0;
         // 기준은 설정 id 로 찾는다. 기준 뒤에 더해진 설정(게임 모듈이 더 읽었다)은 기준이 없어 그대로 둔다.
         for ( const StageBaselineValue& baseline : _listStageBaseline )
         {

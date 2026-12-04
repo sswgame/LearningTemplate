@@ -12,6 +12,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
@@ -37,7 +38,7 @@ namespace sw
         string         _speaker{};                 ///< 화자 이름입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다, 비면 이름 줄을 접습니다).
         string         _text{};                    ///< 줄의 글입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다).
         Duration       _durationSeconds{};         ///< 보이는 시간
-        float32        _remainingSeconds{ 0.0f };  ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
+        RealCountdown  _remaining{};               ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
         SoundPlayingID _voicePlayingID{};          ///< 이 줄을 낸 음성의 재생 id 입니다. 비었으면 음성이 없는 줄입니다.
         uint32         _id{ 0 };                   ///< `post` 가 돌려준 번호
         bool           _bVoicePlaying{ false };    ///< 음성이 아직 나는 중입니다(`refreshVoiceState`). 나는 동안은 시간이 다 돼도 내리지 않는다

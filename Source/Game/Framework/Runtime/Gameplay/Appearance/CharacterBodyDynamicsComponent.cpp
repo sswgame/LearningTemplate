@@ -114,11 +114,15 @@ namespace sw
         {
             if ( manual._trigger != trigger )
                 continue;
-            manual._remainingSeconds = seconds;
-            manual._strength         = strength;
+            manual._remaining.start( Duration::fromSeconds( seconds ) );
+            manual._strength = strength;
             return;
         }
-        _listManualTrigger.push_back( ManualTrigger{ trigger, seconds, strength } );
+        ManualTrigger manual{};
+        manual._trigger = trigger;
+        manual._remaining.start( Duration::fromSeconds( seconds ) );
+        manual._strength = strength;
+        _listManualTrigger.push_back( manual );
     }
 
     void CharacterBodyDynamicsComponent::clearSmears()
@@ -134,7 +138,7 @@ namespace sw
         float32 strength = 0.0f;
         for ( const ManualTrigger& manual : _listManualTrigger )
         {
-            if ( manual._trigger == trigger && manual._remainingSeconds > 0.0f )
+            if ( manual._trigger == trigger && manual._remaining.isActive() )
                 strength = MathUtil::max( strength, manual._strength );
         }
         const GameObject*                pOwner    = getOwner();
@@ -249,7 +253,7 @@ namespace sw
         updateFluids( *pAppearance, *pProfile, seconds );
         for ( ManualTrigger& manual : _listManualTrigger )
         {
-            manual._remainingSeconds = MathUtil::max( 0.0f, manual._remainingSeconds - seconds );
+            (void)manual._remaining.update( GameSeconds{ seconds } ); // 켜짐은 읽는 쪽이 isActive 로 본다
         }
     }
 

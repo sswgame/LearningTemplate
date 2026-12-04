@@ -127,7 +127,7 @@ namespace sw
         , _ffEffectID{ constant::invalid_index::kInt16 }
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
-        , _reconnectTimer{ 1.0f }
+        , _reconnectTimer{}
         , _bConnected{ SW_FALSE }
         , _bHasForceFeedback{ SW_FALSE }
         , _reservedPad{ 0 }
@@ -258,11 +258,8 @@ namespace sw
 
         if ( bWasConnected == false )
         {
-            _reconnectTimer += deltaTime;
-            if ( _reconnectTimer < 1.0f )
+            if ( _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
                 return;
-            _reconnectTimer = 0.0f;
-
             tryOpenJoystick();
             if ( _bConnected == SW_FALSE )
                 return;
@@ -286,8 +283,8 @@ namespace sw
                     // 장치가 뽑혔거나(ENODEV) 그 밖의 읽기 오류다. 연결 해제로 전환한다.
                     closeForceFeedback();
                     closeJoystick();
-                    _bConnected     = SW_FALSE;
-                    _reconnectTimer = 0.0f;
+                    _bConnected = SW_FALSE;
+                    _reconnectTimer.start( kReconnectInterval ); // 한 간격 뒤에 다시 열어 본다
                     if ( _onConnectionChanged.isBound() )
                         _onConnectionChanged( _deviceIndex, false );
                 }

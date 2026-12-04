@@ -95,6 +95,7 @@ namespace sw
         {
             PoolState state;
             state._listEncounter.resize( pool._listEncounter.size() );
+            state._interval.start( pool._intervalSeconds ); // 첫 뽑기도 한 간격 뒤다(예산 풀은 쓰지 않는다)
             _listPoolState.push_back( state );
         }
         enterPhase( _pProfile->getStartPhaseIndex().value(), -1 ); // 읽은 프로필은 시작 단계가 늘 있다
@@ -287,19 +288,16 @@ namespace sw
             }
             if ( pool._trigger != AIDirectorPoolTrigger::Interval )
                 continue;
-            PoolState&    state    = _listPoolState[poolIndex];
-            const float32 interval = pool._intervalSeconds.toSecondsFloat32();
-            state._timer += deltaTime;
-            for ( int32 tick = 0; tick < kMaxPicksPerUpdate && state._timer >= interval; ++tick )
+            PoolState&  state     = _listPoolState[poolIndex];
+            const int32 tickCount = state._interval.updateRepeatCount( GameSeconds{ deltaTime }, pool._intervalSeconds, kMaxPicksPerUpdate );
+            for ( int32 tick = 0; tick < tickCount; ++tick )
             {
-                state._timer -= interval;
                 if ( isPoolCooledDown( pool, state ) == false || _random.nextChance( pool._chance ) == false )
                     continue;
                 const optional<int32> encounterIndex = pickEncounter( static_cast<int32>( poolIndex ) );
                 if ( encounterIndex.has_value() )
                     emitPick( static_cast<int32>( poolIndex ), *encounterIndex );
             }
-            state._timer = MathUtil::min( state._timer, interval ); // 긴 멈춤 뒤 밀린 틱을 쌓아 두지 않는다
         }
     }
 
@@ -450,7 +448,7 @@ namespace sw
         builder.add( _spawnDirector.getPendingEntry() );
         for ( const PoolState& state : _listPoolState )
         {
-            builder.add( state._timer );
+            builder.add( state._interval._remaining );
             builder.add( state._budget );
             builder.add( state._lastPickTime.value_or( -1.0f ) ); // 빈 값은 -1 로 넣는다
             builder.add( state._pendingIndex );

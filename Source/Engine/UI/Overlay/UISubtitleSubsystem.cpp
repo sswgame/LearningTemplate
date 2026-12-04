@@ -105,11 +105,11 @@ namespace sw
     {
         SW_ASSERT( _config._maxVisibleLineCount > 0 ); // `configure` 전에 올리면 규칙 없이 시간을 정한다 — 기동 순서 결함
         UISubtitleLine line{};
-        line._speaker          = string{ speaker };
-        line._text             = string{ text };
-        line._durationSeconds  = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
-        line._remainingSeconds = line._durationSeconds.toSecondsFloat32();                                                                          // 남은 시간은 프레임마다 깎는 누적기라 float
-        line._id               = _lineIDAllocator.allocate();
+        line._speaker         = string{ speaker };
+        line._text            = string{ text };
+        line._durationSeconds = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
+        line._remaining.start( line._durationSeconds );
+        line._id = _lineIDAllocator.allocate();
         _listQueued.push_back( std::move( line ) );
         return _listQueued.back()._id;
     }
@@ -171,10 +171,10 @@ namespace sw
         for ( UISubtitleLine& line : _listActive )
         {
             if ( _bGamePaused == SW_FALSE || line._bRunsInGamePause )
-                line._remainingSeconds -= unscaledDeltaTime.count();
+                (void)line._remaining.update( unscaledDeltaTime ); // 내릴지는 음성과 함께 아래에서 본다
         }
         VectorUtil::removeIf( _listActive, []( const UISubtitleLine& line )
-        { return line._remainingSeconds <= 0.0f && line._bVoicePlaying == false; } );
+        { return line._remaining.isActive() == false && line._bVoicePlaying == false; } );
         // 2) 대기열: 자리가 나면 먼저 온 줄부터 올린다. 시간은 보이기 시작한 이 프레임부터 센다.
         while ( _listActive.size() < _config._maxVisibleLineCount && _listQueued.empty() == false )
         {
