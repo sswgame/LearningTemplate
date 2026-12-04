@@ -13,8 +13,8 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/PackConfig.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
-#include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 

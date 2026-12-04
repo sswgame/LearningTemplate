@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Content/Pack/PackConfig.h"
+#include "Engine/Config/PackConfig.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"

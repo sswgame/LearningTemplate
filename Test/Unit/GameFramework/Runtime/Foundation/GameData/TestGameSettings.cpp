@@ -4,8 +4,8 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/PackConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Content/Pack/PackConfig.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"

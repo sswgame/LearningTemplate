@@ -11,8 +11,8 @@
 #include "DevTools/Cook/PackCooker.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetDatabase.h"
-#include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
