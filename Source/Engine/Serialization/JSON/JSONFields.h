@@ -63,6 +63,7 @@ namespace sw
          * @brief 바깥에서 받은 문서(서비스 계정 키 파일 · 스토어 응답 · glTF 확장)를 `readProperties` 규칙으로 새 `TDef{}` 에 읽되, 모르는 키는 오류로 치지 않고 @p outListIgnoredKey 에 `<sourceName>.<키>` 로 모읍니다.
          * @details 문서의 판이 올라 키가 늘어도 읽기가 깨지지 않게 한다(언리얼 `FJsonObjectConverter` 의 `CheckFlags` · 유니티 `JsonUtility` 도 모르는 키를 넘긴다).
          *          필수 · 형식 · 범위 규칙은 같다. 우리가 쓰는 설정 파일은 오타를 잡아야 하므로 `readProperties` 다.
+         *          읽지 못한 값 · 범위 밖 값의 오류 글에는 키와 형식만 싣고 값은 싣지 않는다(스토어 응답의 영수증 · 토큰이 로그에 남지 않게).
          */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readExternal( const JSONValue& object, string_view sourceName, vector<string>& outListIgnoredKey,

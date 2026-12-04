@@ -175,9 +175,14 @@ namespace sw
             // 숫자 꼴(배열 · 축 객체)로 못 읽으면 직렬화기에 넘긴다. 객체 값을 따로 읽는 처리기 형식이 있을 수 있다.
             const bool bNumbers = prop._bIsContainer == SW_FALSE && ( field.isArray() || field.isObject() ) && JSONFieldsInternal::readNumbers( field, prop, pInstance, context );
             const bool bRead    = bNumbers || JSONSerializer::readField( field, prop, pInstance, context ) == FieldReadResult::Read;
+            // 바깥 문서(스토어 응답 · 키 파일)의 값은 오류 글에 싣지 않는다. 칸이 틀린 꼴로 와도 그 안에 영수증 · 토큰이 들 수 있다. 키와 형식만으로 고칠 곳은 안다.
+            const bool bExternal = pOutListIgnoredKey != nullptr;
             if ( bWrongLength || bRead == false )
             {
-                SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' = %# cannot be read as %#", sourceName, key, field.describe(), prop._typeName.c_str() );
+                if ( bExternal )
+                    SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as %#", sourceName, key, prop._typeName.c_str() );
+                else
+                    SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' = %# cannot be read as %#", sourceName, key, field.describe(), prop._typeName.c_str() );
                 bOk = false;
                 continue;
             }
@@ -186,7 +191,10 @@ namespace sw
             PropertyConstraints::collectPropertyRangeErrors( prop, ObjectAddress{ pInstance }, string(), listRangeError );
             for ( const string& rangeError : listRangeError )
             {
-                SW_LOG_ERROR_ID( "JSONFields.ValueOutOfRange", "%#: %#", sourceName, rangeError.c_str() );
+                if ( bExternal )
+                    SW_LOG_ERROR_ID( "JSONFields.ValueOutOfRange", "%#: '%#' is outside its declared range", sourceName, key );
+                else
+                    SW_LOG_ERROR_ID( "JSONFields.ValueOutOfRange", "%#: %#", sourceName, rangeError.c_str() );
                 bOk = false;
             }
         }
