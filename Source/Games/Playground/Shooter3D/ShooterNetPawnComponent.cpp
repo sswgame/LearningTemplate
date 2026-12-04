@@ -38,7 +38,7 @@
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
 #include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
-#include "ModuleAPI/Service/IServerKitLocator.h"
+#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"

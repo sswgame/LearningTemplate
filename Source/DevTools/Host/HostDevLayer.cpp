@@ -18,9 +18,9 @@
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 
-#include "ModuleManager/GameModuleManager.h"
-#include "ModuleManager/Host/HostLaunch.h"
-#include "ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/GameModuleManager.h"
+#include "Host/ModuleManager/Host/HostLaunch.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #include "EngineDev/Automation/IAutomationRuntime.h"
 

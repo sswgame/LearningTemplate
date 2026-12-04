@@ -431,7 +431,7 @@ namespace sw
     /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 전용 서버로 선 프로세스의 기동이 한 번 읽어 두고(`EngineStartupSettings`), 못 읽으면 서버가 서지 않습니다. */
     struct SW_API ClientOnlyTypeTable
     {
-        /** @brief 실행 파일 폴더(`ProcessRoots::_binary`) 기준 표 이름입니다 — 빌드(`Source/Server/CMakeLists.txt`)와 패키지(`package.py`)가 같은 이름을 쓴다. */
+        /** @brief 실행 파일 폴더(`ProcessRoots::_binary`) 기준 표 이름입니다 — 빌드(`Source/Host/Server/CMakeLists.txt`)와 패키지(`package.py`)가 같은 이름을 쓴다. */
         static constexpr const utf8* kTableFile = "ClientOnlyTypes.json";
 
         /** @brief @p typeName 이 이 구성이 짓지 않는 클라이언트 전용 형식이면 true 입니다. 클라이언트로 선 프로세스(배포 클라이언트 · 에디터 · 게임)는 언제나 false 입니다. */

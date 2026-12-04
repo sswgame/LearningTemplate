@@ -9,7 +9,7 @@
 
 #include "Engine/Observability/DebugChannel.h"
 
-#include "ModuleManager/Host/IServerDebugControl.h"
+#include "Host/ModuleManager/Host/IServerDebugControl.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

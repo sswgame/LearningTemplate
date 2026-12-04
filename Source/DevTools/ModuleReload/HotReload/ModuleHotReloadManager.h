@@ -35,7 +35,7 @@
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
-#include "ModuleManager/ModuleLibrary.h"
+#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {

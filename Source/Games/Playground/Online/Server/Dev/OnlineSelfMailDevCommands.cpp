@@ -26,7 +26,7 @@
 
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 
-#include "ModuleAPI/Service/IServerKitLocator.h"
+#include "Host/ModuleAPI/Service/IServerKitLocator.h"
 
 namespace sw
 {

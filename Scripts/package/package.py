@@ -271,7 +271,7 @@ def verify_package(request: PackageRequest, staging_dir: Path) -> None:
     list_source_mod = [path.parent.name for path in (staging_dir / MOD_FOLDER_NAME).glob("*/content") if path.is_dir()]
     if list_source_mod:
         raise PackageError(f"source mods leaked into the package (a shipping game reads only content.pack): {', '.join(list_source_mod)}")
-    # 표가 없는 서버는 씬의 클라이언트 전용 컴포넌트마다 모르는 형식 오류를 낸다 — 서버 구성 빌드(Source/Server/CMakeLists.txt)가 쓴다.
+    # 표가 없는 서버는 씬의 클라이언트 전용 컴포넌트마다 모르는 형식 오류를 낸다 — 서버 구성 빌드(Source/Host/Server/CMakeLists.txt)가 쓴다.
     if request.target == "Server" and (staging_dir / CLIENT_ONLY_TYPE_TABLE).is_file() is False:
         raise PackageError(f"{CLIENT_ONLY_TYPE_TABLE} is missing from the server package - build the Server target type (it writes Bin/{CLIENT_ONLY_TYPE_TABLE})")
     other_target = "Client" if request.target == "Server" else "Server"

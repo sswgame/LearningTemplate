@@ -11,7 +11,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentHash.h"
 
-#include "ModuleManager/ModuleInstanceUtil.h"
+#include "Host/ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -25,9 +25,8 @@
     #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
     #include "Engine/Module/ModuleCatalog.h"
 
-    #include "ModuleAPI/Service/IModuleStateTable.h"
-
-    #include "ModuleManager/ModuleCatalogLoader.h"
+    #include "Host/ModuleAPI/Service/IModuleStateTable.h"
+    #include "Host/ModuleManager/ModuleCatalogLoader.h"
 
 namespace sw
 {

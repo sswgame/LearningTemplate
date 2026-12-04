@@ -12,9 +12,9 @@
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
-#include "ModuleAPI/ABI/ModuleABIMacros.h"
-#include "ModuleAPI/Export/ModuleForwardUtil.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/ABI/ModuleABIMacros.h"
+#include "Host/ModuleAPI/Export/ModuleForwardUtil.h"
 
 namespace sw
 {

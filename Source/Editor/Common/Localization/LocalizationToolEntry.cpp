@@ -12,7 +12,7 @@
 #include "Editor/Common/Localization/LocalizationTools.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "ModuleAPI/ABI/EditorAPI.h"
+#include "Host/ModuleAPI/ABI/EditorAPI.h"
 
 namespace sw::editor
 {

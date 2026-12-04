@@ -15,7 +15,7 @@
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 
-#include "ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 namespace sw
 {

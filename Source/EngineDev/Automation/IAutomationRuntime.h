@@ -43,7 +43,7 @@ namespace sw
 {
     class CommandLine;
     class Engine;
-    class IAutomationShutdownWatch; // 정의는 호스트 창구 `ModuleManager/Host/IHostDevLayer.h`(배포 App 도 받는다)
+    class IAutomationShutdownWatch; // 정의는 호스트 창구 `Host/ModuleManager/Host/IHostDevLayer.h`(배포 App 도 받는다)
     struct CommandletState;
 
     /**

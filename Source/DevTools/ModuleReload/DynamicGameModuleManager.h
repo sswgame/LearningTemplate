@@ -13,9 +13,8 @@
 
 #include "DevTools/ModuleReload/HotReload/IReloadableModuleClient.h"
 
-#include "ModuleAPI/Service/IModuleCompiler.h"
-
-#include "ModuleManager/GameModuleManager.h"
+#include "Host/ModuleAPI/Service/IModuleCompiler.h"
+#include "Host/ModuleManager/GameModuleManager.h"
 
 namespace sw
 {

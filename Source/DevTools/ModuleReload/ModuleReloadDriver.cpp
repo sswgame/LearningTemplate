@@ -17,9 +17,8 @@
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
-#include "ModuleAPI/Service/IModuleCompiler.h"
-
-#include "ModuleManager/ModuleCatalogLoader.h"
+#include "Host/ModuleAPI/Service/IModuleCompiler.h"
+#include "Host/ModuleManager/ModuleCatalogLoader.h"
 
 #include "sw/config/ConfigConstants.h"
 

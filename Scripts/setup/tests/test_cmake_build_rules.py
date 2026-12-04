@@ -280,7 +280,7 @@ def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) ->
 
 class ShippingLinkCheckTest(unittest.TestCase):
     RUNTIME = {
-        "App": ("Source/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "GF_Housing", "unofficial::imgui", "ws2_32"]),
+        "App": ("Source/Host/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "GF_Housing", "unofficial::imgui", "ws2_32"]),
         "Engine": ("Source/Engine/", ["Core"]),
         "Core": ("Source/Core/", []),
         "GameFramework": ("Source/GameFramework/", ["Engine"]),
@@ -307,11 +307,11 @@ class ShippingLinkCheckTest(unittest.TestCase):
     def test_targets_inside_any_generator_expression_are_followed(self) -> None:
         for link in ("$<LINK_LIBRARY:WHOLE_ARCHIVE,DevTools>", "$<$<CONFIG:Release>:$<LINK_ONLY:DevTools>>"):
             with self.subTest(link=link):
-                graph = {"App": ("Source/App/", [link]), "DevTools": ("Source/DevTools/", [])}
+                graph = {"App": ("Source/Host/App/", [link]), "DevTools": ("Source/DevTools/", [])}
                 self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/DevTools/)"])
 
     def test_dev_folder_targets_are_dev_kind(self) -> None:
-        graph = {"App": ("Source/App/", ["A", "B"]), "A": ("Source/Games/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
+        graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Games/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
         self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Games/Playground/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
 
 

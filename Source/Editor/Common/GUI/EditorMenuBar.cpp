@@ -26,7 +26,7 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
-#include "ModuleAPI/Service/IModuleCompiler.h"
+#include "Host/ModuleAPI/Service/IModuleCompiler.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -5,7 +5,7 @@ description: Hardens code against vulnerabilities. Use when auditing an input ha
 
 # 보안과 강화
 
-바깥 입력은 모두 적대적이라 보고, 비밀 값은 지키고, 권한 확인은 빼지 않는다. 보안은 단계가 아니라 사용자 데이터 · 인증 · 바깥 시스템에 닿는 모든 줄의 제약이다. 대상은 `Source/Server` · Online 키트(소켓 · 영수증 · 로그인) · 네트워크 파서 · 파일 · 에셋 읽기다.
+바깥 입력은 모두 적대적이라 보고, 비밀 값은 지키고, 권한 확인은 빼지 않는다. 보안은 단계가 아니라 사용자 데이터 · 인증 · 바깥 시스템에 닿는 모든 줄의 제약이다. 대상은 `Source/Host/Server` · Online 키트(소켓 · 영수증 · 로그인) · 네트워크 파서 · 파일 · 에셋 읽기다.
 
 ## 언제
 

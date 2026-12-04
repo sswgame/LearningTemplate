@@ -7652,7 +7652,7 @@
         "Source/Engine/Base",
         "Source/Engine/Object",
         "Source/Engine/Scene",
-        "Source/ModuleManager",
+        "Source/Host/ModuleManager",
         "Source/GameFramework/Runtime/World",
         "Source/GameFramework/Runtime/Foundation/Flow",
         "Source/GameFramework/Runtime/Foundation/GameFeature",
@@ -7668,7 +7668,7 @@
         "Source/Engine/Base",
         "Source/Engine/Object",
         "Source/Engine/Scene",
-        "Source/ModuleManager",
+        "Source/Host/ModuleManager",
         "Source/GameFramework/Runtime/World",
         "Source/GameFramework/Runtime/Foundation/Flow",
         "Source/GameFramework/Runtime/Foundation/GameFeature",
@@ -7694,7 +7694,7 @@
     },
     "drain": {
       "paths": [
-        "Source/Server",
+        "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
         "Source/GameFramework"
@@ -7703,7 +7703,7 @@
     },
     "drained": {
       "paths": [
-        "Source/Server",
+        "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
         "Source/GameFramework"
@@ -7712,7 +7712,7 @@
     },
     "draining": {
       "paths": [
-        "Source/Server",
+        "Source/Host/Server",
         "Source/Engine/Server",
         "Source/Engine/Config",
         "Source/GameFramework"
@@ -8155,7 +8155,7 @@
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
         "Source/Games/Playground/Online",
-        "Source/Server",
+        "Source/Host/Server",
         "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
         "Test/Unit/Core/File/TestFile.cpp",
@@ -8177,7 +8177,7 @@
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
         "Source/Games/Playground/Online",
-        "Source/Server",
+        "Source/Host/Server",
         "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
         "Test/Unit/Core/File/TestFile.cpp",

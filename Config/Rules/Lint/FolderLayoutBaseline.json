@@ -69,7 +69,7 @@
     "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.cpp": {"stem:Types": 1},
     "Source/GameFramework/Runtime/Online/Ledger/LedgerTypes.h": {"stem:Types": 1, "main-type": 1},
     "Test/Unit/GameFramework/Runtime/Online/Ledger/TestLedgerTypes.cpp": {"stem:Types": 1},
-    "Source/ModuleAPI/ABI/ModuleHandles.h": {"main-type": 1},
-    "Source/ModuleAPI/Service/GameSubsystemBinding.h": {"main-type": 1}
+    "Source/Host/ModuleAPI/ABI/ModuleHandles.h": {"main-type": 1},
+    "Source/Host/ModuleAPI/Service/GameSubsystemBinding.h": {"main-type": 1}
   }
 }
