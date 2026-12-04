@@ -194,7 +194,7 @@ namespace sw
                 return true;
             } );
             if ( bComplete == false && _bCancel.load( std::memory_order_relaxed ) == false )
-                SW_LOG_WARNING_ID( "FileWatchService.WatchTreeCouldNot", "Watch tree '%#' could not be listed completely - files removed below it are not reported", folderPath.str() );
+                SW_LOG_WARNING_ID( "FileChangeWatcher.WatchTreeCouldNot", "Watch tree '%#' could not be listed completely - files removed below it are not reported", folderPath.str() );
             return bComplete && _bCancel.load( std::memory_order_relaxed ) == false;
         }
 
@@ -334,7 +334,7 @@ namespace sw
         }
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
         if ( pTaskManager != nullptr && _scanStage.isValid() )
-            pTaskManager->waitStage( _scanStage, "FileWatchService::~FileWatchService" );
+            pTaskManager->waitStage( _scanStage, "FileChangeWatcher::~FileChangeWatcher" );
     }
 
     Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
@@ -342,7 +342,7 @@ namespace sw
         const DiskPath normalizedFolder = folder.join( {} );
         if ( normalizedFolder.empty() )
         {
-            SW_LOG_WARNING_ID( "FileWatchService.EmptyFolder", "File watch: the folder is empty (no content root folder) - hot reload is off" );
+            SW_LOG_WARNING_ID( "FileChangeWatcher.EmptyFolder", "File watch: the folder is empty (no content root folder) - hot reload is off" );
             return {};
         }
         const optional<uint64> rootID = acquireRoot( normalizedFolder, depth );
@@ -358,7 +358,7 @@ namespace sw
         entry._onMatch          = onMatch;
         const uint64 id         = entry._id;
         _listWatch.push_back( std::move( entry ) );
-        SW_LOG_TRACE_ID( "FileWatchService.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( listExtension.size() ) );
+        SW_LOG_TRACE_ID( "FileChangeWatcher.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( listExtension.size() ) );
         return _subscriptions.issue( id );
     }
 
@@ -369,7 +369,7 @@ namespace sw
         expected<FileWatchPolicy> policy = ConfigSubsystem::readConfig( FileWatchPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "FileWatchService.NoPolicy", "File watch: %# (%#) - nothing is watched", policy.error().message(), policy.error().detail() );
+            SW_LOG_ERROR_ID( "FileChangeWatcher.NoPolicy", "File watch: %# (%#) - nothing is watched", policy.error().message(), policy.error().detail() );
             return false;
         }
         _policy = std::move( *policy );
@@ -392,12 +392,12 @@ namespace sw
         if ( pWatcher == nullptr )
         {
             // 웹은 브라우저 파일 시스템에 바깥 편집이 없어 설계상 없는 것이므로 경고 대신 정보 한 줄을 남긴다.
-            SW_LOG_INFO_ID( "FileWatchService.NoNativeWatcher", "File watch: this platform has no OS file watcher - '%#' is not watched", folder.str() );
+            SW_LOG_INFO_ID( "FileChangeWatcher.NoNativeWatcher", "File watch: this platform has no OS file watcher - '%#' is not watched", folder.str() );
             return nullopt;
         }
         if ( pWatcher->startWatching( folder, depth ) == false )
         {
-            SW_LOG_ERROR_ID( "FileWatchService.FailedStartWatching", "File watch: failed to start watching %#", folder.str() );
+            SW_LOG_ERROR_ID( "FileChangeWatcher.FailedStartWatching", "File watch: failed to start watching %#", folder.str() );
             return nullopt;
         }
         Root root{};
@@ -456,7 +456,7 @@ namespace sw
     void FileChangeWatcher::waitForScan()
     {
         if ( _scanStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitStage( _scanStage, "FileWatchService::waitForScan" );
+            engine::getSubsystem<TaskSubsystem>().waitStage( _scanStage, "FileChangeWatcher::waitForScan" );
     }
 
     void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
@@ -468,7 +468,7 @@ namespace sw
         if ( poll._bWatchLost )
         {
             // 워커가 이유를 이미 오류로 남겼다. 다시 걸어도 같은 실패가 되풀이되므로 감시를 내리고, 마지막 리스캔은 모은 사건과 함께 처리한다.
-            SW_LOG_ERROR_ID( "FileWatchService.WatchingStopped", "File watch: watching of '%#' stopped - its changes are no longer reported", root._path );
+            SW_LOG_ERROR_ID( "FileChangeWatcher.WatchingStopped", "File watch: watching of '%#' stopped - its changes are no longer reported", root._path );
             root._pWatcher->stopWatching();
             root._pWatcher.reset();
         }

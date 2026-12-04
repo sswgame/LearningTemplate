@@ -169,6 +169,6 @@ SW_TEST_CASE( MemoryBenchTest, WipeCost, ._tags = "bench", ._disabledReason = "b
         Memory::secureZero( arrPacket, kPacketSize );
     }
     const int64 nanosPer1000 = watch.getElapsed().toNanoseconds() * 1000 / static_cast<int64>( MemoryBenchInternal::kOpsPerThread );
-    SW_LOG_INFO_ID( "MemoryBenchTest.WipeCost", "wipe %# B: %# ns per 1000", kPacketSize, nanosPer1000 );
+    SW_LOG_INFO_ID( "MemoryBenchTest.SecureZeroCost", "secureZero %# B: %# ns per 1000", kPacketSize, nanosPer1000 );
     SW_EXPECT_TRUE( nanosPer1000 >= 0 );
 }

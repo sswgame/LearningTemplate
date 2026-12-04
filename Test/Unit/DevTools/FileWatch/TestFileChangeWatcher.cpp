@@ -1,5 +1,5 @@
 /**
- * @file TestFileWatchService.cpp
+ * @file TestFileChangeWatcher.cpp
  * @brief 파일 감시 창구가 감시자를 루트마다 하나씩 나눠 쓰고, 잠잠해진 변경을 한 묶음으로 나눠 주고, 알림을 잃어도 스냅숏과 디스크를 견줘 받는 쪽의 집합을 디스크와 같게 맞추는지 확인한다(nogpu).
  * @details OS 감시자 대신 가짜 감시자를 쓴다. 넘침은 감시자가 내는 리스캔 신호(이름이 빈 Modified)를 직접 넣어 만든다.
  */
@@ -193,10 +193,10 @@ namespace
 } // namespace
 
 /**
- * @brief [FileWatchServiceTest] 이미 보는 트리 안의 폴더는 그 감시자를 같이 쓰고, 트리 밖은 감시자를 하나 더 띄운다. 마지막 감시가 빠지면 감시자를 내린다
+ * @brief [FileChangeWatcherTest] 이미 보는 트리 안의 폴더는 그 감시자를 같이 쓰고, 트리 밖은 감시자를 하나 더 띄운다. 마지막 감시가 빠지면 감시자를 내린다
  * @details 변이: 감시마다 감시자를 띄우면(예전 — 설정 · 데이터 폴더 · 에디터 · 핫 리로드가 저마다) 첫 묶음의 루트 수가 진다.
  */
-SW_TEST_CASE( FileWatchServiceTest, RootsAreSharedAndReleased )
+SW_TEST_CASE( FileChangeWatcherTest, RootsAreSharedAndReleased )
 {
     ServiceFixture fixture;
     Receiver       receiver;
@@ -215,8 +215,8 @@ SW_TEST_CASE( FileWatchServiceTest, RootsAreSharedAndReleased )
     SW_EXPECT_NULL( fixture._listOpen[0] );
 }
 
-/** @brief [FileWatchServiceTest] 접두사 · 확장자 · 깊이가 맞는 구독자만 받고, 한 묶음에 같은 파일의 같은 동작은 한 번이다(지움 → 만듦은 차례 그대로) */
-SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
+/** @brief [FileChangeWatcherTest] 접두사 · 확장자 · 깊이가 맞는 구독자만 받고, 한 묶음에 같은 파일의 같은 동작은 한 번이다(지움 → 만듦은 차례 그대로) */
+SW_TEST_CASE( FileChangeWatcherTest, OneBatchPerFrameReachesOnlyMatchingWatches )
 {
     ServiceFixture     fixture;
     Receiver           data;
@@ -249,12 +249,12 @@ SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
 }
 
 /**
- * @brief [FileWatchServiceTest] 알림을 잃은 뒤(넘침) 받는 쪽이 보는 파일 집합이 디스크와 같다 — 파일을 만들고 지우고 옮기고 시각을 지켜 복사하고 고친 뒤
+ * @brief [FileChangeWatcherTest] 알림을 잃은 뒤(넘침) 받는 쪽이 보는 파일 집합이 디스크와 같다 — 파일을 만들고 지우고 옮기고 시각을 지켜 복사하고 고친 뒤
  * @details 변이: 리스캔이 "직전 비우기 이후 mtime" 인 파일만 Modified 로 되찾으면(예전) 지운 · 옮긴 파일의 옛 자리가 집합에 남고, 시각을 지킨 복사본이 빠진다.
  *          훑기를 낸 `update` 안에서는 아무것도 나눠 주지 않는다 — 훑기는 워커에서 돌고 결과는 다음 `update` 가 가져간다(프레임을 막지 않는다).
  *          넘침은 손으로 넣으니(`pushOverflow`) 파일 수는 판정과 무관하다. 5,000 개는 부하가 있으면 케이스 시한(30 초)을 넘었다.
  */
-SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
+SW_TEST_CASE( FileChangeWatcherTest, RescanAfterOverflowMatchesDisk )
 {
     constexpr uint32   kFileCount = 500;
     constexpr uint32   kGroup     = 100;
@@ -310,10 +310,10 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
 }
 
 /**
- * @brief [FileWatchServiceTest] 폴더를 옮기면(OS 는 폴더 이름 사건 둘만 준다) 안의 파일을 옛 자리에서 지우고 새 자리에 더한다
+ * @brief [FileChangeWatcherTest] 폴더를 옮기면(OS 는 폴더 이름 사건 둘만 준다) 안의 파일을 옛 자리에서 지우고 새 자리에 더한다
  * @details 변이: 폴더 사건을 그대로 넘기기만 하면 받는 쪽 색인에 옛 경로가 남고 새 경로가 빠진다.
  */
-SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
+SW_TEST_CASE( FileChangeWatcherTest, FolderMoveExpandsToFiles )
 {
     const AbsolutePath root = makeFolder( "FolderMove" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "before" ) ).has_value() );
@@ -339,10 +339,10 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
 }
 
 /**
- * @brief [FileWatchServiceTest] 루트의 마지막 사건 뒤 조용함 시간 동안 조용해야 한 묶음으로 넘기고, 쓰기가 이어져도 최대 보류가 지나면 넘긴다
+ * @brief [FileChangeWatcherTest] 루트의 마지막 사건 뒤 조용함 시간 동안 조용해야 한 묶음으로 넘기고, 쓰기가 이어져도 최대 보류가 지나면 넘긴다
  * @details 변이: 조용함 시간 없이 프레임마다 넘기면 첫 `update` 에서 받는다. 최대 보류가 없으면 끊이지 않는 쓰기 동안 끝내 받지 못한다.
  */
-SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
+SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
 {
     ServiceFixture     fixture{ 100, 1000 };
     Receiver           receiver;
