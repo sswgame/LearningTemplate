@@ -18,6 +18,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLConnectionState.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
@@ -61,18 +62,14 @@ namespace sw
                 return result;
             }
 
-            static const SQLDialect& getDialect()
-            {
-                static const SQLDialect s_dialect{ "postgres",
-                                                   "BYTEA",
-                                                   "TEXT COLLATE \"C\"",
-                                                   "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY",
-                                                   "BEGIN ISOLATION LEVEL SERIALIZABLE",
-                                                   "SELECT nextval( 'sw_commit_version' )",
-                                                   "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
-                                                   "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
-                return s_dialect;
-            }
+            static constexpr SQLDialect kDialect{ "postgres",
+                                                  "BYTEA",
+                                                  "TEXT COLLATE \"C\"",
+                                                  "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY",
+                                                  "BEGIN ISOLATION LEVEL SERIALIZABLE",
+                                                  "SELECT nextval( 'sw_commit_version' )",
+                                                  "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
+                                                  "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
 
             static void ignoreNotice( void* pArgument, const utf8* pMessage )
             {
@@ -118,10 +115,9 @@ namespace sw
             public:
                 explicit PostgresConnection( PGconn* pConnection )
                     : _mapStatementName{}
-                    , _lastError{}
+                    , _state{}
                     , _pConnection{ pConnection }
                     , _statementIDs{}
-                    , _bAlive{ SW_TRUE }
                 {
                 }
 
@@ -129,7 +125,7 @@ namespace sw
 
                 SQLResult execute( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet ) override
                 {
-                    _lastError.clear();
+                    _state.beginCall();
                     if ( pOutRowSet != nullptr )
                         pOutRowSet->clear();
                     SQLResult                prepareResult = SQLResult::Ok;
@@ -142,14 +138,14 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax512> lastError;
                         lastError.appendFormat( "%#: %#", encoded.error().message(), encoded.error().detail() );
-                        _lastError = string( lastError.view() );
+                        _state.setError( lastError.view() );
                         return SQLResult::Error;
                     }
                     ScopedResult    result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
                                                             parameters._listFormat.data(), 1 ) };
                     const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
                     if ( sqlResult != SQLResult::Ok )
-                        return fail( sqlResult, result.get() );
+                        return finish( sqlResult, result.get() );
                     if ( pOutRowSet != nullptr )
                     {
                         const expected<void> read = readRows( result.get(), *pOutRowSet );
@@ -157,7 +153,7 @@ namespace sw
                         {
                             StringBuilder<constant::buffer::kMax512> lastError;
                             lastError.appendFormat( "%#: %#", read.error().message(), read.error().detail() );
-                            _lastError = string( lastError.view() );
+                            _state.setError( lastError.view() );
                             pOutRowSet->clear();
                             return SQLResult::Error;
                         }
@@ -166,7 +162,7 @@ namespace sw
                         const bool  bHasRowCount = pAffected != nullptr && pAffected[0] != '\0';
                         if ( bHasRowCount && StringUtil::parseInt64( pAffected, pOutRowSet->_affectedRowCount ) == false )
                         {
-                            _lastError = "PQcmdTuples returned a non-numeric row count";
+                            _state.setError( "PQcmdTuples returned a non-numeric row count" );
                             return SQLResult::Error;
                         }
                     }
@@ -175,18 +171,17 @@ namespace sw
 
                 SQLResult executeScript( string_view sql ) override
                 {
-                    _lastError.clear();
+                    _state.beginCall();
                     if ( sql.empty() )
                         return SQLResult::Ok;
-                    const string    text( sql );
-                    ScopedResult    result{ PQexec( _pConnection, text.c_str() ) };
-                    const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
-                    return sqlResult == SQLResult::Ok ? sqlResult : fail( sqlResult, result.get() );
+                    const string text( sql );
+                    ScopedResult result{ PQexec( _pConnection, text.c_str() ) };
+                    return finish( toSQLResult( result.get(), _pConnection ), result.get() );
                 }
 
-                const SQLDialect& getDialect() const override { return PostgresDriverInternal::getDialect(); }
-                const utf8*       getLastErrorText() const override { return _lastError.c_str(); }
-                bool              isAlive() const override { return _bAlive == SW_TRUE && PQstatus( _pConnection ) == CONNECTION_OK; }
+                const SQLDialect& getDialect() const override { return PostgresDriverInternal::kDialect; }
+                const utf8*       getLastErrorText() const override { return _state.getLastErrorText(); }
+                bool              isAlive() const override { return _state.isAlive() && PQstatus( _pConnection ) == CONNECTION_OK; }
 
             private:
                 struct PreparedStatement
@@ -211,7 +206,7 @@ namespace sw
                     const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
                     if ( sqlResult != SQLResult::Ok )
                     {
-                        outFailure = fail( sqlResult, result.get() );
+                        outFailure = finish( sqlResult, result.get() );
                         return nullptr;
                     }
                     return &_mapStatementName.emplace( key, statement ).first->second;
@@ -242,21 +237,18 @@ namespace sw
                     return {};
                 }
 
-                SQLResult fail( SQLResult result, const PGresult* pResult )
+                /** @brief 결과를 돌려줍니다. 실패의 오류 글은 결과의 글이고, 결과가 없거나 글이 비면 연결의 글이다. */
+                SQLResult finish( SQLResult result, const PGresult* pResult )
                 {
                     const utf8* pMessage = pResult != nullptr ? PQresultErrorMessage( pResult ) : nullptr;
-                    _lastError           = ( pMessage != nullptr && pMessage[0] != '\0' ) ? pMessage : PQerrorMessage( _pConnection );
-                    if ( result == SQLResult::ConnectionLost )
-                        _bAlive = SW_FALSE;
-                    return result;
+                    return _state.finish( result, ( pMessage != nullptr && pMessage[0] != '\0' ) ? pMessage : PQerrorMessage( _pConnection ) );
                 }
 
             private:
                 unordered_map<string, PreparedStatement> _mapStatementName;
-                string                                   _lastError;
+                SQLConnectionState                       _state;
                 PGconn*                                  _pConnection;
                 IDAllocator<uint32>                      _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
-                uint8                                    _bAlive;
             };
         };
     } // namespace

@@ -76,18 +76,6 @@ namespace sw
                 return outFile._name.empty() == false;
             }
 
-            static void removeCarriageReturns( string& inoutText )
-            {
-                string text;
-                text.reserve( inoutText.size() );
-                for ( const utf8 ch : inoutText )
-                {
-                    if ( ch != '\r' )
-                        text.push_back( ch );
-                }
-                inoutText.swap( text );
-            }
-
             static void rollback( ISQLConnection& connection ) { (void)connection.executeScript( "ROLLBACK" ); } // 이미 실패한 트랜잭션의 정리다 — 원래 오류를 돌려준다
 
             /** @brief 대상이 "<번호> <무엇>" 인 마이그레이션 오류입니다. */
@@ -253,7 +241,7 @@ namespace sw
                 errorBuilder.appendFormat( "%#", path );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "cannot read migration file", errorBuilder.view() } );
             }
-            SQLMigrationRunnerInternal::removeCarriageReturns( migration._sql );
+            migration._sql = StringUtil::replace( migration._sql, "\r", "" ); // 체크아웃의 줄 끝이 달라도 같은 체크섬이다
         }
         return {};
     }
