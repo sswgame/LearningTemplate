@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Client/Automation/Runner/AutomationSessionSubsystem.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

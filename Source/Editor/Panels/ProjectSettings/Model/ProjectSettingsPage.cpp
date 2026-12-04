@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/LogOnce.h"
 
-#include "DevTools/AssetReload/ConfigHotReloadSubsystem.h"
+#include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"

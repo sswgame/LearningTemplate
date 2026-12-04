@@ -6,7 +6,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "DevTools/Console/DevConsole.h"
+#include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 

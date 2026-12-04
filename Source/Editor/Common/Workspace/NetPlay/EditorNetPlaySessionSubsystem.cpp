@@ -21,7 +21,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/WallClock.h"
 
-#include "DevTools/Profiling/ProfilerTraceExport.h"
+#include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Editor/Common/EditorThreadAccess.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"

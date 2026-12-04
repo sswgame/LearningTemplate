@@ -3,7 +3,7 @@
  * @brief 외부 프로파일러 출력(`IProfilerBackend`)의 활성 칸과 계측 지점의 프로세스 수명 저장소입니다.
  *
  * [켜는 법]
- * 개발 빌드에서도 기본은 꺼짐입니다. 출력 구현(Tracy — `DevTools/Profiling/Tracy/TracyProfilerBackend`)은 개발 도구에 있고, 켜는 쪽이 `startBackend` 로 꽂습니다
+ * 개발 빌드에서도 기본은 꺼짐입니다. 출력 구현(Tracy — `Dev/Tools/Profiling/Tracy/TracyProfilerBackend`)은 개발 도구에 있고, 켜는 쪽이 `startBackend` 로 꽂습니다
  * (`-gv_tracy=1` 은 `ProfilerLaunchSubsystem` 가 기동 단계에, 에디터 프로파일러 패널의 "Tracy 열기" 는 실행 중에). 엔진은 어떤 외부 프로파일러인지 모릅니다.
  *
  * [Shipping]

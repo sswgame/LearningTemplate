@@ -7,6 +7,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -22,9 +25,6 @@
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
-
-#include "EngineDev/Automation/AutomationWatchComponent.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

@@ -8,7 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "DevTools/RenderDoc/RenderDocCapture.h"
+#include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Backend/Model/FileDialog.h"

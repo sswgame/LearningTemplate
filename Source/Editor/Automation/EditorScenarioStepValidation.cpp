@@ -4,7 +4,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "EngineDev/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
 
 namespace sw::editor
 {

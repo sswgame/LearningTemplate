@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "DevTools/Client/Automation/Scenario/ScreenStabilityState.h"
+#include "Dev/Tools/Client/Automation/Scenario/ScreenStabilityState.h"
 
 namespace sw
 {

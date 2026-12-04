@@ -4,6 +4,8 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Automation/AutomationScenario.h"
+
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
@@ -15,8 +17,6 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-
-#include "EngineDev/Automation/AutomationScenario.h"
 
 #include <imgui.h>
 #include <implot.h>

@@ -12,6 +12,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
@@ -23,8 +25,6 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

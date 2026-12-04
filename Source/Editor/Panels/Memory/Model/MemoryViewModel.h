@@ -15,8 +15,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "DevTools/Profiling/Memory/MemorySnapshot.h"
-#include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"

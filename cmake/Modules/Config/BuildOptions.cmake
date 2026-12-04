@@ -24,7 +24,7 @@ option(SW_SHIPPING_BUILD "배포용 단일 실행 파일 정적 링크 빌드 (E
 
 # 모듈(Engine · ModuleManager · RHI 백엔드 하나 · GameFramework · 키트 · 활성 게임 · DevTools)을 한 실행 파일에 정적으로 링크한다(언리얼 `IS_MONOLITHIC`).
 # 배포는 늘 켜고(아래), 개발 구성 중에는 모듈을 동적으로 올리지 못하는 플랫폼(웹 · Android — 프리셋 Web-Release · Android-Release)이 켠다.
-# 켜면 동적 로딩을 전제한 것(핫 리로드 `DevTools/ModuleReload` · 에디터 모듈 · RHI 백엔드 DLL · 모듈 매니페스트 해석)을 짓지 않고, 그 코드는 `SW_WITH_DYNAMIC_MODULES`
+# 켜면 동적 로딩을 전제한 것(핫 리로드 `Dev/Tools/ModuleReload` · 에디터 모듈 · RHI 백엔드 DLL · 모듈 매니페스트 해석)을 짓지 않고, 그 코드는 `SW_WITH_DYNAMIC_MODULES`
 # (Core/Base/BuildConfig.h)로 컴파일에서 빠진다. 배포인지(진단 · 개발 도구 · 테스트 · 자동화 실행기)는 `SW_SHIPPING_BUILD` 가 따로 정한다 — 정적 개발 구성은
 # DevTools(자동화 실행기 · 콘솔)와 테스트를 담는다(감사 P-9, 언리얼 Development + Gauntlet).
 option(SW_STATIC_MODULES "모듈을 한 실행 파일에 정적 링크 — 배포는 늘 켠다, 웹 · Android 개발 구성(Web-Release · Android-Release)도 켠다. 핫 리로드 · 에디터 없음" OFF)
@@ -41,7 +41,7 @@ option(SW_ENABLE_WAYLAND "리눅스 클라이언트에 Wayland 창 계층을 짓
 # 확인은 Orca + at-spi2 를 올린 세션에서만 한다. 확인 전이라 기본은 끈다.
 option(SW_ENABLE_ATSPI "리눅스 클라이언트에 AT-SPI 접근성 브리지를 짓는다" OFF)
 
-# 리눅스 X11 입력 주입기(`DevTools/Client/Input/Linux/XTestInputInjectorSubsystem`, 개발 명령 `input.xtest`). 선택 의존이다 — 켰는데 libxtst(pkg-config `xtst`)가 없으면
+# 리눅스 X11 입력 주입기(`Dev/Tools/Client/Input/Linux/XTestInputInjectorSubsystem`, 개발 명령 `input.xtest`). 선택 의존이다 — 켰는데 libxtst(pkg-config `xtst`)가 없으면
 # 구성을 세우지 않고 기능만 끈 채 "XTest 주입기 없음"을 알린다(`XTestInputInjectorSubsystem::isCompiledIn()` false). 패키지: libxtst-dev.
 option(SW_ENABLE_XTEST "리눅스 클라이언트에 XTest 입력 주입기를 짓는다(libxtst 가 없으면 기능을 끈다)" OFF)
 

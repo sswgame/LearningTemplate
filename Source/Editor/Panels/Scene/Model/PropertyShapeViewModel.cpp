@@ -10,6 +10,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
@@ -27,7 +29,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"

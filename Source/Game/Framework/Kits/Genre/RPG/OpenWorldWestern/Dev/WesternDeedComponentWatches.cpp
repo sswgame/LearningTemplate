@@ -6,6 +6,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -15,8 +17,6 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include <algorithm>
 

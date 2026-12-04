@@ -7,6 +7,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -19,8 +21,6 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
 
 namespace sw
 {

@@ -6,6 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorBakeSession.h"
@@ -30,8 +32,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

@@ -4,6 +4,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -11,7 +13,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

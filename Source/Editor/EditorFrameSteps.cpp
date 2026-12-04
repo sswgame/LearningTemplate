@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+
 #include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
 #include "Editor/Common/EditorProfileScope.h"
@@ -25,8 +27,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
-
-#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 #include <imgui.h>
 

@@ -11,6 +11,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -25,8 +27,6 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

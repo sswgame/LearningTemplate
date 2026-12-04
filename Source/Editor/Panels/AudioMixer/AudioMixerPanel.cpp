@@ -11,6 +11,8 @@
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -22,8 +24,6 @@
 #include "Editor/Panels/AudioMixer/Model/AudioMixerViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

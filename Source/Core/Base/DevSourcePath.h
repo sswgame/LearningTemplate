@@ -153,13 +153,13 @@ namespace sw
         return false;
     }
 
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/DevTools/Network/NetEmulationSubsystem.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
     static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Playground/Dev/PlaygroundAutoplay.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Developer/GameSettingsLaunchOverride.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/EngineDev/Network/FileserveClient.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/FileserveClient.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Playground/DevilComponent.cpp" ) == false );
@@ -174,7 +174,7 @@ namespace sw
     static_assert( isTestSourcePath( "/home/u/Repo/Test/Integration/Fuzz/FuzzEngineScope.cpp" ) );
     static_assert( isTestSourcePath( "D:/Test/Unit/Repo/Source/Engine/Audio/Mixer.cpp" ) == false ); // 체크아웃 경로의 같은 이름은 세지 않는다
     static_assert( isTestSourcePath( "D:/Repo/Source/Engine/Test/Mixer.cpp" ) == false );            // 뿌리는 `Test/Unit` · `Test/Framework` · `Test/Integration` 뿐
-    static_assert( isTestSourcePath( "D:/Repo/Source/DevTools/Network/NetEmulationSubsystem.cpp" ) == false );
+    static_assert( isTestSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) == false );
     static_assert( DevSourcePathInternal::matchPrefix( findModuleRelativePath( "D:/Repo/Test/Unit/Editor/Panels/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
     static_assert( findModuleRelativePath( "D:/Repo/Test/Framework/TestRunner.cpp" ) == nullptr );
 } // namespace sw

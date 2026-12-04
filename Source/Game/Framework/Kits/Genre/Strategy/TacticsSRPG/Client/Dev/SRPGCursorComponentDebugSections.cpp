@@ -8,6 +8,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Input/Map/CommonInputActions.h"
@@ -18,9 +21,6 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
 #include "Game/Framework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

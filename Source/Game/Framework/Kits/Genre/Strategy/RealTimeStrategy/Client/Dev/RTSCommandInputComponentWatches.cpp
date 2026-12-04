@@ -7,6 +7,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
@@ -22,9 +25,6 @@
 #include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <algorithm>
 

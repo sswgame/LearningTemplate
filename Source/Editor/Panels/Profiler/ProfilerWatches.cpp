@@ -6,14 +6,14 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

@@ -49,7 +49,7 @@ target_link_libraries(OnlineLoadBotCore
 	PRIVATE
 		sw_public_source_includes # "Programs/OnlineLoadBot/..." 는 Source/ 기준 전체 경로다
 		Engine
-		EngineDev # 부하 선언을 시나리오 형식(`EngineDev/Automation/AutomationScenario.h`)으로 읽는다
+		EngineDev # 부하 선언을 시나리오 형식(`Dev/Engine/Automation/AutomationScenario.h`)으로 읽는다
 		GameFramework
 		${load_bot_kit}
 		sw_global_options

@@ -3,7 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "DevTools/Client/Capture/BugReport.h"
+#include "Dev/Tools/Client/Capture/BugReport.h"
 
 #include "Editor/Panels/BugReport/Model/BugReportViewModel.h"
 

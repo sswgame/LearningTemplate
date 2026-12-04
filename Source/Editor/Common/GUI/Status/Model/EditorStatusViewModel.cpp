@@ -5,8 +5,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
-#include "DevTools/Client/Shader/ShaderRecompiler.h"
+#include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
+#include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"

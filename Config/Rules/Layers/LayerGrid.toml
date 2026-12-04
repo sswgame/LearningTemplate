@@ -15,13 +15,13 @@ kinds = ["Runtime", "Dev", "Editor"]
 "Foundation" = ["Foundation", "Runtime"]
 
 "Engine" = ["Engine", "Runtime"]
-"EngineDev" = ["Engine", "Dev"]
-"DevTools" = ["Engine", "Dev"]
+"Dev/Engine" = ["Engine", "Dev"]
+"Dev/Tools" = ["Engine", "Dev"]
 "Editor" = ["Engine", "Editor"]
 
 "Game/Framework" = ["Game", "Runtime"]
 "Game/Samples" = ["Game", "Runtime"]
-"Game/Framework/Developer" = ["Game", "Dev"]
+"Dev/Game" = ["Game", "Dev"]
 "Game/Framework/Plugin" = ["Game", "Editor"]
 
 "Host" = ["Host", "Runtime"]

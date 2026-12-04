@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Process/Process.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -18,8 +20,6 @@
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

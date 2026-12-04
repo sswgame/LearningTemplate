@@ -8,8 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Profiling/Memory/MemoryDiffStatus.h"
-#include "DevTools/Profiling/Memory/MemorySnapshotSources.h"
+#include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"

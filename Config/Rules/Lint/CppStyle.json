@@ -14,7 +14,7 @@
         "Source/Core/Base/Macros.cpp": "치명 보고 자신이다(reportFatal 이 std::abort 로 멈춘다). Base 층이라 Concurrency 의 sw::mutex 를 쓸 수 없다",
         "Source/Core/Time/WallClock.cpp": "WallClock 자신이다(벽시계를 읽는 곳은 이 파일 하나)",
         "Source/Core/Process/Posix/PosixProcess.cpp": "Process::tryReadEnvironment 의 POSIX 구현이다",
-        "Source/DevTools/Diagnostics/CrashInjector.cpp": "일부러 죽는 개발 기능이다. std::abort 경로를 크래시 처리기가 잡는지 재현한다",
+        "Source/Dev/Tools/Diagnostics/CrashInjector.cpp": "일부러 죽는 개발 기능이다. std::abort 경로를 크래시 처리기가 잡는지 재현한다",
         "Source/Core/Base/Macros.h": "SW_ASSERT 자신이다. 로그보다 아래 층이라 실패를 stderr 에 바로 쓴다",
         "Source/Core/Log/Logger.cpp": "로거 자신이다. 로그 단언 · 출력 장치가 없을 때의 마지막 출력을 stderr 에 쓴다",
         "Source/Core/Module/DynamicLibrary.cpp": "DynamicLibrary 자신이다(dlopen · LoadLibrary 를 부르는 곳은 이 파일 하나)",
@@ -40,7 +40,7 @@
     },
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
-        "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",
+        "Source/Dev/Tools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",
         "Source/Engine/Navigation/Recast/RecastNavMesh.cpp|BuildScratch": "규칙 10 전 코드 — Recast 높이장 · 윤곽 단계가 작업 버퍼를 채운다. BuildScratch 의 멤버로 옮길 때 지운다"
     },
     "_multipleBase": {
@@ -74,7 +74,7 @@
         "Source/Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h|SceneSubsystemRegistry": "등록 목록 창구 — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",
         "Source/Engine/Navigation/Scene/NavGeometryContributorRegistry.h|NavGeometryContributorRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
         "Source/Engine/Graphics/Canvas/CanvasOverlays.h|CanvasOverlays": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
-        "Source/EngineDev/Automation/AutomationWatchRegistry.h|AutomationWatchRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
+        "Source/Dev/Engine/Automation/AutomationWatchRegistry.h|AutomationWatchRegistry": "등록 목록 창구 — 줄은 등록한 이미지의 정적 데이터 · 함수이고 인스턴스를 들지 않는다. 그 이미지가 내려가면 정적 등록자가 뺀다(모듈 수명 = 이미지 수명, 모듈 서브시스템으로 옮길 상태가 없다)",
         "Source/Engine/Audio/DSP/AudioEffect.h|AudioEffectRegistry": "등록 목록 창구 — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",
         "Source/Engine/Audio/Graph/AudioGraph.h|AudioGraphRegistry": "등록 목록 창구 — 빌드 때 고정 표 — Engine 이 가진 종류 · 코덱만 오르고 모듈이 더하지 않는다",
         "Source/Engine/Asset/Cache/BuiltInAssetCacheRegistry.h|BuiltInAssetCacheRegistry": "등록 목록 창구 — 목록이 인스턴스를 만들게 하지만 줄은 리로드하지 않는 이미지(Engine · DevTools · GameFramework)만 올린다. 리로드하는 모듈이 줄을 올리게 되면 그 인스턴스를 모듈 서브시스템으로 옮긴다",

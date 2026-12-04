@@ -9,11 +9,11 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/IAutomationStepContext.h"
 
-#include "EngineDev/Automation/AutomationScenario.h"
-#include "EngineDev/Automation/AutomationStepRegistry.h"
-#include "EngineDev/Automation/IAutomationStepContext.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 
 namespace sw::editor
 {

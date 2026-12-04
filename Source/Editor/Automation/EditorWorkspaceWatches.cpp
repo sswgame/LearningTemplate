@@ -13,8 +13,9 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
-#include "DevTools/RenderDoc/RenderDocCapture.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
+#include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
@@ -33,8 +34,6 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw::editor
 {

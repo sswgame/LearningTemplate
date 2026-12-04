@@ -117,7 +117,7 @@ namespace sw
     /**
      * @class ISplineRoadPreview
      * @brief 구운 메시가 없는 길을 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드 · 씬 로드 워커에서 부릅니다.
-     * @details 구현은 개발 전용 모듈 GameFrameworkDev(`Game/Framework/Developer/World/Spline/SplineRoadBuilder.cpp`)가 정적 등록으로 하나 건다. 배포는 그 소스를 짓지 않아 창구가 없다
+     * @details 구현은 개발 전용 모듈 GameFrameworkDev(`Dev/Game/World/Spline/SplineRoadBuilder.cpp`)가 정적 등록으로 하나 건다. 배포는 그 소스를 짓지 않아 창구가 없다
      *          (`IGameSettingsOverride` 와 같은 갈림). GameFramework 는 리로드하지 않는 공유 모듈이라 등록은 이미지 수명 동안 하나다.
      */
     class SW_GF_API ISplineRoadPreview

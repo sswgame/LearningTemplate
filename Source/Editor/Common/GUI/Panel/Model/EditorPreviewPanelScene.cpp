@@ -8,6 +8,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -24,7 +26,6 @@
 #include "Engine/Scene/ScenePlaySnapshot.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 

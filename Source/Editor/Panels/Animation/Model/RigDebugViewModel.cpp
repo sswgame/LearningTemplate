@@ -5,7 +5,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringBuilder.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -21,8 +22,6 @@
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

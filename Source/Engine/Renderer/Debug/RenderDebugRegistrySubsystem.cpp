@@ -317,7 +317,7 @@ namespace sw
 {
     unique_ptr<IRenderDebugChecks> IRenderDebugChecks::create()
     {
-        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 DevTools/Client 를 짓지 않지만 렌더러는 짓고, 서버 단위 테스트(FailedRendererKeepsRequestedPipeline)도 FrameRenderer 를 만든다.
+        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Dev/Tools/Client 를 짓지 않지만 렌더러는 짓고, 서버 단위 테스트(FailedRendererKeepsRequestedPipeline)도 FrameRenderer 를 만든다.
         const Factory* const pFactory = RenderDebugRegistryInternal::getDebugChecksSlot().get();
         return pFactory != nullptr ? pFactory->_pCreate() : nullptr;
     }

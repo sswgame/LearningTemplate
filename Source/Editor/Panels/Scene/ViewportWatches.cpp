@@ -8,6 +8,8 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
@@ -22,8 +24,6 @@
 #include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

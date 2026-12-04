@@ -16,6 +16,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -37,8 +39,6 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
 #include "Game/Framework/Runtime/Foundation/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

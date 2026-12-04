@@ -13,6 +13,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Automation/AutomationResult.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/IAutomationStepContext.h"
+
 #include "Editor/Automation/EditorScenarioStepValidation.h"
 #include "Editor/Automation/EditorSelfTest.h"
 #include "Editor/Automation/EditorStabilityWait.h"
@@ -32,10 +37,6 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
-#include "EngineDev/Automation/AutomationResult.h"
-#include "EngineDev/Automation/AutomationScenario.h"
-#include "EngineDev/Automation/AutomationStepRegistry.h"
-#include "EngineDev/Automation/IAutomationStepContext.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 

@@ -5,7 +5,7 @@
  *          게임 · 키트 · 런타임 타깃은 Editor · DevTools 를 include 할 수 없어(`Config/Rules/Layers/TargetLayers.toml`) 컴포넌트 틱이 이 공급자에 닿지 못한다.
  */
 #pragma once
-#include "DevTools/Diagnostics/DevSceneIterationAccess.h"
+#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 namespace sw::editor
 {

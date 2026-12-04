@@ -5,6 +5,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -31,9 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
-
-#include "EngineDev/Automation/AutomationStepRegistry.h"
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

@@ -11,6 +11,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -33,8 +35,6 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

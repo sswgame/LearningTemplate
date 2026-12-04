@@ -9,7 +9,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 
-#include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
+#include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

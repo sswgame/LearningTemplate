@@ -63,7 +63,7 @@ IncludeCategories :
     Priority : 30
   - Regex : '^"Core/'
     Priority : 2
-  - Regex : '^"DevTools/'
+  - Regex : '^"Dev/'
     Priority : 3
   - Regex : '^"Editor/'
     Priority : 4

@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
+#include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

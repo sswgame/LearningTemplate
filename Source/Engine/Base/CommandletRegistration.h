@@ -6,7 +6,7 @@
  *          - 요청된 작업 가운데 이 호스트에서 돌지 않는 것이 하나라도 있으면 아무것도 돌리지 않고 실패한다(조용히 넘기지 않는다 — 옛 `rejectClientOnlyTask`).
  *          - 그다음 요청된 작업 중 우선순위가 가장 앞선 하나만 돈다. 들어가며 `CommandletState::enterHeadless` 가 누수 기준선을 잡는다.
  *          배포에서 빠지는 작업(단위 테스트)은 그 줄을 `#if !defined( SW_SHIPPING )` 안에 둔다(CppStyle.md "Build configuration switches"). 언리얼 커맨드릿(`-run=`)이 클래스 등록으로 찾히는 것과 같은 자리다.
- *          바닥 층(0)이라 어느 층의 기능 폴더든 자기 작업을 올릴 수 있다(쿠커를 DevTools/Cook 으로 옮길 때 줄도 함께 옮긴다).
+ *          바닥 층(0)이라 어느 층의 기능 폴더든 자기 작업을 올릴 수 있다(쿠커를 Dev/Tools/Cook 으로 옮길 때 줄도 함께 옮긴다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -83,7 +83,7 @@ namespace sw
         inline constexpr int32 kVerifyShaders      = 700;
         inline constexpr int32 kMakePatch          = 800;
         inline constexpr int32 kCook               = 900;
-        inline constexpr int32 kEditorTools        = 1100; ///< 에디터 모듈이 하는 도구 — 엔진은 헤드리스로 세우기만 하고 호스트가 엔진이 선 뒤에 돌린다(`DevTools/Host/EditorModuleCommandlets`)
+        inline constexpr int32 kEditorTools        = 1100; ///< 에디터 모듈이 하는 도구 — 엔진은 헤드리스로 세우기만 하고 호스트가 엔진이 선 뒤에 돌린다(`Dev/Tools/Host/EditorModuleCommandlets`)
     } // namespace CommandletPriority
 
     /** @brief 작업 본문이 받는 문맥입니다. */

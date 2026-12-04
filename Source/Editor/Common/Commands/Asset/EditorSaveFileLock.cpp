@@ -9,9 +9,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
 
-#include "EngineDev/Automation/AutomationScenario.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 namespace sw::editor
 {

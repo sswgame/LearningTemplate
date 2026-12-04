@@ -2,8 +2,9 @@
 
 #include "Editor/Panels/Animation/Model/AnimationRewindViewModel.h"
 
-#include "DevTools/Client/Animation/AnimationRewindRecorder.h"
-#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Client/Animation/AnimationRewindRecorder.h"
+#include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -16,8 +17,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

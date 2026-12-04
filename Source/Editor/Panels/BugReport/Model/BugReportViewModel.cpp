@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "DevTools/Client/Capture/BugReport.h"
+#include "Dev/Tools/Client/Capture/BugReport.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"

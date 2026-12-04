@@ -11,8 +11,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
-#include "DevTools/RenderDoc/RenderDocCapture.h"
+#include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"
+#include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"

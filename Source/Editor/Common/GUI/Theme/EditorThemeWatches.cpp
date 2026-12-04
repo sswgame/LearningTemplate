@@ -6,9 +6,9 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 
 namespace sw::editor
 {

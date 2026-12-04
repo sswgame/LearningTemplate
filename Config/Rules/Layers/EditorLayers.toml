@@ -73,7 +73,7 @@ patterns = [
 # 값은 최상위 폴더 하나다. `Game/` 은 Samples 도 막지만, 에디터 · 확장 타깃은 TargetLayers 가드가 이미 Samples 를 막아 달라지는 것이 없다.
 defaultGuard = [
     "^Engine/",
-    "^DevTools/",
+    "^Dev/",
     "^Game/",
 ]
 
@@ -188,7 +188,7 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Engine/pch.h" = "모든 번역 단위의 미리 컴파일 머리 — CoreMinimal · EngineMinimal · EngineSharedPch 만 담는다"
 "Engine/Base/EngineSharedPch.h" = "엔진 기초 형식(핸들 · 값) — Engine/pch.h 가 담는다"
 "Engine/Reflection/InstancedStruct.h" = "칸 구조체 값(동작 · 조건 인자). 반사 몸통은 Foundation 으로 갔고 Engine 직렬화를 쓰는 이 값만 남았다. 대화 그래프 창이 동작 칸을 그린다"
-"DevTools/DevToolsAPI.h" = "내보내기 매크로"
+"Dev/Tools/DevToolsAPI.h" = "내보내기 매크로"
 "Editor/Common/Commands/EditorCommandSubsystem.h" = "등록된 명령을 id 로 부르는 창구 — 명령은 다음 프레임 시작에 메인 스레드가 돈다(queueCommand)"
 "Editor/Common/Commands/EditorCommandIDs.h" = "명령 id 상수(Types.h 만 포함) — View 가 EditorCommandSubsystem 로 부를 때 쓴다"
 "Editor/Common/Commands/EditorCommandTarget.h" = "명령이 받는 대상 값(종류 · 선택 스냅숏 · id) — 포인터가 없다"
@@ -227,12 +227,13 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 # 기본 금지 폴더(`[panelViewGuard] defaultGuard`) 안에서 View 가 include 해도 되는 폴더(접두, `/` 로 끝난다) → 까닭. 값 · 정의 헤더의 폴더다 — 서비스 헤더는 `patterns` 가 따로 막는다.
 # 줄을 더하기 전에 그 폴더의 서비스 · 매니저 헤더를 `patterns` 에 올린다.
 [panelViewAllowedFolders]
-"DevTools/AssetReload/" = "리로드 결과 집계 값(HotReloadTrackerSubsystem 의 상태 열거)을 감시 값 · 표가 읽는다"
-"DevTools/Client/" = "자동화 실행기 값(시나리오 결과 · 단계 이름)을 Test Runner 창이 그린다"
-"DevTools/Console/" = "개발 콘솔 줄 값을 Output Log 가 그린다"
-"DevTools/Material/" = "머티리얼 그래프 노드 서술(값)을 그래프 창이 그린다 — 에셋 컴파일러는 쿠킹과 공유한다(검토 B 10)"
-"DevTools/Profiling/" = "프로파일러 백엔드 이름 · 표본 값"
-"DevTools/RenderDoc/" = "캡처 상태 값"
+"Dev/Engine/" = "엔진 개발 라이브러리(EngineDev — 감시 값 · 자동화 단계 등록 줄)를 창 파일이 등록한다. 기본 금지가 최상위 폴더 단위라 `Dev/` 로 막고 이 하위만 연다"
+"Dev/Tools/AssetReload/" = "리로드 결과 집계 값(HotReloadTrackerSubsystem 의 상태 열거)을 감시 값 · 표가 읽는다"
+"Dev/Tools/Client/" = "자동화 실행기 값(시나리오 결과 · 단계 이름)을 Test Runner 창이 그린다"
+"Dev/Tools/Console/" = "개발 콘솔 줄 값을 Output Log 가 그린다"
+"Dev/Tools/Material/" = "머티리얼 그래프 노드 서술(값)을 그래프 창이 그린다 — 에셋 컴파일러는 쿠킹과 공유한다(검토 B 10)"
+"Dev/Tools/Profiling/" = "프로파일러 백엔드 이름 · 표본 값"
+"Dev/Tools/RenderDoc/" = "캡처 상태 값"
 "Engine/Animation/" = "포즈 · 그래프 · 시퀀스 정의 값(에셋 사본)을 애니메이션 창이 그린다"
 "Engine/Asset/" = "에셋 핸들 · 경로 값과 쿠킹 기록 값"
 "Engine/Audio/" = "이벤트 · 버스 · 감쇠 정의와 엔진 상태 사본(값) — 서비스 · 엔진 헤더는 위 patterns 가 막는다"

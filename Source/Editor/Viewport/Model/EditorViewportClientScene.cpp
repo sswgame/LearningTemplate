@@ -2,7 +2,7 @@
 
 #include "Editor/Viewport/Model/EditorViewportClientScene.h"
 
-#include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"

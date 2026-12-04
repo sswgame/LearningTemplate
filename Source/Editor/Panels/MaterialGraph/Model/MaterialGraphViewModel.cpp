@@ -10,8 +10,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/Material/MaterialGraphGeneratedPaths.h"
-#include "DevTools/Material/MaterialGraphNodeRegistry.h"
+#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"

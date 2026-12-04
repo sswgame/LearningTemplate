@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -9,8 +11,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-
-#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 namespace sw::editor
 {

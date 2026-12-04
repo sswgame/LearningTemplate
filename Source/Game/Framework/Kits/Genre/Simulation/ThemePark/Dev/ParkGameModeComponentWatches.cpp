@@ -7,6 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Dev/Engine/Automation/AutomationComponentWatch.h"
+
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -19,8 +21,6 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
-
-#include "EngineDev/Automation/AutomationComponentWatch.h"
 
 namespace sw
 {

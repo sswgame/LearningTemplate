@@ -6,7 +6,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -14,8 +15,6 @@
 
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Scene/SceneSubsystem.h"
-
-#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw::editor
 {

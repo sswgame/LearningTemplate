@@ -5,7 +5,7 @@
 
 sw_glob_source_tree(APP_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 # 플랫폼 폴더(`Android/` 의 NativeActivity 진입점 등)는 그 플랫폼에서만 짓는다(파일 전체 플랫폼 `#if` 로 비우지 않는다). 개발 전용 소스(`Dev/`)와 테스트(`Test/`)는 배포가 짓지 않는다.
-# 다른 타깃과 같은 표다(`sw_filter_configuration_sources`). 에디터 · 자동화 · 개발 콘솔 · 기동 측정은 개발 계층(`DevTools/Host` — 배포는 짓지 않는다)이 든다.
+# 다른 타깃과 같은 표다(`sw_filter_configuration_sources`). 에디터 · 자동화 · 개발 콘솔 · 기동 측정은 개발 계층(`Dev/Tools/Host` — 배포는 짓지 않는다)이 든다.
 # 그 계층을 부르는 자리는 `build::kShipping` 으로 가르고 배포에서는 이유를 남기고 멈춘다.
 sw_filter_configuration_sources(APP_SOURCES)
 

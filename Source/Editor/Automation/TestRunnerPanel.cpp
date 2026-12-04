@@ -12,7 +12,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Automation/EditorSelfTest.h"
 #include "Editor/Automation/Model/EditorTestSelection.h"
@@ -34,7 +35,6 @@
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
-#include "EngineDev/Automation/AutomationScenario.h"
 #include "Framework/TestRunner.h"
 
 #include <imgui.h>

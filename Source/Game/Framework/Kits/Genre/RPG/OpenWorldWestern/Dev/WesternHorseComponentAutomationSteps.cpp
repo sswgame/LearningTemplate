@@ -4,6 +4,11 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Automation/IAutomationStepContext.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
@@ -14,11 +19,6 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseMountComponent.h"
 #include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
-
-#include "EngineDev/Automation/AutomationScenario.h"
-#include "EngineDev/Automation/AutomationStepRegistry.h"
-#include "EngineDev/Automation/AutomationWatchRegistry.h"
-#include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw
 {

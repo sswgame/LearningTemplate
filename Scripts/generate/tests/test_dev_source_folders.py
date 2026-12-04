@@ -18,7 +18,7 @@ from common.paths import get_project_root  # noqa: E402
 from generate.dev_source_folders import CONFIG_RELATIVE, load_tables, make_header_text  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
-GOOD = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Game/Samples/": "x"}, "_devModuleRoots": {"Source/DevTools/": "x"}, "_editorFolderAllowed": {"Source/Game/Samples/": "x"}}
+GOOD = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Game/Samples/": "x"}, "_devModuleRoots": {"Source/Dev/Tools/": "x"}, "_editorFolderAllowed": {"Source/Game/Samples/": "x"}}
 
 
 class DevSourceFoldersTest(unittest.TestCase):
@@ -26,7 +26,7 @@ class DevSourceFoldersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "Source/Game/Samples").mkdir(parents=True)
-            (root / "Source/DevTools").mkdir(parents=True)
+            (root / "Source/Dev/Tools").mkdir(parents=True)
             path = root / CONFIG_RELATIVE
             path.parent.mkdir(parents=True)
             path.write_text(json.dumps(data), encoding="utf-8")
@@ -34,13 +34,13 @@ class DevSourceFoldersTest(unittest.TestCase):
 
     def test_repository_table_loads(self) -> None:
         tables = load_tables(get_project_root())
-        self.assertIn("DevTools/", tables["_devModuleRoots"])
+        self.assertIn("Dev/Tools/", tables["_devModuleRoots"])
         self.assertIn("Game/Framework/Kits/", tables["_devFolderAllowed"])
 
     def test_prefixes_lose_the_source_folder(self) -> None:
         tables = self._load(GOOD)
         self.assertEqual(["Game/Samples/"], tables["_devFolderAllowed"])
-        self.assertIn('inline constexpr const char* kArrDevModuleRoot[] = { "DevTools/" };', make_header_text(tables))
+        self.assertIn('inline constexpr const char* kArrDevModuleRoot[] = { "Dev/Tools/" };', make_header_text(tables))
 
     def test_bad_rows_are_errors(self) -> None:
         for section, prefix in (("_devModuleRoots", "Source/Missing/"), ("_devModuleRoots", "Engine/"), ("_devFolderAllowed", "Source/Game/Samples"), ("_editorFolderAllowed", "Source\\Games/")):

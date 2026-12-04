@@ -5,7 +5,7 @@
  *          데이터 검증은 에디터 데이터 검증이다(로드 · 저장 · 인스펙터 · 맵 검사). 본문은 개발 모듈이 `DataValidator` 목록에 올리고 배포는 그 모듈을 짓지 않는다
  *          (언리얼 DataValidation 의 `UEditorValidatorBase` 자리). `ReadValidate` 는 같은 타입의 `void fn( ValidationContext& ) [const]` 이고 배포에서도 도는 읽기 검사다. 스키마 결합형 읽기 끝과 세이브 읽기가
  *          오류면 거절한다(언리얼 `NetSerialize` 의 `bOutSuccess` 자리). 읽기 거절은 `validateRead` 로 읽기 검사만 돌려 두 구성이 같은 답을 낸다.
- *          결과 표(`EngineDev/Reflection/ValidationIssueLog.h`)와 고침도 개발 전용이다.
+ *          결과 표(`Dev/Engine/Reflection/ValidationIssueLog.h`)와 고침도 개발 전용이다.
  */
 #pragma once
 #include "Core/Base/expected.h"

@@ -80,9 +80,9 @@ class DevMacrosRule(LintRule):
         return list_problem + (baseline.list_missing(set(list_path)) if scope.whole_repo else [])
 
     def self_check(self) -> None:
-        tables = {"_devModuleRoots": ["DevTools/", "Game/Framework/Developer/"], "_devFolderAllowed": ["Engine/Scene/Dev/", "Game/Samples/"],
+        tables = {"_devModuleRoots": ["Dev/Tools/", "Dev/Game/"], "_devFolderAllowed": ["Engine/Scene/Dev/", "Game/Samples/"],
                   "_editorFolderAllowed": ["Game/Framework/Kits/"]}
-        for path, expected in (("Source/DevTools/A.cpp", True), ("Source/Game/Framework/Developer/B.h", True), ("Source/Engine/Scene/Dev/C.cpp", True),
+        for path, expected in (("Source/Dev/Tools/A.cpp", True), ("Source/Dev/Game/B.h", True), ("Source/Engine/Scene/Dev/C.cpp", True),
                                ("Source/Engine/Scene/Scene.cpp", False), ("Source/Game/Samples/Playground/Client/Dev/D.cpp", True), ("Source/Game/Samples/Playground/E.cpp", False),
                                ("Source/Game/Framework/Kits/Feature/X/Editor/F.cpp", True), ("Source/Game/Framework/Kits/Feature/X/G.cpp", False),
                                ("Source/Game/Framework/Runtime/Editor/H.cpp", False), ("Source/Engine/DevToolsLike.cpp", False)):

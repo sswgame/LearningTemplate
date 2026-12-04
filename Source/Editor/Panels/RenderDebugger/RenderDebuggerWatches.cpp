@@ -6,13 +6,13 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/RenderDebugger/RenderDebuggerPanel.h"
 
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
-
-#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

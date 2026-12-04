@@ -12,7 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "DevTools/FileWatch/FileChangeWatcher.h"
+#include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"

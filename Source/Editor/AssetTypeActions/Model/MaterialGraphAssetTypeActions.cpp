@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "DevTools/Material/MaterialGraphDef.h"
-#include "DevTools/Material/MaterialGraphGeneratedPaths.h"
+#include "Dev/Tools/Material/MaterialGraphDef.h"
+#include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorThemeColorKey.h"

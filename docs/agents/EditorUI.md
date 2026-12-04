@@ -13,7 +13,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 | ViewState | ViewModel 옆 | 값만: 문자열 · 수 · 열거 · id · 행 구조체 벡터 | 씬을 가리키는 포인터 · 참조를 쥔다 |
 | View | `Panels/<Panel>/<Name>Panel.{h,cpp}` | ImGui 호출, ViewState 읽기, ViewModel 명령 부르기 | 모델 · 씬 · 서비스 헤더를 include 한다 |
 
-**빌드가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard] views`, 확장 모듈은 `sw_add_editor_extension( <name> PANEL_VIEW_SOURCES … )`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `DevTools/` · `Game/Framework/` 에 `#error` 방어가 걸려 컴파일된다. `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 막힌 헤더를 하나도 include 하지 않게 되면 그 파일이 `views` 에 든다.
+**빌드가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard] views`, 확장 모듈은 `sw_add_editor_extension( <name> PANEL_VIEW_SOURCES … )`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 `#error` 방어가 걸려 컴파일된다. `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 막힌 헤더를 하나도 include 하지 않게 되면 그 파일이 `views` 에 든다.
 
 - **프레임마다 `gather` 한 번, `drawContent` 맨 위에서 `EditorPanel::gatherViewState( viewModel, args… )` 로.** 벡터가 저장 공간을 다시 쓰도록 상태는 패널 멤버에 둔다. 상태가 모델에서만 오는 ViewModel 은 `uint64 getGatherGeneration() const` 를 내놓아 안 바뀐 프레임은 gather 를 건너뛴다. 프레임마다 뷰 입력(스크롤 · 클립 영역)을 받는 것은 내놓지 않는다.
 - **명령은 의도로 이름 짓는 메서드**(`setLayerInitiallyActive( name, bOn )`)이고 포인터 없이 id · 값을 받는다. View 에서 바꾸는 길은 이것뿐이다. 게임 스레드가 가진 엔진 상태(렌더 타깃 크기 · 플레이 세션)를 바꾸는 명령은 엔진을 직접 부르지 않고 `EditorUICommandQueueSubsystem` 에 `EditorUICommand` 를 올린다.
