@@ -45,7 +45,7 @@ from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER
                                      rewrite_command)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
-from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache
+from common.result_cache import ResultCache
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
 from common.file_digest import file_sha256
@@ -336,9 +336,6 @@ class TidyCommand(Command):
                     print(f"[tidy] {index}/{len(list_run)} TU (동시 최대 {admission.peak})", flush=True)
             if list_run:
                 print(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}", flush=True)
-
-        if use_cache and (removed := cache.prune(time.time())) > 0:
-            print(f"[tidy] 캐시 정리 {removed} 항목({CACHE_MAX_AGE_DAYS} 일 넘게 쓰지 않음)", flush=True)
 
         diagnostics: dict[tuple[str, int, int, str], dict] = {}
         error_count = 0

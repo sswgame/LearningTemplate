@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.compile_database import validate_skipped, read_database  # noqa: E402
-from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache  # noqa: E402
+from common.result_cache import ResultCache  # noqa: E402
 from lint.tidy import IncludeClosure, SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
 
 
@@ -129,24 +129,19 @@ class CacheKeyTest(unittest.TestCase):
             self.assertEqual(ResultCache(cache_dir, tree_root, main_root).read("k1"),f"{tree_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}")
 
 
-class CachePruneTest(unittest.TestCase):
-    """정리는 오래 쓰지 않은 항목만 지운다 — 적중은 시각을 올려 남긴다. 키 재료(컴파일러 · 시스템 포함)를 읽는 규칙도 본다."""
+class CacheHitTest(unittest.TestCase):
+    """적중은 항목의 쓰기 시각을 올린다(`cache-evict` 의 LRU 가 이 시각으로 지운다). 키 재료(컴파일러 · 시스템 포함)를 읽는 규칙도 본다."""
 
-    def test_prune_remove_only_old_entries(self) -> None:
+    def test_hit_touches_entry(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             cache_dir, tree = Path(temporary) / "cache", Path(temporary)
             cache = ResultCache(cache_dir, tree, tree)
-            now = time.time()
-            old = now - (CACHE_MAX_AGE_DAYS + 1) * 86400
-            for key in ("aa1", "bb2", "cc3"):
-                cache.write(key, "out")
-            for key in ("aa1", "bb2"):
-                os.utime(cache_dir / key[:2] / f"{key}.txt", (old, old))
-            self.assertEqual(cache.read("bb2"), "out")   # 적중이 시각을 올린다
-            self.assertEqual(cache.prune(now), 1)
-            self.assertIsNone(cache.read("aa1"))
-            self.assertEqual(cache.read("bb2"), "out")
-            self.assertEqual(cache.read("cc3"), "out")
+            old = time.time() - 30 * 86400
+            cache.write("aa1", "out")
+            path = cache_dir / "aa" / "aa1.txt"
+            os.utime(path, (old, old))
+            self.assertEqual(cache.read("aa1"), "out")
+            self.assertGreater(path.stat().st_mtime, old + 86400)
 
     def test_system_include_and_compiler_are_read_from_the_driver_output(self) -> None:
         line = ' "clang.exe" "-cc1" "-triple" "x86_64-pc-windows-msvc19.51.36260" "-internal-isystem" "C:\\VC\\14.51\\include" "-internal-externc-isystem" "/usr/include"'

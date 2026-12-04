@@ -278,5 +278,12 @@ class SetupCommand(Command):
             sdk.install_android()
         if args.cmake_vars:
             generate_toolchain_cmake(args.cmake_vars)
+        else:   # configure 가 부를 때(--cmake-vars)는 건너뛴다 — 프리셋마다 캐시 수십만 파일을 다시 훑게 된다
+            from verify.cache_evict import CacheEvictCommand
+
+            try:
+                CacheEvictCommand.main([])
+            except SystemExit as stopped:   # 정책 칸 결함(ConfigError) — 캐시 정리라 설치를 막지 않는다
+                logging.warning(f"[Environment] cache-evict 가 멈췄다: {stopped} - 설치는 잇는다")
         return ExitCode.PASSED
 

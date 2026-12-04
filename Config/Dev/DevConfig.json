@@ -1,5 +1,16 @@
 {
-    "_comment": "개발 정책 값(칸마다 한 기능). C++ 는 ConfigFileID 로 칸 하나씩 읽고, 파이썬 검사(셰이더 구문 · 시나리오 결정성)도 칸 이름으로 읽는다. 칸이 없거나 틀리면 읽기가 오류로 멈춘다(기본값이 없다).",
+    "_comment": "개발 정책 값(칸마다 한 기능). C++ 는 ConfigFileID 로 칸 하나씩 읽고, 파이썬(셰이더 구문 · 시나리오 결정성 · 캐시 정리)도 칸 이름으로 읽는다. 칸이 없거나 틀리면 읽기가 오류로 멈춘다(기본값이 없다).",
+    "_cacheEviction": {
+        "_listDerivedDataBucket": [
+            { "_name": "Cook", "_unusedFileAgeDays": 14, "_maxSizeGB": 30 },
+            { "_name": "Import", "_unusedFileAgeDays": 14, "_maxSizeGB": 10 },
+            { "_name": "Shader", "_unusedFileAgeDays": 14, "_maxSizeGB": 10 }
+        ],
+        "_listSavedFolder": [
+            { "_name": "TidyCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 2 },
+            { "_name": "ShaderSyntaxCache", "_unusedFileAgeDays": 14, "_maxSizeGB": 1 }
+        ]
+    },
     "_derivedData": {
         "_listLayer": [
             { "_name": "Local", "_root": "DDC", "_rootEnvironment": "", "_access": "ReadWrite", "_unusedFileAgeDays": 14 },
