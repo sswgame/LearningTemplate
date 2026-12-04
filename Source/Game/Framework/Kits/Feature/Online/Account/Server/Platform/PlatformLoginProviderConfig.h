@@ -99,7 +99,8 @@ namespace sw
         /**
          * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"Oidc|AccessTokenProfile|TicketQuery|AppleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
          *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
-         * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름, `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
+         * @details 받는 키는 방식마다 다르다(방식별 반사 구조체, PlatformLoginProviderConfig.cpp). 모르는 키(다른 방식의 키 포함), 빠진 필수 키, 규칙에 맞지 않는 이름,
+         *          `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings );
         /**
