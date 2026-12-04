@@ -12,9 +12,9 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 

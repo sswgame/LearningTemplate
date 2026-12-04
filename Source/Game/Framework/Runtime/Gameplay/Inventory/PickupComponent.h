@@ -12,7 +12,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

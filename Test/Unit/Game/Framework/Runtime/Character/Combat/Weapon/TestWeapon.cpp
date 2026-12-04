@@ -5,13 +5,13 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageMath.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 // WeaponTest — 피해 공식(거리 감쇠 · 머리 · 방어)과 총 한 자루의 상태(연사 속도 · 재장전 · 반자동 · 소리 · 상태 왕복). 정의는 구조체로 직접 준다(nogpu).
 

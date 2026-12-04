@@ -18,8 +18,8 @@
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Client/ConquestHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Component/ConquestGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

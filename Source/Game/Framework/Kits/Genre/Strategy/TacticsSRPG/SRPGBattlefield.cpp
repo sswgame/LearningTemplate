@@ -8,8 +8,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/TypeFqn.h"

@@ -8,8 +8,8 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

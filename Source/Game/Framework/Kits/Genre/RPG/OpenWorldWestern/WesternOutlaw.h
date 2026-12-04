@@ -17,7 +17,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

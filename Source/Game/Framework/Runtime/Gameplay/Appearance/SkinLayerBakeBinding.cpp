@@ -13,7 +13,7 @@
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
 

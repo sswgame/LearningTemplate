@@ -11,7 +11,7 @@
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

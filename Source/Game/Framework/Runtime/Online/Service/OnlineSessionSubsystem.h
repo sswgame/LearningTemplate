@@ -21,7 +21,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Foundation/Network/NetAddress.h"

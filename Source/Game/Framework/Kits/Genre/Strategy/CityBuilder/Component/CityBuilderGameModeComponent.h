@@ -17,9 +17,9 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameSpeedControl.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

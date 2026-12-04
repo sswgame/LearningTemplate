@@ -9,9 +9,9 @@
  */
 #include "pch.h"
 
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 namespace sw

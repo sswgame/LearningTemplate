@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw

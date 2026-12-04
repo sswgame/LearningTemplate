@@ -17,8 +17,8 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
-#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Hub/HubCardHUDViewModel.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"

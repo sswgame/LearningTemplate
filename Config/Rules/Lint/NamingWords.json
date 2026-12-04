@@ -7654,9 +7654,9 @@
         "Source/Engine/Scene",
         "Source/Host/ModuleManager",
         "Source/Game/Framework/Runtime/World",
-        "Source/Game/Framework/Runtime/Foundation/Flow",
-        "Source/Game/Framework/Runtime/Foundation/GameFeature",
-        "Source/Game/Framework/Runtime/Foundation/Subsystem",
+        "Source/Game/Framework/Runtime/Base/Flow",
+        "Source/Game/Framework/Runtime/Base/GameFeature",
+        "Source/Game/Framework/Runtime/Base/Subsystem",
         "Source/Game/Framework/Kits/Feature/Online/OnlineCore",
         "Source/Game/Framework/Kits/Feature/Online/Admin"
       ],
@@ -7670,9 +7670,9 @@
         "Source/Engine/Scene",
         "Source/Host/ModuleManager",
         "Source/Game/Framework/Runtime/World",
-        "Source/Game/Framework/Runtime/Foundation/Flow",
-        "Source/Game/Framework/Runtime/Foundation/GameFeature",
-        "Source/Game/Framework/Runtime/Foundation/Subsystem",
+        "Source/Game/Framework/Runtime/Base/Flow",
+        "Source/Game/Framework/Runtime/Base/GameFeature",
+        "Source/Game/Framework/Runtime/Base/Subsystem",
         "Source/Game/Framework/Kits/Feature/Online/OnlineCore",
         "Source/Game/Framework/Kits/Feature/Online/Admin"
       ],
@@ -8142,7 +8142,7 @@
         "Source/Game/Framework/Plugin/Editor",
         "Source/Game/Framework/Runtime/Online/Cache",
         "Source/Game/Framework/Runtime/Online/Store",
-        "Source/Game/Framework/Runtime/Foundation/Save",
+        "Source/Game/Framework/Runtime/Base/Save",
         "Source/Game/Framework/Kits/Feature/Storage"
       ],
       "hint": "컨테이너 · 저장소 연산 API(std erase, ServiceTransaction::erase, 캐시 Erase)와 에디터 지우개 도구만 — 업무 이름의 지우기는 remove · clear · delete(NamingCpp 용어 표)"

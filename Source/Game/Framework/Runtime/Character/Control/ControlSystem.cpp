@@ -17,6 +17,8 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
+#include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
@@ -24,8 +26,6 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
-#include "Game/Framework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 

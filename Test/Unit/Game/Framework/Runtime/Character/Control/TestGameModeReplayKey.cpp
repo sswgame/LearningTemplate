@@ -15,12 +15,12 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameInstance.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
-#include "Game/Framework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

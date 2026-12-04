@@ -17,7 +17,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

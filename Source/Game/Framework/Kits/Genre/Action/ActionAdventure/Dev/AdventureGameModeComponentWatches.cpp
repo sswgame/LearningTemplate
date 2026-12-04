@@ -15,8 +15,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"

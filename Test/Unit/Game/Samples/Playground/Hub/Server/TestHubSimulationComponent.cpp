@@ -6,14 +6,14 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Hub/HubSimulationComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 using namespace sw;
 

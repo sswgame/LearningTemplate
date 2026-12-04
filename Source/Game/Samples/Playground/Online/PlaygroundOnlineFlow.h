@@ -28,7 +28,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/IMinigameMatchmaking.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 #include "Foundation/Network/NetAddress.h"

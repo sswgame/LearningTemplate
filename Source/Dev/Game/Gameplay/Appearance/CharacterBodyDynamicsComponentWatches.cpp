@@ -34,7 +34,7 @@
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"

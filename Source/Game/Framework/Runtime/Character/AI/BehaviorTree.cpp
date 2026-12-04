@@ -9,9 +9,9 @@
 #include "Engine/Navigation/INavMover.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameConditions.h"
 
 #include <limits>
 #include <utility>

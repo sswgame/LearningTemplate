@@ -7,7 +7,7 @@
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 
 namespace sw
 {

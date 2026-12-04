@@ -19,7 +19,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostEncounter.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

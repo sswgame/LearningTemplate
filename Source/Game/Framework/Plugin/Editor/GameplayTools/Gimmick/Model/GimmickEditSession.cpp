@@ -11,7 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

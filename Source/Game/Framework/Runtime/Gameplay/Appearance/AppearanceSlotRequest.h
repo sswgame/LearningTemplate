@@ -13,7 +13,7 @@
 #include "Core/String/formatString.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 
 namespace sw
 {

@@ -25,10 +25,10 @@
 #include "Engine/Presentation/InstanceCameraFade.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -10,7 +10,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"

@@ -13,11 +13,11 @@
 
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterAutoAimControllerComponent.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterPlayerComponent.h"

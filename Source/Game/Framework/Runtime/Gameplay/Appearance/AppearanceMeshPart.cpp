@@ -23,7 +23,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 namespace sw

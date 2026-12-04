@@ -8,7 +8,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"

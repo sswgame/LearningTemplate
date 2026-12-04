@@ -20,8 +20,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 

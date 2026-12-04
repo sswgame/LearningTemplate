@@ -15,7 +15,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Client/FriendListScreen.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

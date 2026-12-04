@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw

@@ -13,7 +13,7 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

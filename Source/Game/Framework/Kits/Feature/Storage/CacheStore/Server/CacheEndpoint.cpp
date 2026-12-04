@@ -10,7 +10,7 @@
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"

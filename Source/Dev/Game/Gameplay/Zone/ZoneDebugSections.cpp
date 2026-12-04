@@ -19,7 +19,7 @@
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/SinkOffsetComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"

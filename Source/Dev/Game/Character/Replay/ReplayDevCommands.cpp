@@ -17,10 +17,10 @@
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

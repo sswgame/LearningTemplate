@@ -18,7 +18,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/SQL/SQLConnectionPool.h"
+#include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw

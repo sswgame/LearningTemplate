@@ -24,8 +24,8 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelChunkComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -6,7 +6,7 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {

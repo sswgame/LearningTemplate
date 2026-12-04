@@ -5,8 +5,8 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {

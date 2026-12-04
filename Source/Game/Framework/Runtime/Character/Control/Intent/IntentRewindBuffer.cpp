@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindBuffer.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 namespace sw
 {

@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"

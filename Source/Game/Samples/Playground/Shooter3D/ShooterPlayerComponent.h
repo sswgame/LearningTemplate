@@ -24,11 +24,11 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

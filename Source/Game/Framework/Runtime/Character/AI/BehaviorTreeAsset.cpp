@@ -14,8 +14,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

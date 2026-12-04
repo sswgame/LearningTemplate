@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 

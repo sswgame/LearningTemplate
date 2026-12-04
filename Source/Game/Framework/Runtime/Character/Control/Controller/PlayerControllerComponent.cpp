@@ -13,13 +13,13 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Control/PossessionChangedEvent.h"
-#include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

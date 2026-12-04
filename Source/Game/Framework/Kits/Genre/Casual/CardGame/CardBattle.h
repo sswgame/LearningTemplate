@@ -17,9 +17,9 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

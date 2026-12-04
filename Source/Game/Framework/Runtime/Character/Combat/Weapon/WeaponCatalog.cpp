@@ -14,10 +14,10 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

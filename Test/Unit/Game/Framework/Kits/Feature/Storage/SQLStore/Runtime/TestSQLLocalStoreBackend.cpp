@@ -3,12 +3,12 @@
 #include "Core/File/FileUtil.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLLocalStoreBackend.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Save/Local/LocalStoreContract.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 // LocalStoreSQLiteTest · SQLLocalStoreBackendTest — SQLite 바닥이 메모리 · 파일 바닥과 같은 계약 아홉을 지키고(`LocalStoreContract.h` 머리말의 약속), 바닥 자체의 슬롯 왕복 · 묶음 나열 · 주입 없음을 지킨다(nogpu).
 

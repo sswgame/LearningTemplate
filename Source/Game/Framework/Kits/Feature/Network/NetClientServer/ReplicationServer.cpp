@@ -9,8 +9,8 @@
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetSendBudget.h"

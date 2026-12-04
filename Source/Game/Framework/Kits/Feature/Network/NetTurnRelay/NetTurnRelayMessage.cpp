@@ -13,7 +13,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/IClock.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"

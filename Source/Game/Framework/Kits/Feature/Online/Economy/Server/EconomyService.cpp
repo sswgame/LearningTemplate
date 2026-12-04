@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 

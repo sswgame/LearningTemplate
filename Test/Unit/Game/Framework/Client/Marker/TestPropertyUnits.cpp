@@ -5,7 +5,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Game/Framework/Client/Marker/HealthBarComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"

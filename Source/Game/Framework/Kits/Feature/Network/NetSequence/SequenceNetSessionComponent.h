@@ -13,7 +13,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
-#include "Game/Framework/Runtime/Foundation/Network/NetSessionComponent.h"
+#include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

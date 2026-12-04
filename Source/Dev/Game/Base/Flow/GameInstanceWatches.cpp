@@ -1,0 +1,82 @@
+/**
+ * @file GameInstanceWatches.cpp
+ * @brief `GameInstance` 의 개발 명령 · 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ */
+#include "pch.h"
+
+#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Memory/Memory.h"
+
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
+#include "Engine/Config/GameConfig.h"
+#include "Engine/Content/AssetIO.h"
+#include "Engine/Input/IInputCaptureQuery.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/Map/InputMapSourceList.h"
+#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetMessageChannel.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
+#include "Game/Framework/Runtime/Base/Flow/IGame.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
+#include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDataWatcher.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
+#include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
+#include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct GameInstanceDevInternal
+        {
+            /** @brief `Save.CapturePeakMs` 가 읽는 백분위입니다 — p100(창 안 최대). */
+            static constexpr uint32 kPeakPercent = 100;
+
+            /**
+             * @brief 감시 값 `Save.CaptureMs` · `Save.CapturePeakMs` 입니다 — 세이브 찍기 구간의 마지막 프레임 시간 · 측정 창 p100(밀리초).
+             * @details 프로파일러가 없거나 꺼져 있으면 값이 없다(`Scene.ComponentTickMs` 와 같은 길). 마지막 프레임 값은 찍은 프레임이 지나면 0 이다.
+             */
+            template <bool bPeak>
+            [[nodiscard]] static bool tryGetCaptureMilliseconds( const GameObjectManager* pManager, float64& outValue )
+            {
+                (void)pManager;
+                FrameProfilerSubsystem* const pProfiler = game::findSubsystem<FrameProfilerSubsystem>();
+                if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
+                    return false;
+                const uint32 slot  = pProfiler->registerScope( GameInstance::kSaveCaptureScopeName );
+                const uint64 nanos = bPeak ? pProfiler->getPercentileNanos( slot, kPeakPercent ) : pProfiler->getLastFrameNanos( slot );
+                outValue           = static_cast<float64>( nanos ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
+                return true;
+            }
+        };
+    } // namespace
+
+    SW_AUTOMATION_MEASURED_WATCH( saveCaptureMs, "Save.CaptureMs", "Game-thread milliseconds of the save-game capture in the last profiled frame (profiler scope GT.Save.capture; no value while the profiler is off)",
+                                  &GameInstanceDevInternal::tryGetCaptureMilliseconds<false>, Simulation );
+    SW_AUTOMATION_MEASURED_WATCH( saveCapturePeakMs, "Save.CapturePeakMs", "Longest save-game capture in game-thread milliseconds over the profiler window (p100 of GT.Save.capture; no value while the profiler is off)",
+                                  &GameInstanceDevInternal::tryGetCaptureMilliseconds<true>, Simulation );
+} // namespace sw

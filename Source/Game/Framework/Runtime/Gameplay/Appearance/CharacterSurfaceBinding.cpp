@@ -13,7 +13,7 @@
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

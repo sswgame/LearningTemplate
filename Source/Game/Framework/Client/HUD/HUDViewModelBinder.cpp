@@ -6,7 +6,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 
 namespace sw
 {

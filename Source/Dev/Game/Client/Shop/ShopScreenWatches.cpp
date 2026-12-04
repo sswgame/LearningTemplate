@@ -19,7 +19,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeRegistry.h"

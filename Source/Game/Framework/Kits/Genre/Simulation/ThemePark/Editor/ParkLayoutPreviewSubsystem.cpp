@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 
 namespace sw::editor
 {

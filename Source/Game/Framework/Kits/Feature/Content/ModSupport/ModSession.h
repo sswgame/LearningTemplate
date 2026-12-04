@@ -21,7 +21,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
-#include "Game/Framework/Runtime/Foundation/Flow/IContentConfiguration.h"
+#include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 
 namespace sw
 {

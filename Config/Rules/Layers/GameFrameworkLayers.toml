@@ -5,15 +5,16 @@
 #
 # 키는 `Source/Game/Framework/Runtime/` 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 것이 이긴다. 같은 층끼리는 include 해도 된다.
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
-# 층 순서는 include 집계로 정했다: Online 은 Foundation 만 보고(언리얼 OnlineSubsystem 이 게임 코드를 모르는 자리), Gameplay 가 맨 위다
-# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향 — 조건 · 깃발는 Foundation/Condition 에 둔다).
+# 층 순서는 include 집계로 정했다: Online 은 Base 만 보고(언리얼 OnlineSubsystem 이 게임 코드를 모르는 자리), Gameplay 가 맨 위다
+# (언리얼 GameplayTags 가 바닥, GameplayAbilities 가 그 위인 방향. 조건 · 깃발은 Base/Condition 에 둔다).
+# 바닥 폴더 이름 Base 는 Core/Base · Engine/Base 와 맞춘다(Foundation 은 최상위 층 이름이라 폴더로 쓰지 않는다).
 [layer]
 # 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발
-Foundation = 0
+Base = 0
 # 로컬 저장 계약 테스트(단위 테스트 짝 Test/Unit/Game/Framework/Runtime 에만 있는 키)는 봉인 케이스가 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처로 든다
-"Foundation/Save/Local/TestLocalStore.cpp" = 1
-"Foundation/Save/Local/LocalStoreContract.h" = 1
-# 1 — 온라인: 세션 · HTTP · 보안 제공자(Foundation 만 본다)
+"Base/Save/Local/TestLocalStore.cpp" = 1
+"Base/Save/Local/LocalStoreContract.h" = 1
+# 1 — 온라인: 세션 · HTTP · 보안 제공자(Base 만 본다)
 Online = 1
 # 2 — 월드: 땅 · 환경(시계 · 날씨 값) · 월드 질의
 World = 2
@@ -24,10 +25,10 @@ Character = 3
 "Gameplay/Gimmick/Traversal/ClimbZoneComponent.h" = 3 # 오르기 구역의 선언도 이동기가 읽는다 — 겹침(기믹 트리거)을 보는 구현(.cpp)은 Gameplay 다
 # 4 — 게임플레이: 어빌리티 · 외형 · 인벤토리 · 퀘스트 · 판 상태 · 날씨 연출 · 장치 · 존
 Gameplay = 4
-"Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/EngineABIDigest.h 와 같은 나눔)
+"Base/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/EngineABIDigest.h 와 같은 나눔)
 
 # 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 엔진 표의 [folderGuard] 와 같다(`sw_add_folder_guards`).
 [folderGuard]
 # AI 는 시뮬레이션이다. 시간은 틱 길이 · 게임 시계로 받는다 — 벽시계(세이브 시각 · 서비스 시각)를 읽으면 리플레이 · 롤백이 실행마다 갈린다.
-# MonotonicClock.h 는 게임 층 타깃 가드(TargetLayers.toml)가 이미 막는다. WallClock 은 Foundation · Online 의 서비스 시각이 써서 타깃 가드로 막지 못한다.
+# MonotonicClock.h 는 게임 층 타깃 가드(TargetLayers.toml)가 이미 막는다. WallClock 은 Base · Online 의 서비스 시각이 써서 타깃 가드로 막지 못한다.
 "Character/AI" = ["Core/Time/WallClock.h"]

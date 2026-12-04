@@ -19,8 +19,8 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Grid/GridTopology.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 

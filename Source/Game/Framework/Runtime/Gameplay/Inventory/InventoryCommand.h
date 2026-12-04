@@ -10,7 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -5,7 +5,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"

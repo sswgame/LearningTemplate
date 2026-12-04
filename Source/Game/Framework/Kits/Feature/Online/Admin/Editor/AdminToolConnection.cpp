@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
 #include "Foundation/Network/NetAddress.h"

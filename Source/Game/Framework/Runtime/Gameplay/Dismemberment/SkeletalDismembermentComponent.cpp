@@ -23,8 +23,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 

@@ -14,10 +14,10 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Client/WesternHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
+#include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/IHUDViewModelBinder.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 

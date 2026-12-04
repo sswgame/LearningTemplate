@@ -11,7 +11,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 
 namespace sw
 {

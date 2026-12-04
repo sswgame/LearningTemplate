@@ -18,7 +18,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"

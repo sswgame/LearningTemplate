@@ -10,7 +10,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

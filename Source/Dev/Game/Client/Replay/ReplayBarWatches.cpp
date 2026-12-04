@@ -7,7 +7,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Game/Framework/Client/Replay/ReplayBarHostSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

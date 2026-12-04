@@ -34,9 +34,9 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchPhase.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

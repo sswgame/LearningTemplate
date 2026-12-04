@@ -6,8 +6,8 @@
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/Flow/IGame.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Flow/IGame.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Client/Dev/PlaygroundRenderDemo.h"
 #include "Game/Samples/Playground/Client/Dev/StressTestScene.h"
 #include "Game/Samples/Playground/Client/Dev/StressTestSceneSettings.h"

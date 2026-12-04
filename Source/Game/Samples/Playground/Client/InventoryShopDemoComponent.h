@@ -13,9 +13,9 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 

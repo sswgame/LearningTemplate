@@ -22,10 +22,10 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/AI/IBehaviorTreeDebugSource.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameSpeedControl.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

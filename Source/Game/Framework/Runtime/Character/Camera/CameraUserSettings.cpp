@@ -7,7 +7,7 @@
 
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

@@ -9,7 +9,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"

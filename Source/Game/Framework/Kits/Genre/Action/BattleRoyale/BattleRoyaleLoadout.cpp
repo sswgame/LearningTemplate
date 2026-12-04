@@ -8,8 +8,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 

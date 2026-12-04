@@ -21,10 +21,10 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"

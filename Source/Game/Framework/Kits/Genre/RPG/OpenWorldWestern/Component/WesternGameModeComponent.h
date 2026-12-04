@@ -20,8 +20,8 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 

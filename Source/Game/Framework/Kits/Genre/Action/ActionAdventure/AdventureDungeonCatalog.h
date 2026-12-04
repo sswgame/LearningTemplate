@@ -19,8 +19,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/LockDef.h"

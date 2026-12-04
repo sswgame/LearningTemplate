@@ -12,10 +12,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

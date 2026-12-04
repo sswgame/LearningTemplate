@@ -10,7 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Grid/FacingDirection.h"
+#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

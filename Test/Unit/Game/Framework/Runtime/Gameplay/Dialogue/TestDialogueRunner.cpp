@@ -12,7 +12,7 @@
 #include "Engine/Presentation/ISubtitleSink.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"

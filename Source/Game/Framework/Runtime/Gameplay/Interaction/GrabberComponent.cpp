@@ -16,8 +16,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

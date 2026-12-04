@@ -4,8 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/Foundation/Grid/GridTopology.h"
 
 namespace sw
 {

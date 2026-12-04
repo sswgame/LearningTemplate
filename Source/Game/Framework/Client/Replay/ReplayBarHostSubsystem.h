@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Client/Replay/ReplayBar.h"
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
 {

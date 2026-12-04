@@ -13,13 +13,13 @@
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
 #include "Game/Framework/Client/Replay/ReplayBarHostSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Flow/IGameInstanceClientHook.h"
-#include "Game/Framework/Runtime/Foundation/Flow/ILoadingScreen.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameDefinition.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

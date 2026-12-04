@@ -9,8 +9,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 
 namespace sw::editor
 {

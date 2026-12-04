@@ -17,7 +17,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 

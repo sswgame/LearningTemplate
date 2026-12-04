@@ -61,7 +61,7 @@ sw_add_module_library(GameFramework
 	REFLECTION_HEADERS ${list_game_framework_header}
 )
 # 결정적 시뮬레이션 키트(MechArena · RTS)가 부르는 Runtime 의 줄 밖 실수 함수의 결정성 표시는 표 `Config/Build/DeterministicSources.json` 이 정한다.
-# 로컬 저장의 장치 키(Runtime/Foundation/Save/Local/LocalDeviceKeyProvider)는 Windows DPAPI 로 감싼다.
+# 로컬 저장의 장치 키(Runtime/Base/Save/Local/LocalDeviceKeyProvider)는 Windows DPAPI 로 감싼다.
 if(WIN32)
 	target_link_libraries(GameFramework PRIVATE crypt32)
 endif()

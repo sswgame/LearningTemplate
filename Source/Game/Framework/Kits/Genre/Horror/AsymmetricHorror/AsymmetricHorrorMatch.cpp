@@ -14,8 +14,8 @@
 
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorRules.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

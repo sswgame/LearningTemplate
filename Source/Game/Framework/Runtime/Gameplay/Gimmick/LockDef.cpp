@@ -8,7 +8,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

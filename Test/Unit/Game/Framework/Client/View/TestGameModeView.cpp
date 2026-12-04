@@ -14,7 +14,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/GameMode/GameModeTestComponent.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 
 namespace sw
 {

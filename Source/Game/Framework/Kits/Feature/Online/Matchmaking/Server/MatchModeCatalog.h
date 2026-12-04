@@ -19,7 +19,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
 namespace sw
 {

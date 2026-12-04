@@ -10,11 +10,11 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 using namespace sw;
 

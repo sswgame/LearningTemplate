@@ -6,7 +6,7 @@
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaTrinketLoadout.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"

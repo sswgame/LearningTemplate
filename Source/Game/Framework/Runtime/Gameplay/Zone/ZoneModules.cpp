@@ -23,8 +23,8 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
-#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"

@@ -19,9 +19,9 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
+#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
-#include "Game/Framework/Runtime/Foundation/Grid/FacingDirection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

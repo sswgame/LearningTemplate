@@ -14,9 +14,9 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/TypeFqn.h"

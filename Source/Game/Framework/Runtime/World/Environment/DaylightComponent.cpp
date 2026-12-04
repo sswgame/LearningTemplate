@@ -11,7 +11,7 @@
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

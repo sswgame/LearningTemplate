@@ -11,8 +11,8 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>

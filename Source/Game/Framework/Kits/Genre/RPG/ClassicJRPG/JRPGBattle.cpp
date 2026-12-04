@@ -9,8 +9,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

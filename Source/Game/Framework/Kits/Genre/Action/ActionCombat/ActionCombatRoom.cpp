@@ -9,10 +9,10 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageMath.h"
-#include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

@@ -13,7 +13,7 @@
 
 #include "Engine/Behavior/ConditionRegistry.h"
 
-#include "Game/Framework/Runtime/Foundation/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"

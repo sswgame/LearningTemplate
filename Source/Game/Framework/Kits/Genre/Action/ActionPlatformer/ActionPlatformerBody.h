@@ -18,8 +18,8 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
+#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
-#include "Game/Framework/Runtime/Foundation/Grid/GridTopology.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

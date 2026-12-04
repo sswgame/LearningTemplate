@@ -12,8 +12,8 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Foundation/SQL/ISQLDriver.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw

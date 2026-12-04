@@ -22,7 +22,7 @@
 | `Host` | App · Server · ModuleManager · ModuleAPI |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
-층 바닥 폴더는 `Core/Base` · `Engine/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다. Foundation 을 층 이름으로만 쓰려고 고른 이름이다(Chromium `base/` · O3DE `AzCore/base.h`, 언리얼 `EngineSharedPCH.h`. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
+층 바닥 폴더는 `Core/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다. Foundation 을 층 이름으로만 쓰려고 고른 이름이다(Chromium `base/` · O3DE `AzCore/base.h`, 언리얼 `EngineSharedPCH.h`. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
 
 ## 1 타깃
 

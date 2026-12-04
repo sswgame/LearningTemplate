@@ -13,8 +13,8 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

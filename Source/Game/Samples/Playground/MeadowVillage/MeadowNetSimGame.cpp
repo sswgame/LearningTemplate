@@ -23,10 +23,10 @@
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameDefinition.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

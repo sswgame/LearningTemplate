@@ -9,7 +9,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallWire.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/PropertyMetadata.h"

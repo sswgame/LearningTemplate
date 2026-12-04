@@ -5,8 +5,8 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"

@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"

@@ -12,8 +12,8 @@
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"

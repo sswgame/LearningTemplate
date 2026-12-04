@@ -26,11 +26,11 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/FogOfWar.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
+#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Navigation/FlowField.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavAgent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/Foundation/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

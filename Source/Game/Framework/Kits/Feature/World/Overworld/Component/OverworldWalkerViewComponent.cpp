@@ -13,7 +13,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

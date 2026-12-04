@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/NetConnectionState.h"

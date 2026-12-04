@@ -12,7 +12,7 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/Save/Local/LocalStoreChannel.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreChannel.h"
 
 namespace sw
 {

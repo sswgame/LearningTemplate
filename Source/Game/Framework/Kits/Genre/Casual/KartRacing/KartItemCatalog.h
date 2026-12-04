@@ -16,7 +16,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

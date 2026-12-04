@@ -15,12 +15,12 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
-#include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
-#include "Game/Framework/Runtime/Foundation/Save/SaveGameSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

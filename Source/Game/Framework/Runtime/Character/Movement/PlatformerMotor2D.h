@@ -17,8 +17,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/Grid/GridTopology.h"
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
-#include "Game/Framework/Runtime/Foundation/Grid/GridTopology.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

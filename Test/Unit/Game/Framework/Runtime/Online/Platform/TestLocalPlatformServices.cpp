@@ -4,12 +4,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Game/Framework/Runtime/Foundation/Save/Local/FileLocalStoreBackend.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Save/Local/LocalStoreContract.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 using namespace sw;
 

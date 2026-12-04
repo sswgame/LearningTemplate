@@ -4,7 +4,7 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"

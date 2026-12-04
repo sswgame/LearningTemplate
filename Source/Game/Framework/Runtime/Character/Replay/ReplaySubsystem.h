@@ -22,8 +22,8 @@
 #include "Engine/Replay/ReplayFile.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
 {

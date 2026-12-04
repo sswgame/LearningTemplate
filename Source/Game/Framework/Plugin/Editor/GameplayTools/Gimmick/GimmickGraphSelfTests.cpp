@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

@@ -23,8 +23,8 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

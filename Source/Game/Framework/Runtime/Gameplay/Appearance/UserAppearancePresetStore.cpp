@@ -8,7 +8,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

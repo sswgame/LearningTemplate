@@ -12,7 +12,7 @@
 #include "Engine/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

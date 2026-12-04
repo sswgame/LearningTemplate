@@ -13,8 +13,8 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -22,7 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 using namespace sw;
 

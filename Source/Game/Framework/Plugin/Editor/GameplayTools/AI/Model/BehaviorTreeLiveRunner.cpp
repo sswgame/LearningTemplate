@@ -7,10 +7,10 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/IBehaviorTreeDebugSource.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw::editor
 {

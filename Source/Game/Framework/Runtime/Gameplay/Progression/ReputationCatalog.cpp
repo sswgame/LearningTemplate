@@ -15,8 +15,8 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

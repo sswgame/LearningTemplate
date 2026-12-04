@@ -10,7 +10,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseMountComponent.h"
-#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
 namespace sw
 {

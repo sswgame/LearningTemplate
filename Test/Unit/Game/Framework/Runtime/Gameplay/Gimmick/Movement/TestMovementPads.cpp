@@ -11,8 +11,8 @@
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
-#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

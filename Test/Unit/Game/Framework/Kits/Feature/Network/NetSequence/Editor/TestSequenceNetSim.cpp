@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetSequence/Editor/Sample/SequenceNetSimGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceReplicationServer.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"

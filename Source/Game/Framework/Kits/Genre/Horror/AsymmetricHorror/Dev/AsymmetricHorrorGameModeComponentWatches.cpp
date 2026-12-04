@@ -13,7 +13,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/Component/AsymmetricHorrorGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 namespace sw
 {

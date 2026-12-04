@@ -5,7 +5,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample/NetSimSampleGame.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -23,10 +23,10 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

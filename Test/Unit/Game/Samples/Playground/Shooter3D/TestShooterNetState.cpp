@@ -14,7 +14,7 @@
 #include "Game/Samples/Playground/Shooter3D/ShooterNetPawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 using namespace sw;
 

@@ -18,9 +18,9 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

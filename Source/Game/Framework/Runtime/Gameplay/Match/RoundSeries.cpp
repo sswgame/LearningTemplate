@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

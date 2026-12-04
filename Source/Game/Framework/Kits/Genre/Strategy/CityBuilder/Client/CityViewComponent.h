@@ -23,8 +23,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/RuleViewCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Base/Presentation/RuleViewCatalog.h"
+#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

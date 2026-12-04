@@ -50,8 +50,8 @@
 #include "Engine/Visual/Component/SpotLightComponent.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GamePackDataUtil.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Samples/Playground/Client/Dev/StressTestCombatComponent.h"

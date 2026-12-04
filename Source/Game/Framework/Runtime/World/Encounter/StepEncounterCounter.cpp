@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {

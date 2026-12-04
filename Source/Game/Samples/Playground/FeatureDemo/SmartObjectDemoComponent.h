@@ -11,10 +11,10 @@
 
 #include "Engine/Asset/AssetRef.h"
 
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleLocator.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

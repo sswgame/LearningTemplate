@@ -20,7 +20,7 @@
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

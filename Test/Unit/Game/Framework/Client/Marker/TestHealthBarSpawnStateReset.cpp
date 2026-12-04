@@ -5,12 +5,12 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Marker/HealthBarComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 using namespace sw;

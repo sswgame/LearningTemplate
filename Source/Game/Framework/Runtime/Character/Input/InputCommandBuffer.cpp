@@ -5,7 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

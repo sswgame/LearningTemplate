@@ -15,12 +15,12 @@
 
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/Save/SaveLock.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 

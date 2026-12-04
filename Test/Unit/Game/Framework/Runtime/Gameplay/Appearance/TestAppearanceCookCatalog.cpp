@@ -7,7 +7,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackConfig.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

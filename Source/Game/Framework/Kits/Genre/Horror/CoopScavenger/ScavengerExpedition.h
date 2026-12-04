@@ -19,9 +19,9 @@
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

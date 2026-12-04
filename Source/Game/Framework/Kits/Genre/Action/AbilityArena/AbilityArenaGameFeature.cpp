@@ -5,10 +5,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaDashAbility.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 namespace sw

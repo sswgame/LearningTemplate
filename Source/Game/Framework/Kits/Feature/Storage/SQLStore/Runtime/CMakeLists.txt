@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/CMakeLists.txt
-# @brief SQL 저장 키트(공유) — 드라이버 레지스트리 · 마이그레이션 실행기 · SQLite 드라이버(드라이버 계약 · 연결 풀은 런타임 Foundation/SQL)
+# @brief SQL 저장 키트(공유) — 드라이버 레지스트리 · 마이그레이션 실행기 · SQLite 드라이버(드라이버 계약 · 연결 풀은 런타임 Base/SQL)
 # ==============================================================================
 
 sw_add_game_framework_kit(GF_SQLStore)

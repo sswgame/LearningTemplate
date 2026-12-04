@@ -16,10 +16,10 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
-#include "Game/Framework/Runtime/Foundation/Flow/GameInstance.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

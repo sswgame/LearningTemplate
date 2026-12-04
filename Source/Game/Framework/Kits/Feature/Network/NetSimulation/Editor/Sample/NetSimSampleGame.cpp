@@ -18,7 +18,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

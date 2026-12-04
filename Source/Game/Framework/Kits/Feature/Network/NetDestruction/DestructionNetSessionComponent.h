@@ -35,7 +35,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
-#include "Game/Framework/Runtime/Foundation/Network/NetSessionComponent.h"
+#include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

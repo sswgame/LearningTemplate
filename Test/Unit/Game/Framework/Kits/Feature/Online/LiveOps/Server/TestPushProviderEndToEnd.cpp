@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACKDecoder.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

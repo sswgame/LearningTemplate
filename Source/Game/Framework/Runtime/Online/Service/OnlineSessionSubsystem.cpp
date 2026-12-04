@@ -6,8 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/WallClock.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Service/IOnlineLocalServer.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"

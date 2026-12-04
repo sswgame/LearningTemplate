@@ -4,12 +4,12 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
 
 #include "Framework/TestCaseRegistration.h"
 

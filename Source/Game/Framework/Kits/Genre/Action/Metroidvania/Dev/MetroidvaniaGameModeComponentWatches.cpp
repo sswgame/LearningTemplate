@@ -18,8 +18,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
-#include "Game/Framework/Runtime/Foundation/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw

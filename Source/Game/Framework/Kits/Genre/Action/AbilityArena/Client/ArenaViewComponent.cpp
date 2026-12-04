@@ -18,8 +18,8 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaProjectileComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

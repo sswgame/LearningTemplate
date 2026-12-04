@@ -6,8 +6,8 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

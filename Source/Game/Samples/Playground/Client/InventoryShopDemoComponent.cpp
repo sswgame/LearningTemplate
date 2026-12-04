@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Client/Shop/ShopScreen.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"

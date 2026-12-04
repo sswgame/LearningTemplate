@@ -20,8 +20,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestSimulation.h"
-#include "Game/Framework/Runtime/Foundation/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

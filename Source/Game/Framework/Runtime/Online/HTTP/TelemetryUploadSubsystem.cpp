@@ -7,9 +7,9 @@
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/GameFrameworkThreadAccess.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameFrameworkThreadAccess.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

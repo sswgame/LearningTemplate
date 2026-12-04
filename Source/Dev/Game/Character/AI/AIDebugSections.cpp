@@ -14,12 +14,12 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 
+#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
-#include "Game/Framework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

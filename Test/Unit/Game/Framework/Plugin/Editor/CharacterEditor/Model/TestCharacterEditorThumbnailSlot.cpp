@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
 

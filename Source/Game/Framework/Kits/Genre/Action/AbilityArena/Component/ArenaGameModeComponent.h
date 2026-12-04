@@ -38,9 +38,9 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaUnitView.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

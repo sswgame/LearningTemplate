@@ -15,7 +15,7 @@
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/UISubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Client/Dev/StressTestSceneSettings.h"
 
 SW_TEST_GLOBAL_VARIABLE( bool, gv_uiDemo, false,

@@ -1,0 +1,35 @@
+// GameDataCurveTest — 게임 데이터의 곡선 키(`<Key>`)는 `FloatCurveKey` 의 칸으로 읽는다. 속성 이름의 원본은 리플렉션 하나다.
+#include "pch.h"
+
+#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+/** @brief [GameDataCurveTest] 키 칸은 `FloatCurveKey` 에서 나온다: 보간을 적지 않으면 직선, 열거 이름으로 고른다. 빠진 값 · 최솟값 아래 · 모르는 속성은 그 키를 넣지 않는다 */
+SW_TEST_CASE( GameDataCurveTest, KeyAttributesComeFromFloatCurveKey )
+{
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Curve><Key time="0" value="0.5"/><Key time="10" value="2" interpolation="Constant"/></Curve>)" ) );
+    FloatCurve        curve;
+    ValidationContext context;
+    SW_REQUIRE_TRUE( GameDataXML::readFloatCurveElement( document.getRoot( "Curve" ), 0.0f, curve, context ) );
+    SW_REQUIRE_EQUAL( curve._listKey.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( curve._listKey[0]._interpolation == CurveInterpolation::Linear );
+    SW_EXPECT_TRUE( curve._listKey[1]._interpolation == CurveInterpolation::Constant );
+    SW_EXPECT_NEAR( curve._listKey[1]._value, 2.0f, 1.0e-6f );
+
+    XMLDocument broken;
+    SW_REQUIRE_TRUE( broken.parse( R"(<Curve><Key time="0"/><Key time="1" value="-1"/><Key time="2" value="1" scale="1"/></Curve>)" ) );
+    ValidationContext brokenContext;
+    SW_EXPECT_FALSE( GameDataXML::readFloatCurveElement( broken.getRoot( "Curve" ), 0.0f, curve, brokenContext ) );
+    SW_EXPECT_TRUE( curve._listKey.empty() );
+    SW_EXPECT_EQUAL( brokenContext.countWithLogID( "XMLFields.RequiredFieldMissing" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( brokenContext.countWithLogID( "GameData.CurveKeyBelowMinimum" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( brokenContext.countWithLogID( "XMLFields.UnknownField" ), uint32{ 1 } );
+}

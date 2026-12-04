@@ -14,14 +14,14 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterAnimationParameter.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterEnemyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 using namespace sw;
 

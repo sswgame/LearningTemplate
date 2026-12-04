@@ -26,7 +26,7 @@
 
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Flow/ContentPreparationTestToken.h"
+#include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
 
 // 모드 세션 — 엔진 팩 VFS 에 올리고 · 덮어쓰기가 낱개 파일 위에 서고 · 세션이 끝나면 내려간다. 바깥 폴더의 잘못된 모드는 하나도 올리지 않고 거절한다.
 // 기본 에셋은 케이스 도메인(`testproject/…`, 붙인 디스크 도메인 — 낱개 파일을 먼저 읽는 자리)이다.

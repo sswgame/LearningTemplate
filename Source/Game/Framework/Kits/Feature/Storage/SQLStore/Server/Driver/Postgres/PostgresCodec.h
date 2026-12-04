@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Runtime/Foundation/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
 namespace sw
 {

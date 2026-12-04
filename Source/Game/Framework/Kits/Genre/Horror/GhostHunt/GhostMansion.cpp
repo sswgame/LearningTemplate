@@ -10,8 +10,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"

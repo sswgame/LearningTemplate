@@ -18,9 +18,9 @@
 #include "Engine/Presentation/AudioPlayableAsset.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Foundation/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

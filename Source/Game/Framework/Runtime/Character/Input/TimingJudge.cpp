@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -71,7 +71,7 @@ def make_game_mode_files(name: str, include: str) -> dict[str, str]:
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 
 namespace sw
 {{
@@ -116,7 +116,7 @@ namespace sw
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
@@ -195,8 +195,8 @@ def make_files(name: str, group: str) -> dict[str, str]:
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
 namespace sw
 {{
@@ -251,7 +251,7 @@ namespace sw
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 
 namespace sw
 {{
@@ -353,8 +353,8 @@ namespace sw
 
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Foundation/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 
 namespace sw
 {{

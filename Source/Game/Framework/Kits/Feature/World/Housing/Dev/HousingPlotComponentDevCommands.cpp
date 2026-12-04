@@ -26,7 +26,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
-#include "Game/Framework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/DataValidator.h"

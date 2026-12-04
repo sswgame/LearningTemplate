@@ -14,7 +14,7 @@
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomLook.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Samples/Playground/Velmora/VelmoraEncounterGameModeComponent.h"
 

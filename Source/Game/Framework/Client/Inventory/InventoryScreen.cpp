@@ -20,8 +20,8 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
-#include "Game/Framework/Runtime/Foundation/GameData/StatBlock.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 

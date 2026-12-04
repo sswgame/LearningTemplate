@@ -11,7 +11,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/ILocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 
 namespace sw
 {

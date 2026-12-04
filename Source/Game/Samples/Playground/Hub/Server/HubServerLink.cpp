@@ -12,7 +12,7 @@
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Host/ModuleAPI/Service/IServerKitLocator.h"

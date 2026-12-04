@@ -9,7 +9,7 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/StarSkirmish/SkirmishLockstepSession.h"
 
 #include "Framework/TestCaseRegistration.h"

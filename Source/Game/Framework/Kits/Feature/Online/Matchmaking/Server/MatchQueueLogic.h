@@ -33,7 +33,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchMaker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
-#include "Game/Framework/Runtime/Foundation/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 

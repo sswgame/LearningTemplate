@@ -11,6 +11,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
@@ -21,10 +22,9 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 using namespace sw;
 

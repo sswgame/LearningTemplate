@@ -7,8 +7,8 @@
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
-#include "Game/Framework/Runtime/Foundation/SQL/ISQLDriver.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
 
 namespace sw
 {

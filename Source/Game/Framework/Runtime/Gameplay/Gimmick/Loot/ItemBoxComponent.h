@@ -13,7 +13,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

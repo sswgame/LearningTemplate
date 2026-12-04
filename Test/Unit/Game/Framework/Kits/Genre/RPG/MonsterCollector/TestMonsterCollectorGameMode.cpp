@@ -14,13 +14,13 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Runtime/Foundation/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 using namespace sw;
 

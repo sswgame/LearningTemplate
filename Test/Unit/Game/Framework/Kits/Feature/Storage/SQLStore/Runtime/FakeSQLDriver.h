@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/Runtime/Foundation/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
 namespace sw::test
 {

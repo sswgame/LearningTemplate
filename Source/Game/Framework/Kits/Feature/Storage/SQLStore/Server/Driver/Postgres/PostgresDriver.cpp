@@ -20,7 +20,7 @@
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
-#include "Game/Framework/Runtime/Foundation/SQL/ISQLDriver.h"
+#include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
 #include <cstdlib>
 #include <libpq-fe.h>

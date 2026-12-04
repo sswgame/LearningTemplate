@@ -180,7 +180,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | Host = 엔진을 돌리는 프로세스와 그 쪽(`HostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` |
 | Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`, [FolderLayout](FolderLayout.md) "층 격자" 의 종류). 정의 하나의 실행 중 상태에는 꼬리 `…Runtime` 대신 `…State` 를 쓴다. 모듈 C-ABI 계약은 `Source/Host/ModuleAPI` (언리얼 모듈 형식) |
 | 층 낱말: 층 이름(Core · Foundation · Engine · Game · Editor · Dev · Host)은 최상위 폴더 이름과 같다. 층을 내보내는 매크로는 `SW_<층>_API` 이고 층 이름을 줄이지 않는다(DLL 하나에 매크로 하나, Dev 층은 `SW_DEV_<칸>_API`). 형식이 놓인 층과 다른 층 이름을 접두로 붙이지 않는다(Engine 의 `GameNet…`, Core 의 `Dev…`). `GameObject` · `GameMode` · `GameInstance` 같은 업계 합성어는 층 낱말이 아니다 (언리얼 `CORE_API` · `ENGINE_API`) |
-| `Foundation` 은 최상위 층 이름으로만 쓴다. 층 안 폴더 이름이나 주석의 "바닥 층" 뜻으로 쓰지 않는다 |
+| `Foundation` 은 최상위 층 이름으로만 쓴다. 층 안 폴더 이름이나 주석의 "바닥 층" 뜻으로 쓰지 않는다. 층 · 모듈 바닥 폴더는 `Base` 다(폴더는 린트 `folder-layout` 의 `_layerOnlyFolderNames` 가 막는다) |
 | Automation = 시나리오 자동 테스트(`Engine/Automation`, 실행기 `Dev/Tools/Client/Automation`). "UI Automation" 은 Windows UIA 만 (언리얼 Automation System) |
 | 대상을 인자로 받는 상태 없는 정적 함수 묶음의 이름은 [CppStyle](CppStyle.md) "Helpers" 2(`XxxUtil`) |
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 (언리얼 FPlatformFileManager) |

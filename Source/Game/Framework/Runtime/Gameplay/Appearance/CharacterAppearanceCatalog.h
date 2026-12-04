@@ -13,7 +13,7 @@
 #include "Engine/Object/Component/TagContainer.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"

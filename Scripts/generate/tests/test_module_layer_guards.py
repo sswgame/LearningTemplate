@@ -60,7 +60,7 @@ class EngineLayerTableTest(unittest.TestCase):
         """위 층을 픽스처로 쓰는 테스트는 짝(`Test/Unit/<모듈 폴더>`)에만 있는 파일 키로 층을 올린다."""
         project_root = get_project_root()
         map_layer = dict(read_layer_table("GameFramework")["layer"])
-        key = "Foundation/Save/Local/TestLocalStore.cpp"
+        key = "Base/Save/Local/TestLocalStore.cpp"
         self.assertEqual(map_layer.get(key), 1)
         source_dir = project_root / "Source" / MODULE_ROOT_FOLDER["GameFramework"]
         with self.assertRaises(GeneratorError):

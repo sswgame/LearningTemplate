@@ -11,7 +11,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

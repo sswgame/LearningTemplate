@@ -12,9 +12,9 @@
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
 #include "Game/Framework/Client/HUD/MinimapComponent.h"
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
+#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/PossessionChangedEvent.h"
-#include "Game/Framework/Runtime/Foundation/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 

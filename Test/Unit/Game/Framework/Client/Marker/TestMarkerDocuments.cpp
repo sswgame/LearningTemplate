@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Client/Marker/DamageNumberComponent.h"
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Framework/TestCaseRegistration.h"

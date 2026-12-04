@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/HostNameResolver.h"
 
-#include "Game/Framework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+#include "Game/Framework/Runtime/Base/GameFrameworkThreadAccess.h"
 
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 

@@ -3,7 +3,7 @@
 #include "Core/Serialization/JSONWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"

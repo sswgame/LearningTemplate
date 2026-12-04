@@ -11,7 +11,7 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/GameFrameworkOverlapAccess.h"
+#include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
 namespace sw

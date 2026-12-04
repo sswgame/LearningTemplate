@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/Foundation/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw

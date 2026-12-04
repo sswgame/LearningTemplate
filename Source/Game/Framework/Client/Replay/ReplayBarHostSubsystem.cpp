@@ -7,8 +7,8 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {

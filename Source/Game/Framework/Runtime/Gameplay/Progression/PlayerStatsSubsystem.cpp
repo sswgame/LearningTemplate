@@ -11,9 +11,9 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/Save/Local/LocalStoreFactory.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 namespace sw

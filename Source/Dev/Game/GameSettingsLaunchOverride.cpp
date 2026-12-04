@@ -3,8 +3,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Game/Framework/Runtime/Foundation/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Foundation/GameData/IGameSettingsOverride.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
 
 // 개발 구성에만 있다(GameFrameworkDev 모듈, 매니페스트가 배포에서 끈다). 배포에는 이 모듈이 없어 게임은 팩의 gamesettings 그대로 선다(끝점 · 서버 주소는 운영자가 gamesettings 에 적는 값이다).
 namespace sw

@@ -12,7 +12,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 
-#include "Game/Framework/Runtime/Foundation/Presentation/IDamageNumberSink.h"
+#include "Game/Framework/Runtime/Base/Presentation/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"
 
 #include "Foundation/Reflection/HasStaticType.h"

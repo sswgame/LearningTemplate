@@ -10,7 +10,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"

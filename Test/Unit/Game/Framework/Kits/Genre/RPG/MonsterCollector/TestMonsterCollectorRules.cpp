@@ -8,8 +8,8 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
-#include "Game/Framework/Runtime/Foundation/Random/GameRandom.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeFqn.h"

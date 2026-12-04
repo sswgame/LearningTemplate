@@ -159,7 +159,7 @@
 		</entry>
 		<entry key="Notification.GameSaved" source="Game saved">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Foundation/Save/AutosaveController.cpp</item>
+				<item>Source/Game/Framework/Runtime/Base/Save/AutosaveController.cpp</item>
 			</origins>
 		</entry>
 		<entry key="ReplayBar.Pause" source="Pause">

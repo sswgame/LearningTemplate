@@ -30,7 +30,7 @@
     "Source/Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.cpp": {"Host/ModuleAPI/Service/IModuleStateTable.h": 1},
     "Source/Editor/EditorModuleExports.h": {"Host/ModuleAPI/ABI/EditorAPI.h": 1, "Host/ModuleAPI/ABI/ModuleABIMacros.h": 1, "Host/ModuleAPI/Export/ModuleForwardUtil.h": 1},
     "Source/Editor/ImGuiEditor.cpp": {"Host/ModuleAPI/ABI/EditorAPI.h": 1, "Host/ModuleAPI/Service/IModuleStateTable.h": 1},
-    "Source/Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h": {"Host/ModuleAPI/Service/GameSubsystemBinding.h": 1},
+    "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": {"Host/ModuleAPI/Service/GameSubsystemBinding.h": 1},
     "Source/Game/Framework/Runtime/Online/Server/OnlineServerKit.h": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},
     "Source/Game/Samples/Playground/Hub/Server/HubServerLink.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},
     "Source/Game/Samples/Playground/Online/Server/Dev/OnlineSelfMailDevCommands.cpp": {"Host/ModuleAPI/Service/IServerKitLocator.h": 1},

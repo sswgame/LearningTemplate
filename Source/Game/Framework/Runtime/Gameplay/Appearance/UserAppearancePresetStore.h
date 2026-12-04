@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Foundation/Save/SaveGame.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGame.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

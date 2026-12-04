@@ -4,7 +4,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/PagedArray.h"
 
-#include "Game/Framework/Runtime/Foundation/SQL/SQLConnectionPool.h"
+#include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

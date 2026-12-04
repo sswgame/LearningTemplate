@@ -13,7 +13,7 @@
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Server/IServerService.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"

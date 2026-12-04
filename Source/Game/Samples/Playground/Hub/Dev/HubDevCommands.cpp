@@ -19,7 +19,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Hub/HubCardTableComponent.h"
 #include "Game/Samples/Playground/Hub/HubPawnReplicationComponent.h"
 #include "Game/Samples/Playground/Hub/HubSimulationComponent.h"

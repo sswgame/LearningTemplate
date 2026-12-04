@@ -17,12 +17,12 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterAutoAimControllerComponent.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Playground/Shooter3D/ShooterGameModeComponent.h"

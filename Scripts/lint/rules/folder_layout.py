@@ -3,6 +3,7 @@ Scripts/lint/rules/folder_layout.py
 
 파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Rules/Lint/FolderLayout.json`.
   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
+     최상위 층 이름(`_layerOnlyFolderNames` — Foundation)도 층 안 폴더 이름으로 쓰지 않는다(`Game/Framework/Runtime/Foundation` 이 층 `Foundation` 과 겹쳤다).
   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
   3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 와 그 테스트 `Test<Kit>Types.cpp` 만 뼈대가 짓는 자리다.
   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
@@ -99,6 +100,7 @@ def find_main_type_problem(path: str, code: str, has_header: bool, registration_
 
 def find_problems(list_path: list[str], table: dict) -> list[str]:
     banned = {name.lower(): reason for name, reason in table["_bannedFolderNames"].items()}
+    layer_only = table.get("_layerOnlyFolderNames", {})
     component_roots = tuple(table["_componentFolderModel"])
     component_suffixes = tuple(table["_componentSuffixes"])
     list_problem: list[str] = []
@@ -112,6 +114,9 @@ def find_problems(list_path: list[str], table: dict) -> list[str]:
             if folder.lower() in banned:
                 seen_folder.add(prefix)
                 list_problem.append(f"{prefix}: 잡동사니 폴더 '{folder}' — {banned[folder.lower()]}")
+            elif index > 1 and folder in layer_only:   # `Source/<층>/` 자리(index 1)만 층 이름을 쓴다
+                seen_folder.add(prefix)
+                list_problem.append(f"{prefix}: '{folder}' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — {layer_only[folder]}")
         if "Component" in parts[:-1] and not is_test_path(relative) and not relative.startswith(component_roots):
             stem = parts[-1].split(".")[0]
             if not stem.endswith(component_suffixes):
@@ -195,6 +200,10 @@ class FolderLayoutRule(LintRule):
                                     "Source/Engine/X/Component/FooQuery.h", "Source/Game/Framework/Runtime/Component/Any.h", "Test/Unit/Engine/X/Component/T.cpp"], table)
         assert list_problem == ["Source/Engine/Utils/: 잡동사니 폴더 'Utils' — 기능 이름으로", "Source/Engine/utils/: 잡동사니 폴더 'utils' — 기능 이름으로",
                                "Source/Engine/X/Component/FooQuery.h: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)"], list_problem
+        layer_table = {**table, "_layerOnlyFolderNames": {"Foundation": "바닥은 Base"}}
+        assert find_problems(["Source/Foundation/Network/A.h"], layer_table) == []   # 음성: 최상위 층 자리
+        assert find_problems(["Source/Game/Framework/Runtime/Foundation/A.h"], layer_table) == [
+            "Source/Game/Framework/Runtime/Foundation/: 'Foundation' 는 최상위 층 이름이라 층 안 폴더 이름으로 쓰지 않는다 — 바닥은 Base"]   # 양성
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성

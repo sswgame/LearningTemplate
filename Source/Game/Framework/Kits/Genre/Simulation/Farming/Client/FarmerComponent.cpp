@@ -12,7 +12,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/GameComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

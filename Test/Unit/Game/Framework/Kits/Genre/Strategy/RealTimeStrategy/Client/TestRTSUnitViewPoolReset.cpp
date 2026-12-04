@@ -7,10 +7,10 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.h"
-#include "Game/Framework/Runtime/Foundation/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Foundation/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 using namespace sw;
 
