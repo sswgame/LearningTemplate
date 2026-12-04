@@ -13,7 +13,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
@@ -23,6 +22,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Movement/IBoostReceiver.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

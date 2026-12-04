@@ -12,8 +12,9 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/LoopMode.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

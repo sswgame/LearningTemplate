@@ -2,8 +2,8 @@
  * @file ComponentHandle.h
  * @brief 컴포넌트 핸들입니다. 보관할 때는 핸들을 쓰고, T* 는 핸들을 푼 그 순간에만 씁니다.
  *
- * @note 엔진 바닥(`Engine/Base`)에 둡니다. objectID 와 componentID 두 정수뿐인 값 타입이라 Core 만 include 합니다.
- *       그래서 직렬화기(층 1)가 Object(층 5)를 include 하지 않고 이 핸들의 텍스트 핸들러를 등록합니다.
+ * @note Foundation(`Foundation/Object`)에 둡니다. objectID 와 componentID 두 정수뿐인 값 타입이라 Core 만 include 합니다.
+ *       그래서 반사 몸통과 직렬화기가 Object 를 include 하지 않고 이 핸들을 값 형식으로 다룹니다.
  */
 #pragma once
 #include "Core/Base/PassKey.h"
@@ -53,16 +53,15 @@ namespace sw
 
 namespace sw
 {
-    class GameObjectManager;
-
     /**
      * @brief 타입 없는 핸들에서 타입 핸들을 만드는 생성자의 패스키입니다. 생성자를 `GameObjectManager` 만 부를 수 있습니다.
      * @details 타입 없는 핸들을 타입 핸들로 바꾸는 길은 대상의 타입을 확인하는 `GameObjectManager::makeTypedHandle` 하나다.
      *          누구나 부를 수 있는 변환을 두면 확인 없이 다른 타입의 컴포넌트를 가리키는 타입 핸들이 생긴다.
+     *          열쇠는 Engine 의 `ComponentHandleCastAccess`(`GameObjectManagerResolve.inl`)가 낸다. 이 층은 Engine 형식을 친구로 적지 않는다.
      */
     class ComponentHandleCastKey : public PassKey
     {
-        friend class GameObjectManager;
+        friend class KeyIssuer<ComponentHandleCastKey>;
         // `= default` 로 두면 C++17 에서 집합체가 되어 `ComponentHandleCastKey{}` 로 누구나 만들 수 있다. 사용자 정의 생성자로 둔다.
         constexpr ComponentHandleCastKey() noexcept {} // NOLINT(modernize-use-equals-default)
     };

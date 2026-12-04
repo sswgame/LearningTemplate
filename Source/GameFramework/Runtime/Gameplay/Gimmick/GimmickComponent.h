@@ -28,8 +28,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
@@ -41,6 +39,9 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

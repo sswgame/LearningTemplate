@@ -15,12 +15,13 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

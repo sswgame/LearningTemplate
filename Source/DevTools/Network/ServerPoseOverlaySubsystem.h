@@ -26,8 +26,9 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

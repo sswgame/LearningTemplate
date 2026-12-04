@@ -32,7 +32,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
@@ -50,6 +49,8 @@
 #include "Games/Playground/PlaygroundNetIDs.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Games/Playground/Shooter3D/ShooterGameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -15,9 +15,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Notify/IAnimationNotifyListener.h"
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

@@ -7,7 +7,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Object/Component/Component.h"
@@ -24,6 +23,8 @@
 #include "GameFramework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

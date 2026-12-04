@@ -4,7 +4,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -14,6 +13,8 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -25,7 +25,6 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
@@ -45,6 +44,8 @@
 
 #include "Games/Playground/Hub/IHubServer.h"
 #include "Games/Playground/PlaygroundNetIDs.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

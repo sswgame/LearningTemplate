@@ -22,7 +22,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -39,6 +38,8 @@
 #include "Games/Playground/Shooter3D/ShooterBlockerComponent.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Games/Playground/Shooter3D/ShooterEnemyComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

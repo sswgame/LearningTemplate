@@ -7,7 +7,6 @@
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -17,6 +16,8 @@
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -14,12 +14,13 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Character/Movement/LocomotionMath.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -8,10 +8,11 @@
 #pragma once
 #include "Core/Container/string.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

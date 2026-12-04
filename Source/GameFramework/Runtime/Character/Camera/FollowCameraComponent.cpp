@@ -4,7 +4,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -16,6 +15,8 @@
 #include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

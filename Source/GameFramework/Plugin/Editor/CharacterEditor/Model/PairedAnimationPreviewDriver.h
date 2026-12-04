@@ -13,7 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

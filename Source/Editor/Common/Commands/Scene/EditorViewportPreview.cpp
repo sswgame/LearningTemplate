@@ -14,7 +14,6 @@
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Object/Component/Component.h"
@@ -30,6 +29,8 @@
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

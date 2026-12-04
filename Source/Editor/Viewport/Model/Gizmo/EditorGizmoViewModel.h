@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Base/GameObjectHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

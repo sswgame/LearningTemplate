@@ -17,10 +17,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 
-#include "Engine/Base/GameObjectHandle.h"
-
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

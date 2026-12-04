@@ -12,12 +12,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

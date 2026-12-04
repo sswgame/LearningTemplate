@@ -8,11 +8,12 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

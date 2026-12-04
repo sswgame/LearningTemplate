@@ -15,10 +15,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

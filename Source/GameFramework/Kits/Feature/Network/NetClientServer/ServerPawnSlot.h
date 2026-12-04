@@ -13,12 +13,13 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

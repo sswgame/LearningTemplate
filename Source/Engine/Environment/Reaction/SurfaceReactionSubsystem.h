@@ -23,12 +23,13 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Presentation/ISoundPlayer.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

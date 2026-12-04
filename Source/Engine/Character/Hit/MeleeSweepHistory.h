@@ -18,9 +18,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

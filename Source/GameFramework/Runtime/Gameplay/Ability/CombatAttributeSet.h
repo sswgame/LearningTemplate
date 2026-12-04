@@ -6,10 +6,10 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/GameObjectHandle.h"
-
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AttributeSet.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

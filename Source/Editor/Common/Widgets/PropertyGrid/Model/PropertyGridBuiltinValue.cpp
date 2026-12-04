@@ -12,9 +12,10 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/ComponentHandle.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/TypeInfo.h"
+
+#include "Foundation/Object/ComponentHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw::editor
 {

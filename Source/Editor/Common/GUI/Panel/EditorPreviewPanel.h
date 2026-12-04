@@ -11,7 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 
-#include "Engine/Base/GameObjectHandle.h"
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

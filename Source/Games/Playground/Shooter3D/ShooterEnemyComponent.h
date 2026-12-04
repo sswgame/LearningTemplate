@@ -12,7 +12,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -20,6 +19,8 @@
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

@@ -8,11 +8,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

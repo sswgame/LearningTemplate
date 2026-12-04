@@ -25,7 +25,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/NetObjectID.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
@@ -41,6 +40,7 @@
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

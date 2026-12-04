@@ -11,10 +11,11 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

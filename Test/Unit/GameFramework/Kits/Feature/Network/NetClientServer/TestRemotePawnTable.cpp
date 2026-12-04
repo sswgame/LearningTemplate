@@ -1,9 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Base/GameObjectHandle.h"
-
 #include "GameFramework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

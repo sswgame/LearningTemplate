@@ -8,10 +8,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

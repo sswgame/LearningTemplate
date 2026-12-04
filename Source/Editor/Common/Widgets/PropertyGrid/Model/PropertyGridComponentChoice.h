@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/ComponentHandle.h"
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

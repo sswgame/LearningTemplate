@@ -16,7 +16,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -32,6 +31,8 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "GameFramework/Runtime/Character/Camera/PhotoModeCamera.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

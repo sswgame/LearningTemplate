@@ -33,7 +33,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Base/ComponentHandle.h"
 #include "Engine/Base/NetObjectID.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
@@ -50,6 +49,7 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Foundation/Network/Replication/NetClock.h"
+#include "Foundation/Object/ComponentHandle.h"
 
 namespace sw
 {

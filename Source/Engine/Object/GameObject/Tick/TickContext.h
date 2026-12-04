@@ -17,8 +17,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {

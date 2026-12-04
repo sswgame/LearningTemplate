@@ -13,7 +13,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Base/GameObjectHandle.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
@@ -27,6 +26,8 @@
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameFrameworkComponent.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
