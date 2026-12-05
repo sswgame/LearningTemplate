@@ -63,10 +63,10 @@ namespace
             unordered_set<string> _setID;
         };
 
-        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다 — 원본 폴더 · 시나리오(자동화 구성은 통째로 담는다) · 에디터 전용 도메인. */
+        /** @brief 쿠킹하지 않거나 항목을 부르지 않는 자리입니다. 시나리오(자동화 구성은 통째로 담는다)와 에디터 전용 도메인이다. 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. */
         static bool isSkipped( string_view relativePath )
         {
-            return StringUtil::contains( relativePath, "_raw/" ) || StringUtil::contains( relativePath, "/automation/" ) || StringUtil::startsWith( relativePath, "editor/" );
+            return StringUtil::contains( relativePath, "/automation/" ) || StringUtil::startsWith( relativePath, "editor/" );
         }
 
         static const PackEntryCatalog* findRule( const PackCookRules& rules, string_view relativePath )

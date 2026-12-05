@@ -16,7 +16,6 @@
   },
   "_bExcludeRawShaderSource": true,
   "_listGlobalExcludeFolder": [
-    "rigs_raw",
     "docs",
     ".git",
     ".vs"
