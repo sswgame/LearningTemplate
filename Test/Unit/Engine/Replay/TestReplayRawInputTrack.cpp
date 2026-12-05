@@ -166,7 +166,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SaveLoadSaveKeepsBytes )
 SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRefused )
 {
     SW_EXPECT_LOG( "Replay.RawInputOtherBuild" );
-    SW_EXPECT_LOG( "File.NotFound" );
+    SW_EXPECT_LOG( "Replay.FileMissing" ); // 읽기가 `ReplayFile::readFile` 의 크기 검사 경계를 지난다(통째로 읽지 않는다)
     SW_EXPECT_LOG( "Format.HeadRefused" );
     const AbsolutePath        path      = test::makeScratchPath( "otherbuild.swreplay" );
     const ReplayRawInputTrack source    = makeThreeFrameTrack();

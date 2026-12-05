@@ -18,7 +18,8 @@ namespace sw
      *          `GPUSceneBuilder` 와 따로 둡니다. 빌더에 섞으면 부분 갱신과 꼬리 재방출 같은 빌더의 분기와 얽힙니다. 이 타입 하나가 규칙을 보관합니다:
      *          - 발행은 슬롯의 `shared_ptr` 를 넘기는 것입니다. 받는 쪽(패킷)이 드는 동안 그 슬롯은 불변입니다.
      *          - 쓰기 슬롯은 아무도 안 읽는 것(`use_count() == 1`, 링만 듦)을 고릅니다. 패킷이 든 슬롯은 골라지지
-     *            않으므로 렌더 큐 깊이를 알 필요가 없습니다. 모자라면 하나 더 만듭니다(큐 깊이 + 1 에서 멈춥니다).
+     *            않으므로 렌더 큐 깊이를 알 필요가 없습니다. 모자라면 하나 더 만들되 `kMaxSlotCount` 에서 멈춥니다.
+     *            렌더 큐가 막혀 모든 슬롯이 읽히는 중이면 `canAcquireWrite` 가 false 이고, 빌더는 그 프레임의 빌드를 미룬다(배압).
      *          - 따라잡기: 쓰기 슬롯의 내용은 몇 프레임 전 발행분입니다. 모두 새로 쓰는 프레임은 상관없고, 일부만 고치는
      *            프레임은 먼저 마지막 발행본에 맞춥니다. 슬롯이 발행된 뒤 바뀐 구간만(발행 이력) 복사하고, 그 사이 배열이 늘었다
      *            줄었으면 사이 발행들의 가장 짧은 길이 뒤만 통째로 복사합니다(칸 순 배열은 칸이 끝에 붙어 길이가 는다). 이력이 끊겼으면 통째로 복사합니다.
@@ -27,8 +28,10 @@ namespace sw
     class SW_API GPUInstanceRing
     {
     public:
-        /// @brief 발행 이력을 이만큼 보관합니다. 링 슬롯 수(렌더 큐 깊이 + 1)보다 넉넉하면 됩니다.
+        /// @brief 발행 이력을 이만큼 보관합니다. 링 슬롯 수보다 크거나 같아야 따라잡기가 통째 복사로 떨어지지 않는다.
         static constexpr size_t kPublishHistoryCount = 8;
+        /// @brief 링 슬롯 상한입니다. 렌더 큐 깊이 + 1 이면 충분하고, 넘는 것은 렌더 큐가 막힌 것이다.
+        static constexpr size_t kMaxSlotCount = kPublishHistoryCount;
 
         GPUInstanceRing() noexcept = default;
         ~GPUInstanceRing()         = default;
@@ -38,8 +41,10 @@ namespace sw
         GPUInstanceRing( const GPUInstanceRing& )                = delete;
         GPUInstanceRing& operator=( const GPUInstanceRing& )     = delete;
 
-        /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다. 없으면 아무도 안 읽는 슬롯을 고르거나 하나 만듭니다. 발행 전까지 같은 슬롯입니다. */
+        /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다. 없으면 아무도 안 읽는 슬롯을 고르거나 하나 만듭니다. 발행 전까지 같은 슬롯입니다. `canAcquireWrite` 일 때만 부릅니다. */
         vector<GPUInstance>& acquireWrite();
+        /** @brief 쓰기 슬롯을 잡았거나 잡을 수 있으면 true 입니다. 모든 슬롯이 읽히는 중이고 상한에 닿았으면 false 입니다. */
+        [[nodiscard]] bool canAcquireWrite() const;
         /** @brief 쓰기 슬롯이 잡혀 있으면 true 를 반환합니다(발행하면 놓습니다). */
         bool hasWrite() const { return _pWrite != nullptr; }
         /** @brief 마지막 발행본을 반환합니다. 한 번도 발행하지 않았으면 nullptr 입니다. 읽기만 합니다. */

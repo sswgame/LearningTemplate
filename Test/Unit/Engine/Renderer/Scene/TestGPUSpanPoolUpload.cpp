@@ -238,6 +238,29 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
 }
 
 /**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀: 장치가 업로드를 거절(`Rejected`)하면 `Busy` 처럼 다음 update 가 처음부터 다시 꾸려 올린다
+ * @details 거절을 버리면 같은 목록의 다음 update 가 아무것도 하지 않아 레스트 버퍼가 빈 채로 남는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRetriesRejectedUpload )
+{
+    test::FakeRHIDevice  device;
+    const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
+
+    const vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 1 );
+    const vector<Mesh*>            listMesh  = Util::toPointers( listOwned );
+    GPUMeshMorphPool               pool;
+    SW_EXPECT_LOG( "GPUMeshMorphPool.UploadRejected" );
+    device._bufferUpdateResult = RHISubmitResult::Rejected;
+    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    SW_EXPECT_EQUAL( uint64{ 0 }, device._bufferUpdateBytes );
+
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
+    pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    SW_EXPECT_TRUE( device._bufferUpdateBytes > 0u );
+    pool.release( &device );
+}
+
+/**
  * @brief [GPUSpanPoolUploadTest] 정점 애니메이션 풀: 테이블 A → B 교체(다시 둠), C 더하기(구간만), 같은 목록(아무것도 안 함)
  * @details 테이블 W 단어(프레임 400, 19210 단어)의 첫 용량은 W × 1.5 다(최소 16384 보다 크다). A 를 B 로 바꾸면 A 구간이 펜스를 기다려 남은 자리가 W 보다 작아 새 버퍼로 다시 둔다.
  *          C(프레임 100, 4810 단어)는 남은 자리 W / 2 에 든다. 바이트는 둔 테이블마다 한 번(단어 × 4)이다.

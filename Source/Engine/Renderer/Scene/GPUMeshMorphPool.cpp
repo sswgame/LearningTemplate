@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -282,8 +283,12 @@ namespace sw
 
     void GPUMeshMorphPool::recordUploadResult( RHISubmitResult result )
     {
-        if ( result == RHISubmitResult::Busy )
-            _bUploadRetry = SW_TRUE;
+        // `Rejected` 도 다시 꾸린다. 버리면 받지 않은 구간을 다음 update 가 올린 것으로 보고 그대로 읽는다.
+        if ( result == RHISubmitResult::Accepted )
+            return;
+        if ( result == RHISubmitResult::Rejected )
+            SW_LOG_ERROR_ONCE_ID( "GPUMeshMorphPool.UploadRejected", "A mesh deform buffer upload was rejected - the pool repacks on the next update" );
+        _bUploadRetry = SW_TRUE;
     }
 
     void GPUMeshMorphPool::repackSkinSources( IRHIDevice* pDevice )
@@ -737,7 +742,9 @@ namespace sw
                     pWeight[targetIndex] = ( *pListMorphWeight )[source];
             }
         }
-        (void)_skinPalette.upload( phase, _listScratchPaletteRow.data(), static_cast<uint32>( _listScratchPaletteRow.size() * sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+        // 프레임마다 통째로 올리므로 다시 낼 표시는 필요 없다. 못 올린 프레임은 지난 팔레트로 스키닝한다.
+        if ( _skinPalette.upload( phase, _listScratchPaletteRow.data(), static_cast<uint32>( _listScratchPaletteRow.size() * sizeof( float4 ) ) ) != RHISubmitResult::Accepted )
+            SW_LOG_WARNING_ONCE_ID( "GPUMeshMorphPool.PaletteUploadFailed", "Skin palette upload failed - skinned meshes use the previous frame's bones this frame" );
     }
 
     void GPUMeshMorphPool::release( IRHIDevice* pDevice )
