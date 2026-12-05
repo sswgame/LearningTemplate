@@ -38,10 +38,9 @@ namespace sw
     {
         struct InventoryScreenInternal
         {
-            static constexpr const utf8* kCellClass       = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
-            static constexpr const utf8* kHeldCellClass   = "inventorycell selected";
-            static constexpr const utf8* kEquipNamePrefix = "Equip.";
-            static constexpr const utf8* kSlotNamePrefix  = "Slot";
+            static constexpr const utf8* kCellClass      = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
+            static constexpr const utf8* kHeldCellClass  = "inventorycell selected";
+            static constexpr const utf8* kSlotNamePrefix = "Slot";
 
             static unique_ptr<TextWidget> makeLabel()
             {
@@ -143,10 +142,8 @@ namespace sw
         pEquipment->clearChildren();
         for ( const EquipmentSlot& equipSlot : pCharacter->getEquipment().getSlots() )
         {
-            unique_ptr<ButtonWidget>                button = make_unique<ButtonWidget>();
-            fixed_string<constant::buffer::kMax128> name;
-            formatstring( name.data(), name.capacity(), "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
-            button->setName( hashed_string( name.c_str() ) );
+            unique_ptr<InventoryEquipSlotWidget> button = make_unique<InventoryEquipSlotWidget>( equipSlot._name );
+            button->setName( equipSlot._name ); // 시나리오 · 스타일이 찾는 이름일 뿐, 칸은 `getEquipSlot` 이 정한다
             button->setCommand( hashed_string( getEnumName( InventoryScreenCommand::EquipSlot ) ) );
             (void)button->addChild( Internal::makeLabel() );
             (void)pEquipment->addChild( std::move( button ) );
@@ -371,7 +368,6 @@ namespace sw
 
     bool InventoryScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        using Internal                                = InventoryScreenInternal;
         CharacterEquipmentComponent* const pCharacter = _character.get();
         // 문서 글은 여기서 한 번 열거로 바꾼다. 모르는 글은 등록 명령 · 전역 명령 쪽으로 넘긴다.
         const optional<InventoryScreenCommand> parsed = tryParseEnum<InventoryScreenCommand>( command.view() );
@@ -389,13 +385,14 @@ namespace sw
             }
             case InventoryScreenCommand::EquipSlot:
             {
-                const string     name( source.getName().c_str() );
-                const size_t     prefix = string( Internal::kEquipNamePrefix ).size();
-                InventoryCommand equip{};
-                equip._equipSlot = hashed_string( name.size() > prefix ? name.substr( prefix ) : string{} );
-                equip._kind      = _heldSlot != kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
-                equip._fromSlot  = _heldSlot;
-                _heldSlot        = kNoSlot;
+                const InventoryEquipSlotWidget* pEquipSlot = castTo<InventoryEquipSlotWidget>( &source );
+                if ( pEquipSlot == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "InventoryScreen.EquipSlotSourceType", "Inventory command EquipSlot came from widget '%#' that is not an equipment slot button", source.getName().c_str() );
+                    return true;
+                }
+                const InventoryCommand equip = pEquipSlot->makeCommand( _heldSlot );
+                _heldSlot                    = kNoSlot;
                 (void)run( equip );
                 return true;
             }
