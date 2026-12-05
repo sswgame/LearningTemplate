@@ -13,6 +13,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -30,6 +31,15 @@
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+
+namespace sw
+{
+    // 줄 밖에 둔다: 새 값과 맞바꾸면 직렬 명령 목록(`unique_ptr<IRHICommandList>`)의 소멸자가 돌아, 헤더만 읽는 TU 에서는 형식이 완전하지 않다.
+    void FrameViewTarget::resetState()
+    {
+        static_cast<FrameViewState&>( *this ) = FrameViewState{};
+    }
+} // namespace sw
 
 namespace sw
 {
