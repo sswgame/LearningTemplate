@@ -49,7 +49,7 @@ namespace
         bool  bDone     = false;
         while ( bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAfterDeleteAccount( database, listEntry, maxCount, kNow, bDone );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAfterDeleteAccount( database, listEntry, maxCount, Duration::zero(), kNow, bDone );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -395,7 +395,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccou
     const vector<AfterDeleteAccountEntry> listEntry{ AfterDeleteAccountEntry{ &unchanged, "unchanged" }, AfterDeleteAccountEntry{ &raised, "raised" } };
 
     bool bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAfterDeleteAccount( fixture.database, listEntry, 1, kNow, bDone ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAfterDeleteAccount( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
     SW_EXPECT_FALSE( bDone );
     SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
     SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );

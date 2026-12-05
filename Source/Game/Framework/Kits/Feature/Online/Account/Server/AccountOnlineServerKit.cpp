@@ -118,7 +118,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
                 // 바인딩이 첫 틱에 호스트의 캐시 · 버스를 잇는다(접속 상태 · account.revoke). 탈퇴 정리에는 모든 키트의 훅을 넘긴다(모든 키트의 initialize 뒤다).
-                if ( _loginLogic.setAfterDeleteAccount( context._listAfterDeleteAccount, context._pScheduler ) == false )
+                if ( _loginLogic.setAfterDeleteAccount( context._listAfterDeleteAccount, context._pScheduler, context._pConfig->getBackfillRollout() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit refused the after-delete hooks of the kits (see the error log)" } );
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit needs a cache (shared login attempt window and login nonces)" } );

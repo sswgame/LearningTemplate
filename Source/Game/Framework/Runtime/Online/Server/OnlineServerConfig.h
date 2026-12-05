@@ -10,6 +10,7 @@
  *          - 비밀(티켓 키, DB 비밀번호)은 이 파일에 쓰지 않습니다. 설정에는 환경 변수 이름만 둡니다(`ServerSecret::read`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
@@ -216,14 +217,17 @@ namespace sw
         PROPERTY( Required )
         ServiceTTLConfig _scheduleRunTTL{};
         /**
-         * @brief TTL 색인 백필의 순차 배포 창(시간)입니다. 새 색인 판을 처음 본 뒤 이 시간 안에 끝난 백필 바퀴는 처음부터 다시 돈다.
-         * @details 옛 판 서버가 모두 내려갈 때까지(배포가 끝날 때까지) 걸리는 시간보다 길게 둔다 — 창이 지난 뒤 시작한 마지막 바퀴가 옛 판이 색인 줄 없이 쓴 레코드를 줍는다.
+         * @brief 서버 백필(`ServiceBackfillRecord` — TTL 색인 · 탈퇴 훅 다시 돌기 · 귓속말 참여자 색인)의 순차 배포 창(시간)입니다. 새 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 처음부터 다시 돈다.
+         * @details 옛 판 서버가 모두 내려갈 때까지(배포가 끝날 때까지) 걸리는 시간보다 길게 둔다. 창이 지난 뒤 시작한 마지막 바퀴가 옛 판이 새 꼴 없이 쓴 줄을 줍는다.
          */
         PROPERTY( Required, Min = 0, Max = 8760 )
-        int32 _ttlBackfillRolloutHours{ 0 };
+        int32 _backfillRolloutHours{ 0 };
         /** @brief TTL 쓸기(`ServiceTTLMonitor`)를 도는 시각(UTC 분, 0..1439)입니다. 저장소가 한가한 시간에 둡니다. */
         PROPERTY( Required, Min = 0, Max = 1439 )
         int32 _ttlSweepMinuteOfDay{ 0 };
+
+        /** @brief 배포 창(`_backfillRolloutHours`)을 시간 값으로 돌려줍니다. 백필을 돌리는 곳(TTL 규칙 · 계정 · 채팅 키트)이 모두 이것을 쓴다. */
+        Duration getBackfillRollout() const { return Duration::fromSeconds( static_cast<int64>( _backfillRolloutHours ) * constant::time::kSecondsPerHour ); }
 
         /** @brief 서버 설정 파일 경로에서 온라인 설정 파일 경로를 만듭니다(`x.json` → `x.online.json`). */
         static string makeConfigPath( string_view serverConfigPath );

@@ -38,6 +38,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
@@ -127,10 +128,11 @@ namespace sw
         void setRemoteConfig( const RemoteConfig* pRemoteConfig ) { _pRemoteConfig = pRemoteConfig; }
         /**
          * @brief 탈퇴 정리가 계정을 지운 뒤 부를 키트 훅입니다. 키트 조립이 `start` 에서 넘깁니다(모든 키트의 `initialize` 뒤). 훅은 키트가 소유하고 서비스보다 오래 삽니다.
-         * @details 판이 오른 훅(2 이상)이 있으면 @p pScheduler 에 다시 돌기 작업(`account.after_delete_replay`)을 올린다. 회차를 차지한 서버 하나가 돈다.
+         * @details 판이 오른 훅(2 이상)이 있으면 @p pScheduler 에 다시 돌기 작업(`account.after_delete_replay`, `ServiceBackfillJob`)을 올린다. 회차를 차지한 서버 하나가 돈다.
+         *          @p rollout 은 순차 배포 창이다(`OnlineServerConfig::getBackfillRollout`).
          *          판이 1 보다 작거나, 키트 이름이 저장소 키가 될 수 없거나, 다시 돌 훅이 있는데 예약 테이블이 없으면 오류 로그와 false 입니다.
          */
-        [[nodiscard]] bool setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler );
+        [[nodiscard]] bool setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
         void update( UnixMilliseconds now );
         /** @brief 도는 비밀번호 해시가 끝나거나 @p timeoutMs 가 지날 때까지 잡니다(작업 풀 일을 돕지 않는다). 완료는 다음 `update` 가 잇는다. 테스트가 쓴다. */
@@ -296,10 +298,6 @@ namespace sw
         void applyCompletion( LoginCompletion&& completion, const LoginStoreResult& serviceResult );
         /** @brief 철회 대기열 읽기의 완료입니다. 읽은 항목의 비밀을 풀어 제공자에 철회를 맡깁니다. */
         void applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds now );
-        /** @brief 예약 테이블이 차지한 탈퇴 훅 다시 돌기 회차입니다. 끝 표지를 본 뒤에는 저장소 일 없이 돌려준다. */
-        void onAfterDeleteReplayRun( const ScheduledRun& run );
-        void startAfterDeleteReplay( UnixMilliseconds now );
-        void applyAfterDeleteReplay( ServiceStoreResult result, bool bDone, ServiceStoreCompletion completion );
 
     private:
         EventBuffer<LoginEvent>                                            _eventBuffer;
@@ -321,19 +319,18 @@ namespace sw
         const RemoteConfig*                                                _pRemoteConfig;
         const LoginSecretVault*                                            _pSecretVault;
         size_t                                                             _refreshCursor;
-        ServicePeriodicJob                                                 _revocationScanJob;      ///< 철회 대기열 읽기이다(`_revocationScanMs` 주기)
-        ServicePeriodicJob                                                 _afterDeleteReplayJob;   ///< 판이 오른 탈퇴 훅 다시 돌기. 주기 없이 예약 회차(`holdRun`)와 남은 것 잇기(`request`)로만 돈다
-        ServiceStoreTracker                                                _store;                  ///< 저장소에 맡긴 일의 앞이다
-        Subscription                                                       _cacheReplyOwner;        ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
-        CacheStoreRouter*                                                  _pRouter{ nullptr };     ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
-        ServiceScheduler*                                                  _pScheduler{ nullptr };  ///< 다시 돌기 회차를 돌려줄 예약 테이블(빌려 쓴다, `setAfterDeleteAccount`)
-        vector<AfterDeleteAccountEntry>                                    _listAfterDeleteAccount; ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
-        PasswordHashQueue                                                  _hashQueue;              ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
-        unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;        ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
-        unordered_map<uint64, uint64>                                      _mapHashJobToCall;       ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
+        ServicePeriodicJob                                                 _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScanMs` 주기)
+        ServiceBackfillJob                                                 _afterDeleteReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)
+        Duration                                                           _afterDeleteReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAfterDeleteAccount`)
+        ServiceStoreTracker                                                _store;                      ///< 저장소에 맡긴 일의 앞이다
+        Subscription                                                       _cacheReplyOwner;            ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
+        CacheStoreRouter*                                                  _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
+        vector<AfterDeleteAccountEntry>                                    _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
+        PasswordHashQueue                                                  _hashQueue;                  ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
+        unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;            ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
+        unordered_map<uint64, uint64>                                      _mapHashJobToCall;           ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                                     _listHashCompletionScratch;
         unordered_set<uint64>                                              _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
         IDAllocator<uint64>                                                _passwordCallIDAllocator;
-        uint8                                                              _bAfterDeleteReplayDone{ SW_FALSE }; ///< 이 서버가 다시 돌기의 끝 표지를 봤다
     };
 } // namespace sw

@@ -5618,7 +5618,7 @@
     "MinigameSavePolicy": "MinigameDefinition::_bSaveAllowed(데이터 saveAllowed) — 켜짐 · 꺼짐뿐인 둘짜리 열거는 bool 깃발(2026-12-02)",
     "TriggerSpawnInside": "TriggerComponent::_bIgnoreSpawnInside · setIgnoreSpawnInside — 켜짐 · 꺼짐뿐인 둘짜리 열거는 bool 깃발(2026-12-02)",
     "setSpawnInside": "setIgnoreSpawnInside — 켜짐 · 꺼짐뿐인 둘짜리 열거는 bool 깃발(2026-12-02)",
-    "ServiceTTLBackfillState": "ServiceTTLBackfillRecord::_bDone — 켜짐 · 꺼짐뿐인 둘짜리 열거는 bool 깃발(2026-12-02)",
+    "ServiceTTLBackfillState": "ServiceBackfillRecord::_bDone — 켜짐 · 꺼짐뿐인 둘짜리 열거는 bool 깃발(2026-12-02)",
     "BehaviorStatus": "ActionResult — 행동 트리 노드 상태와 동작 결과는 같은 셋(성공 · 실패 · 도는 중)이다, 언리얼 EBTNodeResult(2026-12-02)",
     "OpaqueFormat": "SerializeFormat — 맡겨 둔 원소의 원문 형식은 직렬화 형식 열거 하나로(2026-12-02)",
     "UserSettingValueResult": "UserSettingSetResult — 정규화 결과는 넣기 결과의 부분집합(Accepted · Clamped · Rejected)이다(2026-12-02)",
@@ -7418,7 +7418,7 @@
     "kClosedPrefix": "ServiceReportStore::ClosedKey::makePrefix — 신고 상태는 키 모양(OpenKey · ClosedKey)으로 가른다",
     "kChannelPrefix": "CacheServerBus 의 CacheBusChannelShape(bus:%s) — 버스 채널은 ServiceKey 모양으로 만들고 tryParse 로 주제를 읽는다",
     "sweepDeletedAccountWhisperChannels": "판 있는 탈퇴 훅 — ChatLogic::kAfterDeleteAccountVersion 을 올리면 계정 키트가 지난 탈퇴 계정에 deleteAccount 를 다시 부른다(LoginStoreLogic::replayAfterDeleteAccount). 키트마다 소급 정리 작업을 두지 않는다",
-    "ChatWhisperSweepRecord": "탈퇴 훅 다시 돌기의 진행은 계정 키트의 account_after_delete_replay 표 하나이고 그 줄은 판 있는 백필 진행 ServiceTTLBackfillRecord 다",
+    "ChatWhisperSweepRecord": "탈퇴 훅 다시 돌기의 진행은 계정 키트의 account_after_delete_replay 표 하나이고 그 줄은 판 있는 서버 백필 진행 ServiceBackfillRecord 다",
     "ChatWhisperSweepReport": "LoginStoreLogic::replayAfterDeleteAccount 의 끝 표지(outbDone) — 키트마다 소급 정리 결과 형식을 두지 않는다",
     "readAccountDeleted": "다른 키트는 원장 묘비로 탈퇴를 판정하지 않고 판 있는 탈퇴 훅(IAfterDeleteAccount)으로 받는다. 묘비 목록은 계정 키트만 Ledger::readDeletedAccounts 로 읽는다",
     "computeID": "TagRegistry::find(Core/String/Name/TagRegistry.h) — 이름 → 태그는 태그 등록 표 조회 하나로만 만든다(선언은 팩마다 data/tags.xml). 이름 해시로 태그를 바로 지으면 오타가 빈 태그로 조용히 읽혔다",
@@ -7441,6 +7441,12 @@
     "ThreadSleepTimer": "ScopedWindowsHandle — 스레드별 Windows 핸들 소유 형식이 파일마다 따로 있었다. CloseHandle 로 닫는 핸들은 Core/Base/Windows 의 한 형식이 든다",
     "ThreadReadEvent": "ScopedWindowsHandle — 스레드별 Windows 핸들 소유 형식이 파일마다 따로 있었다. CloseHandle 로 닫는 핸들은 Core/Base/Windows 의 한 형식이 든다",
     "kbCanSharePort": "PlatformSocketUtil::kbCanShareUDPPort — 플랫폼 상수가 설정 검사 · 세션에 두 벌이었고 소켓 열기는 따로 Windows 만 막았다",
+    "_ttlBackfillRolloutHours": "_backfillRolloutHours — 서버 백필 전체(TTL 색인 · 탈퇴 훅 다시 돌기 · 귓속말 참여자 색인)의 순차 배포 창이다(OnlineServerConfig::getBackfillRollout)",
+    "ServiceTTLBackfillRecord": "ServiceBackfillRecord — TTL 색인 백필과 탈퇴 훅 다시 돌기 · 귓속말 참여자 색인 백필이 같은 판 있는 진행을 쓴다(정본 ServiceBackfillRecord::runPage)",
+    "findWhisperChannels": "ChatWhisperParticipantKey — 탈퇴 정리는 계정의 귓속말 채널을 참여자 색인으로 읽는다. 귓속말 기록 전체를 채널마다 훑지 않는다(계정마다 N × C)",
+    "onAfterDeleteReplayRun": "ServiceBackfillJob — 백필 예약 회차 · 이어 돌기 · 끝 표지는 정본 하나다",
+    "startAfterDeleteReplay": "ServiceBackfillJob::start — 백필 예약 회차 · 이어 돌기 · 끝 표지는 정본 하나다",
+    "applyAfterDeleteReplay": "ServiceBackfillJob — 백필 예약 회차 · 이어 돌기 · 끝 표지는 정본 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

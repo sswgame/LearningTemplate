@@ -20,7 +20,7 @@
     "_mailSentTTL": { "_expireAfterDays": 90, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
     "_scheduleRunTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
     "_ttlSweepMinuteOfDay": 300,
-    "_ttlBackfillRolloutHours": 24,
+    "_backfillRolloutHours": 24,
     "_maxPendingCallsPerService": 4096,
     "_maxDecompressRatio": 256,
     "_maxPingsPerSecond": 4,
