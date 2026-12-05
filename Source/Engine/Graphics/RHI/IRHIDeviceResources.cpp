@@ -202,13 +202,13 @@ namespace sw
         recordBufferKind( buffer, RHIBufferKind::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
-        // shortcut: 첫 내용을 못 올린 버퍼도 핸들을 돌려준다(내용은 다음 갱신까지 정해지지 않는다). 만들기 실패로 돌리려면 trackCreated 전에 놓는 길이 백엔드마다 필요하다.
-        if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) != RHISubmitResult::Accepted )
-        {
-            SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; its content is undefined until the next update", desc._sizeBytes,
-                             buffer.getPacked() );
-        }
-        return buffer;
+        if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted )
+            return buffer;
+        // 내용이 정해지지 않은 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(추적기는 모르는 키의 해제를 건너뛴다).
+        SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails", desc._sizeBytes,
+                         buffer.getPacked() );
+        releaseHandle( buffer );
+        return RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIDevice::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
@@ -604,7 +604,7 @@ namespace sw
             writeConstantBufferSliceNative( write );
     }
 
-    RHISubmitResult IRHIDevice::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    RHISubmitResult IRHIDevice::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
         const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, "updateBufferRegions" ) : IRHIDevice::BufferUploadRoute::Record;
@@ -615,7 +615,7 @@ namespace sw
         if ( validateBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
             return RHISubmitResult::Rejected;
         const uint64                  bufferBytes = findBufferAccessBytesNative( buffer );
-        const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( buffer, bufferBytes, pBaseSource, pRegions, regionCount, "updateBufferRegions" );
+        const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( buffer, bufferBytes, pBaseSource, sourceBytes, pRegions, regionCount, "updateBufferRegions" );
         // 조각이 없으면 할 일이 없다. 조각이 있는데 비었으면 검사가 거절했다(로그는 검사가 남겼다).
         if ( regions.isEmpty() )
             return regionCount == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
@@ -672,7 +672,7 @@ namespace sw
             }
             // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 `removeBufferKind` 가 이미 뺐다.
             const uint32                  regionCount = static_cast<uint32>( upload._listRegion.size() );
-            const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( upload._buffer, findBufferAccessBytesNative( upload._buffer ), upload._bytes.data(),
+            const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( upload._buffer, findBufferAccessBytesNative( upload._buffer ), upload._bytes.data(), upload._bytes.size(),
                                                                                         upload._listRegion.data(), regionCount, "flushQueuedBufferUploads" );
             if ( regions.isEmpty() )
                 continue;

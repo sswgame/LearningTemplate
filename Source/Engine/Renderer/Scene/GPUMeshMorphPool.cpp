@@ -273,9 +273,10 @@ namespace sw
         if ( _listScratchSkinRestRegion.empty() )
             return;
         IRHIDevice* pFactory = pDevice;
-        recordUploadResult( pFactory->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRestRegion.data(),
+        recordUploadResult( pFactory->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRest.size() * sizeof( _listScratchSkinRest[0] ), _listScratchSkinRestRegion.data(),
                                                            static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
-        recordUploadResult( pFactory->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeightRegion.data(),
+        recordUploadResult( pFactory->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeight.size() * sizeof( _listScratchSkinWeight[0] ),
+                                                           _listScratchSkinWeightRegion.data(),
                                                            static_cast<uint32>( _listScratchSkinWeightRegion.size() ) ) );
     }
 
@@ -560,7 +561,7 @@ namespace sw
         } );
         if ( bPlaced == false )
             return false;
-        recordUploadResult( pDevice->updateBufferRegions( _rest._buffer, _listScratchRest.data(), _listScratchRegion.data(),
+        recordUploadResult( pDevice->updateBufferRegions( _rest._buffer, _listScratchRest.data(), _listScratchRest.size() * sizeof( _listScratchRest[0] ), _listScratchRegion.data(),
                                                           static_cast<uint32>( _listScratchRegion.size() ) ) );
         return true;
     }

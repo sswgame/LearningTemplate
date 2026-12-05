@@ -53,6 +53,35 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
 }
 
 /**
+ * @brief [AsyncBufferReadbackTest] 칸이 모두 `Abandoned` 로 격리되면 `request` 가 복사 없는 통지를 걸고, 그 통지의 `Completed` 가 칸을 푼다
+ * @details 변이: 격리를 뒤 요청의 `Completed` 로만 풀면 요청이 늘 false 라 통지가 쌓이지 않고 마지막 요청이 진다.
+ */
+SW_TEST_CASE( AsyncBufferReadbackTest, AllSlotsBlockedRecoverThroughProbeCompletion )
+{
+    test::FakeRHIDevice      device;
+    test::FakeRHICommandList commands{ 0 };
+    AsyncBufferReadback      readback;
+    SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
+    for ( uint64 tag = 1; tag <= AsyncBufferReadback::kSlotCount; ++tag )
+    {
+        SW_REQUIRE_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, tag ) );
+    }
+    for ( const RHIFrameCompletionDelegate& completion : RHIDeviceTestAccess::takeFrameCompletions( device ) )
+    {
+        completion( RHIFrameCompletion::Abandoned );
+    }
+
+    SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 10 ) );
+    SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 11 ) ); // 통지는 하나만 건다
+    const vector<RHIFrameCompletionDelegate> listProbe = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( listProbe.size(), static_cast<size_t>( 1 ) );
+    listProbe[0]( RHIFrameCompletion::Completed );
+    SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
+    SW_EXPECT_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 12 ) );
+    readback.shutdown();
+}
+
+/**
  * @brief [AsyncBufferReadbackTest] `Completed` 인데 읽지 못하면 칸을 비우지 않는다 — 매핑이 걸린 버퍼를 다음 복사의 목적지로 내주지 않는다
  * @details 변이: 읽기 전에 칸을 비우면(옛 `_arrBusy` 조기 해제) 셋째 요청이 성공해 진다.
  */

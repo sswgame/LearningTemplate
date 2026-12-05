@@ -9,10 +9,9 @@ namespace sw
 {
     RHITextureEnsureResult RHITextureSlot::ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName )
     {
-        const bool bWantsSRV  = desc._bIsShaderResource != 0;
-        const bool bWantsUAV  = desc._bIsUnorderedAccess != 0;
-        const bool bSameViews = ( _srv != kInvalidDescriptorIndex ) == bWantsSRV && ( _uav != kInvalidDescriptorIndex ) == bWantsUAV;
-        if ( isValid() && bSameViews && _format == desc._format && _width == desc._width && _height == desc._height )
+        const bool bWantsSRV = desc._bIsShaderResource != 0;
+        const bool bWantsUAV = desc._bIsUnorderedAccess != 0;
+        if ( isValid() && _desc == desc )
             return RHITextureEnsureResult::Kept;
         release( &device );
         IRHIDevice& factory = device;
@@ -32,6 +31,7 @@ namespace sw
         _format = desc._format;
         _width  = desc._width;
         _height = desc._height;
+        _desc   = desc;
         return RHITextureEnsureResult::Created;
     }
 
@@ -43,6 +43,7 @@ namespace sw
         std::swap( _format, other._format );
         std::swap( _width, other._width );
         std::swap( _height, other._height );
+        std::swap( _desc, other._desc );
     }
 
     void RHITextureSlot::release( IRHIDevice* pDevice )

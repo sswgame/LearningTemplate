@@ -26,6 +26,9 @@ namespace sw
     {
         struct RHIInternal
         {
+            /** @brief `RHITextureDesc::operator==` 가 견주는 칸들의 크기입니다. 칸을 더하면 이 값과 달라져 비교를 고치라고 컴파일이 멈춘다. */
+            static constexpr size_t kComparedTextureDescBytes = 64;
+
             /** @brief 명령줄 플래그 하나와 그것이 고르는 백엔드입니다. 쿠킹 표(`SW_RHI_BACKEND_TABLE`)의 줄마다 하나입니다. */
             struct BackendArgument
             {
@@ -127,6 +130,12 @@ namespace sw
         , _arrReserved{ 0 }
         , _placement{}
     {
+    }
+
+    static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
+    bool RHITextureDesc::operator==( const RHITextureDesc& other ) const noexcept
+    {
+        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
     }
 
     RHITextureUploadDesc::RHITextureUploadDesc() noexcept

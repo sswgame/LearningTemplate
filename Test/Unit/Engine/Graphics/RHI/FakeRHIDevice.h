@@ -211,6 +211,7 @@ namespace sw::test
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
         uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
         uint8                          _bFailTextureUAV   : 1;                           /**< 텍스처 UAV 등록이 실패한다 */
+        uint8                          _bFailBufferUAV    : 1;                           /**< 버퍼 UAV 등록이 실패한다 */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
         /** @brief 가짜 PSO 하나가 기억하는 서술입니다. 렌더러가 고른 PSO 의 대상 포맷을 테스트가 본다. */
@@ -250,6 +251,7 @@ namespace sw::test
             : IRHIDevice{ 1 } // 레지스트리를 거치지 않는 가짜의 세대
             , _bReadbackReadable{ SW_TRUE }
             , _bFailTextureUAV{ SW_FALSE }
+            , _bFailBufferUAV{ SW_FALSE }
         {
         }
 
@@ -544,7 +546,10 @@ namespace sw::test
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return _bufferSRV != kInvalidDescriptorIndex ? _bufferSRV : RHIBufferSRVIndex{ _nextBufferView++ }; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& ) override { return RHIBufferSRVIndex{ _nextBufferView++ }; }
         bool                    unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override { return index != _releasedIndex; }
-        RHIUnorderedAccessIndex registerBindlessBufferUAVNative( RHIBufferHandle ) override { return RHIUnorderedAccessIndex{ _nextBufferView++ }; }
+        RHIUnorderedAccessIndex registerBindlessBufferUAVNative( RHIBufferHandle ) override
+        {
+            return _bFailBufferUAV != SW_FALSE ? RHIUnorderedAccessIndex{ kInvalidDescriptorIndex } : RHIUnorderedAccessIndex{ _nextBufferView++ };
+        }
         RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return RHIUnorderedAccessIndex{ makeTextureView( true ) }; }
         bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override
         {

@@ -697,19 +697,19 @@ namespace sw
          *          다음 제출의 맨 앞에 실행된다. 렌더 스레드 밖의 갱신은 원본을 복사해 큐에 넣고 `Accepted` 를 돌려준다. 다음 `beginFrame` 이 그 프레임의 기록보다 먼저 내고,
          *          거기서 `Busy` 면 큐에 남아 그다음 프레임에 다시 낸다. 렌더 그래프를 기록하는 스레드에서 부르면 `Rejected` 다(배포 구성 포함, `routeBufferUpload`).
          *
-         *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼를 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
+         *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼나 원본(@p sourceBytes)을 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
          *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`chargeUploadBytes`)은
          *          `Accepted` 인 갱신의 조각 크기 합만 센다.
          * @return 텍스처 제출과 같은 결과다. `Accepted` 는 원본을 이미 복사했다. `Busy` 는 스테이징을 못 얻어 아무것도 쓰지 않았고, 부르는 쪽이 다음 프레임에 다시 낸다.
          *         `Rejected` 는 종류 · 범위 · 정렬 · 핸들 · 장치가 틀려 다시 내도 안 된다. 조각이 0 개면 할 일이 없어 `Accepted` 다.
          */
-        [[nodiscard]] RHISubmitResult updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
+        [[nodiscard]] RHISubmitResult updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount );
 
         /** @brief 한 조각만 갱신합니다(`updateBufferRegions` 의 영역 1개). */
         [[nodiscard]] RHISubmitResult updateBufferRange( RHIBufferHandle buffer, const void* pData, uint32 size, uint32 byteOffset )
         {
             const RHIBufferCopyRegion region{ 0, byteOffset, size };
-            return updateBufferRegions( buffer, pData, &region, 1 );
+            return updateBufferRegions( buffer, pData, size, &region, 1 );
         }
 
         /** @brief 버퍼를 앞에서부터 갱신합니다(`updateBufferRange` 의 오프셋 0). */

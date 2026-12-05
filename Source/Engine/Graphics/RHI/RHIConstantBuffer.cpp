@@ -22,6 +22,9 @@ namespace sw
         if ( _buffer == nullptr )
             return false;
         _index = pDevice->registerBindlessBufferSRV( _buffer );
+        // 뷰를 못 만들면 버퍼도 놓는다. 반쪽 칸을 남기면 다음 `create` 가 `_buffer` 를 보고 다시 만들지 않는다.
+        if ( isValid() == false )
+            release( pDevice );
         return isValid();
     }
 

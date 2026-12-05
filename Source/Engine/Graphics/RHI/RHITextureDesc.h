@@ -62,6 +62,10 @@ namespace sw
         /** @brief 기본 크기, 포맷, 클리어 값으로 만듭니다(Texture2D, 면 하나). */
         RHITextureDesc() noexcept;
 
+        /** @brief 칸이 모두 같으면 true 입니다. 칸을 더하면 정의 옆 `static_assert( sizeof )` 가 비교를 고치라고 멈춘다. */
+        [[nodiscard]] bool operator==( const RHITextureDesc& other ) const noexcept;
+        [[nodiscard]] bool operator!=( const RHITextureDesc& other ) const noexcept { return ( *this == other ) == false; }
+
         /**
          * @brief 크기 · 밉 수 · 면 수가 맞는지 확인합니다. 크기는 1 이상, 밉은 1 부터 전체 체인까지, Texture2D 는 면 1, TextureCube 는 6 이면서 정사각형, Texture2DArray 는 1 이상이어야 합니다.
          * @details 생성의 공통 입구(`IRHIDevice::createTexture`)가 이 판정 하나로 거부한다. 맞지 않는 값을 그대로 두면 백엔드마다 다르게 깨진다(밉 0 을 D3D11 은 전체 체인, GL 은 1 로 읽는다).

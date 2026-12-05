@@ -8,11 +8,11 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw
 {
     class IRHIDevice;
-    struct RHITextureDesc;
 
     /**
      * @brief `RHITextureSlot::ensure` 의 결과입니다.
@@ -40,6 +40,7 @@ namespace sw
         RHIFormat               _format{ RHIFormat::Unknown };
         uint32                  _width{ 0 };
         uint32                  _height{ 0 };
+        RHITextureDesc          _desc{}; ///< 만든 서술 전체. `ensure` 가 이것과 `==` 로 견준다(밉 · 면 · 용도 · 겹쳐 놓기가 달라도 다시 만든다)
 
         RHITextureSlot() = default;
         RHITextureSlot( RHITextureSlot&& other ) noexcept { swap( other ); }
@@ -56,7 +57,7 @@ namespace sw
         /** @brief 텍스처와 요청한 뷰가 모두 있으면 true 입니다. */
         bool isValid() const { return _texture != nullptr; }
         /**
-         * @brief @p desc 의 크기 · 형식 · 뷰로 텍스처를 갖춥니다. 이미 그 모양이면 그대로 두고, 아니면 놓고 다시 만듭니다.
+         * @brief @p desc 로 텍스처를 갖춥니다. 서술이 지난번과 모두 같으면 그대로 두고, 아니면 놓고 다시 만듭니다.
          * @return 텍스처나 요청한 뷰를 하나라도 못 만들면 모두 놓고 Failed 입니다(무엇을 끄는지는 부르는 쪽이 알린다). 새로 만들었으면 Created 다(`RHITextureEnsureResult`).
          */
         [[nodiscard]] RHITextureEnsureResult ensure( IRHIDevice& device, const RHITextureDesc& desc, const utf8* pDebugName );

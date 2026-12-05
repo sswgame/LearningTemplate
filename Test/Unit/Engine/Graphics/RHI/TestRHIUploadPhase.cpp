@@ -34,7 +34,7 @@ namespace
     {
     };
     template <typename TFirst>
-    struct CanUploadRegionsWith<TFirst, std::void_t<decltype( std::declval<const RHIStructuredBuffer&>().uploadRegions( std::declval<TFirst>(), nullptr,
+    struct CanUploadRegionsWith<TFirst, std::void_t<decltype( std::declval<const RHIStructuredBuffer&>().uploadRegions( std::declval<TFirst>(), nullptr, 0,
                                                                                                                         std::declval<const vector<RHIBufferCopyRegion>&>() ) )>>
         : std::true_type
     {
@@ -79,7 +79,7 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
         const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
         SW_EXPECT_TRUE( &phase.getDevice() == &device );
         SW_EXPECT_TRUE( buffer.upload( phase, arrValue, sizeof( arrValue ) ) == RHISubmitResult::Accepted );
-        SW_EXPECT_TRUE( buffer.uploadRegions( phase, arrValue, listRegion ) == RHISubmitResult::Accepted );
+        SW_EXPECT_TRUE( buffer.uploadRegions( phase, arrValue, sizeof( arrValue ), listRegion ) == RHISubmitResult::Accepted );
     }
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     buffer.release( &device );

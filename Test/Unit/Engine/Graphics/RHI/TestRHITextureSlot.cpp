@@ -68,6 +68,26 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 }
 
 /**
+ * @brief [RHITextureSlotTest] 형식 · 크기 · 뷰가 같아도 밉 수 · 렌더 타깃 용도가 다르면 다시 만든다
+ * @details 변이: 비교를 형식 · 너비 · 높이 · 뷰로 줄이면 두 단언이 Kept 를 받아 진다.
+ */
+SW_TEST_CASE( RHITextureSlotTest, RecreatesWhenMipsOrUsageChange )
+{
+    test::FakeRHIDevice device;
+    device._nextTexture = 1;
+    RHITextureSlot slot;
+    SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Created );
+    RHITextureDesc withMips = makeDesc( 32 );
+    withMips._mipLevels     = 2;
+    SW_EXPECT_TRUE( slot.ensure( device, withMips, "Slot" ) == RHITextureEnsureResult::Created );
+    RHITextureDesc notTarget   = withMips;
+    notTarget._bIsRenderTarget = SW_FALSE;
+    SW_EXPECT_TRUE( slot.ensure( device, notTarget, "Slot" ) == RHITextureEnsureResult::Created );
+    SW_EXPECT_TRUE( slot.ensure( device, notTarget, "Slot" ) == RHITextureEnsureResult::Kept );
+    slot.release( &device );
+}
+
+/**
  * @brief [RHITextureSlotTest] 요청한 뷰 하나라도 등록하지 못하면 텍스처까지 놓고 Failed 다 — 반쪽 칸이 남지 않는다
  * @details 변이: 실패 때 놓지 않으면 `isValid` 단언이 진다.
  */
@@ -85,6 +105,41 @@ SW_TEST_CASE( RHITextureSlotTest, PartialViewFailureLeavesNothing )
     device._nextTexture = 0; // 텍스처를 만들지 못한다
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_FALSE( slot.isValid() );
+}
+
+/**
+ * @brief [RHITextureSlotTest] 구조 버퍼도 요청한 UAV 를 못 만들면 버퍼까지 놓고 false 다 — 텍스처 칸과 같은 규칙
+ * @details 변이: 등록 결과를 보지 않으면 `ensureCapacity` 가 true 를 돌려 진다.
+ */
+SW_TEST_CASE( RHITextureSlotTest, StructuredBufferViewFailureLeavesNothing )
+{
+    SW_EXPECT_LOG( "RHI.BindlessRegisterFailed" );
+    test::FakeRHIDevice device;
+    device._bFailBufferUAV = SW_TRUE;
+    RHIStructuredBuffer buffer;
+    const RHIBufferUsage usage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
+    SW_EXPECT_FALSE( buffer.ensureCapacity( &device, sizeof( uint32 ), 4, usage, true, true, nullptr ) );
+    SW_EXPECT_FALSE( buffer.isValid() );
+    SW_EXPECT_TRUE( buffer._srv == kInvalidDescriptorIndex );
+}
+
+/**
+ * @brief [RHITextureSlotTest] 첫 내용을 올리지 못한 구조 버퍼는 만들기 실패다 — 내용이 정해지지 않은 핸들이 성공으로 나가지 않는다
+ * @details 변이: 실패를 로그로만 남기고 핸들을 돌려주면 null 단언이 진다.
+ */
+SW_TEST_CASE( RHITextureSlotTest, StructuredBufferInitialContentFailureFailsCreation )
+{
+    SW_EXPECT_LOG( "RHI.BufferInitialContentFailed" );
+    test::FakeRHIDevice device;
+    device._bufferUpdateResult = RHISubmitResult::Rejected;
+    const uint32  arrValue[4]{ 1, 2, 3, 4 };
+    RHIBufferDesc desc{};
+    desc._elementSize  = sizeof( uint32 );
+    desc._elementCount = 4;
+    desc._sizeBytes    = sizeof( arrValue );
+    desc._usage        = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+    desc._pInitialData = arrValue;
+    SW_EXPECT_TRUE( device.createBufferNative( desc ) == nullptr ); // 백엔드 생성이 공용 `uploadInitialContent` 를 거친다
 }
 
 /** @brief [RHITextureSlotTest] 소유 형식은 옮기기만 되고, 옮긴 원본은 비어 두 번 놓지 않는다. 변이: 옮기기가 원본을 비우지 않으면 놓기가 두 번 불려 진다. */

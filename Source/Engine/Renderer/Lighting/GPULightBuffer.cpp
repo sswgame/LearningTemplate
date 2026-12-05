@@ -694,24 +694,22 @@ namespace sw
         _listUploadScratch.insert( _listUploadScratch.end(), _listMaskScratch.begin(), _listMaskScratch.end() );
 
         const uint32 totalCount = static_cast<uint32>( _listUploadScratch.size() );
-        const bool   bNeedsUAV  = _gpuLightCount > 0;
-        const uint32 stride     = static_cast<uint32>( sizeof( GPULight ) );
-        // UAV 없이 잡혀 있던 버퍼는 용량이 충분해도 다시 잡는다(ensureCapacity 는 용량만 본다). 백엔드가 UAV 를 거절한 버퍼는 다시 잡아도 같으니 한 번만 해 본다.
-        const bool bLacksUAV = bNeedsUAV && _buffer.isValid() && _buffer._uav == kInvalidDescriptorIndex;
-        if ( bLacksUAV && _bUAVDenied == SW_FALSE )
-            _buffer.release( pDevice );
-        if ( _buffer.ensureCapacity( pDevice, stride, totalCount, bNeedsUAV ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bNeedsUAV, nullptr ) == false )
+        // 백엔드가 UAV 를 거절한 버퍼는 다시 잡아도 같으니 한 번만 해 보고, 그 뒤로는 UAV 없이 잡는다(GPU 구간은 죽은 라이트로 남는다).
+        const bool   bNeedsUAV = _gpuLightCount > 0 && _bUAVDenied == SW_FALSE;
+        const uint32 stride    = static_cast<uint32>( sizeof( GPULight ) );
+        bool         bReady    = _buffer.ensureCapacity( pDevice, stride, totalCount, bNeedsUAV ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bNeedsUAV, nullptr );
+        if ( bReady == false && bNeedsUAV )
+        {
+            _bUAVDenied = SW_TRUE;
+            SW_LOG_ERROR_ID( "GPULightBuffer.LightBufferNoUAV", "Light buffer has no UAV - GPU particle lights stay dead" );
+            bReady = _buffer.ensureCapacity( pDevice, stride, totalCount, kLightBufferUsage, true, false, nullptr );
+        }
+        if ( bReady == false )
         {
             _count         = 0;
             _cpuCount      = 0;
             _gpuLightCount = 0;
             return false;
-        }
-        const bool bUAVDeniedNow = bNeedsUAV && _buffer._uav == kInvalidDescriptorIndex;
-        if ( bUAVDeniedNow && _bUAVDenied == SW_FALSE )
-        {
-            _bUAVDenied = SW_TRUE;
-            SW_LOG_ERROR_ID( "GPULightBuffer.LightBufferNoUAV", "Light buffer has no UAV - GPU particle lights stay dead" );
         }
         uploadChangedLights( phase, cpuCount );
         _maskVolumeFirst = maskFirst;
@@ -742,7 +740,7 @@ namespace sw
             // 죽은 라이트 칸은 두 배열에서 같은 값이라 위 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
             if ( _gpuLightCount > 0 )
                 _listScratchRegion.push_back( RHIBufferCopyRegion{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride } );
-            result        = _buffer.uploadRegions( phase, _listUploadScratch.data(), _listScratchRegion );
+            result        = _buffer.uploadRegions( phase, _listUploadScratch.data(), static_cast<uint64>( totalCount ) * kStride, _listScratchRegion );
             uploadedBytes = RHIStructuredBuffer::sumRegionBytes( _listScratchRegion );
         }
         SW_PROFILE_COUNT( "RT.Light.uploadBytes", uploadedBytes );
@@ -780,7 +778,7 @@ namespace sw
             constexpr uint32 kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
             RHIStructuredBuffer::collectChangedRegions( _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount, probeStride,
                                                         kMergeGapProbeElements, _listScratchRegion );
-            const RHISubmitResult result = _probeBuffer.uploadRegions( phase, listProbeElement.data(), _listScratchRegion );
+            const RHISubmitResult result = _probeBuffer.uploadRegions( phase, listProbeElement.data(), listProbeElement.size() * sizeof( float4 ), _listScratchRegion );
             SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", RHIStructuredBuffer::sumRegionBytes( _listScratchRegion ) );
             _probeElementCount = probeElementCount;
             // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.
@@ -792,22 +790,22 @@ namespace sw
         }
         _pUploadedProbeElements.reset();
         SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", probeElementCount * probeStride );
-        const bool bLacksProbeUAV = bWritable && _probeBuffer.isValid() && _probeBuffer._uav == kInvalidDescriptorIndex;
-        if ( bLacksProbeUAV && _bProbeUAVDenied == SW_FALSE )
-            _probeBuffer.release( pDevice );
-        if ( _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, bWritable ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bWritable, nullptr ) )
+        // 라이트 버퍼와 같다: UAV 거절은 한 번만 해 보고 그 뒤로는 UAV 없이 잡는다.
+        const bool bProbeUAV = bWritable && _bProbeUAVDenied == SW_FALSE;
+        bool       bReady    = _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, bProbeUAV ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bProbeUAV, nullptr );
+        if ( bReady == false && bProbeUAV )
+        {
+            _bProbeUAVDenied = SW_TRUE;
+            SW_LOG_ERROR_ID( "GPULightBuffer.LightProbeBufferNo", "Light probe buffer has no UAV - realtime probe volumes stay black" );
+            bReady = _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, kLightBufferUsage, true, false, nullptr );
+        }
+        if ( bReady )
         {
             const bool bUploaded = _probeBuffer.upload( phase, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
             _probeElementCount   = probeElementCount;
             if ( bWritable == false && bUploaded )
                 _pUploadedProbeElements = _pProbeElements;
             _uploadedProbeBufferGeneration = _probeBuffer._generation;
-            const bool bNewlyDenied        = bWritable && _probeBuffer._uav == kInvalidDescriptorIndex;
-            if ( bNewlyDenied && _bProbeUAVDenied == SW_FALSE )
-            {
-                _bProbeUAVDenied = SW_TRUE;
-                SW_LOG_ERROR_ID( "GPULightBuffer.LightProbeBufferNo", "Light probe buffer has no UAV - realtime probe volumes stay black" );
-            }
         }
         else
         {

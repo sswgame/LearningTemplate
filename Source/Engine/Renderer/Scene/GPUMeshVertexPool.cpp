@@ -62,7 +62,7 @@ namespace sw
             RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
             RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
         };
-        return device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
+        return device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), _listScratchByte.size(), arrRegion, 2 );
     }
 
     void GPUMeshVertexPool::abandonPlacement( Entry& inoutEntry )
@@ -195,7 +195,7 @@ namespace sw
         // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_bUploadRetry`).
         const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
                                               ? RHISubmitResult::Accepted
-                                              : pDevice->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndexRegion.data(),
+                                              : pDevice->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndex.size() * sizeof( uint32 ), _listScratchIndexRegion.data(),
                                                                               static_cast<uint32>( _listScratchIndexRegion.size() ) );
         for ( const IdentityToken& contentID : _spans.getAddedKeys() )
         {
