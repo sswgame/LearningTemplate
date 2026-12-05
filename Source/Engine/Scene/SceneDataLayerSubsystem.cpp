@@ -16,7 +16,8 @@
 namespace sw
 {
     // 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 스트리밍 셀과 같은 자리다. 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
-    SW_SCENE_SUBSYSTEM( SceneDataLayerSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    // 레이어 오브젝트를 지으며 자리를 놓으므로 Transform 도 쓰기다(하위 레벨 · 스트리밍과 같은 선언).
+    SW_SCENE_SUBSYSTEM( SceneDataLayerSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     SceneDataLayerSubsystem::SceneDataLayerSubsystem( GameObjectManager& /*manager*/ )
         : _pScene{ nullptr }

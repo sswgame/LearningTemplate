@@ -109,6 +109,7 @@
 - Windows 핸들을 손으로 닫는 곳(`CloseHandle` 8 파일 33 곳)을 `ScopedWindowsHandle` 로 옮긴다(이동 지원부터). `Engine::update` 가 받는 게임 시간을 `GameSeconds` 로.
 - 문서 입구 깊이 256 과 자산별 깊이 상수 약 10 곳을 `ReadLimits` 로 옮긴다(가장 큰 자산을 재 XML · JSON 읽기 전체의 개수 · 바이트 상한부터 정한다).
 - 조건식 컴파일 뒤 `forEachCall` 로 인자를 따로 대조하는 곳(`AssetTags::compileTest` · 지역 `compileExpr`)을 칸 형식으로 모은다(어트리뷰트 이름 등록표가 먼저 있어야 한다).
+- 커브 편집기 `isGradientChannel` 이 칸 이름을 글자로 비교한다(w-d4-14). 이름 판정 제거 계획 4-7(카탈로그 칸 반사 표지)로 옮긴다.
 
 ## 4. 리플레이
 
