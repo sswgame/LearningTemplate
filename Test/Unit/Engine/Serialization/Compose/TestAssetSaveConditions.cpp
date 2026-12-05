@@ -255,7 +255,7 @@ SW_TEST_CASE( AssetSaveConditionTest, ResetToDefaultGoesToTheCondition )
 SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChanges )
 {
     AssetComposition composition;
-    composition.recordVariant( "ui/menu.ui.xml", vector<string>{ "screen.phone" } );
+    composition.recordVariant( composition.beginRead(), "ui/menu.ui.xml", vector<string>{ "screen.phone" } );
     composition.notifyTagsChanged( vector<string>{ "screen.phone" } );
     vector<string> listReload;
     composition.takePendingReload( listReload );

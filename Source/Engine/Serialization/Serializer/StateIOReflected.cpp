@@ -325,9 +325,8 @@ namespace sw
             // 옛 판 — 머리 뒤 바이트를 그 타입의 패치 사슬로 올리고 거기서 이어 읽는다(`header` 와 같은 길).
             vector<uint8> bytes;
             readRemainingBytes( *_pArchive, bytes );
-            FormatUpgradePayload payload{};
-            payload._pBytes = &bytes;
-            if ( check( FormatUpgradeStep::upgrade( FormatUpgradeDomain::ReflectedType, type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
+            FormatUpgradePayload payload = FormatUpgradePayload::forReflectedType( bytes );
+            if ( check( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
                 return;
             unique_ptr<Archive> pUpgraded = make_unique<Archive>();
             pUpgraded->writeBytes( bytes.data(), bytes.size() );

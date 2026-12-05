@@ -748,13 +748,15 @@ namespace sw
     bool AssetComposer::compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& outbComposed )
     {
         outbComposed = false;
+        // 태그 · 층을 보기 전에 세대를 잡는다. 기록할 때까지 온 변경 알림은 기록이 알아채 이 에셋을 다시 읽는다.
+        const optional<AssetReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetReadGeneration>{ engine::getSubsystem<AssetComposition>().beginRead() };
         if ( XMLBinary::isBinary( text ) )
         {
             // 이진 쿠킹본이다 — 부모 · 조건은 쿠커가 이미 풀었다. 얹을 층이 있을 때만 글로 되살려 같은 길을 지난다.
             if ( AssetComposerInternal::hasLayer( context ) == false )
             {
-                if ( context._assetID.isEmpty() == false && context._pTagOverride == nullptr )
-                    engine::getSubsystem<AssetComposition>().record( context._assetID.view(), {}, false, text );
+                if ( readGeneration.has_value() && context._pTagOverride == nullptr )
+                    engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), {}, false, text );
                 return true;
             }
             string decodedText;
@@ -794,7 +796,7 @@ namespace sw
 
         // 3. 덮어쓰기 층 — 에셋 id 로 읽을 때만 얹는다.
         bool bLayered = false;
-        if ( bCook == false && context._assetID.isEmpty() == false )
+        if ( bCook == false && readGeneration.has_value() )
         {
             if ( bText == false )
                 current = string{ text };
@@ -804,9 +806,9 @@ namespace sw
             // 바꿔 끼운 태그로 합친 것은 합성 기록에 적지 않는다 — 기록 · 접속 대조는 엔진 태그로 읽은 결과다(같은 id 의 엔진 합성을 덮지 않게).
             // 다시 읽기 의존은 따로 적는다 — 변형만 읽은 리소스도 엔진 태그가 바뀌면 다시 읽힌다(언리얼 에디터 미리보기 플랫폼 · Godot 기능 태그 덮기와 같은 몫).
             if ( context._pTagOverride == nullptr )
-                engine::getSubsystem<AssetComposition>().record( context._assetID.view(), listLoadTag, bLayered, bText ? string_view( current ) : text );
+                engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), listLoadTag, bLayered, bText ? string_view( current ) : text );
             else
-                engine::getSubsystem<AssetComposition>().recordVariant( context._assetID.view(), listLoadTag );
+                engine::getSubsystem<AssetComposition>().recordVariant( *readGeneration, context._assetID.view(), listLoadTag );
         }
         if ( bText )
         {

@@ -177,9 +177,8 @@ namespace sw
         static bool upgradeRecord( const TypeInfo& type, const vector<uint8>& bytes, const uint32 fromVersion, const uint32 toVersion, vector<uint8>& outBytes )
         {
             vector<uint8>        body( bytes.begin() + sizeof( uint32 ), bytes.end() );
-            FormatUpgradePayload payload{};
-            payload._pBytes = &body;
-            if ( FormatUpgradeStep::upgrade( FormatUpgradeDomain::ReflectedType, type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload ) == false )
+            FormatUpgradePayload payload = FormatUpgradePayload::forReflectedType( body );
+            if ( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload ) == false )
                 return false;
             outBytes.resize( sizeof( uint32 ) + body.size() );
             Memory::copy( outBytes.data(), &toVersion, sizeof( uint32 ) );

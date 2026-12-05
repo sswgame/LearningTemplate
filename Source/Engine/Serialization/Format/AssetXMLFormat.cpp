@@ -56,9 +56,8 @@ namespace sw
         }
         if ( *version == type._formatVersion )
             return true;
-        FormatUpgradePayload payload;
-        payload._root = root;
-        if ( FormatUpgradeStep::upgrade( FormatUpgradeDomain::AssetXML, type._name, *version, type._formatVersion, payload ) == false )
+        FormatUpgradePayload payload = FormatUpgradePayload::forAssetXML( root );
+        if ( FormatUpgradeStep::upgrade( type._name, *version, type._formatVersion, payload ) == false )
         {
             SW_LOG_ERROR_ID( "AssetFormat.AssetFormatVersionDoesNot", "%# asset formatVersion %# could not be raised to the supported %# - add the missing upgrade step or rewrite the data", type._name, *version,
                              type._formatVersion );

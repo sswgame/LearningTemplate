@@ -351,6 +351,23 @@ SW_TEST_CASE( SchemaMigrateTest, OrphanPolicyDropsWithAWarningOrRejects )
     SW_EXPECT_FALSE( finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
 }
 
+/**
+ * @brief [SchemaMigrateTest] 모르는 이름이 많은 문서도 경고 한 줄로 끝난다 — 이름 집합은 해시 표라 수만 개도 선형 탐색을 되풀이하지 않고, 로그는 앞 몇 개와 남은 수만 적는다
+ * @details 모르는 이름마다 지난 이름 목록을 훑으면 n 개에 O(n²) 이고, 이름을 모두 이은 로그 한 줄이 문서만큼 커진다.
+ */
+SW_TEST_CASE( SchemaMigrateTest, ManyDroppedNamesWarnOnceInBoundedText )
+{
+    vector<SchemaOrphanValue> listOrphan;
+    for ( uint32 index = 0; index < 20000; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "_flood%#", index % 10000 ); // 같은 이름이 두 번씩 온다
+        listOrphan.push_back( SchemaOrphanValue::makeUnknownName( name.view(), nullptr, "1" ) );
+    }
+    SW_EXPECT_LOG( "Schema.FieldsDropped" );
+    SW_EXPECT_TRUE( finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+}
+
 /** @brief [SchemaMigrateTest] JSON 읽기: 모르는 키와 틀린 형식의 값은 넘기고 아는 칸은 읽는다. 틀린 칸은 읽기 전 값으로 남고, 옛 판 문서는 거절한다 */
 SW_TEST_CASE( SchemaMigrateTest, JSONReadSkipsUnknownKeysAndWrongTypesAndRejectsAnotherVersion )
 {
@@ -502,9 +519,25 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBinaryPayloadMovesTheValue )
     SW_EXPECT_EQUAL( -9, asInt );
 
     const vector<uint8> textBlob = makeTextBlob( "42" );
-    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context ) == FieldReadResult::Read );
+    SW_REQUIRE_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), textBlob.data(), textBlob.size(), context, hashed_string( "string" ) ) == FieldReadResult::Read );
     SW_EXPECT_EQUAL( 42, asInt );
-    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asInt }, hashed_string( "int32" ), nullptr, 0, context, hashed_string( "int32" ) ) == FieldReadResult::FieldFailed );
+}
+
+/**
+ * @brief [SchemaMigrateTest] 기록 타입을 모르는 페이로드는 옮기지 않는다 — 크기가 같은 수 · 글 칸에 비트를 재해석하거나 크기로 정수라 짐작해 글로 적지 않는다
+ * @details 지운 타입의 4 바이트가 float32 칸에 비트 그대로 읽히거나(100 → 1.4e-43) 글 칸에 "100" 으로 들어가던 짐작 경로를 막는다.
+ */
+SW_TEST_CASE( SchemaMigrateTest, UnknownWireTypeIsNotGuessed )
+{
+    const SerializeContext& context = getContext();
+    const vector<uint8>     hundred = toBytes( int32( 100 ) );
+    float32                 asFloat = 2.0f;
+    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asFloat }, hashed_string( "float32" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_NEAR( 2.0f, asFloat, 1e-6 );
+    string asText{ "kept" };
+    SW_EXPECT_TRUE( tryCoerceBinaryPayload( MutableValueAddress{ &asText }, hashed_string( "string" ), hundred.data(), hundred.size(), context, hashed_string{} ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_EQUAL( string( "kept" ), asText );
 }
 
 /** @brief [SchemaMigrateTest] 형식이 바뀐 비트필드 칸은 그 비트만 쓴다 — 같은 바이트의 이웃 비트가 지워지지 않고, 옮기지 못하면 비트도 그대로다 */
@@ -539,6 +572,67 @@ SW_TEST_CASE( SchemaMigrateTest, ScratchInstanceStartsDefaultAndIsDestroyed )
     destroyScratchInstance( pScratch, getSampleType() );
 }
 
+namespace
+{
+    /** @brief 스크래치 파괴가 형식의 파괴 함수를 몇 번 불렀는지 셉니다(`SchemaMigrateTest.ScratchLifetimeIsPaired`). */
+    struct XScratchDestroyCounter
+    {
+        static inline int32 s_count = 0;
+
+        static void destroy( void* pInstance )
+        {
+            ++s_count;
+            std::destroy_at( static_cast<SerializerSample*>( pInstance ) );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [SchemaMigrateTest] 스크래치는 생성자와 파괴 함수가 짝으로 있을 때만 생성자로 세우고 파괴 함수로 부순다. 하나라도 없으면 둘 다 칸 단위다
+ * @details 생성자만 있고 파괴 함수가 없는 형식을 생성자로 세운 뒤 칸 단위로 부수면 반사 밖 멤버가 파괴되지 않는다.
+ */
+SW_TEST_CASE( SchemaMigrateTest, ScratchLifetimeIsPaired )
+{
+    TypeInfo paired          = getSampleType();
+    paired._destroyInstance  = &XScratchDestroyCounter::destroy;
+    XScratchDestroyCounter::s_count = 0;
+    vector<uint8> listStorage;
+    void*         pScratch = createScratchInstance( paired, listStorage );
+    SW_REQUIRE_NOT_NULL( pScratch );
+    destroyScratchInstance( pScratch, paired );
+    SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
+
+    TypeInfo unpaired         = getSampleType();
+    unpaired._destroyInstance = nullptr;
+    pScratch                  = createScratchInstance( unpaired, listStorage );
+    SW_REQUIRE_NOT_NULL( pScratch );
+    SW_EXPECT_TRUE( static_cast<const SerializerSample*>( pScratch )->_name.empty() ); // 칸 단위로 세운 글 칸
+    destroyScratchInstance( pScratch, unpaired );
+    SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
+}
+
+namespace
+{
+    template <typename TName, typename = void>
+    struct XCanReportAs : std::false_type
+    {
+    };
+    template <typename TName>
+    struct XCanReportAs<TName, std::void_t<decltype( SerializeReadParams().reportAs( std::declval<TName>() ) )>> : std::true_type
+    {
+    };
+} // namespace
+
+/** @brief [SchemaMigrateTest] 읽기 출처 이름은 살아 있는 글만 받는다 — 옵션이 글자 주소만 들어 임시 문자열은 컴파일되지 않는다(`soft` · `withUnknown` 과 같다) */
+SW_TEST_CASE( SchemaMigrateTest, ReportAsRejectsTemporaryStrings )
+{
+    static_assert( XCanReportAs<const string&>::value, "a living string is accepted" );
+    static_assert( XCanReportAs<string_view>::value, "a view is accepted" );
+    static_assert( XCanReportAs<const utf8*>::value, "a literal is accepted" );
+    static_assert( XCanReportAs<string>::value == false, "a temporary string would dangle" );
+    SW_EXPECT_EQUAL( string_view{ "file.xml" }, SerializeReadParams().reportAs( "file.xml" ).getSourceName() );
+}
+
 /** @brief [SchemaMigrateTest] 다른 enum 으로 적힌 값은 열거자 이름으로 옮긴다 — 글 칸은 이름을 받고, 이름 해시가 수로 읽히지 않는다 */
 SW_TEST_CASE( SchemaMigrateTest, EnumOfAnotherTypeMovesByEnumeratorName )
 {
@@ -570,7 +664,7 @@ SW_TEST_CASE( SchemaMigrateTest, TextCoercionStripsQuotesAndRejectsNonNumbers )
     SW_EXPECT_FALSE( parseTextValueCoerced( MutableValueAddress{ nullptr }, hashed_string( "int32" ), "1", getContext() ) );
 }
 
-/** @brief [SchemaMigrateTest] 기록 타입 해시는 등록 타입 · enum 이름으로 바뀌고, 모르는 해시는 빈 이름이다(크기로 짐작하게 둔다) */
+/** @brief [SchemaMigrateTest] 기록 타입 해시는 등록 타입 · enum 이름으로 바뀌고, 모르는 해시는 빈 이름이다(이관이 칸 실패로 돌려준다) */
 SW_TEST_CASE( SchemaMigrateTest, WireTypeNameIsFoundOrEmpty )
 {
     const hashed_string modeType = getSampleProperty( "_mode" )._typeName;

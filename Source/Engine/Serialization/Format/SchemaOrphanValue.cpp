@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -25,10 +26,22 @@ namespace sw
     {
         struct SchemaMigrateInternal
         {
-            static bool constructWithDefaultCtor( void* pPointer, const TypeInfo& typeInfo )
+            /**
+             * @brief 형식의 생성자(`$ctor`)와 파괴(`_destroyInstance`)가 짝으로 있으면 생성자입니다. 하나라도 없으면 nullptr 입니다.
+             * @details 생성과 파괴가 같은 판정을 쓴다. 생성자로 세우고 칸 단위로 부수면 반사 밖 멤버가 파괴되지 않고, 반대면 세우지 않은 것을 부순다.
+             */
+            static const FunctionInfo* findPairedCtor( const TypeInfo& typeInfo )
             {
                 const FunctionInfo* pCtor = typeInfo.findMethod( hashed_string( "$ctor" ) );
-                if ( pCtor == nullptr || pCtor->_invoker.isBound() == false )
+                if ( pCtor == nullptr || pCtor->_invoker.isBound() == false || typeInfo._destroyInstance == nullptr )
+                    return nullptr;
+                return pCtor;
+            }
+
+            static bool constructWithDefaultCtor( void* pPointer, const TypeInfo& typeInfo )
+            {
+                const FunctionInfo* pCtor = findPairedCtor( typeInfo );
+                if ( pCtor == nullptr )
                     return false;
                 pCtor->_invoker( pPointer, TaskArgs{} );
                 return true;
@@ -36,9 +49,7 @@ namespace sw
 
             static bool destroyIfDefaultConstructed( void* pPointer, const TypeInfo& typeInfo )
             {
-                const FunctionInfo* pCtor          = typeInfo.findMethod( hashed_string( "$ctor" ) );
-                const bool          bCannotDestroy = pCtor == nullptr || pCtor->_invoker.isBound() == false || typeInfo._destroyInstance == nullptr;
-                if ( bCannotDestroy )
+                if ( findPairedCtor( typeInfo ) == nullptr )
                     return false;
                 typeInfo._destroyInstance( pPointer );
                 return true;
@@ -174,21 +185,6 @@ namespace sw
                 return false;
             }
 
-            /**
-             * @brief 기록 타입을 모를 때 크기로 짐작합니다.
-             * @warning 정수와 실수를 가를 수 없습니다(크기가 같습니다). 정수로 읽습니다. 기록 타입을 아는
-             *          스칼라는 `formatWirePODToString` 이 먼저 처리하므로, 여기까지 오는 것은 기록 타입을 모르거나
-             *          스칼라가 아닌(열거형 등) payload 뿐입니다.
-             */
-            static bool formatPODToString( const uint8* pPayload, size_t payloadSize, string& out )
-            {
-                if ( payloadSize == sizeof( int32 ) )
-                    return formatPODAs<int32, int32>( pPayload, payloadSize, out );
-                if ( payloadSize == sizeof( int64 ) )
-                    return formatPODAs<int64, int64>( pPayload, payloadSize, out );
-                return false;
-            }
-
             /** @brief orphan 의 이름 해시입니다. 이름을 intern 하지 않은 orphan 은 해시만 가집니다. */
             static uint32 getOrphanNameHash( const SchemaOrphanValue& orphan )
             {
@@ -212,29 +208,35 @@ namespace sw
 
             /**
              * @brief 로드가 성공으로 끝난 뒤 아무 데도 쓰이지 않은 orphan(읽지 못한 값, 타입에 없는 필드)을 로드마다 한 번 알립니다.
-             * @details 이름은 필드마다 한 번만 적는다(컨테이너 원소가 여럿 실패해도 필드 하나로 센다).
+             * @details 이름은 필드마다 한 번만 센다(컨테이너 원소가 여럿 실패해도 필드 하나). 이름 자체로 가른다(32 비트 해시로 가르면 다른 이름이 하나로 접힌다).
+             *          로그에는 앞 `kMaxListedNames` 개만 적고 나머지는 수로 적는다(모르는 이름이 수만 개인 파일이 로그 한 줄을 끝없이 늘리지 않게).
              *          JSON, XML 의 Ignore 정책도 여기서 알린다. 숫자 필드의 "abc" 가 말없이 기본값으로 남지 않게 하려는 것이다.
              */
             static void warnDroppedOrphans( const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan )
             {
-                vector<uint32> listListedHash;
-                string         names;
+                constexpr uint32      kMaxListedNames = 16;
+                unordered_set<string> setShownName;
+                string                names;
                 for ( const SchemaOrphanValue& orphan : listOrphan )
                 {
-                    const string shownName = getShownName( orphan );
-                    const uint32 shownHash = static_cast<uint32>( hashed_string::computeHash( string_view{ shownName } ) );
-                    if ( VectorUtil::contains( listListedHash, shownHash ) )
+                    string     shownName = getShownName( orphan );
+                    const bool bListed   = setShownName.size() < kMaxListedNames;
+                    if ( setShownName.insert( shownName ).second == false || bListed == false )
                         continue;
-                    listListedHash.push_back( shownHash );
-
                     if ( names.empty() == false )
                         names += ", ";
                     names += shownName;
                 }
-                if ( listListedHash.empty() )
+                if ( setShownName.empty() )
                     return;
-                SW_LOG_WARNING_ID( "Schema.FieldsDropped", "%#: dropped %# saved field(s) that the type does not have or could not read: %#", typeInfo._name.c_str(),
-                                   static_cast<uint32>( listListedHash.size() ), names );
+                const uint32 fieldCount = static_cast<uint32>( setShownName.size() );
+                if ( fieldCount > kMaxListedNames )
+                {
+                    StringBuilder<constant::buffer::kMax64> more;
+                    more.appendFormat( " and %# more", fieldCount - kMaxListedNames );
+                    names += more.view();
+                }
+                SW_LOG_WARNING_ID( "Schema.FieldsDropped", "%#: dropped %# saved field(s) that the type does not have or could not read: %#", typeInfo._name.c_str(), fieldCount, names );
             }
         };
     } // namespace
@@ -359,6 +361,9 @@ namespace sw
         void* const pValuePointer = value.get();
         if ( pValuePointer == nullptr || pPayload == nullptr )
             return FieldReadResult::FieldFailed;
+        // 기록 타입을 모르면(지운 enum · 지운 타입) 바이트의 뜻을 모른다. 제 타입으로 읽어도 크기가 같은 값의 비트 재해석이라 orphan 으로 넘긴다.
+        if ( wireTypeName.empty() )
+            return FieldReadResult::FieldFailed;
 
         // 값으로만 옮기는 쌍이면(`isValueOnlyCoercion`) 기록 값을 텍스트로 만들어 대상 타입으로 다시 읽는다(JSON, XML 과 같은 규칙이다).
         //  - 기록 타입을 아는 스칼라 → 다른 스칼라나 문자열. 아래의 제 타입 읽기를 먼저 하면 크기가 같은 스칼라는 비트가 그대로 재해석되고
@@ -401,14 +406,9 @@ namespace sw
             }
         }
 
-        // POD → 문자열. 기록 타입을 아는 스칼라는 위에서 끝났으므로 여기서는 크기로 짐작한다(정수와 실수를 가르지 못한다).
+        // 아래 둘은 길이 접두가 payload 크기와 맞는 글 blob 만 받는다. 크기가 같은 POD 의 재해석은 하지 않는다(int32 100 이 float32 1.4e-43 이 된다).
         if ( SchemaMigrateInternal::isStringType( targetTypeName ) )
         {
-            string asText;
-            if ( SchemaMigrateInternal::formatPODToString( pPayload, payloadSize, asText ) )
-                return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, asText, context ) );
-
-            // 길이 접두 문자열 blob 은 맨 앞의 제 타입 읽기가 이미 다뤘다. 여기서는 길이가 맞으면 접두 뒤 바이트를 텍스트로 읽어 본다
             if ( payloadSize >= sizeof( uint32 ) )
             {
                 uint32 length{ 0 };
@@ -431,15 +431,6 @@ namespace sw
                 const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
                 return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, textValue, context ) );
             }
-        }
-
-        // 크기가 같은 POD 를 그대로 재해석한다(int32↔float32 등). 마지막 수단이다.
-        offset                                        = 0;
-        const SerializeContext::BinaryReadFn* pReader = context.findBinaryReader( targetTypeName );
-        if ( pReader != nullptr )
-        {
-            if ( ( *pReader )( pValuePointer, pPayload, payloadSize, offset ) && offset == payloadSize )
-                return FieldReadResult::Read;
         }
 
         return FieldReadResult::FieldFailed;

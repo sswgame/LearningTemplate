@@ -67,14 +67,24 @@ namespace sw
 
     string FormatUpgradeStep::getEntryName() const
     {
-        const utf8* const                        pDomain = _domain == FormatUpgradeDomain::AssetXML ? "AssetXML:" : "ReflectedType:";
+        const utf8* pDomain = "";
+        switch ( _domain ) // default 를 두지 않는다 - 자리를 더하면 컴파일러가 여기를 알린다(이름이 겹치면 중복 검사가 다른 자리의 단계를 거절한다)
+        {
+            case FormatUpgradeDomain::AssetXML:
+                pDomain = "AssetXML";
+                break;
+            case FormatUpgradeDomain::ReflectedType:
+                pDomain = "ReflectedType";
+                break;
+        }
         StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "%#%#:%#", pDomain, _pKind != nullptr ? _pKind : "", _fromVersion );
+        name.appendFormat( "%#:%#:%#", pDomain, _pKind != nullptr ? _pKind : "", _fromVersion );
         return string( name.view() );
     }
 
-    bool FormatUpgradeStep::upgrade( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
+    bool FormatUpgradeStep::upgrade( string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
     {
+        const FormatUpgradeDomain domain = payload.getDomain();
         if ( fromVersion > toVersion )
         {
             FormatDesc::reportCannotRaise( kind, fromVersion, toVersion );
