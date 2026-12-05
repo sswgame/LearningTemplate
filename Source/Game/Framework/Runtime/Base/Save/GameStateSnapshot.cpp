@@ -251,9 +251,9 @@ namespace sw
                 }
                 const double3& origin = pScene->getWorldOrigin();
                 arch << origin._x << origin._y << origin._z;
-                arch.writeSection( bytesStreaming.data(), static_cast<uint32>( bytesStreaming.size() ) );
-                arch.writeSection( bytesDataLayers.data(), static_cast<uint32>( bytesDataLayers.size() ) );
-                arch.writeSection( bytesSubLevels.data(), static_cast<uint32>( bytesSubLevels.size() ) );
+                arch.writeSection( bytesStreaming.data(), bytesStreaming.size() );
+                arch.writeSection( bytesDataLayers.data(), bytesDataLayers.size() );
+                arch.writeSection( bytesSubLevels.data(), bytesSubLevels.size() );
                 arch << static_cast<uint32>( listDerived.size() );
                 for ( const DerivedObjectID& entry : listDerived )
                 {
@@ -496,7 +496,7 @@ namespace sw
         const IContentConfiguration* const pContent = StateEnvelopeInternal::findContent();
         arch.writeString( pContent != nullptr ? pContent->makeContentConfigText() : string{} );
         // 이 세이브를 찍은 미니게임 — 읽는 쪽이 씬을 열기 전에 켠다(미니게임 밖이면 빈 섹션).
-        arch.writeSection( minigameBytes.data(), static_cast<uint32>( minigameBytes.size() ) );
+        arch.writeSection( minigameBytes.data(), minigameBytes.size() );
         // 슬롯마다의 플레이 시간 · 저장 시각 — 불러오기 목록이 머리만 읽고, 불러오면 그 시간부터 이어 센다.
         // 벽시계는 세이브에만 적는다. 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있다.
         const uint64 savedTime = purpose == SerializePurpose::SaveGame ? static_cast<uint64>( WallClock::nowUnixMilliseconds().count() ) : 0;
@@ -513,7 +513,7 @@ namespace sw
         _mapCapturedState.clear();
         if ( bSceneWritten == false )
             SW_LOG_INFO_ID( "GameStateSnapshot.SceneObjectSnapshotEmpty", "The scene object snapshot is empty - there is no active scene or the game service is not bound. Only the custom state is saved." );
-        arch.writeSection( bytesScene.data(), static_cast<uint32>( bytesScene.size() ) );
+        arch.writeSection( bytesScene.data(), bytesScene.size() );
 
         // 2) 파생 클래스 커스텀 리플렉션 상태 스냅샷
         if ( pStateType != nullptr && pStateInstance != nullptr )
@@ -522,7 +522,7 @@ namespace sw
             vector<uint8> bytesState;
             if ( BinarySerializer::serialize( pStateInstance, *pStateType, bytesState, {}, SerializeContext::getDefault( purpose ) ) == false )
                 return false;
-            arch.writeSection( bytesState.data(), static_cast<uint32>( bytesState.size() ) );
+            arch.writeSection( bytesState.data(), bytesState.size() );
         }
         else
         {
@@ -533,7 +533,7 @@ namespace sw
         vector<uint8> bytesScenePart;
         if ( bytesScene.empty() == false )
             ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), GameStateSnapshotInternal::findActiveScene(), bytesScenePart );
-        arch.writeSection( bytesScenePart.data(), static_cast<uint32>( bytesScenePart.size() ) );
+        arch.writeSection( bytesScenePart.data(), bytesScenePart.size() );
 
         // 봉투는 한 번 써서 그대로 넘긴다.
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );

@@ -562,3 +562,40 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     (void)paddingReader.readBits( 1 );
     SW_EXPECT_FALSE( paddingReader.readEnd() ); // 남은 2 비트가 0 이 아니다
 }
+
+/**
+ * @brief [BitStreamTest] 이동된 쓰개는 빈 쓰개라 다시 쓰면 처음부터 쓴 것과 같은 바이트다. 쓸 수 없는 쓰기(데이터 없는 바이트 · 쓰지 않은 자리 덮어쓰기)는 실패로 남는다
+ * @details 변이: 이동 생성자가 비트 수를 남기면 다시 쓴 바이트 앞에 0 바이트가 깔리고, `overwriteByte` 가 밖을 조용히 건너뛰면 `hasFailed` 가 거짓이다.
+ */
+SW_TEST_CASE( BitStreamTest, MovedFromWriterIsEmptyAndUnwritableWritesFail )
+{
+    BitWriter source;
+    source.writeUint32( 0xDEADBEEFu );
+    source.writeBits( 0xFFu, 8 );
+    const BitWriter moved{ std::move( source ) };
+    SW_EXPECT_EQUAL( 40, moved.getBitCount() );
+    SW_EXPECT_EQUAL( 0, source.getBitCount() ); // 이동된 원본을 다시 쓰는 것이 테스트 대상이다
+    source.writeBits( 0x5u, 3 );
+    BitWriter fresh;
+    fresh.writeBits( 0x5u, 3 );
+    SW_EXPECT_TRUE( source.getBytes() == fresh.getBytes() );
+    SW_EXPECT_FALSE( source.hasFailed() );
+
+    BitWriter writer;
+    writer.writeBits( 0xABu, 8 );
+    writer.writeBits( 0x1u, 4 );
+    writer.overwriteByte( 0, 0x11u ); // 다 쓴 바이트는 바꾼다
+    SW_EXPECT_FALSE( writer.hasFailed() );
+    SW_EXPECT_EQUAL( uint8{ 0x11 }, writer.getBytes()[0] );
+    writer.overwriteByte( 1, 0x22u ); // 반만 쓴 바이트
+    SW_EXPECT_TRUE( writer.hasFailed() );
+    SW_EXPECT_EQUAL( uint8{ 0x1 }, writer.getBytes()[1] );
+
+    writer.clear();
+    writer.writeBytes( nullptr, 4 );
+    SW_EXPECT_TRUE( writer.hasFailed() );
+    SW_EXPECT_EQUAL( 0, writer.getBitCount() );
+    writer.clear();
+    writer.writeBytes( nullptr, -1 );
+    SW_EXPECT_TRUE( writer.hasFailed() );
+}

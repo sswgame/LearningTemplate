@@ -38,16 +38,10 @@ SW_TEST_CASE( ByteStreamTest, WriteThenReadRoundTrips )
 }
 
 /**
- * @brief [ByteStreamTest] 개수 검사는 나눗셈이라 넘치지 않고, 차원의 곱은 넘치면 false 다
+ * @brief [ByteStreamTest] 구간 검사는 빼서 비교해 넘치지 않고, 차원의 곱은 넘치면 false 다(개수 검사는 `ReadLimitsTest`)
  */
 SW_TEST_CASE( ByteStreamTest, CountChecksDoNotOverflow )
 {
-    SW_EXPECT_TRUE( ByteReader::canHoldCount( 3, 4, 12 ) );
-    SW_EXPECT_FALSE( ByteReader::canHoldCount( 4, 4, 12 ) );
-    SW_EXPECT_FALSE( ByteReader::canHoldCount( uint64{ 1 } << 62, 8, 16 ) ); // 곱하면 2^65 가 넘쳐 0 이 되어 통과할 값
-    SW_EXPECT_TRUE( ByteReader::canHoldCount( 16, 0, 16 ) );                 // 크기 0 은 1 로 본다
-    SW_EXPECT_FALSE( ByteReader::canHoldCount( 17, 0, 16 ) );
-
     SW_EXPECT_TRUE( ByteReader::isRangeInside( 2, 3, 5 ) );
     SW_EXPECT_TRUE( ByteReader::isRangeInside( 5, 0, 5 ) ); // 끝의 빈 구간
     SW_EXPECT_FALSE( ByteReader::isRangeInside( 3, 3, 5 ) );
@@ -240,9 +234,9 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
 }
 
 /**
- * @brief [ByteStreamTest] 이미 쓴 길이를 넘는 `writePodAt` 은 범위 검사가 알리고(개발 구성) 아무것도 쓰지 않는다 — 경계 안 덮어쓰기는 잡히지 않는다(음성 대조)
+ * @brief [ByteStreamTest] 이미 쓴 길이를 넘는 `writePodAt` 은 범위 검사가 알리고(개발 구성) 아무것도 쓰지 않으며 쓰기 실패를 남긴다 — 경계 안 덮어쓰기는 잡히지 않는다(음성 대조)
  */
-SW_TEST_CASE( ByteStreamTest, WritePodAtPastTheEndIsCheckedAndIgnored )
+SW_TEST_CASE( ByteStreamTest, WritePodAtPastTheEndIsCheckedAndFails )
 {
     vector<uint8> bytes;
     ByteWriter    writer{ bytes };
@@ -252,6 +246,7 @@ SW_TEST_CASE( ByteStreamTest, WritePodAtPastTheEndIsCheckedAndIgnored )
         const test::ScopedAssertCapture assertCapture;
         writer.writePodAt( 4, uint32{ 0x11223344u } );
         SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+        SW_EXPECT_FALSE( writer.hasFailed() );
     }
     {
         const test::ScopedAssertCapture assertCapture;
@@ -260,6 +255,7 @@ SW_TEST_CASE( ByteStreamTest, WritePodAtPastTheEndIsCheckedAndIgnored )
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     }
+    SW_EXPECT_TRUE( writer.hasFailed() ); // 배포 구성에서도 조용히 건너뛰지 않는다
     SW_REQUIRE_EQUAL( size_t( 8 ), bytes.size() );
     SW_EXPECT_EQUAL( uint8{ 0x44 }, bytes[4] );
     SW_EXPECT_EQUAL( uint8{ 0x11 }, bytes[7] );

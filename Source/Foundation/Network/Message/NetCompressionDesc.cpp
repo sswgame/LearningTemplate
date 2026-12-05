@@ -54,9 +54,8 @@ namespace sw
         if ( pData == nullptr || size < 2 || maxRatio < 1 )
             return false;
         size_t      sizeEnd   = 1;
-        uint64      rawSize64 = 0;
         uint32      rawSize   = 0;
-        const bool  bReadSize = VarIntUtil::decodeVarUint64( pData, static_cast<size_t>( size ), sizeEnd, rawSize64 ) && VarIntUtil::narrowToUint32( rawSize64, rawSize );
+        const bool  bReadSize = VarIntUtil::decodeVarUint32( pData, static_cast<size_t>( size ), sizeEnd, rawSize );
         const int32 sizeBytes = static_cast<int32>( sizeEnd ) - 1;
         // 몸 상한만 보면 작은 봉투 여럿이 한 청크 안에서 저마다 상한까지 불어난다. 비율은 청크 전체가 낳는 바이트를 묶는다.
         const bool bOverRatio               = static_cast<uint64>( rawSize ) > static_cast<uint64>( size ) * static_cast<uint64>( maxRatio );

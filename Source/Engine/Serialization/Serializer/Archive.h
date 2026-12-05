@@ -159,7 +159,7 @@ namespace sw
 
         /**
          * @brief 원소 개수(uint32)를 읽습니다. 원소마다 적어도 @p minBytesPerElement 바이트를 쓰므로, 남은 바이트로 담을 수 없는 개수면 오류를 남기고 0 입니다.
-         * @details 파일 · 세이브가 적은 개수는 이 함수로 읽은 뒤에만 할당한다 — 깨진 개수 하나가 `reserve` 로 수십 기가를 요구하지 않게 한다(`ByteReader::canHoldCount` 와 한 계산).
+         * @details 파일 · 세이브가 적은 개수는 이 함수로 읽은 뒤에만 할당한다 — 깨진 개수 하나가 `reserve` 로 수십 기가를 요구하지 않게 한다(`ReadLimits::canHoldCount`).
          *          할당은 `isError()` 를 본 뒤에만 한다.
          */
         [[nodiscard]] uint32 readCount( uint32 minBytesPerElement );
@@ -173,8 +173,8 @@ namespace sw
         /** @brief 지정한 바이트 크기만큼을 잘라 읽기 전용 하위 아카이브로 만듭니다. */
         Archive readSubArchive( uint64 byteSize );
 
-        /** @brief 크기 헤더와 함께 페이로드 바이트 블록을 기록합니다. */
-        void writeSection( const void* pData, uint32 byteSize );
+        /** @brief 크기 헤더(uint32)와 함께 페이로드 바이트 블록을 기록합니다. 크기가 uint32 를 넘으면 아무것도 쓰지 않고 오류를 남깁니다. */
+        void writeSection( const void* pData, uint64 byteSize );
         /** @brief 크기 헤더를 읽고 그 크기만큼 페이로드 바이트 블록을 읽어 옵니다. */
         [[nodiscard]] bool readSection( vector<uint8>& outBytes );
 
@@ -200,9 +200,9 @@ namespace sw
         Archive& operator<<( float32 data );
         /** @brief 값을 바이트 그대로 기록합니다. */
         Archive& operator<<( float64 data );
-        /** @brief 문자열을 uint32 길이 접두사와 함께 기록합니다. */
+        /** @brief 문자열을 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( string_view data );
-        /** @brief 바이트 벡터를 uint32 길이 접두사와 함께 기록합니다. */
+        /** @brief 바이트 벡터를 uint32 길이 접두사와 함께 기록합니다. 길이가 uint32 를 넘으면 잘라 쓰지 않고 오류를 남깁니다. */
         Archive& operator<<( const vector<uint8>& bytes );
         /** @brief 값을 바이트 그대로 기록합니다. */
         Archive& operator<<( const float2& data );
@@ -213,7 +213,7 @@ namespace sw
         /** @brief 값을 바이트 그대로 기록합니다. */
         Archive& operator<<( const float4x4& data );
 
-        /** @brief 값을 바이트 그대로 읽어 옵니다. */
+        /** @brief 한 바이트를 읽습니다. 0 · 1 이 아니면 깨진 데이터라 false 로 두고 오류를 남깁니다(정의 없는 `bool` 값을 만들지 않는다). */
         Archive& operator>>( bool& outData );
         /** @brief 값을 바이트 그대로 읽어 옵니다. */
         Archive& operator>>( uint8& outData );
@@ -292,7 +292,7 @@ namespace sw
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다
         // ------------------------------------------------------------------------------
         /** @brief 압축 코덱을 적용해 페이로드 블록을 기록합니다. */
-        [[nodiscard]] bool writeCompressedSection( const void* pData, uint32 byteSize, CompressionCodecKind codecType = CompressionCodecKind::RLE );
+        [[nodiscard]] bool writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecKind codecType = CompressionCodecKind::RLE );
         /** @brief 압축된 페이로드 블록을 읽고 원본 바이트로 복원합니다. */
         [[nodiscard]] bool readCompressedSection( vector<uint8>& outBytes );
 

@@ -238,7 +238,7 @@ namespace sw
     void StateIO::writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body )
     {
         outArchive.writeFormatHead( format );
-        outArchive.writeSection( body.getData(), static_cast<uint32>( body.getSize() ) );
+        outArchive.writeSection( body.getData(), body.getSize() );
     }
 
     optional<StateIO::Section> StateIO::readSection( Archive& archive )

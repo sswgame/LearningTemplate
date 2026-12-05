@@ -4,11 +4,10 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteReader.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -252,7 +251,7 @@ namespace sw
         ( *this ) >> count;
         if ( _bError == SW_TRUE )
             return 0;
-        if ( ByteReader::canHoldCount( count, minBytesPerElement, getRemainingBytes() ) == false )
+        if ( ReadLimits::canHoldCount( count, minBytesPerElement, getRemainingBytes() ) == false )
         {
             _bError = SW_TRUE;
             return 0;
@@ -260,9 +259,16 @@ namespace sw
         return count;
     }
 
-    void Archive::writeSection( const void* pData, uint32 byteSize )
+    void Archive::writeSection( const void* pData, uint64 byteSize )
     {
-        ( *this ) << byteSize;
+        // 잘라 쓰면 길이와 본문이 어긋나 읽는 쪽이 다음 칸을 본문으로 읽는다.
+        const optional<uint32> length = narrowLength<uint32>( byteSize );
+        if ( length.has_value() == false )
+        {
+            _bError = SW_TRUE;
+            return;
+        }
+        ( *this ) << *length;
         if ( pData != nullptr && byteSize > 0 )
             writeBytes( pData, byteSize );
     }
@@ -318,8 +324,7 @@ namespace sw
 
     Archive& Archive::operator<<( bool data )
     {
-        writeBytes( &data, sizeof( bool ) );
-        return *this;
+        return ( *this ) << static_cast<uint8>( data ? 1 : 0 );
     }
 
     Archive& Archive::operator<<( uint8 data )
@@ -384,19 +389,13 @@ namespace sw
 
     Archive& Archive::operator<<( string_view data )
     {
-        const uint32 byteCount = static_cast<uint32>( data.length() );
-        ( *this ) << byteCount;
-        if ( byteCount > 0 )
-            writeBytes( data.data(), byteCount );
+        writeSection( data.data(), data.length() );
         return *this;
     }
 
     Archive& Archive::operator<<( const vector<uint8>& bytes )
     {
-        const uint32 byteCount = static_cast<uint32>( bytes.size() );
-        ( *this ) << byteCount;
-        if ( byteCount > 0 )
-            writeBytes( bytes.data(), byteCount );
+        writeSection( bytes.data(), bytes.size() );
         return *this;
     }
 
@@ -432,7 +431,11 @@ namespace sw
     // 아래 읽기 연산자들은 `readLatched` 로 읽는다 — 실패는 끈적한 오류 상태(`isError`)에 남는다.
     Archive& Archive::operator>>( bool& outData )
     {
-        readLatched( &outData, sizeof( bool ) );
+        uint8 byte = 0;
+        readLatched( &byte, sizeof( uint8 ) );
+        if ( byte > 1 )
+            _bError = SW_TRUE;
+        outData = byte == 1;
         return *this;
     }
 
@@ -490,7 +493,7 @@ namespace sw
             return;
         for ( uint32 index = 0; index < count; ++index )
         {
-            if ( MathUtil::isFinite( pOutValue[index] ) )
+            if ( ReadLimits::isFinite( pOutValue[index] ) )
                 continue;
             for ( uint32 clearIndex = 0; clearIndex < count; ++clearIndex )
             {
@@ -510,7 +513,7 @@ namespace sw
     Archive& Archive::operator>>( float64& outData )
     {
         readLatched( &outData, sizeof( float64 ) );
-        if ( _bError == SW_FALSE && std::isfinite( outData ) == false )
+        if ( _bError == SW_FALSE && ReadLimits::isFinite( outData ) == false )
         {
             outData = 0.0;
             _bError = SW_TRUE;
@@ -599,7 +602,7 @@ namespace sw
         return *this;
     }
 
-    bool Archive::writeCompressedSection( const void* pData, uint32 byteSize, CompressionCodecKind codecType )
+    bool Archive::writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecKind codecType )
     {
         if ( pData == nullptr || byteSize == 0 )
         {
@@ -614,8 +617,8 @@ namespace sw
             return false;
         }
 
-        writeSection( compressedBytes.data(), static_cast<uint32>( compressedBytes.size() ) );
-        return true;
+        writeSection( compressedBytes.data(), compressedBytes.size() );
+        return isOk();
     }
 
     bool Archive::readCompressedSection( vector<uint8>& outBytes )
@@ -669,9 +672,9 @@ namespace sw
                 }
                 ( *this ) << static_cast<uint8>( codec );
                 if ( codec != CompressionCodecKind::None )
-                    return writeCompressedSection( bytes.data(), static_cast<uint32>( bytes.size() ), codec );
-                writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
-                return true;
+                    return writeCompressedSection( bytes.data(), bytes.size(), codec );
+                writeSection( bytes.data(), bytes.size() );
+                return isOk();
             }
             case SerializeFormat::JSON:
             {
@@ -683,12 +686,20 @@ namespace sw
                     return false;
                 }
                 ( *this ) << *jsonString;
-                return true;
+                return isOk();
             }
             case SerializeFormat::XML:
             {
-                ( *this ) << XMLSerializer::serialize( pInstance, typeInfo, params, context );
-                return true;
+                // XML 쓰기는 실패를 빈 글로 알린다(루트 요소가 있어 성공한 글은 비지 않는다). 그대로 쓰면 저장은 성공하고 로드에서 터진다.
+                const string xmlString = XMLSerializer::serialize( pInstance, typeInfo, params, context );
+                if ( xmlString.empty() )
+                {
+                    SW_LOG_ERROR_ID( "Archive.XMLNotWritable", "Archive XML object could not be written: %# (the serializer returned no text)", typeInfo._name.c_str() );
+                    _bError = SW_TRUE;
+                    return false;
+                }
+                ( *this ) << xmlString;
+                return isOk();
             }
         }
         _bError = SW_TRUE;
@@ -712,17 +723,20 @@ namespace sw
                 return false;
             vector<uint8> bytes;
             const bool    bSectionRead = codec == static_cast<uint8>( CompressionCodecKind::None ) ? readSection( bytes ) : readCompressedSection( bytes );
-            if ( bSectionRead == false || bytes.empty() )
-                return false;
-            return BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), params, context ).isRead();
+            const bool    bRead        = bSectionRead && bytes.empty() == false && BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), params, context ).isRead();
+            if ( bRead == false )
+                _bError = SW_TRUE; // 객체 읽기 실패도 끈적한 오류다 — 반환값만 보고 뒤 칸을 이어 읽는 쪽이 어긋난 바이트를 값으로 받지 않게
+            return bRead;
         }
 
         string text;
         ( *this ) >> text;
-        if ( _bError == SW_TRUE || text.empty() )
-            return false;
-        return format == SerializeFormat::JSON ? JSONSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead()
-                                               : XMLSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead();
+        const bool bRead = _bError == SW_FALSE && text.empty() == false &&
+                           ( format == SerializeFormat::JSON ? JSONSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead()
+                                                             : XMLSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead() );
+        if ( bRead == false )
+            _bError = SW_TRUE;
+        return bRead;
     }
 
     bool Archive::convertToBinary( string_view text, const SerializeFormat format, const TypeInfo& typeInfo )
@@ -798,14 +812,14 @@ namespace sw
         const uint64 value64     = readVarUint<uint64>();
         if ( _bError == SW_TRUE )
             return 0;
-        uint32 value = 0;
-        if ( VarIntUtil::narrowToUint32( value64, value ) == false )
+        const optional<uint32> value = narrowLength<uint32>( value64 );
+        if ( value.has_value() == false )
         {
             _offset = startOffset;
             _bError = SW_TRUE;
             return 0;
         }
-        return value;
+        return *value;
     }
 
     template <>
