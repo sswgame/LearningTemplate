@@ -54,7 +54,7 @@ namespace sw
         // LZ4 블록에서 가장 많이 불어나는 것은 매치 길이의 덧붙임 바이트로, 한 바이트가 255 바이트를 더한다. 토큰 · 오프셋(3 바이트)은
         // 최대 19 바이트, 리터럴은 1 대 1 이므로 어느 바이트도 255 배를 넘지 못한다.
         constexpr size_t kMaxExpansionRatio = 255;
-        return compressedSize * kMaxExpansionRatio;
+        return scaleBound( compressedSize, kMaxExpansionRatio );
     }
 
     bool LZ4CompressionCodec::compress( const void* pSource,
@@ -179,7 +179,7 @@ namespace sw
         // 블록 하나는 많아야 ZSTD_BLOCKSIZE_MAX(128 KB)를 내고, 가장 작은 블록(헤더 3 바이트 + RLE 값 1 바이트)도 4 바이트다.
         // 프레임 헤더 · 건너뛰는 프레임은 아무것도 내지 않으므로 4 바이트마다 블록 하나로 잡으면 넉넉한 상한이다.
         constexpr size_t kMinBlockBytes = 4;
-        return ( compressedSize / kMinBlockBytes ) * static_cast<size_t>( ZSTD_BLOCKSIZE_MAX );
+        return scaleBound( compressedSize / kMinBlockBytes, static_cast<size_t>( ZSTD_BLOCKSIZE_MAX ) );
     }
 
     bool ZstdCompressionCodec::compress( const void* pSource,
@@ -383,7 +383,7 @@ namespace sw
     {
         // Deflate 의 이론상 최대 압축률은 1032 대 1 이다(zlib 기술 문서). zlib 머리 · 꼬리(6 바이트)는 아무것도 내지 않으므로 넉넉하다.
         constexpr size_t kMaxDeflateRatio = 1032;
-        return compressedSize * kMaxDeflateRatio;
+        return scaleBound( compressedSize, kMaxDeflateRatio );
     }
 
     bool ZlibCompressionCodec::compress( const void* pSource,

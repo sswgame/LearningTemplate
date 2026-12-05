@@ -66,9 +66,25 @@ namespace sw
         /** @brief 두 점 사이 칼날의 표본점(양 끝 포함, @p sampleCount 는 2 이상)을 @p outListPoint 에 채웁니다(지운 뒤). */
         static void makeBlade( const float3& pointA, const float3& pointB, uint32 sampleCount, vector<float3>& outListPoint );
         /**
+         * @brief 칼날이 쓴 토막을 @p visit( from, to ) 로 차례로 넘깁니다. 표본점마다 지난 → 지금 토막(두 줄 길이가 같을 때만, 창의 첫 프레임은 지난 칼날이 없다), 이어 지금 칼날(첫 점 → 끝 점)입니다.
+         * @details 스윕(`sweep`)과 서버 장부(`MeleeSweepHistory`)의 확인이 같은 토막을 봐야 예측과 판정이 갈리지 않는다 — 열거 규칙은 여기 하나다.
+         */
+        template <typename TVisit>
+        static void forEachBladeSegment( vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent, TVisit&& visit )
+        {
+            if ( listPrevious.size() == listCurrent.size() )
+            {
+                for ( size_t pointIndex = 0; pointIndex < listCurrent.size(); ++pointIndex )
+                {
+                    visit( listPrevious[pointIndex], listCurrent[pointIndex] );
+                }
+            }
+            if ( listCurrent.size() >= 2 )
+                visit( listCurrent.front(), listCurrent.back() );
+        }
+        /**
          * @brief 칼날을 쓸어 새로 맞은 오브젝트를 @p outListHit 끝에 붙이고, @p authority 가 `Authority` 면 맞음을 전달합니다.
-         * @details 표본점마다 @p listPrevious → @p listCurrent 토막(개수가 같을 때만 — 창의 첫 프레임은 지난 칼날이 없다)과 지금 칼날(첫 점 → 끝 점)을
-         *          `CharacterRayHit::sweepAll` 로 쓴다. 공격자와 그 아래 오브젝트, @p inoutListHitTarget 에 이미 있는 오브젝트는 건너뛰고, 새로 맞은 것은
+         * @details `forEachBladeSegment` 의 토막마다 `CharacterRayHit::sweepAll` 로 쓴다. 공격자와 그 아래 오브젝트, @p inoutListHitTarget 에 이미 있는 오브젝트는 건너뛰고, 새로 맞은 것은
          *          거기에 더한다(창 하나에 오브젝트 하나는 한 번). 맞음의 때린 쪽은 @p attacker 이다. 전달은 모든 토막을 쓴 뒤에 한다 — 받는 쪽이 오브젝트를
          *          만들고 지워도 스윕이 보던 목록이 흔들리지 않는다.
          * @return 새로 맞은 오브젝트 수입니다.

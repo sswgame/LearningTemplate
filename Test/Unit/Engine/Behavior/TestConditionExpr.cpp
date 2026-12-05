@@ -7,9 +7,11 @@
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Behavior/RegisteredParams.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 #include <cstddef>
+#include <utility>
 
 using namespace sw;
 
@@ -403,4 +405,56 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     const ConditionRegistrar    upperCondition{ &s_upperCondition };
     SW_EXPECT_TRUE( ConditionRegistry::find( "testDuplicate" ) == &s_lowerCondition );
     SW_EXPECT_TRUE( ConditionRegistry::find( "TestDuplicate" ) == &s_upperCondition );
+}
+
+/**
+ * @brief [ConditionExprTest] 빈 식에 `appendCompare` 를 붙이면 빈 식의 값(1)을 비교한다
+ * @details 변이: 빈 식일 때 1 을 먼저 올리지 않으면 비교가 평가 스택 밑 한 칸을 읽는다(ASan 스택 넘침).
+ */
+SW_TEST_CASE( ConditionExprTest, AppendCompareOnAnEmptyExpressionComparesOne )
+{
+    const GameplayContext context;
+    ConditionExpr         equalOne;
+    equalOne.appendCompare( CompareOp::Equal, 1.0 );
+    SW_EXPECT_TRUE( equalOne.evaluate( context ) );
+    ConditionExpr equalZero;
+    equalZero.appendCompare( CompareOp::Equal, 0.0 );
+    SW_EXPECT_FALSE( equalZero.evaluate( context ) );
+}
+
+namespace
+{
+    template <uint32 Index>
+    struct OverflowTestSlot
+    {
+        using Type                      = TestValues;
+        static constexpr uint32 kSlotID = 0x4F560000u + Index;
+    };
+
+    template <size_t... Index>
+    void fillOverflowTestSlots( GameplayContext& inoutContext, TestValues& values, std::index_sequence<Index...> )
+    {
+        ( inoutContext.set<OverflowTestSlot<static_cast<uint32>( Index )>>( &values ), ... );
+    }
+} // namespace
+
+/**
+ * @brief [ConditionExprTest] `GameplayContext` 의 칸 표가 차면 새 칸을 적지 않고 오류로 알리며, 표 뒤의 값(씨앗)을 덮지 않는다
+ * @details 변이: `setRaw` 가 단언만 하고 적으면 17 번째 칸이 표 밖(`_slotCount` · `_seed`)에 쓰여 씨앗이 바뀐다.
+ */
+SW_TEST_CASE( ConditionExprTest, GameplayContextRefusesASlotPastTheTable )
+{
+    GameplayContext context;
+    context.setSeed( 1234u );
+    TestValues values;
+    fillOverflowTestSlots( context, values, std::make_index_sequence<GameplayContext::kMaxSlot>{} );
+    SW_EXPECT_TRUE( context.find<OverflowTestSlot<GameplayContext::kMaxSlot - 1>>() == &values );
+    {
+        const test::ScopedAssertCapture capture;
+        context.set<OverflowTestSlot<GameplayContext::kMaxSlot>>( &values );
+        SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+    }
+    SW_EXPECT_TRUE( context.find<OverflowTestSlot<GameplayContext::kMaxSlot>>() == nullptr );
+    SW_EXPECT_TRUE( context.find<OverflowTestSlot<0>>() == &values );
+    SW_EXPECT_EQUAL( 1234u, context.getSeed() );
 }

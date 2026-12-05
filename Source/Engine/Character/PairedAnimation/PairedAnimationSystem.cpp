@@ -2,6 +2,8 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
@@ -42,7 +44,9 @@ namespace sw
 
     bool PairedAnimationSystem::unregisterUser()
     {
-        SW_ASSERT( _userCount > 0 );
+        // 배포에서도 막는다. 짝 없는 해제가 0 아래로 감기면 시스템이 다시는 내려가지 않는다.
+        if ( SW_ENSURE( _userCount > 0, "PairedAnimationSystem::unregisterUser without registerUser" ) == false )
+            return false;
         --_userCount;
         return _userCount == 0;
     }

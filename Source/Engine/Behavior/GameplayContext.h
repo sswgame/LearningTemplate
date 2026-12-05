@@ -59,21 +59,8 @@ namespace sw
             void*  _pValue{ nullptr };
         };
 
-        void setRaw( uint32 slotID, void* pValue )
-        {
-            for ( uint32 index = 0; index < _slotCount; ++index )
-            {
-                if ( _arrSlot[index]._id == slotID )
-                {
-                    _arrSlot[index]._pValue = pValue;
-                    return;
-                }
-            }
-            SW_ASSERT( _slotCount < kMaxSlot && "GameplayContext: raise kMaxSlot" );
-            _arrSlot[_slotCount]._id     = slotID;
-            _arrSlot[_slotCount]._pValue = pValue;
-            ++_slotCount;
-        }
+        /** @brief 표가 차면 새 칸을 적지 않고 모든 구성에서 오류로 알립니다(그 칸은 없는 칸, 곧 "모름" 이 된다). 단언만 두면 배포에서 표 밖 스택에 쓴다. */
+        SW_API void setRaw( uint32 slotID, void* pValue );
 
         void* findRaw( uint32 slotID ) const
         {

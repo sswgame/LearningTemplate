@@ -3,6 +3,7 @@
 #include "Engine/Character/Hit/MeleeHit.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
@@ -53,7 +54,12 @@ namespace sw
 
     void MeleeHit::makeBlade( const float3& pointA, const float3& pointB, uint32 sampleCount, vector<float3>& outListPoint )
     {
-        SW_ASSERT( sampleCount >= 2 );
+        // 배포에서도 막는다. 표본 하나면 아래 나눗셈이 0 으로 나눠 NaN 자리를 낸다.
+        if ( SW_ENSURE( sampleCount >= 2, "MeleeHit::makeBlade needs two samples or more (got %#)", sampleCount ) == false )
+        {
+            outListPoint.clear();
+            return;
+        }
         outListPoint.resize( sampleCount );
         for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
         {
@@ -76,15 +82,8 @@ namespace sw
         }
         const size_t            first = outListHit.size();
         vector<CharacterRayHit> inoutListRayHit;
-        if ( listPrevious.size() == listCurrent.size() )
-        {
-            for ( size_t pointIndex = 0; pointIndex < listCurrent.size(); ++pointIndex )
-            {
-                sweepMeleeSegment( attacker, listPrevious[pointIndex], listCurrent[pointIndex], params, inoutListHitTarget, inoutListRayHit, outListHit );
-            }
-        }
-        if ( listCurrent.size() >= 2 )
-            sweepMeleeSegment( attacker, listCurrent.front(), listCurrent.back(), params, inoutListHitTarget, inoutListRayHit, outListHit );
+        forEachBladeSegment( listPrevious, listCurrent, [&]( const float3& from, const float3& to )
+        { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutListRayHit, outListHit ); } );
 
         // 서버 권위: 클라이언트는 찾기만 한다. 전달은 모든 토막을 쓴 뒤에 한다(받는 쪽이 오브젝트를 만들고 지워도 된다).
         if ( authority == MeleeHitAuthority::Authority )

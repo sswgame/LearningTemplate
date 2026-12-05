@@ -33,7 +33,7 @@ namespace sw
     {
         // 가장 많이 불어나는 것은 반복 런이다. 제어 바이트와 값 두 바이트가 kMaxRunLength 바이트가 된다(리터럴은 1 대 1 보다 작다).
         constexpr size_t kRunRecordBytes = 2;
-        return ( compressedSize / kRunRecordBytes ) * kMaxRunLength;
+        return scaleBound( compressedSize / kRunRecordBytes, kMaxRunLength );
     }
 
     bool RLECompressionCodec::compress( const void* pSource,
