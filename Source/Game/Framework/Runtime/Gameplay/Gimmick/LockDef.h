@@ -42,7 +42,7 @@ namespace sw
         PROPERTY( Name = "key" )
         hashed_string _keyItem{}; ///< 있어야 열리는 아이템 id. 비면 열쇠가 필요 없다
         PROPERTY()
-        string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `hasHookshot`, `bombs>=1`)
+        string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `flag(hasHookshot)`, `flag(bombs)>=1`). 그냥 이름은 읽기 오류다
         ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식(빈 식은 참)
         vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`, 손으로 읽는다)
         PROPERTY( Name = "attempts", Min = 0 )

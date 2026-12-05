@@ -118,7 +118,7 @@ namespace sw
     class SW_API AssetTags final
     {
     public:
-        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건(`ConditionExpr` 의 `pBareCondition`)
+        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 `compileTest` 가 컴파일한 뒤 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
         /** @brief @p composition 은 같은 주인(콘텐츠 루트)이 든 다시 읽기 기록이다(이것보다 먼저 서고 나중에 사라진다). */

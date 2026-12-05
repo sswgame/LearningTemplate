@@ -36,7 +36,7 @@ namespace
   <Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
 </GhostHunt>)";
 
-    constexpr const utf8* kGhostHuntGameModeAreas = R"(<AreaGraph><Area id="foyer" x="-5" y="0" w="10" h="8"/><Area id="parlor" x="-5" y="8" w="10" h="8"/>
+    constexpr const utf8* kGhostHuntGameModeAreas = R"(<AreaGraph><Flags names="door.parlor"/><Area id="foyer" x="-5" y="0" w="10" h="8"/><Area id="parlor" x="-5" y="8" w="10" h="8"/>
   <Link from="foyer" to="parlor" kind="parlorDoor" requires="door.parlor"/></AreaGraph>)";
     constexpr const utf8* kGhostHuntGameModeLoot  = R"(<LootCatalog><Table id="dresserLoot" rolls="1"><Entry currency="Coins" weight="1"/></Table></LootCatalog>)";
     constexpr float32     kGhostHuntGameModeStep  = 1.0f / 60.0f;

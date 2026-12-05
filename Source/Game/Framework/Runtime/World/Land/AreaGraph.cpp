@@ -34,6 +34,7 @@ namespace sw
 
     AreaGraph::AreaGraph()
         : _catalog{}
+        , _listFlag{}
         , _listLink{}
         , _listAdjacency{}
         , _listVisited{}
@@ -44,15 +45,29 @@ namespace sw
 
     XMLElementReadResult AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
+        // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역과 플래그 선언을 가리키므로 둘을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<AreaGraph>;
         static constexpr Element kArrElement[] = {
+            Element::of<&AreaGraph::loadFlags>( "Flags" ).uncounted(),
             Element::of<&AreaGraph::loadArea>( "Area" ),
             Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();
-        return result;
+        // 컴파일하지 못한 연결 조건(선언하지 않은 이름 포함)은 그래프 읽기 실패다. 잠긴 연결로 남기면 오타가 영영 열리지 않는 문이 된다.
+        const bool bConditionInvalid = VectorUtil::containsIf( _listLink, []( const AreaLink& link )
+        { return link._bInvalidCondition == SW_TRUE; } );
+        return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
+    }
+
+    bool AreaGraph::loadFlags( const XMLNode& node, ValidationContext& context )
+    {
+        auto [declaration, bRead] = XMLFields::readProperties<GameFlagDeclaration>( node, context );
+        for ( const hashed_string& name : declaration._listName )
+        {
+            VectorUtil::addUnique( _listFlag, name );
+        }
+        return bRead;
     }
 
     bool AreaGraph::loadArea( const XMLNode& node, ValidationContext& context )
@@ -80,22 +95,25 @@ namespace sw
         auto [link, bLinkRead] = XMLFields::readProperties<AreaLinkParams>( node, context );
         if ( bLinkRead == false )
             return false; // 끝점이 없거나 깨진 연결은 오류로 알리고 넣지 않는다(위 읽기가 알렸다)
-        const hashed_string& from     = link._from;
-        const hashed_string& to       = link._to;
-        bool                 bInvalid = false;
-        if ( addLink( from, to, link._kind, link._requires, link._bOneWay, bInvalid ) == false )
+        const hashed_string& from  = link._from;
+        const hashed_string& to    = link._to;
+        const expected<void> added = addLink( from, to, link._kind, link._requires, link._bOneWay );
+        if ( added.has_value() )
+            return true;
+        if ( added.error().kind() == ErrorKind::NotFound )
         {
             context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
         }
-        if ( bInvalid )
-            context.addWarning( "AreaGraph.LinkInvalidConditionStays", "link '%#' -> '%#' has an invalid condition and stays locked", from.c_str(), to.c_str() );
-        return true;
+        context.addError( "AreaGraph.LinkConditionInvalid", "link '%#' -> '%#' has an invalid condition '%#': %# (bare names must be declared in <Flags names=\"...\"/>)", from.c_str(), to.c_str(),
+                          link._requires.c_str(), added.error().detail() );
+        return false;
     }
 
     void AreaGraph::clear()
     {
         _catalog.clear();
+        _listFlag.clear();
         _listLink.clear();
         _listAdjacency.clear();
         resetState();
@@ -116,15 +134,13 @@ namespace sw
         return true;
     }
 
-    bool AreaGraph::addLink( const hashed_string& from, const hashed_string& to, const hashed_string& kind, string_view condition, bool bOneWay,
-                             bool& outbInvalidCondition )
+    expected<void> AreaGraph::addLink( const hashed_string& from, const hashed_string& to, const hashed_string& kind, string_view condition, bool bOneWay )
     {
-        outbInvalidCondition               = false;
         const optional<int32> fromIndex    = _catalog.findIndex( from );
         const optional<int32> toIndex      = _catalog.findIndex( to );
         const bool            bInvalidLink = fromIndex.has_value() == false || toIndex.has_value() == false || *fromIndex == *toIndex;
         if ( bInvalidLink )
-            return false;
+            return unexpected( Error{ ErrorKind::NotFound, "a link needs two different known areas" } );
         AreaLink link;
         link._from      = from;
         link._to        = to;
@@ -132,17 +148,14 @@ namespace sw
         link._fromIndex = *fromIndex;
         link._toIndex   = *toIndex;
         link._bOneWay   = bOneWay ? SW_TRUE : SW_FALSE;
-        // 틀린 조건은 부르는 쪽이 어느 연결인지 함께 경고한다
-        if ( ConditionExpr::tryCompile( condition, link._requires ).has_value() == false )
-        {
-            link._bInvalidCondition = SW_TRUE;
-            outbInvalidCondition    = true;
-        }
-        const int32 linkIndex = static_cast<int32>( _listLink.size() );
+        // 틀린 조건은 부르는 쪽이 어느 연결인지 함께 알린다
+        const expected<void> compiled = ConditionExpr::tryCompile( condition, link._requires, GameFlags::makeNameResolver( _listFlag ) );
+        link._bInvalidCondition       = compiled.has_value() ? SW_FALSE : SW_TRUE;
+        const int32 linkIndex         = static_cast<int32>( _listLink.size() );
         _listAdjacency[static_cast<size_t>( link._fromIndex )].push_back( linkIndex );
         _listAdjacency[static_cast<size_t>( link._toIndex )].push_back( linkIndex );
         _listLink.push_back( link );
-        return true;
+        return compiled;
     }
 
     void AreaGraph::resetState()

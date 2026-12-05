@@ -20,8 +20,6 @@ namespace sw
     {
         struct ProjectileDefInternal
         {
-            static constexpr const utf8* kBareTag = "tag"; ///< 탄 · 맞음 조건의 그냥 이름은 태그다(`accepts="Ammo.Rifle"`)
-
             /** @brief @p value 에 수정자 하나를 얹습니다. */
             static float32 apply( float32 value, const ShotModifierDef& modifier )
             {
@@ -202,7 +200,7 @@ namespace sw
         bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
             auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
-            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ProjectileDefInternal::kBareTag ) &&
+            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ConditionNameResolver::none() ) &&
                    GameActionCall::compileText( text._call, context.getSourceLabel(), outAction._call );
         } ) && bValid;
         if ( projectile._id.empty() || bValid == false )

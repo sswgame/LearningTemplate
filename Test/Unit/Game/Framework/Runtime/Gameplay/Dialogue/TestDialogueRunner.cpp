@@ -202,10 +202,11 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
     SW_EXPECT_EQUAL( 1, probe._finishCount );
 }
 
-/** @brief [DialogueRunnerTest] 조건 분기는 월드 플래그로 갈린다. 플래그가 없으면 모든 이름이 0 이다 */
+/** @brief [DialogueRunnerTest] 조건 분기는 그래프가 선언한 월드 플래그로 갈린다. 플래그 표가 없으면 선언한 이름도 0 이다 */
 SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
 {
     DialogueGraphBuilder builder;
+    builder._asset._listFlag.push_back( "hasKey" );
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKey";
     builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
@@ -224,6 +225,26 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     runner.setFlags( &flags );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
+}
+
+/** @brief [DialogueRunnerTest] 그래프가 선언하지 않은 그냥 이름(오타)은 플래그 0 으로 읽히지 않고 로드 오류다. 그래프는 비고 시작하지 않는다 */
+SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
+{
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
+    DialogueGraphBuilder builder;
+    builder._asset._listFlag.push_back( "hasKey" );
+    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+    builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKye";
+    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
+    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text     = "no";
+    builder.connect( kStart, kBranch );
+    builder.connectBranch( kBranch, true, kLeft );
+    builder.connectBranch( kBranch, false, kRight );
+
+    DialogueRunnerComponent runner;
+    runner.setGraph( builder._asset );
+    SW_EXPECT_FALSE( runner.startDialogue() );
 }
 
 /** @brief [DialogueRunnerTest] 행동: 알림을 내고 등록된 동작을 부른다. 값이 없으면 1, 0 은 지우기다. 모르는 이름이나 숫자가 아닌 값은 로드 오류이고 그래프는 비어 있다 */

@@ -34,10 +34,10 @@ namespace
   <Projectile id="heavy" tags="Ammo.Heavy" damage="20" range="20"/>
 </ProjectileCatalog>)";
 
-    constexpr const utf8* kBattleRoyaleDirectorWeaponXML = R"(<WeaponCatalog>
-  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="Ammo.Light" magazineSize="12" maxReserveAmmo="60"/>
-  <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="Ammo.Heavy" magazineSize="24" maxReserveAmmo="120" automatic="true"/>
-</WeaponCatalog>)";
+    constexpr const utf8* kBattleRoyaleDirectorWeaponXML = R"xml(<WeaponCatalog>
+  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.Light)" magazineSize="12" maxReserveAmmo="60"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="tag(Ammo.Heavy)" magazineSize="24" maxReserveAmmo="120" automatic="true"/>
+</WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleDirectorItemXML = R"(<ItemCatalog>
   <Item id="pistol" name="Pistol"/>

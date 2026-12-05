@@ -149,7 +149,7 @@ SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
 {
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
-    WeaponDef rifle = Util::makeRifle( "Ammo.Rifle" );
+    WeaponDef rifle = Util::makeRifle( "tag(Ammo.Rifle)" );
     SW_REQUIRE_TRUE( rifle.compileAccepts( "test" ) );
     SW_EXPECT_TRUE( rifle.canAccept( *catalog.find( hashed_string( "rifle_round" ) ) ) );
     SW_EXPECT_TRUE( rifle.canAccept( *catalog.find( hashed_string( "incendiary" ) ) ) );
@@ -161,7 +161,7 @@ SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
     SW_EXPECT_FALSE( state.loadProjectile( *catalog.find( hashed_string( "shell" ) ), {} ) );
     SW_EXPECT_TRUE( state.getShot()._projectileID == hashed_string( "rifle_round" ) );
 
-    WeaponDef broken = Util::makeRifle( "Ammo.Rifle &&" );
+    WeaponDef broken = Util::makeRifle( "tag(Ammo.Rifle) &&" );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_FALSE( broken.compileAccepts( "test" ) );
 }

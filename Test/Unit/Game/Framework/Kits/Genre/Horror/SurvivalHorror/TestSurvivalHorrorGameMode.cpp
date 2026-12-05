@@ -38,7 +38,7 @@ namespace
   <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
 </ItemCatalog>)";
 
-    constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>
+    constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Flags names="redDoorOpen"/><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>
   <Area id="exit" region="House" x="16" y="0" w="8" h="8"/><Link from="hall" to="cellar" kind="redDoor" requires="redDoorOpen"/><Link from="cellar" to="exit" kind="Passage"/></AreaGraph>)";
     constexpr float32     kSurvivalGameModeStep  = 1.0f / 60.0f;
 

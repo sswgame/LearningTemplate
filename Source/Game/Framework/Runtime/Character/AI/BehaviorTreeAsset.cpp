@@ -196,14 +196,14 @@ namespace sw
                 {
                     const BehaviorConditionDecoratorParams* pParams = data._params.find<BehaviorConditionDecoratorParams>();
                     ConditionExpr                           condition;
-                    if ( ConditionExpr::compile( pParams->_test, _context.getSourceLabel(), condition ) )
+                    if ( ConditionExpr::compile( pParams->_test, _context.getSourceLabel(), condition, ConditionNameResolver::none() ) )
                         return _tree.addConditionDecorator( parent, name.c_str(), condition, pParams->_abort );
                     break;
                 }
                 case BehaviorNodeKind::Condition:
                 {
                     ConditionExpr condition;
-                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition ) )
+                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition, ConditionNameResolver::none() ) )
                         return _tree.addCondition( parent, name.c_str(), condition );
                     break;
                 }

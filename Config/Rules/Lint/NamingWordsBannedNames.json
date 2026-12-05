@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "kBareFlag": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
+    "kBareTag": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
+    "pBareCondition": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
+    "_pBareCondition": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
     "GoldenRead": "ReadResult(Core/Base/ReadResult.h) + GoldenResult::SizeChanged — 골든 읽기의 없음 · 읽기 실패 · 읽음은 정본 읽기 결과로 가르고, 크기가 달라 견주지 못한 것은 견줌 결과다",
     "takeWholeSteps": "RateAccumulator::takeWhole — 걸은 거리를 걸음 단위 누적기로 센다(정본 '초당 분수 비율 → 정수 발생')",
     "isValidStride": "RateAccumulator 의 상태 코덱(StateIO::readRateAccumulator) — [0, 1) 밖 · NaN 거절은 코덱이 한다",

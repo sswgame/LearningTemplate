@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Name = "projectile", Required )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 기본으로 장전하는 탄(`ProjectileCatalog` 의 id)
         PROPERTY()
-        string _accepts{}; ///< 받는 탄의 태그 조건식(`Ammo.Rifle || Ammo.Pistol`). 그냥 이름은 태그다. 비면 모든 탄을 받는다
+        string _accepts{}; ///< 받는 탄의 태그 조건식(`tag(Ammo.Rifle) || tag(Ammo.Pistol)`). 그냥 이름은 읽기 오류다. 비면 모든 탄을 받는다
         PROPERTY()
         string _name{}; ///< 로그용 이름. 데이터에 `name` 이 없으면 id 다
         PROPERTY()
@@ -120,7 +120,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="Ammo.Rifle" fireIntervalSeconds="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
+     * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="tag(Ammo.Rifle)" fireIntervalSeconds="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
      * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
      */
     class SW_GAME_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>

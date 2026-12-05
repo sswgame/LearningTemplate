@@ -390,7 +390,7 @@ namespace sw
             return false;
         }
         AssetTagTest compiled;
-        if ( ConditionExpr::compile( text, sourceName, compiled._expr, kConditionName ) == false )
+        if ( ConditionExpr::compile( text, sourceName, compiled._expr, ConditionNameResolver::checkedByCaller( kConditionName ) ) == false )
             return false; // 까닭은 `ConditionExpr.Invalid` 가 남겼다
         const ConditionEntry* pTagEntry = ConditionRegistry::find( kConditionName );
         SW_ASSERT( pTagEntry != nullptr && "the assetTag condition is registered in this file" );

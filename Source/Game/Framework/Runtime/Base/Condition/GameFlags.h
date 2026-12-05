@@ -23,6 +23,7 @@ namespace sw
 {
     class Archive;
     class ConditionExpr;
+    struct ConditionNameResolver;
 } // namespace sw
 
 namespace sw
@@ -38,6 +39,19 @@ namespace sw
         PROPERTY()
         int32 _value{ 0 };
     };
+
+    /**
+     * @brief 실행기 데이터가 그냥 이름으로 읽는 플래그의 선언입니다(`<Flags names="hasKey, bombs"/>`). 선언하지 않은 그냥 이름은 로드 오류다(`GameFlags::makeNameResolver`).
+     * @details 언리얼 GameplayTag 의 등록 표와 같은 몫이다. 표는 식을 담은 파일에 둔다 — 실행기마다 읽는 때가 달라 전역 표는 읽기 차례에 기대게 된다.
+     */
+    REFLECT()
+    struct SW_GAME_API GameFlagDeclaration
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "names" )
+        vector<hashed_string> _listName{};
+    };
 } // namespace sw
 
 namespace sw
@@ -45,13 +59,17 @@ namespace sw
     /**
      * @class GameFlags
      * @brief 이름에서 정수로 가는 플래그 표입니다. 값이 0 인 플래그는 없는 것과 같으므로 0 을 넣으면 지웁니다.
-     * @details 조건식은 `ConditionExpr` 이다. 그냥 이름이 플래그 값을 읽으므로(`flag` 조건) `hasKey && count>=3` 이 플래그 식이다. 읽을 때 컴파일하므로 여기는 글을 받지 않는다.
-     *          리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
+     * @details 조건식은 `ConditionExpr` 이다. 실행기 데이터가 선언한 플래그는 그냥 이름으로 읽고(`makeNameResolver`, `hasKey && count>=3`), 선언하지 않은 플래그는 `flag(hasKey)` 로 읽는다.
+     *          읽을 때 컴파일하므로 여기는 글을 받지 않는다. 리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
      */
     class SW_GAME_API GameFlags
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "FLAG" };
+        static constexpr FormatDesc  kStateFormat{ "FLAG" };
+        static constexpr const utf8* kConditionName = "flag"; ///< 플래그 값을 읽는 조건(등록은 `GameConditions.cpp`)
+
+        /** @brief 식의 그냥 이름 중 @p listDeclared 에 있는 것을 플래그로 읽는 이름 표입니다. 목록은 컴파일하는 동안 살아 있어야 합니다. */
+        static ConditionNameResolver makeNameResolver( const vector<hashed_string>& listDeclared );
 
         GameFlags();
 
