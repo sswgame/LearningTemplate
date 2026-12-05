@@ -1513,9 +1513,9 @@ namespace sw
             VkPhysicalDeviceProperties properties{};
             vkGetPhysicalDeviceProperties( _physicalDevice, &properties );
             utf8 arrGPU[constant::buffer::kMax256]{};
-            formatstring( arrGPU, constant::buffer::kMax256, "%# (driver %#, api %#.%#.%#)", properties.deviceName,
-                          properties.driverVersion, VK_VERSION_MAJOR( properties.apiVersion ),
-                          VK_VERSION_MINOR( properties.apiVersion ), VK_VERSION_PATCH( properties.apiVersion ) );
+            formatTruncated( arrGPU, constant::buffer::kMax256, "%# (driver %#, api %#.%#.%#)", properties.deviceName,
+                             properties.driverVersion, VK_VERSION_MAJOR( properties.apiVersion ),
+                             VK_VERSION_MINOR( properties.apiVersion ), VK_VERSION_PATCH( properties.apiVersion ) );
             engine::getSubsystem<CrashHandler>().setContextValue( "GPU", arrGPU );
             _bSoftwareAdapter = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
         }

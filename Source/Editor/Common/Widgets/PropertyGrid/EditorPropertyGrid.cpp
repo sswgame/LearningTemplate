@@ -53,7 +53,7 @@ namespace sw::editor
             static void recordSkippedMark( const utf8* pHead, const string& tail, float32 minX, float32 minY, float32 maxX, float32 maxY )
             {
                 fixed_string<constant::buffer::kMax128> mark;
-                formatstring( mark.data(), mark.capacity(), "%#.%#", pHead, tail.c_str() );
+                mark.assignFormat( "%#.%#", pHead, tail.c_str() );
                 EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
             }
 
@@ -1012,7 +1012,7 @@ namespace sw::editor
                 const EditorIDScope idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 fixed_string<constant::buffer::kMax128> buttonLabel;
-                formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
+                buttonLabel.assignFormat( "Run %#", pLabelName );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
                 EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
@@ -1076,9 +1076,9 @@ namespace sw::editor
             const FunctionParameterInfo&           parameter = method._listParameter[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
             if ( parameter._name.empty() )
-                formatstring( label.data(), label.capacity(), "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
+                label.assignFormat( "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
-                formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
+                label.assignFormat( "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
             PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice );
             if ( EditorAutomationMarks::isEnabled() )
             {

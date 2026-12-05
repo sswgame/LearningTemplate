@@ -144,7 +144,7 @@ namespace sw
         utf8                         arrDetail[constant::buffer::kMax64]{};
         if ( reader.hasFailed() == false && static_cast<int32>( version ) != layout._packetVersion )
         {
-            formatstring( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( version ), layout._packetVersion );
+            formatTruncated( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( version ), layout._packetVersion );
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet version differs from the layout", arrDetail } );
         }
         frame._deviceID    = reader.takeString();
@@ -154,7 +154,7 @@ namespace sw
         const uint8 channelCount = reader.readUint8();
         if ( reader.hasFailed() == false && channelCount != layout._listChannel.size() )
         {
-            formatstring( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( channelCount ), static_cast<uint32>( layout._listChannel.size() ) );
+            formatTruncated( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( channelCount ), static_cast<uint32>( layout._listChannel.size() ) );
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet channel count differs from the layout", arrDetail } );
         }
         frame._listValue.resize( channelCount );
@@ -166,7 +166,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet is shorter than its fields" } );
         if ( reader.getRemaining() != 0 )
         {
-            formatstring( arrDetail, constant::buffer::kMax64, "%# bytes", static_cast<uint64>( reader.getRemaining() ) );
+            formatTruncated( arrDetail, constant::buffer::kMax64, "%# bytes", static_cast<uint64>( reader.getRemaining() ) );
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet has bytes past its last channel", arrDetail } );
         }
         return frame;

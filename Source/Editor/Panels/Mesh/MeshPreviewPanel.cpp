@@ -150,7 +150,7 @@ namespace sw::editor
         for ( uint32 lod = 0; lod < lodCount; ++lod )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "LOD %#", lod );
+            label.assignFormat( "LOD %#", lod );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
                 lodChoice = static_cast<int32>( lod );

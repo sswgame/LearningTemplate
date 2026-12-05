@@ -343,7 +343,7 @@ namespace sw
     {
         const int code = errno;
         utf8      arrCode[constant::buffer::kMax64];
-        formatstring( arrCode, constant::buffer::kMax64, " (%#)", code );
+        formatTruncated( arrCode, constant::buffer::kMax64, " (%#)", code );
         string message{ std::strerror( code ) };
         message.append( arrCode );
         return message;

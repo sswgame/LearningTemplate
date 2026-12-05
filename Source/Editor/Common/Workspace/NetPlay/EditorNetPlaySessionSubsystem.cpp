@@ -309,7 +309,7 @@ namespace sw::editor
     {
 #if defined( SW_PLATFORM_WINDOWS )
         fixed_string<constant::buffer::kMax64> fileName;
-        formatstring( fileName.data(), fileName.capacity(), "%#.exe", pBaseName );
+        fileName.assignFormat( "%#.exe", pBaseName );
 #else
         const string_view fileName = pBaseName;
 #endif
@@ -440,7 +440,7 @@ namespace sw::editor
             return false;
         // 서버는 멈춘 채 떴다(`-gv_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
         fixed_string<constant::buffer::kMax512> playCommand;
-        formatstring( playCommand.data(), playCommand.capacity(), "intent.play %#", intentFilePath );
+        playCommand.assignFormat( "intent.play %#", intentFilePath );
         if ( sendServerCommand( playCommand ) == false )
         {
             SW_LOG_ERROR_ID( "NetPlay.CouldNotSendIntent", "Could not send intent.play to the replay server" );
@@ -487,7 +487,7 @@ namespace sw::editor
             if ( playParams._traceFolder.empty() )
             {
                 fixed_string<constant::buffer::kMax64> folderName;
-                formatstring( folderName.data(), folderName.capacity(), "netplay_%#", WallClock::nowUnixMilliseconds().count() );
+                folderName.assignFormat( "netplay_%#", WallClock::nowUnixMilliseconds().count() );
                 _traceFolder = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
             }
             else
@@ -638,7 +638,7 @@ namespace sw::editor
                 // 상한에 닿으면 이른 답을 그대로 넘긴다: 비교가 "틱이 다르다" 로 실패해 드러난다(숨기지 않는다).
                 const bool                             bEarly = child._objectHashTick < child._objectHashMinTick && child._objectHashRetryCount < EditorNetPlaySessionSubsystem::kMaxObjectHashRetry;
                 fixed_string<constant::buffer::kMax64> hashCommand;
-                formatstring( hashCommand.data(), hashCommand.capacity(), "%#\n", EditorNetPlaySessionSubsystem::kObjectHashCommand );
+                hashCommand.assignFormat( "%#\n", EditorNetPlaySessionSubsystem::kObjectHashCommand );
                 if ( bEarly && child._process.writeInput( hashCommand ) )
                 {
                     ++child._objectHashRetryCount;

@@ -148,7 +148,7 @@ namespace sw::editor
         {
             const cgltf_material&                  material = data.materials[materialIndex];
             fixed_string<constant::buffer::kMax64> fallbackName;
-            formatstring( fallbackName.data(), fallbackName.capacity(), "material%#", static_cast<uint64>( materialIndex ) );
+            fallbackName.assignFormat( "material%#", static_cast<uint64>( materialIndex ) );
             const string rawName = material.name != nullptr && material.name[0] != '\0' ? string( material.name ) : string( fallbackName.view() );
             if ( readPBRMaterialValues( material, rawName, sourcePath, inoutResult._listPBRMaterial[materialIndex] ) == false )
                 return false;
@@ -583,7 +583,7 @@ namespace sw::editor
         if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return false; // 로드가 오류를 남겼다 — 없거나 깨진 설정을 기본 규칙으로 읽지 않는다
         fixed_string<constant::buffer::kMax256> fileName;
-        formatstring( fileName.data(), fileName.capacity(), "%#%#", texture._fileStem, texture._extension );
+        fileName.assignFormat( "%#%#", texture._fileStem, texture._extension );
         const AbsolutePath     logicalPath = rawTextureFolder.join( fileName );
         TextureImportRuleMatch match       = config.findMatchingRule( assetPaths.toAssetID( logicalPath ) );
         if ( match.hasError() )

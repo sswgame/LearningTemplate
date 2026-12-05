@@ -144,7 +144,7 @@ namespace sw::editor
                 const bool                              bSelected = file._assetID == getLoadedAssetPath();
                 const string                            fileName{ PathText::getFileNamePart( file._assetID ) };
                 fixed_string<constant::buffer::kMax512> label;
-                formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
+                label.assignFormat( "%###%#", fileName, file._assetID );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                 {
                     if ( _session.getDocument().isUnsaved() )

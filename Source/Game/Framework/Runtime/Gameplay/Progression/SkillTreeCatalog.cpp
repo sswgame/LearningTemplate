@@ -213,7 +213,7 @@ namespace sw
             return;
         }
         fixed_string<constant::buffer::kMax128> treeLabel;
-        formatstring( treeLabel.data(), treeLabel.capacity(), "tree %#", _pTree->_id.c_str() );
+        treeLabel.assignFormat( "tree %#", _pTree->_id.c_str() );
         writer.addLineFormat( treeLabel.view(), "points %#, spent %#, level %#", _points, getSpentPoints(), characterLevel );
         uint32 written = 1;
         for ( size_t index = 0; index < _pTree->_listSkill.size(); ++index )

@@ -38,7 +38,7 @@ namespace sw
             static string makePercentText( int64 basisPoints )
             {
                 utf8 arrBuffer[constant::buffer::kMax32];
-                formatstring( arrBuffer, constant::buffer::kMax32, "%#.%#%#", basisPoints / kPercentScale, ( basisPoints % kPercentScale ) / kDecimalBase, basisPoints % kDecimalBase );
+                formatTruncated( arrBuffer, constant::buffer::kMax32, "%#.%#%#", basisPoints / kPercentScale, ( basisPoints % kPercentScale ) / kDecimalBase, basisPoints % kDecimalBase );
                 return string( arrBuffer );
             }
 
@@ -65,8 +65,8 @@ namespace sw
             static string makeMillisecondText( int64 microseconds )
             {
                 utf8 arrBuffer[constant::buffer::kMax32];
-                formatstring( arrBuffer, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
-                              ( microseconds % constant::time::kMicrosecondsPerMillisecond ) / kMicrosecondsPerTenth );
+                formatTruncated( arrBuffer, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
+                                 ( microseconds % constant::time::kMicrosecondsPerMillisecond ) / kMicrosecondsPerTenth );
                 return string( arrBuffer );
             }
         };
@@ -171,20 +171,20 @@ namespace sw
         const int64 elapsedMs      = elapsed.toMilliseconds(); // 표의 글 칸
         const int64 perSecond      = elapsedMs > 0 ? completedCount * constant::time::kMillisecondsPerSecond / elapsedMs : 0;
         utf8        arrLine[constant::buffer::kMax512];
-        formatstring( arrLine, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
-                      elapsedMs, completedCount, perSecond, getTotalErrorCount(), _openedCount, _failedCount, _disconnectCount, getDistinctMatchCount() );
+        formatTruncated( arrLine, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
+                         elapsedMs, completedCount, perSecond, getTotalErrorCount(), _openedCount, _failedCount, _disconnectCount, getDistinctMatchCount() );
         text += arrLine;
         const int64 busyCount = getBusyCount();
-        formatstring( arrLine, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
-                      Internal::makePercentText( Internal::computeBasisPoints( busyCount, completedCount ) ).c_str(), _droppedArrivalCount );
+        formatTruncated( arrLine, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
+                         Internal::makePercentText( Internal::computeBasisPoints( busyCount, completedCount ) ).c_str(), _droppedArrivalCount );
         text += arrLine;
         const LoadBotServerStats& server = _serverStats;
         if ( server._bRead == SW_TRUE )
         {
-            formatstring( arrLine, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
-                          server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
-                          server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
-                          server._negativeEscrowCount, server._unreadableRecordCount );
+            formatTruncated( arrLine, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
+                             server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
+                             server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
+                             server._negativeEscrowCount, server._unreadableRecordCount );
             text += arrLine;
         }
         else
@@ -193,12 +193,12 @@ namespace sw
         }
         for ( const auto& [errorKey, count] : _mapErrorKeyToCount )
         {
-            formatstring( arrLine, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
+            formatTruncated( arrLine, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
             text += arrLine;
         }
         for ( const auto& [pushKind, count] : _mapPushKindToCount )
         {
-            formatstring( arrLine, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushKind ), count );
+            formatTruncated( arrLine, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushKind ), count );
             text += arrLine;
         }
         return text;

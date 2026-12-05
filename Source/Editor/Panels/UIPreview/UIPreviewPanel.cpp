@@ -455,7 +455,7 @@ namespace sw::editor
         for ( const NavigationButton& button : kArrNavigation )
         {
             fixed_string<constant::buffer::kMax32> id;
-            formatstring( id.data(), id.capacity(), "##uipreviewnav%#", button._pMark );
+            id.assignFormat( "##uipreviewnav%#", button._pMark );
             if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
             EditorAutomationMarks::recordFormat( "uipreview.nav.%#", button._pMark );
@@ -884,7 +884,7 @@ namespace sw::editor
             return;
         const TypeInfo*                         pParentType = widget.getParent()->getTypeInfo();
         fixed_string<constant::buffer::kMax256> header;
-        formatstring( header.data(), header.capacity(), "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
+        header.assignFormat( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
         const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
@@ -984,9 +984,9 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> width;
             fixed_string<constant::buffer::kMax32> height;
             fixed_string<constant::buffer::kMax32> scale;
-            formatstring( width.data(), width.capacity(), "%#", Fmt( static_cast<float64>( viewport._size._x ), Format().precision( 0 ) ) );
-            formatstring( height.data(), height.capacity(), "%#", Fmt( static_cast<float64>( viewport._size._y ), Format().precision( 0 ) ) );
-            formatstring( scale.data(), scale.capacity(), "%#", Fmt( static_cast<float64>( viewport._uiScale ), Format().precision( 2 ) ) );
+            width.assignFormat( "%#", Fmt( static_cast<float64>( viewport._size._x ), Format().precision( 0 ) ) );
+            height.assignFormat( "%#", Fmt( static_cast<float64>( viewport._size._y ), Format().precision( 0 ) ) );
+            scale.assignFormat( "%#", Fmt( static_cast<float64>( viewport._uiScale ), Format().precision( 2 ) ) );
             const string hint = SW_LOCKEYFORMAT( "EditorUIPreview", "SelectWidgetHint",
                                                  TextArgumentList().addText( "width", width.c_str() ).addText( "height", height.c_str() ).addText( "scale", scale.c_str() ) );
             ImGui::TextDisabled( "%s", hint.c_str() );

@@ -133,7 +133,7 @@ namespace sw
                 for ( const Row& row : listRow )
                 {
                     utf8 arrItemCount[kItemCountTextSize]{};
-                    formatstring( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
+                    formatTruncated( arrItemCount, static_cast<uint32>( sizeof( arrItemCount ) ), "%#", row._itemCount );
                     const utf8* pItemCount = row._bItemCountKnown ? arrItemCount : "?";
                     if ( row._bCounted == false )
                     {

@@ -49,7 +49,7 @@ namespace sw::editor
         for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "Add %#", getEnumName( kind ) );
+            label.assignFormat( "Add %#", getEnumName( kind ) );
             if ( kind != AnimationParameterKind::Float )
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
@@ -154,7 +154,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 const uint32                           useCount = AnimationGraphEditModel::countParameterUses( inoutGraph, entry._name );
                 fixed_string<constant::buffer::kMax32> useText;
-                formatstring( useText.data(), useText.capacity(), "%#", useCount );
+                useText.assignFormat( "%#", useCount );
                 ImGui::AlignTextToFramePadding();
                 ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( useText.c_str() ).x );
                 if ( useCount == 0 )
@@ -164,7 +164,7 @@ namespace sw::editor
 
                 ImGui::TableNextColumn();
                 fixed_string<constant::buffer::kMax128> disabledReason;
-                formatstring( disabledReason.data(), disabledReason.capacity(), "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
+                disabledReason.assignFormat( "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
                 EditorButtonDesc removeDesc{ EditorButtonShape::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
@@ -188,9 +188,9 @@ namespace sw::editor
         const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedKind( pCurrent->_kind, kind, otherKind );
         fixed_string<constant::buffer::kMax128> preview;
         if ( inoutName.empty() )
-            formatstring( preview.data(), preview.capacity(), "(none)" );
+            preview.assignFormat( "(none)" );
         else
-            formatstring( preview.data(), preview.capacity(), bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+            preview.assignFormat( bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
@@ -223,7 +223,7 @@ namespace sw::editor
         if ( bAnyListed == false )
         {
             fixed_string<constant::buffer::kMax128> hint;
-            formatstring( hint.data(), hint.capacity(), "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
+            hint.assignFormat( "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
             EditorWidgets::drawEmptyHint( hint.c_str() );
         }
         return bChanged;

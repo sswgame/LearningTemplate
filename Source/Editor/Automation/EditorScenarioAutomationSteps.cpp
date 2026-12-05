@@ -111,7 +111,7 @@ namespace sw::editor
                 if ( EditorAutomationMarks::find( mark, found ) == false || found._bClipped == false )
                     return false;
                 fixed_string<constant::buffer::kMax512> failure;
-                formatstring( failure.data(), failure.capacity(), "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
+                failure.assignFormat( "editor widget '%#' is still outside the visible area of its window after scrolling it into view (a collapsed header or a non-scrolling window hides it)", mark );
                 runner.recordFailure( step, failure );
                 return true;
             }
@@ -131,19 +131,19 @@ namespace sw::editor
                 if ( hit == EditorMarkHit::Missing )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
+                    failure.assignFormat( "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
                     runner.recordFailure( step, failure );
                 }
                 else if ( hit == EditorMarkHit::Covered )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "editor widget '%#' is covered by window '%#' at the press point - the press would go there (move the camera/target or the overlay)", mark, coverName );
+                    failure.assignFormat( "editor widget '%#' is covered by window '%#' at the press point - the press would go there (move the camera/target or the overlay)", mark, coverName );
                     runner.recordFailure( step, failure );
                 }
                 else
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "the pointer has not reached editor widget '%#' yet (it kept moving) - not pressing at a stale point", mark );
+                    failure.assignFormat( "the pointer has not reached editor widget '%#' yet (it kept moving) - not pressing at a stale point", mark );
                     runner.recordFailure( step, failure );
                 }
                 return true;
@@ -209,7 +209,7 @@ namespace sw::editor
                 updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
                 const bool                              bReady = bStable && EditorAutomationInput::hasPendingEvents() == false;
                 fixed_string<constant::buffer::kMax256> waitingFor;
-                formatstring( waitingFor.data(), waitingFor.capacity(), "editor widget '%#%#", *pMark, bDrawn ? "' to settle (same rect two frames in a row, no pending input)" : "' to be drawn" );
+                waitingFor.assignFormat( "editor widget '%#%#", *pMark, bDrawn ? "' to settle (same rect two frames in a row, no pending input)" : "' to be drawn" );
                 return holdInputTarget( runner, step, input, bReady, waitingFor, *pMark );
             }
 
@@ -238,7 +238,7 @@ namespace sw::editor
                 const EditorMarkHit                     hit    = EditorAutomationInput::hoverMark( params._mark, params._anchor, coverName );
                 const bool                              bReady = bStable && bInputFlushed && hit != EditorMarkHit::Pending && hit != EditorMarkHit::Missing;
                 fixed_string<constant::buffer::kMax256> waitingFor;
-                formatstring( waitingFor.data(), waitingFor.capacity(), "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
+                waitingFor.assignFormat( "the pointer to reach editor widget '%#%#", params._mark, bDrawn ? "' and it to settle" : "' (not drawn yet)" );
                 return holdInputTarget( runner, step, input, bReady, waitingFor, params._mark );
             }
 
@@ -321,7 +321,7 @@ namespace sw::editor
                     if ( EditorAutomationInput::releaseMark( mark, anchor, button ) == false )
                     {
                         fixed_string<constant::buffer::kMax512> failure;
-                        formatstring( failure.data(), failure.capacity(), "no editor widget is marked '%#' (was it drawn in the last frame?) - released where the pointer was", mark );
+                        failure.assignFormat( "no editor widget is marked '%#' (was it drawn in the last frame?) - released where the pointer was", mark );
                         runner.recordFailure( step, failure );
                     }
                     EditorAutomationInput::releaseMouseHold();
@@ -370,7 +370,7 @@ namespace sw::editor
                 if ( EditorAutomationMarks::find( params._mark, found ) == false )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "no editor widget is marked '%#' (was it drawn in the last frame?)", params._mark );
+                    failure.assignFormat( "no editor widget is marked '%#' (was it drawn in the last frame?)", params._mark );
                     runner.recordFailure( step, failure );
                     return true;
                 }
@@ -399,7 +399,7 @@ namespace sw::editor
                 if ( EditorAutomationMarks::find( mark, found ) == false )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
+                    failure.assignFormat( "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
                     runner.recordFailure( step, failure );
                     return true;
                 }
@@ -421,7 +421,7 @@ namespace sw::editor
                     if ( EditorAutomationMarks::find( params._toMark, target ) == false )
                     {
                         fixed_string<constant::buffer::kMax512> failure;
-                        formatstring( failure.data(), failure.capacity(), "no editor widget is marked '%#' (was it drawn in the last frame?)", params._toMark );
+                        failure.assignFormat( "no editor widget is marked '%#' (was it drawn in the last frame?)", params._toMark );
                         runner.recordFailure( step, failure );
                         return true;
                     }
@@ -629,7 +629,7 @@ namespace sw::editor
                 if ( bAboveMinimum == false )
                 {
                     fixed_string<constant::buffer::kMax128> failure;
-                    formatstring( failure.data(), failure.capacity(), "the window (%#x%#) shrank below the editor minimum size", pWindow->getWidth(), pWindow->getHeight() );
+                    failure.assignFormat( "the window (%#x%#) shrank below the editor minimum size", pWindow->getWidth(), pWindow->getHeight() );
                     runner.recordFailure( step, failure );
                 }
 
@@ -659,13 +659,13 @@ namespace sw::editor
                     if ( bInside == false )
                     {
                         fixed_string<constant::buffer::kMax512> failure;
-                        formatstring( failure.data(), failure.capacity(), "dock node '%#' lies outside the main viewport", pWindowName );
+                        failure.assignFormat( "dock node '%#' lies outside the main viewport", pWindowName );
                         runner.recordFailure( step, failure );
                     }
                     if ( pLeaf->Size.x < minSide || pLeaf->Size.y < minSide )
                     {
                         fixed_string<constant::buffer::kMax256> failure;
-                        formatstring( failure.data(), failure.capacity(), "dock node '%#' is %#x%# px - below the minimum side", pWindowName, pLeaf->Size.x, pLeaf->Size.y );
+                        failure.assignFormat( "dock node '%#' is %#x%# px - below the minimum side", pWindowName, pLeaf->Size.x, pLeaf->Size.y );
                         runner.recordFailure( step, failure );
                     }
                 }
@@ -705,7 +705,7 @@ namespace sw::editor
                     pState->_pRequestedStep = &step;
                 }
                 fixed_string<constant::buffer::kMax256> waitingFor;
-                formatstring( waitingFor.data(), waitingFor.capacity(), "editor self tests (%#)", EditorSelfTestRunner::describeProgress() );
+                waitingFor.assignFormat( "editor self tests (%#)", EditorSelfTestRunner::describeProgress() );
                 return runner.holdUntilReady( step, input, EditorSelfTestRunner::isRunning() == false, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
@@ -719,7 +719,7 @@ namespace sw::editor
                 if ( bRequested == false || listResult.empty() )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
+                    failure.assignFormat( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
                     runner.recordFailure( step, failure );
                     return true;
                 }
@@ -728,7 +728,7 @@ namespace sw::editor
                     if ( result._bPassed == false )
                     {
                         fixed_string<constant::buffer::kMax512> failure;
-                        formatstring( failure.data(), failure.capacity(), "self test %#: %#", result._id, result._reason );
+                        failure.assignFormat( "self test %#: %#", result._id, result._reason );
                         runner.recordFailure( step, failure );
                     }
                 }

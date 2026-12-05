@@ -411,7 +411,7 @@ namespace sw
                     return;
                 pEntry->_position = int2{ x, y };
                 utf8 arrName[constant::buffer::kMax128]{};
-                formatstring( arrName, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
+                formatTruncated( arrName, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
                 pEntry->_name = arrName;
             }
 

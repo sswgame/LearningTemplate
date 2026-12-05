@@ -253,7 +253,7 @@ SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
                                                                                          "hi.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
+        loadError.assignFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pHindi = table.findCulture( "hi" );
     SW_REQUIRE_NOT_NULL( pHindi );
@@ -274,7 +274,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
         SW_EXPECT_FALSE( loaded );
         sw::fixed_string<sw::constant::buffer::kMax512> error;
         if ( loaded.has_value() == false )
-            sw::formatstring( error.data(), error.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
+            error.assignFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
         SW_EXPECT_TRUE_MSG( error.view().find( expectedWord ) != sw::string_view::npos, error.c_str() );
         SW_EXPECT_EQUAL( size_t( 0 ), table.getCultureCount() );
     };
@@ -761,7 +761,7 @@ SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
     const sw::expected<void>                        loaded = table.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
+        loadError.assignFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pRoot  = table.findCulture( "xx" );
     const sw::CultureInfo* pChild = table.findCulture( "xx_yy" );
@@ -794,7 +794,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     const sw::expected<void> rootLoaded = rootTable.loadFromDetachedText( rootXML.view(), "root.cultures.xml" );
     SW_REQUIRE_FALSE( rootLoaded.has_value() );
     sw::fixed_string<sw::constant::buffer::kMax512> error;
-    sw::formatstring( error.data(), error.capacity(), "%# (%#)", rootLoaded.error().message(), rootLoaded.error().detail() );
+    error.assignFormat( "%# (%#)", rootLoaded.error().message(), rootLoaded.error().detail() );
     SW_EXPECT_TRUE_MSG( error.view().find( "pluralRules" ) != sw::string_view::npos, error.c_str() );
     SW_EXPECT_EQUAL( size_t( 0 ), rootTable.getCultureCount() );
 
@@ -848,7 +848,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
     const sw::expected<void>                        loaded = table.loadFromDetachedText( kTableXML, "base.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        sw::formatstring( loadError.data(), loadError.capacity(), "%# (%#)", loaded.error().message(), loaded.error().detail() );
+        loadError.assignFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pChild = table.findCulture( "xx_yy" );
     SW_REQUIRE_NOT_NULL( pChild );

@@ -213,7 +213,7 @@ namespace sw
     bool ScavengerFacility::unlockDoor( const hashed_string& roomID )
     {
         fixed_string<constant::buffer::kMax128> flagText;
-        formatstring( flagText.data(), flagText.capacity(), "unlocked.%#", roomID.c_str() );
+        flagText.assignFormat( "unlocked.%#", roomID.c_str() );
         const hashed_string flag( flagText.view() );
         if ( _pFlags == nullptr || _pFlags->hasFlag( flag ) )
             return false;

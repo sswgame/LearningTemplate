@@ -158,7 +158,7 @@ namespace sw::editor
                     return test::TestStep::Done;
                 // 프로세스마다 따로 — 백엔드별 실행이 나란히 돌 때 같은 파일을 덮어쓰면 방금 저장한 레이아웃을 다른 실행의 것으로 읽는다.
                 fixed_string<constant::buffer::kMax64> folderName;
-                formatstring( folderName.data(), folderName.capacity(), "Test/editor_selftest_layouts_%#", Process::getCurrentProcessID() );
+                folderName.assignFormat( "Test/editor_selftest_layouts_%#", Process::getCurrentProcessID() );
                 const AbsolutePath folder = ProcessRoots::get()._saved.join( folderName );
 
                 const uint32 stepIndex = context.getStepIndex();
@@ -260,7 +260,7 @@ namespace sw::editor
                         const bool                              bOnTarget = hit == EditorMarkHit::Reachable;
                         fixed_string<constant::buffer::kMax256> what;
                         if ( hit == EditorMarkHit::Covered )
-                            formatstring( what.data(), what.capacity(), "the gizmo center is covered by window '%#'", coverName );
+                            what.assignFormat( "the gizmo center is covered by window '%#'", coverName );
                         else
                             what = "the gizmo center was not drawn or never settled under the pointer";
                         if ( context.expect( bOnTarget, what.c_str() ) == false )

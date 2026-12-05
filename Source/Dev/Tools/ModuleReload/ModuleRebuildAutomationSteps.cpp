@@ -73,7 +73,7 @@ namespace sw
                     if ( applied.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax1024> message;
-                        formatstring( message.data(), message.capacity(), "%#: %#", applied.error().message(), applied.error().detail() );
+                        message.assignFormat( "%#: %#", applied.error().message(), applied.error().detail() );
                         context.recordFailure( step, message.view() );
                         return true;
                     }
@@ -82,7 +82,7 @@ namespace sw
                 if ( pController->queueRebuild( params._name.c_str() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "module '%#' is not loaded, or a module build is already running", params._name );
+                    message.assignFormat( "module '%#' is not loaded, or a module build is already running", params._name );
                     context.recordFailure( step, message.view() );
                 }
                 return true;

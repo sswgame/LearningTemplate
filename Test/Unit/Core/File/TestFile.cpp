@@ -139,21 +139,21 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     #error "Unsupported platform"
 #endif
     sw::fixed_string<sw::constant::buffer::kMax256> otherCased;
-    sw::formatstring( otherCased.data(), otherCased.capacity(), "%#/SCRATCH/a.txt", sw::PathText::getFolderPart( root ) );
+    otherCased.assignFormat( "%#/SCRATCH/a.txt", sw::PathText::getFolderPart( root ) );
     sw::fixed_string<sw::constant::buffer::kMax256> rootWithSlash;
-    sw::formatstring( rootWithSlash.data(), rootWithSlash.capacity(), "%#/", root );
+    rootWithSlash.assignFormat( "%#/", root );
     sw::fixed_string<sw::constant::buffer::kMax256> path;
 
-    sw::formatstring( path.data(), path.capacity(), "%#/a.txt", root );
+    path.assignFormat( "%#/a.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
-    sw::formatstring( path.data(), path.capacity(), "%#\\sub\\a.txt", root );
+    path.assignFormat( "%#\\sub\\a.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( rootWithSlash.view(), path.view(), sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, root, sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, rootWithSlash.view(), sw::RootInclusion::IncludeRoot ) );
-    sw::formatstring( path.data(), path.capacity(), "%#2/a.txt", root );
+    path.assignFormat( "%#2/a.txt", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
 
-    sw::formatstring( path.data(), path.capacity(), "%#/SCRATCH", sw::PathText::getFolderPart( root ) );
+    path.assignFormat( "%#/SCRATCH", sw::PathText::getFolderPart( root ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isSameDiskPath( root, path.view() ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::IncludeRoot ) );
@@ -165,7 +165,7 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     SW_EXPECT_EQUAL( sw::string( "copy/a.xml" ), sw::PathText::normalizePath( "Scratch/Copy/A.xml" ).getSuffixAfterComponent( "scratch" ) );
 
     sw::string relative;
-    sw::formatstring( path.data(), path.capacity(), "%#/Sub/A.txt", root );
+    path.assignFormat( "%#/Sub/A.txt", root );
     SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative ); // 원래 철자
     // 구분자로 끝나는 루트(`/` · `C:/`)도 아래를 안으로 보고, 아래 부분의 첫 글자를 잃지 않는다
@@ -175,13 +175,13 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
 
     // `..` 구간은 글로 안에 있어 보여도 밖이다(감사 C-18). 이름에 점이 든 구간은 그대로 안이다
-    sw::formatstring( path.data(), path.capacity(), "%#/../outside.txt", root );
+    path.assignFormat( "%#/../outside.txt", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
-    sw::formatstring( path.data(), path.capacity(), "%#\\sub\\..\\..\\x", root );
+    path.assignFormat( "%#\\sub\\..\\..\\x", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
-    sw::formatstring( path.data(), path.capacity(), "%#/a/../../b", root );
+    path.assignFormat( "%#/a/../../b", root );
     SW_EXPECT_FALSE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
-    sw::formatstring( path.data(), path.capacity(), "%#/..hidden/a..b.txt", root );
+    path.assignFormat( "%#/..hidden/a..b.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
 }
 
@@ -231,10 +231,10 @@ SW_TEST_CASE( FileTest, CreateParentDirectoryMakesNestedFolders )
 {
     const sw::AbsolutePath                           root = sw::test::makeScratchPath( "SwParentDirTest" );
     sw::fixed_string<sw::constant::buffer::kMax1024> filePath;
-    sw::formatstring( filePath.data(), filePath.capacity(), "%#/a\\b/c/leaf.txt", root.str() );
+    filePath.assignFormat( "%#/a\\b/c/leaf.txt", root.str() );
     SW_EXPECT_TRUE( sw::FileUtil::ensureParentFolderExists( sw::FileUtil::toDiskPath( filePath.view() ) ).has_value() );
     sw::fixed_string<sw::constant::buffer::kMax1024> leafFolder;
-    sw::formatstring( leafFolder.data(), leafFolder.capacity(), "%#/a/b/c", root.str() );
+    leafFolder.assignFormat( "%#/a/b/c", root.str() );
     SW_EXPECT_TRUE( sw::FileUtil::isFolder( sw::FileUtil::toDiskPath( leafFolder.view() ) ) );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( sw::FileUtil::toDiskPath( filePath.view() ), "leaf" ).has_value() );
 
@@ -951,7 +951,7 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
     SW_REQUIRE_TRUE( sw::Process::trySetEnvironment( "XDG_DATA_HOME", root.join( "data" ).str() ) );
 
     sw::fixed_string<sw::constant::buffer::kMax64> name;
-    sw::formatstring( name.data(), name.capacity(), "sw_volume_trash_%#.txt", static_cast<uint64>( ::getpid() ) );
+    name.assignFormat( "sw_volume_trash_%#.txt", static_cast<uint64>( ::getpid() ) );
     const sw::AbsolutePath path = sw::FileUtil::toDiskPath( "/dev/shm" ).join( name.view() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "volume" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::moveToRecycleBin( { path } ).has_value() );
@@ -959,11 +959,11 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
 
     const uint64                                    uid = static_cast<uint64>( ::getuid() );
     sw::fixed_string<sw::constant::buffer::kMax256> trashedFile;
-    sw::formatstring( trashedFile.data(), trashedFile.capacity(), "/dev/shm/.Trash-%#/files/%#", uid, name.c_str() );
+    trashedFile.assignFormat( "/dev/shm/.Trash-%#/files/%#", uid, name.c_str() );
     sw::fixed_string<sw::constant::buffer::kMax256> trashInfo;
-    sw::formatstring( trashInfo.data(), trashInfo.capacity(), "/dev/shm/.Trash-%#/info/%#.trashinfo", uid, name.c_str() );
+    trashInfo.assignFormat( "/dev/shm/.Trash-%#/info/%#.trashinfo", uid, name.c_str() );
     sw::fixed_string<sw::constant::buffer::kMax1024> homeTrashedFile;
-    sw::formatstring( homeTrashedFile.data(), homeTrashedFile.capacity(), "%#/data/Trash/files/%#", root.str(), name.c_str() );
+    homeTrashedFile.assignFormat( "%#/data/Trash/files/%#", root.str(), name.c_str() );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( trashedFile.view() ), text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "volume" ), text );

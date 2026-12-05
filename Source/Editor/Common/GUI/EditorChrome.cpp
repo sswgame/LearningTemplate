@@ -79,7 +79,7 @@ namespace sw::editor
                 const float32                           left    = bDocked ? ImMax( strip.Min.x, strip.Max.x - padding.x * 2.0f - size ) : strip.Max.x - padding.x - size;
                 const float32                           top     = strip.Min.y + padding.y;
                 fixed_string<constant::buffer::kMax256> closeMark;
-                formatstring( closeMark.data(), closeMark.capacity(), "panel.close.%#", pTitle );
+                closeMark.assignFormat( "panel.close.%#", pTitle );
                 EditorAutomationMarks::recordRect( closeMark.c_str(), float2{ left, top }, float2{ left + size, top + size } );
             }
         };

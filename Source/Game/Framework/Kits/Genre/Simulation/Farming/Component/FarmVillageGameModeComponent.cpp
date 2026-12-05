@@ -224,7 +224,7 @@ namespace sw
         {
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
             fixed_string<constant::buffer::kMax128> name;
-            formatstring( name.data(), name.capacity(), "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
+            name.assignFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
             GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, static_cast<uint64>( npcIndex ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
             if ( pVillager == nullptr )
                 continue;

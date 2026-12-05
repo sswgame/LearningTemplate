@@ -24,7 +24,7 @@ namespace sw
                 utf8 arrBuffer[constant::buffer::kMax64];
                 StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( in.toNumber() * kPercentScale ) );
                 fixed_string<constant::buffer::kMax64> text;
-                formatstring( text.data(), text.capacity(), "%#%%", static_cast<const utf8*>( arrBuffer ) );
+                text.assignFormat( "%#%%", static_cast<const utf8*>( arrBuffer ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }
@@ -58,7 +58,7 @@ namespace sw
                 StringUtil::formatNumber( arrMinuteText, sizeof( arrMinuteText ), minutes );
                 StringUtil::formatNumber( arrSecondText, sizeof( arrSecondText ), seconds );
                 fixed_string<constant::buffer::kMax64> text;
-                formatstring( text.data(), text.capacity(), "%#%#%#", static_cast<const utf8*>( arrMinuteText ), seconds < 10 ? ":0" : ":", static_cast<const utf8*>( arrSecondText ) );
+                text.assignFormat( "%#%#%#", static_cast<const utf8*>( arrMinuteText ), seconds < 10 ? ":0" : ":", static_cast<const utf8*>( arrSecondText ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }

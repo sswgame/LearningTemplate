@@ -298,7 +298,7 @@ namespace sw
             if ( pOperation->getState() != AsyncLoadState::Failed )
                 continue;
             utf8 arrBuffer[constant::buffer::kMax1024];
-            formatstring( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getKindName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getKindName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
             outListError.emplace_back( arrBuffer );
         }
     }

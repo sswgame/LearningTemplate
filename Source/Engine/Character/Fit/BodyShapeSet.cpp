@@ -217,7 +217,7 @@ namespace sw
             if ( findAxis( axis._name ) != nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "repeats axis '%#'", axis._name.c_str() );
+                message.assignFormat( "repeats axis '%#'", axis._name.c_str() );
                 reader.addError( "Character.BodyAxisRepeated", axisNode, message );
                 continue;
             }
@@ -228,14 +228,14 @@ namespace sw
             if ( findAxis( unsupported ) != nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "declares mapped axis '%#' as unsupported", unsupported.c_str() );
+                message.assignFormat( "declares mapped axis '%#' as unsupported", unsupported.c_str() );
                 reader.addError( "Character.BodyUnsupportedInvalid", root, message );
             }
         }
         if ( _params._footLiftAxis.empty() == false && findAxis( _params._footLiftAxis ) == nullptr )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
+            message.assignFormat( "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
             reader.addError( "Character.BodyFootLiftAxisUnknown", root, message );
         }
     }

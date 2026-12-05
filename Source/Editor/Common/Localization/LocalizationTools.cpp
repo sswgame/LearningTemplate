@@ -620,7 +620,7 @@ namespace sw
             if ( document.parse( fileText, origin ) == false )
             {
                 fixed_string<constant::buffer::kMax512> issueText;
-                formatstring( issueText.data(), issueText.capacity(), "XML cannot be parsed: %#", document.getLastError() );
+                issueText.assignFormat( "XML cannot be parsed: %#", document.getLastError() );
                 gatherer.addIssue( origin, issueText, LogLevel::Error );
                 return;
             }

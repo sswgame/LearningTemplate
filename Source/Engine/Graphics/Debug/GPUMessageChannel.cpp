@@ -23,7 +23,11 @@ namespace sw
             static constexpr uint32 kArgumentTextCapacity = 48;
 
             /// 등록 이름은 id 의 10 진 글이다 — 이름 중복 거절이 곧 id 중복 거절이다.
-            static void makeIDName( uint32 id, utf8* pOut, uint32 capacity ) { formatstring( pOut, capacity, "%#", id ); }
+            static void makeIDName( uint32 id, utf8* pOut, uint32 capacity )
+            {
+                if ( formatInto( pOut, capacity, "%#", id ).isTruncated() )
+                    SW_LOW_LEVEL_FATAL( "GPU message id %u does not fit a %u byte name", id, capacity );
+            }
 
             /** @brief 인자 칸 하나를 종류대로 글로 씁니다. */
             static void formatArgument( GPUMessageArgument kind, uint32 bits, utf8* pOut, uint32 capacity )
@@ -32,22 +36,22 @@ namespace sw
                 {
                     case GPUMessageArgument::Uint:
                     {
-                        formatstring( pOut, capacity, "%#", bits );
+                        formatTruncated( pOut, capacity, "%#", bits );
                         return;
                     }
                     case GPUMessageArgument::Int:
                     {
-                        formatstring( pOut, capacity, "%#", static_cast<int32>( bits ) );
+                        formatTruncated( pOut, capacity, "%#", static_cast<int32>( bits ) );
                         return;
                     }
                     case GPUMessageArgument::Float:
                     {
-                        formatstring( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
+                        formatTruncated( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
                         return;
                     }
                     case GPUMessageArgument::Hex:
                     {
-                        formatstring( pOut, capacity, "0x%x", bits );
+                        formatTruncated( pOut, capacity, "0x%x", bits );
                         return;
                     }
                     case GPUMessageArgument::None:
@@ -390,11 +394,11 @@ namespace sw
             pFormat->formatArgs( group._first, arrText, sizeof( arrText ) );
             utf8 arrWhere[constant::buffer::kMax64];
             if ( group._first.isPixel() )
-                formatstring( arrWhere, sizeof( arrWhere ), "pixel %#,%#", group._first._x, group._first._y );
+                formatTruncated( arrWhere, sizeof( arrWhere ), "pixel %#,%#", group._first._x, group._first._y );
             else if ( group._first._x != SW_GPU_MESSAGE_NO_COORD )
-                formatstring( arrWhere, sizeof( arrWhere ), "thread %#", group._first._x );
+                formatTruncated( arrWhere, sizeof( arrWhere ), "thread %#", group._first._x );
             else
-                formatstring( arrWhere, sizeof( arrWhere ), "no thread" );
+                formatTruncated( arrWhere, sizeof( arrWhere ), "no thread" );
             switch ( pFormat->_severity )
             {
                 case LogLevel::Info:

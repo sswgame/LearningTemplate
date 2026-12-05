@@ -170,7 +170,7 @@ SW_TEST_CASE( RemoteConfigTest, ExperimentAssignsStableVariantsAndCountsThem )
     registry.writePrometheusText( text );
     SW_EXPECT_TRUE( text.find( "remote_config_experiment_total" ) != string::npos );
     fixed_string<constant::buffer::kMax128> expectedLabel;
-    formatstring( expectedLabel.data(), expectedLabel.capacity(), "variant=\"%#\"", variant );
+    expectedLabel.assignFormat( "variant=\"%#\"", variant );
     SW_EXPECT_TRUE( text.find( expectedLabel.view() ) != string::npos );
     front.shutdown();
 }

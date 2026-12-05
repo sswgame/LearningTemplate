@@ -159,7 +159,7 @@ namespace sw::editor
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             fixed_string<constant::buffer::kMax64> label;
-            formatstring( label.data(), label.capacity(), "%#, %#", cell._cellX, cell._cellZ );
+            label.assignFormat( "%#, %#", cell._cellX, cell._cellZ );
             if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                 _viewModel.selectCellObjects( rowIndex );
             EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );

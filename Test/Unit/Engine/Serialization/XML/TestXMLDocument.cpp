@@ -28,9 +28,9 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
     for ( int32 index = 0; index < 24; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> text;
-        sw::formatstring( text.data(), text.capacity(), "_attribute%#", index );
+        text.assignFormat( "_attribute%#", index );
         listName.push_back( sw::string( text.view() ) );
-        sw::formatstring( text.data(), text.capacity(), "value_number_%#", index );
+        text.assignFormat( "value_number_%#", index );
         child.setAttribute( listName.back().c_str(), index == 7 ? sw::string_view( kTrickyValue ) : text.view() );
     }
     const sw::string text = document.saveToString();
@@ -43,7 +43,7 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
     for ( int32 index = 0; index < 24; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> numbered;
-        sw::formatstring( numbered.data(), numbered.capacity(), "value_number_%#", index );
+        numbered.assignFormat( "value_number_%#", index );
         const sw::string expected = index == 7 ? sw::string( kTrickyValue ) : sw::string( numbered.view() );
         SW_EXPECT_EQUAL( expected, sw::string( readChild.getAttributeText( listName[static_cast<size_t>( index )].c_str() ) ) );
     }

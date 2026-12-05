@@ -176,8 +176,8 @@ namespace sw
                 {
                     // 실패 원인을 크래시 출력에 남긴다(stdio 를 거치지 않는다 — reportCrash 의 시한 메시지와 같은 이유).
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "\n[CrashHandler] MiniDumpWriteDump failed (snapshot %#, error 0x%#)\n", bSnapshot ? 1 : 0,
-                                  Fmt( static_cast<uint32>( dumpError ), Format( 8, Format::Padding::Zero ).hex() ) );
+                    message.assignFormat( "\n[CrashHandler] MiniDumpWriteDump failed (snapshot %#, error 0x%#)\n", bSnapshot ? 1 : 0,
+                                          Fmt( static_cast<uint32>( dumpError ), Format( 8, Format::Padding::Zero ).hex() ) );
                     DWORD written = 0;
                     WriteFile( GetStdHandle( STD_ERROR_HANDLE ), message.c_str(), static_cast<DWORD>( message.size() ), &written, nullptr );
                 }
@@ -193,7 +193,7 @@ namespace sw
                 // 덤프와 컨텍스트를 먼저 쓴다. 이 순서가 안전장치다.
                 //
                 // 크래시 지점에서 안전한 것과 그렇지 않은 것:
-                //  - formatstring : 호출하는 쪽의 버퍼에 쓰고 할당하지 않는다(noexcept). 안전하다.
+                //  - formatTruncated : 호출하는 쪽의 버퍼에 쓰고 할당하지 않는다(noexcept). 안전하다.
                 //  - fixed_string : 크기가 고정이라 안전하다. 컨텍스트 값을 여기에 미리 담아 두는 이유다.
                 //  - StringBuilder: 스택 버퍼로 시작하지만 넘치면 힙으로 늘어난다. 스택이 깊으면 넘친다.
                 //  - symbolize()  : sw::string 을 값으로 반환하므로 반드시 할당한다. 가장 위험하다.
@@ -372,8 +372,8 @@ namespace sw
                     (void)WideCharToMultiByte( CP_UTF8, 0, pWideName, -1, arrThreadName, static_cast<int32>( sizeof( arrThreadName ) - 1 ), nullptr, nullptr );
                     LocalFree( pWideName );
                 }
-                formatstring( s_arrReason, sizeof( s_arrReason ), "%# - %# of 0x%#, in %#+0x%#, thread %# '%#'", pBaseReason, pAccess, Fmt( static_cast<uint64>( dataAddr ), Format().hex() ), pName,
-                              Fmt( static_cast<uint64>( offset ), Format().hex() ), static_cast<uint64>( threadID ), arrThreadName );
+                formatTruncated( s_arrReason, sizeof( s_arrReason ), "%# - %# of 0x%#, in %#+0x%#, thread %# '%#'", pBaseReason, pAccess, Fmt( static_cast<uint64>( dataAddr ), Format().hex() ), pName,
+                                 Fmt( static_cast<uint64>( offset ), Format().hex() ), static_cast<uint64>( threadID ), arrThreadName );
                 return s_arrReason;
             }
 

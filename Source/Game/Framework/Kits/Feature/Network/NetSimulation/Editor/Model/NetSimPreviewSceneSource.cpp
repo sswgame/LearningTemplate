@@ -33,7 +33,7 @@ namespace sw
         policy._bAudio   = false;
         policy._bPlay    = false; // 하니스가 세션을 만든 뒤 `beginPlay` 를 부른다
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name.data(), name.capacity(), "%#%#", role == NetPeerRole::Server ? "NetSimServer" : "NetSimClient", worldIndex );
+        name.assignFormat( "%#%#", role == NetPeerRole::Server ? "NetSimServer" : "NetSimClient", worldIndex );
         Scene* pScene = _pSceneManager->createPreviewScene( name.view(), policy );
         if ( pScene == nullptr )
             return nullptr;

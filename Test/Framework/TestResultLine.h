@@ -50,11 +50,10 @@ namespace sw::test
         /** @brief @p pBuffer 에 끝 줄을 씁니다(줄바꿈 없이). 할당 · 잠금이 없다 — 멈춘 케이스를 끊는 감시 스레드도 부른다. */
         static void format( utf8* pBuffer, uint32 capacity, TestResultKind kind, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
         {
-            formatstring( pBuffer, capacity, "%#%#", getPrefix( kind ), pResult );
+            uint32 used = formatTruncated( pBuffer, capacity, "%#%#", getPrefix( kind ), pResult );
             for ( const Count& count : listCount )
             {
-                const uint32 used = static_cast<uint32>( std::strlen( pBuffer ) );
-                formatstring( pBuffer + used, capacity - used, " %#=%#", count._pName, count._value );
+                used += formatTruncated( pBuffer + used, capacity - used, " %#=%#", count._pName, count._value );
             }
         }
 

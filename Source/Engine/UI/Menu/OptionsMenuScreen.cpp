@@ -360,13 +360,13 @@ namespace sw
         }
 
         fixed_string<constant::buffer::kMax256> widgetName;
-        formatstring( widgetName.data(), widgetName.capacity(), "%#.%#", prefix, Internal::kLabelName );
+        widgetName.assignFormat( "%#.%#", prefix, Internal::kLabelName );
         TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( widgetName.c_str() ) );
         if ( pLabel != nullptr )
             pLabel->setText( setting._textKey.empty() ? string_view( prefix ) : string_view( setting._textKey ) );
         RowEntry entry{};
         entry._settingID = setting._id;
-        formatstring( widgetName.data(), widgetName.capacity(), "%#.%#", prefix, Internal::kValueName );
+        widgetName.assignFormat( "%#.%#", prefix, Internal::kValueName );
         Widget* pValue = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
         if ( pValue == nullptr )
         {
@@ -381,7 +381,7 @@ namespace sw
         const utf8* pProperty = Internal::getRowWidget( setting._type )._pValueProperty;
         if ( pProperty != nullptr )
             addBinding( UIBindingDef{ pProperty, string( expression.view() ), pValue->getID(), 0 } );
-        formatstring( widgetName.data(), widgetName.capacity(), "%#.%#", prefix, Internal::kValueTextName );
+        widgetName.assignFormat( "%#.%#", prefix, Internal::kValueTextName );
         Widget* pValueText = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
         if ( pValueText != nullptr )
         {
@@ -389,7 +389,7 @@ namespace sw
             expression.appendFormat( "{setting:%#, mode=OneWay}", prefix );
             addBinding( UIBindingDef{ "_text", string( expression.view() ), pValueText->getID(), 0 } );
         }
-        formatstring( widgetName.data(), widgetName.capacity(), "%#.%#", prefix, Internal::kGlyphName );
+        widgetName.assignFormat( "%#.%#", prefix, Internal::kGlyphName );
         Widget* pGlyph = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();

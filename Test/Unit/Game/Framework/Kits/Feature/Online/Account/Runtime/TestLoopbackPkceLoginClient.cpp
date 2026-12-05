@@ -193,7 +193,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._browser._listURL.size() );
     const vector<HTTPHeader>                listQuery = PkceTestUtil::readQuery( rig._browser._listURL[0] );
     fixed_string<constant::buffer::kMax256> query;
-    formatstring( query.data(), query.capacity(), "code=AUTH-CODE&state=%#", PkceTestUtil::find( listQuery, "state" ) );
+    query.assignFormat( "code=AUTH-CODE&state=%#", PkceTestUtil::find( listQuery, "state" ) );
     rig.redirect( query.c_str() );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listRedirectResponse.size() );
@@ -246,7 +246,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, AccessTokenModeUsesTheAccessToken )
     PkceFixture rig( false );
     (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
     fixed_string<constant::buffer::kMax256> query;
-    formatstring( query.data(), query.capacity(), "code=C&state=%#", rig.getAuthorizationState() );
+    query.assignFormat( "code=C&state=%#", rig.getAuthorizationState() );
     rig.redirect( query.c_str() );
     const vector<PlatformLoginClientResult> listResult = rig.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
@@ -276,7 +276,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, CraftedStateIsIgnoredAndDenialCancels
 
     SW_EXPECT_LOG( "LoopbackPkceLoginClient.ExternalSignDidNot" );
     fixed_string<constant::buffer::kMax256> query;
-    formatstring( query.data(), query.capacity(), "error=access_denied&state=%#", rig.getAuthorizationState() );
+    query.assignFormat( "error=access_denied&state=%#", rig.getAuthorizationState() );
     rig.redirect( query.c_str() );
     const vector<PlatformLoginClientResult> listResult = rig.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
@@ -295,7 +295,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, FailuresEndTheLoginOnce )
         rig._tokenBody   = R"({"error":"invalid_grant"})";
         (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
         fixed_string<constant::buffer::kMax256> query;
-        formatstring( query.data(), query.capacity(), "code=C&state=%#", rig.getAuthorizationState() );
+        query.assignFormat( "code=C&state=%#", rig.getAuthorizationState() );
         rig.redirect( query.c_str() );
         const vector<PlatformLoginClientResult> listResult = rig.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );

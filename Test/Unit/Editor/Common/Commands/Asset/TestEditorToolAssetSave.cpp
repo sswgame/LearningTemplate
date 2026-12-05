@@ -23,7 +23,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, GoodDocumentIsSaved )
     asset._note = "written";
     SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, asset, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
-    formatstring( checkPath.data(), checkPath.capacity(), "%#.savecheck", path.str() );
+    checkPath.assignFormat( "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
@@ -48,7 +48,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     broken._listItem.push_back( item );
     SW_EXPECT_FALSE( EditorToolAssetCommands::saveToolDocument( writer, broken, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
-    formatstring( checkPath.data(), checkPath.capacity(), "%#.savecheck", path.str() );
+    checkPath.assignFormat( "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;

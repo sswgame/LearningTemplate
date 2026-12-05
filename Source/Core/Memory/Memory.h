@@ -96,7 +96,7 @@ namespace sw
          */
         static void* allocateAligned( size_t size, size_t alignment );
 
-        // copy · move 는 헤더 인라인이다. Engine 모듈 함수로 두면 인라인되지 않아, 몇 바이트를 옮기는 핫 패스(vector · fixed_string · formatstring)마다
+        // copy · move 는 헤더 인라인이다. Engine 모듈 함수로 두면 인라인되지 않아, 몇 바이트를 옮기는 핫 패스(vector · fixed_string · formatInto)마다
         // 모듈 경계 호출이 되고 고정 길이 복사도 펼쳐지지 않는다.
         /** @brief pSource 에서 pDestination 로 size 바이트를 복사합니다. 어느 포인터가 nullptr 이거나 size 가 0 이면 아무것도 하지 않습니다. */
         static void* copy( void* pDestination, const void* pSource, size_t size ) noexcept

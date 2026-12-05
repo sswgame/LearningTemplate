@@ -1135,7 +1135,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         {
             rig.grant( depositorID, 5, assetID );
             fixed_string<constant::buffer::kMax64> journalKey;
-            formatstring( journalKey.data(), journalKey.capacity(), "test/share/%#/%#", depositorID, assetID );
+            journalKey.assignFormat( "test/share/%#/%#", depositorID, assetID );
             SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, depositorID, 5, journalKey.view(), assetID )._result == SocialResult::Ok );
         }
     }

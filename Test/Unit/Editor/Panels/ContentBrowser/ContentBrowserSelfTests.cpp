@@ -104,7 +104,7 @@ namespace sw::editor
                                 if ( probe.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     fixed_string<constant::buffer::kMax512> text;
-                                    formatstring( text.data(), text.capacity(), "the self test folder listing never arrived (entries %#, refresh pending %#, folder %#)", pPanel->getEntryCount(),
+                                    text.assignFormat( "the self test folder listing never arrived (entries %#, refresh pending %#, folder %#)", pPanel->getEntryCount(),
                                                   pPanel->isFolderRefreshPending(), probe._folderAbs.str() );
                                     (void)context.expect( false, text.c_str() );
                                     probe.enterPhase( kPhaseCleanup, stepIndex );

@@ -149,7 +149,7 @@ namespace sw
             if ( pCatalog != nullptr )
                 value.appendFormat( "/%#", pCatalog->getUnitCurve().getXPToNext( unit._unitLevel.getLevel() ) );
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "unit %#", unitIndex );
+            label.assignFormat( "unit %#", unitIndex );
             writer.addLine( label.view(), value.view() );
         }
         const uint32 used = static_cast<uint32>( listUnit.size() );

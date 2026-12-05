@@ -206,7 +206,8 @@ namespace sw
         static string floatLiteral( const float32 value )
         {
             utf8 arrBuffer[constant::buffer::kMax64]{};
-            formatstring( arrBuffer, sizeof( arrBuffer ), "%.9g", static_cast<float64>( value ) );
+            if ( formatInto( arrBuffer, sizeof( arrBuffer ), "%.9g", static_cast<float64>( value ) ).isTruncated() ) // 잘린 수는 다른 상수를 만든다
+                SW_LOW_LEVEL_FATAL( "float literal does not fit %u bytes", static_cast<uint32>( sizeof( arrBuffer ) ) );
             StringBuilder<constant::buffer::kMax64> literal;
             literal.append( arrBuffer );
             if ( literal.view().find_first_of( ".eE" ) == string_view::npos )

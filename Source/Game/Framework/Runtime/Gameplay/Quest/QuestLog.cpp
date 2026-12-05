@@ -120,7 +120,7 @@ namespace sw
             if ( progress._status != QuestStatus::Active )
             {
                 fixed_string<constant::buffer::kMax128> status;
-                formatstring( status.data(), status.capacity(), "%# x%#", getEnumName( progress._status ), progress._completedCount );
+                status.assignFormat( "%# x%#", getEnumName( progress._status ), progress._completedCount );
                 add( progress._questID.c_str(), status.view() );
                 continue;
             }
@@ -138,9 +138,9 @@ namespace sw
                 const QuestObjective&                  objective = pStage->_listObjective[index];
                 const int32                            count     = progress._listCount[index];
                 fixed_string<constant::buffer::kMax64> value;
-                formatstring( value.data(), value.capacity(), "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
+                value.assignFormat( "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
                 fixed_string<constant::buffer::kMax256> label;
-                formatstring( label.data(), label.capacity(), "  %# %#", objective._kind.c_str(), objective._target.c_str() );
+                label.assignFormat( "  %# %#", objective._kind.c_str(), objective._target.c_str() );
                 add( label.view(), value.view() );
             }
         }

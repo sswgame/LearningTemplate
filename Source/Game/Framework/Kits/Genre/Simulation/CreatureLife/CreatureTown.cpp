@@ -30,7 +30,7 @@ namespace sw
             static hashed_string makeFactionID( const hashed_string& speciesID )
             {
                 fixed_string<constant::buffer::kMax128> factionID;
-                formatstring( factionID.data(), factionID.capacity(), "creature.%#", speciesID.c_str() );
+                factionID.assignFormat( "creature.%#", speciesID.c_str() );
                 return hashed_string( factionID.c_str() );
             }
 

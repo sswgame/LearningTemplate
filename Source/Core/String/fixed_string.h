@@ -65,7 +65,7 @@ namespace sw
      *   객체는 배열 하나뿐이라 `sizeof` 는 `(N + 1) * sizeof( T )` 입니다. `size()` 는 앞 N 개 문자에서 첫 널을 찾는 경계 있는
      *   검색이고(O(길이)), const 호출은 아무것도 쓰지 않아 여러 스레드가 동시에 읽어도 됩니다.
      * - `data()` 로 바로 써도 됩니다:
-     *   바깥(ImGui 입력 필드 · `formatstring` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
+     *   바깥(ImGui 입력 필드 · `formatInto` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
      *   `size()` 가 맞습니다. 이를 위해 모든 생성자가 배열 전체를 0 으로 채우고, 길이를 정하는 연산(대입 · `clear` · `erase` ·
      *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_arrData[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
      * - 용량을 넘으면 자릅니다:
@@ -276,8 +276,7 @@ namespace sw
 
         /**
          * @brief 서식 글(`formatInto` 문법)을 대입합니다. 용량 N 을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`).
-         * @details `formatstring( s.data(), s.capacity() + 1, … )` 의 용량 짝짓기를 대신한다. 글 인자가 이 버퍼 안을 가리키면 멈춘다(쓰는 중인
-         *          버퍼를 인자로 읽어 글이 섞인다). `appendFormat` 도 같다.
+         * @details 글 인자가 이 버퍼 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). `appendFormat` 도 같다.
          */
         template <typename... Args>
         basic_fixed_string& assignFormat( string_view format, Args&&... args ) noexcept;
@@ -285,6 +284,18 @@ namespace sw
         /** @brief 서식 글을 끝에 붙입니다. 용량 N 을 넘으면 멈춥니다. */
         template <typename... Args>
         basic_fixed_string& appendFormat( string_view format, Args&&... args ) noexcept;
+
+        /**
+         * @brief 서식 글을 대입하고, 넘치면 글자 경계에서 자릅니다. 경고를 남기지 않습니다.
+         * @details 로그 백엔드처럼 넘침을 알리는 길이 다시 이 자리를 부르는 곳과, 길이를 모르는 글(사용자 이름 · 경로)을 담는 표시 글에서만 씁니다.
+         *          잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자)은 `assignFormat` 이나 `StringBuilder`.
+         */
+        template <typename... Args>
+        basic_fixed_string& assignFormatTruncated( string_view format, Args&&... args ) noexcept;
+
+        /** @brief 서식 글을 끝에 붙이고, 넘치면 글자 경계에서 자릅니다(`assignFormatTruncated` 와 같은 자리에서만). */
+        template <typename... Args>
+        basic_fixed_string& appendFormatTruncated( string_view format, Args&&... args ) noexcept;
 
         /**
          * @brief 넘치면 글자 경계에서 잘라 대입합니다. 경고를 남기지 않습니다.
@@ -818,6 +829,29 @@ namespace sw
         const FormatResult result      = formatInto( _arrData + currentSize, N + 1 - currentSize, format, std::forward<Args>( args )... );
         if ( result.isTruncated() )
             reportFormatOverflow( currentSize + result.getRequiredLength() );
+        return *this;
+    }
+
+    template <typename T, uint32 N>
+    template <typename... Args>
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::assignFormatTruncated( string_view format, Args&&... args ) noexcept
+    {
+        static_assert( std::is_same_v<T, utf8>, "assignFormatTruncated: formatInto 는 UTF-8 만 쓴다" );
+        assertArgumentsOutside( args... );
+        const FormatResult result = formatInto( _arrData, N + 1, format, std::forward<Args>( args )... );
+        fillZeroFrom( result.getLength() );
+        return *this;
+    }
+
+    template <typename T, uint32 N>
+    template <typename... Args>
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::appendFormatTruncated( string_view format, Args&&... args ) noexcept
+    {
+        static_assert( std::is_same_v<T, utf8>, "appendFormatTruncated: formatInto 는 UTF-8 만 쓴다" );
+        assertArgumentsOutside( args... );
+        const uint32       currentSize = size();
+        const FormatResult result      = formatInto( _arrData + currentSize, N + 1 - currentSize, format, std::forward<Args>( args )... );
+        static_cast<void>( result ); // 잘림을 받아들이는 이름이다. formatInto 가 글자 경계에서 끊고 종료 문자를 썼다.
         return *this;
     }
 

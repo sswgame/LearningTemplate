@@ -30,7 +30,7 @@ namespace sw
                 if ( bInRange == false )
                 {
                     utf8 arrMessage[constant::buffer::kMax256];
-                    formatstring( arrMessage, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
+                    formatTruncated( arrMessage, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
                     reader.addError( "Character.PairedHalfTurnRange", node, arrMessage );
                 }
             }
@@ -41,7 +41,7 @@ namespace sw
                 if ( MathUtil::isFinite( value ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "attribute '%#' is not finite", pName );
+                    message.assignFormat( "attribute '%#' is not finite", pName );
                     reader.addError( "Character.PairedNotFinite", node, message );
                 }
             }
@@ -53,7 +53,7 @@ namespace sw
                 if ( value < 0.0f )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "attribute '%#' is negative", pName );
+                    message.assignFormat( "attribute '%#' is negative", pName );
                     reader.addError( "Character.PairedNegative", node, message );
                 }
             }
@@ -64,7 +64,7 @@ namespace sw
                 if ( value < Duration::zero() )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "attribute '%#' is negative", pName );
+                    message.assignFormat( "attribute '%#' is negative", pName );
                     reader.addError( "Character.PairedNegative", node, message );
                 }
             }
@@ -85,7 +85,7 @@ namespace sw
                 if ( const optional<PairedAnimationAlign> align = tryParseEnum<PairedAnimationAlign>( pText ) )
                     return *align;
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "attribute 'align' must be None, Snap or Warp: '%#'", pText );
+                message.assignFormat( "attribute 'align' must be None, Snap or Warp: '%#'", pText );
                 reader.addError( "Character.PairedAlignInvalid", node, message );
                 return PairedAnimationAlign::None;
             }
@@ -259,7 +259,7 @@ namespace sw
                 if ( node.hasAttribute( pName ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "needs attribute '%#'", pName );
+                    message.assignFormat( "needs attribute '%#'", pName );
                     reader.addError( "Character.AttributeMissing", node, message );
                 }
             }
@@ -280,7 +280,7 @@ namespace sw
                 if ( node.hasAttribute( pName ) )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "has '%#' but does not align (align is snap or warp)", pName );
+                    message.assignFormat( "has '%#' but does not align (align is snap or warp)", pName );
                     reader.addError( "Character.PairedAlignOnlyAttribute", node, message );
                 }
             }
@@ -302,7 +302,7 @@ namespace sw
         if ( role._name.empty() == false && findRoleIndex( role._name ).has_value() )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "repeats role '%#'", role._name.c_str() );
+            message.assignFormat( "repeats role '%#'", role._name.c_str() );
             reader.addError( "Character.PairedRoleRepeated", node, message );
             return;
         }
@@ -352,13 +352,13 @@ namespace sw
             if ( role._bRequired == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "anchor role '%#' must be required", role._name.c_str() );
+                message.assignFormat( "anchor role '%#' must be required", role._name.c_str() );
                 reader.addError( "Character.PairedAnchorNotRequired", message );
             }
             if ( role._startSeconds != 0.0f )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "anchor role '%#' must start at 0", role._name.c_str() );
+                message.assignFormat( "anchor role '%#' must start at 0", role._name.c_str() );
                 reader.addError( "Character.PairedAnchorStart", message );
             }
         }
@@ -370,7 +370,7 @@ namespace sw
             if ( role._startSeconds >= _content._duration.toSecondsFloat32() ) // 타임라인 위 시각이 float 초다
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "role '%#' starts at or after the end of the timeline", role._name.c_str() );
+                message.assignFormat( "role '%#' starts at or after the end of the timeline", role._name.c_str() );
                 reader.addError( "Character.PairedRoleAfterEnd", message );
             }
         }
@@ -379,13 +379,13 @@ namespace sw
             if ( notify._time > _content._duration.toSecondsFloat32() )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "notify '%#' is after the end of the timeline", notify._name.c_str() );
+                message.assignFormat( "notify '%#' is after the end of the timeline", notify._name.c_str() );
                 reader.addError( "Character.PairedNotifyAfterEnd", message );
             }
             if ( notify._role.empty() == false && findRoleIndex( notify._role ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "notify '%#' names unknown role '%#'", notify._name.c_str(), notify._role.c_str() );
+                message.assignFormat( "notify '%#' names unknown role '%#'", notify._name.c_str(), notify._role.c_str() );
                 reader.addError( "Character.PairedNotifyRoleUnknown", message );
             }
         }
@@ -396,9 +396,9 @@ namespace sw
             utf8                   arrMessage[constant::buffer::kMax256];
             arrMessage[0] = '\0';
             if ( selectRoleIndex.has_value() == false )
-                formatstring( arrMessage, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
+                formatTruncated( arrMessage, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
             else if ( _content._listRole[*selectRoleIndex]._bAnchor )
-                formatstring( arrMessage, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
+                formatTruncated( arrMessage, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
             if ( arrMessage[0] != '\0' )
                 reader.addError( "Character.PairedSelectRoleInvalid", arrMessage );
         }

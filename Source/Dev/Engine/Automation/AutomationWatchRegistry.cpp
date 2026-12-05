@@ -47,12 +47,12 @@ namespace sw
                 return true;
             }
 
-            /** @brief 고르지 못한 까닭입니다 — 대상(@p pFormat 은 `formatstring` 글꼴)에 무엇을 찾았는지 적는다. */
+            /** @brief 고르지 못한 까닭입니다 — 대상(@p pFormat 은 `formatInto` 서식)에 무엇을 찾았는지 적는다. */
             template <typename... Args>
             [[nodiscard]] static unexpected<Error> fail( ErrorKind kind, const utf8* pMessage, const utf8* pFormat, Args&&... args )
             {
                 utf8 arrDetail[kProblemCapacity]{};
-                formatstring( arrDetail, kProblemCapacity, pFormat, std::forward<Args>( args )... );
+                formatTruncated( arrDetail, kProblemCapacity, pFormat, std::forward<Args>( args )... );
                 return unexpected( Error{ kind, pMessage, string_view( arrDetail ) } );
             }
 
@@ -172,7 +172,7 @@ namespace sw
         if ( _pTargetObject == nullptr )
             return _targetProblem;
         utf8 arrProblem[AutomationWatchInternal::kProblemCapacity]{};
-        formatstring( arrProblem, AutomationWatchInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
+        formatTruncated( arrProblem, AutomationWatchInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
         return string( arrProblem );
     }
 

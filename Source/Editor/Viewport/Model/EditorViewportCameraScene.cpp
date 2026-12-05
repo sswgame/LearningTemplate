@@ -98,7 +98,7 @@ namespace sw::editor
         bookmark._rotation      = _rotation;
         bookmark._orbitDistance = _orbitDistance;
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name.data(), name.capacity(), "POI %#", slot + 1 );
+        name.assignFormat( "POI %#", slot + 1 );
         bookmark._name = name.c_str();
         editor::getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
     }

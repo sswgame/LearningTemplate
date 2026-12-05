@@ -58,11 +58,11 @@ namespace sw
         utf8                       arrPart[constant::buffer::kMax64]{};
         for ( uint32 index = 0; index < _phaseCount; ++index )
         {
-            formatstring( arrPart, constant::buffer::kMax64, "%#%# %# ms", index == 0 ? "" : ", ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
+            formatTruncated( arrPart, constant::buffer::kMax64, "%#%# %# ms", index == 0 ? "" : ", ", _arrPhaseName[index], _arrPhaseDuration[index].toMilliseconds() );
             text += arrPart;
         }
-        formatstring( arrPart, constant::buffer::kMax64, "%#rest %# ms (total %# ms)", _phaseCount == 0 ? "" : ", ", ( end - _lastMark ).toMilliseconds(),
-                      ( end - _start ).toMilliseconds() );
+        formatTruncated( arrPart, constant::buffer::kMax64, "%#rest %# ms (total %# ms)", _phaseCount == 0 ? "" : ", ", ( end - _lastMark ).toMilliseconds(),
+                         ( end - _start ).toMilliseconds() );
         text += arrPart;
         return text;
     }

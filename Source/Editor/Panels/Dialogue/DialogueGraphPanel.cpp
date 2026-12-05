@@ -470,7 +470,7 @@ namespace sw::editor
             for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_listChoice.size() ); ++choiceIndex )
             {
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label.data(), label.capacity(), "Choice %#", choiceIndex );
+                label.assignFormat( "Choice %#", choiceIndex );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) ); // 선택지 수는 노드가 정한다 — 좁은 패널에서 뒤 단추가 창 밖에 놓이지 않게 줄을 바꾼다
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
                 {

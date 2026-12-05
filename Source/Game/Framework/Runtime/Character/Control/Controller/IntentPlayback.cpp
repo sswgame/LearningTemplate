@@ -84,7 +84,7 @@ namespace sw
     IntentTrackControllerComponent* IntentPlayback::getOrCreateTrackController( GameObjectManager& manager, string_view pawnName )
     {
         fixed_string<constant::buffer::kMax128> controllerText;
-        formatstring( controllerText.data(), controllerText.capacity(), "%#%#", kControllerPrefix, pawnName );
+        controllerText.assignFormat( "%#%#", kControllerPrefix, pawnName );
         const hashed_string controllerName( controllerText.c_str() );
         GameObject*         pTrackObject = manager.findGameObjectByName( controllerName );
         if ( pTrackObject == nullptr )

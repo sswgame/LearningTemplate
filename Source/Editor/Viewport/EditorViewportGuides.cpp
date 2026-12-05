@@ -334,9 +334,9 @@ namespace sw::editor
                 const float32 dist  = delta.getLength();
 
                 fixed_string<constant::buffer::kMax64> arrDistText;
-                formatstring( arrDistText.data(), arrDistText.capacity(), "%# m (dX: %#, dZ: %#)",
-                              Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
-                              Fmt( static_cast<float64>( delta._z ), Format().precision( 2 ) ) );
+                arrDistText.assignFormat( "%# m (dX: %#, dZ: %#)",
+                                          Fmt( static_cast<float64>( dist ), Format().precision( 2 ) ), Fmt( static_cast<float64>( delta._x ), Format().precision( 2 ) ),
+                                          Fmt( static_cast<float64>( delta._z ), Format().precision( 2 ) ) );
 
                 const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - 16.0f );
                 pDrawList->AddRectFilled( ImVec2( mid.x - 4.0f, mid.y - 2.0f ), ImVec2( mid.x + 160.0f, mid.y + 18.0f ),

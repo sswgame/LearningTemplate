@@ -72,7 +72,7 @@ namespace sw
         /** @brief 경고를 적습니다. */
         void addWarning( string_view message );
         /**
-         * @brief id 가 붙은 오류를 적습니다. @p pLogID 는 `"영역.사건"` 꼴의 글자 상수이고(`SW_LOG_ERROR_ID` 와 같다), 글은 `formatstring` 서식(`%#`)입니다.
+         * @brief id 가 붙은 오류를 적습니다. @p pLogID 는 `"영역.사건"` 꼴의 글자 상수이고(`SW_LOG_ERROR_ID` 와 같다), 글은 `formatInto` 서식(`%#`)입니다.
          * @details 테스트는 글이 아니라 id 로 찾는다(`SW_EXPECT_LOG`). 출처 이름은 적지 않는다 — `report` 가 붙인다.
          */
         template <typename... Args>

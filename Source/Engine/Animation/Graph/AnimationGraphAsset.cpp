@@ -599,7 +599,7 @@ namespace sw
             mask._name = params._name;
             // 바로 적은 본문의 결과는 어느 마스크인지 머리에 단다 — 마스크 하나의 문맥을 두고 바로 낸다.
             fixed_string<constant::buffer::kMax256> label;
-            formatstring( label.data(), label.capacity(), "%# bone mask '%#'", context.getSourceLabel(), mask._name.c_str() );
+            label.assignFormat( "%# bone mask '%#'", context.getSourceLabel(), mask._name.c_str() );
             ValidationContext maskContext( label );
             const bool        bLoaded = bFromFile ? mask.loadFromAsset( params._file.id() ) : mask.parseObject( maskXML, maskContext );
             if ( maskContext.report() == false || bLoaded == false )

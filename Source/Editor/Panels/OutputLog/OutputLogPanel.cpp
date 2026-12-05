@@ -109,7 +109,7 @@ namespace sw::editor
             static void drawLevelChip( bool& inoutEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
             {
                 fixed_string<constant::buffer::kMax32> label;
-                formatstring( label.data(), label.capacity(), "%# (%#)", pName, static_cast<uint64>( count ) );
+                label.assignFormat( "%# (%#)", pName, static_cast<uint64>( count ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 bool bClicked = false;
                 {
@@ -360,9 +360,9 @@ namespace sw::editor
         // 예전에는 단추 열하나가 두 줄로 접혀 검색 칸이 셋째 줄로 밀렸다.
         fixed_string<constant::buffer::kMax32> tagLabel;
         if ( _tagFilter.getHiddenCount() > 0 )
-            formatstring( tagLabel.data(), tagLabel.capacity(), "%# (-%#)###Tags", SW_LOCKEY( "EdWidget", "TagFilter" ), _tagFilter.getHiddenCount() );
+            tagLabel.assignFormat( "%# (-%#)###Tags", SW_LOCKEY( "EdWidget", "TagFilter" ), _tagFilter.getHiddenCount() );
         else
-            formatstring( tagLabel.data(), tagLabel.capacity(), "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
+            tagLabel.assignFormat( "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
         const ImGuiStyle& style         = ImGui::GetStyle();
         const float32     trailing      = EditorChrome::measureSmallButton( tagLabel.c_str() ) + ImGui::GetFrameHeight() + style.ItemSpacing.x * 2.0f;
         const float32     minSearch     = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" );
@@ -576,7 +576,7 @@ namespace sw::editor
             ImGui::SetClipboardText( full.c_str() );
         }
         fixed_string<constant::buffer::kMax64> copySelectedLabel;
-        formatstring( copySelectedLabel.data(), copySelectedLabel.capacity(), "Copy Selected (%# lines)", _selection.getCount() );
+        copySelectedLabel.assignFormat( "Copy Selected (%# lines)", _selection.getCount() );
         if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.isSet() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
             copySelectedRows();
     }

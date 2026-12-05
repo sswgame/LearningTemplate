@@ -65,7 +65,7 @@ namespace sw
                         if ( param._text.empty() )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            formatstring( message.data(), message.capacity(), "has an empty '%#'", def._pName );
+                            message.assignFormat( "has an empty '%#'", def._pName );
                             reader.addError( "Character.NotifyValueEmpty", node, message );
                         }
                         break;
@@ -176,7 +176,7 @@ namespace sw
             if ( findEntry( def._notify ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "FootContact names notify '%#' that has no <Notify> entry", def._notify.c_str() );
+                message.assignFormat( "FootContact names notify '%#' that has no <Notify> entry", def._notify.c_str() );
                 reader.addError( "Character.FootContactNotifyMissing", message );
             }
         }
@@ -197,7 +197,7 @@ namespace sw
         if ( isFootContactNotify( def._notify ) )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "repeats foot contact notify '%#'", def._notify.c_str() );
+            message.assignFormat( "repeats foot contact notify '%#'", def._notify.c_str() );
             reader.addError( "Character.FootContactRepeated", node, message );
             return;
         }
@@ -215,7 +215,7 @@ namespace sw
         if ( entry._pHandler == nullptr )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "names unknown handler '%#'", entry._handlerName.c_str() );
+            message.assignFormat( "names unknown handler '%#'", entry._handlerName.c_str() );
             reader.addError( "Character.NotifyHandlerUnknown", node, message );
             return;
         }
@@ -228,7 +228,7 @@ namespace sw
             if ( bBaseField == false && AnimationNotifyTableInternal::findParamDef( listDef, pName ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatstring( message.data(), message.capacity(), "has unknown argument '%#' for handler '%#'", pName, entry._handlerName.c_str() );
+                message.assignFormat( "has unknown argument '%#' for handler '%#'", pName, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentUnknown", node, message );
             }
         }
@@ -242,7 +242,7 @@ namespace sw
             else if ( def._bRequired )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatstring( message.data(), message.capacity(), "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
+                message.assignFormat( "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentMissing", node, message );
             }
             else
@@ -253,7 +253,7 @@ namespace sw
         if ( findEntry( entry._notify ) != nullptr )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "repeats notify '%#'", entry._notify.c_str() );
+            message.assignFormat( "repeats notify '%#'", entry._notify.c_str() );
             reader.addError( "Character.NotifyRepeated", node, message );
             return;
         }

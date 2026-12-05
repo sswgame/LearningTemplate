@@ -39,10 +39,10 @@ namespace sw
              */
             static NetEmulationConditions makeConditionsFromGlobalVariables()
             {
-                utf8 arrText[constant::buffer::kMax256]{};
-                formatstring( arrText, constant::buffer::kMax256, "latencyMs=%# jitterMs=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", gv_netEmulationLatencyMs,
-                              gv_netEmulationJitterMs, gv_netEmulationLossPercent, gv_netEmulationDuplicatePercent, gv_netEmulationReorderPercent, gv_netEmulationBandwidthKilobytesPerSecond );
-                const expected<NetEmulationConditions> conditions = NetEmulationConditions::parseOverrides( arrText, NetEmulationConditions{} );
+                fixed_string<constant::buffer::kMax256> overrideText;
+                overrideText.assignFormat( "latencyMs=%# jitterMs=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", gv_netEmulationLatencyMs,
+                                           gv_netEmulationJitterMs, gv_netEmulationLossPercent, gv_netEmulationDuplicatePercent, gv_netEmulationReorderPercent, gv_netEmulationBandwidthKilobytesPerSecond );
+                const expected<NetEmulationConditions> conditions = NetEmulationConditions::parseOverrides( overrideText.c_str(), NetEmulationConditions{} );
                 if ( conditions.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationInvalid", "gv_netEmulation* values are invalid (%#: %#) - no emulation", conditions.error().message(), conditions.error().detail() );

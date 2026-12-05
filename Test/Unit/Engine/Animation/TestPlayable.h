@@ -77,7 +77,7 @@ namespace sw::test
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             sw::fixed_string<sw::constant::buffer::kMax32> name;
-            sw::formatstring( name.data(), name.capacity(), "bone%#", boneIndex );
+            name.assignFormat( "bone%#", boneIndex );
             const sw::float3 offset{ 0.0f, boneIndex == 0 ? 0.0f : 1.0f, 0.0f };
             (void)skeleton.addBone( sw::hashed_string( name.view() ), static_cast<int32>( boneIndex ) - 1, makeBoneTransform( offset ) );
         }

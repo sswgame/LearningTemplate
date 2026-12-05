@@ -37,7 +37,7 @@ namespace sw::editor
                 if ( gameName.empty() )
                     return nullopt;
                 fixed_string<constant::buffer::kMax512> manifestPath;
-                formatstring( manifestPath.data(), manifestPath.capacity(), "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
+                manifestPath.assignFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
                 return AbsolutePath::tryResolve( manifestPath, ProcessRoots::get()._project );
             }
 

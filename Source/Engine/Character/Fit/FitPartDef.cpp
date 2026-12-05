@@ -20,7 +20,7 @@ namespace sw
             static void addNameIssue( ValidationContext& outIssues, const utf8* pKind, const hashed_string& name )
             {
                 utf8 arrMessage[constant::buffer::kMax256]{};
-                formatstring( arrMessage, constant::buffer::kMax256, "names unknown %# '%#'", pKind, name.c_str() );
+                formatTruncated( arrMessage, constant::buffer::kMax256, "names unknown %# '%#'", pKind, name.c_str() );
                 outIssues.addError( "FitPart.NameUnknown", "%#", arrMessage );
             }
         };

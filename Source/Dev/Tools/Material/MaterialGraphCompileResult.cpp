@@ -81,7 +81,7 @@ namespace sw
             [[nodiscard]] static string formatFloatLiteral( float32 value )
             {
                 fixed_string<constant::buffer::kMax64> buffer;
-                formatstring( buffer.data(), buffer.capacity(), "%g", value );
+                buffer.assignFormat( "%g", value );
                 string text{ buffer.c_str() };
                 if ( text.find_first_of( ".en" ) == string::npos )
                     text.append( ".0" );
@@ -92,7 +92,7 @@ namespace sw
             [[nodiscard]] static string formatPlainFloat( float32 value )
             {
                 fixed_string<constant::buffer::kMax64> buffer;
-                formatstring( buffer.data(), buffer.capacity(), "%g", value );
+                buffer.assignFormat( "%g", value );
                 return string{ buffer.c_str() };
             }
 
@@ -766,7 +766,7 @@ namespace sw
                         const MaterialGraphOutputDecl&         output = kind.getOutput( index );
                         const MaterialGraphValueKind           type   = output._type == MaterialGraphValueKind::Any ? anyType : output._type;
                         fixed_string<constant::buffer::kMax64> variableName;
-                        formatstring( variableName.data(), variableName.capacity(), "n%#_%#", variable, output._name );
+                        variableName.assignFormat( "n%#_%#", variable, output._name );
                         const string expression = expand( output._expression, kind, listInput, outResult._listOutput, parameterName, node, scope );
                         emitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.c_str() ).append( " = " ).append( expression ).append( ";\n" );
                         outResult._listOutput.push_back( NamedValue{
@@ -932,7 +932,7 @@ namespace sw
                         call.append( function ).append( "( " ).append( arguments ).append( " )" );
                     }
                     fixed_string<constant::buffer::kMax64> variableName;
-                    formatstring( variableName.data(), variableName.capacity(), "n%#_Out", variable );
+                    variableName.assignFormat( "n%#_Out", variable );
                     emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
                     emitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
                     outResult._listOutput.push_back( NamedValue{
@@ -1223,7 +1223,7 @@ namespace sw
 
                     const uint32                           variable = _nextVariable++;
                     fixed_string<constant::buffer::kMax64> maskName;
-                    formatstring( maskName.data(), maskName.capacity(), "n%#_Mask", variable );
+                    maskName.assignFormat( "n%#_Mask", variable );
                     _outputLines.append( "    // " ).append( scope ).append( node._name ).append( " (Layer " ).append( node._subgraph.path() ).append( ")\n" );
                     _outputLines.append( "    const float " ).append( maskName.c_str() ).append( " = saturate( " ).append( mask ).append( " * context._material." ).append( weightName ).append( " );\n" );
                     for ( const NamedValue& output : listLayerOutput )
@@ -1421,7 +1421,7 @@ namespace sw
                     for ( uint32 padIndex = 0; scalarCount % 4 != 0; ++padIndex, ++scalarCount )
                     {
                         fixed_string<constant::buffer::kMax64> line;
-                        formatstring( line.data(), line.capacity(), "    uint _swPad%#;\n", padIndex );
+                        line.assignFormat( "    uint _swPad%#;\n", padIndex );
                         text.append( line.c_str() );
                     }
                     return text;

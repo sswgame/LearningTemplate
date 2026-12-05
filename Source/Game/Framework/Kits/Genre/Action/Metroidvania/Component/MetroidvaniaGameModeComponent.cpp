@@ -116,7 +116,7 @@ namespace sw
         for ( size_t index = 0; index < _listEnemyKind.size(); ++index )
         {
             fixed_string<constant::buffer::kMax32> spawnID;
-            formatstring( spawnID.data(), spawnID.capacity(), "enemy%#", index );
+            spawnID.assignFormat( "enemy%#", index );
             MetroidvaniaEnemy enemy;
             enemy._spawnID  = hashed_string( spawnID.view() );
             enemy._enemyID  = _listEnemyKind[index].key();

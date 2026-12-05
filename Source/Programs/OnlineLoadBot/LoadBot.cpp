@@ -641,7 +641,7 @@ namespace sw
             case LoadBotGameSession::State::Failed:
             {
                 fixed_string<constant::buffer::kMax64> errorKey;
-                formatstring( errorKey.data(), errorKey.capacity(), "game.%#", getEnumName( _gameSession.getFailReason() ) );
+                errorKey.assignFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 finishStep( errorKey.view() );
                 return;
             }
@@ -708,9 +708,9 @@ namespace sw
                     (void)_tradeClient.cancel( _tradeID ); // 짝이 시한까지 기다리지 않게 닫는다
                 fixed_string<constant::buffer::kMax64> errorKey;
                 if ( reply._errorCode != 0 )
-                    formatstring( errorKey.data(), errorKey.capacity(), "code%#", reply._errorCode );
+                    errorKey.assignFormat( "code%#", reply._errorCode );
                 else
-                    formatstring( errorKey.data(), errorKey.capacity(), "trade.result%#", static_cast<int64>( reply._result ) );
+                    errorKey.assignFormat( "trade.result%#", static_cast<int64>( reply._result ) );
                 finishStep( errorKey.view() );
                 return;
             }
@@ -727,7 +727,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax64> errorKey;
             if ( snapshot._state != TradeState::Settled )
-                formatstring( errorKey.data(), errorKey.capacity(), "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
+                errorKey.assignFormat( "trade.closed%#", static_cast<int64>( snapshot._closeReason ) );
             finishStep( errorKey.view() );
             return;
         }
@@ -821,14 +821,14 @@ namespace sw
         if ( errorCode != 0 )
         {
             fixed_string<constant::buffer::kMax64> errorKey;
-            formatstring( errorKey.data(), errorKey.capacity(), "code%#", errorCode );
+            errorKey.assignFormat( "code%#", errorCode );
             finishStep( errorKey.view() );
             return;
         }
         if ( result != 0 )
         {
             fixed_string<constant::buffer::kMax64> errorKey;
-            formatstring( errorKey.data(), errorKey.capacity(), "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
+            errorKey.assignFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
             finishStep( errorKey.view() );
             return;
         }
@@ -915,7 +915,7 @@ namespace sw
                 return;
             }
             fixed_string<constant::buffer::kMax64> errorKey;
-            formatstring( errorKey.data(), errorKey.capacity(), "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
+            errorKey.assignFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
             finishStep( errorKey.view() );
             return;
         }

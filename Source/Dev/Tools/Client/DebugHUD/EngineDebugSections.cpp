@@ -401,18 +401,18 @@ namespace sw
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;
-                    formatstring( label.data(), label.capacity(), "%# tiles", name );
+                    label.assignFormat( "%# tiles", name );
                     writer.addLineFormat( label, "%# / %# loaded, %# loading", stats._loadedTileCount, stats._streamTileCount, stats._loadingTileCount );
                     if ( stats._failedTileCount > 0 )
                     {
                         fixed_string<constant::buffer::kMax32> failedCount;
-                        formatstring( label.data(), label.capacity(), "%# failed tiles", name );
-                        formatstring( failedCount.data(), failedCount.capacity(), "%#", static_cast<uint64>( stats._failedTileCount ) );
+                        label.assignFormat( "%# failed tiles", name );
+                        failedCount.assignFormat( "%#", static_cast<uint64>( stats._failedTileCount ) );
                         writer.addLine( label, failedCount, DebugHUDLineStyle::Warning );
                     }
-                    formatstring( label.data(), label.capacity(), "%# clusters", name );
+                    label.assignFormat( "%# clusters", name );
                     writer.addLineFormat( label, "%# nodes, %# edges", stats._clusterCount, stats._clusterEdgeCount );
-                    formatstring( label.data(), label.capacity(), "%# routes", name );
+                    label.assignFormat( "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
                 const uint32 pendingPathCount = pManager->getSubsystem<SceneNavigationSubsystem>().getPendingPathRequestCount();

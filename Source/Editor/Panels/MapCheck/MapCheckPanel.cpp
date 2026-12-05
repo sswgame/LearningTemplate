@@ -41,7 +41,7 @@ namespace sw::editor
                                                               : counts._warningCount > 0 ? SW_THEME_COLOR( "Signal", "Warning" )
                                                                                          : SW_THEME_COLOR( "Base", "TextMuted" );
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label.data(), label.capacity(), "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
+                label.assignFormat( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
                 bool bOpen = false;
                 {
                     const EditorStyleScope textColor{
@@ -115,14 +115,14 @@ namespace sw::editor
 
         bool                                   bShowErrors = _viewModel.isShowingErrors();
         fixed_string<constant::buffer::kMax64> errorLabel;
-        formatstring( errorLabel.data(), errorLabel.capacity(), "Errors (%#)", _viewState._counts._errorCount );
+        errorLabel.assignFormat( "Errors (%#)", _viewState._counts._errorCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( errorLabel.c_str() ) );
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
             _viewModel.setShowErrors( bShowErrors );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowErrors" ) );
         bool                                   bShowWarnings = _viewModel.isShowingWarnings();
         fixed_string<constant::buffer::kMax64> warningLabel;
-        formatstring( warningLabel.data(), warningLabel.capacity(), "Warnings (%#)", _viewState._counts._warningCount );
+        warningLabel.assignFormat( "Warnings (%#)", _viewState._counts._warningCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( warningLabel.c_str() ) );
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
             _viewModel.setShowWarnings( bShowWarnings );
@@ -130,7 +130,7 @@ namespace sw::editor
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다
         const uint32                           fixableCount = _viewState._fixableRowCount;
         fixed_string<constant::buffer::kMax64> fixAllLabel;
-        formatstring( fixAllLabel.data(), fixAllLabel.capacity(), "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
+        fixAllLabel.assignFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         bool bFixAll = false;
         {

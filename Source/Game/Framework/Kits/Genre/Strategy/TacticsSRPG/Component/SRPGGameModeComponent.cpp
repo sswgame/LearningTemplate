@@ -179,14 +179,14 @@ namespace sw
             else if ( event._kind == SRPGEvent::Kind::PhaseStarted )
                 SW_LOG_INFO_ID( "SRPG.Phase", "[SRPG] turn %# - %# phase", _field.getTurn(), event._team );
             if ( event._kind == SRPGEvent::Kind::Hit )
-                formatstring( cause.data(), cause.capacity(), "hit unit %#", event._other.value() );
+                cause.assignFormat( "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )
-                formatstring( cause.data(), cause.capacity(), "destroyed unit %#", event._unit.value() );
+                cause.assignFormat( "destroyed unit %#", event._unit.value() );
             const bool bLevelUp = event._kind == SRPGEvent::Kind::PilotLevelUp || event._kind == SRPGEvent::Kind::UnitLevelUp;
             if ( bLevelUp )
             {
                 fixed_string<constant::buffer::kMax32> subject;
-                formatstring( subject.data(), subject.capacity(), "unit %#", event._unit.value() );
+                subject.assignFormat( "unit %#", event._unit.value() );
                 _growthLog.record( GrowthEventKind::LevelUp, subject.view(), event._kind == SRPGEvent::Kind::PilotLevelUp ? "pilot" : "unit", event._value, cause.view() );
             }
         }

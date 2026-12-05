@@ -103,8 +103,8 @@ namespace sw
             }
             const WidgetGeometry&                   geometry = widget.getGeometry();
             fixed_string<constant::buffer::kMax128> line{};
-            formatstring( line.data(), line.capacity(), " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale,
-                          geometry._size._x * physicalScale, geometry._size._y * physicalScale );
+            line.assignFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale,
+                               geometry._size._x * physicalScale, geometry._size._y * physicalScale );
             inoutText += line.c_str();
 
             for ( const unique_ptr<Widget>& child : widget.getChildren() )

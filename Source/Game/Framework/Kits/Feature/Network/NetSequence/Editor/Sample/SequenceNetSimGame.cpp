@@ -145,7 +145,7 @@ namespace sw
                 for ( int32 playerNumber = 1; playerNumber <= SequenceNetSimGame::kMaxPlayerCount; ++playerNumber )
                 {
                     fixed_string<constant::buffer::kMax32> seenKey;
-                    formatstring( seenKey.data(), seenKey.capacity(), "PlayerSeen%#", playerNumber );
+                    seenKey.assignFormat( "PlayerSeen%#", playerNumber );
                     if ( key != seenKey.view() )
                         continue;
                     const PlayerStateComponent* pState = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );

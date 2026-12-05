@@ -47,7 +47,7 @@ namespace sw
                 ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
                 const bool                 bQueued     = pController != nullptr && pController->queueReload( listArgument[0].c_str() );
                 utf8                       arrReply[constant::buffer::kMax256];
-                formatstring( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
+                formatTruncated( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
                 if ( bQueued == false )
                     return DevCommandFailure::make( arrReply );
                 return string( arrReply );

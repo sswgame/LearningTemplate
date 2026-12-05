@@ -119,7 +119,7 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._savedAge.c_str() );
                 ImGui::TableSetColumnIndex( 2 );
                 fixed_string<constant::buffer::kMax32> copies;
-                formatstring( copies.data(), copies.capacity(), "%#", row._copyCount );
+                copies.assignFormat( "%#", row._copyCount );
                 ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( copies.c_str() ).x );
                 ImGui::TextUnformatted( copies.c_str() );
                 ImGui::TableSetColumnIndex( 3 );

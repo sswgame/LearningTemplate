@@ -75,23 +75,23 @@ namespace sw::editor
         {
             case SceneObjectResolveResult::Unset:
             {
-                formatstring( preview.data(), preview.capacity(), "(none)" );
+                preview.assignFormat( "(none)" );
                 break;
             }
             case SceneObjectResolveResult::SceneNotLoaded:
             {
-                formatstring( preview.data(), preview.capacity(), "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormat( "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::ObjectMissing:
             {
-                formatstring( preview.data(), preview.capacity(), "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormat( "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
-                formatstring( preview.data(), preview.capacity(), "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                preview.assignFormat( "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }

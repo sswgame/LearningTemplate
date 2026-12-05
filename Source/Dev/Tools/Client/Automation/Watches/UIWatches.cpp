@@ -231,7 +231,7 @@ namespace sw
                 if ( FileUtil::writeFile( path, engine::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    formatstring( message.data(), message.capacity(), "could not write %#", path.str() );
+                    message.assignFormat( "could not write %#", path.str() );
                     runner.recordFailure( step, message );
                 }
                 return true;

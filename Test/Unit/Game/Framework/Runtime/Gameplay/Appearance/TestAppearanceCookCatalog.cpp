@@ -40,7 +40,7 @@ SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
         const bool                                      bFolder = sw::StringUtil::startsWith( entryPath, prefix );
         const sw::string_view                           file    = bFolder ? sw::string_view( entryPath ).substr( prefix.size() ) : sw::string_view{};
         sw::fixed_string<sw::constant::buffer::kMax512> message;
-        sw::formatstring( message.data(), message.capacity(), "_listEntryCatalog row '%#' (%#) is no file the runtime reads", entry._kind, entry._path );
+        message.assignFormat( "_listEntryCatalog row '%#' (%#) is no file the runtime reads", entry._kind, entry._path );
         SW_EXPECT_TRUE_MSG( bItems || ( bFolder && sw::AppearanceDatabase::isDataFile( file ) ), message.view() );
     }
 }

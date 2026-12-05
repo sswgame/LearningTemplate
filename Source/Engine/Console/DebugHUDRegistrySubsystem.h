@@ -62,7 +62,7 @@ namespace sw
         /** @brief 줄 하나를 더합니다. @p style 이 `Warning` 이면 HUD 가 값을 경고색으로 그린다(실패 · 경고 상태에만). */
         void addLine( string_view label, string_view value, DebugHUDLineStyle style = DebugHUDLineStyle::Neutral );
         /**
-         * @brief 값을 printf 형식(`formatstring` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
+         * @brief 값을 printf 형식(`formatInto` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
          * @details 정의는 `Engine/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
          */
         template <typename... Args>

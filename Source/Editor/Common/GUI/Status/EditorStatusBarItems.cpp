@@ -32,7 +32,7 @@ namespace sw::editor
                 if ( EditorStatusViewModel::gatherLightProbeBake( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;
-                formatstring( label.data(), label.capacity(), "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
+                label.assignFormat( "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) } ) )
@@ -47,7 +47,7 @@ namespace sw::editor
                 if ( EditorStatusViewModel::gatherReflectionProbeBake( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;
-                formatstring( label.data(), label.capacity(), "Baking reflection probes %#/%#", status._done, status._total );
+                label.assignFormat( "Baking reflection probes %#/%#", status._done, status._total );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##reflectionProbeBake" ) } ) )
@@ -61,7 +61,7 @@ namespace sw::editor
                 if ( EditorStatusViewModel::gatherAssetImport( status ) == false )
                     return;
                 fixed_string<constant::buffer::kMax128> label;
-                formatstring( label.data(), label.capacity(), "Importing assets: %# running, %# queued", status._runningCount, status._queuedCount );
+                label.assignFormat( "Importing assets: %# running, %# queued", status._runningCount, status._queuedCount );
                 ImGui::TextUnformatted( label.c_str() );
             }
         };

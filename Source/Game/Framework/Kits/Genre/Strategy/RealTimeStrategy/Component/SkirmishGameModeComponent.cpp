@@ -55,7 +55,7 @@ namespace sw
             if ( pAI == nullptr )
                 continue;
             fixed_string<constant::buffer::kMax256> name;
-            formatstring( name.data(), name.capacity(), "Player %#", player );
+            name.assignFormat( "Player %#", player );
             BehaviorTreeDebugRunner& entry = outList.emplace_back();
             entry._name                    = name.view();
             entry._treePath                = _owner._commanderTreePath.path();

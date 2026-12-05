@@ -210,23 +210,23 @@ namespace sw::editor
         {
             case PackagingState::Idle:
             {
-                formatstring( overlay.data(), overlay.capacity(), "Idle" );
+                overlay.assignFormat( "Idle" );
                 break;
             }
             case PackagingState::Running:
             {
                 fraction = static_cast<float32>( -ImGui::GetTime() );
-                formatstring( overlay.data(), overlay.capacity(), "Packaging..." );
+                overlay.assignFormat( "Packaging..." );
                 break;
             }
             case PackagingState::Succeeded:
             {
-                formatstring( overlay.data(), overlay.capacity(), "Done - %# MB", progress._byteCount / constant::memory::kBytesPerMegabyte );
+                overlay.assignFormat( "Done - %# MB", progress._byteCount / constant::memory::kBytesPerMegabyte );
                 break;
             }
             case PackagingState::Failed:
             {
-                formatstring( overlay.data(), overlay.capacity(), "Failed at %#", progress._stepName.c_str() );
+                overlay.assignFormat( "Failed at %#", progress._stepName.c_str() );
                 break;
             }
         }

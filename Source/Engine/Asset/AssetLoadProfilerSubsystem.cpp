@@ -159,7 +159,7 @@ namespace sw
                     if ( bFrameProfiler )
                     {
                         fixed_string<constant::buffer::kMax128> name;
-                        formatstring( name.data(), name.capacity(), "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
+                        name.assignFormat( "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
                         entry._arrProfilerSlot[phase] = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( name.c_str() );
                     }
                 }

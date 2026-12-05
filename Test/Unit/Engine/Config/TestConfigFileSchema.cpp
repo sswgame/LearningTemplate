@@ -44,7 +44,7 @@ namespace
             for ( const sw::string& key : listEchoKey )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                sw::formatstring( message.data(), message.capacity(), "%#: '%#' restates the default - write only values that differ", absolutePath.str(), key );
+                message.assignFormat( "%#: '%#' restates the default - write only values that differ", absolutePath.str(), key );
                 SW_EXPECT_TRUE_MSG( false, message );
             }
             return true;
@@ -106,7 +106,7 @@ namespace
             for ( const sw::string& key : listMissingKey )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                sw::formatstring( message.data(), message.capacity(), "%#: '%#' is missing - this file is the base layer, the header has only the shape", absolutePath.str(), key );
+                message.assignFormat( "%#: '%#' is missing - this file is the base layer, the header has only the shape", absolutePath.str(), key );
                 SW_EXPECT_TRUE_MSG( false, message );
             }
             return listMissingKey.empty();
@@ -129,7 +129,7 @@ namespace
                 sw::ConfigSubsystem                             manager;
                 const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::disk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                sw::formatstring( message.data(), message.capacity(), "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
+                message.assignFormat( "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
                 SW_EXPECT_TRUE_MSG( bRead, message );
                 bAllRead = bAllRead && bRead;
             }
@@ -204,18 +204,18 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         }
         const ConfigFileSchemaInternal::ConfigKind*     pKind = ConfigFileSchemaInternal::findKind( relative );
         sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;
-        sw::formatstring( kindMessage.data(), kindMessage.capacity(), "the config file is not in the kind table: %#", relative );
+        kindMessage.assignFormat( "the config file is not in the kind table: %#", relative );
         SW_EXPECT_TRUE_MSG( pKind != nullptr, kindMessage );
         if ( pKind == nullptr || pKind->_pLoad == nullptr )
             continue;
 
         sw::fixed_string<sw::constant::buffer::kMax512> loadMessage;
-        sw::formatstring( loadMessage.data(), loadMessage.capacity(), "%# could not be read strictly (the reason is in the log above)", relative );
+        loadMessage.assignFormat( "%# could not be read strictly (the reason is in the log above)", relative );
         SW_EXPECT_TRUE_MSG( pKind->_pLoad( filePath ), loadMessage );
         ++loadedCount;
     }
     // 엔진 설정 + 팩 설정 + 품질 단계 + 플랫폼 층 + 게임 프리셋 + 서버 설정 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
     sw::fixed_string<sw::constant::buffer::kMax128> countMessage;
-    sw::formatstring( countMessage.data(), countMessage.capacity(), "only %# config files were read", loadedCount );
+    countMessage.assignFormat( "only %# config files were read", loadedCount );
     SW_EXPECT_TRUE_MSG( loadedCount >= 8u, countMessage );
 }

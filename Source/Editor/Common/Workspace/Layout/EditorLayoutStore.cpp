@@ -49,14 +49,14 @@ namespace sw::editor
     AbsolutePath EditorLayoutStore::makeImguiINIPath( const AbsolutePath& folder, string_view name )
     {
         fixed_string<constant::buffer::kMax256> fileName;
-        formatstring( fileName.data(), fileName.capacity(), "%#%#", name, kImguiSuffix );
+        fileName.assignFormat( "%#%#", name, kImguiSuffix );
         return folder.join( fileName );
     }
 
     AbsolutePath EditorLayoutStore::makeVisibilityPath( const AbsolutePath& folder, string_view name )
     {
         fixed_string<constant::buffer::kMax256> fileName;
-        formatstring( fileName.data(), fileName.capacity(), "%#%#", name, kVisibilitySuffix );
+        fileName.assignFormat( "%#%#", name, kVisibilitySuffix );
         return folder.join( fileName );
     }
 

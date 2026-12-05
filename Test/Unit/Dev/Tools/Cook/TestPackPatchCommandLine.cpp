@@ -117,7 +117,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
 
     string                                  recordText;
     fixed_string<constant::buffer::kMax128> recordFileName;
-    formatstring( recordFileName.data(), recordFileName.capacity(), "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
+    recordFileName.assignFormat( "%#%#", Util::kNewBuild, PackBuildRecord::kExtension );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( outFolder.join( recordFileName ), recordText ).has_value() );
     PackBuildRecord record;
     SW_REQUIRE_TRUE( PackManifestXML::parse( recordText, "record", record ) );

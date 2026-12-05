@@ -224,7 +224,7 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitEvictsTheOldest )
     for ( int32 index = 0; index < kMaxDevicePerAccount; ++index )
     {
         fixed_string<constant::buffer::kMax16> token;
-        formatstring( token.data(), token.capacity(), "t%#", index );
+        token.assignFormat( "t%#", index );
         rig.addDevice( token.view(), kNow + Duration::fromMilliseconds( index ) );
     }
     rig.addDevice( "t5", kNow + Duration::fromMilliseconds( 5 ) ); // 덮어쓰기 — 밀어내지 않는다

@@ -59,7 +59,7 @@ namespace sw
             case XMLRootStatus::RootMissing:
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "root element <%#> is missing", pRootName );
+                message.assignFormat( "root element <%#> is missing", pRootName );
                 addError( "Character.RootMissing", message );
                 return false;
             }
@@ -89,7 +89,7 @@ namespace sw
         for ( const utf8* pName : listUnknown )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "has unknown attribute '%#'", pName );
+            message.assignFormat( "has unknown attribute '%#'", pName );
             addError( "Character.UnknownAttribute", node, message );
         }
     }

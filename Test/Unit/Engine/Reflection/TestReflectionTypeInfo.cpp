@@ -1857,9 +1857,9 @@ namespace
         {
             sw::TypeInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            sw::formatstring( name.data(), name.capacity(), "TwinType%#", _suffix );
+            name.assignFormat( "TwinType%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            sw::formatstring( name.data(), name.capacity(), "%#::TwinType%#", pNamespace, _suffix );
+            name.assignFormat( "%#::TwinType%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             return info;
@@ -1869,9 +1869,9 @@ namespace
         {
             sw::EnumInfo                                    info;
             sw::fixed_string<sw::constant::buffer::kMax128> name;
-            sw::formatstring( name.data(), name.capacity(), "TwinEnum%#", _suffix );
+            name.assignFormat( "TwinEnum%#", _suffix );
             info._name = sw::hashed_string( name.c_str() );
-            sw::formatstring( name.data(), name.capacity(), "%#::TwinEnum%#", pNamespace, _suffix );
+            name.assignFormat( "%#::TwinEnum%#", pNamespace, _suffix );
             info._fullyQualifiedName = sw::hashed_string( name.c_str() );
             info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
             info._size               = 1;
@@ -1900,7 +1900,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    sw::formatstring( twinName.data(), twinName.capacity(), "TwinType%#", factory._suffix );
+    twinName.assignFormat( "TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) );
 }
 
@@ -1923,12 +1923,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    sw::formatstring( twinName.data(), twinName.capacity(), "TwinType%#", factory._suffix );
+    twinName.assignFormat( "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    sw::formatstring( twinName.data(), twinName.capacity(), "swtest::left::TwinType%#", factory._suffix );
+    twinName.assignFormat( "swtest::left::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
-    sw::formatstring( twinName.data(), twinName.capacity(), "swtest::right::TwinType%#", factory._suffix );
+    twinName.assignFormat( "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 FQN 으로는 찾힌다
 }
 
@@ -1949,10 +1949,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionDuringReloadTakesThe
         registry.registerClass( factory.makeType( "swtest::right" ) );
     }
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
-    sw::formatstring( twinName.data(), twinName.capacity(), "TwinType%#", factory._suffix );
+    twinName.assignFormat( "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
     SW_REQUIRE_NOT_NULL( pByShortName );
-    sw::formatstring( twinName.data(), twinName.capacity(), "swtest::right::TwinType%#", factory._suffix );
+    twinName.assignFormat( "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 }
 #endif

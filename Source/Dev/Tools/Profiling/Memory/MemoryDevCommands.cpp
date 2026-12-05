@@ -106,7 +106,7 @@ namespace sw
                     return DevCommandFailure::make( "memory.exportinfo: no policy" );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
-                formatstring( fileName.data(), fileName.capacity(), "%#.csv", sheetName );
+                fileName.assignFormat( "%#.csv", sheetName );
                 const AbsolutePath path = folder.join( fileName.view() );
                 vector<uint8>      listByte;
                 if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )

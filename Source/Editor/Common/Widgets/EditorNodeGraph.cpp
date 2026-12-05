@@ -279,7 +279,7 @@ namespace sw::editor
         const ImVec2                           pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
         const ImVec2                           pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
         fixed_string<constant::buffer::kMax64> markName;
-        formatstring( markName.data(), markName.capacity(), "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
+        markName.assignFormat( "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
         EditorAutomationMarks::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
     }
 
@@ -372,7 +372,7 @@ namespace sw::editor
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
             fixed_string<constant::buffer::kMax256> titleMark;
-            formatstring( titleMark.data(), titleMark.capacity(), "%#.comment.title", _markScope );
+            titleMark.assignFormat( "%#.comment.title", _markScope );
             const bool bSubmitted = EditorWidgets::drawHintField( "##commentTitle", _renameText, SW_LOCKEY( "EdCommon", "GraphCommentHint" ), titleMark.c_str(), true )._bSubmitted;
             if ( bSubmitted || ImGui::IsItemDeactivatedAfterEdit() )
             {
@@ -738,7 +738,7 @@ namespace sw::editor
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
             fixed_string<constant::buffer::kMax256> searchMark;
-            formatstring( searchMark.data(), searchMark.capacity(), "%#.addNode.search", _markScope );
+            searchMark.assignFormat( "%#.addNode.search", _markScope );
             const bool     bEnter = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
             vector<uint32> listIndex;
             EditorNodeGraphRules::filterNodeKinds( listKind, _addNodeFilter.c_str(), listIndex );

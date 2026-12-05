@@ -574,7 +574,7 @@ namespace sw
         if ( bWritten == FALSE )
         {
             fixed_string<constant::buffer::kMax1024> detail;
-            formatstring( detail.data(), detail.capacity(), "%# (error %#)", path, static_cast<uint32>( dumpError ) );
+            detail.assignFormat( "%# (error %#)", path, static_cast<uint32>( dumpError ) );
             return unexpected( Error{ ErrorKind::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
         }
         return path;

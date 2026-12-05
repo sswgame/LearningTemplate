@@ -75,9 +75,9 @@ namespace sw
                 const size_t                            valueCount = item.getCustomization().getCount();
                 fixed_string<constant::buffer::kMax256> text;
                 if ( valueCount == 0 )
-                    formatstring( text.data(), text.capacity(), "%#", item._itemID.c_str() );
+                    text.assignFormat( "%#", item._itemID.c_str() );
                 else
-                    formatstring( text.data(), text.capacity(), "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
+                    text.assignFormat( "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
                 outValue.setText( text.view() );
                 return true;
             }

@@ -156,7 +156,7 @@ namespace sw::editor
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
                     fixed_string<constant::buffer::kMax64> key;
-                    formatstring( key.data(), key.capacity(), "meshmodifiers.handle.move.%#", handle._axis );
+                    key.assignFormat( "meshmodifiers.handle.move.%#", handle._axis );
                     EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize } );
                 }
             }

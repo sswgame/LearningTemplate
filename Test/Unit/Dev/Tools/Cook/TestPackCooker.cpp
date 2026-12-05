@@ -276,17 +276,17 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig&                       config = *loadedConfig;
     fixed_string<constant::buffer::kMax128> stringTable;
-    formatstring( stringTable.data(), stringTable.capacity(), "localization/engine%#", SourceStringTable::kExtension );
+    stringTable.assignFormat( "localization/engine%#", SourceStringTable::kExtension );
     fixed_string<constant::buffer::kMax128> translationTable;
-    formatstring( translationTable.data(), translationTable.capacity(), "localization/ko%#", TranslationTable::kExtension );
+    translationTable.assignFormat( "localization/ko%#", TranslationTable::kExtension );
     fixed_string<constant::buffer::kMax128> project;
-    formatstring( project.data(), project.capacity(), "localization/engine%#", LocalizationProject::kExtension );
+    project.assignFormat( "localization/engine%#", LocalizationProject::kExtension );
     fixed_string<constant::buffer::kMax128> cookedTable;
-    formatstring( cookedTable.data(), cookedTable.capacity(), "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
+    cookedTable.assignFormat( "localization/engine.ko%#", LocalizationBinaryTable::kExtension );
     for ( const utf8* pBuildTarget : { "Game", "Client", "Server" } )
     {
         fixed_string<constant::buffer::kMax64> label;
-        formatstring( label.data(), label.capacity(), "build target %#", pBuildTarget );
+        label.assignFormat( "build target %#", pBuildTarget );
         SW_EXPECT_FALSE_MSG( includes( config, stringTable, pBuildTarget ), label );
         SW_EXPECT_FALSE_MSG( includes( config, translationTable, pBuildTarget ), label );
         SW_EXPECT_TRUE_MSG( includes( config, project, pBuildTarget ), label );

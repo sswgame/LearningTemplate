@@ -138,9 +138,9 @@ namespace sw
                 utf8                      arrHost[NI_MAXHOST];
                 const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
                 if ( bNamed )
-                    formatstring( outURL.data(), outURL.capacity(), "%#://%#:%#/", pScheme, arrHost, remote._port );
+                    outURL.assignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port );
                 else
-                    formatstring( outURL.data(), outURL.capacity(), "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
+                    outURL.assignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
             }
         };
     } // namespace

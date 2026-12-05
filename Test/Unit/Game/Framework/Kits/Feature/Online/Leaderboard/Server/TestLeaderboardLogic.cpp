@@ -1064,7 +1064,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressReadsStatsPastOnePage )
     for ( int32 index = 0; index < LeaderboardLimit::kMaxStatCount + 44; ++index )
     {
         fixed_string<constant::buffer::kMax16> statName;
-        formatstring( statName.data(), statName.capacity(), "s%#", 1000 + index );
+        statName.assignFormat( "s%#", 1000 + index );
         (void)rig.stat( 1, statName.view(), 1, LeaderboardUpdate::Latest );
     }
     (void)rig.stat( 1, "zz_kills", 42, LeaderboardUpdate::Latest ); // 키 순서로 맨 뒤다
@@ -1087,7 +1087,7 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsPageWithACursorToTheEnd )
     for ( int32 index = 0; index < kStatCount; ++index )
     {
         fixed_string<constant::buffer::kMax16> statName;
-        formatstring( statName.data(), statName.capacity(), "s%#", 1000 + index );
+        statName.assignFormat( "s%#", 1000 + index );
         (void)rig.stat( 1, statName.view(), index, LeaderboardUpdate::Latest );
     }
 
@@ -1110,7 +1110,7 @@ SW_TEST_CASE( LeaderboardLogicTest, StatsPageWithACursorToTheEnd )
     for ( int32 index = 0; index < kStatCount; ++index )
     {
         fixed_string<constant::buffer::kMax16> statName;
-        formatstring( statName.data(), statName.capacity(), "s%#", 1000 + index );
+        statName.assignFormat( "s%#", 1000 + index );
         SW_EXPECT_EQUAL( string( statName.view() ), listAll[static_cast<size_t>( index )]._name );
         SW_EXPECT_EQUAL( int64( index ), listAll[static_cast<size_t>( index )]._value );
     }

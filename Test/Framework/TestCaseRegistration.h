@@ -205,7 +205,7 @@ namespace sw::test
         else if constexpr ( std::is_arithmetic_v<TValue> || std::is_convertible_v<const TValue&, string_view> )
         {
             utf8 arrBuffer[constant::buffer::kMax256];
-            formatstring( arrBuffer, constant::buffer::kMax256, "%#", value );
+            formatTruncated( arrBuffer, constant::buffer::kMax256, "%#", value );
             return string( arrBuffer );
         }
         else
@@ -222,7 +222,7 @@ namespace sw::test
             return string{};
         // 문장은 짧은 리터럴이고 대상은 `Error::kDetailCapacity`(383) 바이트 이하라 512 에 다 들어간다.
         utf8 arrBuffer[constant::buffer::kMax512];
-        formatstring( arrBuffer, constant::buffer::kMax512, "%# %#", result.error().message(), result.error().detail() );
+        formatTruncated( arrBuffer, constant::buffer::kMax512, "%# %#", result.error().message(), result.error().detail() );
         return string( arrBuffer );
     }
 
@@ -259,7 +259,7 @@ namespace sw::test
         const string expectedText = describeValue( toComparable( expected ) );
         const string actualText   = describeValue( toComparable( actual ) );
         utf8         arrBuffer[constant::buffer::kMax1024];
-        formatstring( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
+        formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
         reportFailure( pFile, line, arrBuffer );
         return false;
     }
@@ -273,7 +273,7 @@ namespace sw::test
             return true;
         const string valueText = describeValue( toComparable( actual ) );
         utf8         arrBuffer[constant::buffer::kMax1024];
-        formatstring( arrBuffer, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
+        formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
         reportFailure( pFile, line, arrBuffer );
         return false;
     }

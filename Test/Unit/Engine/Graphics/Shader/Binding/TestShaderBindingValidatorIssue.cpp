@@ -372,7 +372,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantNamesAreDeclaredInPassBuff
         const utf8* const                       pName  = shaderslot::kPassConstantNames[field];
         const EngineConstantBuffer              buffer = PassConstantInfo::getBuffer( field );
         fixed_string<constant::buffer::kMax128> message;
-        formatstring( message.data(), message.capacity(), "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
+        message.assignFormat( "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
         SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( arrBlock[static_cast<size_t>( buffer )], pName ), message );
     }
 }
@@ -997,7 +997,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageTextureUnitLimit )
     for ( uint32 unit = 0; unit < *glLimit; ++unit )
     {
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name.data(), name.capacity(), "g_TestTex%#", unit );
+        name.assignFormat( "g_TestTex%#", unit );
         Util::addResource( atLimit, name.c_str(), "Texture", 0, 100 + unit );
     }
     Util::addResource( atLimit, "g_TestTex0Sampler", "Sampler", 0, 100 );                        // 결합 샘플러 — 텍스처와 같은 단위
@@ -1040,13 +1040,13 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
     for ( uint32 slot = 0; slot < shaderslot::kComputeSRVSlotCount; ++slot )
     {
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name.data(), name.capacity(), "g_TestRead%#", slot );
+        name.assignFormat( "g_TestRead%#", slot );
         Util::addResource( atLimit, name.c_str(), "StructuredBuffer", 0, slot );
     }
     for ( uint32 slot = 0; slot < shaderslot::kComputeShaderUAVSlotCount; ++slot )
     {
         fixed_string<constant::buffer::kMax32> name;
-        formatstring( name.data(), name.capacity(), "g_TestWrite%#", slot );
+        name.assignFormat( "g_TestWrite%#", slot );
         Util::addResource( atLimit, name.c_str(), "RWStructuredBuffer", 0, slot );
     }
     SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( atLimit._listResource.size() ) );

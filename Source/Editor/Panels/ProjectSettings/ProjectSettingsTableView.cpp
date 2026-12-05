@@ -109,7 +109,7 @@ namespace sw::editor
         EditorAutomationMarks::recordFormat( "projectsettings.table.%#", path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
-        formatstring( countText.data(), countText.capacity(), value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
+        countText.assignFormat( value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
         EditorThemeUtil::textMuted( countText.c_str() );
         ImGui::SameLine();
         drawRemoveButton( document, parentNode, childIndex, path );
@@ -159,7 +159,7 @@ namespace sw::editor
         using Internal                                = ProjectSettingsTableViewInternal;
         const ProjectSettingsJSONNode&          value = document.getNode( node );
         fixed_string<constant::buffer::kMax512> mark;
-        formatstring( mark.data(), mark.capacity(), "projectsettings.table.%#", path );
+        mark.assignFormat( "projectsettings.table.%#", path );
         switch ( value._type )
         {
             case JSONType::String:

@@ -50,7 +50,7 @@ namespace sw
             if ( pAI->getBehaviorTreeRunner() == nullptr )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "'%#' runs no behavior tree", query._target );
+                text.assignFormat( "'%#' runs no behavior tree", query._target );
                 outValue.setText( text.view() );
                 return false;
             }
@@ -80,7 +80,7 @@ namespace sw
             if ( pScene == nullptr )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "'%#' controls no pawn", query._target );
+                text.assignFormat( "'%#' controls no pawn", query._target );
                 outValue.setText( text.view() );
                 return false;
             }
@@ -98,7 +98,7 @@ namespace sw
             if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "blackboard key '%#' is not set", query._key );
+                text.assignFormat( "blackboard key '%#' is not set", query._key );
                 outValue.setText( text.view() );
                 return false;
             }

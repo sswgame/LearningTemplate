@@ -331,7 +331,7 @@ namespace sw
                 static const wstring s_targetEnv = []()
                 {
                     fixed_string<constant::buffer::kMax64> text;
-                    formatstring( text.data(), text.capacity(), "-fspv-target-env=vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
+                    text.assignFormat( "-fspv-target-env=vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
                     return StringUtil::utf8ToUTF16( text.c_str() );
                 }();
                 listArgument.push_back( L"-spirv" );
@@ -440,7 +440,7 @@ namespace sw
                 // ("Failed to open sw_tint_<해시>.spv"). 만들기가 곧 자리 잡기(`reserveUniquePath`)라 두 작업이 같은 이름을 갖지 않는다.
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );
                 fixed_string<constant::buffer::kMax32> tintStem;
-                formatstring( tintStem.data(), tintStem.capacity(), "sw_tint_%#", hash );
+                tintStem.assignFormat( "sw_tint_%#", hash );
                 const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempFolder().join( tintStem ), ".spv", FileEntryKind::File );
                 if ( spirvPath.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );

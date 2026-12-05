@@ -382,7 +382,7 @@ SW_TEST_CASE( MeshPrimitiveTest, NamedPrimitivesAreWhiteUnlessDiagnosticIsAsked 
                 bAllWhite = bAllWhite && vertex._arrColor[0] == 1.0f && vertex._arrColor[1] == 1.0f && vertex._arrColor[2] == 1.0f && vertex._arrColor[3] == 1.0f;
             }
             sw::fixed_string<sw::constant::buffer::kMax256> message;
-            sw::formatstring( message.data(), message.capacity(), "vertex colors are not white: %#", pID );
+            message.assignFormat( "vertex colors are not white: %#", pID );
             SW_EXPECT_TRUE_MSG( bAllWhite, message );
         }
     }
@@ -435,9 +435,9 @@ SW_TEST_CASE( MeshPrimitiveTest, MeshReferenceTakesBuiltinShapesOnly )
         sw::AssetRef<sw::MeshAssetFormat> mesh;
         mesh = name;
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        sw::formatstring( message.data(), message.capacity(), "built-in mesh name is not taken: %#", name );
+        message.assignFormat( "built-in mesh name is not taken: %#", name );
         SW_EXPECT_TRUE_MSG( mesh == name && mesh.isBuiltin(), message );
-        sw::formatstring( message.data(), message.capacity(), "built-in mesh name makes no shape: %#", name );
+        message.assignFormat( "built-in mesh name makes no shape: %#", name );
         SW_EXPECT_TRUE_MSG( sw::PrimitiveMeshBuilder::createPrimitive( name ) != nullptr, message );
     }
 

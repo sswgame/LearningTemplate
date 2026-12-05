@@ -269,8 +269,8 @@ namespace sw::editor
                 const TileBrush&                        brush  = listBrush[static_cast<size_t>( brushIndex )];
                 const bool                              bIssue = _model.hasBrushIssue( brushIndex );
                 fixed_string<constant::buffer::kMax128> label;
-                formatstring( label.data(), label.capacity(), "%#  (%#)", brush._name.c_str(),
-                              brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
+                label.assignFormat( "%#  (%#)", brush._name.c_str(),
+                                    brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
                 const EditorIDScope idScope( brushIndex );
                 // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
                 {
@@ -336,8 +336,8 @@ namespace sw::editor
                 {
                     const EditorIDScope                    idScope( 1000 + ruleIndex );
                     fixed_string<constant::buffer::kMax64> label;
-                    formatstring( label.data(), label.capacity(), "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                                  rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
+                    label.assignFormat( "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
+                                        rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
                     if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                         _model.selectRule( ruleIndex );
                     EditorAutomationMarks::recordFormat( "tileSet.rule.%#", ruleIndex );
@@ -435,7 +435,7 @@ namespace sw::editor
         {
             // 그림이 없으면 셀 번호를 같은 크기 칸에 적는다 — 빈 칸만 남기지 않는다.
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "%#", cell );
+            label.assignFormat( "%#", cell );
             (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( label.c_str(), EditorSize::measured( side, side ) ) );
             return;
         }

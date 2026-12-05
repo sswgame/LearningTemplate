@@ -170,7 +170,7 @@ namespace sw::editor
                     {ImGuiCol_ButtonHovered, SW_THEME_COLOR( "Signal",   "Error" )}
                 };
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label.data(), label.capacity(), "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
+                label.assignFormat( "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
                     pCompiler->cancel();
             }

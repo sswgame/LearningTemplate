@@ -109,7 +109,7 @@ namespace sw::editor
         if ( panelID.empty() == false )
         {
             fixed_string<constant::buffer::kMax256> layerName;
-            formatstring( layerName.data(), layerName.capacity(), "%#%#", kPanelLayerPrefix, panelID );
+            layerName.assignFormat( "%#%#", kPanelLayerPrefix, panelID );
             const hashed_string layer( layerName.c_str() );
             if ( _map.hasLayer( layer ) )
                 focusedLayer = layer;

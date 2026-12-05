@@ -59,11 +59,11 @@ namespace sw
             {
                 if ( bKnown == false )
                 {
-                    formatstring( pOut, capacity, "unknown" );
+                    formatTruncated( pOut, capacity, "unknown" );
                     return;
                 }
                 const uint64 megabytesX10 = toMegabytesX10( bytes );
-                formatstring( pOut, capacity, "%#.%# MB", megabytesX10 / 10, megabytesX10 % 10 );
+                formatTruncated( pOut, capacity, "%#.%# MB", megabytesX10 / 10, megabytesX10 % 10 );
             }
 #endif
         };

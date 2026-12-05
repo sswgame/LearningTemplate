@@ -374,13 +374,13 @@ namespace sw
         /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
         static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
         {
-            (void)std::fputs( "[formatstring] argument/placeholder mismatch (", stderr );
+            (void)std::fputs( "[formatInto] argument/placeholder mismatch (", stderr );
             (void)std::fputs( pReason, stderr );
             (void)std::fputs( "): \"", stderr );
             (void)std::fwrite( format.data(), 1, format.size(), stderr );
             (void)std::fputs( "\"\n", stderr );
             (void)std::fflush( stderr );
-            SW_ASSERT( false && "formatstring: argument/placeholder mismatch" );
+            SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
         }
 
         /** @brief 포맷이 소비할 인자 수입니다. `%#` 과 유효한 printf 서식은 각각 1개, `%%` 와 알 수 없는 `%…` 는 0개입니다. 실행 경로에서는 쓰지 않고 테스트의 static_assert 용입니다. */
@@ -943,7 +943,7 @@ namespace sw
             else
             {
                 // 문자열로 바꿀 수 없는 타입은 컴파일 오류다. 호출하는 쪽에서 toString() 을 거친다. sizeof(T)==0 은 T 에 의존하는 항상 거짓인 조건이다.
-                static_assert( sizeof( T ) == 0, "formatstring: string 으로 변환할 수 없는 타입입니다 - toString() 을 거치십시오" );
+                static_assert( sizeof( T ) == 0, "formatInto: string 으로 변환할 수 없는 타입입니다 - toString() 을 거치십시오" );
                 return {};
             }
         }
@@ -1128,13 +1128,13 @@ namespace sw
     }
 
     /**
-     * @brief 잘림을 알리지 않는 옛 판입니다. 인자는 `formatInto` 와 같다.
-     * @details 일괄 변환(물결 1S)이 호출을 `fixed_string::assignFormat` · `formatInto` 로 옮긴 뒤 지우고 금지 이름에 올린다. 새 코드는 쓰지 않는다.
+     * @brief 서식 글을 @p pBuffer 에 쓰고, 넘치면 글자 경계에서 자릅니다. 쓴 길이를 돌려줍니다.
+     * @details 잘려도 되는 표시 글(로그 · 진단 출력 · 오류 문장 · UI 글)을 맨 버퍼에 쓸 때만 씁니다. 잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자 · 와이어 글)은
+     *          `formatInto` 결과를 보고 실패로 다루거나 `fixed_string::assignFormat` 을 씁니다. `fixed_string` 의 `*Truncated` 와 같은 자리입니다.
      */
     template <typename... Args>
-    void formatstring( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
+    uint32 formatTruncated( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
     {
-        const FormatResult ignoredResult = FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... );
-        static_cast<void>( ignoredResult );
+        return FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... ).getLength();
     }
 } // namespace sw

@@ -133,13 +133,13 @@ namespace sw::editor
     {
         fixed_string<constant::buffer::kMax128> textBuffer;
         if ( count == 1 )
-            formatstring( textBuffer.data(), textBuffer.capacity(), "%g", pValue[0] );
+            textBuffer.assignFormat( "%g", pValue[0] );
         else if ( count == 2 )
-            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g", pValue[0], pValue[1] );
+            textBuffer.assignFormat( "%g,%g", pValue[0], pValue[1] );
         else if ( count == 3 )
-            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g,%g", pValue[0], pValue[1], pValue[2] );
+            textBuffer.assignFormat( "%g,%g,%g", pValue[0], pValue[1], pValue[2] );
         else if ( count >= 4 )
-            formatstring( textBuffer.data(), textBuffer.capacity(), "%g,%g,%g,%g", pValue[0], pValue[1], pValue[2], pValue[3] );
+            textBuffer.assignFormat( "%g,%g,%g,%g", pValue[0], pValue[1], pValue[2], pValue[3] );
         out = textBuffer.c_str();
     }
 

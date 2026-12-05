@@ -58,6 +58,7 @@ namespace sw
 
         thread_local LogDateCache t_logDateCache{};
 
+        // 이 안의 서식은 모두 자르는 이름(`*Truncated`)이다. 넘침을 멈춤으로 알리는 길(`SW_LOW_LEVEL_FATAL`)이 다시 이 백엔드로 로그를 쓴다.
         struct AsyncLogBackendInternal
         {
             /** @brief 로그 줄에 찍는 시각 문자열(밀리초까지)과, 레코드가 나르는 달력 값(로그 파일 이름용)입니다. */
@@ -81,7 +82,7 @@ namespace sw
                     // 로그 줄은 날짜를 못 바꿔도 남긴다 — 바꾸지 못한 시각(플랫폼 범위 밖)은 0 날짜로 찍혀 눈에 띈다.
                     LocalCalendarTime localTime{};
                     (void)WallClock::toLocalCalendar( unixSeconds, localTime );
-                    formatstring( cache._arrDate, sizeof( cache._arrDate ), "%#-%#-%# %#:%#:%#", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute, localTime._second );
+                    formatTruncated( cache._arrDate, sizeof( cache._arrDate ), "%#-%#-%# %#:%#:%#", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute, localTime._second );
                     cache._unixSeconds = unixSeconds;
                     cache._year        = localTime._year;
                     cache._month       = localTime._month;
@@ -89,7 +90,7 @@ namespace sw
                     cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
-                formatstring( dateText._text.data(), dateText._text.capacity(), "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
+                dateText._text.assignFormatTruncated( "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
                 dateText._year  = cache._year;
                 dateText._month = cache._month;
                 dateText._day   = cache._day;
@@ -102,7 +103,7 @@ namespace sw
             {
                 fixed_string<32> tickTag{};
                 if ( metadata._bHasClock )
-                    formatstring( tickTag.data(), tickTag.capacity(), ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
+                    tickTag.assignFormatTruncated( ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
                 return tickTag;
             }
 
@@ -114,7 +115,7 @@ namespace sw
             {
                 fixed_string<128> idTag{};
                 if ( StringUtil::isNullOrEmpty( pID ) == false )
-                    formatstring( idTag.data(), idTag.capacity(), "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
+                    idTag.assignFormatTruncated( "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
                 return idTag;
             }
 
@@ -123,8 +124,8 @@ namespace sw
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                formatstring( outBuffer.data(), outBuffer.capacity(), "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag, pContextTag, pIDTag,
-                              pMessage, pFile, line );
+                outBuffer.assignFormatTruncated( "[%#] [%#] [%#] %#%#- %#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag, pContextTag, pIDTag,
+                                                 pMessage, pFile, line );
             }
         };
     } // namespace
@@ -468,7 +469,7 @@ namespace sw
         {
             // 출력 장치가 `write` 안에서 로그를 남겼다 — 장치의 락과 이 줄이 되돌아갈 `write` 가 맞물려 멈추므로 장치를 거치지 않고 stderr 로 바로 쓴다.
             utf8 arrLine[constant::buffer::kMax32]{};
-            formatstring( arrLine, sizeof( arrLine ), "%#", event._line );
+            formatTruncated( arrLine, sizeof( arrLine ), "%#", event._line );
             (void)std::fputs( "[Logger] Log written from inside a log output, redirected to stderr: ", stderr );
             (void)std::fputs( event._pMessage != nullptr ? event._pMessage : "", stderr );
             (void)std::fputs( " -> ", stderr );

@@ -320,7 +320,7 @@ SW_TEST_CASE( DataInheritanceTest, ChainDeeperThanCarriedLimitIsAnError )
         source.add( id.c_str(), text.c_str() );
     }
     fixed_string<constant::buffer::kMax64> text;
-    formatstring( text.data(), text.capacity(), "d%#.xml", maxDepth + 1 );
+    text.assignFormat( "d%#.xml", maxDepth + 1 );
     source.add( text.c_str(), "<Doc />" );
     string flat;
     SW_EXPECT_LOG( "DataInheritance.TooDeep" );

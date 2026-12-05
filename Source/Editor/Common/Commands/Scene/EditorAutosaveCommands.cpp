@@ -136,7 +136,7 @@ namespace sw::editor
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
                 fixed_string<constant::buffer::kMax64> fileName;
-                formatstring( fileName.data(), fileName.capacity(), "%#%#", generation, suffix );
+                fileName.assignFormat( "%#%#", generation, suffix );
                 return slotFolder.join( fileName.view() );
             }
 
@@ -274,7 +274,7 @@ namespace sw::editor
                     return false;
                 const string                           sourceID = pScene->getSourcePath();
                 fixed_string<constant::buffer::kMax64> domainPrefix;
-                formatstring( domainPrefix.data(), domainPrefix.capacity(), "%#/", EditorAutosaveCommands::kDomain );
+                domainPrefix.assignFormat( "%#/", EditorAutosaveCommands::kDomain );
                 if ( StringUtil::startsWith( sourceID, domainPrefix ) )
                     return false; // 복원 중인 사본 자신이다
                 State& state = getState();
@@ -503,7 +503,7 @@ namespace sw::editor
             EditorAutosaveSession::removeOwned( folder, Process::getCurrentProcessID() );
         AssetPaths*                            pAssetPaths = editor::findSubsystem<AssetPaths>();
         fixed_string<constant::buffer::kMax64> sessionID;
-        formatstring( sessionID.data(), sessionID.capacity(), "%#/session", kDomain );
+        sessionID.assignFormat( "%#/session", kDomain );
         if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( sessionID ) )
             (void)pAssetPaths->unmountDiskDomain( kDomain );
     }

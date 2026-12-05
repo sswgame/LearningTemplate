@@ -33,14 +33,14 @@ namespace sw::editor
             static string formatDistanceRange( float64 minDistance, float64 maxDistance )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
+                text.assignFormat( "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
                 return string{ text.view() };
             }
 
             static string formatFade( Duration fadeInSeconds, Duration fadeOutSeconds )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
+                text.assignFormat( "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
                 return string{ text.view() };
             }
 
@@ -48,9 +48,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> text;
                 if ( low == high )
-                    formatstring( text.data(), text.capacity(), "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
+                    text.assignFormat( "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
                 else
-                    formatstring( text.data(), text.capacity(), "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
+                    text.assignFormat( "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
                 return string{ text.view() };
             }
 
@@ -140,12 +140,12 @@ namespace sw::editor
             // 겹치지 않는 이름을 찾는다 — 이름이 겹치면 라이브러리 검사가 저장을 막는다.
             // 새 이벤트는 원본의 클립 · 곡선 · 설정을 그대로 가져 검사를 바로 통과한다 — 클립 없는 빈 이벤트를 만들면 저장이 막힌다(FMOD 의 Duplicate Event).
             fixed_string<constant::buffer::kMax128> baseName;
-            formatstring( baseName.data(), baseName.capacity(), "%#_Copy", _eventName.view() );
+            baseName.assignFormat( "%#_Copy", _eventName.view() );
             hashed_string newName = hashed_string( baseName.view() );
             for ( uint32 suffix = 2; _library.findEvent( newName ) != nullptr; ++suffix )
             {
                 fixed_string<constant::buffer::kMax128> candidate;
-                formatstring( candidate.data(), candidate.capacity(), "%#%#", baseName, suffix );
+                candidate.assignFormat( "%#%#", baseName, suffix );
                 newName = hashed_string( candidate.view() );
             }
             AudioEventDef copy = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
@@ -261,7 +261,7 @@ namespace sw::editor
         if ( seconds < 0.0f )
             return string{ SW_LOCKEY( "EditorAudioEvents", "RemainingLoop" ) };
         fixed_string<constant::buffer::kMax32> text;
-        formatstring( text.data(), text.capacity(), "%# s", Fmt( seconds, Format().precision( 2 ) ) );
+        text.assignFormat( "%# s", Fmt( seconds, Format().precision( 2 ) ) );
         return string{ text.view() };
     }
 

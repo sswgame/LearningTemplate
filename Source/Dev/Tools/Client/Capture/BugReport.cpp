@@ -95,8 +95,8 @@ namespace sw
             static string formatFloat3( const float3& value )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text.data(), text.capacity(), "%# %# %#", Fmt( value._x, Format().precision( 5 ) ), Fmt( value._y, Format().precision( 5 ) ),
-                              Fmt( value._z, Format().precision( 5 ) ) );
+                text.assignFormat( "%# %# %#", Fmt( value._x, Format().precision( 5 ) ), Fmt( value._y, Format().precision( 5 ) ),
+                                   Fmt( value._z, Format().precision( 5 ) ) );
                 return string( text.view() );
             }
 

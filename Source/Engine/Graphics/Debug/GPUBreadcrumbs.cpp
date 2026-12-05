@@ -41,7 +41,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( id == 0 || id > _count )
             return false;
-        formatstring( pOutName, capacity, "%#", _arrName[id - 1].c_str() );
+        formatTruncated( pOutName, capacity, "%#", _arrName[id - 1].c_str() );
         return true;
     }
 
@@ -139,7 +139,7 @@ namespace sw
             {
                 ++reported;
                 SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastCompleted", "Device lost (%#): the last pass the GPU completed was '%#' (breadcrumb %#)", pBackendName, arrName, report._lastCompletedID );
-                formatstring( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName );
+                formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName );
                 if ( pCrashHandler != nullptr )
                 {
                     pCrashHandler->addBreadcrumb( arrLine );
@@ -161,7 +161,7 @@ namespace sw
             }
             ++reported;
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPULast", "Device lost (%#): the GPU was running the pass '%#' (breadcrumb %#, started but not completed)", pBackendName, arrName, id );
-            formatstring( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName );
+            formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName );
             // 크래시 문맥은 키 하나에 값 하나다 - 첫 "돌던 패스" 를 마지막 패스(원인 후보)로 싣는다. 모두 빵부스러기에 남는다.
             if ( pCrashHandler != nullptr )
             {
@@ -177,7 +177,7 @@ namespace sw
         if ( resolve( getLastRecordedID(), arrName, sizeof( arrName ) ) )
         {
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastPass", "Device lost (%#): the last pass recorded on the CPU was '%#'", pBackendName, arrName );
-            formatstring( arrLine, sizeof( arrLine ), "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName );
+            formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName );
             if ( pCrashHandler != nullptr )
             {
                 pCrashHandler->addBreadcrumb( arrLine );
