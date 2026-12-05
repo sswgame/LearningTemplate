@@ -50,6 +50,16 @@ namespace sw::editor
         ImportParams,    ///< 오브젝트 대신 고른 에셋이 임포트 원본이다 — 그 임포트 설정(`InspectorImportEditModel`)
     };
 
+    /** @brief 프리팹 연결 줄의 단추입니다. */
+    enum class InspectorPrefabAction : uint8
+    {
+        Apply,
+        Revert,
+        Unlink,
+        ApplyToOuter, ///< 중첩 부품의 수정을 바깥 인스턴스의 프리팹에 적용한다
+        Count,
+    };
+
     /**
      * @brief 컴포넌트 카드 목록의 그리기 정책입니다. 카드 틀 하나(`InspectorPanel::drawComponentCards`)가 내용(단일 · 다중 · 미리보기)마다 이 값만 보고 그린다.
      * @details 언리얼 DetailsView 가 뷰 인자(`FDetailsViewArgs`)만 바꿔 같은 틀을 여러 창에 쓰는 자리다. 오브젝트 하나를 보는 카드(단일 · 미리보기)는 씬만 다르고
@@ -174,6 +184,8 @@ namespace sw::editor
         void revertToPrefab( uint64 objectID );
         void unlinkPrefab( uint64 objectID );
         void applyToOuterPrefab( uint64 objectID );
+        /** @brief 프리팹 단추 @p action 의 툴팁 키(`SW_LOCKEYREF`)입니다. 단추마다 한 곳에서 정해 다른 단추의 설명을 빌려 쓰지 않는다(테스트가 겹침을 본다). */
+        [[nodiscard]] static const utf8* getPrefabActionTooltipKey( InspectorPrefabAction action );
         /** @brief 씬 인스턴스의 차이를 앵커의 `<Part>` 로 저장합니다(활성 씬 저장). */
         void applyInstanceOverrides();
         /** @brief 오브젝트 @p objectID 를 데이터 레이어 @p layerName 에 넣거나(@p bOn) 뺍니다. */

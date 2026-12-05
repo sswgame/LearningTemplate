@@ -435,6 +435,19 @@ SW_TEST_CASE( DataTableViewModelTest, TranslationLengthCountsCharactersNotBytes 
     SW_EXPECT_TRUE( record.isTranslationTooLong( 0 ) );
 }
 
+// 표를 고치는 도구가 끝났는데 화면 표가 dirty 면 다시 읽기를 건너뛰고 아무 말이 없어, 다음 저장이 도구 결과를 덮었다.
+SW_TEST_CASE( DataTableViewModelTest, ToolFinishWithUnsavedEditsIsAConflict )
+{
+    using Tool   = DataTableViewModel::LocalizationTool;
+    using Finish = DataTableViewModel::LocalizationToolFinish;
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::GatherText, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ImportPo, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::GatherText, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ImportPo, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::CheckText, true ) == Finish::Keep ); // 표를 고치지 않는 도구다
+    SW_EXPECT_TRUE( DataTableViewModel::decideToolFinish( Tool::ExportPo, false ) == Finish::Keep );
+}
+
 // 결함: 읽기가 도는 사이 다른 프로젝트를 고르면 앞 프로젝트의 표를 받아, 콤보와 표 · 저장 대상이 어긋났다.
 SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 {

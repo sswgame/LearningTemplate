@@ -31,3 +31,14 @@ SW_TEST_CASE( MaterialViewModelTest, CommitNameNotifiesOnceWithItsName )
     SW_EXPECT_FALSE( model.setProperty( missing ) );
     SW_EXPECT_EQUAL( count, 1u );
 }
+
+/** @brief [MaterialViewModelTest] 값 글은 float32 를 깎지 않는다(유효 6 자리 `%g` 면 0.12345679 가 0.123457 이 된다) */
+SW_TEST_CASE( MaterialViewModelTest, WriteFloatsKeepsFloat32Precision )
+{
+    const float32 arrValue[4] = { 0.12345679f, 1.0f, -2.5f, 123456.79f };
+    string        written;
+    MaterialViewModel::writeFloats( written, arrValue, 1 );
+    SW_EXPECT_TRUE( written == "0.12345679" );
+    MaterialViewModel::writeFloats( written, arrValue, 4 );
+    SW_EXPECT_TRUE( written == "0.12345679,1,-2.5,123456.79" );
+}

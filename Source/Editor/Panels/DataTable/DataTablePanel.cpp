@@ -194,7 +194,10 @@ namespace sw::editor
         }
 
         drawLocalizationTools();
-        drawLocalizationTable();
+        {
+            const EditorChromeScope readOnlyScope = EditorChrome::beginDisabled( _model.isLocalizationToolRunning() ); // 도구가 표 파일을 쓰는 동안 칸 편집은 그 결과와 부딪힌다
+            drawLocalizationTable();
+        }
         _model.flushRecordEdit(); // 놓은 편집을 한 단계로 올린다
     }
 

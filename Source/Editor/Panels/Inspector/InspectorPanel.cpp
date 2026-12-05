@@ -353,26 +353,31 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", _state._prefabPath.c_str() );
 
+        const auto drawPrefabTooltip = []( InspectorPrefabAction action )
+        {
+            const utf8* const pKey = InspectorViewModel::getPrefabActionTooltipKey( action );
+            EditorWidgets::drawTooltip( LocalizedText::find( pKey, pKey ) );
+        };
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
             _viewModel.applyToPrefab( _state._objectID );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToPrefab" ) );
+        drawPrefabTooltip( InspectorPrefabAction::Apply );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertToPrefab" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertToPrefab" ) );
+        drawPrefabTooltip( InspectorPrefabAction::Revert );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unlink" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "UnlinkPrefab" ) );
+        drawPrefabTooltip( InspectorPrefabAction::Unlink );
 
         // 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다 — 부품의 수정이 바깥 프리팹의 노드 오버라이드(`<Part>` 포함)가 된다.
         if ( _state._bHasOuter == SW_TRUE )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
                 _viewModel.applyToOuterPrefab( _state._objectID );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToPrefab" ) );
+            drawPrefabTooltip( InspectorPrefabAction::ApplyToOuter );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s: %s", _state._outerName.c_str(), _state._outerPrefabPath.c_str() );
         }

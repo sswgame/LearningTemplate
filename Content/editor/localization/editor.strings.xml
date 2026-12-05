@@ -6850,7 +6850,12 @@
 		</entry>
 		<entry key="EditorInspector.ApplyToPrefab" source="Save this object's changes to the source prefab file">
 			<origins>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.ApplyToOuterPrefab" source="Save this part's changes to the outer prefab file">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.CallFailedArgumentMismatch"
@@ -7032,7 +7037,7 @@
 		</entry>
 		<entry key="EditorInspector.RevertToPrefab" source="Revert this object to the contents of the source prefab file">
 			<origins>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.SceneInstance" source="This object is part of another scene placed in this one">
@@ -7080,7 +7085,7 @@
 		<entry key="EditorInspector.UnlinkPrefab"
 		       source="Break the link to the prefab and turn this into a standalone object">
 			<origins>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.Unparent" source="Detach from the parent object and move to the scene root">

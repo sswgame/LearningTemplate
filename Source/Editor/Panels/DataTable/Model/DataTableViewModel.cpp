@@ -241,9 +241,33 @@ namespace sw::editor
             SW_LOG_INFO_ID( "DataTablePanel.LocalizationToolDone", "Localization tool finished: %#", _localizationToolStatus );
         else
             SW_LOG_WARNING_ID( "DataTablePanel.LocalizationToolFailed", "Localization tool failed: %#", _localizationToolStatus );
-        const bool bWritesTables = _runningTool == LocalizationTool::GatherText || _runningTool == LocalizationTool::ImportPo;
-        if ( bWritesTables && _bLocalizationDirty == SW_FALSE )
-            reloadLocalization(); // 도구가 표 파일을 고쳤다
+        switch ( decideToolFinish( _runningTool, _bLocalizationDirty != SW_FALSE ) )
+        {
+            case LocalizationToolFinish::Keep:
+            {
+                break;
+            }
+            case LocalizationToolFinish::Reload:
+            {
+                reloadLocalization();
+                break;
+            }
+            case LocalizationToolFinish::Conflict:
+            {
+                // 그대로 두면 다음 저장이 도구 결과를 덮고, 다시 읽으면 편집을 잃는다 — 고르는 것은 사용자다(언리얼 · 유니티의 "디스크에서 바뀜" 알림과 같다).
+                SW_LOG_WARNING_ID( "DataTablePanel.LocalizationToolConflict", "Localization tool rewrote the tables while the table had unsaved edits - Revert loads the tool's result, Save overwrites it" );
+                _localizationToolStatus = "Conflict - the tool rewrote the tables; Revert to load them or Save to overwrite them";
+                break;
+            }
+        }
+    }
+
+    DataTableViewModel::LocalizationToolFinish DataTableViewModel::decideToolFinish( LocalizationTool tool, bool bDirty )
+    {
+        const bool bWritesTables = tool == LocalizationTool::GatherText || tool == LocalizationTool::ImportPo;
+        if ( bWritesTables == false )
+            return LocalizationToolFinish::Keep;
+        return bDirty ? LocalizationToolFinish::Conflict : LocalizationToolFinish::Reload;
     }
 
     void DataTableViewModel::pollBackgroundJobs()
@@ -376,7 +400,7 @@ namespace sw::editor
 
     bool DataTableViewModel::addKey( string_view key )
     {
-        if ( key.empty() || _localizationSheet._listTablePath.empty() )
+        if ( key.empty() || _localizationSheet._listTablePath.empty() || isLocalizationToolRunning() )
             return false;
         for ( const LocalizationRecord& record : _localizationSheet._listRecord )
         {
@@ -396,7 +420,7 @@ namespace sw::editor
 
     void DataTableViewModel::deleteRecord( size_t recordIndex )
     {
-        if ( recordIndex >= _localizationSheet._listRecord.size() )
+        if ( recordIndex >= _localizationSheet._listRecord.size() || isLocalizationToolRunning() )
             return;
         pushRecordStep( "Delete Key", _localizationSheet._listRecord[recordIndex], nullopt, recordIndex );
         _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
@@ -437,6 +461,11 @@ namespace sw::editor
         // 고친 것이 없으면 쓰지 않는다 — 읽는 중의 빈 표나 그대로인 표로 파일을 다시 쓰고 실행 중인 게임을 다시 읽게 할 까닭이 없다.
         if ( _bLocalizationDirty == false )
             return;
+        if ( isLocalizationToolRunning() )
+        {
+            SW_LOG_WARNING_ID( "DataTablePanel.SaveWhileToolRunning", "Localization tables not saved: a localization tool is writing them - save again when it finishes" );
+            return;
+        }
         // 하나라도 쓰지 못했으면 dirty 를 지우지 않는다 — 저장 확인이 다시 묻는다.
         if ( EditorDataTableCommands::saveLocalizationProject( writer, _localizationSheet ) == false )
             return;

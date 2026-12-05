@@ -6658,10 +6658,15 @@ msgctxt "EditorInspector.ApplyInstanceOverrides"
 msgid "Save the scene: changes to instance members are written to the anchor as differences; the included scene file stays as it is"
 msgstr "씬을 저장합니다. 인스턴스 멤버의 변경은 앵커에 차이로 적히고, 넣은 씬 파일은 그대로입니다"
 
-#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
 msgctxt "EditorInspector.ApplyToPrefab"
 msgid "Save this object's changes to the source prefab file"
 msgstr "현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
+
+#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
+msgctxt "EditorInspector.ApplyToOuterPrefab"
+msgid "Save this part's changes to the outer prefab file"
+msgstr "이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedArgumentMismatch"
@@ -6835,7 +6840,7 @@ msgctxt "EditorInspector.RevertImportOverrideTooltip"
 msgid "Remove this asset's override and use the folder rule's value"
 msgstr "이 에셋의 덮어쓰기를 지우고 폴더 규칙의 값을 씁니다"
 
-#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
 msgctxt "EditorInspector.RevertToPrefab"
 msgid "Revert this object to the contents of the source prefab file"
 msgstr "프리팹 원본 파일의 내용으로 현재 오브젝트를 되돌립니다"
@@ -6881,7 +6886,7 @@ msgctxt "EditorInspector.TransientProperty"
 msgid "Transient property: not saved to disk"
 msgstr "Transient 프로퍼티: 디스크에 저장하지 않습니다"
 
-#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
 msgctxt "EditorInspector.UnlinkPrefab"
 msgid "Break the link to the prefab and turn this into a standalone object"
 msgstr "프리팹과의 연결을 끊고 독립된 일반 오브젝트로 변환합니다"

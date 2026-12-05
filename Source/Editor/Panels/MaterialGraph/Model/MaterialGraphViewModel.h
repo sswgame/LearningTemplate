@@ -54,7 +54,7 @@ namespace sw::editor
         void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
         static constexpr uint32 kPinScale = 256;
-        /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. */
+        /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. 쪽마다 핀이 이보다 많으면 id 가 겹치므로 `rebuildPins` 가 넘는 핀을 오류로 알리고 뗀다. */
         static constexpr uint32 kOutputPinBase = 128;
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. */
         static constexpr float32 kMoveEpsilon = 0.5f;
@@ -85,9 +85,15 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 캔버스 편집
         // ------------------------------------------------------------------------------
-        [[nodiscard]] static uint32 makeNodeID( uint32 nodeIndex ) { return static_cast<uint32>( nodeIndex ) + 1; }
-        [[nodiscard]] static uint32 makeInputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + static_cast<uint32>( slot ); }
-        [[nodiscard]] static uint32 makeOutputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + kOutputPinBase + static_cast<uint32>( slot ); }
+        /**
+         * @brief 노드 @p nodeIndex 의 캔버스 id 입니다. 노드가 있는 동안 바뀌지 않는다(언리얼 `UEdGraphNode::NodeGuid` 자리).
+         * @details 배열 번호로 id 를 만들면 앞 노드를 지울 때 뒤 노드 id 가 밀려 캔버스 위치 · 고름이 다른 노드로 간다.
+         */
+        [[nodiscard]] uint32 makeNodeID( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._nodeID; }
+        [[nodiscard]] uint32 makeInputPinID( uint32 nodeIndex, uint32 slot ) const { return makeNodeID( nodeIndex ) * kPinScale + slot; }
+        [[nodiscard]] uint32 makeOutputPinID( uint32 nodeIndex, uint32 slot ) const { return makeNodeID( nodeIndex ) * kPinScale + kOutputPinBase + slot; }
+        /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
         /** @brief 핀 id 를 풉니다. 지금 사본에 없는 핀이면 false 입니다. */
         [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
         /** @brief 노드의 입력 핀들입니다(종류 선언, 하위 그래프는 그 파일). 편집이 바뀔 때만 다시 만든다. */
@@ -143,6 +149,8 @@ namespace sw::editor
         {
             vector<MaterialGraphPinInfo> _listInput;
             vector<MaterialGraphPinInfo> _listOutput;
+            string                       _nodeName; ///< 다시 만들 때 같은 이름의 노드가 `_nodeID` 를 이어 받는다
+            uint32                       _nodeID{ 0 };
         };
 
         ToolAssetLoadResult readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
@@ -160,10 +168,11 @@ namespace sw::editor
         MaterialGraphDef            _graph;
         MaterialGraphNodeLibrary    _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
         MaterialGraphCompileResult  _result;
-        MaterialViewModel           _preview;     ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>            _listNodePin; ///< 노드 번호와 같은 순서의 핀 표
-        string                      _basePath;    ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
-        string                      _previewPath; ///< 구에 건 미리보기 머티리얼
+        MaterialViewModel           _preview;         ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
+        vector<NodePins>            _listNodePin;     ///< 노드 번호와 같은 순서의 핀 표 · 캔버스 id
+        uint32                      _nextNodeID{ 1 }; ///< 다음 새 노드의 캔버스 id(지운 id 는 다시 쓰지 않는다). 새 문서에서 1 로 돌아간다
+        string                      _basePath;        ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
+        string                      _previewPath;     ///< 구에 건 미리보기 머티리얼
         MaterialGraphEdit           _pendingEdit;
         uint32                      _previewFramesLeft;
         ListSelection               _selectedNode;

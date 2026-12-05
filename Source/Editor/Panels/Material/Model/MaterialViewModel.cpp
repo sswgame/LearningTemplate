@@ -3,7 +3,7 @@
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/formatString.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
@@ -131,16 +131,15 @@ namespace sw::editor
 
     void MaterialViewModel::writeFloats( string& out, const float32* pValue, uint32 count )
     {
-        fixed_string<constant::buffer::kMax128> textBuffer;
-        if ( count == 1 )
-            textBuffer.assignFormat( "%g", pValue[0] );
-        else if ( count == 2 )
-            textBuffer.assignFormat( "%g,%g", pValue[0], pValue[1] );
-        else if ( count == 3 )
-            textBuffer.assignFormat( "%g,%g,%g", pValue[0], pValue[1], pValue[2] );
-        else if ( count >= 4 )
-            textBuffer.assignFormat( "%g,%g,%g,%g", pValue[0], pValue[1], pValue[2], pValue[3] );
-        out = textBuffer.c_str();
+        // float32 의 가장 짧은 왕복 표기로 써서 다시 읽으면 같은 값이다(`%g` 의 유효 6 자리는 끌 때마다 값을 깎는다).
+        out.clear();
+        const uint32 writeCount = count < 4 ? count : 4;
+        for ( uint32 index = 0; index < writeCount; ++index )
+        {
+            if ( index > 0 )
+                out += ',';
+            StringUtil::appendNumber( out, pValue[index] );
+        }
     }
 
     void MaterialViewModel::populateScene( Scene& scene )
