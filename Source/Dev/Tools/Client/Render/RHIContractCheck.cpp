@@ -85,12 +85,7 @@ namespace sw
             /** @brief 한 픽셀 @p column 만 덮는 뷰포트입니다. */
             static RHIViewport makeColumnViewport( uint32 column )
             {
-                RHIViewport viewport{};
-                viewport._x      = static_cast<float32>( column );
-                viewport._y      = 0.0f;
-                viewport._width  = 1.0f;
-                viewport._height = 1.0f;
-                return viewport;
+                return RHIViewport{ static_cast<float32>( column ), 0.0f, 1.0f, 1.0f };
             }
 
             static bool isPixel( const vector<uint8>& listByte, uint32 column, const uint8 ( &arrExpected )[kColorChannels] )

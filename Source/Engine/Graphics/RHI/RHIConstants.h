@@ -24,6 +24,8 @@ namespace sw
          *          `IRHIDevice::getBackBufferFormat()` 으로 실제 채택한 값을 보고해야 한다.
          */
         inline constexpr RHIFormat kBackBufferFormat = RHIFormat::R8G8B8A8_UNORM;
+        /** @brief 스왑체인 백버퍼 수입니다(트리플 버퍼링). 서술 기본값과 기동이 같은 값을 읽는다. */
+        inline constexpr uint32 kBackBufferCount = 3;
 
         /**
          * @brief 오프스크린 컬러 타깃(에디터 게임 뷰 등)의 기본 포맷입니다.

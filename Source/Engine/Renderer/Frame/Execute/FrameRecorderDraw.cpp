@@ -87,9 +87,15 @@ namespace sw
         const bool bInvalidPassTargets = _pDevice == nullptr || context._pCmd == nullptr || pColorNames == nullptr || colorCount == 0;
         if ( bInvalidPassTargets )
             return false;
+        // 앞 칸만 걸고 열면 뒤 출력이 빠진 그림이 된다. 패스를 통째로 건너뛴다(`RHIRenderPassBeginInfo::colors` 와 같은 규칙).
+        if ( colorCount > kMaxColorAttachments )
+        {
+            SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetOverflow", "The pass writing '%#' has %# color outputs, at most %# - skipping the pass", pColorNames[0].c_str(), colorCount, kMaxColorAttachments );
+            return false;
+        }
 
         const TransientAttachmentPool::Attachment depth       = depthName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( depthName );
-        const uint32                              targetCount = colorCount > kMaxColorAttachments ? kMaxColorAttachments : colorCount;
+        const uint32                              targetCount = colorCount;
         RHIRenderPassColorTarget                  arrColor[kMaxColorAttachments]{};
         uint32                                    width       = activePool().getWidth();
         uint32                                    height      = activePool().getHeight();
@@ -143,10 +149,7 @@ namespace sw
         const uint32 height = _pActiveView->scaleToRect( targetHeight, bViewSized, space, false );
         if ( width == targetWidth && height == targetHeight )
             return;
-        RHIViewport viewport{};
-        viewport._width  = static_cast<float32>( width );
-        viewport._height = static_cast<float32>( height );
-        context._pCmd->setViewport( viewport );
+        context._pCmd->setViewport( RHIViewport{ static_cast<float32>( width ), static_cast<float32>( height ) } );
         context._pCmd->setScissorRect( RHIScissorRect{ 0, 0, width, height } );
     }
 
@@ -232,12 +235,8 @@ namespace sw
 
     void FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
     {
-        RHIViewport viewport{};
-        viewport._x      = static_cast<float32>( tile._cell._x );
-        viewport._y      = static_cast<float32>( tile._cell._y );
-        viewport._width  = static_cast<float32>( tile._cell._size );
-        viewport._height = static_cast<float32>( tile._cell._size );
-        context._pCmd->setViewport( viewport );
+        const float32 cellSize = static_cast<float32>( tile._cell._size );
+        context._pCmd->setViewport( RHIViewport{ static_cast<float32>( tile._cell._x ), static_cast<float32>( tile._cell._y ), cellSize, cellSize } );
         // 타일 행렬은 루트 상수로 싣는다(bindForDraw) — 명령에 값이 들어가 타일끼리 덮지 않고, PassCB 칸을 타일마다 새로 잡지 않는다.
         context._drawRoot._matrix = tile._viewProj;
     }
@@ -1081,12 +1080,8 @@ namespace sw
         const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
         for ( const ShadowTileRef& tile : inoutState._listShadowTile )
         {
-            RHIViewport viewport{};
-            viewport._x      = static_cast<float32>( tile._pTile->_cell._x );
-            viewport._y      = static_cast<float32>( tile._pTile->_cell._y );
-            viewport._width  = static_cast<float32>( tile._pTile->_cell._size );
-            viewport._height = static_cast<float32>( tile._pTile->_cell._size );
-            context._pCmd->setViewport( viewport );
+            const float32 cellSize = static_cast<float32>( tile._pTile->_cell._size );
+            context._pCmd->setViewport( RHIViewport{ static_cast<float32>( tile._pTile->_cell._x ), static_cast<float32>( tile._pTile->_cell._y ), cellSize, cellSize } );
             const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
             context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
             drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argumentIndex, groupCount );
@@ -1180,12 +1175,7 @@ namespace sw
             uint32 cellY{ 0 };
             uint32 cellSize{ 0 };
             LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
-            RHIViewport viewport{};
-            viewport._x      = static_cast<float32>( cellX );
-            viewport._y      = static_cast<float32>( cellY );
-            viewport._width  = static_cast<float32>( cellSize );
-            viewport._height = static_cast<float32>( cellSize );
-            _pCmd->setViewport( viewport );
+            _pCmd->setViewport( RHIViewport{ static_cast<float32>( cellX ), static_cast<float32>( cellY ), static_cast<float32>( cellSize ), static_cast<float32>( cellSize ) } );
             context._resourceRegistry.reset();
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             drawFullscreen( context, pso );

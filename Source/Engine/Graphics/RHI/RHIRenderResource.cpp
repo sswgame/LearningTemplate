@@ -160,10 +160,10 @@ namespace sw
         } );
     }
 
-    void RHIRenderResource::initAllForDevice( IRHIDevice* pDevice )
+    uint32 RHIRenderResource::initAllForDevice( IRHIDevice* pDevice )
     {
         if ( pDevice == nullptr )
-            return;
+            return 0;
         // 1) 디바이스 없는 준비(텍스처 파일 읽기 · 해석)를 워커에 나눈다. 통보 안에서 텍스처마다 디스크를 읽으면 백엔드 교체가 텍스처 수만큼 직렬이 된다.
         //    잠금은 사본을 뜰 때만 쥔다. 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 대신 돌므로, 잠금을 쥔 채 기다리면 같은 잠금에서 교착한다.
         {
@@ -184,10 +184,13 @@ namespace sw
             PrepareJob job{ listResource.data() };
             engine::parallelFor( static_cast<uint32>( listResource.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
         }
-        // 2) GPU 생성은 디바이스를 쓰는 이 스레드에서 차례로 한다. 실패는 각 리소스가 자기 코드에서 로그로 남긴다. 여기서 세어 봐야 어느 리소스인지 모르는 한 줄만 늘어난다.
-        broadcastInternal( [pDevice]( RHIRenderResource* pResource )
+        // 2) GPU 생성은 디바이스를 쓰는 이 스레드에서 차례로 한다. 어느 리소스인지는 리소스가 자기 로그로 남기고, 여기서는 실패 수를 세어 부른 쪽이 교체를 멈추게 한다.
+        uint32 failedCount = 0;
+        broadcastInternal( [pDevice, &failedCount]( RHIRenderResource* pResource )
         {
-            (void)pResource->initRHI( pDevice ); // 실패는 리소스가 자기 코드에서 로그로 남긴다(위 설명)
+            if ( pResource->initRHI( pDevice ) == false )
+                ++failedCount;
         } );
+        return failedCount;
     }
 } // namespace sw

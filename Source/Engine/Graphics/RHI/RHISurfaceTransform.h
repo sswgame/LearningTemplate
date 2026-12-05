@@ -107,7 +107,7 @@ namespace sw
         {
             const float32 physicalWidth  = static_cast<float32>( getPhysicalExtent()._width );
             const float32 physicalHeight = static_cast<float32>( getPhysicalExtent()._height );
-            RHIViewport   mapped{};
+            RHIViewport   mapped{ viewport._x, viewport._y, viewport._width, viewport._height }; // Identity
             mapped._minDepth = viewport._minDepth;
             mapped._maxDepth = viewport._maxDepth;
             switch ( _transform )
@@ -122,10 +122,8 @@ namespace sw
                 }
                 case RHISurfaceTransform::Rotate180:
                 {
-                    mapped._x      = physicalWidth - viewport._width - viewport._x;
-                    mapped._y      = physicalHeight - viewport._height - viewport._y;
-                    mapped._width  = viewport._width;
-                    mapped._height = viewport._height;
+                    mapped._x = physicalWidth - viewport._width - viewport._x;
+                    mapped._y = physicalHeight - viewport._height - viewport._y;
                     return mapped;
                 }
                 case RHISurfaceTransform::Rotate270:
@@ -141,10 +139,6 @@ namespace sw
                     break;
                 }
             }
-            mapped._x      = viewport._x;
-            mapped._y      = viewport._y;
-            mapped._width  = viewport._width;
-            mapped._height = viewport._height;
             return mapped;
         }
     };

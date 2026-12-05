@@ -82,7 +82,7 @@ namespace sw
     public:
         /** @brief 컬러 타깃 하나로 엽니다. 크기는 타깃 크기다(`setExtent` 로 좁힐 수 있다). */
         [[nodiscard]] static RHIRenderPassBeginInfo color( RHITextureHandle target, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor );
-        /** @brief 컬러 타깃 여럿(MRT)으로 엽니다. @p count 가 `kMaxColorAttachments` 를 넘으면 넘는 몫을 버리고 알린다. */
+        /** @brief 컬러 타깃 여럿(MRT)으로 엽니다. @p count 가 `kMaxColorAttachments` 를 넘으면 알리고, 그 정보로는 패스가 열리지 않는다(앞 칸만 걸지 않는다). */
         [[nodiscard]] static RHIRenderPassBeginInfo colors( const RHIRenderPassColorTarget* pTargets, uint32 count );
         /**
          * @brief 스왑체인 @p pSwapChain 의 백버퍼로 엽니다. nullptr 이면 메인 창이다.

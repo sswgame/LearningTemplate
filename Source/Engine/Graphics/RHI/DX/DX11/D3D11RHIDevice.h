@@ -142,7 +142,7 @@ namespace sw
         void detachCommandRecordingInternal() override;
 
         /** @brief 스왑체인 백버퍼를 새 크기로 다시 만듭니다. */
-        void resizeInternal( RHILogicalExtent extent ) override;
+        [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief DXGI 는 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정한다. 그래서 개발 강제 HDR 출력을 받는다. */
@@ -540,8 +540,8 @@ namespace sw
          * @details 다른 창은 이 프레임에 처음 쓰일 때 백버퍼를 잡고(FLIP_DISCARD 라 매 프레임 다시 잡는다) `endFrame` 의 표시 목록에 오른다.
          */
         D3D11RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
-        /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓고 크기를 바꿉니다. */
-        void resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
+        /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓고 크기를 바꿉니다. 못 바꿨으면 옛 크기로 뷰를 다시 잡고 false 입니다. */
+        [[nodiscard]] bool resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). */
         void releaseSwapChainReferences( D3D11RHISwapChain& swapChain );
 

@@ -187,12 +187,15 @@ namespace sw
     RHIRenderPassBeginInfo RHIRenderPassBeginInfo::colors( const RHIRenderPassColorTarget* pTargets, uint32 count )
     {
         RHIRenderPassBeginInfo beginInfo{};
+        RHIRenderPassInfo&     info = beginInfo._info;
         if ( count > kMaxColorAttachments )
         {
-            SW_LOG_ERROR_ID( "RHI.RenderPassColorOverflow", "render pass has %# color targets, at most %# - the rest are dropped", count, kMaxColorAttachments );
-            count = kMaxColorAttachments;
+            // 앞 칸만 걸고 열면 셰이더가 쓰는 뒤 타깃이 빠진 채 그린다. 컬러 0 번 핸들 하나로 두어 `beginRenderPass` 가 열지 않고 알리게 한다.
+            SW_LOG_ERROR_ID( "RHI.RenderPassColorOverflow", "render pass has %# color targets, at most %# - the pass is not opened", count, kMaxColorAttachments );
+            info._colorTargetCount = 1;
+            info._bBindColor       = SW_TRUE;
+            return beginInfo;
         }
-        RHIRenderPassInfo& info = beginInfo._info;
         for ( uint32 colorIndex = 0; colorIndex < count; ++colorIndex )
         {
             info._arrColorTarget[colorIndex] = pTargets[colorIndex]._texture;

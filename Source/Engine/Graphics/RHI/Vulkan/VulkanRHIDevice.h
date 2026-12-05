@@ -207,7 +207,7 @@ namespace sw
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
 
         /** @brief 크기를 기록하고, 스왑체인 재생성은 beginFrame 까지 미룹니다. */
-        void               resizeInternal( RHILogicalExtent extent ) override;
+        [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override;
         /** @brief 주 스왑체인이 HDR10 이면 마지막 마스터링 값(`_displayMetadata`)을 `vkSetHdrMetadataEXT` 로 알립니다 — 색 공간을 바꿀 때와 스왑체인을 다시 만들 때마다. */

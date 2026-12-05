@@ -72,7 +72,7 @@ namespace sw
 
         uint8 _bBindless{ SW_FALSE };       ///< 디스크립터 인덱스 테이블 (드로우 시 바인드로 에뮬 가능)
         uint8 _bNativeBindless{ SW_FALSE }; ///< 하드웨어 디스크립터 인덱싱 / bindless 샘플링
-        uint8 _bCompute{ SW_TRUE };         ///< 컴퓨트 셰이더
+        uint8 _bCompute{ SW_FALSE };        ///< 컴퓨트 셰이더
         uint8 _bGPUCulling{ SW_FALSE };     ///< 컴퓨트 컬 + 인디렉트 인자 경로
         /**
          * @brief GPU 메시 모프입니다. 컴퓨트가 정점을 변형하고 정점 셰이더가 그 결과를 풀링합니다.
@@ -115,9 +115,9 @@ namespace sw
         /**
          * @brief 장치를 만든 스레드 밖의 전용 렌더 스레드가 이 장치로 기록 · 제출해도 되는지입니다(`RenderThread::start` 가 보고 거절한다).
          * @details DX11 · GL 처럼 컨텍스트가 스레드에 묶이는 장치도 렌더 스레드로 옮겨 붙이면 되므로 참이다. WebGPU 는 브라우저 JS 객체가 워커를 넘지 못해 거짓이다
-         *          (언리얼 `GRHISupportsRHIThread` 자리). 기본을 참으로 두는 것은 거짓인 백엔드가 WebGPU 하나이고 표에 그 값을 적기 때문이다.
+         *          (언리얼 `GRHISupportsRHIThread` 자리).
          */
-        uint8 _bDedicatedRenderThread{ SW_TRUE };
+        uint8 _bDedicatedRenderThread{ SW_FALSE };
         uint8 _bRequiresWindowRecreate{ SW_FALSE }; ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
          * @brief 상수 버퍼 페이지의 구간 쓰기(`writeConstantBufferSlice` · `updateConstantBufferSlice`)가 프레임 칸 없이 버퍼 그 자리에 가는지입니다(DX11 — `UpdateSubresource1(NO_OVERWRITE)`).
@@ -213,9 +213,9 @@ namespace sw
         uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         /**
          * @brief 장치가 켠 기능의 비트입니다(`RHIDeviceFeatureTable`, `RHIDeviceFeatureTable::makeBit` 의 합). PSO 공용 입구가 셰이더가 요구하는 기능(`RHICompiledShaderStage::_requiredFeatures`)과 대조한다.
-         * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드는 모두 켠 것으로 둔다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
+         * @details Vulkan 은 표로 켠 것이다. 셰이더 요구를 SPIR-V(Vulkan 대상)에서만 읽으므로 다른 백엔드의 능력 표는 모두 켠다(D3D · GL 은 이 기능들이 코어이고, WebGPU 셰이더 꾸러미는 읽지 않는다).
          */
-        RHIDeviceFeatureMask _deviceFeatures{ ~RHIDeviceFeatureMask{ 0 } };
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };
         /**
          * @brief 블릿이 RGBA8 ↔ BGRA8 UNORM 을 채널 순서를 바꿔 옮길 수 있는지입니다(`RHICheckedTextureBlit`).
          * @details Vulkan 은 두 형식의 최적 타일링에 BLIT_SRC · BLIT_DST 기능이 있을 때(`vkCmdBlitImage` 의 형식 변환), GL 은 늘 참이다(`glBlitFramebuffer` 는 정규화 형식끼리 바꿔 쓴다).
@@ -231,7 +231,10 @@ namespace sw
         /** @brief SDR 밖 출력(HDR10 · scRGB) 가운데 하나라도 받으면 true 입니다 — HDR 화면 출력의 PSO · RT 를 지을지 가른다. */
         [[nodiscard]] bool hasHDRDisplayOutput() const { return ( _displayOutputSupport & ~static_cast<uint32>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) ) ) != 0; }
 
-        /** @brief 기본값(컴퓨트만 켠 보수적 기본)으로 만듭니다. */
+        /**
+         * @brief 아무 능력도 없는 값으로 만듭니다. 백엔드 표(`RHIStaticCapabilities`)가 받는 칸을 하나씩 켠다.
+         * @details 기본을 거짓으로 두어 새 백엔드가 칸을 빠뜨리면 그 기능을 "없다" 로 읽는다. 빠뜨린 능력을 있다고 읽으면 장치가 못 하는 PSO · 스레드를 만든다.
+         */
         RHICapabilities() noexcept = default;
     };
 } // namespace sw

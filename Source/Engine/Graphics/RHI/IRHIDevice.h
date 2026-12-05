@@ -290,8 +290,9 @@ namespace sw
         /**
          * @brief 백버퍼(스왑체인)를 새 크기로 다시 만듭니다. `resize` 가 크기를 기록한 뒤 부릅니다.
          * @details @p extent 는 논리 크기다. 이미지를 미리 돌리는 백엔드는 이미지 크기를 `getSurfaceRotation().getPhysicalExtent()` 로 구한다.
+         * @return 버퍼를 새 크기로 못 만들어 옛 크기로 남았으면 false 입니다. `resize` 가 기록한 크기를 되돌려 버퍼와 짝을 맞춘다.
          */
-        virtual void resizeInternal( RHILogicalExtent extent ) = 0;
+        [[nodiscard]] virtual bool resizeInternal( RHILogicalExtent extent ) = 0;
         /**
          * @brief `setBackBufferColorSpace` 의 백엔드 훅입니다. GPU 는 이미 비었고 렌더 스레드 역할을 빌렸다. 능력 검사도 끝났다.
          * @details 기본은 SDR 만 내는 백엔드(GL · WebGPU)의 길이다 — 능력이 SDR 비트뿐이라 여기 오는 요청은 늘 `SRGBNonLinear` 이고 할 일이 없다.

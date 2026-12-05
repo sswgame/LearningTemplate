@@ -82,6 +82,7 @@ namespace sw
             // "드라이버를 모를 때의 보수적 기본값" 이지 "DX11 은 병렬로 기록하지 않는다" 가 아니다.
             // 둘을 혼동하면 병렬 테스트가 DX11 병렬 경로를 건너뛴다.
             caps._bParallelCommandRecording   = SW_FALSE;
+            caps._bDedicatedRenderThread      = SW_TRUE; // 즉시 컨텍스트를 렌더 스레드로 옮겨 쓴다
             caps._bConstantPageWritesInPlace  = SW_TRUE; // 페이지 구간 쓰기가 즉시 컨텍스트의 UpdateSubresource1(NO_OVERWRITE)다(프레임 칸이 없다)
             caps._bThreadSafeResourceCreation = SW_TRUE;
             caps._bThreadSafeBufferCreation   = SW_TRUE;
@@ -90,6 +91,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 셰이더 기능 대조는 SPIR-V 만 받는다(`RHICapabilities::_deviceFeatures`)
             caps._limits                      = kD3DLimits;
             return caps;
         }
@@ -106,6 +108,7 @@ namespace sw
             caps._bDrawIndirectCount          = SW_TRUE; // ExecuteIndirect 의 개수 버퍼(pCountBuffer)는 코어다
             caps._bFastIndirectDraw           = SW_TRUE;
             caps._bParallelCommandRecording   = SW_TRUE;
+            caps._bDedicatedRenderThread      = SW_TRUE;
             caps._bThreadSafeResourceCreation = SW_TRUE;
             caps._bThreadSafeBufferCreation   = SW_TRUE;
             caps._bWireframeFill              = SW_TRUE;
@@ -114,6 +117,7 @@ namespace sw
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             caps._limits                      = kD3DLimits;
             return caps;
         }
@@ -136,14 +140,16 @@ namespace sw
             // 풀이 리스트마다 따로여야 하는 이유는 VkCommandPool 이 외부 동기화 대상이기
             // 때문이다. DX12 의 커맨드 얼로케이터와 같은 제약이다.
             caps._bParallelCommandRecording   = SW_TRUE;
+            caps._bDedicatedRenderThread      = SW_TRUE;
             caps._bThreadSafeResourceCreation = SW_TRUE;
             caps._bThreadSafeBufferCreation   = SW_TRUE;
-            caps._bWireframeFill              = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
-            caps._bMaterialTessellation       = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
-            caps._bGraphicsShaderWrites       = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
-            caps._bGeometryStage              = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
-            caps._bTessellationStages         = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
-            caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
+            caps._bWireframeFill              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
+            caps._bMaterialTessellation       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
+            caps._bGraphicsShaderWrites       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
+            caps._bGeometryStage              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
+            caps._bTessellationStages         = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
+            caps._bWaveOperations             = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 표로 켠 기능으로 덮는다
             return caps;
         }
 
@@ -168,6 +174,7 @@ namespace sw
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bWireframeFill              = SW_FALSE;
             caps._bGraphicsShaderWrites       = SW_FALSE; // 그래픽스 단계 u 바인딩을 구현하지 않았다 — 셰이더 메시지 채널은 이 백엔드에서 켜지 않는다
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             return caps;
         }
 
@@ -186,6 +193,7 @@ namespace sw
             caps._bDrawIndirectCount        = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 glMultiDrawElementsIndirectCount 를 얻었는지로 덮는다
             caps._bFastIndirectDraw         = SW_TRUE;
             caps._bParallelCommandRecording = SW_FALSE;
+            caps._bDedicatedRenderThread    = SW_TRUE; // 컨텍스트를 렌더 스레드로 옮겨 붙인다
 #if defined( SW_PLATFORM_WINDOWS )
             caps._bRequiresWindowRecreate = SW_TRUE;
 #endif
@@ -196,6 +204,7 @@ namespace sw
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 GL_KHR_shader_subgroup 질의로 덮는다
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             caps._limits                      = makeOpenGLLimits();
             return caps;
         }

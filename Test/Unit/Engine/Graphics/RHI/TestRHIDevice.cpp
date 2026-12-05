@@ -141,8 +141,43 @@ SW_TEST_CASE( RHIRenderResourceTest, PrepareRunsOutsideTheRegistryLock )
     uint32              prepareCount = 0;
     OuterResource       resource{ &prepareCount };
     test::FakeRHIDevice device;
-    RHIRenderResource::initAllForDevice( &device );
+    (void)RHIRenderResource::initAllForDevice( &device ); // 이 테스트는 준비 횟수만 본다
     SW_EXPECT_EQUAL( 1u, prepareCount );
+}
+
+/**
+ * @brief [RHIRenderResourceTest] 새 디바이스에 다시 못 만든 리소스는 `initAllForDevice` 의 실패 수로 돌아온다(백엔드 교체가 그 수로 멈춘다)
+ * @details 레지스트리는 전역이라 다른 리소스가 있을 수 있어 실패 리소스가 없을 때의 수와 견준다. 변이: `initRHI` 결과를 버리면 두 수가 같아 진다.
+ */
+SW_TEST_CASE( RHIRenderResourceTest, InitFailureIsCountedForTheCaller )
+{
+    class FailingResource final : public RHIRenderResource
+    {
+    public:
+        void               releaseRHI( IRHIDevice* ) override {}
+        void               clearRHI( IRHIDevice* ) override {}
+        [[nodiscard]] bool initRHI( IRHIDevice* ) override { return false; }
+    };
+
+    test::FakeRHIDevice device;
+    const uint32        baseline = RHIRenderResource::initAllForDevice( &device );
+    FailingResource     failing;
+    SW_EXPECT_EQUAL( baseline + 1u, RHIRenderResource::initAllForDevice( &device ) );
+}
+
+/**
+ * @brief [RHIDeviceTest] 백엔드가 버퍼를 새 크기로 못 바꾸면 기록한 백버퍼 크기도 옛 값으로 남는다(렌더러가 버퍼와 다른 크기로 그리지 않는다)
+ * @details 변이: `resizeInternal` 결과를 버리고 새 크기를 남기면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( RHIDeviceTest, FailedResizeKeepsThePreviousExtent )
+{
+    test::FakeRHIDevice device;
+    device.resize( RHILogicalExtent{ 64, 32 } );
+    SW_REQUIRE_EQUAL( 64u, device.getBackBufferExtent()._width );
+    device._bResizeSucceeds = SW_FALSE;
+    device.resize( RHILogicalExtent{ 128, 96 } );
+    SW_EXPECT_EQUAL( 64u, device.getBackBufferExtent()._width );
+    SW_EXPECT_EQUAL( 32u, device.getBackBufferExtent()._height );
 }
 
 /**
@@ -163,6 +198,22 @@ SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
     const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( RHI::getBackendTypeName( outOfRange ) ) );
     SW_EXPECT_FALSE( RHIAvailability::isAvailable( outOfRange ) );
+}
+
+/**
+ * @brief [RHIDeviceTest] 능력 기본값은 아무것도 허용하지 않고, 백엔드 표가 컴퓨트 · 셰이더 기능 · 렌더 스레드를 직접 켠다(WebGPU 만 렌더 스레드가 없다)
+ * @details 표를 안 채운 새 백엔드가 능력을 "있다" 로 읽지 않게 한다. 변이: 기본을 참으로 되돌리면 첫 단언이, 표에서 켜기를 빼면 반복 안 단언이 진다.
+ */
+SW_TEST_CASE( RHIDeviceTest, DefaultCapabilitiesGrantNothing )
+{
+    const RHICapabilities none{};
+    SW_EXPECT_TRUE( none._bCompute == SW_FALSE && none._bDedicatedRenderThread == SW_FALSE && none._deviceFeatures == 0 );
+    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+    {
+        SW_EXPECT_TRUE_MSG( info._capabilities._bCompute != SW_FALSE, info._pName );
+        SW_EXPECT_TRUE_MSG( info._capabilities._deviceFeatures == ~RHIDeviceFeatureMask{ 0 }, info._pName );
+        SW_EXPECT_TRUE_MSG( ( info._capabilities._bDedicatedRenderThread != SW_FALSE ) == ( info._backend != RHIBackend::WebGPU ), info._pName );
+    }
 }
 
 /**

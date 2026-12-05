@@ -180,6 +180,7 @@ namespace sw::test
         uint8                       _bThreadSafeResourceCreation{ SW_FALSE };                                   /**< 능력 `_bThreadSafeResourceCreation` 으로 답할 값 */
         uint8                       _bThreadSafeBufferCreation{ SW_FALSE };                                     /**< 능력 `_bThreadSafeBufferCreation` 으로 답할 값 */
         uint8                       _bDedicatedRenderThread{ SW_TRUE };                                         /**< 능력 `_bDedicatedRenderThread` 로 답할 값 */
+        uint8                       _bResizeSucceeds{ SW_TRUE };                                                /**< `resizeInternal` 이 버퍼를 새 크기로 바꿨다고 답할지 */
         RHIFormat                   _sdrBackBufferFormatForTest{ constant::render::kBackBufferFormat };         /**< SDR 백버퍼 포맷(BGRA8 설정을 흉내 낸다) */
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
@@ -264,7 +265,7 @@ namespace sw::test
                 enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, []() {} ) );
             }
         }
-        void                resizeInternal( RHILogicalExtent ) override {}
+        [[nodiscard]] bool  resizeInternal( RHILogicalExtent ) override { return _bResizeSucceeds != SW_FALSE; }
         IRHISwapChain*      createSwapChainInternal( const RHISwapChainDesc& ) override { return nullptr; } // 창이 없다
         void                resizeSwapChainInternal( IRHISwapChain&, RHILogicalExtent ) override {}
         void                destroySwapChainInternal( IRHISwapChain& ) override {}
@@ -287,6 +288,8 @@ namespace sw::test
         RHICapabilities getCapabilities() const override
         {
             RHICapabilities caps{};
+            caps._bCompute                    = SW_TRUE; // 그리지 않으므로 컴퓨트 PSO 도 받는다
+            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
             caps._bThreadSafeResourceCreation = _bThreadSafeResourceCreation;
             caps._bThreadSafeBufferCreation   = _bThreadSafeBufferCreation;
             caps._bParallelCommandRecording   = _bParallelRecording;
@@ -610,7 +613,7 @@ namespace sw::test
         uint32                   _uavBarrierNativeCount{ 0 };   /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
         uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
         RHIPhysicalExtent        _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
-        RHIViewport              _viewport{};                   /**< 백엔드에 닿은 마지막 뷰포트 */
+        RHIViewport              _viewport{ 0.0f, 0.0f };       /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
         RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
         vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
         uint32                   _insideSuspendedPassMask{ 0 }; /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */

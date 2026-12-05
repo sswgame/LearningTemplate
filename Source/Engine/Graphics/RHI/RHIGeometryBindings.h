@@ -48,7 +48,7 @@ namespace sw
 
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );
-        /** @brief 인덱스 버퍼를 겁니다. 원소 크기는 2 가 아니면 4 로 둡니다. */
+        /** @brief 인덱스 버퍼를 겁니다. 원소 크기가 2 · 4 가 아니면 오류를 남기고 인덱스 버퍼를 비웁니다(다음 인덱스 드로우가 버려진다). */
         void setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset );
         /** @brief 정점 슬롯을 모두 비웁니다(`IRHICommandList::setPipelineState` 계약 — 정점 버퍼는 PSO 뒤에 건다). 인덱스 버퍼는 남긴다. */
         void clearVertexBuffers();

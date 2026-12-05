@@ -2093,16 +2093,17 @@ namespace sw
         }
     }
 
-    void VulkanRHIDevice::resizeInternal( RHILogicalExtent extent )
+    bool VulkanRHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         if ( _requestedExtent == extent )
-            return;
+            return true;
 
         _requestedExtent = extent;
 
-        // 아무 스레드에서나 재생성하지 않고 beginFrame 까지 미룬다.
+        // 아무 스레드에서나 재생성하지 않고 beginFrame 까지 미룬다. 재생성 실패는 그 자리가 알린다.
         if ( extent.isEmpty() == false )
             _bSwapChainDirty = 1;
+        return true;
     }
 
     bool VulkanRHIDevice::setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata )

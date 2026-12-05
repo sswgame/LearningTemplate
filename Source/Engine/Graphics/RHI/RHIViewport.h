@@ -22,12 +22,29 @@ namespace sw
     template <RHISurfaceSpace Space>
     struct RHISurfaceViewport
     {
-        float32 _x{ 0.0f };                                          ///< 뷰포트 좌상단 X
-        float32 _y{ 0.0f };                                          ///< 뷰포트 좌상단 Y
-        float32 _width{ constant::window::kDefaultViewportWidth };   ///< 뷰포트 너비
-        float32 _height{ constant::window::kDefaultViewportHeight }; ///< 뷰포트 높이 (양수; Vulkan이 부호 반전)
-        float32 _minDepth{ 0.0f };                                   ///< 최소 깊이 (0.0~1.0)
-        float32 _maxDepth{ 1.0f };                                   ///< 최대 깊이 (0.0~1.0)
+        float32 _x;                ///< 뷰포트 좌상단 X
+        float32 _y;                ///< 뷰포트 좌상단 Y
+        float32 _width;            ///< 뷰포트 너비
+        float32 _height;           ///< 뷰포트 높이 (양수; Vulkan이 부호 반전)
+        float32 _minDepth{ 0.0f }; ///< 최소 깊이 (0.0~1.0)
+        float32 _maxDepth{ 1.0f }; ///< 최대 깊이 (0.0~1.0)
+
+        /**
+         * @brief 원점 @p x · @p y 에서 크기 @p width × @p height 인 뷰포트입니다. 깊이는 0 ~ 1 입니다.
+         * @details 기본 생성자를 두지 않는다. 크기를 빠뜨린 뷰포트가 창 기본 크기(1280 × 720)로 그려 대상과 어긋나는 일을 컴파일에서 막는다.
+         */
+        constexpr RHISurfaceViewport( float32 x, float32 y, float32 width, float32 height ) noexcept
+            : _x{ x }
+            , _y{ y }
+            , _width{ width }
+            , _height{ height }
+        {
+        }
+        /** @brief 원점 (0, 0) 에서 크기 @p width × @p height 인 뷰포트입니다. */
+        constexpr RHISurfaceViewport( float32 width, float32 height ) noexcept
+            : RHISurfaceViewport{ 0.0f, 0.0f, width, height }
+        {
+        }
     };
     /** @brief 사용자가 보는 방향의 뷰포트입니다(화면 사각형). 화면 쓰기는 회전으로 옮긴 뒤 건다. */
     using RHILogicalViewport = RHISurfaceViewport<RHISurfaceSpace::Logical>;

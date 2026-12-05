@@ -319,12 +319,7 @@ namespace sw
     void IRHICommandContext::resetPassViewport()
     {
         // 앞 패스의 뷰포트 · 가위가 새지 않게 패스 전체로 연다.
-        RHIViewport viewport{};
-        viewport._width    = static_cast<float32>( _passExtent._width );
-        viewport._height   = static_cast<float32>( _passExtent._height );
-        viewport._minDepth = 0.0f;
-        viewport._maxDepth = 1.0f;
-        setViewport( viewport );
+        setViewport( RHIViewport{ static_cast<float32>( _passExtent._width ), static_cast<float32>( _passExtent._height ) } );
     }
 
     RHISurfaceRotation IRHICommandContext::getOpenPassSurfaceRotation() const

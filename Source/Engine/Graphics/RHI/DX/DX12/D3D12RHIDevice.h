@@ -301,9 +301,9 @@ namespace sw
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스를 반환합니다. */
         uint32 getTimestampBase() const { return _frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot; }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
-        void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
-        void markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
-        void resizeInternal( RHILogicalExtent extent ) override;
+        void               markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
+        void               markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
+        [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief DXGI 는 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정한다. 그래서 개발 강제 HDR 출력을 받는다. */
@@ -822,8 +822,8 @@ namespace sw
          * @details 다른 창은 이 프레임에 처음 쓰일 때 DXGI 가 정한 현재 백버퍼를 읽고 `endFrame` 의 표시 목록에 오른다.
          */
         D3D12RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
-        /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 새 크기로 다시 만듭니다(메인 · 다른 창 공통). */
-        void resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
+        /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 새 크기로 다시 만듭니다(메인 · 다른 창 공통). 못 바꿨으면 옛 크기로 다시 만들고 false 입니다. */
+        [[nodiscard]] bool resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). 부르는 쪽이 렌더 스레드 역할을 빌렸다. */
         void releaseSwapChainBuffersForRebuild( D3D12RHISwapChain& swapChain );
         /** @brief `ResizeBuffers` 뒤 백버퍼 RTV 를 다시 만들고 현재 백버퍼를 고릅니다. */
