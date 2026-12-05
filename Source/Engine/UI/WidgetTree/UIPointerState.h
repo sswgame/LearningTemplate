@@ -33,12 +33,16 @@ namespace sw
      * @details `process` 의 순서는 다음과 같다. (1) 잡은 위젯이 있으면 경로를 그 위젯까지의 조상 경로로 정하고(히트 테스트 안 함), 없으면 히트 테스트를 한다.
      *          (2) 기존 호버 경로와 비교해 빠진 쪽에 Leave(잎부터), 새로 들어온 쪽에 Enter(루트부터)를 알린다(경로를 타지 않는 알림 `Widget::onHoverChanged`).
      *          (3) 이벤트를 경로로 보내고 잡기와 놓기를 적용한다.
-     *          상태는 번호와 트리 포인터를 가지므로, 트리를 지우기 전에 `removeTree` 를 부른다(화면을 닫는 `UISubsystem` 이 한다).
+     *          호버 · 잡기 트리에는 이 상태의 자리를 적어 두고, 트리 소멸자가 `removeTree` 로 끊는다(포커스 관리자와 같은 길). 상태가 먼저 지워지면 제 자리를 뺀다.
      */
     class SW_API UIPointerState
     {
     public:
         UIPointerState();
+        ~UIPointerState();
+        /** @brief 복사본은 빈 상태로 시작합니다. 트리에 적힌 자리는 원본의 것이라 함께 옮기지 않는다(월드 위젯 컴포넌트 복제). */
+        UIPointerState( const UIPointerState& );
+        UIPointerState& operator=( const UIPointerState& );
 
         /** @brief 포인터 이벤트 하나를 @p tree 로 보냅니다(호버와 잡기 갱신 포함). */
         UIPointerResult process( WidgetTree& tree, const UIPointerEvent& event );
@@ -46,7 +50,7 @@ namespace sw
         void clearHover();
         /** @brief 잡은 위젯이 있으면 잡기를 끝내고 그 위젯에 알립니다(`Widget::onPointerCaptureLost`). 뗌을 전할 수 없게 됐을 때 부릅니다(게임이 마우스를 잠갔을 때). */
         void cancelCapture();
-        /** @brief @p tree 를 더 쓰지 않습니다. 그 트리의 호버와 잡기를 알림 없이 버립니다(트리를 지우기 직전에 부릅니다). */
+        /** @brief @p tree 를 더 쓰지 않습니다. 그 트리의 호버와 잡기를 알림 없이 버립니다(트리 소멸자와, 트리를 다시 지은 미리보기가 부릅니다). */
         void removeTree( const WidgetTree& tree );
 
         WidgetID            getCapturedWidget() const { return _captured; }
@@ -65,6 +69,8 @@ namespace sw
          * @return 잡기를 놓친 위젯(놓쳤으면, 아직 트리에 있으면)입니다.
          */
         Widget* setCapture( WidgetTree* pTree, const WidgetID& widget );
+        /** @brief 호버 · 잡기 트리가 바뀐 뒤 부릅니다. 더 가리키지 않는 @p pPrevious 에서 자리를 빼고, 지금 트리들에 자리를 적습니다. */
+        void relinkTree( WidgetTree* pPrevious );
 
     private:
         UIWidgetPath _hoverPath;

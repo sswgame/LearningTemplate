@@ -219,6 +219,22 @@ SW_TEST_CASE( UILayoutPanelsTest, GridChildOutsideTheTracksGoesToTheLastOneAndWa
     UITestUtil::expectRect( leaf, 10.0f, 0.0f, 20.0f, 100.0f );
 }
 
+// 트랙 정의가 없으면 슬롯 번호가 트랙 수를 정하지만 상한을 넘지 않는다(문서의 큰 번호 하나가 패스마다 수만 트랙을 만들지 않게).
+SW_TEST_CASE( UILayoutPanelsTest, GridImplicitTracksAreCapped )
+{
+    SW_EXPECT_LOG( "GridPanel.GridPanelChildrenOutside" );
+    WidgetTree       tree;
+    GridPanel&       grid = UITestUtil::setRoot<GridPanel>( tree );
+    WidgetLayoutSlot slot;
+    slot._column = 60000;
+    slot._row    = 60000;
+    (void)UITestUtil::addLeaf( grid, float2{ 1.0f, 1.0f }, slot );
+    (void)UITestUtil::layout( tree, float2{ 300.0f, 100.0f } );
+    SW_EXPECT_EQUAL( size_t{ GridPanel::kMaxImplicitTrackCount }, grid.getArrangedColumnSizes().size() );
+    SW_EXPECT_EQUAL( size_t{ GridPanel::kMaxImplicitTrackCount }, grid.getArrangedRowSizes().size() );
+    SW_EXPECT_EQUAL( 1u, GridPanelTestAccess::getOutOfRangeCellCount( grid ) );
+}
+
 // ---------------------------------------------------------------------- 흐름
 
 SW_TEST_CASE( UILayoutPanelsTest, WrapBreaksLinesWhenTheNextItemDoesNotFit )

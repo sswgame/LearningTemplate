@@ -47,7 +47,7 @@ namespace sw
      * @details 트랙 크기는 Fixed 면 값, Auto 면 넓이 1 인 자식들의 (원하는 크기 + 여백) 최댓값, Fill 이면 남은 길이를 가중치로 나눈 값이다.
      *          넓이가 2 이상인 자식은 덮은 트랙의 합이 모자라면, 모자란 만큼을 덮은 Auto 트랙들에 고르게 더한다(CSS Grid 의 완전한 알고리즘은 아니다).
      *          열을 먼저 정하고, 자식을 그 열 너비로 다시 측정해서 행을 정한다(줄 바꿈 텍스트가 칸 너비로 높이를 정한다).
-     *          트랙 정의가 없으면 자식들의 최대 행, 열 + 1 개의 Fill 트랙을 쓴다.
+     *          트랙 정의가 없으면 자식들의 최대 행, 열 + 1 개의 Fill 트랙을 쓴다(축마다 `kMaxImplicitTrackCount` 까지).
      *          트랙 밖의 행과 열 번호는 경고를 한 번 남기고 마지막 트랙에 놓는다. 원하는 크기를 구할 때 Fill 트랙은 Auto 처럼 내용 크기를 쓴다.
      */
     REFLECT( Category = "Layout", DisplayName = "Grid Panel", Tooltip = "Places children in cells of column and row tracks" )
@@ -55,6 +55,9 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+
+        /** @brief 트랙 정의가 없을 때 슬롯 번호로 만드는 한 축의 트랙 수 상한입니다. 슬롯 번호는 문서 값이라 이 상한이 패스마다의 할당을 묶는다. */
+        static constexpr uint32 kMaxImplicitTrackCount = 256;
 
         GridPanel();
         ~GridPanel() override;
