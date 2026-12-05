@@ -858,14 +858,17 @@ namespace sw
                                 softwareDesc.AdapterLuid.HighPart == deviceLuid.HighPart;
         }
 
+        // 루트 시그니처의 끝없는 텍스처 배열(bindless)은 Resource Binding Tier 2 이상이 있어야 만든다. 필수 기능이 없으면 경고 뒤 `DriverUnsupported` 로 물러나
+        // 다른 백엔드(DX11)로 넘어간다(GL 의 필수 기능 · 한도와 같은 정책). 로그만 남기고 이어 가면 루트 시그니처 생성에서 진다.
         D3D12_FEATURE_DATA_D3D12_OPTIONS featureData{};
-        if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &featureData, sizeof( featureData ) ) ) )
+        if ( FAILED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &featureData, sizeof( featureData ) ) ) || featureData.ResourceBindingTier < D3D12_RESOURCE_BINDING_TIER_2 )
         {
-            if ( featureData.ResourceBindingTier >= D3D12_RESOURCE_BINDING_TIER_3 )
-                SW_LOG_TRACE_ID( "D3D12.DeviceSupportsResourceBinding", "Device supports Resource Binding Tier 3 (Bindless)." );
-            else
-                SW_LOG_WARNING_ID( "D3D12.DeviceDoesNOTSupport", "Device does NOT support Resource Binding Tier 3. Fallback may be required." );
+            SW_LOG_WARNING_ID( "D3D12.ResourceBindingTierUnbounded", "The Direct3D 12 backend is unusable - Resource Binding Tier %# (unbounded texture arrays need Tier 2 or higher).",
+                               static_cast<uint32>( featureData.ResourceBindingTier ) );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
         }
+        SW_LOG_TRACE_ID( "D3D12.DeviceSupportsResourceBinding", "Device supports Resource Binding Tier %#.", static_cast<uint32>( featureData.ResourceBindingTier ) );
         // SM6.0 은 웨이브 연산을 보장하지 않는다 — 드라이버가 OPTIONS1 로 알린다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_d3d12_options1).
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 options1{};
         _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? 1 : 0;
@@ -2440,15 +2443,7 @@ namespace sw
         //  [6]     32비트 루트 상수 b0 space2 (set*RootConstants)
         //  정적 샘플러 s0..s7 (binding_slots.hlsli 4 의 세트), space0.
         // 비용: shaderslot::dx12::kRootSignatureDwords = 3*2 + 3*1 + 16 = 25 dword (한계 64). t/u 를 루트 디스크립터로 두면 51 이 된다.
-        {
-            D3D12_FEATURE_DATA_D3D12_OPTIONS featureData{};
-            if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &featureData, sizeof( featureData ) ) ) &&
-                 featureData.ResourceBindingTier < D3D12_RESOURCE_BINDING_TIER_2 )
-            {
-                SW_LOG_ERROR_ID( "D3D12.ResourceBindingTierUnbounded", "Resource Binding Tier %# - unbounded texture arrays need Tier 2 or higher.",
-                                 static_cast<uint32>( featureData.ResourceBindingTier ) );
-            }
-        }
+        // [5] 의 무제한 배열이 요구하는 Resource Binding Tier 2 는 장치를 만들 때 이미 봤다(못 미치면 DriverUnsupported).
 
         D3D12_ROOT_PARAMETER arrParam[kRootParameterCount]{};
         auto                 setRootDescriptor = [&]( uint32 paramIndex, D3D12_ROOT_PARAMETER_TYPE type, uint32 shaderRegister )
