@@ -221,7 +221,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
 
 /**
  * @brief [ConfigManagerTest] 기본 렌더 파이프라인 칸이 없거나 계열 밖 파일이면 엔진 설정 읽기가 진다(계열의 앞 파일로 대신하지 않는다)
- * @details 변이: `RenderSettings::validateRenderPipeline` 을 부르지 않으면 계열 밖 파일이 읽혀 첫 단언이 진다. 칸의 `Required` 를 빼면 둘째 단언이 진다.
+ * @details 변이: `RenderSettings::validate` 가 계열을 보지 않으면 계열 밖 파일이 읽혀 첫 단언이 진다. 칸의 `Required` 를 빼면 둘째 단언이 진다.
  */
 SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
 {
@@ -244,6 +244,99 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
+}
+
+namespace
+{
+    /** @brief 섹션 칸 하나를 바꾼 설정 — 칸 하나는 범위 안이지만 짝 칸과 어긋난다. 바탕 층 값은 주석에 적었다. */
+    struct CrossFieldEngineConfigCase
+    {
+        const utf8* _pSection;
+        const utf8* _pKey;
+        float64     _value;
+        const utf8* _pExpectedID;
+    };
+
+    const CrossFieldEngineConfigCase kArrCrossFieldEngineConfigCase[] = {
+        {"_audio", "_reopenMaxDelayMs", 500.0, "AudioSettings.ReopenMaxBelowFirst"},                         // 첫 간격 1000 ms
+        {"_render", "_taaMinHistoryWeight", 0.95, "RenderSettings.TAAMinHistoryAboveMax"},                  // 기록 비율 0.9
+        {"_render", "_autoExposureHighPercent", 5.0, "RenderSettings.AutoExposurePercentOrder"},            // 하한 10 %
+        {"_render", "_autoExposureHistogramLogMax", -12.0, "RenderSettings.AutoExposureHistogramOrder"},    // 아래 끝 -10
+        {"_input", "_uiStickReleaseMagnitude", 0.5, "InputSettings.StickReleaseNotBelowNavigate"},         // 누름 0.5
+        {"_input", "_triggerPressThreshold", 0.05, "InputSettings.TriggerPressNotAboveDeadzone"},          // 데드존 0.05
+        {"_input", "_navRepeatRateSeconds", 0.5, "InputSettings.NavRepeatRateAboveDelay"},                 // 지연 0.4 s
+    };
+} // namespace
+
+/**
+ * @brief [ConfigManagerTest] 짝 칸의 순서가 어긋난 엔진 설정은 읽기가 진다(오디오 백오프 · TAA · 자동 노출 · 입력 문턱)
+ * @details TAA · 자동 노출 값은 쿠킹 define 으로 셰이더에 그대로 가고 입력 문턱은 판정에 바로 쓰여, 읽기가 거절하지 않으면 어긋난 채 돈다.
+ *          변이: `EngineConfig::validate` 에서 섹션의 `validate` 를 하나 빼면 그 섹션의 줄이 진다.
+ */
+SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossFieldEngineConfigCase )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+    document.getRoot().get( param._pSection ).set( param._pKey ).setFloat( param._value );
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    SW_EXPECT_LOG( param._pExpectedID );
+    EngineConfig config;
+    SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "cross-field" ), param._pKey );
+}
+
+/**
+ * @brief [ConfigManagerTest] 패치 서명 정책이 없거나 키 칸과 어긋나면 읽기가 진다 — 빈 키 칸이 서명 확인을 조용히 끄지 않는다
+ * @details 변이: `None` 을 받아들이면 첫 줄이, `Signed` 에서 키 길이를 보지 않으면 셋째 줄이 진다.
+ */
+SW_TEST_CASE( ConfigManagerTest, PatchSignaturePolicyMustMatchTheKeys )
+{
+    constexpr const utf8* kKeyHex = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+    struct PolicyCase
+    {
+        const utf8* _pPolicy;
+        const utf8* _pKeyXHex;
+        const utf8* _pKeyYHex;
+        const utf8* _pExpectedID; ///< nullptr 이면 읽혀야 한다
+    };
+    const PolicyCase arrCase[] = {
+        {        "None",      "",      "", "EngineConfig.PatchSignaturePolicyMissing"},
+        {"Unsigned", kKeyHex, kKeyHex,      "EngineConfig.PatchKeyWithoutSigned"},
+        {      "Signed", kKeyHex,      "",             "EngineConfig.PatchKeyInvalid"},
+        {      "Signed", kKeyHex, kKeyHex,                                   nullptr},
+    };
+    for ( const PolicyCase& policyCase : arrCase )
+    {
+        JSONDocument document;
+        SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+        document.getRoot().set( "_patchSignaturePolicy" ).setString( policyCase._pPolicy );
+        document.getRoot().set( "_patchTrustPublicKeyXHex" ).setString( policyCase._pKeyXHex );
+        document.getRoot().set( "_patchTrustPublicKeyYHex" ).setString( policyCase._pKeyYHex );
+        const expected<string> text = document.dump();
+        SW_REQUIRE_TRUE( text.has_value() );
+        EngineConfig config;
+        if ( policyCase._pExpectedID == nullptr )
+        {
+            SW_EXPECT_TRUE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+            SW_EXPECT_TRUE( config._patchSignaturePolicy == PatchSignaturePolicy::Signed );
+            continue;
+        }
+        SW_EXPECT_LOG( policyCase._pExpectedID );
+        SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+    }
+}
+
+/** @brief [ConfigManagerTest] 읽는 곳이 없던 창 클리어 색 칸(`_window._clearColor`)은 모르는 키로 거절된다 — 값을 바꿔도 아무 일이 없는 칸을 두지 않는다 */
+SW_TEST_CASE( ConfigManagerTest, WindowClearColorIsNotAKey )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+    document.getRoot().get( "_window" ).set( "_clearColor" ).setString( "0 0 0 1" );
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    EngineConfig config;
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *text, "clear color" ) );
 }
 
 /**

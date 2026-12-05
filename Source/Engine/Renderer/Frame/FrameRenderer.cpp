@@ -130,7 +130,7 @@ namespace sw
         vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : vector<string_view>{};
         if ( bDeferred == false )
         {
-            // 기본 파일을 먼저 본다. 계열 안에 있는지는 엔진 설정 읽기가 이미 봤다(`RenderSettings::validateRenderPipeline`).
+            // 기본 파일을 먼저 본다. 계열 안에 있는지는 엔진 설정 읽기가 이미 봤다(`RenderSettings::validate`).
             if ( choice._defaultPath.empty() == false )
                 listPath.push_back( choice._defaultPath );
             for ( const string_view path : choice._listFamilyPath )
