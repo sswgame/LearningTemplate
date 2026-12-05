@@ -17,9 +17,9 @@ import re
 from typing import Any, Mapping
 
 from assets.asset_guid import (
-    FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_staged_asset_guid_problems, is_guid,
-    iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, parse_meta, read_header, read_worktree_texts,
-    write_header,
+    CONTENT_RAW_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
+    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, parse_meta, read_header,
+    read_worktree_texts, write_header,
 )
 from assets.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
 from lint.index_cache import Facts, get_index_keys, open_facts
@@ -81,17 +81,24 @@ class IdentityPart(RulePart):
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
         assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 커밋한 14e2857fcdbad500.png.meta 의 줄, 같은 C++ 테스트
-        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == ("common/models_raw/a/b/c.glb", ".mesh")
-        assert make_output_id("common/models_raw/a.glb", "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
-        assert make_output_id("common/models_raw/A.glb", ".mesh", rules.list_imported) == "common/models/a.mesh"
-        assert make_output_id("common/models_raw/a.glb", ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
-        assert make_output_id("common/models_raw/a.vrm", "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
+        # 원본 자리는 배치 규칙(`ImportedFolder.make_source_path`)으로 짓는다 — 사례가 배치를 따로 적지 않게 한다.
+        models = next(imported for imported in rules.list_imported if imported.folder == "models")
+        glb = models.make_source_path("common", "a.glb")
+        for source_id in (glb, models.make_source_path("game/x", ""), models.make_source_path("common", "a/b.glb")):
+            assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
+            assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
+        assert find_asset_id("Content/common/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
+        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
+        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
+        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "common/models/a.mesh"
+        assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
+        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
         assert make_output_id("common/sounds/a.ogg", ".mesh", rules.list_imported) is None
         third = create_guid()
-        model_meta = make_meta_text("common/models_raw/a.glb", sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
-        list_issue, map_guid = collect_issues({"common/models_raw/a.glb": "", "common/models_raw/a.glb.meta": model_meta}, rules)
-        assert not list_issue and map_guid == {sample: "common/models_raw/a.glb", other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
-        list_issue, _ = collect_issues({"common/models_raw/a.glb": "", "common/models_raw/a.glb.meta": make_meta_text("common/models_raw/a.glb", sample, outputs=((".mesh", sample),))}, rules)
+        model_meta = make_meta_text(glb, sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
+        list_issue, map_guid = collect_issues({glb: "", glb + ".meta": model_meta}, rules)
+        assert not list_issue and map_guid == {sample: glb, other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
+        list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue   # 임포트하지 않는 자리의 원본에 산출물 표
@@ -102,7 +109,7 @@ class IdentityPart(RulePart):
                                       "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/golden/q.ppm": ""}, rules)
         misplaced = write_header("<F/>", create_guid())
         kept, _ = collect_issues({"game/x/models/head.facial.xml": misplaced, "game/x/data/head.facial.xml": write_header("<F/>", sample),
-                                 "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other), "game/x/models_raw/head.facial.xml": write_header("<F/>", create_guid())}, rules)
+                                 "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other), models.make_source_path("game/x", "head.facial.xml"): write_header("<F/>", create_guid())}, rules)
         assert [(issue.kind, issue.asset_id) for issue in kept] == [("kept-in-derived", "game/x/models/head.facial.xml")], kept
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
@@ -165,12 +172,11 @@ class ReferencePart(RulePart):
         (칸 목록이 바뀌면 `inputs` 가 저장소 전체로 돌린다).
         """
         config = load_config(self.root)
-        if not scope.whole_repo and not scope.touches((CONTENT_FOLDER,), files=config.list_cmake_file):
+        if not scope.whole_repo and not scope.touches((CONTENT_FOLDER, CONTENT_RAW_FOLDER), files=config.list_cmake_file):
             return []
         map_key = get_index_keys(self.root)
         list_index = list(map_key)
-        prefix = CONTENT_FOLDER + "/"
-        assets = AssetSet(path[len(prefix):] for path in list_index if path.startswith(prefix))
+        assets = AssetSet(asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None)
         list_referrer = [path for path in list_index if is_referrer(path, config)]
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,

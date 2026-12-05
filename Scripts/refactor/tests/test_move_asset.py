@@ -148,6 +148,13 @@ class MoveAssetCodeLiteralTest(unittest.TestCase):
                                      "b = 'game/p/testbed/models' + \"game/p/modelsx/c.mesh\" + 'game/p/testbed/models.mesh'\n"))
         self.assertEqual(count, 3)
 
+    def test_disk_path_literals_keep_their_root(self) -> None:
+        rule = [("game/p/textures_src", "raw/game/p/textures", True)]
+        code = 'a = "Content/game/p/textures_src/a.png"; b = "game/p/textures_src"; c = "Content_Raw/game/p/textures/b.png"\n'
+        rewritten, count = rewrite_code_literals("Scripts/x.py", code, rule)
+        self.assertEqual(rewritten, 'a = "Content_Raw/game/p/textures/a.png"; b = "raw/game/p/textures"; c = "Content_Raw/game/p/textures/b.png"\n')
+        self.assertEqual(count, 2)
+
     def test_code_files_are_source_test_and_scripts(self) -> None:
         self.assertTrue(is_rewrite_only_code_file("Source/Editor/Common/Asset/EditorAssetIndex.h"))
         self.assertTrue(is_rewrite_only_code_file("Scripts/sessions/destruction_session.py"))
@@ -159,7 +166,9 @@ class MoveAssetIdTest(unittest.TestCase):
     def test_ids_cannot_leave_content(self) -> None:
         self.assertEqual(to_asset_id("Content\\game/x/a.xml"), "game/x/a.xml")
         self.assertEqual(to_asset_id("/common/a.xml/"), "common/a.xml")
-        for argument in ("", "/", "../Source/a.cpp", "game/../../Source", "game//a", "game/./a", "C:/Windows", "game/x/.."):
+        self.assertEqual(to_asset_id("Content_Raw/game/x/textures/a.png"), "raw/game/x/textures/a.png")   # 원본 트리는 원본 도메인 id 다
+        self.assertEqual(to_asset_id("raw/game/x/textures"), "raw/game/x/textures")
+        for argument in ("", "/", "../Source/a.cpp", "game/../../Source", "game//a", "game/./a", "C:/Windows", "game/x/..", "raw","Content_Raw/../Source"):
             with self.assertRaises(ValueError, msg=argument):
                 to_asset_id(argument)
 
