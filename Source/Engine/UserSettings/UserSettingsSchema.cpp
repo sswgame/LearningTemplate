@@ -226,6 +226,13 @@ namespace sw
                 }
                 bOk = parseConditions( node.getAttributeText( "enabledWhen" ), outDef, context ) && bOk;
                 bOk = parsePlatforms( node.getAttributeText( "platforms" ), outDef._platformMask, context, outDef._id ) && bOk;
+                // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
+                const bool bMissingRange = UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && ( node.hasAttribute( "min" ) == false || node.hasAttribute( "max" ) == false );
+                if ( bMissingRange )
+                {
+                    context.addError( "UserSettingsSchema.NumericSettingNeedsRange", "numeric setting '%#' needs both min and max", outDef._id.c_str() );
+                    bOk = false;
+                }
 
                 // 기본값을 정규화해 둔다(`0.50` → `0.5`). 범위 밖이나 형식 오류는 그대로 두어 검사(`validate`)가 알린다.
                 string normalized;

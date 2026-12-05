@@ -148,30 +148,32 @@ namespace sw
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
             const optional<uint32> groupFound = findIndex( group._settingID );
-            if ( groupFound.has_value() == false )
-                continue;
-            const uint32        groupIndex = *groupFound;
-            const hashed_string presetName( _listState[groupIndex]._defaultValue );
-            for ( const ScalabilityPresetDef& preset : group._listPreset )
-            {
-                if ( preset._name != presetName )
-                    continue;
-                for ( const ScalabilityPresetValue& value : preset._listValue )
-                {
-                    const optional<uint32> memberFound = findIndex( value._settingID );
-                    string                 normalized;
-                    if ( memberFound.has_value() == false ||
-                         UserSettingsSchema::normalizeValue( listSetting[*memberFound], value._value, normalized ) != UserSettingSetResult::Accepted )
-                        continue;
-                    const uint32  memberIndex = *memberFound;
-                    SettingState& member      = _listState[memberIndex];
-                    if ( member._committedValue == member._defaultValue )
-                        member._committedValue = normalized;
-                    member._defaultValue = normalized;
-                }
-            }
+            if ( groupFound.has_value() )
+                applyPresetDefaults( group, hashed_string( _listState[*groupFound]._defaultValue ) );
         }
         return true;
+    }
+
+    void UserSettingsSubsystem::applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName )
+    {
+        for ( const ScalabilityPresetDef& preset : group._listPreset )
+        {
+            if ( preset._name != presetName )
+                continue;
+            for ( const ScalabilityPresetValue& value : preset._listValue )
+            {
+                const optional<uint32> memberFound = findIndex( value._settingID );
+                string                 normalized;
+                if ( memberFound.has_value() == false ||
+                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
+                    continue;
+                SettingState& member = _listState[*memberFound];
+                if ( member._committedValue == member._defaultValue )
+                    member._committedValue = normalized;
+                member._defaultValue = normalized;
+            }
+            return;
+        }
     }
 
     bool UserSettingsSubsystem::setGameDefault( const hashed_string& settingID, string_view value )
@@ -196,7 +198,7 @@ namespace sw
 
         const ScalabilityGroupDef* pGroup = _schema.findScalabilityGroupOf( settingID );
         if ( pGroup != nullptr && pGroup->_settingID == settingID )
-            applyScalabilityPreset( *pGroup, hashed_string( normalized ), true );
+            applyPresetDefaults( *pGroup, hashed_string( normalized ) );
         return true;
     }
 

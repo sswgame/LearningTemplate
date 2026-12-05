@@ -4,6 +4,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -88,6 +89,28 @@ SW_TEST_CASE( WorldWidgetPickTest, OutsideParallelAndBehindAreMisses )
     SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 0.0f, 0.0f, 10.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ),
                                                         textureSize, false, hit ) ); // 사각형이 광선 뒤
     SW_EXPECT_FALSE( sw::WorldWidgetHit::intersectQuad( sw::float4x4::makeScale( 0.0f, 1.0f, 1.0f ), Util::makeRay( sw::float3{}, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit ) );
+}
+
+/**
+ * @brief [WorldWidgetPickTest] 포인터를 잡은 위젯은 광선이 평면과 평행이라 빗나가도 마지막 점으로 이벤트를 받는다(Up 이 가야 잡기가 풀린다). 맞히면 평면 점이다
+ * @details 변이: 빗나간 광선에서 잡은 위젯을 건너뛰면 마우스를 놓아도 끌기가 남는다.
+ */
+SW_TEST_CASE( WorldWidgetPickTest, CapturedWidgetKeepsLastPointWhenRayMissesPlane )
+{
+    using Util = WorldWidgetPickTestUtil;
+    const sw::float2   textureSize{ 256.0f, 128.0f };
+    const sw::float2   lastPoint{ 40.0f, 20.0f };
+    sw::WorldWidgetHit hit{};
+    const bool         bParallelHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{}, sw::float3{ 1.0f, 0.0f, 0.0f } ), textureSize, false, hit );
+    SW_REQUIRE_FALSE( bParallelHit );
+    const sw::float2 missed = sw::UIWorldPointerRouter::resolveCapturedPoint( bParallelHit, hit, lastPoint );
+    SW_EXPECT_NEAR( lastPoint._x, missed._x, 1e-6f );
+    SW_EXPECT_NEAR( lastPoint._y, missed._y, 1e-6f );
+
+    const bool bOutsideHit = sw::WorldWidgetHit::intersectQuad( Util::makeQuadWorld(), Util::makeRay( sw::float3{ 1.5f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f } ), textureSize, false, hit );
+    SW_REQUIRE_TRUE( bOutsideHit );
+    const sw::float2 dragged = sw::UIWorldPointerRouter::resolveCapturedPoint( bOutsideHit, hit, lastPoint );
+    SW_EXPECT_NEAR( hit._point._x, dragged._x, 1e-6f );
 }
 
 /** @brief [WorldWidgetPickTest] 화면 점으로 만든 광선은 그 점으로 투영되는 월드 점을 지난다 — 화면 가운데는 +z, (1, 0.5, 5) 를 투영한 점의 광선은 z = 5 에서 (1, 0.5) */

@@ -76,6 +76,20 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsFieldErrors )
 }
 
 /**
+ * @brief [UserSettingsSchemaXMLTest] 숫자 설정(Int · Float)은 min 과 max 를 모두 적어야 한다. 하나만 적어도 받지 않는다
+ * @details 변이: 범위 검사를 빼면 칸 기본 [0, 0] 으로 읽혀 모든 값이 0 으로 접히고, `min <= max` 검사도 통과한다.
+ */
+SW_TEST_CASE( UserSettingsSchemaXMLTest, NumericSettingRequiresRange )
+{
+    SW_EXPECT_LOG( "UserSettingsSchema.NumericSettingNeedsRange" );
+    sw::UserSettingsSchema schema;
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.count\" category=\"a\" type=\"Int\" default=\"3\"/></UserSettingsSchema>", "test" ) );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.scale\" category=\"a\" type=\"Float\" default=\"1\" min=\"0\"/></UserSettingsSchema>", "test" ) );
+    sw::UserSettingsSchema ranged;
+    SW_EXPECT_TRUE( ranged.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.scale\" category=\"a\" type=\"Float\" default=\"1\" min=\"0\" max=\"2\"/></UserSettingsSchema>", "test" ) );
+}
+
+/**
  * @brief [UserSettingsSchemaXMLTest] 자동 품질 규칙은 하한 · 플랫폼 · RHI 능력을 모두 넘어야 맞는다(휴대 기기 줄은 그 플랫폼에서만)
  */
 SW_TEST_CASE( UserSettingsSchemaXMLTest, AutoDetectRuleChecksPlatformAndCapabilities )

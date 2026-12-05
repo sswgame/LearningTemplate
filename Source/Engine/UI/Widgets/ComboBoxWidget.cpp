@@ -13,6 +13,7 @@
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
+#include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/UISubsystem.h"
@@ -153,9 +154,17 @@ namespace sw
         _pLabel->setText( _selectedIndex != constant::invalid_index::kUint32 ? string_view{ _listOption[_selectedIndex] } : string_view{} );
     }
 
+    UIScreenHandle ComboBoxWidget::getPopupScreen() const
+    {
+        const WidgetTree* const  pTree   = getTree();
+        const UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
+        const UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        const UIScreen* const    pPopup  = pUI != nullptr ? pUI->findScreen( _popupScreen ) : nullptr;
+        return pPopup != nullptr && pPopup->isClosing() == false ? _popupScreen : kInvalidUIScreenHandle;
+    }
+
     void ComboBoxWidget::choosePopupOption( uint32 index )
     {
-        _popupScreen = kInvalidUIScreenHandle;
         if ( index >= _listOption.size() )
             return;
         const bool bChanged = index != _selectedIndex;
@@ -180,19 +189,30 @@ namespace sw
         UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
         if ( pUI == nullptr || _listOption.empty() )
             return;
-        if ( _popupScreen != kInvalidUIScreenHandle && pUI->findScreen( _popupScreen ) != nullptr )
-            return; // 이미 열려 있다
+        if ( getPopupScreen() != kInvalidUIScreenHandle )
+            return;
 
         using Internal                     = ComboBoxWidgetInternal;
         const UIRect                  rect = getGeometry().computeScreenBounds();
         unique_ptr<ComboBoxPopupRoot> root = make_unique<ComboBoxPopupRoot>(); // 화면 루트이며 뷰포트 전체를 덮는다
+
+        // 목록이 아래 공간을 넘으면 넓은 쪽(위 · 아래)에 놓고 그 높이로 잘라 스크롤한다(UMG ComboBox 의 MaxListHeight, Godot OptionButton 팝업과 같다).
+        // 뷰포트 높이가 0 이면(아직 크기를 모름) 자르지 않는다.
+        const float32 viewportHeight = pUI->getViewport()._size._y;
+        const float32 paddingHeight  = _popupPadding._y + _popupPadding._w;
+        const float32 contentHeight  = _optionHeight * static_cast<float32>( _listOption.size() );
+        const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
+        const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
+        const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
+        const bool    bOpenAbove     = bOverflow && spaceAbove > spaceBelow;
+        const float32 listHeight     = bOverflow ? MathUtil::max( _optionHeight, MathUtil::min( contentHeight, bOpenAbove ? spaceAbove : spaceBelow ) ) : contentHeight;
 
         unique_ptr<BorderPanel> list = make_unique<BorderPanel>();
         list->setBackground( _popupBackground );
         list->setContentPadding( _popupPadding );
         list->setShadow( _popupShadowColor, _popupShadowBlur, _popupShadowOffset );
         WidgetLayoutSlot listSlot = list->getLayoutSlot();
-        listSlot._offsetMin       = float2{ rect.getLeft(), rect.getBottom() + Internal::kPopupGap };
+        listSlot._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - Internal::kPopupGap - paddingHeight - listHeight : rect.getBottom() + Internal::kPopupGap };
         listSlot._bAutoSize       = true;
         listSlot._widthOverride   = rect.getRight() - rect.getLeft();
         list->setLayoutSlot( listSlot );
@@ -214,7 +234,19 @@ namespace sw
             (void)option->addChild( std::move( text ) );
             listButton.push_back( static_cast<ButtonWidget*>( column->addChild( std::move( option ) ) ) );
         }
-        (void)list->addChild( std::move( column ) );
+        if ( bOverflow )
+        {
+            unique_ptr<ScrollPanel> scroll     = make_unique<ScrollPanel>();
+            WidgetLayoutSlot        scrollSlot = scroll->getLayoutSlot();
+            scrollSlot._heightOverride         = listHeight;
+            scroll->setLayoutSlot( scrollSlot );
+            (void)scroll->addChild( std::move( column ) );
+            (void)list->addChild( std::move( scroll ) );
+        }
+        else
+        {
+            (void)list->addChild( std::move( column ) );
+        }
         (void)root->addChild( std::move( list ) );
 
         UIScreenDef desc{};
