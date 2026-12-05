@@ -1,9 +1,10 @@
-// EconomyClientTest · EconomyMirrorTest · StorePurchaseFlowTest — 경제 클라이언트(잔액 캐시 · 멱등 키 · 알림), 원장 → 지갑 · 인벤토리 거울, 스토어 결제 흐름(토큰 싣기 · 지급 뒤 마치기 · 재시도).
+// EconomyClientTest · EconomyMirrorTest · StorePurchaseFlowTest · EconomyProtocolTest — 경제 클라이언트(잔액 캐시 · 멱등 키 · 알림), 원장 → 지갑 · 인벤토리 거울, 스토어 결제 흐름(토큰 싣기 · 지급 뒤 마치기 · 재시도), 분개 범위.
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -498,4 +499,24 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
     SW_EXPECT_EQUAL( string( "text" ), rig._listReport[1]._failureText );
     SW_EXPECT_TRUE( rig._listReport[2]._billing == StoreBillingStatus::Pending );
     SW_EXPECT_TRUE( rig._bridge._listFinished.empty() );
+}
+
+/**
+ * @brief [EconomyProtocolTest] 지급 · 환불 · 청약철회 분개 범위는 접두 표 하나로 만들고, 스토어 이름 검사는 세 범위가 모두 원장 규칙 안인지 본다
+ * @details 변이: 이름 검사가 지급 범위만 보면 `kMaxStoreNameSize + 1` 자 이름이 등록을 지나 환불 · 청약철회 키에서 거절된다.
+ */
+SW_TEST_CASE( EconomyProtocolTest, JournalScopesShareOnePrefixTable )
+{
+    SW_EXPECT_EQUAL( string( "rcpt.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "google" ).value_or( string() ) );
+    SW_EXPECT_EQUAL( string( "refund.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Refund, "google" ).value_or( string() ) );
+    SW_EXPECT_EQUAL( string( "withdraw.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Withdraw, "google" ).value_or( string() ) );
+    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "goo.gle" ).has_value() );
+    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "" ).has_value() );
+    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Count, "google" ).has_value() );
+
+    const string longest( static_cast<size_t>( EconomyProtocol::kMaxStoreNameSize ), 's' );
+    const string tooLong( static_cast<size_t>( EconomyProtocol::kMaxStoreNameSize + 1 ), 's' );
+    SW_EXPECT_TRUE( EconomyProtocol::isValidStoreName( longest ) );
+    SW_EXPECT_TRUE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, tooLong ).has_value() ); // 지급 범위만 보면 지나간다
+    SW_EXPECT_FALSE( EconomyProtocol::isValidStoreName( tooLong ) );
 }

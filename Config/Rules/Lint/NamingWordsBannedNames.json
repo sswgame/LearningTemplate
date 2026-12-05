@@ -7361,7 +7361,7 @@
     "_previewDriver": "_previewController — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — PairedAnimationPreviewController 멤버",
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
     "parseAccountKey": "LedgerHolder::tryParseKey — 보유자 키 접두를 글자로 다시 읽지 않고 makeKey 와 같은 접두 표로 읽는다",
-    "ReceiptValidatorInternal::kScopePrefix": "EconomyProtocol::isValidStoreName — 영수증 분개 범위 접두는 EconomyProtocol::kReceiptScopePrefix 하나이고 makeReceiptScope 가 만든다",
+    "ReceiptValidatorInternal::kScopePrefix": "EconomyProtocol::isValidStoreName — 분개 범위 접두는 EconomyProtocol.cpp 의 EconomyJournalScope 표 하나이고 makeJournalScope 가 만든다",
     "kCurrencyPrefix": "LedgerAssetID::getKind — 자산 종류는 LedgerAssetKind 로 가르고 접두는 LedgerTypes.cpp 의 표 하나에 둔다",
     "kItemPrefix": "LedgerAssetID::getKind — 자산 종류는 LedgerAssetKind 로 가르고 접두는 LedgerTypes.cpp 의 표 하나에 둔다",
     "isInstanceAssetID": "LedgerAssetID::getKind() == LedgerAssetKind::ItemInstance — 인스턴스 아이템 꼴은 자산 종류 표가 정한다",
@@ -7369,6 +7369,9 @@
     "kMaxDefIDSize": "LedgerAssetID::kMaxItemDefIDSize — 인스턴스 아이템 정의 길이 상한",
     "PrefixTradePolicy": "ConfigTradePolicy — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",
     "_listTradablePrefix": "_listTradableKind · _listTradableDefinitionID — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",
+    "kReceiptScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
+    "kRefundScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
+    "kWithdrawScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

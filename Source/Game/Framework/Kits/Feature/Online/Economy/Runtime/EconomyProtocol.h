@@ -263,6 +263,15 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
+    enum class EconomyJournalScope : uint8
+    {
+        Receipt = 0, ///< `rcpt.`. 영수증 지급
+        Refund,      ///< `refund.`. 스토어 환불 회수
+        Withdraw,    ///< `withdraw.`. 청약철회
+        Count
+    };
+
     /**
      * @struct EconomyProtocol
      * @brief 경제 키트의 메시지 타입 목록과 등록 항목입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
@@ -275,12 +284,8 @@ namespace sw
         using ResultName   = EconomyResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-        static constexpr int32           kMaxOfferIDSize = 64;
-        /// 원장 분개 키 범위의 접두(`<접두><스토어 이름>`) — 지급 · 환불 · 청약철회. 범위는 `LedgerConstant::kMaxJournalScopeSize` 안이어야 원장이 받는다.
-        static constexpr const utf8* kReceiptScopePrefix     = "rcpt.";
-        static constexpr const utf8* kRefundScopePrefix      = "refund.";
-        static constexpr const utf8* kWithdrawScopePrefix    = "withdraw.";
-        static constexpr int32       kLongestScopePrefixSize = 9; ///< 위 접두 가운데 가장 긴 것(`withdraw.`)의 길이 — `EconomyStoreLogic.cpp` 의 static_assert 가 맞춘다
+        static constexpr int32           kMaxOfferIDSize         = 64;
+        static constexpr int32           kLongestScopePrefixSize = 9; ///< 분개 범위 접두(`EconomyJournalScope`) 가운데 가장 긴 것(`withdraw.`)의 길이. `EconomyProtocol.cpp` 의 static_assert 가 맞춘다
         /**
          * @brief 스토어 이름의 와이어 상한입니다. 원장 범위 상한에서 가장 긴 접두를 뺀 값이다 — 와이어가 받은 이름은 늘 원장이 받는 분개 키가 된다.
          * @details 예전에는 64 로 따로 정해 범위 상한(32)과 어긋났다 — 24 자 넘는 이름은 와이어를 지나고 원장 앞에서 거절됐다(쓰는 쪽과 읽는 쪽이 상한을 따로 정한 모양).
@@ -291,9 +296,9 @@ namespace sw
         static constexpr int32 kMaxCursorSize         = 512;
         static constexpr int32 kMaxHistoryCount       = 100; ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
 
-        /** @brief 영수증 지급의 분개 범위 `rcpt.<스토어 이름>` 입니다. 이름에 '.' 이 있거나 범위가 `LedgerJournalKey::isValidScope` 밖이면 비어 있습니다. */
-        [[nodiscard]] static optional<string> makeReceiptScope( string_view storeName );
-        /** @brief @p storeName 으로 영수증 분개 범위를 만들 수 있으면 true 입니다. 영수증 제공자 등록이 지급 키와 같은 규칙으로 이름을 거른다. */
+        /** @brief 분개 범위 `<@p scope 의 접두><스토어 이름>` 입니다. 이름에 '.' 이 있거나 범위가 `LedgerJournalKey::isValidScope` 밖이면 비어 있습니다. */
+        [[nodiscard]] static optional<string> makeJournalScope( EconomyJournalScope scope, string_view storeName );
+        /** @brief @p storeName 으로 모든 종류의 분개 범위를 만들 수 있으면 true 입니다. 영수증 제공자 등록이 지급 · 환불 · 청약철회 키와 같은 규칙으로 이름을 거른다. */
         [[nodiscard]] static bool isValidStoreName( string_view storeName );
     };
 } // namespace sw
