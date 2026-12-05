@@ -1,11 +1,13 @@
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Graphics/Debug/GPUMessageChannel.h"
+#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -198,4 +200,39 @@ SW_TEST_CASE( GPUMessageTest, ReadbackPixelDecodes )
     Memory::copy( depth.data() + 4, &depthValue, sizeof( depthValue ) );
     SW_EXPECT_TRUE( RenderTargetReadback::readPixel( depth, layout, RHIFormat::D24_UNORM_S8_UINT, true, 1, 0, value ) );
     SW_EXPECT_NEAR( 0.25f, value._x, 1e-6f );
+}
+
+/**
+ * @brief [GPUMessageTest] 픽셀 검사기의 선택은 한 벌로 읽힌다. 게임 스레드가 (n, n) 을 바꿔 쓰는 동안 렌더 스레드가 읽어도 x · y 가 어긋나지 않는다
+ */
+SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
+{
+    GPUPixelInspectorSubsystem inspector;
+    inspector.requestPixelInspection( 3u, 4u, "" );
+    inspector.selectThread( 5u );
+    const GPUMessageSelection picked = inspector.getSelection();
+    SW_EXPECT_EQ( 3u, picked._pixelX );
+    SW_EXPECT_EQ( 4u, picked._pixelY );
+    SW_EXPECT_EQ( 5u, picked._thread );
+
+    atomic<bool> bStop{ false };
+    std::thread  writer( [&inspector, &bStop]()
+    {
+        for ( uint32 value = 0; bStop.load() == false; ++value )
+        {
+            inspector.requestPixelInspection( value, value, "" );
+        }
+    } );
+    uint32 tornCount = 0;
+    for ( uint32 read = 0; read < 20000u; ++read )
+    {
+        const GPUMessageSelection selection = inspector.getSelection();
+        tornCount += selection._pixelX != selection._pixelY ? 1u : 0u;
+    }
+    bStop.store( true );
+    writer.join();
+    SW_EXPECT_EQ( 0u, tornCount );
+
+    inspector.clearSelection();
+    SW_EXPECT_EQ( SW_GPU_MESSAGE_NO_COORD, inspector.getSelection()._thread );
 }

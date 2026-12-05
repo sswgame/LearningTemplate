@@ -286,17 +286,19 @@ namespace sw
     shared_ptr<Mesh> Mesh::createFromAssetData( const AssetID& sourceAsset, MeshAssetData&& data, MeshCPUAccess cpuAccess )
     {
         shared_ptr<Mesh> loaded = createForAsset( sourceAsset, cpuAccess );
-        // 읽기가 인덱스 범위를 이미 봤다 — 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
-        const bool bGeometry = loaded->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
-        if ( data._skinBinding.getBoneCount() > 0 )
-            loaded->setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
-        if ( data._listMorphTarget.empty() == false )
-            loaded->setMorphTargets( std::move( data._listMorphTarget ) );
-        // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다 — 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
-        if ( bGeometry == false || loaded->setSections( std::move( data._listSection ) ) == false || loaded->setLODs( std::move( data._listLOD ) ) == false )
-            return nullptr;
-        loaded->setImpostor( data._impostor );
-        return loaded;
+        // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다. 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
+        return loaded->replaceContent( std::move( data ) ) ? loaded : nullptr;
+    }
+
+    bool Mesh::replaceContent( MeshAssetData&& data )
+    {
+        // 읽기가 인덱스 범위를 이미 봤다. 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
+        // 빈 스킨 · 모프도 넘긴다. 그래야 제자리 교체에서 옛 값이 지워진다.
+        const bool bGeometry = setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
+        setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
+        setMorphTargets( std::move( data._listMorphTarget ) );
+        setImpostor( data._impostor );
+        return bGeometry && setSections( std::move( data._listSection ) ) && setLODs( std::move( data._listLOD ) );
     }
 
     shared_ptr<Mesh> Mesh::acquireRigidSkinSource( const Mesh& source )
@@ -404,9 +406,14 @@ namespace sw
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "Mesh.MeshIndicesOutOfRange", "Mesh indices (%#) are not whole triangles or name a vertex past %# - the mesh is empty", listIndex.size(), vertexCount );
+            // 스킨 · 구간 · 모프는 정점 번호 · 인덱스 범위로 옛 기하를 가리킨다. 빈 메시에 남기면 범위 밖을 읽는다.
             _listVertex.clear();
             _listIndex.clear();
             _vertexCount = 0;
+            _listSkinVertex.clear();
+            _skinBinding = MeshSkinBinding{};
+            _listSection.clear();
+            _listMorphTarget.clear();
             refreshBoundingRadius();
             _uvDensity      = 0.0f;
             _meanEdgeLength = 0.0f;
@@ -848,8 +855,10 @@ namespace sw
         return bSameLayout && _listInverseBind.size() == other._listInverseBind.size();
     }
 
-    vector<float4x4> MeshSkinBinding::makeRebindMatrices( const MeshSkinBinding& target ) const
+    expected<vector<float4x4>> MeshSkinBinding::makeRebindMatrices( const MeshSkinBinding& target ) const
     {
+        if ( target.getBoneCount() != getBoneCount() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
         vector<float4x4> listRebind( _listInverseBind.size() );
         for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
         {

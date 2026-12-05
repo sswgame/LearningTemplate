@@ -229,9 +229,10 @@ namespace sw
         if ( live == nullptr )
             return false;
 
-        // 읽기에 실패하면 이전 정점을 유지한다. 저장 중이라 반쯤 쓰인 파일을 읽은 경우이며, 다음 감시 이벤트가 다시 읽는다.
+        // 읽기나 검사에 실패하면 이전 내용을 그대로 둔다. 저장 중이라 반쯤 쓰인 파일을 읽은 경우면 다음 감시 이벤트가 다시 읽는다.
+        // 제자리 교체는 중간에 지면 반쯤 바뀐 메시가 남으므로, 사본으로 따로 지어 보아 통과한 내용만 바꾼다(메시 하나 크기의 사본이 핫 리로드에만 든다).
         MeshAssetData data{};
-        if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) == false )
+        if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) == false || Mesh::createFromAssetData( AssetID{ path }, MeshAssetData{ data }, MeshCPUAccess::Keep ) == nullptr )
         {
             SW_LOG_ERROR_ID( "MeshCache.HotReloadFailedMesh", "Hot-Reload failed for Mesh %#", path );
             return false;
@@ -245,11 +246,7 @@ namespace sw
         IRHIDevice* const pDevice = MeshCacheInternal::getState()._pBoundDevice.load( std::memory_order_acquire );
         if ( pDevice != nullptr )
             pDevice->flushRenderThread();
-        const bool bGeometry = live->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
-        live->setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
-        live->setMorphTargets( std::move( data._listMorphTarget ) );
-        live->setImpostor( data._impostor );
-        return bGeometry && live->setSections( std::move( data._listSection ) ) && live->setLODs( std::move( data._listLOD ) );
+        return live->replaceContent( std::move( data ) );
     }
 
     void MeshCache::linkDevice( IRHIDevice* pDevice )

@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Material/MaterialChangeLog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/Futex.h"
 
 namespace sw
 {
@@ -56,24 +57,57 @@ namespace sw
 
     void MaterialCompletionWatch::unwatch( const void* pOwner )
     {
-        ScopedLock<SpinLock> guard( _lock );
-        VectorUtil::removeIf( _listEntry, [pOwner]( const Entry& entry )
-        { return entry._pOwner == pOwner; } );
+        for ( ;; )
+        {
+            uint32 pollEndCount = 0;
+            {
+                ScopedLock<SpinLock> guard( _lock );
+                VectorUtil::removeIf( _listEntry, [pOwner]( const Entry& entry )
+                { return entry._pOwner == pOwner; } );
+                if ( _pPolling != pOwner )
+                    return;
+                pollEndCount = _pollEndCount.load( std::memory_order_acquire );
+            }
+            // 목록에서는 뺐다. 다른 스레드가 이 주인을 묻는 중이라 끝날 때까지 잔다(카운터가 이미 올랐으면 바로 깬다).
+            Futex::wait( _pollEndCount, pollEndCount );
+        }
     }
 
     uint32 MaterialCompletionWatch::pollAll( MaterialChangeLog& log )
     {
-        // 잠근 채 묻는다 — 주인의 소멸자(`unwatch`)가 이 잠금을 기다리므로 묻는 동안 주인이 사라지지 않는다. 지켜보는 주인은 로드 중인 것뿐이라 적다.
-        ScopedLock<SpinLock> guard( _lock );
-        uint32               completeCount = 0;
-        VectorUtil::removeIf( _listEntry, [&log, &completeCount]( const Entry& entry )
+        vector<Entry> listEntry;
         {
-            if ( entry._poll( entry._pOwner ) == PollResult::Pending )
-                return false;
-            log.record( entry._pOwner );
-            ++completeCount;
-            return true;
-        } );
+            ScopedLock<SpinLock> guard( _lock );
+            listEntry = _listEntry;
+        }
+        uint32 completeCount = 0;
+        for ( const Entry& entry : listEntry )
+        {
+            {
+                ScopedLock<SpinLock> guard( _lock );
+                SW_ASSERT( _pPolling == nullptr ); // 묻는 스레드는 하나다
+                // 사본을 뜬 뒤 `unwatch` 된 주인은 이미 사라졌을 수 있다. 목록에 남은 주인만 묻는다.
+                if ( VectorUtil::containsBy<&Entry::_pOwner>( _listEntry, entry._pOwner ) == false )
+                    continue;
+                _pPolling = entry._pOwner;
+            }
+            const PollResult result   = entry._poll( entry._pOwner );
+            bool             bRemoved = false;
+            {
+                ScopedLock<SpinLock> guard( _lock );
+                _pPolling = nullptr;
+                _pollEndCount.fetch_add( 1u, std::memory_order_release );
+                if ( result == PollResult::Complete )
+                    bRemoved = VectorUtil::extractBy<&Entry::_pOwner>( _listEntry, entry._pOwner ).has_value();
+            }
+            Futex::wakeAll( _pollEndCount );
+            // 기록은 주소만 적는다(주인을 읽지 않는다). 잠금 밖에서 적어 두 잠금이 겹치지 않는다.
+            if ( bRemoved )
+            {
+                log.record( entry._pOwner );
+                ++completeCount;
+            }
+        }
         return completeCount;
     }
 

@@ -30,17 +30,20 @@ namespace sw
      */
     struct SW_API LightProbeGridLayout
     {
+        /// @brief 격자 하나의 프로브 수 상한(256 × 64 × 256)입니다. 깨진 파일 머리말이나 너무 큰 볼륨이 큰 할당과 32 비트 번호 넘침을 일으키지 않게 막는다.
+        static constexpr uint32 kMaxProbeCount = 4194304;
+
         float3 _origin{};  ///< 가장 낮은 모서리 프로브의 월드 위치
         float3 _spacing{}; ///< 축마다 프로브 사이 거리(m), 모두 0 보다 크다
         uint32 _countX{ 0 };
         uint32 _countY{ 0 };
         uint32 _countZ{ 0 };
 
-        /** @brief 프로브 수입니다. */
-        uint32 getProbeCount() const { return _countX * _countY * _countZ; }
+        /** @brief 프로브 수입니다. 빈 축이 있거나 `kMaxProbeCount` 를 넘는 격자는 쓸 수 없는 격자라 0 이다. */
+        uint32 getProbeCount() const;
         /** @brief 격자 칸 (x, y, z) 의 프로브 번호입니다. */
         uint32 computeProbeIndex( uint32 cellX, uint32 cellY, uint32 cellZ ) const { return ( cellZ * _countY + cellY ) * _countX + cellX; }
-        /** @brief 프로브 번호의 월드 위치입니다. */
+        /** @brief 프로브 번호의 월드 위치입니다. @p probeIndex 는 `getProbeCount` 보다 작아야 한다. */
         float3 computeProbePosition( uint32 probeIndex ) const;
         /** @brief 모양이 같은지 봅니다(위치 · 간격은 @p tolerance 안에서). 다르면 다른 볼륨의 베이크입니다. */
         bool matches( const LightProbeGridLayout& other, float32 tolerance ) const;
