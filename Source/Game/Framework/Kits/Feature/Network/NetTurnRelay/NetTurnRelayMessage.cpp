@@ -557,6 +557,9 @@ namespace sw
             TurnSeat& seat = pRoom->_listSeat[index];
             if ( seat._connectionID != connectionID )
                 continue;
+            // 스스로 떠난 주인은 방을 더 가지지 않는다 — 남기면 그 주체는 다른 방을 영영 열지 못한다(주체당 방 하나).
+            if ( seat._principalID != 0 && seat._principalID == pRoom->_ownerPrincipalID )
+                pRoom->_ownerPrincipalID = 0;
             seat         = TurnSeat{}; // 토큰도 버린다 — 시작하기 전이면 남겨 둔 자리가 다음 사람과 판을 시작한다
             seat._bTaken = pRoom->_bStarted;
             TurnRelayEvent event;
