@@ -5,6 +5,7 @@
  *          `world.<이름>` 은 서버 전체가 쓰는 채널이고, `guild.<16진>` 은 길드 채널이며 서버 시스템이 멤버를 넣는다.
  *          `party.<16진>` 은 파티 채널이며 길드와 같고, `custom.<이름>` 은 누구나 들어올 수 있는 채널이다.
  *          귓속말은 채널이 아니라 (보낸 사람, 받는 사람) 쌍이다. 기록 키는 `whisper.<작은 계정 16진>.<큰 계정 16진>` 이다.
+ *          종류마다 모양(`ServiceKey` 레이아웃) 하나를 두고 만들기와 읽기가 같은 종류 표를 쓴다(`ChatTypes.cpp`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -48,7 +49,7 @@ namespace sw
      */
     using ChatServiceResult = OnlineServiceResult<ChatResult>;
 
-    /** @brief 채널 종류입니다. 채널 id 의 접두어가 정합니다. */
+    /** @brief 채널 종류입니다. 열거자 순서가 채널 id 모양 표(`ChatTypes.cpp`)의 줄 순서다. */
     ENUM()
     enum class ChatChannelKind : uint8
     {
@@ -113,14 +114,18 @@ namespace sw
 
 namespace sw
 {
-    /** @struct ChatChannelID @brief 채널 id 규칙입니다. */
+    /** @struct ChatChannelID @brief 채널 id 규칙입니다. 언리얼 OSS 의 방 종류 열거처럼 종류가 id 모양을 고르고, 읽기는 종류 표의 모양으로만 한다. */
     struct SW_KIT_API ChatChannelID
     {
-        /** @brief 규칙에 맞으면 종류를 반환합니다. 귓속말 기록 키도 읽습니다. 접두어만 있고 이름이 빈 id 는 거절합니다. */
-        [[nodiscard]] static bool parseKind( string_view channelID, ChatChannelKind& outKind );
+        /** @brief 글자 규칙과 상한을 지키고 종류 표의 모양 하나에 맞으면 그 종류를 냅니다. 귓속말 기록 키도 읽습니다. 이름이 빈 world · custom 은 거절합니다. */
+        [[nodiscard]] static bool tryParse( string_view channelID, ChatChannelKind& outKind );
+        /** @brief 귓속말 기록 키에서 두 계정(작은 것, 큰 것)을 꺼냅니다. 귓속말 모양이 아니면 false 입니다. */
+        [[nodiscard]] static bool tryParseWhisper( string_view channelID, AccountID& outLow, AccountID& outHigh );
         static string             makeGuild( uint64 guildID );
         static string             makeParty( uint64 partyID );
         /** @brief 귓속말 기록 키를 만듭니다. 두 계정의 순서와 무관하게 같은 키가 나옵니다. */
         static string makeWhisper( AccountID first, AccountID second );
+        /** @brief 모든 귓속말 채널 id 의 공통 접두입니다. 귓속말 기록을 작은 계정 순으로 열거할 때 넘긴다. */
+        static string makeWhisperPrefix();
     };
 } // namespace sw

@@ -12,6 +12,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 namespace sw::editor
 {
@@ -119,20 +120,14 @@ namespace sw::editor
         }
         const RenderGraphSnapshot& graph = _state._listGraph[_state._graphIndex];
         _state._graphLayout              = RenderGraphLayout::make( graph );
-        // 패스 GPU 시간(`GPU.<패스>` — 프로파일러 · gpu.timings 와 같은 구간). 재지 않은 패스(계측 꺼짐 · 슬롯 밖)는 음수로 둔다.
+        // 패스 GPU 시간(프로파일러 · gpu.timings 와 같은 구간). 재지 않은 패스(계측 꺼짐 · 슬롯 밖)는 음수로 둔다.
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
         for ( const RenderGraphSnapshotPass& pass : graph._listPass )
         {
-            float32 milliseconds = -1.0f;
-            if ( pProfiler != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax128> scopeName;
-                scopeName.appendFormat( "GPU.%#", pass._name.c_str() );
-                const uint64 nanos = pProfiler->getLastFrameNanos( pProfiler->registerScope( string( scopeName.view() ).c_str() ) );
-                if ( nanos > 0 )
-                    milliseconds = static_cast<float32>( static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond );
-            }
-            _state._listPassMilliseconds.push_back( milliseconds );
+            float64 milliseconds = -1.0;
+            if ( pProfiler == nullptr || GPUTimingRow::findMilliseconds( *pProfiler, pass._name.c_str(), milliseconds ) == false || milliseconds <= 0.0 )
+                milliseconds = -1.0;
+            _state._listPassMilliseconds.push_back( static_cast<float32>( milliseconds ) );
         }
     }
 

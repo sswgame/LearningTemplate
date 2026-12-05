@@ -268,16 +268,8 @@ namespace sw
         /** @brief 파일을 삭제합니다. 없었거나 삭제했으면 true 이고, 지우지 못했으면 경로와 이유를 알리고 false 입니다. */
         [[nodiscard]] static expected<void> removeFile( const AbsolutePath& path );
         /**
-         * @brief @p path 가 원자적 쓰기(`writeFile`)의 임시 파일이고 그것을 쓴 프로세스가 죽었으면 true 입니다(중단된 쓰기의 잔재 — 지워도 된다).
-         * @details 이름 규칙(`<원본>.tmp<pid>_<번호>`)의 주인이 여기라 판정도 여기서 한다. 쓴 프로세스가 살아 있으면(다른 인스턴스가 같은 폴더에 쓰는 중) false —
-         *          잔재 정리가 남의 쓰는 중인 파일을 지우지 않게 한다. 이름이 규칙과 다르면 false.
-         */
-        [[nodiscard]] static bool isAbandonedWriteTemp( const DiskPath& path );
-        /** @brief @p targetPath 옆의 원자적 쓰기 임시 경로입니다(`<원본>.tmp<pid>_<번호>` — `isAbandonedWriteTemp` 가 알아보는 이름). 다 쓴 뒤 `replaceFile` 로 바꿔 끼운다. */
-        static AbsolutePath makeWriteTempPath( const AbsolutePath& targetPath );
-        /**
-         * @brief 다 쓴 임시 파일 @p tempPath(`makeWriteTempPath`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
-         * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다.
+         * @brief 다 쓴 임시 파일 @p tempPath(`FileSession::beginTemp`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
+         * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다. 어느 쪽이든 세션 기록의 그 임시를 닫는다.
          */
         [[nodiscard]] static expected<void> replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath );
         /**

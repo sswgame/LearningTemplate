@@ -151,7 +151,9 @@ namespace sw
         }
         const uint32 emptyOrder = 0;
         const void*  pOrderData = listParticleOrder.empty() ? static_cast<const void*>( &emptyOrder ) : static_cast<const void*>( listParticleOrder.data() );
-        (void)_orderBuffer.upload( phase, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        // 프레임마다 통째로 올린다. 못 올리면 지난 프레임 순서로 그리지 않게 이번 프레임은 입자를 그리지 않는다(`_listBatchBase` 가 비어 `drawBatches` 가 건너뛴다).
+        if ( _orderBuffer.upload( phase, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) ) != RHISubmitResult::Accepted )
+            return;
 
         // 3) 입자 — CPU 방출기들을 이어 한 버퍼에 담는다(같은 프레임에 버퍼를 두 번 갱신하지 않는다). GPU 방출기는 자기 렌더 입력 버퍼를 읽는다.
         //    방출기마다의 그리기 기록(입자 구간 · 스프라이트 값)도 같은 차례로 쌓는다. 기록 번호가 방출기 번호다.
@@ -177,7 +179,12 @@ namespace sw
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateDrawBuffer", "Failed to create the particle draw record buffer (%# emitters) - particles are not drawn", drawCount );
             return;
         }
-        (void)_drawBuffer.upload( phase, _listDrawScratch.data(), drawCount * static_cast<uint32>( sizeof( Internal::DrawData ) ) );
+        // 그리기 기록이 낡으면 입자 구간이 지난 프레임 것이라 버퍼 밖을 읽는다. 못 올리면 이번 프레임은 그리지 않는다.
+        if ( _drawBuffer.upload( phase, _listDrawScratch.data(), drawCount * static_cast<uint32>( sizeof( Internal::DrawData ) ) ) != RHISubmitResult::Accepted )
+        {
+            _listBatchBase.clear();
+            return;
+        }
 
         const uint32 particleCount = static_cast<uint32>( _listUploadScratch.size() );
         if ( particleCount == 0 )
@@ -278,9 +285,9 @@ namespace sw
                 continue;
             }
             // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 입자는 루트 상수로 간다.
-            // 띠는 이웃 입자 둘이 한 마디(사각형 하나)라 인스턴스가 입자 수보다 하나 적다(빌더가 입자 둘 이상만 싣는다).
-            const uint32 particleCount = static_cast<uint32>( batch.findCPUParticles()->size() );
-            const uint32 instanceCount = batch._bRibbon == SW_TRUE ? particleCount - 1u : particleCount;
+            const uint32 instanceCount = computeCPUInstanceCount( batch._bRibbon == SW_TRUE, static_cast<uint32>( batch.findCPUParticles()->size() ) );
+            if ( instanceCount == 0 )
+                continue;
             cmd.drawInstanced( SW_VFX_PARTICLE_VERTEX_COUNT, instanceCount, 0, 0 );
             SW_PROFILE_COUNT( "RT.Draw.particleCPUDraws", 1 ); // CPU 가 입자를 갱신 · 업로드한 방출기 — GPU 시뮬레이션으로 옮길 후보의 수
         }

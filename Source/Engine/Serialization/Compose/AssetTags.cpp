@@ -178,11 +178,13 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetTags.InvalidValue", "Asset tag not set: %# '%#'", valid.error().message(), valid.error().detail() );
             return false;
         }
-        AssetTagSet next = captureStored();
-        next.removeAxis( axisName );
-        if ( value.empty() == false )
-            next.add( AssetTagsInternal::makeTag( axisName, value ) );
-        replace( next, nullptr );
+        const string tag = value.empty() ? string{} : AssetTagsInternal::makeTag( axisName, value );
+        mutateStored( [axisName, &tag]( AssetTagSet& stored )
+        {
+            stored.removeAxis( axisName );
+            if ( tag.empty() == false )
+                stored.add( tag );
+        } );
         return true;
     }
 
@@ -191,8 +193,7 @@ namespace sw
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
         if ( pAxis == nullptr )
             return false;
-        AssetTagSet next = captureStored();
-        next.removeAxis( axisName );
+        vector<string> listTag;
         for ( const string& value : listValue )
         {
             const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
@@ -201,9 +202,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue2", "Asset tags not set: %# '%#'", valid.error().message(), valid.error().detail() );
                 return false;
             }
-            next.add( AssetTagsInternal::makeTag( axisName, value ) );
+            listTag.push_back( AssetTagsInternal::makeTag( axisName, value ) );
         }
-        replace( next, nullptr );
+        mutateStored( [axisName, &listTag]( AssetTagSet& stored )
+        {
+            stored.removeAxis( axisName );
+            for ( const string& tag : listTag )
+            {
+                stored.add( tag );
+            }
+        } );
         return true;
     }
 
@@ -218,13 +226,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetTags.InvalidValue3", "Asset tag not set: %# '%#'", valid.error().message(), valid.error().detail() );
             return false;
         }
-        AssetTagSet  next = captureStored();
-        const string tag  = AssetTagsInternal::makeTag( axisName, value );
-        if ( bActive )
-            next.add( tag );
-        else
-            next.remove( tag );
-        replace( next, nullptr );
+        const string tag = AssetTagsInternal::makeTag( axisName, value );
+        mutateStored( [bActive, &tag]( AssetTagSet& stored )
+        {
+            if ( bActive )
+                stored.add( tag );
+            else
+                stored.remove( tag );
+        } );
         return true;
     }
 
@@ -261,9 +270,8 @@ namespace sw
                 return false;
             }
         }
-        AssetTagSet next = captureStored();
-        next.overrideAxes( tags );
-        replace( next, nullptr );
+        mutateStored( [&tags]( AssetTagSet& stored )
+        { stored.overrideAxes( tags ); } );
         return true;
     }
 
@@ -271,12 +279,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _tags;
-    }
-
-    AssetTagSet AssetTags::captureStored() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _storedTags;
     }
 
     AssetTagSet AssetTags::captureWith( const AssetTagSet& overrideTags ) const
@@ -289,18 +291,21 @@ namespace sw
     AssetTagSet AssetTags::exchange( const AssetTagSet& tags )
     {
         AssetTagSet previous;
-        replace( tags, &previous );
+        mutateStored( [&tags, &previous]( AssetTagSet& stored )
+        {
+            previous = stored;
+            stored   = tags;
+        } );
         return previous;
     }
 
-    void AssetTags::replace( const AssetTagSet& next, AssetTagSet* pOutPrevious )
+    template <typename TMutate>
+    void AssetTags::mutateStored( const TMutate& mutate )
     {
         vector<string> listChanged;
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( pOutPrevious != nullptr )
-                *pOutPrevious = _storedTags;
-            _storedTags = next;
+            mutate( _storedTags );
             listChanged = rebuildTags();
         }
         if ( listChanged.empty() == false )
@@ -385,7 +390,7 @@ namespace sw
             return false;
         }
         AssetTagTest compiled;
-        if ( ConditionExpr::compile( text, sourceName, compiled._expr, kConditionName ) == false )
+        if ( ConditionExpr::compile( text, sourceName, compiled._expr, ConditionNameResolver::checkedByCaller( kConditionName ) ) == false )
             return false; // 까닭은 `ConditionExpr.Invalid` 가 남겼다
         const ConditionEntry* pTagEntry = ConditionRegistry::find( kConditionName );
         SW_ASSERT( pTagEntry != nullptr && "the assetTag condition is registered in this file" );

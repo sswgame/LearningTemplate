@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -31,8 +31,9 @@ namespace sw
 
     /**
      * @class SequenceReplicationClient
-     * @brief 클라이언트 쪽 — 시작을 받아 그 프레임부터 틀고, 끝에 끝으로 건너뛰며, 로컬에서 먼저 끝난 `Activator` 재생(건너뛰기)을 서버에 요청합니다.
-     * @details 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
+     * @brief 클라이언트 쪽입니다. 시작을 받아 그 프레임부터 원격 재생(`SequencePlayerComponent::setRemoteDriven`)으로 틀고, 끝을 받으면 끝으로 건너뛰며,
+     *        로컬 건너뛰기 입력은 `Activator` 재생일 때 서버에 요청합니다.
+     * @details 로컬 입력은 재생 상태를 직접 바꾸지 않는다. 서버가 검증해 끝을 보내야 끝난다(언리얼 컷씬 스킵의 서버 RPC 와 같은 자리). 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
      */
     class SW_KIT_API SequenceReplicationClient : public NetTableHandler<SequenceReplicationClient, NetSequenceMessage::Table, NetSequenceMessage::Start, NetSequenceMessage::End>
     {
@@ -40,7 +41,7 @@ namespace sw
         SequenceReplicationClient();
 
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
-        /** @brief 로컬에서 먼저 끝난 `Activator` 재생마다 건너뛰기 요청을 한 번 보냅니다(게임 스레드, 틱 밖). */
+        /** @brief 디렉터에 쌓인 건너뛰기 요청을 꺼내 `Activator` 재생마다 서버에 한 번 보냅니다(게임 스레드, 틱 밖). 전원 재생의 요청은 버린다. */
         void update();
 
         /** @brief 서버의 새 월드에 들어왔습니다 — 앞 월드의 재생 번호를 잊습니다(서버는 씬마다 1 부터 매긴다). */
@@ -58,7 +59,7 @@ namespace sw
             uint32                  _playID{ 0 };
             GameObjectHandle        _director{};
             SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
-            uint8                   _bSkipRequested{ SW_FALSE }; ///< 로컬에서 먼저 끝나 서버에 요청을 보냈다
+            uint8                   _bSkipRequested{ SW_FALSE }; ///< 서버에 건너뛰기 요청을 보냈다
         };
 
     private:

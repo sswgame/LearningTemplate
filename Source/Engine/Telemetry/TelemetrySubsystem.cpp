@@ -623,26 +623,25 @@ namespace sw
         return stats;
     }
 
-    void TelemetrySubsystem::update( float32 deltaSeconds )
+    void TelemetrySubsystem::update( RealSeconds deltaTime )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( _bInitialized == SW_FALSE || deltaSeconds <= 0.0f )
+        if ( _bInitialized == SW_FALSE || deltaTime.count() <= 0.0f )
             return;
-        _sessionSeconds += static_cast<float64>( deltaSeconds );
+        _sessionSeconds += static_cast<float64>( deltaTime.count() );
         if ( _bConsent == SW_FALSE )
             return;
-        // 프레임 문맥의 시간은 게임 시간이다(`EngineFrameContext::_deltaSeconds`).
-        if ( _flushTimer.updateRepeat( GameSeconds{ deltaSeconds }, _schema.getSettings()._flushSeconds, true ) == false )
+        if ( _flushTimer.updateRepeat( deltaTime, _schema.getSettings()._flushSeconds, true ) == false )
             return;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
     }
 
-    void TelemetrySubsystem::recordFrame( string_view sceneID, float32 deltaSeconds )
+    void TelemetrySubsystem::recordFrame( string_view sceneID, RealSeconds frameTime )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        const bool              bTelemetryDisabled = _bInitialized == SW_FALSE || _bConsent == SW_FALSE || deltaSeconds <= 0.0f;
+        const bool              bTelemetryDisabled = _bInitialized == SW_FALSE || _bConsent == SW_FALSE || frameTime.count() <= 0.0f;
         if ( bTelemetryDisabled )
             return;
         if ( _currentScene != sceneID )
@@ -650,14 +649,15 @@ namespace sw
             emitSceneSummaryLocked();
             _currentScene.assign( sceneID.data(), sceneID.size() );
         }
-        _frames.add( deltaSeconds * constant::time::kMillisecondsPerSecond );
+        _frames.add( frameTime.count() * constant::time::kMillisecondsPerSecond );
     }
 
     void TelemetrySubsystem::onAfterSceneTick( const EngineFrameContext& context )
     {
         // 장면별 프레임 시간을 모으고 flush 시간이 되면 스풀 워커에 넘긴다(기록 → 시계 순서). 게임 스레드는 디스크 · 망을 기다리지 않는다.
-        recordFrame( context._activeSceneID, context._deltaSeconds );
-        update( context._deltaSeconds );
+        // 프레임 시간 · flush 시계는 실제 경과다. 게임 시간이면 정지 동안 flush 가 서고 배율이 장면 요약을 바꾼다(언리얼 `stat unit` 도 배율 없는 경과를 잰다).
+        recordFrame( context._activeSceneID, context._unscaledDeltaTime );
+        update( context._unscaledDeltaTime );
     }
 
     void TelemetrySubsystem::emitSceneSummaryLocked()

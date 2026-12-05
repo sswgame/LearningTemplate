@@ -20,7 +20,19 @@
 
 namespace sw
 {
-    struct ProfileZoneSite; // 포인터로만 든다(정의는 `IProfilerGPUTimeline.h`)
+    struct ProfileZoneSite;  // 포인터로만 든다(정의는 `IProfilerGPUTimeline.h`)
+    struct ProfileStatGroup; // 포인터로만 든다(정의는 `ProfileStatGroup.h`)
+
+    /**
+     * @enum ProfileDevice
+     * @brief 구간의 시간을 잰 장치입니다. 그룹(`ProfileStatGroup`)이 들고, 그룹 없는 구간은 CPU 입니다. 에디터 프로파일러는 이 값으로 CPU · GPU 표를 가른다.
+     * @details 닫힌 축이라 열거로 둔다. 무엇을 재는지(패스 · 프레임 합계 · 서비스)는 열린 축이라 등록 표의 그룹이 든다. 카운터는 쌓는 함수(`addCount`)가 따로 표시한다.
+     */
+    enum class ProfileDevice : uint8
+    {
+        CPU, ///< CPU 시간 구간(`SW_PROFILE_SCOPE`)과 카운터
+        GPU, ///< GPU 타임스탬프 구간
+    };
 
     /**
      * @struct ProfileScopeID

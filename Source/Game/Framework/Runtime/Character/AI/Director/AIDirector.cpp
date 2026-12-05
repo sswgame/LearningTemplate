@@ -192,7 +192,9 @@ namespace sw
         const bool                        bLoopedBack   = _phaseIndex >= 0 && _pProfile->getStartPhaseIndex() == phaseIndex;
         _phaseIndex                                     = phaseIndex;
         _phaseTime                                      = 0.0f;
-        _cycle += bLoopedBack ? 1 : 0;
+        // 바퀴 수 · 고른 수는 상한(`_minCycle` · 발동 상한)과 견주기만 하므로 int32 끝에서 멈춘다(세이브에서 읽은 값에 더해 넘치지 않게).
+        if ( bLoopedBack && _cycle < MathUtil::kMaxInt32 )
+            ++_cycle;
         const AIDirectorPhaseDef& phase = listPhase[static_cast<size_t>( phaseIndex )];
         _spawnDirector.setAllowedTags( phase._listSpawnTag );
 
@@ -400,7 +402,8 @@ namespace sw
         PoolState&                    poolState = _listPoolState[static_cast<size_t>( poolIndex )];
         EncounterState&               state     = poolState._listEncounter[static_cast<size_t>( encounterIndex )];
         state._lastTime                         = _time;
-        ++state._count;
+        if ( state._count < MathUtil::kMaxInt32 )
+            ++state._count;
         poolState._lastPickTime = _time;
         ++_pickSerial;
 

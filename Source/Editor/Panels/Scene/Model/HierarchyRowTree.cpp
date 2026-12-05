@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -86,15 +87,9 @@ namespace sw::editor
         // 2) 태그 문법 "tag:TagName"
         if ( StringUtil::startsWith( pFilter, "tag:", TextCase::IgnoreCase ) )
         {
-            // ID 의 원본은 `TagID::computeID` 다. `computeStringHash64` 를 기본 인자로 호출하면 대소문자를 무시해서
-            // 대소문자를 구별하는 태그 쪽과 어긋나고, 대문자로 시작하는 태그를 하나도 찾지 못한다.
-            //
-            // 문자열도 함께 넘긴다. `isSubtagOf` 가 문자열을 보므로 `tag:Faction` 이 `Faction.Player` 까지
-            // 찾는다. 리터럴 태그는 역조회 테이블에 등록되지 않아, ID 만 가진 TagID 로는 계층 비교를 할 수
-            // 없다. 필터 버퍼는 이 호출 동안 유효하다.
-            const utf8* const pTagFilter = pFilter + 4; // 필터 글의 꼬리라 널로 끝난다
-            const string_view tagFilter{ pTagFilter };
-            return pObject->hasTag( TagID{ TagID::computeID( tagFilter.data(), tagFilter.size() ), pTagFilter } );
+            // 계층으로 찾는다 — `tag:Faction` 이 `Faction.Player` 까지 찾는다. 선언되지 않은 이름은 어느 오브젝트에도 붙을 수 없어 맞는 것이 없다.
+            const optional<TagID> tag = TagRegistry::find( string_view{ pFilter + 4 } );
+            return tag.has_value() && pObject->hasTag( *tag );
         }
 
         // 3) 일반 이름 매칭

@@ -106,7 +106,7 @@ namespace sw
 {
     class ScenePhysicsSubsystem;
     template <typename TOwner>
-    class WorkerReadFence; ///< `Engine/Base/WorkerReadFence.h` — 선언만 쓴다(헤더 포함 상한)
+    class WorkerReadFence; ///< `Core/Base/PassKey.h` — 선언만 쓴다(헤더 포함 상한)
 
     /**
      * @class PhysicsReadScope

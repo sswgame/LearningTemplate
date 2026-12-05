@@ -22,6 +22,8 @@
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
+#include "Framework/TestTags.h"
+
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 
 #include <imgui.h>
@@ -210,7 +212,7 @@ namespace sw::editor
                         GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestTagged" ) );
                         if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        pObject->addTag( TagID::request( "SwSelfTest.Child" ) );
+                        pObject->addTag( "SwSelfTest.Child"_tag );
                         probe._objectID = pObject->getObjectID();
                     }
                     else

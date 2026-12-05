@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -180,7 +181,7 @@ namespace sw
 
     TagID AbilitySystemComponent::getInvulnerableTag()
     {
-        return "State.Invulnerable"_tag;
+        return TagRegistry::requireNative( "State.Invulnerable" );
     }
 
     void AbilitySystemComponent::guardHealthBaseChange( const hashed_string& name, float32 oldBase, float32& inoutNewBase )

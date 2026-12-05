@@ -13,9 +13,9 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
@@ -47,15 +47,6 @@ namespace sw
     {
         struct GameNetSessionInternal
         {
-            /** @brief UDP 포트의 가장 큰 값입니다. */
-            /** @brief 리눅스만 한 포트를 `SO_REUSEPORT` 로 나눌 수 있습니다(`UDPPortSharing::ReusePort`). */
-#if defined( SW_PLATFORM_LINUX )
-            static constexpr bool kbCanSharePort = true;
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-            static constexpr bool kbCanSharePort = false;
-#else
-    #error "Unsupported platform"
-#endif
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
              * @details 서버는 샤드 1 개 이상, 클라이언트는 정확히 1 개다. 샤드 여럿은 고정된 첫 포트가 있어야 한다 — 배정이 "첫 포트 + 샤드" 를 알려 주므로
@@ -70,7 +61,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "GameNetSessionSubsystem.NetSessionShardCount", "Net session shard count %# - a server opens 1 or more shards and a client exactly 1", params._shardCount );
                     return false;
                 }
-                const bool bBadPortSharing = params._bShardsSharePort && ( bServer == false || kbCanSharePort == false || params._shardCount < 2 );
+                const bool bBadPortSharing = params._bShardsSharePort && ( bServer == false || PlatformSocketUtil::kbCanShareUDPPort == false || params._shardCount < 2 );
                 if ( bBadPortSharing )
                 {
                     SW_LOG_ERROR_ID( "GameNetSessionSubsystem.NetSessionPortSharing", "Net session port sharing is for a Linux server with 2 or more shards (%# shard(s))", params._shardCount );

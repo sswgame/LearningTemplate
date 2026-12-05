@@ -111,10 +111,8 @@ namespace sw
             }
             if ( pMemory == nullptr )
             {
-                MemoryBlock slab = MemoryBlock::allocate( sizeof( TaskNode ) * kSlabSize );
-                if ( slab.isValid() == false )
-                    reportFatalError( "TaskNodePool: could not allocate a slab of %# task nodes", kSlabSize );
-                TaskNode* pSlab = slab.getAs<TaskNode>();
+                MemoryBlock slab  = MemoryBlock::allocate( sizeof( TaskNode ) * kSlabSize );
+                TaskNode*   pSlab = slab.getAs<TaskNode>();
                 for ( uint32 index = 0; index < kSlabSize; ++index )
                 {
                     sw_placement_new( &pSlab[index] ) TaskNode();

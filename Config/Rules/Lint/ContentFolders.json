@@ -110,15 +110,16 @@
         "panels": "편집기 패널 배치"
     },
     "_importFolders": {
-        "models_raw": "모델 임포트 원본과 곁 파일(.clips.json)",
         "models": "모델 임포트 산출물(커밋하는 곁 파일 .mirrortable.xml 은 AssetIdentity.json _listKeptDerived)",
-        "textures_raw": "텍스처 임포트 원본",
         "textures": "텍스처 임포트 산출물",
-        "rigs_raw": "합성 리그 원본(PackConfig 이 팩에서 뺀다)",
-        "heightfields_raw": "하이트필드 임포트 원본",
-        "outfitatlases_raw": "의상 아틀라스 임포트 원본",
         "outfitatlases": "의상 아틀라스 산출물",
         "visemes": "입모양 산출물"
+    },
+    "_rawFolders": {
+        "models": "모델 임포트 원본과 곁 파일(.bin · .clips.json) — Content_Raw/<도메인>/[<소유자>/]models/",
+        "textures": "텍스처 임포트 원본",
+        "heightfields": "하이트필드 임포트 원본",
+        "outfitatlases": "의상 아틀라스 임포트 원본"
     },
     "_exemptFolders": {
         "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹 · 골든을 곁에 둔다(쿠킹 규칙 · CTest 체인 · 골든이 game.<팩>.<이름> 에 묶여 있다)",
@@ -145,6 +146,8 @@
         "data/quests.xml": "velmora 가 읽는 팩 범위 카탈로그 — 종류 경로로 읽는다",
         "data/recipes.xml": "monsterhuntrpg · restaurantsim 이 함께 읽는다(Declared 카탈로그가 팩 뿌리에서 풀린다)",
         "data/weapons.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
+        "data/tags.xml": "팩의 태그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/tags.xml)에서 읽는다",
+        "data/flags.xml": "팩의 게임 플래그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/flags.xml)에서 읽는다",
         "data/playground.currencies.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
         "data/playground.leaderboards.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
         "data/playground.matchmodes.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",

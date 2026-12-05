@@ -141,6 +141,7 @@ namespace sw::editor
         , _mapMethodArgumentSlot{}
         , _mapContainerAddText{}
         , _listMethodArgumentChoice{}
+        , _methodArgumentTagCombo{}
         , _model{}
         , _viewState{}
         , _listOpenScope{}
@@ -1079,7 +1080,7 @@ namespace sw::editor
                 label.assignFormat( "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 label.assignFormat( "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice );
+            PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice, _methodArgumentTagCombo );
             if ( EditorAutomationMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어

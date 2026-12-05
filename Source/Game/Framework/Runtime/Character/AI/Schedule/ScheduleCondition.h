@@ -95,7 +95,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 조건이 쓰는 이름의 목록입니다. 목록이 비면 그 종류의 이름은 검사하지 않습니다(아무 이름이나 받는다). */
+    /**
+     * @brief 조건이 쓰는 이름의 목록입니다(`<Calendar days="…" seasons="…" weathers="…"/>`). 목록이 비면 그 종류의 이름은 검사하지 않고 경고도 없습니다.
+     * @details 플래그는 여기 적지 않는다. `flags` 식은 팩의 플래그 표에 선언된 플래그만 읽고 없으면 읽기 오류다(`GameFlags::makeNameResolver`).
+     */
     REFLECT()
     struct ScheduleConditionSchema
     {

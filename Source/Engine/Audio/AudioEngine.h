@@ -44,7 +44,7 @@
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {

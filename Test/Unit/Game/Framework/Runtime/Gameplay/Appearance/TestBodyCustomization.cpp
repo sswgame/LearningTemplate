@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -51,8 +52,8 @@ namespace
         <BodyProfile id="Base" wrinkleIntensity="0.5">
           <BodyChannel name="Bust.Compression" value="-0.1" priority="-10" blend="Additive"/>
           <Jiggle group="Bust" stiffness="0.25" damping="0.2" maxSwingDegrees="18"/>
-          <ActionScale tag="State.Run" scale="1.5"/>
-          <ActionScale tag="State.Attack" scale="1.8"/>
+          <ActionScale tag="State.Locomotion.Run" scale="1.5"/>
+          <ActionScale tag="State.Combat.Attack" scale="1.8"/>
           <Wrinkle region="Forehead" mask="0"><Source expression="BrowUp" weight="1"/></Wrinkle>
           <Pupil parameter="_pupilDilation" minSize="0.2" maxSize="0.8" constrictSeconds="0.3" dilateSeconds="4"/>
           <Fluid name="TearL" channel="Tear" residueChannel="TearResidue" trigger="Cry" path="0.4 0.4; 0.4 0.5; 0.4 0.6"/>
@@ -255,8 +256,8 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     SW_EXPECT_TRUE( pHeroine->_bHasPupil == SW_TRUE );
 
     TagContainer tags;
-    tags.addTag( TagID::request( "State.Run" ) );
-    tags.addTag( TagID::request( "State.Attack" ) );
+    tags.addTag( "State.Locomotion.Run"_tag );
+    tags.addTag( "State.Combat.Attack"_tag );
     SW_EXPECT_NEAR( 1.8f, pHeroine->computeActionScale( tags ), 1e-6f );
     SW_EXPECT_NEAR( 1.0f, pHeroine->computeActionScale( TagContainer{} ), 1e-6f );
 }

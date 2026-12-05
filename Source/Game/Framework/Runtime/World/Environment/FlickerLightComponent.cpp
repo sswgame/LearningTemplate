@@ -28,6 +28,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
+
         FlickerLightComponent();
         ~FlickerLightComponent() override = default;
 
@@ -77,7 +79,7 @@ namespace sw
     void FlickerLightComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        _step += context.getIntervalCount();
+        _step += context.getIntervalCount( *this );
         const GameObject*     pOwner               = getOwner();
         const LightComponent* pLight               = pOwner != nullptr ? pOwner->getComponent<LightComponent>() : nullptr;
         const float32         scale                = computeScaleAtStep( _step );

@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 
 namespace sw
 {
@@ -37,17 +38,10 @@ namespace sw
         }
 
         /**
-         * @brief 클립 하나를 통째로 풀어 둘 PCM 의 상한(바이트)입니다. 16 비트 스테레오 48 kHz 로 약 46 분입니다.
-         * @details 압축 파일은 작아도 풀면 수 GB 가 될 수 있어 디코드 루프가 붙이기 전에 이 값을 본다. 긴 소리는 통째로 풀지 않고 스트리밍한다(`AudioStreamSource`, 언리얼 Stream Caching 자리).
-         *          변환(`AudioClipData::convertPCM`)의 uint32 프레임 수도 이 상한 안이라 넘치지 않는다.
+         * @brief 클립 하나를 통째로 풀 때의 상한입니다. 바이트는 16 비트 스테레오 48 kHz 로 약 46 분이고, 개수는 프레임 수(`AudioClipData` 의 uint32)이며, 중첩은 없다.
+         * @details 압축 파일은 작아도 풀면 수 GB 가 될 수 있어 디코드 루프가 붙이기 전에 `allowsAppendedBytes` 로 본다. 긴 소리는 통째로 풀지 않고 스트리밍한다(`AudioStreamSource`, 언리얼 Stream Caching 자리).
          */
-        static constexpr size_t kMaxDecodedBytes = size_t{ 512 } << 20;
-
-        /** @brief 이미 푼 @p currentBytes 에 @p appendBytes 를 더해도 `kMaxDecodedBytes` 안이면 true 입니다(더하기 넘침 없이 셈한다). */
-        [[nodiscard]] static constexpr bool isWithinDecodeLimit( size_t currentBytes, size_t appendBytes )
-        {
-            return currentBytes <= kMaxDecodedBytes && appendBytes <= kMaxDecodedBytes - currentBytes;
-        }
+        static constexpr ReadLimits kDecodeLimits{ std::numeric_limits<uint32>::max(), uint64{ 512 } << 20, 0 };
 
         uint16 getBlockAlign() const { return static_cast<uint16>( _channelCount * ( _bitsPerSample / 8u ) ); }
 
@@ -64,6 +58,8 @@ namespace sw
         /** @brief @p path 의 확장자로 디코더를 고릅니다. 다루지 않는 확장자면 false 입니다. */
         [[nodiscard]] static bool decode( string_view path, const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
     };
+    // 8 비트 모노(프레임당 1 바이트)라도 바이트 상한 안의 PCM 은 프레임 수 상한 안이다 — `AudioClipData::convertPCM` 이 바이트만 본다.
+    static_assert( AudioPCM::kDecodeLimits._maxByteCount <= AudioPCM::kDecodeLimits._maxCount, "decoded PCM within the byte limit must fit a uint32 frame count" );
 } // namespace sw
 
 namespace sw

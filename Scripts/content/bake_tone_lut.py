@@ -5,7 +5,7 @@
 배치는 post_grade.hlsli CameraGrade::computeLUTUV 와 같다(가로 = 파랑 조각 × N + 빨강, 세로 = 초록).
 남의 LUT 데이터(Tony McMapface 는 MIT · Apache-2.0)는 에셋 규칙(CC0 만 — Content/common/credits.md)에 맞지 않아 넣지 않는다. 이 도구로 구운 그림은 공개 식에서 나온 이 저장소의 데이터다.
 
-  py -3 -m Scripts bake-tone-lut --curve agx --out Content/game/playground/textures_raw/postprocess/lut_tone_agx.png
+  py -3 -m Scripts bake-tone-lut --curve agx --out Content_Raw/game/playground/testbed/textures/postprocess/lut_tone_agx.png
 """
 
 from __future__ import annotations
@@ -95,13 +95,13 @@ class BakeToneLutCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--curve", choices=sorted(_CURVES), required=True, help="구울 곡선")
         parser.add_argument("--size", type=int, default=32, help="LUT 한 변 N(띠는 N² × N). 언리얼 CombineLUTs 와 같은 32 가 기본")
-        parser.add_argument("--out", type=Path, required=True, help="쓸 PNG — 텍스처 가져오기 규칙의 LUT 자리(textures_raw/postprocess/lut_*)여야 선형으로 쿠킹된다")
+        parser.add_argument("--out", type=Path, required=True, help="쓸 PNG — 텍스처 가져오기 규칙의 LUT 자리(Content_Raw/…/textures/postprocess/lut_*)여야 선형으로 쿠킹된다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.size < 2:
             self.parser.error("--size 는 2 이상이어야 한다")
         if args.out.name.startswith("lut_") is False or args.out.parent.name != "postprocess":
-            self.parser.error("--out 은 textures_raw/postprocess/lut_*.png 여야 한다(Config/Editor/TextureImportConfig.json 의 Color_Grading_Luts 규칙)")
+            self.parser.error("--out 은 Content_Raw/…/textures/postprocess/lut_*.png 여야 한다(Config/Editor/TextureImportConfig.json 의 Color_Grading_Luts 규칙)")
         list_row = bake_strip(args.curve, args.size)
         write_rgb_png(args.out, args.size * args.size, list_row)
         print(f"{args.out} ({args.size * args.size}x{args.size}, {args.curve})")

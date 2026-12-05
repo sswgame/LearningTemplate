@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -282,8 +283,9 @@ namespace sw
 
     void GPUMeshMorphPool::recordUploadResult( RHISubmitResult result )
     {
-        if ( result == RHISubmitResult::Busy )
-            _bUploadRetry = SW_TRUE;
+        if ( result == RHISubmitResult::Rejected )
+            SW_LOG_ERROR_ONCE_ID( "GPUMeshMorphPool.UploadRejected", "A mesh deform buffer upload was rejected - the meshes it holds deform wrongly until the mesh set changes" );
+        _uploadRetry.record( result );
     }
 
     void GPUMeshMorphPool::repackSkinSources( IRHIDevice* pDevice )
@@ -336,8 +338,7 @@ namespace sw
         _maxVertexCount           = maxVertexCount;
 
         // 지난 update 의 갱신이 `Busy` 였다. 모프는 처음부터 다시 꾸리고, 스킨 원본은 버퍼를 놓아 다시 꾸리게 하고, 인스턴스 표는 집합 비교를 지워 다시 짓는다.
-        const bool bRepack = _bUploadRetry != SW_FALSE;
-        _bUploadRetry      = SW_FALSE;
+        const bool bRepack = _uploadRetry.consumeRetry();
         if ( bRepack )
         {
             _skinRest.release( pDevice );
@@ -737,7 +738,9 @@ namespace sw
                     pWeight[targetIndex] = ( *pListMorphWeight )[source];
             }
         }
-        (void)_skinPalette.upload( phase, _listScratchPaletteRow.data(), static_cast<uint32>( _listScratchPaletteRow.size() * sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+        // 프레임마다 통째로 올리므로 다시 낼 표시는 필요 없다. 못 올린 프레임은 지난 팔레트로 스키닝한다.
+        if ( _skinPalette.upload( phase, _listScratchPaletteRow.data(), static_cast<uint32>( _listScratchPaletteRow.size() * sizeof( float4 ) ) ) != RHISubmitResult::Accepted )
+            SW_LOG_WARNING_ONCE_ID( "GPUMeshMorphPool.PaletteUploadFailed", "Skin palette upload failed - skinned meshes use the previous frame's bones this frame" );
     }
 
     void GPUMeshMorphPool::release( IRHIDevice* pDevice )
@@ -768,5 +771,6 @@ namespace sw
         _skinFrameValueCount   = 0;
         _bSkinLayoutChanged    = SW_TRUE;
         _bSkinHistoryValid     = SW_FALSE;
+        _uploadRetry.reset();
     }
 } // namespace sw

@@ -212,10 +212,10 @@ namespace sw
         void releaseUploader( ITelemetryUploader& uploader );
 
         TelemetryRecordResult record( const TelemetryEvent& event );
-        /** @brief 세션 시계를 흘리고 flush 시간이 되면 씁니다(게임 스레드). */
-        void update( float32 deltaSeconds );
-        /** @brief 장면 @p sceneID(경로 · 이름)의 프레임 하나입니다. 동의가 꺼져 있으면 아무것도 하지 않습니다. */
-        void recordFrame( string_view sceneID, float32 deltaSeconds );
+        /** @brief 세션 시계를 흘리고 flush 시간이 되면 씁니다(게임 스레드). 실제 시간이라 일시정지 · 배율과 상관없이 flush 와 올리기 물러서기가 흐른다. */
+        void update( RealSeconds deltaTime );
+        /** @brief 장면 @p sceneID(경로 · 이름)의 프레임 하나입니다. 성능 요약은 실제 프레임 시간이어야 해서 게임 시간을 받지 않는다. 동의가 꺼져 있으면 아무것도 하지 않습니다. */
+        void recordFrame( string_view sceneID, RealSeconds frameTime );
         /**
          * @brief 묶음을 스풀 워커에 넘기고(동의가 있을 때), 그때까지 넘긴 일이 모두 끝날 때까지 기다립니다 — 쓰기 · 상한 · 올리기까지.
          * @details 디스크 · 끝점을 기다리므로 게임 루프에서 부르지 않습니다(루프는 `update` 가 기다리지 않고 넘긴다). 종료 앞 · 테스트가 부릅니다.
@@ -272,9 +272,9 @@ namespace sw
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
         OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         string _currentScene                SW_GUARDED_BY( _mutex );
-        float64 _sessionSeconds             SW_GUARDED_BY( _mutex );
+        float64 _sessionSeconds             SW_GUARDED_BY( _mutex ); ///< 실제 시간으로 센 세션 경과
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
-        Countdown _flushTimer               SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
+        RealCountdown _flushTimer           SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
         uint32 _sequence                    SW_GUARDED_BY( _mutex );
         uint32 _breadcrumbHead              SW_GUARDED_BY( _mutex );
         uint8                               _bInitialized    : 1 SW_GUARDED_BY( _mutex );

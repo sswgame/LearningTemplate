@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -51,9 +52,9 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 {
     AbilityCatalog         catalog;
     AbilityPresentationDef blastCue;
-    blastCue._cueTag = TagID::request( "Explosion" );
+    blastCue._cueTag = "Explosion"_tag;
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
-    catalog.addCue( blastCue );
+    SW_REQUIRE_TRUE( catalog.addCue( blastCue ).has_value() );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
@@ -85,7 +86,7 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    const AbilityPresentationDef* pCue = catalog.findCue( TagID::request( "Explosion" ) );
+    const AbilityPresentationDef* pCue = catalog.findCue( "Explosion"_tag );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
     SW_EXPECT_TRUE( pCue->_shakeSeconds == Duration::fromSeconds( 0.5 ) );
@@ -93,8 +94,8 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    SW_EXPECT_EQUAL( 0u, broken.getCueCount() ); // 전부 아니면 없음: 맞는 큐(Other)도 들어가지 않는다
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
+    SW_EXPECT_EQUAL( 0u, broken.getCueCount() ); // 전부 아니면 없음: 맞는 큐(Noise)도 들어가지 않는다
 }
 
 /**
@@ -114,8 +115,8 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     vector<Component*>     listKey;
     AbilityCatalog         catalog;
     AbilityPresentationDef noiseCue;
-    noiseCue._cueTag = TagID::request( "Noise" );
-    catalog.addCue( noiseCue );
+    noiseCue._cueTag = "Noise"_tag;
+    SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
     RecordingCueSink    sink;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );

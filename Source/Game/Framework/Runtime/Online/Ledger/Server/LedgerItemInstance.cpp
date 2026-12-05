@@ -2,11 +2,8 @@
 
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -14,13 +11,10 @@ namespace sw
     {
         struct LedgerItemInstanceInternal
         {
-            static constexpr string_view kPrefix    = "item.";
-            static constexpr utf8        kSeparator = '-';
-            static constexpr int32       kHexWidth  = 16;
-
-            static bool isDefText( string_view text )
+            static bool isInstance( string_view assetID )
             {
-                return StringUtil::isTokenText( text, LedgerItemInstance::kMaxDefIDSize, "_" );
+                const optional<LedgerAssetID> parsed = LedgerAssetID::tryParse( assetID );
+                return parsed.has_value() && parsed->getKind() == LedgerAssetKind::ItemInstance;
             }
 
             /** @brief 아이템 하나를 옮기는 원장 요청입니다. @p assetID 가 원장 규칙 밖이면 비어 있습니다. */
@@ -50,35 +44,9 @@ namespace sw
         return s_table;
     }
 
-    bool LedgerItemInstance::makeAssetID( string_view defID, uint64 instanceID, string& outAssetID )
-    {
-        using Internal = LedgerItemInstanceInternal;
-        if ( Internal::isDefText( defID ) == false || instanceID == 0 )
-            return false;
-        outAssetID.assign( Internal::kPrefix );
-        outAssetID.append( defID );
-        outAssetID.push_back( Internal::kSeparator );
-        ServiceKeyUtil::appendHex64( outAssetID, instanceID );
-        return true;
-    }
-
-    bool LedgerItemInstance::isInstanceAssetID( string_view assetID )
-    {
-        using Internal           = LedgerItemInstanceInternal;
-        const size_t minimumSize = Internal::kPrefix.size() + 2 + static_cast<size_t>( Internal::kHexWidth );
-        if ( StringUtil::startsWith( assetID, Internal::kPrefix ) == false || assetID.size() < minimumSize )
-            return false;
-        const size_t separator = assetID.size() - static_cast<size_t>( Internal::kHexWidth ) - 1;
-        if ( assetID[separator] != Internal::kSeparator )
-            return false;
-        uint64 instanceID = 0;
-        return Internal::isDefText( assetID.substr( Internal::kPrefix.size(), separator - Internal::kPrefix.size() ) ) &&
-               ServiceKeyUtil::parseHex64( assetID.substr( separator + 1 ), instanceID ) && instanceID != 0;
-    }
-
     bool LedgerItemInstance::isValidAmount( string_view assetID, int64 amount )
     {
-        if ( isInstanceAssetID( assetID ) )
+        if ( LedgerItemInstanceInternal::isInstance( assetID ) )
             return amount == 1; // 인스턴스 아이템은 상태 레코드가 하나씩 따라간다
         return 1 <= amount && amount <= LedgerConstant::kMaxAmount;
     }
@@ -87,7 +55,7 @@ namespace sw
     {
         const bool bDurabilityOk = 0 <= state._durability && state._durability <= state._maxDurability;
         const bool bEnhanceOk    = 0 <= state._enhanceLevel && state._enhanceLevel <= kMaxEnhanceLevel;
-        return isInstanceAssetID( state._assetID ) && bDurabilityOk && bEnhanceOk;
+        return LedgerItemInstanceInternal::isInstance( state._assetID ) && bDurabilityOk && bEnhanceOk;
     }
 
     LedgerResult LedgerItemInstance::stageCreate( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, const LedgerItemState& state, string_view journalKey,
@@ -118,7 +86,7 @@ namespace sw
     LedgerResult LedgerItemInstance::stageDestroy( IServiceStoreConnection& connection, const LedgerHolder& ownerHolder, string_view assetID, string_view journalKey,
                                                    string_view reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction )
     {
-        if ( isInstanceAssetID( assetID ) == false )
+        if ( LedgerItemInstanceInternal::isInstance( assetID ) == false )
             return LedgerResult::Invalid;
         LedgerItemState          state;
         uint64                   version = 0;

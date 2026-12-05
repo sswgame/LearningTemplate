@@ -2,7 +2,7 @@
 
 #include "Engine/Animation/Scene/VertexAnimationCookList.h"
 
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Content/AssetID.h"

@@ -71,7 +71,7 @@ namespace sw
         initialState._status   = _status;
         initialState._progress = _progress;
         const bool bOpened     = _splashThread.start( [this, title]( LinuxSplashThread& splashThread )
-        { runEventLoop( splashThread, title ); }, initialState );
+        { runEventLoop( splashThread, title ); }, initialState, kStartupTimeout );
         _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
         return bOpened;
     }
@@ -108,7 +108,7 @@ namespace sw
 
         if ( state.waitForFirstConfigure() == false )
         {
-            SW_LOG_ERROR_ID( "WaylandSplash.WaylandSplashCompositorClosed", "Wayland splash: the compositor closed the connection before configuring the window" );
+            SW_LOG_ERROR_ID( "WaylandSplash.WaylandSplashCompositorClosed", "Wayland splash: the compositor closed the connection or did not configure the window in time" );
             releaseConnection();
             splashThread.markFailed();
             return;

@@ -104,7 +104,13 @@ namespace sw
 
     SubsystemInitResult FrameRendererSubsystem::initializeSubsystem()
     {
-        IRHIDevice& device = _rhiSubsystem.findRHI()->getDevice();
+        RHI* const pRHI = _rhiSubsystem.findRHI();
+        if ( pRHI == nullptr )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.NoRHIDevice", "FrameRenderer needs a ready RHI device" );
+            return SubsystemInitResult::Failed;
+        }
+        IRHIDevice& device = pRHI->getDevice();
         _packetBuilder->initialize( device, &engine::getSubsystem<TaskSubsystem>() );
         // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererHost`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
         FrameRendererHost host{};

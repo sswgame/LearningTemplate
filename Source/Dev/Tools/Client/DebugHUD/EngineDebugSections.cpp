@@ -40,6 +40,7 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileStatGroup.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Scene/Scene.h"
@@ -119,7 +120,7 @@ namespace sw
                 FrameProfilerSubsystem& profiler  = engine::getSubsystem<FrameProfilerSubsystem>();
                 static const uint32     s_gtSlot  = profiler.registerScope( ProfileKey::kGameFrame.c_str() );
                 static const uint32     s_rtSlot  = profiler.registerScope( ProfileKey::kRenderFrame.c_str() );
-                static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
+                static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
                 writer.addLineFormat( "game thread", "%.2f ms", readLastFrameMilliseconds( s_gtSlot ) );
                 writer.addLineFormat( "render thread", "%.2f ms", readLastFrameMilliseconds( s_rtSlot ) );
                 writer.addLineFormat( "GPU", "%.2f ms", readLastFrameMilliseconds( s_gpuSlot ) );
@@ -168,7 +169,7 @@ namespace sw
                     const uint64 bytes = pProfiler->getStats( arrTag[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( MemoryProfiler::getMemoryTagName( arrTag[index] ), "%.1f MB", static_cast<float64>( bytes ) / constant::memory::kBytesPerMegabyte );
+                    writer.addLineFormat( getMemoryTagName( arrTag[index] ), "%.1f MB", static_cast<float64>( bytes ) / constant::memory::kBytesPerMegabyte );
                 }
             }
 

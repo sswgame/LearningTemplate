@@ -18,9 +18,9 @@
  *          - 버퍼 할당은 요청한 스레드의 메모리 태그로 셉니다(텍스처 로드가 건 읽기는 Texture 줄).
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/Priority.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"

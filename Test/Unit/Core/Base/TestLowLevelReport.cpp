@@ -3,8 +3,8 @@
 // 케이스 동안 로그의 보고자를 떼므로 일부러 낸 경고 · 오류가 로그 게이트에 닿지 않는다(끝에 되돌린다).
 #include "pch.h"
 
-#include "Core/Base/LowLevelReporterSlot.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Container/string.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -343,7 +343,7 @@ SW_TEST_CASE( LowLevelReportTest, MissingRequiredServiceReportsOneErrorBeforeSto
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
     test::ScopedAssertCapture assertCapture;
-    internal::reportMissingRequiredSubsystem( "MissingProbeService" );
+    internal::reportContractViolation( "MissingProbeService" );
     SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;

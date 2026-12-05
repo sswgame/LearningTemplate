@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -92,5 +93,6 @@ namespace sw
         RHITextureHandle      _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
         uint8                 _bHasCookies{ SW_FALSE };
         uint8                 _bOverflowReported{ SW_FALSE };
+        RHIRetryTracker<>     _atlasCreate; ///< 이 장치에서 아틀라스를 못 만들었으면 `release` 까지 다시 만들지 않는다
     };
 } // namespace sw

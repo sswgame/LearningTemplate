@@ -27,7 +27,7 @@ preflight 는 끝날 때까지 메인 폴더의 HEAD 와 추적 파일을 묶는
 4. 차례로 합친다. 충돌은 두 쪽 뜻을 모두 살려 푼다.
 5. 단일화 커밋: 같은 일은 정본 하나로 모은다(사본 지움, 호출처 옮김, 옛 이름을 `Config/Rules/Lint/NamingWordsBannedNames.json` `_bannedNames` 에 파이썬 바이트 단위로, CommonStructures 표에 줄). SOLID 위반은 그 자리에서 고친다. 정본이 받지 못하거나 지금 구조로 합칠 수 없으면 상용 엔진과 견줘 이상적인 구조로 뜯어고친다(층 옮기기 · 인터페이스 나누기 · 등록 표로 바꾸기). 한 묶음 안에 끝낼 수 없는 재구성만 NEXT "3. 단일화" 에 남기고 다음 묶음 전에 한다.
 6. `py -3 -m Scripts syntax --changed main` 과 `py -3 -m Scripts lint` 를 통과시킨다.
-7. 검증 담당에게 `SendMessage` 로 "w-integ <sha> 준비" 와 묶음 갈래 · 주의(데이터 · 골든 변화, Linux 전용 코드, App 다시 빌드 필요)를 알리고 기다리지 않고 다음 묶음으로 간다. 검증 담당이 진 것을 알리면 고침을 `w-integ` 에 받는다(main 을 `w-integ` 에 합친다).
+7. 검증 담당에게 `SendMessage` 로 "w-integ <sha> 준비" 와 묶음 갈래 · 주의(데이터 · 골든 변화, App 다시 빌드 필요)를 알리고 기다리지 않고 다음 묶음으로 간다. 검증 담당이 진 것을 알리면 고침을 `w-integ` 에 받는다(main 을 `w-integ` 에 합친다).
 
 ## 검증 담당
 
@@ -36,7 +36,7 @@ preflight 는 끝날 때까지 메인 폴더의 HEAD 와 추적 파일을 묶는
 1. "w-integ <sha> 준비" 를 받으면 메인 폴더에서 `git merge --ff-only <sha>`(main 이 그 사이 바뀌었으면 일반 merge) → `py -3 -m Scripts merge-branch @since:<직전 push sha>` 로 Release 증분 빌드 · 바뀐 테스트. 준비 sha 가 여럿 쌓였으면 가장 최근 것 하나만 한다.
 2. `bash Scripts/verify/preflight.sh --no-linux` 를 백그라운드로 한 번. 지면 진 것만 메인 폴더에서 고쳐 `--rerun-failed` · `--from` 으로 잇고, 같은 고침을 병합 담당에게 알린다.
 3. `WINDOWS_OK=<sha>` 면 `git push origin <sha>:main`. push 한 묶음의 갈래 워크트리 · 브랜치를 지운다(`git worktree remove` · `git branch -d`, 합친 것만).
-4. Linux 전용 코드가 든 묶음을 push 했으면 끝에 `linux-verify` 를 한 번 돌린다.
+4. Linux 검증(`linux-verify`)은 돌리지 않는다. 사용자가 요청할 때만 한다.
 
 ## 지킬 것
 

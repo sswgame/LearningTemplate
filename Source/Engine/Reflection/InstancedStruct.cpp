@@ -14,6 +14,7 @@
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -195,6 +196,14 @@ namespace sw
         }
         if ( listRangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a field is out of range", listRangeError.front() } );
+        // 읽기 검사(`REFLECT( ReadValidate )`)는 다른 읽기 끝과 같이 여기서도 돈다. 동작 · 조건 칸의 이름 대조(선언된 플래그)가 이 길로 들어온다.
+        if ( ReflectionValidation::hasReadValidator( typeInfo ) )
+        {
+            ValidationContext readCheck;
+            (void)ReflectionValidation::validateRead( typeInfo, pInstance, readCheck );
+            if ( readCheck.hasError() )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a field failed its read check", readCheck.getIssues().front()._message } );
+        }
         return {};
     }
 

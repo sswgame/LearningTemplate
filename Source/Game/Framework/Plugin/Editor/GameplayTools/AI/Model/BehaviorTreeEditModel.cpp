@@ -21,6 +21,7 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -291,7 +292,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    const expected<void> compiled = ConditionExpr::tryCompile( text, expr );
+                    const expected<void> compiled = ConditionExpr::tryCompile( text, expr, GameFlags::makeNameResolver() ); // 런타임 읽기(`BehaviorTreeAsset`)와 같은 표
                     if ( compiled.has_value() == false )
                         BehaviorTreeEditModelInternal::addIssue( context, node._id, string( compiled.error().detail().data(), compiled.error().detail().size() ) );
                 }

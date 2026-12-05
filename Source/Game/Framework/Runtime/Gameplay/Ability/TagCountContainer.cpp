@@ -45,7 +45,7 @@ namespace sw
 
     int32 TagCountContainer::getCount( TagID tag ) const
     {
-        const auto mapIter = _mapCount.find( tag._id );
+        const auto mapIter = _mapCount.find( tag.getID() );
         return mapIter != _mapCount.end() ? mapIter->second._count : 0;
     }
 
@@ -53,15 +53,15 @@ namespace sw
     {
         if ( tag.isValid() == false || delta == 0 )
             return;
-        const auto  mapIter  = _mapCount.find( tag._id );
+        const auto  mapIter  = _mapCount.find( tag.getID() );
         const int32 oldCount = mapIter != _mapCount.end() ? mapIter->second._count : 0;
         const int32 newCount = MathUtil::max( 0, oldCount + delta );
         if ( newCount == oldCount )
             return;
         if ( newCount == 0 )
-            _mapCount.erase( tag._id );
+            _mapCount.erase( tag.getID() );
         else
-            _mapCount.insert_or_assign( tag._id, CountEntry{ tag, newCount } );
+            _mapCount.insert_or_assign( tag.getID(), CountEntry{ tag, newCount } );
 
         if ( oldCount == 0 )
         {

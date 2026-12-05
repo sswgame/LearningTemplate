@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -131,7 +132,7 @@ namespace sw
         // 경계 · 유닛 스냅샷은 절대 자리다 — 월드 원점이 옮겨져도 아레나가 따라 밀리지 않는다.
         const WorldOrigin& worldOrigin = pOwner->getManager()->getWorldOrigin();
         float3             position    = worldOrigin.toAbsolute( pMesh->getLocalPosition() );
-        const float3       direction   = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "State.Dashing"_tag ) ? _facing : move;
+        const float3       direction   = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) ? _facing : move;
         // 이동 속도 어트리뷰트가 없는 유닛은 움직이지 않는다(0 을 지어내지 않고 그 뜻을 여기서 정한다).
         const optional<float32> speed = pAbilitySystem->getAttributeValue( CombatAttributes::moveSpeed() );
         // 속박 · 기절 · 둔화 배율은 공용 이동기와 같은 계약으로 읽는다(`MovementConstraint`).

@@ -33,7 +33,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Network/NetMessageBodyCodec.h"

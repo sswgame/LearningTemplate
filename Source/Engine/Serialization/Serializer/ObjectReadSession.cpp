@@ -9,6 +9,39 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ObjectReadSessionInternal
+        {
+            static uint64 getOrphanByteCount( const SchemaOrphanValue& orphan ) { return orphan._listBinary.size() + orphan._text.size() + orphan._writtenName.size(); }
+        };
+    } // namespace
+
+    bool ObjectReadSession::appendOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue&& orphan )
+    {
+        using Internal   = ObjectReadSessionInternal;
+        bool   bAllowed  = kOrphanLimits.allowsCounted( outListOrphan.size() + 1 );
+        uint64 byteCount = Internal::getOrphanByteCount( orphan );
+        for ( size_t index = 0; bAllowed && index < outListOrphan.size(); ++index )
+        {
+            byteCount += Internal::getOrphanByteCount( outListOrphan[index] );
+        }
+        bAllowed = bAllowed && kOrphanLimits.allowsByteCount( byteCount );
+        if ( bAllowed == false )
+        {
+            SW_LOG_ERROR_ID( "Serialization.TooManyOrphans", "unknown or unreadable fields exceed %# entries or %# bytes at '%#' - the object is not read", kOrphanLimits._maxCount,
+                             kOrphanLimits._maxByteCount, orphan.getDisplayName() );
+            return false;
+        }
+        outListOrphan.push_back( std::move( orphan ) );
+        return true;
+    }
+
+    bool ObjectReadSession::keepOrphan( SchemaOrphanValue&& orphan ) const
+    {
+        return _pOutListOrphan == nullptr || appendOrphan( *_pOutListOrphan, std::move( orphan ) );
+    }
+
     ObjectReadSession::ObjectReadSession( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,
                                           const bool bContinuesAfterUnreadable )
         : _instance{ instance }
@@ -44,7 +77,7 @@ namespace sw
     bool ObjectReadSession::restoreValueBeforeRead()
     {
         if ( _pKeptProperty == nullptr ) // beginField 를 먼저 부른다
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         if ( _bKeptOwnedPointerList == SW_TRUE )
         {
             SW_LOG_ERROR_ID( "PropertyReadRollback.OwnedPointerListCould", "%#::%# (%#): the owned pointer list could not be read and is half filled - the object is not read", _typeInfo._name.c_str(),

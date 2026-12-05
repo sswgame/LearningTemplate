@@ -16,7 +16,7 @@ namespace sw
     /**
      * @class SystemFontLocator
      * @brief 시스템 폰트 폴더 목록과 파일 이름으로 찾기를 제공합니다. 찾는 쪽(글꼴 서비스 · Wayland 글 그리기)이 값으로 들고, 리눅스의 하위 폴더 색인은 그 값이 갖는다.
-     * @details 예전에는 색인이 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 찾는 쪽마다 하나라 색인을 두 번 훑을 수 있지만, 훑기는 쓰는 쪽마다 처음 한 번이다
+     * @details 찾는 쪽마다 하나라 색인을 두 번 훑을 수 있지만, 훑기는 쓰는 쪽마다 처음 한 번이다
      *          (Godot `OS::get_system_font_path` 가 상태 없이 찾고 부르는 쪽이 결과를 갖는 것과 같은 나눔).
      */
     class SW_API SystemFontLocator

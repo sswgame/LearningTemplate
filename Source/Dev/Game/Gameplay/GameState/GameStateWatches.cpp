@@ -11,6 +11,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
@@ -53,7 +54,7 @@ namespace sw
             return true;
         }
 
-        /** @brief 감시 값 `Session.Flag` 입니다. 월드 상태의 플래그(key) 값이고, 적은 적 없으면 0 입니다(규칙 신호 — 지역 · 대화 · 행동 트리의 `flag.set` · `flag.add`). */
+        /** @brief 감시 값 `Session.Flag` 입니다. 월드 상태의 플래그(key) 값이고, 적은 적 없으면 0 입니다(규칙 신호: 지역 · 대화 · 행동 트리의 `flag.set` · `flag.add`). 선언되지 않은 key 는 읽지 못한다. */
         [[nodiscard]] bool tryGetSessionFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GameStateComponent* pState = GameStateComponent::findOpen( query._pManager );
@@ -62,7 +63,13 @@ namespace sw
                 outValue.setText( "the active scene has no open GameStateComponent (flags)" );
                 return false;
             }
-            outValue.setNumber( static_cast<float64>( pState->getFlags().getFlag( hashed_string( query._key ) ) ) );
+            const optional<FlagName> flag = FlagRegistry::find( query._key );
+            if ( flag.has_value() == false )
+            {
+                outValue.setText( "the key is not a declared flag (<pack>/data/flags.xml)" );
+                return false;
+            }
+            outValue.setNumber( static_cast<float64>( pState->getFlags().getFlag( *flag ) ) );
             return true;
         }
 

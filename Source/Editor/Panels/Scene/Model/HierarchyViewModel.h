@@ -8,7 +8,6 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
-#include "Core/Base/StepDirection.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -17,6 +16,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
 #include "Engine/Input/RawInputEvent.h"

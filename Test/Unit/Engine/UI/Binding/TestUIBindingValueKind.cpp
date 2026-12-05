@@ -4,6 +4,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Binding/UIBindingValue.h"
+#include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
@@ -24,6 +25,28 @@ SW_TEST_CASE( UIBindingValueKindTest, SameValueMatchesTextComparison )
     SW_EXPECT_FALSE( UIBindingValue::makeText( "a" ).isSameValue( UIBindingValue::makeText( "b" ) ) );
     SW_EXPECT_FALSE( UIBindingValue::makeText( "1" ).isSameValue( UIBindingValue::makeNumber( 1.0, true ) ) );
     SW_EXPECT_TRUE( UIBindingValue{}.isSameValue( UIBindingValue{} ) );
+}
+
+/**
+ * @brief [UIBindingValueKindTest] 정수 필드에 쓰는 숫자는 NaN · 무한대면 거절하고 범위 밖이면 그 타입의 끝값으로 자른다(그대로 캐스트하면 정의되지 않은 동작)
+ */
+SW_TEST_CASE( UIBindingValueKindTest, IntegerWriteRejectsNonFiniteAndSaturates )
+{
+    TextWidget     widget;
+    UIPropertyPath path{};
+    SW_REQUIRE_TRUE( UIBindingValue::resolveWidgetTarget( *TextWidget::StaticType(), "_slot._row", path ).has_value() );
+    const auto readRow = [&widget]() { return widget.getLayoutSlot()._row; };
+
+    SW_EXPECT_FALSE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( std::numeric_limits<float64>::quiet_NaN(), false ) ) );
+    SW_EXPECT_FALSE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( std::numeric_limits<float64>::infinity(), false ) ) );
+    SW_EXPECT_EQUAL( uint16( 0 ), readRow() );
+
+    SW_EXPECT_TRUE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( 1.0e12, false ) ) );
+    SW_EXPECT_EQUAL( std::numeric_limits<uint16>::max(), readRow() );
+    SW_EXPECT_TRUE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( -5.0, false ) ) );
+    SW_EXPECT_EQUAL( uint16( 0 ), readRow() );
+    SW_EXPECT_TRUE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( 2.6, false ) ) );
+    SW_EXPECT_EQUAL( uint16( 3 ), readRow() );
 }
 
 /**

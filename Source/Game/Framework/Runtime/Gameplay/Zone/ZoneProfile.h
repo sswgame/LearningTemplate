@@ -60,7 +60,7 @@ namespace sw
         Remove     ///< 뺀다(없으면 오류)
     };
 
-    /** @brief 모듈의 매개변수 하나입니다. 값은 글 — 수치 칸이면 수나 식(`20 * (1 - target.FireResist)`)이고, 처리기가 읽을 때 형식을 정한다. */
+    /** @brief 모듈의 매개변수 하나입니다. 값은 글 — 수치 칸이면 수나 식(`20 * (1 - zoneAttribute(Target, FireResist))`)이고, 처리기가 읽을 때 형식을 정한다. */
     REFLECT()
     struct SW_GAME_API ZoneParamDef
     {

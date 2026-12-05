@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Sequencer/SequenceAsset.h"
@@ -54,10 +55,11 @@ namespace sw
             GameObject*               pTriggerObject = manager.createGameObject( hashed_string( name ) );
             SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->addComponent<SequenceTriggerComponent>() : nullptr;
             const GameObject*         pDirector      = manager.findGameObjectByName( hashed_string( directorName ) );
-            if ( pTrigger == nullptr || pDirector == nullptr )
+            const expected<FlagName>  progressFlag   = FlagRegistry::resolve( flag, name ); // 선언은 common 팩 표(data/flags.xml)
+            if ( pTrigger == nullptr || pDirector == nullptr || progressFlag.has_value() == false )
                 return;
             pTrigger->setSequence( pDirector->getHandle() );
-            pTrigger->setProgressFlag( hashed_string( flag ) );
+            pTrigger->setProgressFlag( *progressFlag );
             pTrigger->setAudience( audience );
         }
 
@@ -137,9 +139,10 @@ namespace sw
                 {
                     const GameObject*         pSessionObject = _pWorld->getObjectManager().findGameObjectByName( hashed_string( kSessionName ) );
                     const GameStateComponent* pSession       = pSessionObject != nullptr ? pSessionObject->getComponent<GameStateComponent>() : nullptr;
-                    if ( pSession == nullptr )
+                    const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimGame::kEveryoneFlag );
+                    if ( pSession == nullptr || everyoneFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pSession->getFlags().getFlag( hashed_string( SequenceNetSimGame::kEveryoneFlag ) ) ) );
+                    outValue.setNumber( static_cast<float64>( pSession->getFlags().getFlag( *everyoneFlag ) ) );
                     return true;
                 }
                 for ( int32 playerNumber = 1; playerNumber <= SequenceNetSimGame::kMaxPlayerCount; ++playerNumber )
@@ -148,10 +151,11 @@ namespace sw
                     seenKey.assignFormat( "PlayerSeen%#", playerNumber );
                     if ( key != seenKey.view() )
                         continue;
-                    const PlayerStateComponent* pState = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
-                    if ( pState == nullptr )
+                    const PlayerStateComponent* pState     = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
+                    const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
+                    if ( pState == nullptr || playerFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pState->getProgressFlags().getFlag( hashed_string( SequenceNetSimGame::kPlayerFlag ) ) ) );
+                    outValue.setNumber( static_cast<float64>( pState->getProgressFlags().getFlag( *playerFlag ) ) );
                     return true;
                 }
                 return false;

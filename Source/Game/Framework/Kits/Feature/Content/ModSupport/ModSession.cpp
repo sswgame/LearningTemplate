@@ -162,6 +162,7 @@ namespace sw
         , _listOverridePath{}
         , _listLayerPath{}
         , _listPreviousLayerRoot{}
+        , _declaredNames{}
         , _digest{}
         , _bApplied{ 0 }
         , _bLayersSet{ 0 }
@@ -324,6 +325,15 @@ namespace sw
             release();
             return false;
         }
+        // 모드 팩의 선언 표를 게임 팩과 같은 이름(`data/tags.xml` · `data/flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
+        for ( const size_t manifestIndex : listOrder )
+        {
+            if ( DeclarationTableSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )
+            {
+                release();
+                return false;
+            }
+        }
         vector<string> listLayerRoot = game::getSubsystem<AssetComposition>().getLayers();
         // 경로마다 모은 목록을 훑지 않는다(켠 모드들의 덮어쓰기 · 층 수의 제곱). 목록은 처음 나온 순서다.
         unordered_set<string> uniqueOverridePath;
@@ -393,6 +403,7 @@ namespace sw
 
     void ModSession::release()
     {
+        DeclarationTableSubsystem::removeNames( _declaredNames );
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
         if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _listPreviousLayerRoot ) == false )
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );

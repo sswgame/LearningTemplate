@@ -31,6 +31,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -46,7 +47,6 @@ namespace sw
     struct OnlineServerConfig;
 
     class CacheStoreRouter;
-    class IAfterDeleteAccount;
     class IClock;
     class ICacheStore;
     class IOnlineServerKit;
@@ -105,8 +105,8 @@ namespace sw
 
         // 키트가 `initialize` 에서 채운다(`IOnlineServerKit::addTTLRule`). 런타임이 키트를 모두 띄운 뒤 기반 규칙과 함께 보존 쓸기에 넘긴다.
         vector<ServiceTTLRule> _listTTLRule{};
-        // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAfterDeleteAccount` 를 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 키트가 소유한다.
-        vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{};
+        // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAfterDeleteAccount` 를 키트 이름과 함께 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 훅은 키트가 소유한다.
+        vector<AfterDeleteAccountEntry> _listAfterDeleteAccount{};
 
         OnlineServerKitContext( SubsystemCollection& kits, const IClock& clock )
             : _clock{ clock }

@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 using namespace sw;
@@ -25,7 +26,7 @@ SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
     manager.beginPlay();
     const size_t           countBefore = manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size();
     AbilityPresentationDef cue;
-    cue._cueTag = TagID::request( "AbilityCueSinkTest.Empty" );
+    cue._cueTag = "AbilityCueSinkTest.Empty"_tag;
     pSink->presentCue( manager, cue, float3{ 1.0f, 2.0f, 3.0f } );
     manager.update( 1.0f / 60.0f );
     SW_EXPECT_EQUAL( countBefore, manager.getAllGameObjects( SceneIterationTestAccess::getKey() ).size() );
@@ -45,7 +46,7 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
         ++shakeCount;
     } ) );
     AbilityPresentationDef cue;
-    cue._cueTag = TagID::request( "AbilityCueSinkTest.Shake" );
+    cue._cueTag = "AbilityCueSinkTest.Shake"_tag;
     pSink->presentCue( manager, cue, float3{} );
     SW_EXPECT_EQUAL( 0, shakeCount );
     cue._shake        = 0.2f;

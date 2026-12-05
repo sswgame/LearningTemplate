@@ -40,36 +40,49 @@ namespace sw
                     return static_cast<float64>( *static_cast<const NumberType*>( pValue ) );
             }
 
-            /** @brief 정수는 반올림해 쓰고 실수는 그대로 씁니다. 압축 타입은 범위로 자르고 NaN · 무한대는 거절합니다. 바뀌었으면 true 입니다. */
+            /**
+             * @brief 유한한 @p number 를 필드 타입이 담는 범위로 잘라 바꿉니다. 정수는 반올림한 뒤 자릅니다.
+             * @details 바인딩 값은 뷰모델 · 설정 · 변환기에서 오므로 범위 밖 float64 를 그대로 캐스트하면 정의되지 않은 동작이다. int64 · uint64 의 max 는
+             *          float64 로 바꾸면 2^63 · 2^64 로 올라가므로 상한은 `>=` 로 비교하고 max 를 직접 넣는다.
+             */
             template <typename NumberType>
-            [[nodiscard]] static bool writeNumber( void* pValue, float64 number )
+            [[nodiscard]] static NumberType clampToField( const float64 number )
             {
-                NumberType& field = *static_cast<NumberType*>( pValue );
                 if constexpr ( kIsPackedValue<NumberType> )
                 {
                     using Traits = PackedValueTraits<NumberType>;
-                    if ( std::isfinite( number ) == false )
-                        return false;
                     PackedFloats floats{};
-                    floats._arrValue[0]    = static_cast<float32>( MathUtil::clamp( number, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
-                    const NumberType value = Traits::fromFloats( floats );
-                    if ( std::memcmp( &field, &value, sizeof( NumberType ) ) == 0 )
-                        return false;
-                    field = value;
-                    return true;
+                    floats._arrValue[0] = static_cast<float32>( MathUtil::clamp( number, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
+                    return Traits::fromFloats( floats );
+                }
+                else if constexpr ( std::is_integral_v<NumberType> )
+                {
+                    const float64 rounded = MathUtil::round( number );
+                    if ( rounded >= static_cast<float64>( std::numeric_limits<NumberType>::max() ) )
+                        return std::numeric_limits<NumberType>::max();
+                    if ( rounded <= static_cast<float64>( std::numeric_limits<NumberType>::lowest() ) )
+                        return std::numeric_limits<NumberType>::lowest();
+                    return static_cast<NumberType>( rounded );
                 }
                 else
                 {
-                    NumberType value{};
-                    if constexpr ( std::is_integral_v<NumberType> )
-                        value = static_cast<NumberType>( MathUtil::round( number ) );
-                    else
-                        value = static_cast<NumberType>( number );
-                    if ( field == value )
-                        return false;
-                    field = value;
-                    return true;
+                    const float64 limit = static_cast<float64>( std::numeric_limits<NumberType>::max() );
+                    return static_cast<NumberType>( MathUtil::clamp( number, -limit, limit ) );
                 }
+            }
+
+            /** @brief NaN · 무한대는 거절하고, 유한한 값은 필드 범위로 잘라 씁니다. 바뀌었으면 true 입니다. */
+            template <typename NumberType>
+            [[nodiscard]] static bool writeNumber( void* pValue, const float64 number )
+            {
+                if ( std::isfinite( number ) == false )
+                    return false;
+                NumberType&      field = *static_cast<NumberType*>( pValue );
+                const NumberType value = clampToField<NumberType>( number );
+                if ( std::memcmp( &field, &value, sizeof( NumberType ) ) == 0 )
+                    return false;
+                field = value;
+                return true;
             }
 
             template <typename NumberType>

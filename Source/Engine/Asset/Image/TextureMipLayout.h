@@ -5,8 +5,8 @@
  *          밉을 오프셋으로 읽는 자리, 유니티 Mipmap Streaming 의 `.resS` 오프셋 읽기). 머리 풀이는 전체 읽기와 같은 `DDSLoader::parseHeader` 다. 파일 없이 테스트한다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/Priority.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"

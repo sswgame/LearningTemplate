@@ -41,10 +41,11 @@ namespace sw
         uint64        serial = 0;
         if ( _readback.takeLatest( bytes, serial ) == false )
             return;
-        const ReadbackMeta& meta = _arrMeta[serial % kReadbackMetaCount];
-        if ( bytes.size() < static_cast<size_t>( meta._batchCount ) * Internal::kArgsSize )
+        const ReadbackMeta* pMeta = findMeta( serial );
+        if ( pMeta == nullptr || bytes.size() < static_cast<size_t>( pMeta->_batchCount ) * Internal::kArgsSize )
             return; // 고리를 다시 만든 사이의 늦은 값이다
-        uint32 visibleInstances = 0;
+        const ReadbackMeta& meta             = *pMeta;
+        uint32              visibleInstances = 0;
         for ( uint32 batchIndex = 0; batchIndex < meta._batchCount; ++batchIndex )
         {
             RHIDrawIndexedIndirectCommand command{};
@@ -54,6 +55,8 @@ namespace sw
         uint8 drawnMask = 0;
         for ( const GPUScene::ScreenEffectBatch& batch : meta._listBatch )
         {
+            // 화면 효과 배치 번호는 같은 요청에서 센 배치 목록의 번호다(`requestReadback` 이 함께 적는다).
+            SW_ASSERT( batch._batchIndex < meta._batchCount );
             RHIDrawIndexedIndirectCommand command{};
             Memory::copy( &command, bytes.data() + static_cast<size_t>( batch._batchIndex ) * Internal::kArgsSize, Internal::kArgsSize );
             if ( command._instanceCount != 0 )
@@ -68,18 +71,40 @@ namespace sw
         if ( ( drawnMask & meta._hiddenMask ) != 0 )
             _hiddenDrawnFrames.add();
         _bHasResult = SW_TRUE;
-        _packedStats.store( static_cast<uint64>( visibleInstances ) | ( static_cast<uint64>( meta._candidateInstances ) << 32 ) );
-        _statsBatchCount.store( meta._batchCount );
-        _bStatsValid.store( 1 );
+        CullStats stats{};
+        stats._visibleInstances   = visibleInstances;
+        stats._candidateInstances = meta._candidateInstances;
+        stats._batchCount         = meta._batchCount;
+        stats._bValid             = SW_TRUE;
         // 컬링이 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림)
         const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgumentIndex ) + 1 ) * Internal::kArgsSize;
         if ( bCullReasons )
         {
             RHIDrawIndexedIndirectCommand command{};
             Memory::copy( &command, bytes.data() + static_cast<size_t>( meta._statsArgumentIndex ) * Internal::kArgsSize, Internal::kArgsSize );
-            _packedCullReasons.store( static_cast<uint64>( command._indexCountPerInstance ) | ( static_cast<uint64>( command._instanceCount ) << 32 ) );
+            stats._frustumCulled     = command._indexCountPerInstance;
+            stats._occluded          = command._instanceCount;
+            stats._bCullReasonsValid = SW_TRUE;
         }
-        _bCullReasonsValid.store( bCullReasons ? 1u : 0u );
+        publishStats( stats );
+    }
+
+    const PassVisibilityReadback::ReadbackMeta* PassVisibilityReadback::findMeta( uint64 serial ) const
+    {
+        // 칸 수보다 늦게 도착한 값의 칸은 뒤 요청이 덮었다. 다른 요청의 배치 목록 · 프레임으로 읽지 않는다.
+        const ReadbackMeta& meta = _arrMeta[serial % kReadbackMetaCount];
+        return meta._serial == serial ? &meta : nullptr;
+    }
+
+    PassVisibilityReadback::PassVisibilityReadback()
+    {
+        publishStats( CullStats{} ); // 되읽기 전에 읽어도 빈 통계가 온다
+    }
+
+    void PassVisibilityReadback::publishStats( const CullStats& stats )
+    {
+        // 쓰기는 렌더 스레드 하나라 겹치지 않는다. 만든 스레드와 쓰는 스레드가 달라 여러 쓰기 칸으로 둔다.
+        [[maybe_unused]] const bool bWritten = _stats.tryWriteWithoutWaiting( stats );
     }
 
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
@@ -106,6 +131,7 @@ namespace sw
             return; // 이유는 initialize 가 남겼다 — 판정 없이 둔다
         const uint64  next = _readbackSerial + 1;
         ReadbackMeta& meta = _arrMeta[next % kReadbackMetaCount];
+        meta._serial       = next;
         meta._listBatch    = gpuScene.getScreenEffectBatches();
         meta._frameNumber  = frameNumber;
         meta._batchCount   = batchCount;
@@ -127,8 +153,7 @@ namespace sw
         _readback.shutdown();
         _bHasResult = SW_FALSE;
         _hiddenMask = 0;
-        _bStatsValid.store( 0 );
-        _bCullReasonsValid.store( 0 );
+        publishStats( CullStats{} );
     }
 
     uint8 PassVisibilityReadback::computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )
@@ -162,16 +187,11 @@ namespace sw
 
     PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const
     {
-        CullStats    stats{};
-        const uint64 packed       = _packedStats.load();
-        stats._visibleInstances   = static_cast<uint32>( packed & 0xFFFFFFFFull );
-        stats._candidateInstances = static_cast<uint32>( packed >> 32 );
-        stats._batchCount         = _statsBatchCount.load();
-        stats._bValid             = _bStatsValid.load() != 0 ? SW_TRUE : SW_FALSE;
-        const uint64 reasons      = _packedCullReasons.load();
-        stats._frustumCulled      = static_cast<uint32>( reasons & 0xFFFFFFFFull );
-        stats._occluded           = static_cast<uint32>( reasons >> 32 );
-        stats._bCullReasonsValid  = _bCullReasonsValid.load() != 0 ? SW_TRUE : SW_FALSE;
+        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받는다.
+        CullStats stats{};
+        while ( _stats.tryRead( stats ) == false )
+        {
+        }
         return stats;
     }
 } // namespace sw

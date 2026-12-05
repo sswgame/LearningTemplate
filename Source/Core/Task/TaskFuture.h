@@ -282,7 +282,7 @@ namespace sw
         const T& get() const
         {
             if ( _pState == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return _pState->get();
         }
 
@@ -375,7 +375,7 @@ namespace sw
         void get() const
         {
             if ( _pState == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             _pState->get();
         }
 

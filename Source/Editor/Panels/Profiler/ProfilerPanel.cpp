@@ -125,7 +125,7 @@ namespace sw::editor
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%s", MemoryProfiler::getMemoryTagName( tag ) );
+                    ImGui::Text( "%s", getMemoryTagName( tag ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%s", arrBytesBuffer.c_str() );
                     ImGui::TableNextColumn();
@@ -182,7 +182,7 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( entry._bornRound ) );
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( MemoryProfiler::getMemoryTagName( entry._tag ) );
+                    ImGui::TextUnformatted( getMemoryTagName( entry._tag ) );
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( entry._firstFrame.empty() ? "(TagTotals window: no stack)" : entry._firstFrame.c_str() );
                 }

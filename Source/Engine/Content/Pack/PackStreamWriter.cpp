@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackReader.h"
 

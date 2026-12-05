@@ -461,6 +461,7 @@ namespace sw
                         outInputs._source._mapAbsolutePath.try_emplace( assetID, absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( assetID ), absPath } );
                     }
+                    outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
                     if ( StringUtil::startsWith( domain, gamePrefix ) )
                         outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }
@@ -707,7 +708,7 @@ namespace sw
                 string canonical = std::move( *configText );
                 for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
                 {
-                    canonical.append( "\nraw=" ).append( imported._sourceFolder ).append( imported._bSourcePacked ? ";packed" : "" );
+                    canonical.append( "\nimported=" ).append( imported._folder ).append( ";packed=" ).append( imported._packedSourceFolder );
                 }
                 for ( const string& extension : params._listStoredExtension )
                 {
@@ -880,7 +881,7 @@ namespace sw
                 rules.collectImportedSources( assetID, listSource );
                 for ( const AssetImportedSource& source : listSource )
                 {
-                    const AbsolutePath sourceMetaAbs = AssetMeta::makePath( contentRoot.join( source._sourceID ) );
+                    const AbsolutePath sourceMetaAbs = AssetMeta::makePath( AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID ) );
                     if ( FileUtil::isRegularFile( sourceMetaAbs ) == false )
                         continue;
                     const bool bRead = AssetIO::readTextFile( sourceMetaAbs, text ) && meta.parseXML( text, AssetMeta::makePath( source._sourceID ) ).has_value();
@@ -1478,10 +1479,10 @@ namespace sw
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
 
-        // 임포트하는 원본 폴더(`textures_raw/` …)의 이름은 정체성 규칙이 정본이다 — 새 임포터의 원본 폴더를 팩 설정에 다시 적지 않는다.
+        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 확장자 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( PackCookerInternal::containsFolder( listFolder, imported._sourceFolder ) && imported.isExcludedFromPack( fileName ) )
+            if ( imported._packedSourceFolder.empty() == false && PackCookerInternal::containsFolder( listFolder, imported._packedSourceFolder ) && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeFolder )

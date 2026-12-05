@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/SiblingOrderKey.h"
@@ -174,9 +175,7 @@ namespace sw::editor
 
     bool EditorSiblingOrder::isFolder( const GameObject& object )
     {
-        // 묻기만 하므로 태그 테이블에 올리지 않는다 — `TagID::request` 는 프로세스 태그 테이블을 키우고, 계층 창이 매 프레임 이 길을 부른다.
-        const string_view folderTagName{ kFolderTagName };
-        return object.hasTag( TagID{ TagID::computeID( folderTagName.data(), folderTagName.size() ), kFolderTagName }, TagMatch::Exact );
+        return object.hasTag( TagRegistry::requireNative( kFolderTagName ), TagMatch::Exact );
     }
 
     GameObject* EditorSiblingOrder::createFolder( GameObjectManager& manager, GameObject* pParent )
@@ -192,7 +191,7 @@ namespace sw::editor
         }
         (void)EditorSceneCommands::rename( transaction, pFolder, "Folder" ); // 이름이 겹치면 매니저가 번호를 붙인다
         const ObjectSnapshot before = EditorTransaction::captureSnapshot( pFolder );
-        pFolder->addTag( TagID::request( kFolderTagName ) );
+        pFolder->addTag( TagRegistry::requireNative( kFolderTagName ) );
         EditorSceneCommands::commitModify( transaction, pFolder, before, "Create Folder" );
         return pFolder;
     }

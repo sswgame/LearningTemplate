@@ -4,7 +4,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 namespace sw
 {
@@ -16,17 +16,12 @@ namespace sw
 
     bool GameFeatureSubsystem::registerEntry( const GameFeatureRegistration* pRegistration )
     {
-        // 거절은 사유마다 로그를 남긴다. 조용히 지면 등록자가 그 기능 없이 기동한다.
-        if ( pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) )
-        {
-            reportRegistrationRejected( pRegistration == nullptr ? RegistrationResult::NullItem : RegistrationResult::EmptyName, "Game feature", string_view{} );
+        const auto getName = []( const GameFeatureRegistration& registration )
+        { return registration._pName; };
+        const auto hasActivate = []( const GameFeatureRegistration& registration )
+        { return registration._pActivate != nullptr; };
+        if ( validateRegistration( pRegistration, "Game feature", getName, hasActivate ) == false )
             return false;
-        }
-        if ( pRegistration->_pActivate == nullptr )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Game feature", pRegistration->_pName );
-            return false;
-        }
         RegistrationResult result = RegistrationResult::Added;
         {
             ScopedLock<mutex> lock{ _mutex };

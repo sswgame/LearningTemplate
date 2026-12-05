@@ -134,7 +134,7 @@ namespace sw
                 {
                     const IAfterDeleteAccount* pHook = _kit->getAfterDeleteAccount();
                     if ( pHook != nullptr )
-                        _context._listAfterDeleteAccount.push_back( pHook );
+                        _context._listAfterDeleteAccount.push_back( AfterDeleteAccountEntry{ pHook, _entry._name } );
                     return SubsystemInitResult::Succeeded;
                 }
                 _startupError = OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "initialize" );
@@ -397,10 +397,9 @@ namespace sw
             {
                 listRule.push_back( std::move( rule ) );
             }
-            const Duration rollout = Duration::fromSeconds( static_cast<int64>( parts._config._ttlBackfillRolloutHours ) * constant::time::kSecondsPerHour );
             for ( ServiceTTLRule& rule : listRule )
             {
-                rule._backfillRollout = rollout; // 배포 창은 서버 전체에 하나다 - 옛 판 서버가 내려가는 시간은 표와 상관없다
+                rule._backfillRollout = parts._config.getBackfillRollout(); // 배포 창은 서버 전체에 하나다. 옛 판 서버가 내려가는 시간은 표와 상관없다
             }
             parts._context._listTTLRule.clear();
             if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( listRule ), parts._config._ttlSweepMinuteOfDay ) == false )
@@ -777,7 +776,7 @@ namespace sw
     OnlineServiceHost& OnlineServerRuntime::getHost()
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_host;
     }
 
@@ -827,14 +826,14 @@ namespace sw
     const OnlineServerKitContext& OnlineServerRuntime::getContext() const
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_context;
     }
 
     SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_kitScope;
     }
 } // namespace sw

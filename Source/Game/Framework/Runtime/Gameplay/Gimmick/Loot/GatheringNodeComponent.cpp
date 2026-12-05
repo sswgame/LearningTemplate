@@ -51,7 +51,7 @@ namespace sw
         GameObject&           owner = *getOwner(); // gather 가 이미 봤다
         const SceneComponent* pRoot = owner.getPrimarySceneComponent();
         const SceneComponent* pWho  = who.getPrimarySceneComponent();
-        _respawnStepsLeft           = _respawnDelaySeconds > Duration::zero() ? TickTurn::countIntervals( kFixedStepTickInterval, _respawnDelaySeconds, 1 ) : 0;
+        _respawnStepsLeft           = _respawnDelaySeconds > Duration::zero() ? TickTurn::countIntervals( kTickInterval, _respawnDelaySeconds, 1 ) : 0;
         GimmickUtil::setInteractableEnabled( owner, false );
         if ( _fallDurationSeconds <= Duration::zero() || pRoot == nullptr )
         {
@@ -61,7 +61,7 @@ namespace sw
         const float3 away = pWho != nullptr ? pRoot->getWorldPosition() - pWho->getWorldPosition() : float3{ 0.0f, 0.0f, 1.0f };
         _fallYaw          = MathUtil::atan2( away._x, away._z );
         _standingRotation = pRoot->getLocalRotation();
-        _fallStepsLeft    = TickTurn::countIntervals( kFixedStepTickInterval, _fallDurationSeconds, 1 );
+        _fallStepsLeft    = TickTurn::countIntervals( kTickInterval, _fallDurationSeconds, 1 );
     }
 
     void GatheringNodeComponent::applyFall( float32 amount )
@@ -79,7 +79,7 @@ namespace sw
     void GatheringNodeComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const int32 stepCount = context.getIntervalCount();
+        const int32 stepCount = context.getIntervalCount( *this );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepOnce();
@@ -94,7 +94,7 @@ namespace sw
         if ( _fallStepsLeft > 0 )
         {
             --_fallStepsLeft;
-            const int32   total = TickTurn::countIntervals( kFixedStepTickInterval, _fallDurationSeconds, 1 );
+            const int32   total = TickTurn::countIntervals( kTickInterval, _fallDurationSeconds, 1 );
             const float32 time  = 1.0f - static_cast<float32>( _fallStepsLeft ) / static_cast<float32>( total );
             applyFall( time * time );
             if ( _fallStepsLeft == 0 )

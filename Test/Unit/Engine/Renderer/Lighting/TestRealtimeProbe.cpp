@@ -623,6 +623,32 @@ SW_TEST_CASE( RealtimeProbeTest, PlanLayoutAccumulatesOffsets )
 }
 
 /**
+ * @brief [RealtimeProbeTest] 용량을 늘린 뒤의 구간은 늘 잡힌다 — 두 배로도 모자란 큰 볼륨이 와도 유효한 자리이고 앞 볼륨과 겹치지 않는다
+ * @details 변이: 늘린 뒤 다시 잡은 결과를 보지 않고 늘림 크기를 줄이면(두 배만) 셋째 볼륨이 `kInvalidOffset` 을 자리로 받는다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, HistoryGrowthAlwaysPlacesTheNewVolume )
+{
+    constexpr uint32                     kProbeCounts[] = { 1u, 8u, 64u };
+    sw::vector<sw::RealtimeProbeRequest> listRequest;
+    sw::RealtimeProbeHistoryAllocator    history;
+    uint32                               usedEnd = 0;
+    for ( uint32 index = 0; index < 3; ++index )
+    {
+        sw::RealtimeProbeRequest request{};
+        request._volumeID   = 300u + index;
+        request._probeCount = kProbeCounts[index];
+        listRequest.push_back( request );
+        SW_EXPECT_TRUE( history.assign( listRequest ) ); // 늘 모자라 늘린다
+        const uint32 offset = history.getOffset( index );
+        SW_EXPECT_TRUE( offset != sw::SpanAllocator::kInvalidOffset );
+        SW_EXPECT_TRUE( offset >= usedEnd ); // 앞 볼륨 구간 뒤다
+        usedEnd = offset + kProbeCounts[index] * sw::RealtimeProbeHistoryAllocator::kFloat4PerProbe;
+        SW_EXPECT_TRUE( usedEnd <= history.getCapacity() );
+        history.advanceFrame();
+    }
+}
+
+/**
  * @brief [RealtimeProbeTest] 볼륨 하나가 빠지고 하나가 들어와도 서 있는 볼륨은 기록 구간 · 누적 프레임을 지키고, 새 볼륨만 0 에서 시작해 빠진 볼륨의 구간을 다시 쓴다
  * @details 예전 열쇠는 (볼륨 번호, 프로브 수) 목록을 순서째 견줘 하나만 드나들어도 모든 기록이 0 으로 돌아갔다.
  */

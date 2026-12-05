@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-// ShaderBindingLayout — 스테이지별 리플렉션을 슬롯으로 합치기(가시성 · CB 멤버 · 구조 버퍼 stride), 이름 조회(canonical 이름), 드로우 전 바인딩 계획.
+// ShaderBindingLayout — 스테이지별 리플렉션을 슬롯으로 합치기(가시성 · CB 멤버 · 구조 버퍼 stride), 이름 조회(선언 이름 · 엔진 구조 버퍼 열거자), 드로우 전 바인딩 계획.
 // 리플렉션 값은 손으로 만든다 — 실제 바이트코드의 리플렉션은 ShaderReflectionData 쪽이 본다.
 
 using namespace sw;
@@ -269,33 +269,40 @@ SW_TEST_CASE( ShaderBindingLayoutTest, StructuredStrideAttachesByName )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 선언 이름과 `g_` 를 뗀 canonical 이름 모두로 찾는다. `Index` 접미사는 슬롯 이름에서 떼지 않고, `g_` 만인 이름은 그대로다
+ * @brief [ShaderBindingLayoutTest] 이름 찾기는 선언 이름 그대로이고, 엔진 구조 버퍼는 선언 표(`shaderslot::kEngineStructuredBufferNames`)와 똑같은 선언만 열거자로 찾는다
+ * @details 변이: 선언 이름에서 `g_` 를 떼어 별칭을 두면 `SwMaterials` · `FooIndex` 이름 찾기가 슬롯을 돌려주고, 이름 끝 · 앞으로 가르면 `SwInstances`(앞말 없는 선언)가 엔진 버퍼가 된다.
  */
-SW_TEST_CASE( ShaderBindingLayoutTest, FindByDeclaredAndCanonicalName )
+SW_TEST_CASE( ShaderBindingLayoutTest, FindByDeclaredNameAndEngineBuffer )
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     Util::addResource( reflection, "g_SwMaterials", "StructuredBuffer", 0, 5 );
+    Util::addResource( reflection, "SwInstances", "StructuredBuffer", 0, 4 );
     Util::addResource( reflection, "ShadowMap", "Texture", 0, 1 );
     Util::addResource( reflection, "g_FooIndex", "Texture", 0, 2 );
     Util::addResource( reflection, "g_", "Texture", 0, 3 );
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
 
-    const ShaderBindingSlot* pDeclared  = layout.find( Util::name( "g_SwMaterials" ) );
-    const ShaderBindingSlot* pCanonical = layout.find( Util::name( "SwMaterials" ) );
+    const ShaderBindingSlot* pDeclared = layout.find( Util::name( "g_SwMaterials" ) );
     SW_REQUIRE_NOT_NULL( pDeclared );
-    SW_EXPECT_TRUE( pDeclared == pCanonical );
+    SW_EXPECT_TRUE( layout.find( EngineStructuredBuffer::Materials ) == pDeclared );
+    SW_EXPECT_TRUE( layout.find( Util::name( "SwMaterials" ) ) == nullptr );
+    SW_EXPECT_TRUE( layout.find( EngineStructuredBuffer::Instances ) == nullptr );
+    SW_EXPECT_TRUE( layout.find( Util::name( "SwInstances" ) ) != nullptr );
 
     SW_EXPECT_TRUE( layout.find( Util::name( "ShadowMap" ) ) != nullptr );
-    SW_EXPECT_TRUE( layout.find( Util::name( "FooIndex" ) ) != nullptr );
-    SW_EXPECT_TRUE( layout.find( Util::name( "Foo" ) ) == nullptr );
+    SW_EXPECT_TRUE( layout.find( Util::name( "FooIndex" ) ) == nullptr );
+    SW_EXPECT_TRUE( layout.find( Util::name( "g_FooIndex" ) ) != nullptr );
     SW_EXPECT_TRUE( layout.find( Util::name( "g_" ) ) != nullptr );
     SW_EXPECT_TRUE( layout.find( Util::name( "NoSuchBinding" ) ) == nullptr );
+
+    const ShaderBindingLayout empty{};
+    SW_EXPECT_TRUE( empty.find( EngineStructuredBuffer::Materials ) == nullptr );
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 같은 이름이 두 자리에 있으면 조회는 먼저 것을 찾는다. canonical 이름이 겹쳐도 선언 이름으로 든 슬롯이 밀리지 않는다
+ * @brief [ShaderBindingLayoutTest] 같은 이름이 두 자리에 있으면 조회는 먼저 것을 찾는다. 엔진 구조 버퍼 찾기도 같은 슬롯이다
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, DuplicateNamesKeepFirstSlot )
 {
@@ -305,9 +312,15 @@ SW_TEST_CASE( ShaderBindingLayoutTest, DuplicateNamesKeepFirstSlot )
     Util::addResource( reflection, "g_Dup", "Texture", 0, 2 );
     Util::addResource( reflection, "Plain", "Texture", 0, 3 );
     Util::addResource( reflection, "g_Plain", "Texture", 0, 4 );
+    Util::addResource( reflection, "g_SwLights", "StructuredBuffer", 0, 8 );
+    Util::addResource( reflection, "g_SwLights", "StructuredBuffer", 0, 9 );
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
-    SW_EXPECT_EQUAL( size_t{ 4 }, layout.getSlots().size() );
+    SW_EXPECT_EQUAL( size_t{ 6 }, layout.getSlots().size() );
+
+    const ShaderBindingSlot* pLights = layout.find( EngineStructuredBuffer::Lights );
+    SW_REQUIRE_NOT_NULL( pLights );
+    SW_EXPECT_EQUAL( 8u, pLights->_registerIndex );
 
     const ShaderBindingSlot* pDup = layout.find( Util::name( "g_Dup" ) );
     SW_REQUIRE_NOT_NULL( pDup );
@@ -407,13 +420,16 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 텍스처와 읽기 구조 버퍼만 canonical 키로 들어간다(RW · 샘플러 · CB 는 아니다)
+ * @brief [ShaderBindingLayoutTest] 리소스 바인딩 계획: 선언 표에 있는 엔진 구조 버퍼만 레지스트리 키(`shaderslot::getEngineStructuredBufferKey`)로 들어간다
+ * @details 표 밖 구조 버퍼(컴퓨트 매개변수 `g_Particles`) · 텍스처 · RW · 샘플러 · CB 는 레지스트리에 등록하는 쪽이 없어 빠진다. 변이: 앞말을 떼어 키를 지으면 `g_Particles` 가 `Particles` 키로 든다.
  */
-SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverReadResources )
+SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffers )
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     Util::addResource( reflection, "g_SwMaterials", "StructuredBuffer", 0, 5 );
+    Util::addResource( reflection, "g_SwPrevInstanceWorlds", "StructuredBuffer", 0, 15 );
+    Util::addResource( reflection, "g_Particles", "StructuredBuffer", 0, 6 );
     Util::addResource( reflection, "ShadowMap", "Texture", 0, 7 );
     Util::addResource( reflection, "g_Write", "UAV", 0, 0 );
     Util::addResource( reflection, "g_RwImage", "RWTexture", 0, 1 );
@@ -426,11 +442,10 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverReadResources )
 
     SW_EXPECT_TRUE( listOp[0]._lookupKey == Util::name( "SwMaterials" ) );
     SW_EXPECT_EQUAL( 5u, listOp[0]._registerIndex );
-    SW_EXPECT_EQUAL( ShaderBindingKind::StructuredBuffer, listOp[0]._kind );
 
-    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "ShadowMap" ) );
-    SW_EXPECT_EQUAL( 7u, listOp[1]._registerIndex );
-    SW_EXPECT_EQUAL( ShaderBindingKind::Texture, listOp[1]._kind );
+    SW_EXPECT_TRUE( listOp[1]._lookupKey == hashed_string( shaderslot::getEngineStructuredBufferKey( EngineStructuredBuffer::PreviousInstanceWorlds ) ) );
+    SW_EXPECT_EQUAL( 15u, listOp[1]._registerIndex );
+    SW_EXPECT_TRUE( layout.usesMaterialData() );
 }
 
 /**

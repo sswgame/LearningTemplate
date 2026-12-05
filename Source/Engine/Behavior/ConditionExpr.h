@@ -2,12 +2,12 @@
  * @file ConditionExpr.h
  * @brief 조건 · 동작의 칸과 식입니다. 인자 칸 구조체와, 글을 읽을 때 후위 배열과 함수 포인터로 컴파일한 식 `ConditionExpr` 를 정의합니다(등록 줄 `SW_CONDITION` 은 `ConditionRegistry.h`).
  * @details 문법은 우선순위가 낮은 것부터 `a || b`, `a && b`, `!a`, 비교(`== != < <= > >=`), 더하기 · 빼기(`+ -`), 곱하기 · 나누기(`* /`), 괄호, 그리고 피연산자다.
- *          산술은 수치 칸(지역 프로필의 피해 · 배율 · 세기)이 조건과 같은 문법 · 문맥으로 값을 내려고 있다 — `20 * (1 - target.FireResist)`, `5 + timeInside * 2`.
+ *          산술은 수치 칸(지역 프로필의 피해 · 배율 · 세기)이 조건과 같은 문법 · 문맥으로 값을 내려고 있다 — `20 * (1 - zoneAttribute(Target, FireResist))`, `5 + timeInside * 2`.
  *          0 으로 나누면 값이 없음(NaN)이다. 피연산자는 다음 넷이다.
  *          - 수: `3`, `-2`, `0.5`
- *          - 호출: `weather(rain, storm)`, `tag(Quest.Done)` — 등록되지 않은 이름은 오류다
+ *          - 호출: `weather(rain, storm)`, `tag(Quest.Done)` — 등록되지 않은 조건은 오류다. 인자는 칸 형식이 읽는다(태그 칸은 태그 등록 표에 없는 이름을 거절한다)
  *          - 인자 없는 등록 이름: `affinity >= 4`
- *          - 그 밖의 이름: 지정한 조건(`pBareCondition`, 기본 `flag`)에 그 이름을 인자로 넘긴다. 그래서 `hasKey && count >= 3` 이 플래그 식이다
+ *          - 그 밖의 이름: 컴파일하는 쪽이 넘긴 이름 표(`ConditionNameResolver`)에 있으면 표가 정한 조건에 인자로 넘긴다. 표에 없으면 컴파일 오류다
  *          빈 식은 참이다. 값이 없음(NaN, 예: 없는 블랙보드 키)은 어떤 비교에도 거짓이고 참거짓으로 보면 거짓이다.
  *
  *          읽을 때 컴파일한다. 평가에 글이 없으므로 매 틱 불러도 파싱 비용이 없고, 틀린 식과 모르는 이름은 로드 오류가 된다. 언리얼 Gameplay Tag Query 가 쿼리를 바이트코드로 들고 평가하는 것과 같다.
@@ -24,7 +24,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/CompareOp.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Behavior/RegisteredParams.h"
 #include "Engine/Reflection/InstancedStruct.h"
@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
     };
 
-    /** @brief 이름 하나를 받는 조건의 칸입니다(`flag(hasKey)`). */
+    /** @brief 이름 하나를 받는 조건의 칸입니다(`blackboard(target)`). 선언 표가 있는 이름은 제 형식의 칸을 쓴다(`flag` 는 `FlagName`, `tag` 는 `TagID`). */
     REFLECT()
     struct SW_API ConditionNameArgument
     {
@@ -70,6 +70,29 @@ namespace sw
 
         PROPERTY( Required )
         float32 _value{ 0.0f };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 식의 그냥 이름(호출도 인자 없는 등록 조건도 아닌 이름)을 어느 조건이 읽는지 정하는 이름 표입니다. 컴파일하는 쪽이 자기 실행기가 아는 이름으로 넘깁니다.
+     * @details 표에 없는 이름은 컴파일 오류다. 언리얼 GameplayTag 가 등록 표에 없는 이름을 거절하는 것과 같다.
+     *          기본값을 두지 않는다. 모든 이름을 플래그로 넘기면 조건 이름 · 플래그 이름의 오타가 플래그 0 이 되어, 로드 오류 없이 조건이 늘 거짓이 된다.
+     */
+    struct ConditionNameResolver
+    {
+        using IsDeclaredFunction = bool ( * )( string_view name );
+
+        const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
+        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 그냥 이름인가. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`). 명시 호출(`flag(x)`)의 인자는 칸 형식이 대조한다
+
+        /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
+        static ConditionNameResolver none() { return {}; }
+        /** @brief @p pfnIsDeclared 가 받는 이름만 조건 @p pCondition 이 읽습니다. 게임 플래그는 `GameFlags::makeNameResolver`(팩의 플래그 표)다. */
+        static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared ) { return ConditionNameResolver{ pCondition, pfnIsDeclared }; }
+        /** @brief 그냥 이름을 모두 조건 @p pCondition 에 넘깁니다. 컴파일한 뒤 `forEachCall` 로 그 조건의 인자를 모두 대조하는 쪽만 씁니다(`AssetTags::compileTest`). */
+        static ConditionNameResolver checkedByCaller( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr }; }
     };
 } // namespace sw
 
@@ -115,21 +138,20 @@ namespace sw
     class SW_API ConditionExpr
     {
     public:
-        static constexpr int32       kMaxDepth       = 32;     ///< 괄호 · `!` 중첩 상한(잘못된 식이 스택을 다 쓰지 않게)
-        static constexpr int32       kMaxStack       = 64;     ///< 평가 스택 상한. 넘는 식은 읽기 오류다
-        static constexpr const utf8* kBareFlag       = "flag"; ///< 그냥 이름을 넘기는 기본 조건
-        static constexpr float64     kEqualTolerance = 1.0e-5;
+        static constexpr int32   kMaxDepth       = 32; ///< 괄호 · `!` 중첩 상한(잘못된 식이 스택을 다 쓰지 않게)
+        static constexpr int32   kMaxStack       = 64; ///< 평가 스택 상한. 넘는 식은 읽기 오류다
+        static constexpr float64 kEqualTolerance = 1.0e-5;
 
         ConditionExpr();
 
         /**
          * @brief 글을 컴파일합니다. 틀린 글이나 모르는 이름이면 까닭을 오류 로그(`ConditionExpr.Invalid`)로 남기고 false 이며 @p outExpr 는 빈 식입니다.
          * @param sourceName 오류에 적는 이름입니다(파일과 항목).
-         * @param pBareCondition 그냥 이름을 넘길 조건입니다. `_when` 은 문맥 태그 조건을 넘긴다. nullptr 이면 그냥 이름은 오류입니다.
+         * @param names 그냥 이름의 표입니다. 표에 없는 그냥 이름은 오류입니다.
          */
-        [[nodiscard]] static bool compile( string_view text, string_view sourceName, ConditionExpr& outExpr, const utf8* pBareCondition = kBareFlag );
+        [[nodiscard]] static bool compile( string_view text, string_view sourceName, ConditionExpr& outExpr, const ConditionNameResolver& names );
         /** @brief 로그를 남기지 않는 `compile` 입니다. 틀리면 그 까닭입니다. 편집기가 칸을 고칠 때마다 부릅니다. */
-        [[nodiscard]] static expected<void> tryCompile( string_view text, ConditionExpr& outExpr, const utf8* pBareCondition = kBareFlag );
+        [[nodiscard]] static expected<void> tryCompile( string_view text, ConditionExpr& outExpr, const ConditionNameResolver& names );
 
         /** @brief 평가합니다. 빈 식은 참입니다. 컴파일한 뒤 부르는 조건의 등록 줄이 빠졌으면(모듈을 내렸고 다시 컴파일하지 않았다) 부르지 않고 오류(`ConditionExpr.Stale`)와 거짓입니다. */
         bool evaluate( const GameplayContext& context ) const;

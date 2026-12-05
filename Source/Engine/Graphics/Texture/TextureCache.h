@@ -5,8 +5,8 @@
  *          SRV 번호 형식은 `Engine/Base/RHIDescriptorIndex.h` 에서 받는다 — 게임 타깃 가드가 `Engine/Graphics/RHI`(RHIHandles.h)를 막는다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/Priority.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"

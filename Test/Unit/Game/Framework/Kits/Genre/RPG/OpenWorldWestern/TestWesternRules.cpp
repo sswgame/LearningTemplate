@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 #include <limits>
 
@@ -552,15 +553,15 @@ SW_TEST_CASE_F( WesternHonorTest, TierDrivesPriceAndFlags )
     SW_EXPECT_EQUAL( sw::hashed_string( "Hero" ), _honor.getTierName() );
     SW_EXPECT_NEAR( 0.8f, _honor.computePriceScale(), kWesternTolerance );
     _honor.applyDialogueFlags( flags );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "honor_high" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( "honor_low" ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "honor_high" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "honor_low" ) ) );
 
     SW_EXPECT_EQUAL( -900, _honor.applyAction( "brand" ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Outlaw" ), _honor.getTierName() );
     SW_EXPECT_NEAR( 1.1f, _honor.computePriceScale(), kWesternTolerance ); // 음수 할인은 웃돈이다
     _honor.applyDialogueFlags( flags );
-    SW_EXPECT_FALSE( flags.hasFlag( "honor_high" ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "honor_low" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "honor_high" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "honor_low" ) ) );
 
     SW_EXPECT_EQUAL( 1340, _honor.changeValue( 99999 ) );
     SW_EXPECT_EQUAL( 1000, _honor.getValue() );

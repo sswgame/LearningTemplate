@@ -9,6 +9,7 @@
 
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -357,10 +358,15 @@ SW_TEST_CASE( OverworldZoneTrackerTest, MapMakesOneActiveZoneWithItsTags )
     SW_EXPECT_TRUE( tracker.getActiveZoneID().empty() );
     SW_EXPECT_FALSE( tracker.isClearGateLocked() );
 
-    tracker.setFromMap( "maps/gym.xml", "Gym", 10, 4, "gym, clear_gate\tindoors" );
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( tracker.setFromMap( "maps/gym.xml", "Gym", 10, 4, "OverworldTest.Undeclared" ) ); // 선언되지 않은 태그는 붙지 않고 실패다
+    const TagID indoorTag = "OverworldTest.Indoors"_tag;
+    const TagID dungeon = "OverworldTest.Dungeon"_tag;
+    (void)"OverworldTest.Gym"_tag;
+    SW_REQUIRE_TRUE( tracker.setFromMap( "maps/gym.xml", "Gym", 10, 4, "OverworldTest.Gym, Zone.ClearGate\tOverworldTest.Indoors" ) );
     SW_EXPECT_TRUE( tracker.getActiveZoneID() == "Gym" );
-    SW_EXPECT_TRUE( tracker.hasActiveZoneTag( hashed_string( "indoors" ) ) );
-    SW_EXPECT_FALSE( tracker.hasActiveZoneTag( hashed_string( "dungeon" ) ) );
+    SW_EXPECT_TRUE( tracker.hasActiveZoneTag( indoorTag ) );
+    SW_EXPECT_FALSE( tracker.hasActiveZoneTag( dungeon ) );
     SW_EXPECT_TRUE( tracker.isClearGateLocked() ); // 태그가 잠근다
     SW_EXPECT_EQUAL( 9, tracker.getCameraBounds()._max._x );
     SW_EXPECT_EQUAL( 3, tracker.getCameraBounds()._max._y );
@@ -368,7 +374,7 @@ SW_TEST_CASE( OverworldZoneTrackerTest, MapMakesOneActiveZoneWithItsTags )
     tracker.setClearGateLocked( false );
     SW_EXPECT_FALSE( tracker.isClearGateLocked() );
 
-    tracker.setFromMap( "maps/town.xml", "", 0, 0 ); // 이름이 없으면 경로가 id 다
+    SW_REQUIRE_TRUE( tracker.setFromMap( "maps/town.xml", "", 0, 0 ) ); // 이름이 없으면 경로가 id 다
     SW_EXPECT_TRUE( tracker.getActiveZoneID() == "maps/town.xml" );
     SW_EXPECT_FALSE( tracker.isClearGateLocked() );
     SW_EXPECT_EQUAL( 0, tracker.getCameraBounds()._max._x );

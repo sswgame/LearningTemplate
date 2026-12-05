@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Foundation/File/IContentFileSource.h"
@@ -262,4 +263,17 @@ SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
     }
     SW_EXPECT_TRUE( packs.mountPack( first, 1 ) ); // 같은 파일을 다시 붙인다 — 앞 마운트를 바꿔 끼운다
     SW_EXPECT_EQUAL( size_t{ 2 }, packs.getMountedPackCount() );
+}
+
+/** @brief [PackManifestXMLTest] 패치 목록의 지운 경로(`Removed`)에 해시가 있으면 그 경로를 적은 오류를 남기고 목록을 거절한다 */
+SW_TEST_CASE( PackManifestXMLTest, RemovedPathWithHashIsReportedAndRejected )
+{
+    constexpr string_view kWithoutHash = R"(<PackPatch from="1" to="2" pack="patch.pack"><Removed path="game/gone.txt"/></PackPatch>)";
+    constexpr string_view kWithHash    = R"(<PackPatch from="1" to="2" pack="patch.pack"><Removed path="game/gone.txt" hash="0123456789abcdef"/></PackPatch>)";
+    PackPatchManifest     manifest;
+    SW_REQUIRE_TRUE( PackManifestXML::parse( kWithoutHash, "patch.xml", manifest ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, manifest._listRemovedPath.size() );
+
+    SW_EXPECT_LOG( "PackPatch.PackPatchManifestRemovedHash" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( kWithHash, "patch.xml", manifest ) );
 }

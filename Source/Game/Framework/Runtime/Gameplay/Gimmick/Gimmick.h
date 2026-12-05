@@ -16,6 +16,8 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Behavior/FlagName.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
@@ -156,6 +158,8 @@ namespace sw
         float32                                  getParamNumber( GimmickParamSlot slot ) const;
         float3                                   getParamVector( GimmickParamSlot slot ) const;
         const string&                            getParamText( GimmickParamSlot slot ) const;
+        /** @brief 플래그 매개변수(`GimmickParamKind::Flag`)의 선언된 플래그입니다. 다른 형식의 칸이면 빈 플래그입니다. */
+        const FlagName& getParamFlag( GimmickParamSlot slot ) const;
 
         /**
          * @brief 상태 전체를 씁니다. 스텝 번호, 누적 시간, 노드마다 id, 종류, 상태 버전, 출력, 지난 입력, 트리거 값, 상태 슬롯이 들어 있습니다.
@@ -269,12 +273,15 @@ namespace sw
      */
     struct SW_GAME_API GimmickFlagBinding
     {
-        int32         _node{ 0 };
-        hashed_string _flag{};
+        int32    _node{ 0 };
+        FlagName _flag{};
 
         /** @brief 플래그를 노드의 On 출력에 맞춥니다. 값을 바꿨으면 true 입니다(알림을 낼 자리). */
         bool apply( const Gimmick& circuit, GameFlags& flags ) const;
-        /** @brief @p circuit 의 `Flag` 노드를 노드 순서로 @p outListBinding 에 채웁니다(먼저 비운다). */
-        static void collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding );
+        /**
+         * @brief @p circuit 의 `Flag` 노드를 노드 순서로 @p outListBinding 에 채웁니다(먼저 비운다). 플래그 이름은 회로를 읽을 때 선언과 대조됐다.
+         * @return `Flag` 종류가 매개변수 `flag` 를 선언하지 않았으면(종류 등록의 잘못) 오류를 남기고 false 입니다. 그 노드는 묶지 않는다.
+         */
+        [[nodiscard]] static bool collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding );
     };
 } // namespace sw

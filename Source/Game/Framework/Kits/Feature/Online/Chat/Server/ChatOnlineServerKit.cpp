@@ -90,6 +90,7 @@ namespace sw
                 _settings._bannedWordsPath               = bannedWordsPath->has_value() ? *( *bannedWordsPath ) : AbsolutePath{};
                 _settings._ignoredCharactersPath         = ignoredCharactersPath->has_value() ? *( *ignoredCharactersPath ) : AbsolutePath{};
                 static_cast<ChatKitConfig&>( _settings ) = kitConfig;
+                _settings._backfillRollout               = context._pConfig->getBackfillRollout();
                 // 멤버 창은 친구와 매칭 키트가 `start` 에서 읽는다. 부르는 것은 모든 키트가 시작한 뒤다.
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]
@@ -97,7 +98,9 @@ namespace sw
                     .and_then( [&]
                 { return addTTLRule( context, entry, ChatLogic::makeTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ChatLogic::makeSenderTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } );
+                { return addTTLRule( context, entry, ChatLogic::makeSenderTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
+                    .and_then( [&]
+                { return addTTLRule( context, entry, ChatLogic::makeWhisperParticipantTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
@@ -108,6 +111,7 @@ namespace sw
                 dependencies._pPresence  = interfaces.find<AccountPresence>();
                 dependencies._pDirectory = &interfaces.get<IAccountDirectory>();       // 필수 키트라 정렬이 없으면 기동 오류로 막았다
                 dependencies._pBlockList = interfaces.find<const IAccountBlockList>(); // 친구 키트가 없으면 차단을 쓰지 않는다
+                dependencies._pScheduler = context._pScheduler;
                 dependencies._serverID   = context._serverID;
                 if ( _service.initialize( dependencies, _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
@@ -116,7 +120,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정의 귓속말 채널을 지운다(`ChatLogic::deleteAccount`, 보낸 사람 색인으로 찾는다). */
+            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정이 참여자인 귓속말 채널(참여자 색인)을 지운다(`ChatLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */
@@ -132,11 +136,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                             _service;
-            ChatService                                           _server;
-            ChatGroupChannels                                     _groupChannels;
-            ChatLogicDesc                                         _settings;
-            AfterDeleteAccountFunction<&ChatLogic::deleteAccount> _afterDeleteAccount;
+            ChatLogic                                                                                    _service;
+            ChatService                                                                                  _server;
+            ChatGroupChannels                                                                            _groupChannels;
+            ChatLogicDesc                                                                                _settings;
+            AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

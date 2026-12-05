@@ -30,8 +30,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -227,12 +227,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &SurfaceFootprintSystemInternal::tryGetCount<false>,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &SurfaceFootprintSystemInternal::tryGetLastKind<false>, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstepState, "Surface.LastFootstepState", "Response the last footstep took: dry or wet", &SurfaceFootprintSystemInternal::tryGetLastState<false>,
-                               false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstepSound, "Surface.LastFootstepSound", "Audio event of the last footstep response (none: silent)",
-                               &SurfaceFootprintSystemInternal::tryGetLastSound<false>, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstepEffect, "Surface.LastFootstepEffect", "Effect of the last footstep response (none: no effect)",
-                               &SurfaceFootprintSystemInternal::tryGetLastEffect<false>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface kind named key (cumulative; 0 before its first step)",
                                &SurfaceFootprintSystemInternal::tryGetCount<true>, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &SurfaceFootprintSystemInternal::tryGetLastKind<true>,
@@ -277,26 +271,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.DeformActiveTexels` 입니다. 높이가 0 이 아닌(아직 메워지지 않은) 칸 수입니다. */
-            [[nodiscard]] static bool tryGetActiveTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().countActiveTexels() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.DeformDeepest` 입니다. 창 안에서 가장 깊이 꺼진 깊이(m)입니다. */
-            [[nodiscard]] static bool tryGetDeepest( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().computeMaxDepth() ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -331,20 +305,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.DeformWetness` 입니다. 키 "x z"(월드 m) 자리의 젖은 자국 젖음(0..1)입니다. */
-            [[nodiscard]] static bool tryGetWetness( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
-                float32                       arrPoint[2]{};
-                if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
-                {
-                    outValue.setText( "key must be 'x z' (world meters)" );
-                    return false;
-                }
-                outValue.setNumber( static_cast<float64>( pSystem->getGrid().getWetnessAt( arrPoint[0], arrPoint[1] ) ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Surface.DeformHeld` 입니다. 지금 붙잡힌 도장 수입니다. */
             [[nodiscard]] static bool tryGetHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -359,9 +319,6 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &SurfaceDeformSystemInternal::tryGetDepth, false,
                                true, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformActiveTexels, "Surface.DeformActiveTexels", "Texels of the surface deform layer not yet filled back", &SurfaceDeformSystemInternal::tryGetActiveTexels,
-                               false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepest, "Surface.DeformDeepest", "Deepest sink (m) in the surface deform window", &SurfaceDeformSystemInternal::tryGetDeepest, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
                                &SurfaceDeformSystemInternal::tryGetDeepestNear, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &SurfaceDeformSystemInternal::tryGetStamps, false,
@@ -369,7 +326,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &SurfaceDeformSystemInternal::tryGetHeld, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &SurfaceDeformSystemInternal::tryGetWetTexels,
                                false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetness, "Surface.DeformWetness", "Wetness (0..1) of the wet footprint layer at key 'x z'", &SurfaceDeformSystemInternal::tryGetWetness, false, true, Render );
 } // namespace sw
 
 // Engine/Environment/Water/BoatComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

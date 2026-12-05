@@ -19,18 +19,18 @@ namespace sw
             /** @brief v0 → v1: 옛 칸(`speed`)의 값을 새 칸(`walkSpeed`)으로 옮겨 적는다. 옛 칸이 없으면 고칠 수 없다. */
             static bool renameSpeed( FormatUpgradePayload& payload )
             {
-                const utf8* pSpeed = payload._root.findAttribute( "speed" );
+                const utf8* pSpeed = payload.getRoot().findAttribute( "speed" );
                 if ( pSpeed == nullptr )
                     return false;
                 const string value{ pSpeed };
-                payload._root.appendAttribute( "walkSpeed", value.c_str() );
+                payload.getRoot().appendAttribute( "walkSpeed", value.c_str() );
                 return true;
             }
 
             /** @brief v1 → v2: 새 필수 칸을 데이터로 채운다. */
             static bool addRunSpeed( FormatUpgradePayload& payload )
             {
-                payload._root.appendAttribute( "runSpeed", "6" );
+                payload.getRoot().appendAttribute( "runSpeed", "6" );
                 return true;
             }
         };
@@ -47,12 +47,11 @@ SW_TEST_CASE( FormatUpgradeTest, RaisesOneVersionAtATime )
 {
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<Walker speed=\"3\"/>" ) );
-    sw::FormatUpgradePayload payload;
-    payload._root = doc.getRoot( "Walker" );
-    SW_REQUIRE_TRUE( sw::FormatUpgradeStep::upgrade( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind", 0, 2, payload ) );
-    SW_EXPECT_EQUAL( sw::string( "3" ), sw::string( payload._root.findAttribute( "walkSpeed" ) ) );
-    SW_EXPECT_EQUAL( sw::string( "6" ), sw::string( payload._root.findAttribute( "runSpeed" ) ) );
-    SW_EXPECT_TRUE( sw::FormatUpgradeStep::upgrade( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind", 2, 2, payload ) );
+    sw::FormatUpgradePayload payload = sw::FormatUpgradePayload::forAssetXML( doc.getRoot( "Walker" ) );
+    SW_REQUIRE_TRUE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 0, 2, payload ) );
+    SW_EXPECT_EQUAL( sw::string( "3" ), sw::string( payload.getRoot().findAttribute( "walkSpeed" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "6" ), sw::string( payload.getRoot().findAttribute( "runSpeed" ) ) );
+    SW_EXPECT_TRUE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 2, 2, payload ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, sw::FormatUpgradeStep::countSteps( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind" ) );
 }
 
@@ -63,14 +62,32 @@ SW_TEST_CASE( FormatUpgradeTest, MissingNewerAndFailingStepsAreErrors )
 {
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<Walker/>" ) );
-    sw::FormatUpgradePayload payload;
-    payload._root = doc.getRoot( "Walker" );
+    sw::FormatUpgradePayload payload = sw::FormatUpgradePayload::forAssetXML( doc.getRoot( "Walker" ) );
     SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
-    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind", 2, 3, payload ) );
+    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 2, 3, payload ) );
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind", 3, 2, payload ) );
+    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 3, 2, payload ) );
     SW_EXPECT_LOG( "FormatUpgrade.StepFailed" );
-    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( sw::FormatUpgradeDomain::AssetXML, "FormatUpgradeTestKind", 0, 1, payload ) ); // `speed` 가 없다
+    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 0, 1, payload ) ); // `speed` 가 없다
+}
+
+/**
+ * @brief [FormatUpgradeTest] 자리는 데이터가 정한다. 같은 종류 이름의 XML 단계가 있어도 바이트 본문에는 부르지 않고 빠진 단계로 진다
+ * @details 자리를 따로 받으면 바이트 본문에 XML 단계를 불러 빈 루트 · 널 바이트를 역참조할 수 있었다. 단계 이름도 자리마다 다르다(중복 검사).
+ */
+SW_TEST_CASE( FormatUpgradeTest, DomainComesFromThePayload )
+{
+    sw::vector<uint8>        bytes{ 1u, 2u, 3u };
+    sw::FormatUpgradePayload payload = sw::FormatUpgradePayload::forReflectedType( bytes );
+    SW_EXPECT_TRUE( payload.getDomain() == sw::FormatUpgradeDomain::ReflectedType );
+    SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
+    SW_EXPECT_FALSE( sw::FormatUpgradeStep::upgrade( "FormatUpgradeTestKind", 0, 1, payload ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, bytes.size() );
+
+    const sw::FormatUpgradeStep xmlStep{ sw::FormatUpgradeDomain::AssetXML, "Kind", 0, nullptr };
+    const sw::FormatUpgradeStep typeStep{ sw::FormatUpgradeDomain::ReflectedType, "Kind", 0, nullptr };
+    SW_EXPECT_EQUAL( sw::string( "AssetXML:Kind:0" ), xmlStep.getEntryName() );
+    SW_EXPECT_EQUAL( sw::string( "ReflectedType:Kind:0" ), typeStep.getEntryName() );
 }
 
 /**

@@ -91,7 +91,7 @@ if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	endif()
 	set(import_steps "")
 	if(CMAKE_CROSSCOMPILING)
-		# 원본(`textures_raw/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
+		# 원본(`Content_Raw/…/textures/`)을 `textures/*.dds` 로 먼저 임포트한다(바뀐 것만 — 내용 해시). 임포트 산출물은 저장소에 없어(.gitignore) 깨끗한 트리에서는 팩이 참조를 못 찾고 멈춘다.
 		set(import_steps "${host_cooker}" --import-textures --then "${host_cooker}" --cook-texture-variants --then)
 	endif()
 	sw_cook_command_prefix("${SW_HOST_BUILD_DIR}/Bin" cook_prefix)

@@ -118,26 +118,18 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입을 같이 넘긴다. 태그가 그것을 가지고 있는데 넘기지 않으면 POD -> string 이관이 크기로만
-             *        타입을 짐작한다(정수와 실수를 가르지 못한다).
-             */
+            /** @brief 필드 하나의 페이로드를 프로퍼티에 읽어 넣습니다. 기록 타입이 다르면 이관(`tryCoercePropertyBinary`)에 기록 타입 이름을 넘긴다. */
             [[nodiscard]] static FieldReadResult readTaggedPayload( const PropertyInfo& prop, void* pInstance, const uint8* pPayload, uint32 payloadSize, uint32 wireTypeHash,
                                                                     const SerializeContext& context, BinaryWireVersion wireVersion )
             {
                 const bool bWireMismatch = ( wireTypeHash != 0 && wireTypeHash != prop._typeName.getHash() );
                 if ( bWireMismatch == false )
                 {
-                    // 기록 타입이 같은데 끝까지 읽히지 않으면 손상이다. 소프트 읽기도 이관으로 짐작하지 않고 orphan 으로 넘긴다(이관은 크기로 짐작해 4 바이트 페이로드를 수의 텍스트로 문자열에 넣는다).
+                    // 기록 타입이 같은데 끝까지 읽히지 않으면 손상이다. 소프트 읽기도 이관하지 않고 orphan 으로 넘긴다.
                     return PropertySerializer::applyPropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, wireVersion );
                 }
-                const hashed_string wireTypeName = findWireTypeName( wireTypeHash );
-                // 기록 타입을 모르면(지운 enum, 지운 타입) 바이트의 뜻을 모른다. 크기로 짐작해 읽지 않는다(지운 enum 의 열거자 이름 해시
-                // 4 바이트가 int32 로 바뀐 필드에 그대로 읽히게 된다).
-                // 프로퍼티 단위로 넘긴다 — 값 주소를 여기서 꺼내면 비트필드는 그 바이트 주소라 bool 이 같은 바이트의 다른 플래그까지 덮는다.
-                if ( wireTypeName.empty() )
-                    return FieldReadResult::FieldFailed;
-                return tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, wireTypeName, wireVersion );
+                // 기록 타입을 모르면(지운 enum · 지운 타입) 이관이 칸 실패로 돌려준다. 프로퍼티 단위로 넘긴다(값 주소를 여기서 꺼내면 비트필드는 그 바이트 주소라 이웃 플래그까지 덮는다).
+                return tryCoercePropertyBinary( prop, MutableObjectAddress{ pInstance }, pPayload, payloadSize, context, findWireTypeName( wireTypeHash ), wireVersion );
             }
 
             /**
@@ -181,9 +173,14 @@ namespace sw
                     if ( state._strictness == ReadStrictness::Strict && state._context.shouldSkipUnknownProperties() == false )
                         return FieldReadResult::FieldFailed;
                     if ( state._strictness == ReadStrictness::Soft )
-                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( {}, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    {
+                        if ( state._session.keepOrphan( SchemaOrphanValue::makeBinary( {}, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) ) == false )
+                            return FieldReadResult::ObjectRejected;
+                    }
                     else
+                    {
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
+                    }
                     outStop = false;
                     return FieldReadResult::Read;
                 }
@@ -220,10 +217,9 @@ namespace sw
                 // 읽다 만 값은 세션이 읽기 전 값으로 되돌린다. 되돌릴 수 없거나(소유 포인터 목록, 코덱 결함) 안쪽에 금지된 필드가 있으면 객체째 실패다.
                 state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]()
                 {
-                    if ( state._strictness == ReadStrictness::Strict )
-                        warnUnreadableFieldOnce( state._typeInfo, prop );
-                    else
-                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    if ( state._strictness == ReadStrictness::Soft )
+                        return state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    warnUnreadableFieldOnce( state._typeInfo, prop );
                     return true;
                 } );
                 if ( state._session.isRejected() )

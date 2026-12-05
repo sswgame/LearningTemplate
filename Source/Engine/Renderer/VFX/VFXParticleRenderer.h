@@ -48,6 +48,11 @@ namespace sw
     public:
         /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
+        /**
+         * @brief CPU 방출기 하나의 그리기 인스턴스 수입니다. 띠는 이웃 입자 둘이 한 마디라 입자 수보다 하나 적고, 입자가 둘 못 되면 0 이다(그리지 않는다).
+         * @details 빌더가 둘 이상만 싣는다는 약속에 기대면 0 개 띠의 `count - 1` 이 2^32 - 1 인스턴스가 된다. 그래서 여기서 막는다.
+         */
+        [[nodiscard]] static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return bRibbon ? ( particleCount >= 2u ? particleCount - 1u : 0u ) : particleCount; }
 
         /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
         static constexpr uint32 kRootFlagAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT;

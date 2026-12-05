@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -25,20 +26,19 @@ namespace sw
     {
     }
 
-    const hashed_string& OverworldZoneTracker::getClearGateTag()
+    TagID OverworldZoneTracker::getClearGateTag()
     {
-        static const hashed_string s_tag( "clear_gate" );
-        return s_tag;
+        return TagRegistry::requireNative( "Zone.ClearGate" );
     }
 
-    bool ZoneDef::hasTag( const hashed_string& tag ) const
+    bool ZoneDef::hasTag( TagID tag ) const
     {
         return VectorUtil::contains( _listTag, tag );
     }
 
-    void ZoneDef::addTag( const hashed_string& tag )
+    void ZoneDef::addTag( TagID tag )
     {
-        if ( tag.empty() || hasTag( tag ) )
+        if ( tag.isValid() == false || hasTag( tag ) )
             return;
         _listTag.push_back( tag );
     }
@@ -49,7 +49,7 @@ namespace sw
         _activeIndex.reset();
     }
 
-    void OverworldZoneTracker::setFromMap( string_view mapPath, string_view mapName, int32 width, int32 height, string_view tagText )
+    bool OverworldZoneTracker::setFromMap( string_view mapPath, string_view mapName, int32 width, int32 height, string_view tagText )
     {
         clear();
         ZoneDef zone{};
@@ -60,12 +60,19 @@ namespace sw
         zone._bounds._max._y = height > 0 ? height - 1 : 0;
 
         // 태그는 맵 데이터가 붙인다. 경로 이름에서 역할을 짐작하지 않는다.
+        bool bTagsDeclared = true;
         StringUtil::forEachToken( tagText, XMLReadUtil::kListSeparators, [&]( string_view tag )
-        { zone.addTag( hashed_string( tag ) ); } );
+        {
+            const expected<TagID> declared = TagRegistry::resolve( tag, zone._id );
+            if ( declared.has_value() )
+                zone.addTag( *declared );
+            bTagsDeclared = bTagsDeclared && declared.has_value();
+        } );
         zone._bClearGateLocked = zone.hasTag( getClearGateTag() ) ? SW_TRUE : SW_FALSE;
 
         _listZone.push_back( std::move( zone ) );
         _activeIndex = 0u;
+        return bTagsDeclared;
     }
 
     void OverworldZoneTracker::activate( string_view zoneID )
@@ -93,7 +100,7 @@ namespace sw
         return pZone != nullptr && pZone->_bClearGateLocked != SW_FALSE;
     }
 
-    bool OverworldZoneTracker::hasActiveZoneTag( const hashed_string& tag ) const
+    bool OverworldZoneTracker::hasActiveZoneTag( TagID tag ) const
     {
         const ZoneDef* pZone = getActiveZone();
         return pZone != nullptr && pZone->hasTag( tag );

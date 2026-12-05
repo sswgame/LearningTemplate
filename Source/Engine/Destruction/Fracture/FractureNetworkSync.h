@@ -53,6 +53,8 @@ namespace sw
         static constexpr size_t kMaxSnapshotBytes = 4u * 1024u * 1024u;
         /** @brief 한 물리 프레임 동안 쌓아 둘 수 있는 피해 · 스냅샷 수입니다. 넘친 것은 버리고, 어긋난 상태는 해시 대조 뒤의 스냅샷이 바로잡는다. */
         static constexpr size_t kMaxPendingDamage = 1024;
+        /** @brief 쌓아 둘 수 있는 자세 목표 수입니다. 목표는 그룹마다 하나라 그룹 수 상한(조각 수 상한 `FractureSettings::kMaxPieceCount`)과 같다. 넘으면 꾸민 그룹 번호다. */
+        static constexpr size_t kMaxDriveTargets = 4096;
 
         FractureNetworkSync();
 
@@ -61,8 +63,11 @@ namespace sw
         /** @brief 기록한 최근 해시 중 사건 수 @p eventCount 의 것을 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] bool findStateHash( uint32 eventCount, uint64& outHash ) const;
 
-        /** @brief 그룹 하나의 자세 목표를 쌓습니다. 같은 그룹의 목표가 이미 있으면 새 것으로 바꿉니다. 어느 스레드에서든 부를 수 있습니다. */
-        void queueDriveTarget( const FractureGroupPose& target );
+        /**
+         * @brief 그룹 하나의 자세 목표를 쌓습니다. 같은 그룹의 목표가 이미 있으면 새 것으로 바꿉니다. 어느 스레드에서든 부를 수 있습니다.
+         * @return 다른 그룹의 목표가 이미 `kMaxDriveTargets` 개 쌓였으면 쌓지 않고 false 입니다.
+         */
+        [[nodiscard]] bool queueDriveTarget( const FractureGroupPose& target );
         /** @brief 쌓인 자세 목표를 모두 꺼냅니다. 쌓인 순서 그대로입니다. */
         void takeDriveTargets( vector<FractureGroupPose>& outListTarget );
 
@@ -76,7 +81,7 @@ namespace sw
         [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );
 
     private:
-        LockedSwapQueue<FractureGroupPose> _pendingDrive;   ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것).
-        KeyedRingBuffer<uint64>            _listRecentHash; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
+        BoundedLockedSwapQueue<FractureGroupPose> _pendingDrive;   ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것).
+        KeyedRingBuffer<uint64>                   _listRecentHash; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
     };
 } // namespace sw

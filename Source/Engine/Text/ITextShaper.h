@@ -14,7 +14,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/TextDirection.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Text/FontFaceMetrics.h"
 
 namespace sw

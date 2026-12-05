@@ -83,7 +83,7 @@
 	<DevCommand line="panel.close dialogue_graph"/>
 	<!-- 인스펙터 Import Settings(M3) — 텍스처 원본을 고르면 칸마다 해석한 값과 출처(폴더 규칙 이름 · 예외 칸의 Revert)가 강조색 없이, 규칙 칸은 흐린 이름으로 보이는지 눈으로 본다 -->
 	<EditorWaitStable/>
-	<DevCommand line="asset.select editor/textures_raw/splash.png"/>
+	<DevCommand line="asset.select raw/editor/textures/splash.png"/>
 	<DevCommand line="panel.focus inspector"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="ui_import_settings.png"/>

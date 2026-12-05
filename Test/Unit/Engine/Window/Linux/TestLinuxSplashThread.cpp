@@ -1,5 +1,4 @@
-// LinuxSplashThreadTest — X11 · Wayland 스플래시의 전용 스레드(nogpu, Linux 클라이언트 빌드만). 창 시스템 대신 파이프를 연결 fd 로 써서 깨우기 · 그리기 요청 · 끝내기만 본다.
-// 예전에는 기동 스레드가 `updateStatus` 안에서만 연결을 처리해 긴 단계마다 Wayland 핑에 답하지 못했다(감사 P-13).
+// LinuxSplashThreadTest — X11 · Wayland 스플래시의 전용 스레드(nogpu, Linux 클라이언트 빌드만). 창 시스템 대신 파이프를 연결 fd 로 써서 깨우기 · 그리기 요청 · 끝내기 · 준비 시한만 본다.
 #include "pch.h"
 
 #include "Core/Concurrency/ScopedLock.h"
@@ -39,6 +38,9 @@ namespace
         int  _arrFD[2]{};
         bool _bOpened{ false }; ///< NOLINT(sw-bool-flag): 테스트 도우미의 칸 하나다
     };
+
+    /** @brief 창이 곧 서는 본문에 주는 넉넉한 준비 시한입니다. */
+    constexpr Duration kReadyTimeout = Duration::fromSeconds( 10 );
 } // namespace
 
 /**
@@ -75,7 +77,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
             drawnCondition.notify_all();
         }
     },
-        initialState ) );
+        initialState, kReadyTimeout ) );
 
     const auto waitForDrawCount = [&]( size_t count )
     {
@@ -102,10 +104,49 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartFailsWhenTheWindowCannotOpen )
 {
     LinuxSplashThread splashThread;
     SW_EXPECT_FALSE( splashThread.start( []( LinuxSplashThread& self )
-    { self.markFailed(); }, LinuxSplashThread::PaintState{} ) );
+    { self.markFailed(); }, LinuxSplashThread::PaintState{}, kReadyTimeout ) );
     splashThread.stop();
 
     LinuxSplashThread silentThread;
-    SW_EXPECT_FALSE( silentThread.start( []( LinuxSplashThread& /*self*/ ) {}, LinuxSplashThread::PaintState{} ) );
+    SW_EXPECT_FALSE( silentThread.start( []( LinuxSplashThread& /*self*/ ) {}, LinuxSplashThread::PaintState{}, kReadyTimeout ) );
     silentThread.stop();
+}
+
+/**
+ * @brief [LinuxSplashThreadTest] 본문이 시한 안에 알리지 않으면(창 시스템이 멎었다) `start` 는 기다림을 끊고 false 다. 뒤늦은 `markReady` 는 결과를 바꾸지 않고, 본문은 `stop` 에 끝난다.
+ */
+SW_TEST_CASE( LinuxSplashThreadTest, StartGivesUpWhenTheWindowStalls )
+{
+    LinuxSplashThreadTestPipePair connection;
+    SW_REQUIRE_TRUE( connection.isOpened() );
+
+    mutex                       releaseMutex;
+    std::condition_variable_any releaseCondition;
+    bool                        bReleased    = false; // NOLINT(sw-bool-flag): 테스트 지역 값이다
+    const int32                 connectionFD = connection.getReadFD();
+    LinuxSplashThread           splashThread;
+    SW_EXPECT_FALSE( splashThread.start(
+        [&]( LinuxSplashThread& self )
+    {
+        {
+            UniqueLock<mutex> lock{ releaseMutex };
+            releaseCondition.wait( lock, [&]()
+            { return bReleased; } );
+        }
+        self.markReady(); // 시한이 지난 뒤라 `start` 의 결과를 바꾸지 않는다
+        for ( ;; )
+        {
+            LinuxSplashThread::PaintState state;
+            if ( ( self.waitForEvents( connectionFD, state ) & static_cast<uint8>( LinuxSplashWakeReason::Quit ) ) != 0 )
+                return;
+        }
+    },
+        LinuxSplashThread::PaintState{}, Duration::fromMilliseconds( 50 ) ) );
+
+    {
+        const ScopedLock<mutex> lock{ releaseMutex };
+        bReleased = true;
+    }
+    releaseCondition.notify_all();
+    splashThread.stop();
 }

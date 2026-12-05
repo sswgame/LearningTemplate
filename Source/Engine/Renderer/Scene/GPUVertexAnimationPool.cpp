@@ -37,9 +37,11 @@ namespace sw
             Memory::copy( listWord.data() + shaderslot::kVertexAnimationHeaderWords, animation._listFrameVertex.data(),
                           animation._listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
         }
-        // shortcut: `Busy` 면 이 테이블은 다음 rebuild 까지 비어 있다. 정점 풀처럼 자리를 놓고 다시 내게 하려면 rebuild 의 재시도 표시가 필요하다.
-        if ( _table.upload( phase, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) ) != RHISubmitResult::Accepted )
+        // `Busy` 면 다음 rebuild 가 통째로 다시 꾸려 올린다. `Rejected` 는 다시 내도 거절되므로 집합이 바뀔 때까지 그대로 둔다.
+        const RHISubmitResult result = _table.upload( phase, listWord.data(), static_cast<uint32>( listWord.size() * sizeof( uint32 ) ), base * static_cast<uint32>( sizeof( uint32 ) ) );
+        if ( result == RHISubmitResult::Rejected )
             SW_LOG_ERROR_ID( "GPUVertexAnimationPool.TableUploadFailed", "Could not upload a vertex animation table (%# words) - its meshes animate wrongly until the pool is rebuilt", static_cast<uint32>( listWord.size() ) );
+        _uploadRetry.record( result );
     }
 
     void GPUVertexAnimationPool::repack( const RHIUploadPhase& phase )
@@ -73,13 +75,14 @@ namespace sw
     void GPUVertexAnimationPool::rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
-        // 테이블은 베이크하고 나면 변하지 않는다. 목록(메시마다 내용 토큰 — 주소가 아니다)이 같으면 아무것도 하지 않는다.
-        bool bSame = _listBuiltContentID.size() == listMesh.size();
+        // 테이블은 베이크하고 나면 변하지 않는다. 목록(메시마다 내용 토큰 — 주소가 아니다)이 같고 `Busy` 로 미룬 업로드가 없으면 아무것도 하지 않는다.
+        const bool bUploadRetry = _uploadRetry.consumeRetry();
+        bool       bSame        = _listBuiltContentID.size() == listMesh.size();
         for ( size_t index = 0; bSame && index < listMesh.size(); ++index )
         {
             bSame = listMesh[index] != nullptr && _listBuiltContentID[index] == listMesh[index]->getContentID();
         }
-        if ( bSame )
+        if ( bSame && bUploadRetry == false )
             return;
         _listBuiltContentID.clear();
         for ( const Mesh* pMesh : listMesh )
@@ -112,13 +115,14 @@ namespace sw
             _spans.clear();
             return;
         }
-        if ( bChanged == false && _table.isValid() )
+        if ( bChanged == false && _table.isValid() && bUploadRetry == false )
             return;
 
-        // 새로 들어온 테이블(예산 때문에 못 들어간 것의 다시 시도 포함)의 구간만 올린다. 자리가 모자라면 용량을 넉넉히 잡아 새 버퍼에 전부 다시 올린다.
+        // 새로 들어온 테이블(예산 때문에 못 들어간 것의 다시 시도 포함)의 구간만 올린다. 자리가 모자라거나 미룬 업로드가 있으면 새 버퍼에 전부 다시 올린다
+        // (어느 테이블을 못 올렸는지 따로 들지 않는다 — 모프 풀과 같은 규칙).
         const auto onPlaced = [this, &phase]( const IdentityToken&, const Entry& entry )
         { uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] ); };
-        if ( _table.isValid() == false || _spans.placeAdded( onPlaced ) == false )
+        if ( bUploadRetry || _table.isValid() == false || _spans.placeAdded( onPlaced ) == false )
             repack( phase );
     }
 
@@ -136,5 +140,6 @@ namespace sw
         _table.release( pDevice );
         _spans.clear();
         _listBuiltContentID.clear();
+        _uploadRetry.reset();
     }
 } // namespace sw

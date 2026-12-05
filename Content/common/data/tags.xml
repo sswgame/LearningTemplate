@@ -1,0 +1,104 @@
+<?asset guid="4e7a11ea09a040ac8c0f52d8a22f198b"?>
+<!--
+	공용 팩의 태그 표 — 게임 프레임워크 코드가 이름으로 아는 태그(TagRegistry::requireNative · 연출 신호 이름)와 공용 콘텐츠(아이템 · 외형 · 상호작용 · 프리팹 · 지역)가 쓰는 태그다.
+	DeclarationTableSubsystem 이 기동 때 읽는다. 게임 팩만 쓰는 태그는 game/<팩>/data/tags.xml 에 적는다. 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="Ability">
+		<Tag name="Bomb" />
+	</Tag>
+	<Tag name="Activity">
+		<Tag name="Craft" />
+		<Tag name="Hide" />
+		<Tag name="Sit" />
+	</Tag>
+	<Tag name="Armor">
+		<Tag name="Heavy" />
+		<Tag name="Light" />
+	</Tag>
+	<Tag name="Build">
+		<Tag name="Slim" />
+	</Tag>
+	<Tag name="Cape">
+		<Tag name="Heraldic" />
+	</Tag>
+	<Tag name="Character" />
+	<Tag name="Cloth" />
+	<Tag name="Cover">
+		<Tag name="Low" />
+	</Tag>
+	<Tag name="Destroyed" />
+	<Tag name="Event">
+		<Tag name="Death" />
+		<Tag name="Hit" />
+	</Tag>
+	<Tag name="Explosion" />
+	<Tag name="Faction">
+		<Tag name="Player" />
+	</Tag>
+	<Tag name="Flammable" />
+	<Tag name="Fragile" />
+	<Tag name="Helmet">
+		<Tag name="Full" />
+	</Tag>
+	<Tag name="Hood">
+		<Tag name="Ranger" />
+	</Tag>
+	<Tag name="Indoor" />
+	<Tag name="Item">
+		<Tag name="Key" />
+		<Tag name="Keycard" />
+	</Tag>
+	<Tag name="Noise" />
+	<Tag name="Outdoor" />
+	<Tag name="Outfit">
+		<Tag name="Peasant" />
+		<Tag name="Ranger" />
+	</Tag>
+	<Tag name="Player" />
+	<Tag name="Race">
+		<Tag name="Human" />
+		<Tag name="Machine" />
+		<Tag name="Undead" />
+	</Tag>
+	<Tag name="Set">
+		<Tag name="Knight" />
+	</Tag>
+	<Tag name="Shield" />
+	<Tag name="Showcase">
+		<Tag name="SectionGilded" />
+	</Tag>
+	<Tag name="Stage" />
+	<Tag name="State">
+		<Tag name="Combat">
+			<Tag name="Attack" />
+		</Tag>
+		<Tag name="Dashing" />
+		<Tag name="Dead" />
+		<Tag name="Downed" />
+		<Tag name="Fireproof" />
+		<Tag name="Hidden" />
+		<Tag name="Invulnerable">
+			<Tag name="Cheat" />
+		</Tag>
+		<Tag name="JumpBlocked" />
+		<Tag name="Locomotion">
+			<Tag name="Run" />
+		</Tag>
+		<Tag name="MoveBlocked" />
+		<Tag name="Rest" />
+	</Tag>
+	<Tag name="Team">
+		<Tag name="Enemy" />
+		<Tag name="Player" />
+	</Tag>
+	<Tag name="Weapon">
+		<Tag name="Bow" />
+		<Tag name="Gun" />
+		<Tag name="Melee" />
+	</Tag>
+	<Tag name="Zone">
+		<Tag name="ClearGate" />
+	</Tag>
+</Tags>

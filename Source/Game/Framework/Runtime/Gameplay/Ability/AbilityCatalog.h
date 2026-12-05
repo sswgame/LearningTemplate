@@ -387,7 +387,7 @@ namespace sw
      *
      *          데이터(파일은 공유 캐시, 글은 `loadFromDetachedText`): 루트 `<AbilityCatalog>` 아래에 `<AbilityEffect>`, `<Ability>`, `<AbilitySet>` 을 둔다.
      *          파일 안의 순서와 상관없이 이펙트, 어빌리티, 세트 순으로 읽는다. 그래서 비용 이펙트나 쿨다운 이펙트 같은 참조가 앞에 있지 않아도 된다.
-     *          읽을 때마다 새 카탈로그에 읽어 통째로 바꾼다(`StagedRead`). 앞 글과 합치지 않는다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`XMLCatalog.DuplicateID` — 참조 표의 `<Unique>` 줄).
+     *          읽을 때마다 새 카탈로그에 읽어 통째로 바꾼다(`StagedRead`). 앞 글과 합치지 않는다. 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 그 글은 읽히지 않는다(`GameDataXML.DuplicateID`).
      *          연결(비용 · 쿨다운 이펙트, 부여 어빌리티, 세트의 어빌리티 · 이펙트)은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드 실패다.
      */
     class SW_GAME_API AbilityCatalog : public XMLCatalog<AbilityCatalog>
@@ -406,14 +406,17 @@ namespace sw
         // --------------------------------------------------------------------------
         // 정의. 코드로 추가한다
         // --------------------------------------------------------------------------
-        /** @brief 이펙트 정의를 추가합니다. 같은 id 가 있으면 교체합니다(코드 API — 한 XML 글 안의 겹침은 읽기가 오류로 거절한다, `XMLCatalog.DuplicateID`). 이미 적용된 이펙트는 교체 전 정의를 계속 참조합니다. */
-        shared_ptr<const AbilityEffectDef> addEffect( const AbilityEffectDef& def );
-        /** @brief 어빌리티 정의를 추가합니다. 같은 id 가 있으면 교체합니다. */
-        void addAbility( const AbilityDef& def );
-        /** @brief 어빌리티 세트를 추가합니다. 같은 id 가 있으면 교체합니다. */
-        void addAbilitySet( const AbilitySetDef& def );
-        /** @brief 큐 정의를 추가합니다. 같은 태그가 있으면 교체합니다. */
-        void addCue( const AbilityPresentationDef& def );
+        // 네 add 는 `GameCatalog::tryAdd` 와 같은 판정이다. id(큐는 태그)가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 앞 정의를 바꾸지 않는다.
+        // 다시 읽을 때는 `clearDefinitions` 뒤에 더한다. 데이터 읽기는 이 오류를 검사 문맥에 적어(`GameDataXML.DuplicateID`) 그 글의 로드를 실패시킨다.
+
+        /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
+        [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
+        /** @brief 어빌리티 정의를 추가합니다. */
+        [[nodiscard]] expected<void> addAbility( const AbilityDef& def );
+        /** @brief 어빌리티 세트를 추가합니다. */
+        [[nodiscard]] expected<void> addAbilitySet( const AbilitySetDef& def );
+        /** @brief 큐 정의를 추가합니다. */
+        [[nodiscard]] expected<void> addCue( const AbilityPresentationDef& def );
 
         // --------------------------------------------------------------------------
         // 데이터. XML 로 읽는다
@@ -427,6 +430,8 @@ namespace sw
         shared_ptr<const AbilityEffectDef> findEffect( const hashed_string& effectID ) const;
         const AbilityDef*                  findAbility( const hashed_string& abilityID ) const;
         const AbilitySetDef*               findAbilitySet( const hashed_string& setID ) const;
+        /** @brief 어느 세트의 어트리뷰트 세트든 @p attribute 를 적었으면 true 입니다. 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역의 식)이 읽을 때 철자를 이것과 대조한다. */
+        [[nodiscard]] bool hasAttribute( const hashed_string& attribute ) const;
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
         const AbilityPresentationDef* findCue( TagID cueTag ) const;
 

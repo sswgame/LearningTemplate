@@ -166,7 +166,7 @@ namespace sw
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 음성을 두는 폴더 이름입니다. 이 폴더의 소리가 립싱크 임포트의 원본이다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). */
         static constexpr string_view kVoiceFolder = "voice";
-        /** @brief 임포트한 트랙을 두는 폴더 이름입니다. 원본 폴더(`voice/`)와 나눠 두어 산출물을 git 밖에 둔다(`textures_raw/` → `textures/` 와 같다). */
+        /** @brief 임포트한 트랙을 두는 폴더 이름입니다. 원본 폴더(`voice/`)와 나눠 두어 산출물을 git 밖에 둔다. */
         static constexpr string_view kTrackFolder = "visemes";
         /**
          * @brief 음성 경로의 트랙 경로입니다(`a/voice/b/line.wav` → `a/visemes/b/line.visemes.xml`). 음성 폴더 안의 소리가 아니면 빈 글입니다.

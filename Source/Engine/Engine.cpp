@@ -9,12 +9,12 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Memory/LifetimeScope.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -32,6 +32,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -39,7 +40,6 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/GameSelection.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/PackManager.h"
@@ -50,7 +50,6 @@
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
 #include "Engine/CoreSubsystems/MemoryBudgetSubsystem.h"
 #include "Engine/CoreSubsystems/NamePoolSubsystem.h"
-#include "Engine/CoreSubsystems/StaticStorageSubsystem.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -120,7 +119,8 @@ namespace sw
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{ 0.0f }
         , _bGamePaused{ SW_FALSE }
-        , _frameDeltaSeconds{ 0.0f }
+        , _frameDeltaTime{}
+        , _frameUnscaledDeltaTime{}
         , _exitCode{ ProcessExitCode::Passed }
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
@@ -148,12 +148,9 @@ namespace sw
     bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope )
     {
         // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 실행기) 아래로
-        // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 정적 저장소) → 공용(엔진 범위의 모든 것보다 오래 사는
+        // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 콘텐츠 루트) → 공용(엔진 범위의 모든 것보다 오래 사는
         // 공용 서브시스템) → 엔진(기동 단계). 아래 범위가 모두 선 뒤에 위 범위를 세우고, 위 범위가 모두 사라진 뒤에 아래 범위를 내린다 — 범위 사이의
         // 순서는 의존으로 적지 않는다. 공용 범위의 객체는 이름 풀 · 로거가 선 뒤에 만든다(생성자가 이름 · 블록을 잡는다). 테스트 하네스도 같은 세 범위다(호스트 범위는 없다).
-        // 엔진 수명 범위(`ScopeOwned` 저장소)는 코어 범위의 어떤 생성 · 초기화보다 먼저 연다. 같은 프로세스의 두 번째 엔진(테스트 하네스 · 퍼저)에서는
-        // 앞 엔진의 종료(`StaticStorageSubsystem`)가 닫아 두었다. 코어 범위 안의 서브시스템이 열면 그보다 앞선 진단 · 로거 · 명령줄이 닫힌 범위에서 돈다.
-        LifetimeScope::getGlobal().open();
         _coreScope.setParentScope( pHostScope );
         // 코어 범위는 호스트 값(명령줄 인자)을 서로 넘겨 만들고 수가 적어 등록 줄 없이 여기서 채운다. 안의 객체를 묶는 서브시스템 칸은 주인 서브시스템의 .cpp 가 등록한다(`SW_ENGINE_SUBSYSTEM_SLOT`).
         // 교착 탐지(`-deadlock-detection`)는 명령줄 표가 서기 전에 읽는다 — 진단 서브시스템이 코어 범위의 첫째라, 잠금 추적을 그보다 늦게 켜면 이미 쥔 잠금을 놓친다.
@@ -165,8 +162,7 @@ namespace sw
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
         CrashHandlerSubsystem& crashHandler = _coreScope.emplaceSubsystem<CrashHandlerSubsystem>( &commandLine );
         ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler );
-        _coreScope.emplaceSubsystem<StaticStorageSubsystem>();
-        _pMemoryBudget = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
+        _pMemoryBudget                      = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
         // 서브시스템 안의 객체도 서브시스템 칸이다 — 그 타입으로 건다(새 범위라 겹치지 않는다).
         (void)_coreScope.exposeMember( commandLine, commandLine.getCommandLine() );      // 명령줄 — 주인은 명령줄 서브시스템이다(초기화 중 조회는 그 의존을 선언해야 한다)
         (void)_coreScope.exposeMember( commandLine, commandLine.getGlobalVariables() );  // 전역 변수 표 — 같은 주인
@@ -191,6 +187,8 @@ namespace sw
             _headlessState.enterHeadless();
             return true;
         }
+        // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
+        (void)FileSession::get();
         // 역할은 공용 서브시스템을 만들기 전에 정한다 — 오디오 장치 · 기동 표 대상 · 읽지 않는 에셋 종류가 이것을 본다. 빌드에 없는 역할로는 서지 않는다.
         _hostRole                   = role;
         const bool bDedicatedServer = role == EngineHostRole::DedicatedServer;
@@ -383,7 +381,7 @@ namespace sw
         // 호스트 범위는 엔진 범위가 사라진 뒤(모듈 라이브러리 창구는 위 기동 단계 종료가 마지막으로 썼다), 종료 누수 창을 닫는 코어보다 먼저 비운다.
         hostScope.destroyAll();
         // 남은 렌더 리소스는 누수다(레지스트리 저장소는 마지막 리소스가 사라질 때 스스로 돌아간다 — 남았으면 돌아가지 않은 채로 보고에 보인다).
-        // 코어 범위(정적 저장소)를 닫기 전, 렌더 리소스를 가질 수 있는 범위가 모두 사라진 자리에서 센다 — 코어 층은 그래픽을 모른다.
+        // 코어 범위를 닫기 전, 렌더 리소스를 가질 수 있는 범위가 모두 사라진 자리에서 센다 — 코어 층은 그래픽을 모른다.
         const uint32 registeredCount = RHIRenderResource::getRegisteredCount();
         if ( registeredCount != 0 )
             SW_LOG_WARNING_ID( "Engine.RHIRenderResourcesStill", "%# RHI render resources are still registered at shutdown - a mesh, texture or material leaked", registeredCount );
@@ -426,9 +424,10 @@ namespace sw
     EngineFrameContext Engine::makeFrameContext() const
     {
         EngineFrameContext context;
-        context._pInput           = _pInputManager;
-        context._deltaSeconds     = _frameDeltaSeconds;
-        const Scene* pActiveScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
+        context._pInput            = _pInputManager;
+        context._deltaTime         = _frameDeltaTime;
+        context._unscaledDeltaTime = _frameUnscaledDeltaTime;
+        const Scene* pActiveScene  = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pActiveScene != nullptr )
             context._activeSceneID = pActiveScene->getSourcePath().empty() ? pActiveScene->getName() : pActiveScene->getSourcePath();
         return context;
@@ -448,7 +447,8 @@ namespace sw
 
     void Engine::beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime )
     {
-        _frameDeltaSeconds = deltaTime.count();
+        _frameDeltaTime         = deltaTime;
+        _frameUnscaledDeltaTime = unscaledDeltaTime;
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
         engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
@@ -588,7 +588,7 @@ namespace sw
         const bool                 bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
         const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
-        _frameDeltaSeconds                     = deltaTime;
+        _frameDeltaTime                        = GameSeconds{ deltaTime };
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
         _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 

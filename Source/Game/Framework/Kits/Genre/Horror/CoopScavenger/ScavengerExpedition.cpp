@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -164,9 +165,9 @@ namespace sw
         if ( _pMoon->_bCompany == false )
         {
             _indoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x49u ) );
-            _indoorDirector.setAllowedTags( vector<hashed_string>{ hashed_string( "Indoor" ) } );
+            _indoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( "Indoor" ) } );
             _outdoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x4fu ) );
-            _outdoorDirector.setAllowedTags( vector<hashed_string>{ hashed_string( "Outdoor" ) } );
+            _outdoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( "Outdoor" ) } );
         }
         resetCrew();
         pushEvent( ScavengerEvent::Kind::Landed, nullopt, _facility.computeGroundValue(), _pMoon->_id );

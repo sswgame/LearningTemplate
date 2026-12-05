@@ -10,31 +10,10 @@
 
 namespace sw
 {
-    namespace
-    {
-        constexpr const utf8* kLocalSlotTempMarker = ".swls.tmp";
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     FileLocalStoreBackend::FileLocalStoreBackend( const AbsolutePath& rootFolder )
         : _rootFolder{ rootFolder.join( {} ) }
     {
         (void)FileUtil::ensureFolderExists( _rootFolder ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
-        vector<AbsolutePath> listTempPath;
-        (void)FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&listTempPath]( const FolderEntry& entry )
-        {
-            // 쓴 프로세스가 살아 있는 임시 파일은 다른 인스턴스가 쓰는 중이다 — 지우지 않는다
-            if ( entry._bFolder == false && entry._path.find( kLocalSlotTempMarker ) != string_view::npos && FileUtil::isAbandonedWriteTemp( FileUtil::toDiskPath( entry._path ) ) )
-                listTempPath.push_back( entry.makePath() );
-            return true;
-        } );
-        for ( const AbsolutePath& tempPath : listTempPath )
-        {
-            if ( FileUtil::tryRemoveFile( tempPath ) )
-                SW_LOG_WARNING_ID( "LocalStore.LeftoverTempRemoved", "Removed a leftover local store temp file (an interrupted write): %#", tempPath.c_str() );
-        }
     }
 
     LocalStoreResult FileLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )

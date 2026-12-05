@@ -46,7 +46,7 @@ SW_TEST_CASE( GPUPassTimelineTest, SlotMaskCrossesWords )
     SW_EXPECT_FALSE( atomicMask.load().any() );
 }
 
-/** @brief [GPUPassTimelineTest] 프레임 패스의 칸 쌍이 `GPU.<프레임 패스>` 구간이 된다(gpu.timings · 감시 값 GPU.PassMs 가 읽는다). 기록되지 않은 칸 쌍은 구간이 없다. */
+/** @brief [GPUPassTimelineTest] 프레임 패스의 칸 쌍이 GPU 패스 구간(`ProfileStatGroup::kGPUPass`)이 된다(gpu.timings · 감시 값 GPU.PassMs 가 읽는다). 기록되지 않은 칸 쌍은 구간이 없다. */
 SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
@@ -153,6 +153,37 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportNestsFramePassesUnderCompute )
     SW_EXPECT_EQUAL( backend._listZone[2]._depth, 2u );
     SW_EXPECT_TRUE( backend._listZone[3]._pSite == &viewPassSite );
     SW_EXPECT_EQUAL( backend._listZone[3]._depth, 1u );
+}
+
+/**
+ * @brief [GPUPassTimelineTest] 프레임 그래프 구간이 기록되지 않은 프레임의 프레임 패스는 프레임 구간 바로 아래로 나간다
+ * @details 변이: 부모가 없을 때 자식을 버리면 낸 구간이 0 이고 그 프레임의 컬링 구간이 뷰어에서 빠진다.
+ */
+SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsFramePassesWithoutFrameGraphSpan )
+{
+    const ProfileZoneSite frameSite{ "Frame", "", "", 0, 0 };
+    const ProfileZoneSite computeSite{ "Compute", "", "", 1, 0 };
+    const ProfileZoneSite framePassSite{ "Culling", "", "", 3, 0 };
+
+    RHITimestampFrame frame;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    const uint32 framePassSlot           = GPUTimestampSlotLayout::findFramePassSlot( 0 );
+    frame._listMicro[framePassSlot]      = 2.0f;
+    frame._listMicro[framePassSlot + 1u] = 5.0f;
+
+    RecordingGPUTimeline backend;
+    GPUTimelineExporter  exporter;
+    SW_REQUIRE_TRUE( exporter.openContext( backend, ProfilerGraphicsAPI::Vulkan, "test", nullptr, &backend, 0 ) );
+    const vector<const ProfileZoneSite*> listPassSite{};
+    const vector<const ProfileZoneSite*> listFramePassSite{ &framePassSite };
+    SW_EXPECT_EQUAL( 2u, exporter.exportFrame( backend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
+    SW_EXPECT_EQUAL( 0u, backend._depth );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, backend._listZone.size() );
+    SW_EXPECT_TRUE( backend._listZone[0]._pSite == &frameSite );
+    SW_EXPECT_TRUE( backend._listZone[1]._pSite == &framePassSite );
+    SW_EXPECT_EQUAL( 1u, backend._listZone[1]._depth );
+    SW_EXPECT_EQUAL( int64{ 2000 }, backend._listZone[1]._beginNanos );
+    SW_EXPECT_EQUAL( int64{ 5000 }, backend._listZone[1]._endNanos );
 }
 
 /**

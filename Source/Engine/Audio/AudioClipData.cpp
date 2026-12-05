@@ -85,7 +85,7 @@ namespace sw
         if ( pcm._bFloat == SW_TRUE && bytesPerSample != 4 )
             return false;
         // 대체 디코더 · WAV 도 같은 상한을 지난다. 넘는 PCM 의 프레임 수를 uint32 로 자르면 짧은 소리로 조용히 바뀐다.
-        if ( AudioPCM::isWithinDecodeLimit( 0, pcm._listData.size() ) == false )
+        if ( AudioPCM::kDecodeLimits.allowsByteCount( pcm._listData.size() ) == false )
             return false;
 
         const uint32 sourceChannelCount = pcm._channelCount;

@@ -27,7 +27,7 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%s.%x";
         };
-        /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 앞부분은 `makeAccountPrefix` 와 같아 계정의 기기를 접두로 읽는다. 토큰은 값에 둔다. */
+        /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 계정의 기기는 `makeAccountPrefix`(이 모양의 `makePrefix`)로 읽는다. 토큰은 값에 둔다. */
         struct PushDeviceKeyShape
         {
             static constexpr const utf8* kLayout = "%x/%s.%x";
@@ -249,11 +249,10 @@ namespace sw
 
     bool PushNotificationDispatcher::registerProvider( IPushNotificationProvider* pProvider )
     {
-        if ( pProvider == nullptr )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Push notification provider", string_view{} );
+        // 빈 id 는 알림 요청이 고를 수 없는 공급자라 함께 거절한다.
+        if ( validateRegistration( pProvider, "Push notification provider", []( const IPushNotificationProvider& provider )
+        { return provider.getProviderID(); } ) == false )
             return false;
-        }
         // Reject: 공급자는 설정에서 오고, 부른 쪽(키트 기동)이 false 를 받아 설정 오류로 돌려준다. 언리얼 · Godot 처럼 설정 데이터 오류는 로드 실패로 돌려주고 프로세스를 멈추지 않는다.
         if ( findProvider( pProvider->getProviderID() ) != nullptr )
         {
@@ -275,9 +274,7 @@ namespace sw
 
     string PushNotificationDispatcher::makeAccountPrefix( AccountID accountID )
     {
-        StringBuilder<constant::buffer::kMax128> prefix;
-        prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        return string( prefix.view() );
+        return PushDeviceKey::makePrefix( accountID );
     }
 
     ServiceStoreResult PushNotificationDispatcher::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )

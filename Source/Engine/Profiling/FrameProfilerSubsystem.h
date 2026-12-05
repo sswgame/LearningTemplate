@@ -147,19 +147,20 @@ namespace sw
         FrameProfilerSubsystem() = default;
 
         /**
-         * @brief 이름을 슬롯에 등록하고 번호를 반환합니다. 같은 이름이면 같은 번호입니다.
-         * @details 이름은 복사해(intern) 듭니다 — 부른 쪽의 포인터를 들면 이름이 핫 리로드되는 모듈의 문자열 상수거나 임시 버퍼일 때
+         * @brief 이름 · 통계 그룹으로 슬롯을 등록하고 번호를 반환합니다. 이름과 그룹이 같으면 같은 번호입니다. @p pGroup 이 nullptr 이면 그룹 없는 CPU 구간입니다.
+         * @details 그룹도 키다. 이름으로 슬롯만 찾는 읽는 쪽(HUD · 창)도 쓰는 쪽과 같은 그룹을 넘긴다. 이름만 키로 두면 먼저 등록한 쪽의 그룹이 남는다.
+         *          이름은 복사해(intern) 듭니다. 부른 쪽의 포인터를 들면 이름이 핫 리로드되는 모듈의 문자열 상수거나 임시 버퍼일 때
          *          모듈이 내려간 뒤 · 버퍼가 바뀐 뒤 보고(`report`)와 같은 이름 찾기가 사라진 메모리를 읽는다.
          *          구간 이름은 유한한 집합이라 intern 이 늘어나지 않는다.
          * @note 처음 한 번만 부르도록 매크로가 static 지역 변수에 캐시합니다.
          */
-        uint32 registerScope( const utf8* pName );
+        uint32 registerScope( const utf8* pName, const ProfileStatGroup* pGroup = nullptr );
 
         /**
          * @brief `SW_PROFILE_SCOPE` 의 등록입니다. 이 표의 슬롯과 외부 출력 지점을 함께 받습니다.
          * @details 함수 · 파일 · 줄은 외부 출력(Tracy 소스 위치)에만 씁니다. Shipping 에서는 슬롯만 받습니다.
          */
-        ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );
+        ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup = nullptr );
 
         /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. */
         void addSample( uint32 slot, uint64 nanos );
@@ -178,8 +179,9 @@ namespace sw
          *          찾지 않는다. 시스템마다 손으로 구간을 더하지 않으므로 새 시스템도 계측에서 빠지지 않는다(언리얼 `FTickFunction` 이 틱 함수 이름으로
          *          stat 을 여는 자리). 이름은 두 표(이 표 · 외부 출력)가 사본을 든다.
          *          엔진 서비스가 묶이지 않았으면(엔진 없는 테스트 매니저) 어디에도 쌓이지 않는 지점입니다(`EditorProfileScope::registerScope` 와 같은 계약).
+         *          무엇의 구간인지는 그룹 @p pGroup 으로 밝힌다(nullptr 이면 그룹 없음). 읽는 쪽은 이름 앞머리를 보지 않는다.
          */
-        static ProfileScopeID registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );
+        static ProfileScopeID registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, const utf8* pFile, uint32 line );
         /** @brief 엔진의 FrameProfilerSubsystem 에 카운터 이름을 등록합니다(`registerScope`). */
         static uint32 registerEngineCounter( const utf8* pName );
         /** @brief 엔진의 FrameProfilerSubsystem 의 카운터에 수를 더합니다(`addCount`). */
@@ -216,6 +218,10 @@ namespace sw
         const utf8* findScopeName( uint32 slot ) const;
         /** @brief 슬롯이 카운터(`SW_PROFILE_COUNT`)면 true 입니다. 카운터는 시간이 아니라 프레임당 합(`getLastFrameCount`)을 봅니다. */
         bool isCounterScope( uint32 slot ) const;
+        /** @brief 슬롯을 등록할 때 넘긴 그룹입니다. 그룹이 없거나 범위 밖이면 nullptr 입니다. 그룹 상수의 주소와 견주는 데만 쓴다(가리키는 곳을 읽지 않는다). */
+        const ProfileStatGroup* findScopeGroup( uint32 slot ) const;
+        /** @brief 슬롯의 장치(그룹의 장치)입니다. 그룹이 없거나 범위 밖이면 `CPU` 입니다. */
+        ProfileDevice getScopeDevice( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임(`endFrame`)의 구간 시간(나노초)입니다. 그 프레임에 안 불렸으면 0 입니다. */
         uint64 getLastFrameNanos( uint32 slot ) const;
         /** @brief 마지막으로 접힌 프레임의 호출 수 · 카운터 합입니다. */
@@ -241,7 +247,7 @@ namespace sw
         struct Scope
         {
             /**
-             * @brief 구간 이름입니다. 등록한 쪽이 넘긴 문자열 리터럴을 그대로 가리킵니다.
+             * @brief 구간 이름입니다. 등록한 쪽이 넘긴 이름의 intern 사본을 가리킵니다.
              * @details 원자적이어야 합니다. 슬롯을 잡는 쪽은 아무 스레드나 될 수 있고(워커가
              *          자기 구간을 처음 만날 때 등록합니다), 같은 순간 다른 스레드가 중복을 찾느라
              *          이 칸을 읽습니다. 평범한 포인터면 그 둘은 데이터 레이스입니다.
@@ -259,11 +265,14 @@ namespace sw
             /** @brief 외부 출력 그래프 이름(프로세스 수명 사본). 카운터가 처음 그래프로 나갈 때 채웁니다. */
             atomic<const utf8*> _pPlotName{ nullptr };
             atomic<bool>        _bCounter{ false }; ///< `addCount` 로 쌓인 적이 있다
-            uint64              _totalNanos{ 0 };   ///< 전체 프레임 누적
-            uint64              _totalCalls{ 0 };
-            uint64              _minNanos{ 0 }; ///< 프레임 단위 최소/최대
-            uint64              _maxNanos{ 0 };
-            uint64              _sampledFrames{ 0 };
+            // 아래 두 칸은 슬롯을 잡은 스레드가 `_pName` 을 release 로 싣기 전에 한 번 쓴다(읽는 쪽은 이름을 acquire 로 본 뒤 읽는다).
+            const ProfileStatGroup* _pGroup{ nullptr };            ///< 견주기만 한다. 장치는 `_device` 사본을 읽는다
+            ProfileDevice           _device{ ProfileDevice::CPU }; ///< 그룹의 장치 사본
+            uint64                  _totalNanos{ 0 };              ///< 전체 프레임 누적
+            uint64                  _totalCalls{ 0 };
+            uint64                  _minNanos{ 0 }; ///< 프레임 단위 최소/최대
+            uint64                  _maxNanos{ 0 };
+            uint64                  _sampledFrames{ 0 };
             /**
              * @brief 프레임 값의 분포입니다. 옥타브마다 `kSubBucketCount` 칸이라 해상도는 약 ±9% 입니다.
              * @details `endFrame` 만 씁니다(게임 스레드 하나). 그래서 원자가 아니어도 됩니다. 구간 512 × 칸 512 × 4 바이트 = 1 MB(에디터 + 게임 + 렌더 스레드 구간이 128 을 넘었다).

@@ -114,8 +114,8 @@ namespace sw::editor
         outListTag.clear();
         for ( const TagID& tag : static_cast<const TagComponent&>( component ).getTags().getTags() )
         {
-            if ( StringUtil::isNullOrEmpty( tag._pString ) == false )
-                outListTag.emplace_back( tag._pString );
+            if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
+                outListTag.emplace_back( tag.getString() );
         }
     }
 

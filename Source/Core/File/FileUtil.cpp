@@ -5,14 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Process/Process.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
@@ -33,8 +32,6 @@ namespace sw
          *  @details 감싸는 클래스 밖에 둔다 — 안에 두면 기본 멤버 초기화가 감싸는 클래스 정의가 끝나기 전에 필요해 `static inline` 멤버를 만들 수 없다. */
         struct FileWriteCounters
         {
-            /** @brief 임시 파일 이름을 겹치지 않게 하는 번호입니다(같은 프로세스의 여러 스레드가 같은 파일을 동시에 저장해도 서로 밟지 않게). */
-            atomic<uint32> _tempFileSerial{ 0 };
             /** @brief 파일 · 폴더를 만든 횟수입니다(`FileUtil::getCreationEpoch`). */
             atomic<uint64> _creationEpoch{ 0 };
             /** @brief 파일 · 폴더를 지운 횟수입니다(`FileUtil::getRemovalEpoch`). */
@@ -93,11 +90,13 @@ namespace sw
             /** @brief 파일 · 폴더를 지웠음을 세대에 올립니다. 이 파일의 입구만 부른다. */
             static void bumpRemovalEpoch() { s_writeCounters._removalEpoch.fetch_add( 1, std::memory_order_release ); }
 
-            /** @brief 실패한 쓰기의 임시 파일을 지웁니다. 지우지 못하면 경고합니다 — 원본 옆에 `.tmp<pid>_<번호>` 가 남습니다. */
+            /** @brief 실패한 쓰기의 임시 파일(`FileSession::beginTemp`)을 지우고 세션 기록에서 닫습니다. 지우지 못하면 경고하고 기록에 남긴다 — 이 프로세스가 끝난 뒤 회수가 지운다. */
             static void discardTempFile( const AbsolutePath& tempPath )
             {
-                if ( FileUtil::removeFile( tempPath ).has_value() == false )
-                    SW_LOG_WARNING_ID( "FileUtil.FailedRemoveTemporaryFile", "Failed to remove the temporary file %# - delete it by hand", tempPath.c_str() );
+                if ( FileUtil::removeFile( tempPath ).has_value() )
+                    FileSession::get().endTemp( tempPath );
+                else
+                    SW_LOG_WARNING_ID( "FileUtil.FailedRemoveTemporaryFile", "Failed to remove the temporary file %# - the next start removes it", tempPath.c_str() );
             }
 
             /**
@@ -132,13 +131,19 @@ namespace sw
                                                                          FileCreateAccess access = FileCreateAccess::Default )
             {
                 requireDiskIOAllowed( fileName.str() );
-                AbsolutePath tempPath;
-                if ( prepareAtomicWrite( fileName, tempPath ) == false )
+                if ( prepareAtomicWrite( fileName ) == false )
                     return AtomicWriteResult::Refused;
+                const expected<AbsolutePath> recordedTemp = FileSession::get().beginTemp( fileName );
+                if ( recordedTemp.has_value() == false )
+                    return AtomicWriteResult::WriteFailed;
+                const AbsolutePath& tempPath = *recordedTemp;
 
                 FILE* pFile = access == FileCreateAccess::OwnerOnly ? PlatformFileUtil::createOwnerOnlyFile( tempPath ) : PlatformFileUtil::openFile( tempPath, "wb" );
                 if ( pFile == nullptr )
+                {
+                    FileSession::get().discardTemp( tempPath );
                     return AtomicWriteResult::WriteFailed;
+                }
 
                 const size_t written          = ( size > 0 ) ? std::fwrite( pData, 1, size, pFile ) : 0;
                 const bool   bFlushed         = std::fflush( pFile ) == 0 && ( durability == FileSyncMode::Fast || PlatformFileUtil::flushToStorage( pFile ) );
@@ -163,10 +168,10 @@ namespace sw
             }
 
             /**
-             * @brief 원자적 쓰기의 앞 절반입니다. 쓰기 게이트 · 읽기 전용을 보고 같은 폴더의 임시 경로를 정합니다(로그는 `beginAtomicWrite` 가 남긴다).
+             * @brief 원자적 쓰기의 앞 절반입니다. 쓰기 게이트 · 읽기 전용을 보고 부모 폴더를 만듭니다(로그는 `beginAtomicWrite` 가 남긴다). 임시는 그 뒤 `FileSession::beginTemp` 가 짓는다.
              * @return 쓸 수 없는 대상이면 false 입니다(게이트 거절은 `FileWritePolicy::validateWriteAllowed` 가 남긴다).
              */
-            [[nodiscard]] static bool prepareAtomicWrite( const AbsolutePath& filePath, AbsolutePath& outTempPath )
+            [[nodiscard]] static bool prepareAtomicWrite( const AbsolutePath& filePath )
             {
                 if ( FileWritePolicy::validateWriteAllowed( filePath ).has_value() == false )
                     return false;
@@ -175,16 +180,13 @@ namespace sw
                 if ( FileUtil::isReadOnlyFile( filePath ) )
                     return false;
                 // 부모 폴더는 쓰기가 만든다 — 부르는 쪽마다 먼저 만들게 하면 빠뜨린 자리가 첫 실행에서만 진다. 게이트 뒤라 거절된 쓰기가 빈 폴더를 남기지 않는다.
-                if ( FileUtil::ensureParentFolderExists( filePath ).has_value() == false )
-                    return false;
-                outTempPath = FileUtil::makeWriteTempPath( filePath );
-                return true;
+                return FileUtil::ensureParentFolderExists( filePath ).has_value();
             }
 
             /** @brief `prepareAtomicWrite` 에 거절 로그를 더한 것입니다(`AtomicFileWriter` · `FileUtil::replaceFile` 이 쓴다). */
-            [[nodiscard]] static bool beginAtomicWrite( const AbsolutePath& fileName, AbsolutePath& outTempPath )
+            [[nodiscard]] static bool beginAtomicWrite( const AbsolutePath& fileName )
             {
-                if ( prepareAtomicWrite( fileName, outTempPath ) )
+                if ( prepareAtomicWrite( fileName ) )
                     return true;
                 logWriteResult( AtomicWriteResult::Refused, fileName );
                 return false;
@@ -199,6 +201,7 @@ namespace sw
                 {
                     if ( PlatformFileUtil::replaceFile( tempPath, filePath, PlatformFileUtil::ReplaceMode::Replace ) )
                     {
+                        FileSession::get().endTemp( tempPath );
                         if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushFolderToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
                         bumpCreationEpoch();
@@ -960,47 +963,16 @@ namespace sw
         return {};
     }
 
-    AbsolutePath FileUtil::makeWriteTempPath( const AbsolutePath& targetPath )
-    {
-        const uint64 processID = static_cast<uint64>( Process::getCurrentProcessID() );
-        // 같은 폴더에 둔다. 다른 볼륨(시스템 임시 폴더)이면 이름 바꾸기가 원자적이지 않고 복사가 된다.
-        StringBuilder<constant::buffer::kMax64> tempPathBuilder;
-        tempPathBuilder.append( ".tmp" )
-            .append( processID )
-            .append( '_' )
-            .append( FileUtilInternal::s_writeCounters._tempFileSerial.fetch_add( 1, std::memory_order_relaxed ) );
-        return targetPath.appendSuffix( tempPathBuilder.view() );
-    }
-
     expected<void> FileUtil::replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath )
     {
-        AbsolutePath unusedTempPath;
-        if ( FileUtilInternal::beginAtomicWrite( targetPath, unusedTempPath ) == false )
+        if ( FileUtilInternal::beginAtomicWrite( targetPath ) == false )
         {
-            (void)tryRemoveFile( tempPath );
+            FileSession::get().discardTemp( tempPath );
             return FileUtilInternal::toWriteResult( AtomicWriteResult::Refused, "replaceFile", targetPath.str() ); // 쓰기 정책 · 읽기 전용 대상이 막았다
         }
         const AtomicWriteResult result = FileUtilInternal::replaceAtomicallyQuiet( tempPath, targetPath, FileSyncMode::Fast );
         FileUtilInternal::logWriteResult( result, targetPath );
         return FileUtilInternal::toWriteResult( result, "replaceFile", targetPath.str() );
-    }
-
-    bool FileUtil::isAbandonedWriteTemp( const DiskPath& diskPath )
-    {
-        // 이름 규칙은 writeAtomically 가 짓는다: <원본>.tmp<pid>_<번호>
-        const string_view path   = diskPath.str();
-        const size_t      marker = path.rfind( ".tmp" );
-        if ( marker == string_view::npos )
-            return false;
-        const string_view tail       = path.substr( marker + 4 );
-        const size_t      underscore = tail.find( '_' );
-        if ( underscore == string_view::npos )
-            return false;
-        uint64 processID = 0;
-        uint64 serial    = 0;
-        if ( StringUtil::parseUint64( tail.substr( 0, underscore ), processID ) == false || StringUtil::parseUint64( tail.substr( underscore + 1 ), serial ) == false )
-            return false;
-        return Process::isProcessAlive( static_cast<int32>( processID ) ) == false;
     }
 
     expected<void> FileUtil::removeFile( const AbsolutePath& path )
@@ -1136,13 +1108,20 @@ namespace sw
         if ( _pFile != nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is already open", _filePath.str() } );
         FileUtilInternal::requireDiskIOAllowed( filePath.str() );
-        if ( FileUtilInternal::beginAtomicWrite( filePath, _tempPath ) == false )
+        if ( FileUtilInternal::beginAtomicWrite( filePath ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "target cannot be written", filePath.str() } );
-        _filePath = filePath;
-        _pFile    = PlatformFileUtil::openFile( _tempPath, "wb" );
+        expected<AbsolutePath> recordedTemp = FileSession::get().beginTemp( filePath );
+        if ( recordedTemp.has_value() == false )
+            return unexpected( recordedTemp.error() );
+        _pFile = PlatformFileUtil::openFile( *recordedTemp, "wb" );
         if ( _pFile == nullptr )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "temporary file cannot be opened", _tempPath.str() } );
-        _size = 0;
+        {
+            FileSession::get().discardTemp( *recordedTemp );
+            return unexpected( Error{ ErrorKind::ExternalFailure, "temporary file cannot be opened", recordedTemp->str() } );
+        }
+        _filePath = filePath;
+        _tempPath = std::move( *recordedTemp );
+        _size     = 0;
         return {};
     }
 

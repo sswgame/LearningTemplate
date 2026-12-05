@@ -2,9 +2,9 @@
 
 #include "Engine/Behavior/ConditionExpr.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 #include "Core/String/formatString.h"
 
@@ -23,11 +23,11 @@ namespace sw
     {
         static constexpr float64 kMaxLiteral = 100000000.0;
 
-        TextCursor     _cursor{};
-        const utf8*    _pBareCondition{ nullptr };
-        ConditionExpr* _pExpr{ nullptr };
-        string         _error{};
-        int32          _depth{ 0 };
+        TextCursor                   _cursor{};
+        const ConditionNameResolver* _pNames{ nullptr };
+        ConditionExpr*               _pExpr{ nullptr };
+        string                       _error{};
+        int32                        _depth{ 0 };
 
         static bool isNameChar( utf8 value )
         {
@@ -117,10 +117,11 @@ namespace sw
                 fail( textBuilder.view() );
                 return;
             }
+            // 인자 대조는 칸 형식이 한다(`flag` 의 `FlagName` · `tag` 의 `TagID` 는 선언 표에 없는 이름을 거절한다). 이름 표는 그냥 이름만 본다.
             emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
         }
 
-        /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 지정한 조건에 이름을 넘깁니다. */
+        /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 이름 표가 정한 조건에 이름을 넘깁니다. 표에 없으면 오류입니다. */
         void readBareName( string_view name )
         {
             const ConditionEntry* pEntry = ConditionRegistry::find( name );
@@ -129,11 +130,13 @@ namespace sw
                 emitCall( *pEntry, {} );
                 return;
             }
-            const ConditionEntry* pBare = _pBareCondition != nullptr ? ConditionRegistry::find( _pBareCondition ) : nullptr;
+            const ConditionNameResolver& names     = *_pNames;
+            const bool                   bDeclared = names._pCondition != nullptr && ( names._pfnIsDeclared == nullptr || names._pfnIsDeclared( name ) );
+            const ConditionEntry*        pBare     = bDeclared ? ConditionRegistry::find( names._pCondition ) : nullptr;
             if ( pBare == nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "unknown name '%#'", name );
+                textBuilder.appendFormat( "unknown name '%#' (not a registered condition without arguments, and not declared for this expression)", name );
                 fail( textBuilder.view() );
                 return;
             }
@@ -390,15 +393,15 @@ namespace sw
         return true;
     }
 
-    expected<void> ConditionExpr::tryCompile( string_view text, ConditionExpr& outExpr, const utf8* pBareCondition )
+    expected<void> ConditionExpr::tryCompile( string_view text, ConditionExpr& outExpr, const ConditionNameResolver& names )
     {
         outExpr = ConditionExpr{};
         ConditionExpr built;
         built._registryGeneration = ConditionRegistry::getRemovalGeneration(); // 찾기 전에 읽는다 — 사이에 빠지면 다음 평가가 본다
         ConditionExprInternal parser;
-        parser._cursor         = TextCursor{ text };
-        parser._pBareCondition = pBareCondition;
-        parser._pExpr          = &built;
+        parser._cursor = TextCursor{ text };
+        parser._pNames = &names;
+        parser._pExpr  = &built;
         if ( parser.isAtEnd() )
             return {}; // 조건 없음
         parser.parseOr();
@@ -413,9 +416,9 @@ namespace sw
         return {};
     }
 
-    bool ConditionExpr::compile( string_view text, string_view sourceName, ConditionExpr& outExpr, const utf8* pBareCondition )
+    bool ConditionExpr::compile( string_view text, string_view sourceName, ConditionExpr& outExpr, const ConditionNameResolver& names )
     {
-        const expected<void> compiled = tryCompile( text, outExpr, pBareCondition );
+        const expected<void> compiled = tryCompile( text, outExpr, names );
         if ( compiled.has_value() )
             return true;
         SW_LOG_ERROR_ID( "ConditionExpr.Invalid", "%#: invalid condition '%#': %#", sourceName, text, compiled.error().detail() );

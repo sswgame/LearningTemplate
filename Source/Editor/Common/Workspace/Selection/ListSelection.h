@@ -13,6 +13,21 @@
 
 #include "Engine/Input/RawInputEvent.h"
 
+namespace sw
+{
+    /**
+     * @brief 차례가 있는 목록(형제 순서 · 목록 행 · 자식 원소)에서 한 칸 움직일 쪽입니다. 화면에서 Previous 는 위, Next 는 아래입니다.
+     * @details 앞 · 뒤, 위 · 아래를 bool 로 고르면 호출부가 `bUp` 과 `bDown` 처럼 반대 뜻을 섞어도 컴파일되어 열거 하나로 쓴다.
+     *          언리얼 `EUINavigation::Previous/Next` 자리다. View(계층 창 · 카탈로그 문서 버튼)도 쓰므로 View 가 include 할 수 있는 목록 선택 헤더에 둔다 —
+     *          형제 순서 헤더(`EditorSiblingOrder.h`)는 씬 명령이라 View 가드가 막는다.
+     */
+    enum class StepDirection : uint8
+    {
+        Previous = 0, ///< 앞(위 · 이른 쪽)
+        Next,         ///< 뒤(아래 · 늦은 쪽)
+    };
+} // namespace sw
+
 namespace sw::editor
 {
     /**

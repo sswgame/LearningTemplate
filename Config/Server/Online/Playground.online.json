@@ -19,7 +19,7 @@
     "_mailSentTTL": { "_expireAfterDays": 90, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
     "_scheduleRunTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
     "_ttlSweepMinuteOfDay": 300,
-    "_ttlBackfillRolloutHours": 24,
+    "_backfillRolloutHours": 24,
     "_maxPendingCallsPerService": 1024,
     "_maxDecompressRatio": 256,
     "_maxPingsPerSecond": 4,
@@ -123,7 +123,7 @@
         },
         "trade": {
             "_maxLegsPerSide": 8,
-            "_listTradablePrefix": [ "cur.gold" ],
+            "_listTradableDefinitionID": [ "cur.gold" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_inviteTimeoutMs": 30000,
             "_idleTimeoutMs": 120000

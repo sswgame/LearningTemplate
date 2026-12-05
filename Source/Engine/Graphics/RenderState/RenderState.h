@@ -11,7 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Base/CompareOp.h"
+#include "Engine/Base/EngineConstants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

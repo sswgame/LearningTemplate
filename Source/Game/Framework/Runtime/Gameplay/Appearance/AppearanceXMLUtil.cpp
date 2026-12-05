@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/Component/TagContainer.h"
@@ -149,11 +150,21 @@ namespace sw
         outPlacement._rotation = EulerAngles::fromDegrees( degrees );
     }
 
-    void AppearanceXMLUtil::readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags )
+    optional<TagID> AppearanceXMLUtil::findTag( string_view name, ValidationContext& context, string_view sourceName )
+    {
+        const optional<TagID> tag = TagRegistry::find( name );
+        if ( tag.has_value() == false )
+            context.addError( "Appearance.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", sourceName, name );
+        return tag;
+    }
+
+    void AppearanceXMLUtil::readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags, ValidationContext& context, string_view sourceName )
     {
         StringUtil::forEachToken( node.getAttributeText( pAttribute ), XMLReadUtil::kListSeparators, [&]( string_view token )
         {
-            outTags.addTag( TagID::request( token ) );
+            const optional<TagID> tag = findTag( token, context, sourceName );
+            if ( tag.has_value() )
+                outTags.addTag( *tag );
         } );
     }
 } // namespace sw

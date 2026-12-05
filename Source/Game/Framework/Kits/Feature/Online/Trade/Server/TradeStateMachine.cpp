@@ -7,9 +7,9 @@
 
 namespace sw
 {
-    bool DefaultTradePolicy::isTradable( string_view assetID ) const
+    bool DefaultTradePolicy::isTradable( const LedgerAssetID& assetID ) const
     {
-        return assetID.substr( 0, 5 ) == "item." || assetID.substr( 0, 4 ) == "cur.";
+        return assetID.getKind() != LedgerAssetKind::Custom;
     }
 
     TradeServiceResult TradeStateMachine::validateOffer( const vector<TradeLeg>& listLeg, const ITradePolicy& policy )
@@ -21,7 +21,7 @@ namespace sw
             const TradeLeg& leg = listLeg[legIndex];
             if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || LedgerItemInstance::isValidAmount( leg._assetID.getText(), leg._amount ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
-            if ( policy.isTradable( leg._assetID.getText() ) == false )
+            if ( policy.isTradable( leg._assetID ) == false )
                 return TradeResult::NotTradable;
             for ( size_t otherIndex = 0; otherIndex < legIndex; ++otherIndex )
             {

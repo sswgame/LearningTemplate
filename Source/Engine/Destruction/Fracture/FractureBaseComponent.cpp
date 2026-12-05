@@ -446,7 +446,7 @@ namespace sw
         , _listEventGroupPose{}
         , _networkSync{}
         , _restoredSnapshotBytes{}
-        , _pendingDamage{}
+        , _pendingDamage{ FractureNetworkSync::kMaxPendingDamage }
         , _listLeafStaticBody{}
         , _listRuntime{}
         , _listPiecePose{}
@@ -1578,7 +1578,7 @@ namespace sw
 
     void FractureBaseComponent::queuePending( FracturePendingDamage&& pending )
     {
-        if ( _pendingDamage.pushBounded( std::move( pending ), FractureNetworkSync::kMaxPendingDamage ) )
+        if ( _pendingDamage.push( std::move( pending ) ) )
             return;
         SW_LOG_WARNING_ONCE_ID( "FractureComponent.PendingDamageFull", "'%#': %# fracture events are already waiting for the physics frame - the new one is dropped",
                                 getOwner() != nullptr ? getOwner()->getName().c_str() : "?", FractureNetworkSync::kMaxPendingDamage );
@@ -1614,7 +1614,10 @@ namespace sw
         target._groupID  = groupID;
         target._center   = absoluteCenter;
         target._rotation = rotation;
-        _networkSync.queueDriveTarget( target );
+        if ( _networkSync.queueDriveTarget( target ) )
+            return;
+        SW_LOG_WARNING_ONCE_ID( "FractureComponent.DriveTargetsFull", "'%#': %# group pose targets are already waiting for the physics frame - group %# is dropped",
+                                getOwner() != nullptr ? getOwner()->getName().c_str() : "?", FractureNetworkSync::kMaxDriveTargets, groupID );
     }
 
     void FractureBaseComponent::applyDriveTargets()

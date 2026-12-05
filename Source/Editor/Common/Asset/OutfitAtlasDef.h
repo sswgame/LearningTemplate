@@ -2,7 +2,7 @@
  * @file OutfitAtlasDef.h
  * @brief 옷차림 아틀라스 임포트 — 부품 메시와 부품 텍스처를 읽어, 텍스처를 한 장에 모으고 UV 를 옮긴 병합 메시(`.mesh`)와 아틀라스 텍스처(DDS)를 씁니다.
  * @details 계산은 엔진의 `OutfitAtlasLayout` · `OutfitAtlasHooks` · `OutfitAtlasComposer` · `CharacterMeshUtil::mergeMeshes` 가 하고, 이 파일은 읽기 · 쓰기와 정의 파일만 맡는다.
- *          정의는 임포트 원본이다(`<도메인>/outfitatlases_raw/<y>.outfitatlas.xml` → `<도메인>/outfitatlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportDigestUtil`)가
+ *          정의는 임포트 원본이다(`Content_Raw/<도메인>/outfitatlases/<y>.outfitatlas.xml` → `Content/<도메인>/outfitatlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportDigestUtil`)가
  *          스탬프로 대조하고, 원본 해시에는 정의 글 · 부품 메시 · 맵 원본 이미지 바이트 · 맵의 텍스처 규칙과 굽기 판(`kBakeVersion`)이 든다. 결과 경로는 정의 경로에서 나온다(정의에 적지 않는다).
  *          정의(`*.outfitatlas.xml`)의 예:
  *          @code
@@ -10,8 +10,8 @@
  *            <Part name="Torso" mesh="game/x/models/torso.mesh"/>
  *            <Part name="Legs" mesh="game/x/models/legs.mesh"/>
  *            <Map name="BaseColor" rule="Albedo">
- *              <Source part="Torso" texture="game/x/textures_raw/torso_basecolor.png"/>
- *              <Source part="Legs" texture="game/x/textures_raw/legs_basecolor.png"/>
+ *              <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
+ *              <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
  *            </Map>
  *          </OutfitAtlas>
  *          @endcode
@@ -117,10 +117,8 @@ namespace sw::editor
         // 아틀라스 임포트입니다(전부 static).
         /** @brief 정의 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".outfitatlas.xml";
-        /** @brief 정의(임포트 원본)를 두는 폴더 이름입니다. 쿠킹은 이 폴더를 팩에서 뺍니다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). */
-        static constexpr string_view kRawFolder = "outfitatlases_raw";
-        /** @brief 병합 메시를 쓰는 폴더 이름입니다(`kRawFolder` 의 짝). */
-        static constexpr string_view kImportedFolder = "outfitatlases";
+        /** @brief 정의(임포트 원본, `raw/<x>/outfitatlases/…`)와 병합 메시(`<x>/outfitatlases/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더). */
+        static constexpr string_view kImportFolder = "outfitatlases";
         /** @brief 굽기 판입니다. 결과 바이트가 바뀌는 수정이면 올린다 — 모든 정의의 스탬프가 어긋나 한 번 다시 굽는다(`BakeStageList.h`). */
         static constexpr uint32 kBakeVersion = 0;
 
@@ -128,9 +126,9 @@ namespace sw::editor
         [[nodiscard]] static bool loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef );
         /** @brief 에셋 경로의 정의 파일을 읽습니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef );
-        /** @brief 정의 경로의 병합 메시 경로입니다(`<x>/outfitatlases_raw/<y>.outfitatlas.xml` → `<x>/outfitatlases/<y>.mesh`). 원본 폴더 아래가 아니거나 접미사가 다르면 빈 경로입니다. */
+        /** @brief 정의 경로의 병합 메시 경로입니다(`Content_Raw/<x>/outfitatlases/<y>.outfitatlas.xml` → `Content/<x>/outfitatlases/<y>.mesh`). 원본 폴더 아래가 아니거나 접미사가 다르면 빈 경로입니다. */
         [[nodiscard]] static AbsolutePath makeImportedPath( const AbsolutePath& defFile );
-        /** @brief 콘텐츠 루트 기준 @p path 가 원본 폴더(`kRawFolder`) 아래의 정의면 true 입니다. 에디터 종류 판정과 핫 리로드가 같은 답을 쓴다. */
+        /** @brief 원본 id @p path(`raw/<x>/outfitatlases/…`)가 원본 폴더(`kImportFolder`) 아래의 정의면 true 입니다. 에디터 종류 판정과 핫 리로드가 같은 답을 쓴다. */
         [[nodiscard]] static bool isRawDefPath( string_view path );
         /** @brief 병합 메시 @p meshFile 옆 폴더의 맵 @p mapName 아틀라스 자리입니다(`<x>/outfitatlases/<y>.mesh` + BaseColor → `<x>/outfitatlases/<y>/basecolor.dds`). */
         [[nodiscard]] static AbsolutePath makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName );

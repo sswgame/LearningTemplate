@@ -31,8 +31,8 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"

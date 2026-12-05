@@ -10,7 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Task/TaskDelegate.h"
+#include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 
 namespace sw

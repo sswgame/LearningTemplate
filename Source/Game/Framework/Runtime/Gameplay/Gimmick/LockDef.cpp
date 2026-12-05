@@ -23,7 +23,7 @@ namespace sw
     {
         auto [lock, bValid] = XMLFields::readProperties<LockDef>( node, context, { "code" } );
         *this               = std::move( lock );
-        bValid              = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;
+        bValid              = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() ) && bValid;
         _listDigit.clear();
         if ( node.hasAttribute( "code" ) == false )
             return bValid;

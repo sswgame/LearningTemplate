@@ -132,6 +132,72 @@ SW_TEST_CASE( LedgerTypesTest, HolderKeysFollowTheirFormat )
     SW_EXPECT_EQUAL( sw::string( "sys/sink" ), LedgerHolder::makeSink().makeKey() );
 }
 
+/** @brief [LedgerTypesTest] 저장된 보유자 키 글은 `tryParseKey` 로 같은 보유자가 되고 다시 만든 키가 같다. 모르는 접두 · 규칙 밖 칸은 비어 있다 */
+SW_TEST_CASE( LedgerTypesTest, HolderKeyParsesBackToTheSameHolder )
+{
+    // 틀리면: 접두 표가 만들기 · 읽기에서 갈리면 왕복 단언이, 접두만 보고 칸을 검사하지 않으면 거절 단언이 진다.
+    for ( const utf8* pStoredKey : { "acct/00000000000000ab", "esc/mail/tok1", "esc/auction/lot-7.a_b", "sys/mint", "sys/sink" } )
+    {
+        const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( pStoredKey );
+        SW_REQUIRE_TRUE_MSG( holder.has_value(), pStoredKey );
+        SW_EXPECT_EQUAL( sw::string( pStoredKey ), holder->makeKey() );
+    }
+    const optional<LedgerHolder> account = LedgerHolder::tryParseKey( "acct/00000000000000ab" );
+    SW_REQUIRE_TRUE( account.has_value() );
+    SW_EXPECT_TRUE( *account == LedgerHolder::makeAccount( 0xAB ) );
+    SW_EXPECT_TRUE( LedgerHolder::tryParseKey( "esc/mail/tok1" )->_kind == LedgerHolderKind::Escrow );
+
+    for ( const utf8* pBadKey : { "debt/00000000000000ab", "acct/0000000000000000", "acct/00000000000000AB", "acct/ab", "esc/mail", "esc/Mail/tok", "sys/mint2", "" } )
+    {
+        SW_EXPECT_FALSE_MSG( LedgerHolder::tryParseKey( pBadKey ).has_value(), pBadKey );
+    }
+}
+
+/** @brief [LedgerTypesTest] 자산 종류는 접두 표 하나로 정하고 `make` 와 `getKind` · `getName` 이 서로 역이다. 인스턴스 아이템은 정의 id 로 모인다 */
+SW_TEST_CASE( LedgerTypesTest, AssetKindFollowsThePrefixTable )
+{
+    // 틀리면: 접두 표가 갈리거나 인스턴스 꼴 검사가 빠지면 종류 단언이, 만들기 · 읽기가 갈리면 왕복 단언이 진다.
+    struct Sample
+    {
+        const utf8*     _pText;
+        LedgerAssetKind _kind;
+        const utf8*     _pName;
+    };
+    const Sample listSample[] = {
+        { "cur.gold", LedgerAssetKind::Currency, "gold" },
+        { "item.sword", LedgerAssetKind::Item, "sword" },
+        { "item.sword-0000000000001234", LedgerAssetKind::ItemInstance, "sword-0000000000001234" },
+        { "item.sword-0000000000000000", LedgerAssetKind::Item, "sword-0000000000000000" }, // 고유 번호 0 은 인스턴스가 아니다
+        { "gold", LedgerAssetKind::Custom, "gold" },
+        { "cur.", LedgerAssetKind::Custom, "cur." },
+        { "xp.level", LedgerAssetKind::Custom, "xp.level" },
+    };
+    for ( const Sample& sample : listSample )
+    {
+        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( sample._pText );
+        SW_REQUIRE_TRUE_MSG( assetID.has_value(), sample._pText );
+        SW_EXPECT_TRUE_MSG( assetID->getKind() == sample._kind, sample._pText );
+        SW_EXPECT_EQUAL( sw::string( sample._pName ), sw::string( assetID->getName() ) );
+        const optional<LedgerAssetID> made = LedgerAssetID::make( sample._kind, assetID->getName() );
+        SW_REQUIRE_TRUE_MSG( made.has_value(), sample._pText );
+        SW_EXPECT_TRUE( *made == *assetID );
+    }
+    SW_EXPECT_TRUE( LedgerAssetID{}.getKind() == LedgerAssetKind::Custom );
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Currency, "" ).has_value() );
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Item, "sword-0000000000001234" ).has_value() ); // 인스턴스 꼴은 아이템으로 만들지 않는다
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Custom, "cur.gold" ).has_value() );          // 다른 종류로 읽히는 글
+
+    const optional<LedgerAssetID> instance = LedgerAssetID::makeItemInstance( "sword", 0x1234 );
+    SW_REQUIRE_TRUE( instance.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "item.sword-0000000000001234" ), instance->getText() );
+    SW_EXPECT_EQUAL( sw::string( "item.sword" ), instance->getDefinitionID().getText() );
+    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), LedgerAssetID::tryParse( "cur.gold" )->getDefinitionID().getText() );
+    SW_EXPECT_FALSE( LedgerAssetID::makeItemInstance( "sword", 0 ).has_value() );
+    SW_EXPECT_FALSE( LedgerAssetID::makeItemInstance( "Sword", 1 ).has_value() );
+    SW_EXPECT_FALSE( LedgerAssetID::makeItemInstance( Util::repeat( LedgerAssetID::kMaxItemDefIDSize + 1, 'd' ), 1 ).has_value() );
+    SW_EXPECT_TRUE( LedgerAssetID::makeItemInstance( Util::repeat( LedgerAssetID::kMaxItemDefIDSize, 'd' ), 1 ).has_value() );
+}
+
 /** @brief [LedgerTypesTest] 유효성 · 같음은 종류가 쓰는 칸만 본다 — 계정 0, 규칙 밖 에스크로, Count 종류는 무효이다 */
 SW_TEST_CASE( LedgerTypesTest, HolderValidityAndEqualityLookOnlyAtTheirKindProperties )
 {

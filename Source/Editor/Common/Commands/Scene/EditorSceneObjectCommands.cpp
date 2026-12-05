@@ -9,6 +9,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/EditorCommandIDs.h"
@@ -408,10 +409,15 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( listArgument.size() != 1 || pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
-                vector<GameObject*> listObject;
-                EditorSceneCommands::collectObjectsWithTag( *pManager, TagID::request( listArgument[0] ), listObject );
+                // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
+                const optional<TagID> tag = TagRegistry::find( listArgument[0] );
+                vector<GameObject*>   listObject;
+                if ( tag.has_value() )
+                    EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, listObject );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
+                if ( tag.has_value() == false )
+                    replyBuilder.appendFormat( " (tag '%#' is not declared in the tag table)", listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };

@@ -13,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -389,13 +390,13 @@ namespace sw
         }
         addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 
-        // `flags` 만 데이터가 적은 식 그대로다.
+        // `flags` 만 데이터가 적은 식 그대로다. 팩의 플래그 표에 선언한 플래그만 읽는다.
         const string_view flags = node.getAttributeText( "flags" );
         if ( StringUtil::trim( flags ).empty() == false )
         {
             ScheduleConditionClauseExpr entry;
             entry._clause = ScheduleConditionClause::Flags;
-            if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr ) )
+            if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr, GameFlags::makeNameResolver() ) )
             {
                 _listClause.push_back( std::move( entry ) );
             }

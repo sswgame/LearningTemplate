@@ -1033,7 +1033,7 @@ namespace sw
             {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
             {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
         } );
-        // 등록 키는 앞말 `g_` 를 뗀 이름이다(ShaderBindingLayout 의 canonical 이름과 같은 규칙).
+        // 레지스트리 키(`getEngineStructuredBufferKey`)는 표의 줄에서 앞말 `g_` 를 뗀 것이다. 셰이더 선언 이름은 다듬지 않고 이 표와 그대로 맞춘다.
         static_assert( []() constexpr
         {
             for ( const utf8* pName : kEngineStructuredBufferNames )
@@ -1399,6 +1399,20 @@ namespace sw
         [[nodiscard]] inline string_view getEngineStructuredBufferKey( EngineStructuredBuffer buffer )
         {
             return string_view( kEngineStructuredBufferNames[buffer] ).substr( kBindlessIndexFieldPrefix.size() );
+        }
+
+        /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
+        [[nodiscard]] inline bool tryFindEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
+        {
+            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+            {
+                if ( declaredName == string_view( kEngineStructuredBufferNames[buffer] ) )
+                {
+                    outBuffer = buffer;
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다. */

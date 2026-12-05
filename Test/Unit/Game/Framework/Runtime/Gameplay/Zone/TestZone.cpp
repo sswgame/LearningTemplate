@@ -31,6 +31,8 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+#include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 using namespace sw;
@@ -78,6 +80,17 @@ namespace
             modifier._setByCallerName = hashed_string( "Data.Damage" );
             burn._listModifier.push_back( modifier );
             (void)_catalog.addEffect( burn );
+
+            // 식이 읽는 속성은 카탈로그의 세트와 대조한다 — 대상의 세트는 위에서 코드로 붙였다.
+            AbilitySetAttributeEntry fireResist;
+            fireResist._attribute = kFireResist;
+            AbilitySetAttributeSetEntry attributeSet;
+            attributeSet._className = hashed_string( "Generic" );
+            attributeSet._listAttribute.push_back( fireResist );
+            AbilitySetDef heroSet;
+            heroSet._id = hashed_string( "AS_Test_Hero" );
+            heroSet._listAttributeSet.push_back( attributeSet );
+            (void)_catalog.addAbilitySet( heroSet );
         }
 
         GameObject& hero() const { return *_pHero->getOwner(); }
@@ -327,7 +340,7 @@ SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
     ZoneProfile   profile;
     ZoneModuleDef burn = ZoneFixture::makeModule( "burn", "Action", {
                                                                         {    "on",                        "Enter"},
-                                                                        {"damage", "20 * (1 - target.FireResist)"}
+                                                                        {"damage", "20 * (1 - zoneAttribute(Target, FireResist))"}
     } );
     burn._listCase.push_back( ZoneFixture::makeCase( "immune", "tag(State.Fireproof)", "" ) );
     burn._listCase.push_back( ZoneFixture::makeCase( "burn", "", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)" ) );
@@ -343,6 +356,45 @@ SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Fireproof"_tag, 1 );
     fixture.runInside( lava, compiled, "surface:Lava", 1.0f, 0.1f ); // 화염 면역 — 첫 경우가 맞아 아무것도 하지 않는다
     SW_EXPECT_NEAR( 15.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
+}
+
+/**
+ * @brief [ZoneTest] 속성 읽기는 범위 · 속성을 읽을 때 정한다 — 그냥 이름(옛 `target.FireResist` · 오타 `targt.fire`), 모르는 범위, 카탈로그에 없는 속성, 카탈로그 없음은 로드 실패다
+ * @details 예전에는 이름 머리 `target.` 를 평가 때마다 글자로 갈라, 오타가 값 없음(NaN)이 되어 효과가 소리 없이 꺼졌다.
+ *          변이: `compileExpr` 의 그냥 이름 거절(nullptr)을 기본(`flag`)으로 돌리면 첫 두 단언이 진다.
+ */
+SW_TEST_CASE( ZoneTest, AttributeReadsAreResolvedWhenLoading )
+{
+    ZoneFixture         fixture;
+    ZoneCompiledProfile compiled;
+    const auto          compileDamage = [&]( const utf8* pDamage, const AbilityCatalog* pCatalog )
+    {
+        ZoneProfile profile;
+        profile._listModule.push_back( ZoneFixture::makeModule( "burn", "Action", {
+                                                                                      {"damage", pDamage}
+        } ) );
+        return compiled.compile( profile, "test", pCatalog );
+    };
+
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_FALSE( compileDamage( "20 * (1 - targt.fire)", &fixture._catalog ) );
+    SW_EXPECT_FALSE( compileDamage( "20 * (1 - target.FireResist)", &fixture._catalog ) );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Targt, FireResist)", &fixture._catalog ) );
+    SW_EXPECT_LOG( "Zone.AttributeUnknown" );
+    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResit)", &fixture._catalog ) );
+    SW_EXPECT_LOG( "Zone.AttributeNoCatalog" );
+    SW_EXPECT_FALSE( compileDamage( "zoneAttribute(Target, FireResist)", nullptr ) );
+    SW_EXPECT_TRUE( compiled.isEmpty() );
+
+    SW_REQUIRE_TRUE( compileDamage( "zoneAttribute(Target, FireResist)", &fixture._catalog ) );
+    const ZoneCompiledParam* pDamage = compiled.getModules()[0].findParam( hashed_string( "damage" ) );
+    SW_REQUIRE_NOT_NULL( pDamage );
+    ZoneSample      sample;
+    GameplayContext context;
+    sample._pTarget = &fixture.hero();
+    context.set<ZoneSampleSlot>( &sample );
+    SW_EXPECT_NEAR( 0.25f, ZoneCompiledModule::evaluateNumber( *pDamage, context ), 1.0e-5f );
 }
 
 /** @brief [ZoneTest] 즉사는 무적을 존중하고(기본), 칸으로 넘을 수 있다 */
@@ -480,6 +532,7 @@ SW_TEST_CASE( ZoneTest, SurfaceStampModuleChecksTheStamp )
 /** @brief [ZoneTest] 배치 덮어쓰기 — 이름으로 칸 하나만 고치고, 빼고, 더한다. 없는 이름을 빼면 오류다 */
 SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
 {
+    test::declareTestFlags( { "sunk" } );
     ZoneProfile preset;
     preset._listModule.push_back( ZoneFixture::makeModule( "sink", "Action", {
                                                                                  {      "on",                "Stay"},

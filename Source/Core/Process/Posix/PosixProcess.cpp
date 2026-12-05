@@ -8,6 +8,9 @@
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
+#if defined( SW_PLATFORM_POSIX )
+    #include "Core/Process/Posix/ScopedPipeSignalBlock.h"
+#endif
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -195,9 +198,20 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief (자식에서, exec 앞) 부모가 무시로 바꾼 SIGPIPE 를 기본으로 되돌립니다. exec 는 처리기는 기본으로 돌리지만 무시(SIG_IGN)는 물려준다.
+         * @details 서버의 종료 신호 설치가 소켓 때문에 SIGPIPE 를 프로세스 전체에서 무시한다. 그대로 두면 띄운 자식이 닫힌 파이프에 써도 죽지 않고 EPIPE 만 받는다
+         *          (언리얼 Unix `CreateProc` 의 `POSIX_SPAWN_SETSIGDEF` 와 같은 자리). `signal` 은 async-signal-safe 다.
+         */
+        void restoreDefaultPipeSignalInChild()
+        {
+            (void)signal( SIGPIPE, SIG_DFL );
+        }
+
         /** @brief (자식에서) @p image 를 exec 합니다 — 환경을 덮어썼으면 `execve`, 아니면 `execv`. 성공하면 돌아오지 않고 실패하면 errno 를 남기고 돌아옵니다. */
         void execImage( const PosixExecImage& image )
         {
+            restoreDefaultPipeSignalInChild();
             utf8* const* ppArgument = const_cast<utf8* const*>( image._listArgumentPointer.data() );
             if ( image._bOverridesEnvironment )
                 execve( image._path.c_str(), ppArgument, const_cast<utf8* const*>( image._listEnvironmentPointer.data() ) );
@@ -571,6 +585,7 @@ namespace sw
 
             if ( pWorkingFolder != nullptr && chdir( pWorkingFolder ) != 0 )
                 exitWithExecError( arrErrorFd[1] );
+            restoreDefaultPipeSignalInChild();
             execv( image._path.c_str(), const_cast<utf8* const*>( image._listArgumentPointer.data() ) );
             exitWithExecError( arrErrorFd[1] );
         }
@@ -702,20 +717,10 @@ namespace sw
     {
         if ( _pStdInWrite == nullptr )
             return false;
-        // 자식이 먼저 끝났으면 쓰기가 SIGPIPE 로 이 프로세스를 죽인다. 이 스레드에서만 막고, 이 쓰기가 만든 SIGPIPE 는 마스크를 되돌리기 전에 거둔다
-        // (처리기를 전역 무시로 바꾸면 exec 를 넘어 이후의 모든 자식에 상속된다). 파이프에는 소켓의 MSG_NOSIGNAL 이 없다.
-        sigset_t pipeSignal;
-        sigemptyset( &pipeSignal );
-        sigaddset( &pipeSignal, SIGPIPE );
-        sigset_t pendingSignal;
-        sigpending( &pendingSignal );
-        const bool bAlreadyPending = sigismember( &pendingSignal, SIGPIPE ) == 1;
-        sigset_t   previousMask;
-        pthread_sigmask( SIG_BLOCK, &pipeSignal, &previousMask );
-
-        const int32 descriptor = static_cast<int32>( reinterpret_cast<intptr_t>( _pStdInWrite ) - 1 );
-        size_t      written    = 0;
-        bool        bWritten   = true;
+        // 자식이 먼저 끝났으면 쓰기가 SIGPIPE 를 낸다.
+        ScopedPipeSignalBlock pipeSignalBlock;
+        const int32           descriptor = static_cast<int32>( reinterpret_cast<intptr_t>( _pStdInWrite ) - 1 );
+        size_t                written    = 0;
         while ( written < text.size() )
         {
             const ssize_t chunk = write( descriptor, text.data() + written, text.size() - written );
@@ -723,18 +728,13 @@ namespace sw
                 continue;
             if ( chunk <= 0 )
             {
-                if ( chunk < 0 && errno == EPIPE && bAlreadyPending == false )
-                {
-                    const timespec noWait{ 0, 0 };
-                    (void)sigtimedwait( &pipeSignal, nullptr, &noWait );
-                }
-                bWritten = false;
-                break;
+                if ( chunk < 0 )
+                    pipeSignalBlock.consumeBrokenPipeSignal( errno );
+                return false;
             }
             written += static_cast<size_t>( chunk );
         }
-        pthread_sigmask( SIG_SETMASK, &previousMask, nullptr );
-        return bWritten;
+        return true;
     }
 
     void Process::closeInput()
@@ -806,18 +806,6 @@ namespace sw
         if ( ::gethostname( arrBuffer, sizeof( arrBuffer ) - 1 ) != 0 )
             return {};
         return string( arrBuffer );
-    }
-
-    bool Process::isProcessAlive( int32 processID )
-    {
-        // 0 이하를 kill 에 넘기면 프로세스 그룹을 가리킨다. 여기서 막는다.
-        if ( processID <= 0 )
-            return false;
-
-        // 신호 0 은 보내지 않고 대상이 있는지만 본다. EPERM 은 있지만 신호를 보낼 권한이 없다는 뜻이다.
-        if ( kill( static_cast<pid_t>( processID ), 0 ) == 0 )
-            return true;
-        return errno == EPERM;
     }
 
         #if !defined( SW_SHIPPING )
@@ -934,10 +922,7 @@ namespace sw
             return;
 
         MemoryBlock stack = MemoryBlock::allocate( kSignalStackSize );
-        if ( stack.isValid() == false )
-            return;
-
-        stack_t signalStack{};
+        stack_t     signalStack{};
         signalStack.ss_sp    = stack.get();
         signalStack.ss_size  = kSignalStackSize;
         signalStack.ss_flags = 0;

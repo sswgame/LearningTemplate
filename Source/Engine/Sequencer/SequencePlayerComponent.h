@@ -96,6 +96,19 @@ namespace sw
          */
         FUNCTION( Category = "Playback", DisplayName = "Skip To End", CallInEditor )
         bool skipToEnd();
+        /**
+         * @brief 로컬 건너뛰기 입력(`Cutscene.Skip`)과 같은 길입니다. 로컬 재생이면 `skipToEnd` 이고, 원격 재생(`setRemoteDriven`)이면 요청만 남긴다(`consumeSkipRequest`).
+         * @details 재생 중이 아니면 false 입니다. 원격 재생은 서버가 끝을 보내야 끝난다. 한쪽만 끝 상태를 적용하면 서버 · 다른 클라이언트와 상태가 갈린다.
+         */
+        bool requestSkip();
+        /**
+         * @brief 이 재생을 서버가 쥐는지 정합니다(복제 클라이언트가 서버의 시작을 받아 튼 재생). 켜면 로컬 입력은 재생을 바꾸지 않는다.
+         * @details 건너뛰기는 요청으로만 남고(`consumeSkipRequest` 로 꺼내 서버에 보낸다) 빨리감기는 받지 않는다(서버 재생 속도와 갈린다).
+         */
+        void setRemoteDriven( bool bRemote ) { _bRemoteDriven = bRemote ? SW_TRUE : SW_FALSE; }
+        bool isRemoteDriven() const { return _bRemoteDriven == SW_TRUE; }
+        /** @brief 원격 재생에서 쌓인 건너뛰기 요청을 꺼냅니다(꺼내면 지운다). 재생이 끝나면 요청도 지운다. */
+        [[nodiscard]] bool consumeSkipRequest();
         /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
@@ -171,7 +184,7 @@ namespace sw
         [[nodiscard]] Subscription registerCameraSignal( const OnSequenceCameraSignalDelegate& delegate );
         /** @brief 재생이 정상으로 끝날 때(끝 프레임 · `skipToEnd`) 부를 델리게이트를 등록합니다. 끝내기(되돌림 · 컷 풀기)를 마친 뒤 부른다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerFinished( const OnSequenceFinishedDelegate& delegate );
-        /** @brief 재생 빠르기(초당 프레임)입니다. */
+        /** @brief 설정한 재생 빠르기(초당 프레임)입니다. 시작이 플레이어에 넘기고, 플레이어가 거절하면(0 이하) 틀지 않는다. 재생 중의 값은 플레이어 것을 쓴다. */
         float32 getFramesPerSecond() const { return _framesPerSecond; }
 
         /**
@@ -207,7 +220,7 @@ namespace sw
         void acquireCutsceneParams();
         /** @brief `acquireCutsceneParams` 가 건 것을 같은 수로 풉니다(빨리감기 배율 포함). 끝내기가 부른다. */
         void releaseCutsceneParams();
-        /** @brief 건너뛰기 · 빨리감기 입력을 읽습니다(틱 — 게임이 멈춰 있으면 읽지 않는다). 건너뛰기를 눌렀으면 true 입니다. */
+        /** @brief 건너뛰기 · 빨리감기 입력을 읽습니다(틱. 게임이 멈춰 있으면 읽지 않는다). 로컬 재생에서 건너뛰기를 눌렀으면 true 이고, 원격 재생은 요청만 남긴다. */
         [[nodiscard]] bool readCutsceneInput();
         /** @brief 범위 제한 대상을 중심 둘레 반지름 안으로 되돌립니다(틱 뒤). */
         void applyConfine();
@@ -245,11 +258,12 @@ namespace sw
         uint8                       _bAllowFastForward : 1;
         SW_TRANSIENT uint8          _bFastForwardHeld  : 1; ///< 빨리감기 배율이 걸렸다. 저장하지 않는다
         SW_TRANSIENT uint8          _bTimelineOnly     : 1; ///< 시간만 잰다(`copyTimelineFrom`). 저장하지 않는다
-        [[maybe_unused]] uint8      _reserved          : 2;
-        Subscription                _hudHide;       ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
-        Subscription                _cutsceneLayer; ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
-        Subscription                _cutsceneBlock; ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
-        SW_TRANSIENT SequencePlayer _player;        ///< 진행은 상태 코덱(`serializeState`)이 싣는다
+        SW_TRANSIENT uint8          _bRemoteDriven     : 1; ///< 서버가 쥔 재생이다(`setRemoteDriven`). 저장하지 않는다
+        SW_TRANSIENT uint8          _bSkipRequested    : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
+        Subscription                _hudHide;               ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
+        Subscription                _cutsceneLayer;         ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
+        Subscription                _cutsceneBlock;         ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
+        SW_TRANSIENT SequencePlayer _player;                ///< 진행은 상태 코덱(`serializeState`)이 싣는다
         /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 저장하지 않는다. */
         SW_TRANSIENT SequencePlaybackStep _pendingStep;
         /** @brief 재생이 쥔 것(스폰 · 구간 · 되돌릴 값)입니다. 재생이 만들고 끝내기가 거둔다. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다. */

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // SequenceTriggerProgressTest: 지역 진입 컷씬의 진행 플래그(판 상태 플래그, 세이브 · 같은 플래그의 볼륨끼리)와 이미 안에 나타난 활성자의 규칙(_bIgnoreSpawnInside)을 본다.
 // 판 상태(게임플레이 층)를 열어야 해서 시퀀스 트리거(캐릭터 층) 테스트와 나눠 이 층에 둔다(nogpu, 에셋 없음).
@@ -60,7 +61,7 @@ namespace
             SW_REQUIRE_NOT_NULL( _pTrigger );
             _pTrigger->setSequence( pDirector->getHandle() );
             _pTrigger->setProximity( _pRider->getHandle(), 2.0f );
-            _pTrigger->setProgressFlag( hashed_string( "town.arrivalSeen" ) );
+            _pTrigger->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
         }
 
         void tickFrames( uint32 frameCount )
@@ -77,7 +78,7 @@ namespace
             tickFrames( 1 );
         }
 
-        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( hashed_string( "town.arrivalSeen" ) ); }
+        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) ); }
     };
 } // namespace
 
@@ -97,7 +98,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
     SequenceTriggerComponent* pSecond = pSecondObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pSecond );
     pSecond->setSequence( rig._pPlayer->getOwner()->getHandle() );
-    pSecond->setProgressFlag( hashed_string( "town.arrivalSeen" ) );
+    pSecond->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
     SW_EXPECT_TRUE( pSecond->hasFired() );
     SW_EXPECT_FALSE( pSecond->activate( rig._pRider ) );
     SW_EXPECT_FALSE( rig._pPlayer->isPlaying() );
@@ -129,7 +130,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagWithoutSessionDoesNothing
     SequenceTriggerComponent* pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
-    pTrigger->setProgressFlag( hashed_string( "gate.seen" ) );
+    pTrigger->setProgressFlag( test::declareTestFlag( "gate.seen" ) );
 
     GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SW_REQUIRE_NOT_NULL( pRider );

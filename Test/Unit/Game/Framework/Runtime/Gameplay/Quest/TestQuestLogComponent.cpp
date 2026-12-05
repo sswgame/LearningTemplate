@@ -9,6 +9,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -30,7 +31,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kQuestXML = R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="scare"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="shrine"><Stage id="pray" next="end"><Objective kind="Interact" target="pray"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)";
@@ -47,6 +48,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
+    const TagID enemyTag = "Enemy.Wolf"_tag; // 쓰러뜨림 목표의 대상은 선언된 태그여야 카탈로그가 읽힌다
     QuestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
 
@@ -59,8 +61,8 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     GameObject*                pStranger   = manager.createGameObject( hashed_string( "Stranger" ) ); // 조종자 없는 몸(다른 플레이어 · AI 자리)
     GameObject*                pEnemy      = manager.createGameObject( hashed_string( "Enemy" ) );
     GameObject*                pAnimal     = manager.createGameObject( hashed_string( "Animal" ) );
-    pEnemy->addTag( TagID::request( "Enemy.Wolf" ) );
-    pAnimal->addTag( TagID::request( "Animal.Deer" ) );
+    pEnemy->addTag( enemyTag );
+    pAnimal->addTag( "Animal.Deer"_tag );
     SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
     pPlayer->possess( *pPawn );
@@ -103,9 +105,54 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_EXPECT_TRUE( log.getStatus( hashed_string( "scare" ) ) == QuestStatus::Completed );
 }
 
+/**
+ * @brief [QuestLogComponentTest] 쓰러뜨림 목표의 대상은 태그 칸(`tag`)이고 태그 등록 표에 선언된 태그다 — 오타는 영영 세지 않는 목표가 아니라 카탈로그 읽기 오류다.
+ *        이름 칸(`target`)에 적은 쓰러뜨림 목표도 읽기 오류다(이름으로는 세지 않는다).
+ */
+SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
+{
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "QuestCatalog.ObjectiveTargetInvalid" );
+    QuestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                   "QuestLogComponentTest" ) );
+    (void)"Enemy.Wolf"_tag;
+    QuestCatalog named;
+    SW_EXPECT_FALSE( named.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                 "QuestLogComponentTest" ) );
+}
+
+/**
+ * @brief [QuestLogComponentTest] 태그 대상 목표(`Defeat`)도 월드 목표 마커가 묻는 "열린 목표" 다(`QuestLog::isTagObjectiveOpen` — `QuestObjectiveMarkerComponent` 의 태그 대상).
+ *        같은 글자를 이름 대상으로 물으면 열려 있지 않고, 다 세면 닫힌다.
+ */
+SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
+{
+    const TagID  enemyTag = "Enemy.Wolf"_tag;
+    const TagID  otherTag = "Animal.Deer"_tag;
+    QuestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
+    QuestLog log;
+    log.initialize( catalog );
+    const hashed_string hunt( "hunt" );
+    const hashed_string defeat( QuestObjective::kDefeatKind );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
+    SW_REQUIRE_TRUE( log.start( hunt, 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_TRUE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, otherTag ) );
+    SW_EXPECT_FALSE( log.isObjectiveOpen( hunt, defeat, hashed_string( "Enemy.Wolf" ) ) ); // 태그 대상은 이름으로 세지 않는다
+    (void)log.notifyTag( defeat, enemyTag, 2 );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
+}
+
 /** @brief [QuestLogComponentTest] 카탈로그가 다시 읽히면 일지가 진행을 지킨 채 새 판에 묶인다 — 더한 퀘스트를 바로 받을 수 있다 */
 SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
 {
+    (void)"Enemy.Wolf"_tag;
     const test::ScopedScratchDomain domain;
     const string                    id           = test::ScopedScratchDomain::makeID( "reload.quest.xml" ).str();
     const auto                      writeCatalog = [&domain]( string_view xml )
@@ -127,7 +174,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_EXPECT_FALSE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
 
     SW_REQUIRE_TRUE( writeCatalog( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="extra"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<QuestCatalog>::reloadShared( id ) );

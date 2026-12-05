@@ -150,17 +150,22 @@ SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
-// 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 개수 상한에서 멈추고, 가져간 뒤에는 다시 받는다.
-SW_TEST_CASE( LockedSwapQueueTest, PushBoundedStopsAtTheLimit )
+// 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 용량에서 멈추고, 가져간 뒤에는 다시 받는다. 쌓인 대상의 갱신은 용량을 쓰지 않는다.
+SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
 {
-    LockedSwapQueue<int32> queue;
-    SW_EXPECT_TRUE( queue.pushBounded( 1, 2 ) );
-    SW_EXPECT_TRUE( queue.pushBounded( 2, 2 ) );
-    SW_EXPECT_FALSE( queue.pushBounded( 3, 2 ) );
+    BoundedLockedSwapQueue<int32> queue{ 2 };
+    SW_EXPECT_EQUAL( size_t{ 2 }, queue.getCapacity() );
+    SW_EXPECT_TRUE( queue.push( 1 ) );
+    const int32 two = 2;
+    SW_EXPECT_TRUE( queue.push( two ) );
+    SW_EXPECT_FALSE( queue.push( 3 ) );
+    SW_EXPECT_TRUE( queue.pushOrAssign( 20, []( int32 pending ) { return pending == 2; } ) );
+    SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending ) { return pending == 5; } ) );
     vector<int32> listTaken;
     SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_TRUE( queue.pushBounded( 4, 2 ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
+    SW_EXPECT_EQUAL( 20, listTaken[1] );
+    SW_EXPECT_TRUE( queue.push( 4 ) );
 }
 
 // 도장은 잠금 안에서 찍혀 스레드가 여럿이어도 큐 순서와 도장 순서가 같다.

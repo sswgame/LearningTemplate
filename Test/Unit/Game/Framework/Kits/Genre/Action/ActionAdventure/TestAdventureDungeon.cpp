@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // AdventureDungeonTest — 던전 규칙: 작은 열쇠 · 보스 열쇠 · 조건 문, 던전마다 따로 세는 열쇠, 상자 보상과 지도 · 나침반, 장치 회로(스위치 · 눌림판 · 시간제 · 횃불), 상태 왕복과 깨진 바이트, 카탈로그 거절.
 // 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 id 를 말없이 받았다. 키트 GF_ActionAdventure(nogpu).
@@ -23,7 +24,7 @@ namespace
     <Lock id="d1" key="SmallKey" flag="forest.d1"/>
     <Lock id="d2" key="SmallKey" flag="forest.d2"/>
     <Lock id="boss" key="BossKey" consumeKey="false" flag="forest.boss"/>
-    <Lock id="crack" flag="forest.crack" requires="bombs>=1"/>
+    <Lock id="crack" flag="forest.crack" requires="flag(bombs)>=1"/>
     <Treasure id="keys" area="hall" item="SmallKey" count="2" flag="forest.keys"/>
     <Treasure id="bossKey" item="BossKey" flag="forest.bossKey"/>
     <Treasure id="map" item="Map" flag="forest.map"/>
@@ -79,11 +80,11 @@ namespace
     const sw::hashed_string kLatch{ "latch" };
     const sw::hashed_string kTorches{ "torches" };
     const sw::hashed_string kSlowTorches{ "slowTorches" };
-    const sw::hashed_string kFlagEye{ "forest.eye" };
-    const sw::hashed_string kFlagClock{ "forest.clock" };
-    const sw::hashed_string kFlagPlate{ "forest.plate" };
-    const sw::hashed_string kFlagLatch{ "forest.latch" };
-    const sw::hashed_string kFlagTorches{ "forest.torches" };
+    constexpr const utf8* kFlagEye     = "forest.eye";
+    constexpr const utf8* kFlagClock   = "forest.clock";
+    constexpr const utf8* kFlagPlate   = "forest.plate";
+    constexpr const utf8* kFlagLatch   = "forest.latch";
+    constexpr const utf8* kFlagTorches = "forest.torches";
 
     struct AdventureDungeonTestUtil
     {
@@ -143,13 +144,22 @@ namespace
     };
 } // namespace
 
+/** @brief 던전 표를 읽습니다. 표의 조건이 읽는 플래그(`bombs`)와 문 · 상자 · 회로 Flag 노드의 플래그를 먼저 선언한다. */
+template <typename TCatalog>
+static bool loadDungeonCatalog( TCatalog& catalog )
+{
+    sw::test::declareTestFlags( { "bombs", "forest.d1", "forest.d2", "forest.boss", "forest.crack", "forest.keys", "forest.bossKey", "forest.map", "forest.compass", "forest.gold",
+                                  "forest.eye", "forest.clock", "forest.plate", "forest.latch", "forest.torches", "cave.d1" } );
+    return catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" );
+}
+
 /**
  * @brief [AdventureDungeonTest] 작은 열쇠 문은 열쇠 하나를 쓰고 플래그를 세우며, 다시 열 때 열쇠를 또 쓰지 않는다. 열쇠는 던전마다 따로 센다
  */
 SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -164,8 +174,8 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
     SW_EXPECT_TRUE( state.openDoor( kCave, kDoor1, flags ) == sw::AdventureDoorResult::NeedSmallKey ); // 다른 던전의 열쇠
 
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::Opened );
-    SW_EXPECT_TRUE( flags.hasFlag( sw::hashed_string( "forest.d1" ) ) );
-    SW_EXPECT_FALSE( flags.hasFlag( sw::hashed_string( "cave.d1" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "forest.d1" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "cave.d1" ) ) );
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::AlreadyOpen );
     SW_EXPECT_EQUAL( 1, state.findProgress( kForest )->_smallKeyCount );
     SW_EXPECT_EQUAL( 1, state.findProgress( kForest )->_smallKeyUsedCount );
@@ -187,7 +197,7 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -201,7 +211,7 @@ SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
     SW_EXPECT_TRUE( state.findProgress( kForest )->_bBossKey == SW_TRUE );
 
     SW_EXPECT_TRUE( state.openDoor( kForest, kCrackDoor, flags ) == sw::AdventureDoorResult::ConditionNotMet );
-    flags.setFlag( sw::hashed_string( "bombs" ), 1 );
+    flags.setFlag( sw::test::declareTestFlag( "bombs" ), 1 );
     SW_EXPECT_TRUE( state.openDoor( kForest, kCrackDoor, flags ) == sw::AdventureDoorResult::Opened );
 }
 
@@ -211,7 +221,7 @@ SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
 SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -243,7 +253,7 @@ SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
 SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags     flags;
@@ -287,19 +297,19 @@ SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
 
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagEye ) ); // 입력은 다음 스텝에 반영된다
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) ); // 입력은 다음 스텝에 반영된다
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeFlag" ), "On" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) );
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) ); // 켜진 채 다시 쳐도 알림은 하나다
     AdventureDungeonTestUtil::runSteps( state, 40, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) );
 
     SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "eyeOn" ) ) ); // 연산자
     SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "ghost" ) ) );
@@ -321,22 +331,22 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
 
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) );
     AdventureDungeonTestUtil::runSteps( state, 4, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) ); // 다시 8 스텝
     state.update( sw::GameSeconds{ 0.0f }, flags );
     state.update( sw::GameSeconds{ -5.0f }, flags );
     AdventureDungeonTestUtil::runSteps( state, 8, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "clockFlag" ), "On" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
@@ -350,23 +360,23 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
 
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 1.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagPlate ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagPlate ) ) );
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 0.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagPlate ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagPlate ) ) );
 
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 1.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 0.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 4, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagLatch ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagLatch ) ) );
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
@@ -380,7 +390,7 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags           flags;
@@ -394,16 +404,16 @@ SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
     AdventureDungeonTestUtil::runSteps( state, 1, flags ); // 12 스텝째에 창이 닫힌다
     SW_EXPECT_EQUAL( 0, AdventureDungeonTestUtil::readLitCount( state, lit ) );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "OnFail" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
 
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
     AdventureDungeonTestUtil::runSteps( state, 8, flags ); // 첫 불에서 창이 다시 열린다
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "Reached" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
     AdventureDungeonTestUtil::runSteps( state, 400, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
     SW_EXPECT_EQUAL( 2, AdventureDungeonTestUtil::readLitCount( state, lit ) );
 
     // 창이 없는 Counter 는 기다려도 0 으로 돌아가지 않는다.
@@ -434,7 +444,7 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
     SW_EXPECT_FALSE( state.readState( reading ) );
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest ) );
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kEye ) );
@@ -453,7 +463,7 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
 SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState original;
     original.initialize( catalog );
     sw::GameFlags flags;
@@ -481,9 +491,9 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 
     sw::GameFlags restoredFlags = flags;
     AdventureDungeonTestUtil::runSteps( restored, 4, restoredFlags ); // 원본에서 4 스텝 지났으니 8 스텝 시간제의 마지막 스텝이다
-    SW_EXPECT_TRUE( restoredFlags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( restoredFlags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags );
-    SW_EXPECT_FALSE( restoredFlags.hasFlag( kFlagClock ) );
+    SW_EXPECT_FALSE( restoredFlags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 2, restoredFlags );
     SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags ); // 12 스텝 창도 닫힌다
@@ -496,7 +506,7 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     sw::GameFlags flags;
@@ -519,7 +529,7 @@ SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
 SW_TEST_CASE( AdventureDungeonTest, CircuitStateMatchesNodesByID )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
@@ -544,7 +554,7 @@ SW_TEST_CASE( AdventureDungeonTest, CircuitStateMatchesNodesByID )
 SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 {
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    SW_REQUIRE_TRUE( loadDungeonCatalog( catalog ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
@@ -589,6 +599,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 회로 검증의 글(`Gimmick::validate`)
 
+    sw::test::declareTestFlags( { "f" } );
     sw::AdventureDungeonCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
@@ -615,6 +626,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
 
+    sw::test::declareTestFlags( { "a", "b" } );
     sw::AdventureDungeonCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>

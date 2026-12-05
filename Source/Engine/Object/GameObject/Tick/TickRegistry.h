@@ -18,7 +18,7 @@
  * 틱 뒤로 미뤄지고 파괴는 컴포넌트마다 삭제 표시를 세우므로, 틱 도중에 목록이
  * 낡을 일은 컴포넌트의 표시로 다 가려집니다.
  *
- * 선행 조건(`addSubTickPrerequisite`)을 가진 항목만 스테이지로 갑니다. 그런 항목은 오브젝트 항목 목록에서 그룹의 끝에 모이고 목록 항목은 그 앞까지만
+ * 선행 조건(주 틱 `addTickPrerequisite` · 서브틱 `addSubTickPrerequisite`)을 가진 항목만 스테이지로 갑니다. 그런 항목은 오브젝트 항목 목록에서 그룹의 끝에 모이고 목록 항목은 그 앞까지만
  * 가리키므로, 나머지 항목과 선행 조건이 없는 오브젝트는 모두 기본 경로(오브젝트 단위 포크-조인)로 처리합니다. 매니저는 그룹마다 기본 경로를 먼저, 그 그룹의
  * 스테이지를 뒤에 실행합니다. 그래서 선행 조건이 기본 경로의 항목(다른 오브젝트의 주 틱이나 서브틱)이어도 순서가 맞습니다. 스테이지는 **이 레지스트리가
  * 만들고 보관합니다**(`rebuildStages`). 선행 조건을 가진 오브젝트와 그것이 가리키는 오브젝트가 바뀔 때만 다시 만듭니다. 체인 밖 오브젝트의 스폰과
@@ -111,7 +111,7 @@ namespace sw
         uint32     _subTickID{ 0 };
         uint8      _group{ 0 };                                     ///< `TickGroup`
         uint8      _orderKey{ 64 };                                 ///< `TickPhase` + 우선순위(0..63)
-        uint8      _bHasPrerequisite{ SW_FALSE };                   ///< 선행 조건을 가진 서브틱이다. 기본 경로가 아니라 스테이지에서 처리한다
+        uint8      _bHasPrerequisite{ SW_FALSE };                   ///< 선행 조건을 가진 틱(주 틱 · 서브틱)이다. 기본 경로가 아니라 스테이지에서 처리한다
         uint8      _waveOrdinal{ 0 };                               ///< 같은 그룹 · 같은 순서 키인 앞 항목의 수(파도 키의 둘째 칸) — Batch 모드에서만 쓴다
         uint32     _batchIndex{ constant::invalid_index::kUint32 }; ///< 파도의 일괄 목록 안 위치다. 파도에 없으면 무효 값이다(레지스트리만 쓴다)
     };
@@ -272,7 +272,7 @@ namespace sw
         void setBatchPathEnabled( bool bEnabled );
         /** @brief 일괄 경로가 켜져 있으면 true 입니다(기본). */
         bool isBatchPathEnabled() const { return _bBatchPathEnabled == SW_TRUE; }
-        /** @brief 선행 조건이 등록된 서브틱이 하나라도 있으면 true 입니다. */
+        /** @brief 선행 조건이 등록된 틱(주 틱 · 서브틱)이 하나라도 있으면 true 입니다. */
         bool hasPrerequisites() const { return _prerequisiteCount > 0; }
         /**
          * @brief 선행 조건을 가진 항목의 스테이지 목록입니다(그룹 순). 매니저가 그룹마다 기본 경로 뒤에 그 그룹의 스테이지를 실행합니다.
@@ -367,7 +367,7 @@ namespace sw
         vector<uint64>                                   _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
         SpinLock                                         _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
         atomic<uint8>                                    _bAllDirty;                     ///< 전부 다시 훑을지 여부
-        uint32                                           _prerequisiteCount;             ///< 등록된 서브틱 선행 조건의 총수
+        uint32                                           _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
         uint32                                           _stageItemCount;                ///< 스테이지가 도는 항목 수
         uint64                                           _stageEditOrder;                ///< 스테이지 편집 요청마다 오르는 순번이다(제거와 끼움의 선후를 가린다)
         vector<StageRemoval>                             _listStageRemoval;              ///< 스테이지에서 빼 달라는 대기 요청이다. `flushStageEdits` 가 적용한다

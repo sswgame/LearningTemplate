@@ -28,8 +28,9 @@ namespace
             rules._listKeptDerived    = { "*/models/*.mirrortable.xml" };
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
-                AssetImportedFolder{  "models",   "models_raw", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
-                AssetImportedFolder{"textures", "textures_raw",         { ".png" },                                { ".dds" }, false},
+                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
+                AssetImportedFolder{"textures",         { ".png" },                                { ".dds" }, false},
+                AssetImportedFolder{ "visemes", { ".wav", ".ogg" },                        { ".visemes.xml" }, false, "voice"},
             };
             return rules;
         }
@@ -65,20 +66,15 @@ namespace
 } // namespace
 
 /**
- * @brief [AssetDatabaseTest] 원본 폴더는 팩에서 빠지고, 팩 포함 폴더는 원본 확장자 파일만 담는다(임포터 장부 · 손 파일은 뺀다)
+ * @brief [AssetDatabaseTest] 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없고, 팩 포함 폴더는 원본 확장자 파일만 담는다(임포터 장부 · 손 파일은 뺀다)
  */
 SW_TEST_CASE( AssetDatabaseTest, PackedSourceFolderKeepsOnlySourceFiles )
 {
-    const AssetImportedFolder models{ "models", "models_raw", { ".glb" }, { ".mesh" }, true };
-    SW_EXPECT_TRUE( models.isExcludedFromPack( "rock.glb" ) );
-    const AssetImportedFolder voice{
-        "visemes",
-        "voice",
-        { ".wav", ".ogg" },
-        { ".visemes.xml" },
-        false,
-        true
-    };
+    const AssetImportedFolder models{ "models", { ".glb" }, { ".mesh" }, true };
+    SW_EXPECT_FALSE( models.isExcludedFromPack( "rock.glb" ) );
+    SW_EXPECT_EQUAL( string_view{ "models" }, models.getSourceFolder() );
+    const AssetImportedFolder voice{ "visemes", { ".wav", ".ogg" }, { ".visemes.xml" }, false, "voice" };
+    SW_EXPECT_EQUAL( string_view{ "voice" }, voice.getSourceFolder() );
     SW_EXPECT_FALSE( voice.isExcludedFromPack( "line.wav" ) );
     SW_EXPECT_FALSE( voice.isExcludedFromPack( "LINE.OGG" ) ); // 대소문자 무시(`isImportSource` 와 같다)
     SW_EXPECT_TRUE( voice.isExcludedFromPack( "import.stamp" ) );
@@ -95,7 +91,7 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "game/playground/automation/golden/a.dx11.ppm" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.isUnderDerivedFolder( "common/models/barrel.mesh" ) );
-    SW_EXPECT_FALSE( rules.isUnderDerivedFolder( "common/models_raw/barrel.glb" ) );
+    SW_EXPECT_FALSE( rules.isUnderDerivedFolder( "raw/common/models/barrel.glb" ) ); // 원본 도메인은 같은 폴더 이름이어도 산출물 자리가 아니다
 }
 
 /** @brief [AssetDatabaseTest] 손으로 적는 글은 임포트 산출물 폴더에 두지 못한다 — 허락한 곁 파일 · 산출물 바이트 · 폴더 밖은 괜찮다 */
@@ -107,7 +103,7 @@ SW_TEST_CASE( AssetDatabaseTest, HandAuthoredTextIsMisplacedInDerivedFolders )
     SW_EXPECT_FALSE( rules.isMisplacedInDerivedFolder( "game/x/models/head/head.mirrortable.xml" ) );
     SW_EXPECT_FALSE( rules.isMisplacedInDerivedFolder( "game/x/models/head.mesh" ) );
     SW_EXPECT_FALSE( rules.isMisplacedInDerivedFolder( "game/x/data/head.facial.xml" ) );
-    SW_EXPECT_FALSE( rules.isMisplacedInDerivedFolder( "game/x/models_raw/head.facial.xml" ) );
+    SW_EXPECT_FALSE( rules.isMisplacedInDerivedFolder( "raw/game/x/models/head.facial.xml" ) );
 }
 
 SW_TEST_CASE( AssetDatabaseTest, IndexesHeadersAndSidecarsBothWays )
@@ -153,15 +149,15 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
         const auto                               makeID = [&builder, pStem]( const utf8* pPrefix, const utf8* pTail )
         {
             builder.clear();
-            builder.appendFormat( "common/%#/%#%#", pPrefix, pStem, pTail );
+            builder.appendFormat( "%#common/models/%#%#", pPrefix, pStem, pTail );
             return string( builder.view() );
         };
         const vector<AssetIdentityFile> listFile{
-            { makeID( "models_raw", ".glb" ), {} },
-            { makeID( "models_raw", ".glb.meta" ), AssetMeta::makeText( makeID( "models_raw", ".glb" ), source, {}, listOutput ) },
-            { makeID( "models", ".mesh" ), {} },
-            { makeID( "models", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
-            { makeID( "models", "/mirrors.xml" ), AssetDatabaseTestUtil::makeHeaderText( mirror ) },
+            { makeID( "raw/", ".glb" ), {} },
+            { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, listOutput ) },
+            { makeID( "", ".mesh" ), {} },
+            { makeID( "", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
+            { makeID( "", "/mirrors.xml" ), AssetDatabaseTestUtil::makeHeaderText( mirror ) },
             { "common/models/_shared/materials/00ff.material", "<MaterialDef/>" },
         };
         return AssetDatabase::build( listFile, rules, outListIssue );
@@ -218,8 +214,8 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableReadsTheDerivedIdentit
         { ".mesh", AssetGUID::create().toString() }
     };
     const vector<AssetIdentityFile> listFile{
-        { "common/models_raw/tree.glb", {} },
-        { "common/models_raw/tree.glb.meta", AssetMeta::makeText( "common/models_raw/tree.glb", source, {}, listOutput ) },
+        { "raw/common/models/tree.glb", {} },
+        { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, listOutput ) },
         { "common/models/tree.mesh", {} },
         { "common/models/tree.skeleton.xml", {} }, // 표에 없다
     };
@@ -242,9 +238,9 @@ SW_TEST_CASE( AssetDatabaseTest, ReadingAnUnlistedOutputLeavesTheMetaUntouched )
 {
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
     const AssetGUID          source     = AssetGUID::create();
-    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "common/models_raw/stone.glb.meta" );
-    const AbsolutePath       skeleton   = sw::test::makeScratchPath( "common/models/stone.skeleton.xml" );
-    const string             metaText   = AssetMeta::makeText( "common/models_raw/stone.glb", source, {
+    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content_Raw/common/models/stone.glb.meta" );
+    const AbsolutePath       skeleton   = sw::test::makeScratchPath( "Content/common/models/stone.skeleton.xml" );
+    const string             metaText   = AssetMeta::makeText( "raw/common/models/stone.glb", source, {
     },
                                                                { { ".mesh", AssetGUID::create().toString() } } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, metaText ).has_value() );
@@ -263,9 +259,9 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
     const AssetGUID          source     = AssetGUID::create();
     const AssetGUID          meshGUID   = AssetGUID::create();
-    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "common/models_raw/rock.glb.meta" );
-    const AbsolutePath       mesh       = sw::test::makeScratchPath( "common/models/rock.mesh" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMeta::makeText( "common/models_raw/rock.glb", source, {
+    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content_Raw/common/models/rock.glb.meta" );
+    const AbsolutePath       mesh       = sw::test::makeScratchPath( "Content/common/models/rock.mesh" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMeta::makeText( "raw/common/models/rock.glb", source, {
     },
                                                                            { { ".mesh", meshGUID.toString() } } ) )
                          .has_value() );
@@ -419,8 +415,8 @@ SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer 
     };
     const vector<AssetIdentityFile> listFile{
         { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ).value() },
-        { "common/models_raw/tree.glb", {} },
-        { "common/models_raw/tree.glb.meta", AssetMeta::makeText( "common/models_raw/tree.glb", source, {}, listOutput ) },
+        { "raw/common/models/tree.glb", {} },
+        { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, listOutput ) },
     };
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
@@ -485,7 +481,7 @@ SW_TEST_CASE( AssetMetaTest, TextMatchesTheRepositoryForm )
 {
     const optional<AssetGUID> guid = AssetGUID::tryParse( "6bf1c6b3381eb58dd5e456b5cb4f5b77" );
     SW_REQUIRE_TRUE( guid.has_value() );
-    SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"6bf1c6b3381eb58dd5e456b5cb4f5b77\" _source=\"splash.png\" />" ), AssetMeta::makeText( "editor/textures_raw/splash.png", *guid ) );
+    SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"6bf1c6b3381eb58dd5e456b5cb4f5b77\" _source=\"splash.png\" />" ), AssetMeta::makeText( "raw/editor/textures/splash.png", *guid ) );
 }
 
 /** @brief [AssetMetaTest] 원본의 자리는 곁의 파일 이름과 `store:<SHA-256>/<이름>` 두 꼴뿐이고(파이썬 self-check 와 같은 사례), 옮긴 서술은 내용 주소 · 임포트 예외를 지킨다 */
@@ -594,6 +590,76 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
 
     write( prefabPath, second, stable + FileUtil::kFileTimeTicksPerSecond );
     SW_EXPECT_TRUE( scan().findPath( second ).has_value() );
+}
+
+/**
+ * @brief [AssetDatabaseTest] 산출물 ↔ 원본 자리 규칙 — 원본은 원본 도메인(`raw`)의 같은 상대 경로다. 도메인 뿌리 바로 아래 · 깊은 경로 · 대소문자 · 짝 없는 원본을 본다
+ * @details 음성 대조: 원본 후보에 `raw/` 를 붙이지 않거나, 원본 도메인 id 를 산출물 자리로 보거나, 대소문자를 가리면 단언이 진다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourceDomain )
+{
+    const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
+    SW_EXPECT_EQUAL( string( "raw/engine/textures/ui/a.png" ), AssetIdentityRules::makeImportSourceID( "Engine/Textures/UI/a.png" ) );
+    SW_EXPECT_EQUAL( string( "raw/game/x/models" ), AssetIdentityRules::makeImportSourceID( "game/x/models" ) ); // 폴더
+    SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceID( "../outside.png" ).empty() );
+    SW_EXPECT_EQUAL( string( "engine/textures/a.png" ), AssetIdentityRules::findImportSourceContentID( "RAW/engine/textures/a.png" ) );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "raw" ).empty() );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "rawish/a.png" ).empty() );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "engine/raw/a.png" ).empty() );
+    // 작업 도메인 사본은 그 안에 원본 도메인을 둔다(시나리오의 `<Scratch>` 원본 사본).
+    SW_EXPECT_EQUAL( string( "scratch/raw/importsettings/textures/a.png" ), AssetIdentityRules::makeImportSourceID( "scratch/importsettings/textures/a.png" ) );
+    SW_EXPECT_EQUAL( string( "scratch/importsettings/textures/a.png" ), AssetIdentityRules::findImportSourceContentID( "scratch/raw/importsettings/textures/a.png" ) );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "scratch/importsettings/textures/a.png" ).empty() );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "raw/scratch" ).empty() == false ); // 원본 도메인 안의 `scratch` 폴더는 그냥 폴더다
+
+    // 도메인 뿌리 바로 아래의 산출물 폴더
+    vector<AssetImportedSource> listSource;
+    rules.collectImportedSources( "engine/textures/a.dds", listSource );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
+    SW_EXPECT_EQUAL( string( "raw/engine/textures/a.png" ), listSource[0]._sourceID );
+    SW_EXPECT_EQUAL( string( "engine/textures/a.dds" ), rules.makeOutputID( "raw/engine/textures/a.png", ".dds" ).value_or( string{} ) );
+    // 깊은 경로 · 대소문자: 가까운 조상부터, 산출물 이름은 원본 줄기 뒤의 나머지다
+    listSource.clear();
+    rules.collectImportedSources( "Game/X/Models/People/Hero/materials/eyes.material", listSource );
+    SW_REQUIRE_TRUE( listSource.empty() == false );
+    SW_EXPECT_EQUAL( string( "raw/game/x/models/people/hero/materials/eyes.glb" ), listSource[0]._sourceID );
+    SW_EXPECT_TRUE( std::any_of( listSource.begin(), listSource.end(), []( const AssetImportedSource& source )
+    { return source._sourceID == "raw/game/x/models/people/hero.glb" && source._outputName == "/materials/eyes.material"; } ) );
+    SW_EXPECT_EQUAL( string( "game/x/models/people/hero/materials/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
+    // 원본 도메인 안은 산출물 자리가 아니고, 산출물 폴더 밖 · 도메인 뿌리 바로 아래의 원본은 산출물이 없다(짝 없는 원본)
+    listSource.clear();
+    rules.collectImportedSources( "raw/engine/textures/a.png", listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
+    SW_EXPECT_FALSE( rules.makeOutputID( "raw/game/x/rigs/a.glb", ".mesh" ).has_value() );
+    SW_EXPECT_FALSE( rules.makeOutputID( "raw/models/a.glb", ".mesh" ).has_value() );
+    SW_EXPECT_FALSE( rules.makeOutputID( "engine/textures/a.png", ".dds" ).has_value() ); // 원본 도메인 밖의 같은 자리는 원본이 아니다
+    // 팩 포함 줄(음성)은 콘텐츠 트리의 이웃 폴더다
+    SW_EXPECT_EQUAL( string( "game/x/visemes/line.visemes.xml" ), rules.makeOutputID( "game/x/voice/line.wav", ".visemes.xml" ).value_or( string{} ) );
+    SW_EXPECT_FALSE( rules.makeOutputID( "raw/game/x/voice/line.wav", ".visemes.xml" ).has_value() );
+
+    const AbsolutePath contentRoot = sw::test::makeScratchPath( "Content" );
+    SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceRoot( contentRoot ) == sw::test::makeScratchPath( "Content_Raw" ) );
+    SW_EXPECT_TRUE( AssetIdentityRules::makeSourceDiskPath( contentRoot, "raw/engine/textures/a.png" ) == sw::test::makeScratchPath( "Content_Raw/engine/textures/a.png" ) );
+    SW_EXPECT_TRUE( AssetIdentityRules::makeSourceDiskPath( contentRoot, "game/x/voice/line.wav" ) == contentRoot.join( "game/x/voice/line.wav" ) );
+}
+
+/** @brief [AssetDatabaseTest] 훑기는 이웃 원본 트리(`Content_Raw`)를 원본 도메인 id 로 함께 본다 — 원본 `.meta` 의 산출물 표가 콘텐츠 트리의 산출물 정체성이 된다 */
+SW_TEST_CASE( AssetDatabaseTest, ScanReadsTheSourceTreeBesideTheContentRoot )
+{
+    const AssetIdentityRules rules  = AssetDatabaseTestUtil::makeRules();
+    const AbsolutePath       root   = sw::test::makeScratchPath( "Content" );
+    const AssetGUID          source = AssetGUID::create();
+    const AssetGUID          mesh   = AssetGUID::create();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content_Raw/common/models/rock.glb" ), "glb" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content_Raw/common/models/rock.glb.meta" ),
+                                          AssetMeta::makeText( "raw/common/models/rock.glb", source, {}, { { ".mesh", mesh.toString() } } ) )
+                         .has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "common/models/rock.mesh" ), "mesh" ).has_value() );
+    vector<AssetIdentityIssue> listIssue;
+    const AssetDatabase        database = AssetDatabase::scan( root, rules, listIssue );
+    SW_EXPECT_TRUE( listIssue.empty() );
+    SW_EXPECT_EQUAL( string( "raw/common/models/rock.glb" ), database.findPath( source ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/rock.mesh" ), database.findPath( mesh ).value_or( string{} ) );
 }
 
 /** @brief [AssetScanCacheTest] 막 쓴 파일은 캐시에 두지 않고, 다른 판은 빈 캐시, 깨진 파일은 오류다 */

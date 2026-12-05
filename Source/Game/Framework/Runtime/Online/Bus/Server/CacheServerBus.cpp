@@ -3,27 +3,28 @@
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"
 
 #include "Core/Serialization/ByteReader.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
     namespace
     {
+        /** @brief 버스 주제의 캐시 채널 `bus:<주제>` 입니다. */
+        struct CacheBusChannelShape
+        {
+            static constexpr const utf8* kLayout = "bus:%s";
+        };
+        using CacheBusChannel = ServiceKey<CacheBusChannelShape>;
+
         struct CacheServerBusInternal
         {
             static constexpr uint8  kEnvelopeVersion = 0;
             static constexpr size_t kEnvelopeSize    = 1 + 8 + 8;
-            static constexpr utf8   kChannelPrefix[] = "bus:";
 
-            static string makeChannel( string_view topic )
-            {
-                StringBuilder<constant::buffer::kMax128> channel;
-                channel.appendFormat( "%#%#", kChannelPrefix, topic );
-                return string( channel.view() );
-            }
+            static string makeChannel( string_view topic ) { return CacheBusChannel{ topic }.str(); }
         };
     } // namespace
 } // namespace sw
@@ -119,8 +120,8 @@ namespace sw
 
     void CacheServerBus::onChannelMessage( const CacheMessage& message )
     {
-        const string_view prefix{ CacheServerBusInternal::kChannelPrefix };
-        const bool        bEnvelope = message._channel.size() > prefix.size() && StringUtil::startsWith( message._channel, prefix ) &&
+        string_view topic;
+        const bool  bEnvelope = CacheBusChannel::tryParse( message._channel, topic ) && topic.empty() == false &&
                                message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
                                message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
         if ( bEnvelope == false )
@@ -133,6 +134,6 @@ namespace sw
         const uint64  first  = envelope.readUint64();
         const uint64  second = envelope.readUint64();
         vector<uint8> bodyBytes( message._bytes.data() + CacheServerBusInternal::kEnvelopeSize, message._bytes.data() + message._bytes.size() ); // 버스 메시지(`ServerBusMessage`)의 몸은 평문 그릇이다
-        _messageBuffer.push( ServerBusMessage( std::move( bodyBytes ), string( message._channel.substr( prefix.size() ) ), first, second ) );
+        _messageBuffer.push( ServerBusMessage( std::move( bodyBytes ), string( topic ), first, second ) );
     }
 } // namespace sw

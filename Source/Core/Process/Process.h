@@ -317,14 +317,6 @@ namespace sw
          */
         static string getHostName();
 
-        /**
-         * @brief ID 가 @p processID 인 프로세스가 지금 살아 있는지 OS 에 묻습니다. 0 이하는 false 입니다.
-         * @details 있지만 권한이 없어 열 수 없는 프로세스는 살아 있다고 봅니다(지우면 안 되는 쪽으로 틀린다). 끝났지만 아직 회수하지 않은
-         *          POSIX 좀비도 살아 있다고 나옵니다. OS 가 ID 를 다시 쓰면 다른 프로세스를 보고 true 일 수 있으므로, 이 답은 "죽었으니
-         *          치워도 된다" 를 가르는 데만 씁니다.
-         */
-        static bool isProcessAlive( int32 processID );
-
 #if !defined( SW_SHIPPING )
         // 개발 전용이다. 부르는 곳은 넷 디버거 대기(`NetEndpoint` 의 개발 갈래)와 테스트 실행기뿐이다.
         /**

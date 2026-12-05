@@ -200,7 +200,7 @@ namespace sw
     private:
         void pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value = 0.0f );
         void refreshHallucination();
-        bool markSolved( const hashed_string& puzzleID, const hashed_string& flag );
+        bool markSolved( const hashed_string& puzzleID, const FlagName& flag );
         /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도의 범위, 가진 단서의 연결, 그래프에 있는 방). */
         [[nodiscard]] bool isStateConsistent() const;
         /** @brief 순서 퍼즐마다 id 와 걸음 회로 상태를 씁니다(카탈로그 순서). 읽을 때 id 로 짝짓고, 적히지 않은 퍼즐은 처음 상태입니다. 모르는 id · 같은 id 둘은 거절합니다. */

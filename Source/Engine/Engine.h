@@ -190,7 +190,7 @@ namespace sw
 
     private:
         /**
-         * @brief 코어 범위입니다 — 진단 도구 · 이름 풀 · 로거 · 명령줄(전역 변수) · 크래시 핸들러 · 정적 저장소. 가장 먼저 서고 가장 나중에 사라진다.
+         * @brief 코어 범위입니다 — 진단 도구 · 이름 풀 · 로거 · 명령줄(전역 변수) · 크래시 핸들러 · 콘텐츠 루트. 가장 먼저 서고 가장 나중에 사라진다.
          * @details 멤버 중 맨 앞이라 소멸도 맨 마지막이다(기동이 중간에 멈춰 `shutdown` 없이 소멸해도 위 범위가 먼저 사라진다).
          */
         SubsystemCollection _coreScope;
@@ -227,8 +227,10 @@ namespace sw
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
         float32 _sceneDeltaSeconds;
         uint8   _bGamePaused; ///< 이번 프레임에 게임 시간이 섰는가(`update` 가 프레임에 한 번 정한다 — 오디오와 자막이 같은 값을 본다)
-        /** @brief 이번 프레임 시간(초)입니다(`beginFrame` · `tick` 이 받은 값). 프레임 관찰자 문맥의 `_deltaSeconds` 입니다. */
-        float32 _frameDeltaSeconds;
+        /** @brief 이번 프레임의 게임 시간입니다(`beginFrame` · `update` 가 받은 값). 프레임 관찰자 문맥의 `_deltaTime` 입니다. */
+        GameSeconds _frameDeltaTime;
+        /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */
+        RealSeconds _frameUnscaledDeltaTime;
         /** @brief `requestQuit` 이 정한 종료 코드입니다. */
         ProcessExitCode _exitCode;
         /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 코드를 위 칸으로 옮기고 비운다. */

@@ -1,0 +1,9 @@
+<?asset guid="fb6a1c4147424d73a94a3cd80319fb25"?>
+<!--
+	에디터 팩의 태그 표 — 에디터 코드가 오브젝트에 다는 태그다(계층 창의 폴더). DeclarationTableSubsystem 이 기동 때 읽는다.
+-->
+<Tags>
+	<Tag name="Editor">
+		<Tag name="Folder" />
+	</Tag>
+</Tags>

@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <limits>
@@ -46,7 +47,7 @@ namespace
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerLockedXML = R"(<ScavengerCatalog>
-  <Facility rooms="3" roomsMax="3" lockedChance="1" loopChance="0" fireExits="0"/>
+  <Facility rooms="3" roomsMax="3" lockedChance="1" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2"/>
   <Scrap id="bolt" min="10" max="10"/>
   <Moon id="rust" name="Rust" scrap="0" scrapMax="0"/>
 </ScavengerCatalog>)";
@@ -554,10 +555,11 @@ SW_TEST_CASE_F( ScavengerFacilityTest, GroundScrapRules )
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
 {
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" } );
     sw::ScavengerCatalog locked;
     SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
     sw::GameFlags flags;
-    flags.setFlag( "story.beat" );
+    flags.setFlag( sw::test::declareTestFlag( "story.beat" ) );
     _facility.initialize( locked, flags );
     SW_REQUIRE_TRUE( _facility.createLayout( locked, *locked.findMoon( "rust" ), 7u, 1.0f ) );
     SW_EXPECT_EQUAL( 2, _facility.getLockedDoorCount() );
@@ -568,16 +570,40 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_TRUE( _facility.unlockDoor( "room1" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "entrance", "room1" ) );
     SW_EXPECT_FALSE( _facility.unlockDoor( "room1" ) ); // 이미 열었다
-    SW_EXPECT_TRUE( flags.hasFlag( "unlocked.room1" ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
 
     _facility.clear();
-    SW_EXPECT_FALSE( flags.hasFlag( "unlocked.room1" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( "story.beat" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "story.beat" ) ) );
 
     sw::ScavengerFacility noFlags;
     SW_REQUIRE_TRUE( noFlags.createLayout( locked, *locked.findMoon( "rust" ), 7u, 1.0f ) );
     SW_EXPECT_FALSE( noFlags.unlockDoor( "room1" ) );
     SW_EXPECT_FALSE( noFlags.canTraverse( "entrance", "room1" ) );
+}
+
+/**
+ * @brief [ScavengerCatalogUnlockFlagsTest] 결함: 잠긴 문의 플래그를 코드가 방 id 에 접두를 이어 지어(`unlocked.<방>`) 선언 표와 대조하지 않았다.
+ *        잠길 수 있는 방마다 선언된 플래그를 데이터가 적어야 하고, 모자라거나 선언되지 않은 이름은 로드 오류다
+ */
+SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagForEveryRoom )
+{
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1" } );
+    SW_EXPECT_LOG( "ScavengerCatalog.FacilityUnlockFlagsMissing" );
+    sw::ScavengerCatalog shortList;
+    SW_EXPECT_FALSE( shortList.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="3" roomsMax="3" lockedChance="0.5" unlockFlags="scavengerTest.unlocked.room1"/>
+  <Moon id="rust" name="Rust"/></ScavengerCatalog>)",
+                                                     "ScavengerShort" ) );
+
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    sw::ScavengerCatalog typo;
+    SW_EXPECT_FALSE( typo.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="2" roomsMax="2" lockedChance="0.5" unlockFlags="scavengerTest.unlockd.room1"/>
+  <Moon id="rust" name="Rust"/></ScavengerCatalog>)",
+                                                "ScavengerTypo" ) );
+
+    sw::ScavengerCatalog unlocked; // 잠기지 않는 시설은 플래그가 없어도 된다
+    SW_EXPECT_TRUE( unlocked.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="3" roomsMax="3"/><Moon id="rust" name="Rust"/></ScavengerCatalog>)", "ScavengerUnlocked" ) );
 }
 
 /**

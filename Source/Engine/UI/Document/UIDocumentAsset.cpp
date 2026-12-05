@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -40,6 +41,11 @@ namespace sw
             static constexpr utf8   kItemElement[]           = "item";
             static constexpr utf8   kFragmentProperty[]      = "_document";
             static constexpr uint32 kMaxFragmentDepth        = 16; ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
+            /**
+             * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
+             * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
+             */
+            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, 64 };
 
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
@@ -56,10 +62,23 @@ namespace sw
                     return false;
                 }
 
-                /** @brief 구조체나 컨테이너 필드 요소 @p source 를 @p destinationParent 아래로 옮겨 적고, 그 안의 바인딩 속성은 분리해 @p inoutNode 에 모읍니다. */
-                void copyPropertyElement( const XMLNode& source, const XMLNode& destinationParent, const string& path,
-                                          UIDocumentNode& inoutNode ) const
+                /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
+                bool failIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
                 {
+                    if ( kDocumentLimits.allowsDepth( depth ) )
+                        return false;
+                    fixed_string<constant::buffer::kMax256> message;
+                    message.assignFormatTruncated( "'%#' is nested deeper than %# elements", element.getName(), kDocumentLimits._maxDepth );
+                    fail( context, element, message );
+                    return true;
+                }
+
+                /** @brief 구조체나 컨테이너 필드 요소 @p source 를 @p destinationParent 아래로 옮겨 적고, 그 안의 바인딩 속성은 분리해 @p inoutNode 에 모읍니다. */
+                [[nodiscard]] bool copyPropertyElement( const XMLNode& source, const XMLNode& destinationParent, const string& path,
+                                                        UIDocumentNode& inoutNode, const uint32 depth, ValidationContext& context ) const
+                {
+                    if ( failIfTooDeep( source, depth, context ) )
+                        return false;
                     const XMLNode destination = destinationParent.appendChild( source.getName() );
                     for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                     {
@@ -79,13 +98,23 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> childPath;
                         childPath.appendFormat( "%#.%#", path, child.getName() );
-                        copyPropertyElement( child, destination, string( childPath.view() ), inoutNode );
+                        if ( copyPropertyElement( child, destination, string( childPath.view() ), inoutNode, depth + 1, context ) == false )
+                            return false;
                     }
+                    return true;
                 }
 
-                /** @brief 위젯 요소 @p element 를 노드로 파싱해 문서 끝에 붙이고(자식은 그 뒤에), 그 인덱스를 @p outIndex 에 적습니다. */
-                [[nodiscard]] bool parseWidget( const XMLNode& element, uint32& outIndex, ValidationContext& context ) const
+                /** @brief 위젯 요소 @p element(깊이 @p depth)를 노드로 파싱해 문서 끝에 붙이고(자식은 그 뒤에), 그 인덱스를 @p outIndex 에 적습니다. */
+                [[nodiscard]] bool parseWidget( const XMLNode& element, const uint32 depth, uint32& outIndex, ValidationContext& context ) const
                 {
+                    if ( failIfTooDeep( element, depth, context ) )
+                        return false;
+                    if ( kDocumentLimits.allowsCounted( _pAsset->_listNode.size() + 1 ) == false )
+                    {
+                        fixed_string<constant::buffer::kMax256> message;
+                        message.assignFormat( "document has more than %# widgets", kDocumentLimits._maxCount );
+                        return fail( context, element, message );
+                    }
                     const utf8*     pTag  = element.getName();
                     const TypeInfo* pType = findWidgetType( pTag );
                     if ( pType == nullptr )
@@ -134,7 +163,8 @@ namespace sw
                             message.assignFormat( "'%#' has unknown element <%#>", pTag, pChildName );
                             return fail( context, child, message );
                         }
-                        copyPropertyElement( child, propertyRoot, string( pChildName ), node );
+                        if ( copyPropertyElement( child, propertyRoot, string( pChildName ), node, depth + 1, context ) == false )
+                            return false;
                     }
 
                     if ( pType->isDerivedFrom( UserWidget::StaticType() ) )
@@ -176,7 +206,7 @@ namespace sw
                     for ( const XMLNode& child : listChildWidget )
                     {
                         uint32 childIndex{ 0 };
-                        if ( parseWidget( child, childIndex, context ) == false )
+                        if ( parseWidget( child, depth + 1, childIndex, context ) == false )
                             return false;
                         _pAsset->_listNode[outIndex]._listChildIndex.push_back( childIndex );
                     }
@@ -195,7 +225,7 @@ namespace sw
                 [[nodiscard]] bool parseRootWidget( const XMLNode& element, ValidationContext& context ) const
                 {
                     uint32 rootIndex{ 0 };
-                    return parseWidget( element, rootIndex, context );
+                    return parseWidget( element, 1, rootIndex, context );
                 }
 
                 /** @brief 스타일 시트 목록(`<item>경로</item>`)을 읽습니다. */
@@ -490,6 +520,8 @@ namespace sw
         if ( AssetComposer::compose( sourceText, path, composeContext, flatText, bComposed ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
         const string_view text = bComposed ? string_view( flatText ) : sourceText;
+        if ( Internal::kDocumentLimits.allowsByteCount( text.size() ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is larger than the document byte limit", path } );
 
         XMLDocument document;
         if ( document.parse( text, path ) == false )
@@ -557,8 +589,6 @@ namespace sw
             return {};
         // 블록은 생성자를 부르는 동안만 `MemoryBlock` 이 쥐고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
         MemoryBlock block = MemoryBlock::allocate( type._size );
-        if ( block.get() == nullptr )
-            return {};
         (void)pCtor->_invoker( block.get(), TaskArgs{} );
         return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
     }

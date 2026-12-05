@@ -25,7 +25,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 

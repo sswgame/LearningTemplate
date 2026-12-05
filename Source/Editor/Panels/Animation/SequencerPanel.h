@@ -11,7 +11,7 @@
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Animation/Model/SequencerViewModel.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw

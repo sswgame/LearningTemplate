@@ -2,7 +2,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Core/Base/LowLevelReporterSlot.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"

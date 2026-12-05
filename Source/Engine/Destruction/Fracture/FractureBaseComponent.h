@@ -342,7 +342,7 @@ namespace sw
         void removeDebrisBody( uint32 groupID );
         /** @brief 받는 쪽이면 현재 상태의 (사건 수, 해시)를 최근 해시 테이블에 기록합니다. */
         void recordRecentStateHash();
-        /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. 쌓는 길은 이것 하나다. */
+        /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. */
         void queuePending( FracturePendingDamage&& pending );
 
     private:
@@ -378,15 +378,15 @@ namespace sw
         SharedAssetRef<DestructionProfile>        _pProfile;        ///< 상태를 시작할 때 받은 프로필(공유 캐시의 한 벌). 구조 상태는 그때의 값을 따로 든다
         SW_CODEC_STATE DestructionState           _state;
         SW_TRANSIENT DestructionEventLog          _eventLog;
-        SW_TRANSIENT vector<optional<FractureGroupPose>> _listEventGroupPose; ///< `_eventLog` 와 같은 인덱스다. 맞은 떨어진 그룹의 적용 직전 자세다(없으면 비어 있다).
-        SW_TRANSIENT FractureNetworkSync                 _networkSync;        ///< 최근 상태 해시, `driveGroup` 의 자세 목표, 스냅샷 형식이다.
-        SW_TRANSIENT vector<uint8> _restoredSnapshotBytes;                    ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
-        SW_TRANSIENT LockedSwapQueue<FracturePendingDamage> _pendingDamage;   ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다)
-        SW_TRANSIENT vector<PhysicsBodyHandle> _listLeafStaticBody;           ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
-        SW_CODEC_STATE vector<FractureGroupState> _listRuntime;               ///< 그룹 번호 오름차순이다.
-        SW_TRANSIENT vector<BoneTransform> _listPiecePose;                    ///< 잎마다 본 로컬 변환이다.
-        SW_TRANSIENT vector<uint32>      _listRuntimeOfLeaf;                  ///< 잎에서 `_listRuntime` 인덱스로 가는 테이블이다(그때마다 다시 만든다).
-        SW_TRANSIENT FractureRenderUnits _renderUnits;                        ///< 스킨드 메시 둘과 베이크한 정적 메시 둘이다.
+        SW_TRANSIENT vector<optional<FractureGroupPose>> _listEventGroupPose;      ///< `_eventLog` 와 같은 인덱스다. 맞은 떨어진 그룹의 적용 직전 자세다(없으면 비어 있다).
+        SW_TRANSIENT FractureNetworkSync                 _networkSync;             ///< 최근 상태 해시, `driveGroup` 의 자세 목표, 스냅샷 형식이다.
+        SW_TRANSIENT vector<uint8> _restoredSnapshotBytes;                         ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
+        SW_TRANSIENT BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
+        SW_TRANSIENT vector<PhysicsBodyHandle> _listLeafStaticBody;                ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
+        SW_CODEC_STATE vector<FractureGroupState> _listRuntime;                    ///< 그룹 번호 오름차순이다.
+        SW_TRANSIENT vector<BoneTransform> _listPiecePose;                         ///< 잎마다 본 로컬 변환이다.
+        SW_TRANSIENT vector<uint32>      _listRuntimeOfLeaf;                       ///< 잎에서 `_listRuntime` 인덱스로 가는 테이블이다(그때마다 다시 만든다).
+        SW_TRANSIENT FractureRenderUnits _renderUnits;                             ///< 스킨드 메시 둘과 베이크한 정적 메시 둘이다.
         SW_TRANSIENT TComponentHandle<MeshComponent> _intactMesh;
         SW_TRANSIENT ComponentHandle                 _intactBody;     ///< 3D 는 `RigidBodyComponent`, 2D 는 `RigidBody2DComponent` 라 타입 없는 핸들로 둔다
         SW_TRANSIENT float3                          _objectPosition; ///< 쪼갤 때의 오브젝트 자세(메시 공간 → 월드)

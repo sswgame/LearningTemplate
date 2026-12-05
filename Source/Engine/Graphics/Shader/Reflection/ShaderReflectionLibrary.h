@@ -92,7 +92,7 @@ namespace sw
     /**
      * @class ShaderReflectionManifestCache
      * @brief 읽은 리플렉션 매니페스트(매니페스트 경로 → 항목)와 비운 횟수입니다. 셰이더 서브시스템(`ShaderCacheSubsystem`)이 값으로 들고 `ShaderReflectionLibrary` 의 조회가 찾아 씁니다.
-     * @details 예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 매니페스트는 셰이더 층의 쿠킹본이라 셰이더 캐시와 수명이 같다
+     * @details 매니페스트는 셰이더 층의 쿠킹본이라 셰이더 캐시와 수명이 같다
      *          (언리얼 `FShaderCodeLibrary` 가 셰이더 라이브러리 · 그 메타데이터를 셰이더 쪽 객체로 드는 자리). 여러 스레드가 함께 써도 된다(안에서 잠근다).
      */
     class SW_API ShaderReflectionManifestCache

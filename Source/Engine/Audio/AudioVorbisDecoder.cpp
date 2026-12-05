@@ -259,7 +259,7 @@ namespace sw
             if ( frameCount <= 0 )
                 break;
             const size_t chunkSampleCount = static_cast<size_t>( frameCount ) * static_cast<size_t>( info.channels );
-            if ( AudioPCM::isWithinDecodeLimit( listSample.size() * sizeof( int16 ), chunkSampleCount * sizeof( int16 ) ) == false )
+            if ( AudioPCM::kDecodeLimits.allowsAppendedBytes( listSample.size() * sizeof( int16 ), chunkSampleCount * sizeof( int16 ) ) == false )
             {
                 stb_vorbis_close( pVorbis );
                 return false;

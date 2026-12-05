@@ -185,7 +185,7 @@ namespace sw::editor
         [[nodiscard]] bool load( string_view text, SerializeFormat format );
 
         /**
-         * @brief 상대 텍스처 경로(예: "editor/textures_raw/splash.png")에 맞는 규칙을 찾습니다.
+         * @brief 원본 id(예: "raw/editor/textures/splash.png")에 맞는 규칙을 찾습니다.
          * @details 조건 있는 규칙은 하나만 맞아야 하고 둘 이상 맞으면 `_error` 를 채웁니다(순서로 고르지 않는다). 조건 있는 규칙이 하나도 맞지 않으면
          *          조건 없는 규칙(나머지 규칙)이 받고, 그것도 없으면 `_bMatched` 가 거짓이며 기본 규칙입니다.
          */
@@ -204,11 +204,11 @@ namespace sw::editor
         const vector<TextureImportRule>& getRules() const { return _listRule; }
         /** @brief 이름(대소문자 무시)의 규칙입니다. 없으면 nullptr 입니다 — 경로가 아니라 이름으로 규칙을 고르는 쪽(공유 원본 폴더 · 옷차림 아틀라스 맵)이 쓴다. */
         [[nodiscard]] const TextureImportRule* findRuleByName( string_view ruleName ) const;
-        /** @brief 공유 원본 폴더 이름입니다(`textures_raw/_shared/<규칙>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
+        /** @brief 공유 원본 폴더 이름입니다(`Content_Raw/<x>/textures/_shared/<규칙>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
         static constexpr string_view kSharedFolderName = "_shared";
         /** @brief 규칙이 없을 때(설정 파일 없음)의 공유 원본 폴더 이름입니다. */
         static constexpr string_view kSharedDefaultRuleName = "default";
-        /** @brief 규칙 @p ruleName 으로 임포트할 공유 원본의 경로입니다(`<x>/textures_raw/_shared/<소문자 규칙>/<키><확장자>`). */
+        /** @brief 규칙 @p ruleName 으로 임포트할 공유 원본의 경로입니다(결과 쪽 도메인 폴더 `Content/<x>` → `Content_Raw/<x>/textures/_shared/<소문자 규칙>/<키><확장자>`). */
         static AbsolutePath makeSharedSourcePath( const AbsolutePath& domainFolder, string_view ruleName, string_view key, string_view extension );
         /**
          * @brief 경로로 규칙을 고르는 칸(이름 · 조건)만 적은 글입니다. 규칙의 압축 설정은 들지 않는다.

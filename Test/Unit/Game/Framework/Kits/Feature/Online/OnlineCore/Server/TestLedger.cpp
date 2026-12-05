@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
@@ -195,6 +196,34 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 105 ), pGold->_issued );
+}
+
+/**
+ * @brief [LedgerTest] 감사는 잔액 키의 보유자 종류로 센다 — 모르는 접두의 잔액 레코드는 음수 맡김이 아니라 읽지 못한 레코드이고 균형이 깨진다
+ * @details 변이: 계정 접두만 보고 나머지를 맡김으로 세면 `_negativeEscrowCount` 가 1 이 되고 `_unreadableRecordCount` 단언이 진다.
+ */
+SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderKind )
+{
+    sw::MemoryServiceDatabase database;
+    sw::LedgerTransferResult  result;
+    SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 10, "test/grant.audit" ), result ) == sw::LedgerResult::Ok );
+    expectAuditBalanced( database );
+
+    sw::LedgerBalanceRecord stray;
+    stray._amount = -3;
+    sw::ServiceTransaction write;
+    write.put( sw::Ledger::getBalanceTable(), "debt/0000000000000065/gold", stray, sw::ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( database.commit( write ) == sw::ServiceStoreResult::Ok );
+
+    sw::LedgerAuditReport report;
+    SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._unreadableRecordCount );
+    SW_EXPECT_EQUAL( 0, report._negativeEscrowCount );
+    SW_EXPECT_EQUAL( 0, report._debtBalanceCount );
+    SW_EXPECT_FALSE( report.isBalanced() );
+    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
+    SW_REQUIRE_TRUE( pGold != nullptr );
+    SW_EXPECT_EQUAL( int64( 10 ), pGold->_held ); // 읽지 못한 레코드는 보유에 더하지 않는다
 }
 
 /**

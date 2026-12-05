@@ -24,7 +24,7 @@ namespace sw
      *          `UE::FMutex`(짧게 스핀한 뒤 주소 대기로 잠드는 잠금)로 옮긴 것과 같은 선택이다(상태 셋은 Drepper "Futexes Are Tricky" 의 mutex3).
      *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `ScopedLock<SpinLock>`(`ScopedLock.h`).
      *          교착 검출기 · 쥔 잠금 수는 거치지 않는다(다툼 없는 경로가 원자 연산 하나라 알림 비용이 구간보다 크다).
-     *          상수 초기화된다(`LifetimeScope` 가 정적 객체 소멸자 안에서도 쓴다).
+     *          상수 초기화된다(정적 객체 소멸자 안에서도 쓸 수 있다).
      */
     class SW_CAPABILITY( "SpinLock" ) SpinLock
     {

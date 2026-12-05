@@ -1,0 +1,136 @@
+#include "pch.h"
+
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
+#include "Core/Module/ModuleBuildID.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+
+namespace sw
+{
+    namespace
+    {
+        constexpr uint8  kScopeCount       = static_cast<uint8>( ModuleSubsystemScope::Engine ) + 1; ///< 범위 열거자 수
+        constexpr uint32 kBuildIDHexDigits = sizeof( uint64 ) * 2;                                   ///< 빌드 id 글의 16진 자리 수
+    } // namespace
+
+    ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )
+        : _pProcessScope{ &processScope }
+        , _pEngineScope{ &engineScope }
+        , _hostMask{ hostMask }
+        , _mapHead{}
+        , _mapAttachedObject{}
+        , _mountedLocator{ *this, ModuleLocatorKind::GameModules }
+        , _hostModuleLocator{ *this, ModuleLocatorKind::HostModules }
+    {
+    }
+
+    optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
+    {
+        vector<const void*>                          listImageAddress;
+        const ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+        if ( pHost != nullptr )
+        {
+            // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다(겹친 이미지는 접을 때 한 번만 센다).
+            for ( const auto& entry : pHost->_mapHead )
+            {
+                if ( entry.second._pTypeHead != nullptr )
+                    listImageAddress.push_back( entry.second._pTypeHead );
+                if ( entry.second._pEnumHead != nullptr )
+                    listImageAddress.push_back( entry.second._pEnumHead );
+            }
+            for ( const auto& entry : pHost->_mapAttachedObject )
+            {
+                if ( entry.second.empty() == false )
+                    listImageAddress.push_back( entry.second.front() );
+            }
+        }
+        return ModuleBuildID::foldBuildID( listImageAddress );
+    }
+
+    string ModuleRegistrationHostSubsystem::findThisBuildIDText()
+    {
+        const optional<uint64> buildID = findThisBuildID();
+        if ( buildID.has_value() == false )
+            return string{};
+        StringBuilder<constant::buffer::kMax32> text;
+        text.appendFormat( "%#", Fmt( *buildID, Format().hex().width( kBuildIDHexDigits ).zeroPad() ) );
+        return string{ text.c_str() };
+    }
+
+    SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( uint8 scope ) const
+    {
+        return scope == static_cast<uint8>( ModuleSubsystemScope::Process ) ? *_pProcessScope : *_pEngineScope;
+    }
+
+    bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemRegistrar* pHead )
+    {
+        // 사슬은 나중에 만든 것이 앞이다 — 만든 순서(정적 초기화 순서)로 더한다. 초기화 순서는 그와 상관없이 의존이 정한다.
+        vector<const ModuleSubsystemRegistrar*> listRegistrar;
+        for ( const ModuleSubsystemRegistrar* pRegistrar = pHead; pRegistrar != nullptr; pRegistrar = pRegistrar->getNext() )
+        {
+            listRegistrar.push_back( pRegistrar );
+        }
+        bool bMounted = true;
+        for ( uint8 scope = 0; scope < kScopeCount; ++scope )
+        {
+            SubsystemCollection& target        = resolveScope( scope );
+            bool                 bHasRegistrar = false;
+            for ( const ModuleSubsystemRegistrar* pRegistrar : listRegistrar )
+            {
+                bHasRegistrar = bHasRegistrar || static_cast<uint8>( pRegistrar->getTargetScope() ) == scope;
+            }
+            if ( bHasRegistrar == false )
+                continue;
+            // 같은 모듈을 내리지 않고 다시 올리면 앞 이미지의 서브시스템이 남는다 — 올리는 쪽의 잘못이라 덮지 않고 알린다.
+            if ( target.findChildScope( moduleName ) != nullptr )
+            {
+                SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleMountedSubsystemsAgain", "Module '%#' mounted its subsystems again without unloading - the earlier image's subsystems stay", moduleName );
+                bMounted = false;
+                continue;
+            }
+            SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
+            for ( size_t index = listRegistrar.size(); index > 0; --index )
+            {
+                if ( static_cast<uint8>( listRegistrar[index - 1]->getTargetScope() ) == scope )
+                    listRegistrar[index - 1]->addTo( moduleScope );
+            }
+            if ( moduleScope.initializeAll( _hostMask ) == false )
+            {
+                SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed", "Module '%#' subsystems failed: %#", moduleName, moduleScope.getError().c_str() );
+                target.unmountChildScope( moduleName );
+                bMounted = false;
+            }
+        }
+        return bMounted;
+    }
+
+    void ModuleRegistrationHostSubsystem::unmountModule( string_view moduleName )
+    {
+        // 엔진 범위 쪽이 프로세스 범위 쪽을 찾을 수 있다 — 매단 반대 순서로 뗀다.
+        _pEngineScope->unmountChildScope( moduleName );
+        _pProcessScope->unmountChildScope( moduleName );
+    }
+
+    void* ModuleRegistrationHostSubsystem::findForModule( uint64 typeHash, ModuleLocatorKind kind ) const
+    {
+        void* pFound = _pProcessScope->findInMounted( typeHash );
+        if ( pFound == nullptr )
+            pFound = _pEngineScope->findInMounted( typeHash );
+        if ( pFound != nullptr || kind == ModuleLocatorKind::GameModules )
+            return pFound; // 게임 모듈은 호스트 모듈에 보이는 서브시스템을 찾지 못한다 — 호스트 전용의 경계
+        // 엔진 범위(기동 단계) → 서비스 → 코어 → 호스트 범위. 선언한 서브시스템이 어느 범위에 섰든 찾는다.
+        for ( const ISubsystemLocator* pScope = _pEngineScope; pScope != nullptr; pScope = pScope->getParentScope() )
+        {
+            pFound = pScope->findHostModuleVisibleInScope( typeHash );
+            if ( pFound != nullptr )
+                return pFound;
+        }
+        return nullptr;
+    }
+} // namespace sw

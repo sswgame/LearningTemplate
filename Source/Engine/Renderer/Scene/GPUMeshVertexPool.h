@@ -31,8 +31,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
-#include "Core/Memory/IdentityToken.h"
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -181,7 +181,6 @@ namespace sw
         uint32                      _liveVertexCount;
         vector<PendingCopy>         _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer>   _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
-        uint8                       _bUploadRetry : 1;  ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있다. 다음 update 가 집합이 같아도 다시 채운다
-        [[maybe_unused]] uint8      _reserved     : 7;
+        RHIRetryTracker<>           _uploadRetry;       ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
     };
 } // namespace sw

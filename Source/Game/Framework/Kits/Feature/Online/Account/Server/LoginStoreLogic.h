@@ -13,6 +13,7 @@
  *          - `login_account_secret`: `<계정 16진>/<제공자>` 에서 연동 비밀(암호화된 refresh token)로 가는 테이블이다. 같은 제공자로 로그인할 때마다 덮어쓴다.
  *          - `account_after_delete`: 계정 16진 키이며 값은 없다. 지운 계정 중 키트 훅(`IAfterDeleteAccount`)을 아직 다 돌리지 못한 계정이다. 계정 지우기와 한 트랜잭션에 넣고,
  *            모든 훅이 Ok 를 낸 회차에 지운다.
+ *          - `account_after_delete_replay`: 키트 이름에서 그 훅의 다시 돌기 진행(`ServiceBackfillRecord`, 판 · 커서 · 끝 표지)으로 가는 테이블이다. 판이 오른 훅만 쓴다(`replayAfterDeleteAccount`).
  *          - `login_revoke_queue`: `<제공자>/<계정 16진>` 에서 암호화된 연동 비밀로 가는 테이블이다. 탈퇴 정리와 연동 해제가 비밀을 여기로 옮기고, 서비스가 제공자에 철회한 뒤 지운다.
  *
  *          레코드의 첫 바이트는 형식 버전(1)이며 다른 버전은 읽지 않는다. 비밀번호, 장치 비밀, 외부 주체는 다이제스트만 저장한다.
@@ -24,6 +25,7 @@
  *          읽기와 커밋 사이가 벌어져도 낙관적 버전 조건이 정합성을 지킨다 — 커밋이 다시 읽은 솔트 · 매개변수가 해시한 것과 같으면 계산한 해시를 그대로 쓰고, 다르면 해시 단계로 돌아간다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
@@ -43,7 +45,6 @@ namespace sw
 {
     enum class ServiceStoreResult : uint8;
 
-    class IAfterDeleteAccount;
     class IServiceStoreConnection;
     class ServiceTransaction;
 
@@ -184,7 +185,17 @@ namespace sw
          *          그 뒤 지운 계정마다 키트 훅 @p listAfterDeleteAccount 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
-        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
+        int32 deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount );
+        /**
+         * @brief 판이 오른 탈퇴 훅(@p listAfterDeleteAccount 중 판 2 이상)을 탈퇴를 마친 계정 모두에 한 번 다시 부릅니다. 한 호출은 묘비 한 쪽(@p maxCount 개)까지 부른다.
+         * @details 대상은 원장 묘비(`Ledger::readDeletedAccounts`)뿐이다. 살아 있는 계정과 유예 중인 탈퇴 예약은 묘비가 없어 부르지 않는다.
+         *          훅마다 판 있는 백필(`ServiceBackfillRecord`, 진행은 `account_after_delete_replay` 의 키트 이름 줄)이다. 훅이 한 계정이라도 Ok 가 아니면 그 쪽의 진행을 적지 않고
+         *          그 결과로 멈춘다(다음 회차가 그 쪽을 처음부터 다시 부른다, 훅은 멱등). 다른 서버가 그사이 진행을 옮겼으면 Conflict 다. 저장소 스레드에서 부른다.
+         * @param rollout 순차 배포 창. 판을 처음 본 뒤 이 안에 끝난 바퀴는 다시 돌아, 옛 빌드가 대기열로 옛 판 훅만 부른 탈퇴까지 덮는다
+         * @param outbDone 판이 오른 훅이 모두 끝 표지를 세웠으면 참이다. 다시 불러도 읽기만 하고 훅을 부르지 않는다.
+         */
+        [[nodiscard]] static ServiceStoreResult replayAfterDeleteAccount( IServiceStoreConnection& connection, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount, int32 maxCount,
+                                                                          Duration rollout, UnixMilliseconds now, bool& outbDone );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
         void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
@@ -213,7 +224,7 @@ namespace sw
         LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
         LoginServiceResult deleteAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
-        void runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
+        void runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount );
 
     private:
         ServiceReadSetConnection    _connection; ///< 읽은 레코드(프로필 · 게스트 · 외부 연결)를 다음 커밋의 조건으로 붙인다 — 손으로 `requireVersion` 을 걸지 않는다

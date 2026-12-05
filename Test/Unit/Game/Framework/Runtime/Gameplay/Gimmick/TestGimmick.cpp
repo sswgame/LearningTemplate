@@ -19,6 +19,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 using namespace sw;
@@ -758,24 +759,59 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
     SW_EXPECT_EQUAL( 0, rig.getProgress() );
 }
 
+/** @brief [GimmickTest] 결함: 사건 트리거(Interaction · Damage)가 저장 상태의 쌓인 사건 수에 그대로 더해 int32 가 넘쳤다. 상한 밖 값은 옮기지 않는다 */
+SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickState       saved;
+    rig._circuit.saveState( saved );
+    for ( GimmickNodeState& node : saved._listNode )
+    {
+        if ( node._id == hashed_string( "a" ).getHash() )
+            node._listIntState[1] = MathUtil::kMaxInt32;
+    }
+    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
+    SW_EXPECT_FALSE( result._bApplied );
+}
+
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
+    const FlagName             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
     GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     vector<GimmickFlagBinding> listBinding;
-    GimmickFlagBinding::collect( rig._circuit, listBinding );
+    SW_REQUIRE_TRUE( GimmickFlagBinding::collect( rig._circuit, listBinding ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listBinding.size() );
-    SW_EXPECT_TRUE( listBinding[0]._flag == hashed_string( "opened" ) );
+    SW_EXPECT_TRUE( listBinding[0]._flag == opened );
     GameFlags flags;
     SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
     (void)rig.press( "go" );
     SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) );
-    SW_EXPECT_TRUE( flags.hasFlag( "opened" ) );
+    SW_EXPECT_TRUE( flags.hasFlag( opened ) );
     SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) );
     rig._circuit.resetToInitial();
     SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
-    SW_EXPECT_FALSE( flags.hasFlag( "opened" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( opened ) );
+}
+
+/** @brief [GimmickTest] 결함: Flag 노드의 플래그를 회로를 묶을 때야 대조해 카탈로그 읽기는 오타를 받았다. 선언되지 않은 플래그는 회로 읽기 오류이고 그 노드가 출처다 */
+SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickDef def;
+    def.addNode( hashed_string( "done" ), hashed_string( "Flag" ) ).setParam( hashed_string( "flag" ), "gimmickTest.undeclaredOpened" );
+    ValidationContext issues;
+    SW_EXPECT_FALSE( Gimmick::validate( def, registry, issues ) );
+    SW_REQUIRE_FALSE( issues.getIssues().empty() );
+    SW_EXPECT_TRUE( issues.getIssues()[0]._message.find( "not a flag declared" ) != string::npos );
+    SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "done" ).getHash() ), issues.getIssues()[0]._sourceID );
+
+    (void)sw::test::declareTestFlag( "gimmickTest.undeclaredOpened" );
+    ValidationContext declaredIssues;
+    SW_EXPECT_TRUE( Gimmick::validate( def, registry, declaredIssues ) );
 }
 
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */

@@ -1,6 +1,6 @@
 /**
  * @file ModelImporter.h
- * @brief glTF 2.0 모델 원본(`models_raw/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 `models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
+ * @brief glTF 2.0 모델 원본(`Content_Raw/<x>/models/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 `Content/<x>/models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -198,7 +198,7 @@ namespace sw::editor
      *          클립의 반복, 알림, 커브는 원본 옆의 부가 데이터 `<y>.clips.json` 이 정하며 원본 해시에 섞인다. 옆 폴더는 임포트할 때마다 지우고 다시 쓴다.
      *
      *          VRM 은 머티리얼에 MToon 값이 있다(0.x 는 `extensions.VRM`, 1.0 은 `VRMC_materials_mtoon`). 본 메시는 (머티리얼, 1인칭 가시성)마다 구간(`SECT`)을 갖고,
-     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/models/_shared/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `<x>/textures_raw/_shared/<규칙>/` 로 꺼낸다(`ModelImportMaterial`).
+     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/models/_shared/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/_shared/<규칙>/` 로 꺼낸다(`ModelImportMaterial`).
      *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀어 옆 폴더의 `<y>.avatar.xml` 에 쓰고, 표정 · 스프링 본은 얼굴 리그 · 후처리 리그로도 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *
@@ -207,8 +207,11 @@ namespace sw::editor
      */
     struct ModelImporter
     {
-        /** @brief 모델 원본을 두는 폴더 이름입니다. 쿠킹은 이 폴더를 팩에서 뺍니다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). 원본 확장자는 `AssetIdentityRules::isImportSource( kRawFolder, … )` 가 답한다. */
-        static constexpr string_view kRawFolder = "models_raw";
+        /**
+         * @brief 모델 원본(`raw/<도메인>/models/…`)과 임포트 결과(`<도메인>/models/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더).
+         * @details 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다.
+         */
+        static constexpr string_view kImportFolder = "models";
 
         /** @brief glTF 파일 하나를 메시, 스켈레톤, 부착 메시, 클립으로 읽습니다. 파일은 쓰지 않습니다. 규칙이나 부가 데이터가 잘못되었으면 false 입니다. */
         [[nodiscard]] static bool readModelAsset( const AbsolutePath& sourcePath, const ModelImportRule& rule, ModelImportResult& outResult, TaskSubsystem* pTaskManager = nullptr );
@@ -226,15 +229,15 @@ namespace sw::editor
         [[nodiscard]] static bool transferBodySurface( const BakeStageKey<BodySurfaceTransfer>& key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh );
 
         /**
-         * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. `models_raw/` 아래의 원본을 옆 `models/` 의 `.mesh` 로 만듭니다.
-         * @details 임포트한 `.mesh` 를 쓰면 다음 감시 이벤트로 들어오고, 메시 캐시가 그 즉시 다시 읽는다. `models_raw/` 밖의 원본은 경고만 한다.
+         * @brief 핫 리로드가 넘긴 파일 가운데 모델 원본을 임포트합니다. 원본 트리의 `models/` 아래 원본을 결과 트리 같은 자리의 `.mesh` 로 만듭니다.
+         * @details 임포트한 `.mesh` 를 쓰면 다음 감시 이벤트로 들어오고, 메시 캐시가 그 즉시 다시 읽는다. 원본 트리의 `models/` 밖 원본은 경고만 한다.
          *          바뀐 원본만 임포트한다(`AssetImportDigestUtil::importSources`). 루트 전체의 대조는 `importAllModels`(`App --import-models`)가 한다.
          *          워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 모델 원본은 임포트했든 경고만 했든 처리한 것이고 `.mesh` 는 처리하지 않은 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
-         * @brief 콘텐츠 루트 아래 모든 `models_raw/` 의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 원본을 임포트합니다.
+         * @brief 원본 트리(`Content_Raw`)의 모든 `models/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 원본을 임포트합니다.
          * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 텍스처와 같은 스탬프 형식과 판정을 쓴다. 원본마다 @p config 에서 규칙을 고른다.
          *          @p assetPaths 는 워커의 임포트가 산출물을 에셋 id 로 바꿀 때 쓴다(부른 스레드가 찾아 넘긴다).
          */
@@ -245,7 +248,7 @@ namespace sw::editor
          */
         static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary );
 
-        /** @brief 원본 경로에 해당하는 메시 경로를 만듭니다(`<x>/models_raw/<y>.glb` → `<x>/models/<y>.mesh`). `models_raw/` 구간이 없으면 빈 문자열입니다. */
+        /** @brief 원본 경로에 해당하는 메시 경로를 만듭니다(`Content_Raw/<x>/models/<y>.glb` → `Content/<x>/models/<y>.mesh`). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다. */
         static AbsolutePath makeImportedModelPath( const AbsolutePath& rawModelPath );
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );

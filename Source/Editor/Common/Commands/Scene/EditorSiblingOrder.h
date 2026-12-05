@@ -4,9 +4,10 @@
  * @details ImGui 를 쓰지 않으므로 EditorTest 가 테스트한다.
  */
 #pragma once
-#include "Core/Base/StepDirection.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw
 {

@@ -15,10 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from verify.affected_scenarios import Reach, collect_references, find_asset_reach, find_source_reach, map_meta_identities, resolve_token, select_reached  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
-IMPORTED = [ImportedFolder("models", "models_raw", (".glb",), (".mesh",), True)]
+IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
+SOURCE = IMPORTED[0].make_source_path("game/g", "tree.glb")   # 원본 자리는 배치 규칙으로 짓는다
 GUID = "a45146ba951afbe1d718e7011b81f425"
 CONTENT = frozenset({"game/g/automation/walk.scenario.xml", "game/g/automation/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",
-                     "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", "game/g/models_raw/tree.glb", "game/g/textures/wall.png"})
+                     "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", SOURCE, "game/g/textures/wall.png"})
 TEXT = {
     "game/g/automation/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
     "game/g/automation/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
@@ -31,20 +32,20 @@ REFERENCES = {path: collect_references(path, text, CONTENT, {GUID: "game/g/textu
 
 class ScenarioReachTest(unittest.TestCase):
     def test_imported_product_resolves_to_its_source(self) -> None:
-        self.assertEqual(resolve_token("game/g/models/tree_leaf.mesh", CONTENT, IMPORTED), "game/g/models_raw/tree.glb")
+        self.assertEqual(resolve_token("game/g/models/tree_leaf.mesh", CONTENT, IMPORTED), SOURCE)
         self.assertIsNone(resolve_token("game/g/models/treehouse.mesh", CONTENT, IMPORTED))
 
     def test_output_guid_resolves_to_its_source_without_the_output(self) -> None:
         source_guid = "0123456789abcdef0011223344556677"
         output_guid = "a1b2c3d4e5f60718293a4b5c6d7e8f90"   # 표의 줄 — 이름에서 짐작하지 않는다
-        meta_text = make_meta_text("game/g/models_raw/tree.glb", source_guid, outputs=((".mesh", output_guid),))
-        map_guid = map_meta_identities("game/g/models_raw/tree.glb.meta", meta_text)
-        self.assertEqual(map_guid, {source_guid: "game/g/models_raw/tree.glb", output_guid: "game/g/models_raw/tree.glb"})
-        self.assertEqual(collect_references("game/g/maps/a.scene.xml", f'<Mesh mesh="guid:{output_guid}"/>', CONTENT, map_guid, IMPORTED), {"game/g/models_raw/tree.glb"})
-        self.assertEqual(map_meta_identities("game/g/models_raw/tree.glb.meta", "<NotMeta/>"), {})
+        meta_text = make_meta_text(SOURCE, source_guid, outputs=((".mesh", output_guid),))
+        map_guid = map_meta_identities(SOURCE + ".meta", meta_text)
+        self.assertEqual(map_guid, {source_guid: SOURCE, output_guid: SOURCE})
+        self.assertEqual(collect_references("game/g/maps/a.scene.xml", f'<Mesh mesh="guid:{output_guid}"/>', CONTENT, map_guid, IMPORTED), {SOURCE})
+        self.assertEqual(map_meta_identities(SOURCE + ".meta", "<NotMeta/>"), {})
 
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:
-        for changed in ("engine/shaders/light.hlsli", "game/g/models_raw/tree.glb", "game/g/models_raw/tree.glb.meta", "game/g/textures/wall.png"):
+        for changed in ("engine/shaders/light.hlsli", SOURCE, SOURCE + ".meta", "game/g/textures/wall.png"):
             list_reach = find_asset_reach([changed], REFERENCES)
             self.assertEqual([reach.list_scenario for reach in list_reach], [("game/g/automation/walk.scenario.xml",)], changed)
 

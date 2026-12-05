@@ -7,7 +7,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
-#include "Core/Base/Requirement.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -420,9 +419,9 @@ namespace sw
          * @details 구문 오류는 `경로:줄:열: 이유` 형태다. IDE 터미널에서 눌러 그 위치로 이동할 수 있다. 파일이 없으면 `not found`, 읽지 못하면 `cannot read` 다.
          *          부르는 쪽(씬, 프리팹)은 이것으로 구문 오류와 없는 파일을 구분한다.
          */
-        const string& getLastError() const { return _lastError; }
+        const string& getLastError() const { return _lastError._message; }
         /** @brief 마지막 `loadAsset` 가 실패한 이유가 "파일이 없다" 인가(구문 오류 · 읽기 실패가 아니라). 글(`getLastError`)을 뒤지지 않고 가르는 길이다. */
-        bool isLastErrorNotFound() const { return _bLastErrorNotFound; }
+        bool isLastErrorNotFound() const { return _lastError._bNotFound; }
         /** @brief 원문 @p text 의 바이트 위치 @p offset 이 몇 번째 줄(1 부터)인지 셉니다. 위치를 모르면(`XMLNode::getSourceOffset` 이 없음) 0 — 오류 글의 "줄 모름" 이다. */
         static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
@@ -465,10 +464,19 @@ namespace sw
         /** @brief `parse` · `parseKeepingComments` 의 본문입니다. 이진 쿠킹본이면 `attachCooked` 입니다. */
         [[nodiscard]] bool parseText( string_view xmlText, string_view sourceName, bool bKeepComments );
 
+        /**
+         * @brief 마지막 parse 나 load 의 실패 이유와 "파일 없음" 여부입니다.
+         * @details 둘을 한 값으로 통째로 바꾼다. 글만 바꾸고 여부는 앞 실패의 값으로 남기는 대입(`_lastError = 글`)은 컴파일되지 않는다.
+         */
+        struct LastError
+        {
+            string _message;
+            bool   _bNotFound{ false };
+        };
+
     private:
         unique_ptr<Impl> _impl;
-        string           _lastError;              /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
-        uint8            _bLastErrorNotFound : 1; /**< 마지막 실패가 "파일 없음" 이었는가(`isLastErrorNotFound`) — 초기값은 생성자가 정한다 */
+        LastError        _lastError;
     };
 
     /**

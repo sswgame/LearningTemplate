@@ -81,8 +81,15 @@ namespace sw
     /** @brief 창 바둑판의 한 칸입니다(`-WinTile` · `-WinTileColumns`). */
     struct WindowTileSlot
     {
+        /** @brief 열 수 · 칸 번호의 상한입니다. 열 수 × 틀 너비가 int32 안에 들도록 묶는다(4K 화면을 64 열로 나누면 이미 60 픽셀이다). */
+        static constexpr int32 kMaxColumnCount = 64;
+        static constexpr int32 kMaxIndex       = 4095;
+
         int32 _index{ 0 };       ///< 칸 번호(0 부터, 행 우선)
         int32 _columnCount{ 0 }; ///< 열 수(1 이상)
+
+        /** @brief 열 수가 1 ~ `kMaxColumnCount`, 칸 번호가 0 ~ `kMaxIndex` 면 true 입니다. */
+        [[nodiscard]] bool isValid() const { return 0 < _columnCount && _columnCount <= kMaxColumnCount && 0 <= _index && _index <= kMaxIndex; }
     };
 
     /** @brief X11 창의 서버 연결과 창 ID 입니다. `GenericWindow::tryGetX11Surface` 가 X11 창일 때만 채웁니다. */
@@ -295,6 +302,11 @@ namespace sw
         [[nodiscard]] virtual bool supportsClipboard() const = 0;
         /** @brief 클립보드의 글을 @p outText 에 담습니다. 글이 없거나 시간 안에 답이 없거나 `supportsClipboard` 가 아니면 false 입니다. */
         [[nodiscard]] virtual bool readClipboardText( string& outText ) = 0;
+        /** @brief 클립보드 글 한 번 받기의 상한(바이트)과 전체 시한입니다. X11 INCR · Wayland 파이프가 같이 쓴다. 조각마다 기다림만 재면 한 바이트씩 흘리는 상대가 주 스레드를 끝없이 붙든다. */
+        static constexpr size_t   kClipboardMaxBytes        = 16u * constant::memory::kBytesPerMegabyte;
+        static constexpr Duration kClipboardTransferTimeout = Duration::fromSeconds( 1 );
+        /** @brief 받은 조각을 @p inoutText 에 잇습니다. 합이 `kClipboardMaxBytes` 를 넘으면 잇지 않고 false 입니다(받기를 그만둔다). */
+        [[nodiscard]] static bool appendClipboardChunk( string& inoutText, string_view chunk );
         /** @brief 클립보드에 글을 씁니다. 못 쓰면(선택 주인이 못 되거나 컴포지터가 일련번호를 거절) false 입니다. */
         [[nodiscard]] virtual bool writeClipboardText( string_view text ) = 0;
         /** @brief 커서를 숨기거나 보입니다. 창이 스스로 하지 않으면 false 입니다. */

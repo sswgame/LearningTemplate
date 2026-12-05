@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -18,6 +19,89 @@ namespace sw
         {
             static constexpr int32 kMaxEscrowDomainSize = 16;
             static constexpr int32 kMaxEscrowTokenSize  = 64;
+            static constexpr utf8  kInstanceSeparator   = '-';
+
+            // 저장소에 이미 있는 키의 글 꼴이다. 바꾸면 옛 잔액 · 묘비를 못 읽는다. Mint · Sink 는 접두가 키 전체다.
+            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = makeKeyedEnumTable<LedgerHolderKind, string_view>( {
+                {LedgerHolderKind::Account,    "acct/"},
+                { LedgerHolderKind::Escrow,     "esc/"},
+                {   LedgerHolderKind::Mint, "sys/mint"},
+                {   LedgerHolderKind::Sink, "sys/sink"},
+            } );
+
+            // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
+            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = makeKeyedEnumTable<LedgerAssetKind, string_view>( {
+                {    LedgerAssetKind::Currency,  "cur."},
+                {        LedgerAssetKind::Item, "item."},
+                {LedgerAssetKind::ItemInstance, "item."},
+                {      LedgerAssetKind::Custom,      ""},
+            } );
+
+            /** @brief 보유자 키에서 접두 뒤 @p body 를 @p inoutHolder 의 종류가 쓰는 칸에 읽습니다. 꼴이 틀리면 false 입니다. */
+            static bool tryReadHolderKeyBody( string_view body, LedgerHolder& inoutHolder )
+            {
+                switch ( inoutHolder._kind )
+                {
+                    case LedgerHolderKind::Account:
+                    {
+                        return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID );
+                    }
+                    case LedgerHolderKind::Escrow:
+                    {
+                        const size_t slash = body.find( '/' ); // 도메인 규칙(`[0-9a-z_]`)에 '/' 가 없어 첫 '/' 가 도메인 끝이다
+                        if ( slash == string_view::npos )
+                            return false;
+                        inoutHolder._escrowDomain = string( body.substr( 0, slash ) );
+                        inoutHolder._escrowToken  = string( body.substr( slash + 1 ) );
+                        return true;
+                    }
+                    case LedgerHolderKind::Mint:
+                    case LedgerHolderKind::Sink:
+                    {
+                        return body.empty();
+                    }
+                    case LedgerHolderKind::Count:
+                    {
+                        break;
+                    }
+                }
+                return false;
+            }
+
+            /** @brief @p name 이 인스턴스 아이템 이름 `<정의>-<16 진 16>` 이면 정의의 길이입니다. */
+            static optional<size_t> findInstanceDefSize( string_view name )
+            {
+                const size_t hexWidth = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
+                if ( name.size() < hexWidth + 2 )
+                    return nullopt;
+                const size_t separator  = name.size() - hexWidth - 1;
+                uint64       instanceID = 0;
+                const bool   bInstance  = name[separator] == kInstanceSeparator && StringUtil::isTokenText( name.substr( 0, separator ), LedgerAssetID::kMaxItemDefIDSize, "_" ) &&
+                                       ServiceKeyUtil::parseHex64( name.substr( separator + 1 ), instanceID ) && instanceID != 0;
+                return bInstance ? optional<size_t>{ separator } : nullopt;
+            }
+
+            static bool hasKind( string_view text, LedgerAssetKind kind )
+            {
+                const string_view prefix = kArrAssetPrefix[kind];
+                if ( StringUtil::startsWith( text, prefix ) == false )
+                    return false;
+                const string_view name = text.substr( prefix.size() );
+                switch ( kind )
+                {
+                    case LedgerAssetKind::Currency:
+                        return name.empty() == false;
+                    case LedgerAssetKind::Item:
+                        return name.empty() == false && findInstanceDefSize( name ).has_value() == false;
+                    case LedgerAssetKind::ItemInstance:
+                        return findInstanceDefSize( name ).has_value();
+                    case LedgerAssetKind::Custom:
+                        return true;
+                    case LedgerAssetKind::Count:
+                        break;
+                }
+                return false;
+            }
         };
     } // namespace
 } // namespace sw
@@ -74,38 +158,47 @@ namespace sw
 
     string LedgerHolder::makeKey() const
     {
-        string key;
+        if ( _kind == LedgerHolderKind::Count )
+            return string{};
+        string key{ LedgerTypesInternal::kArrHolderKeyPrefix[_kind] };
         switch ( _kind )
         {
             case LedgerHolderKind::Account:
             {
-                key = "acct/";
                 ServiceKeyUtil::appendHex64( key, _accountID );
                 break;
             }
             case LedgerHolderKind::Escrow:
             {
-                StringBuilder<constant::buffer::kMax128> escrowKey;
-                escrowKey.appendFormat( "esc/%#/%#", _escrowDomain, _escrowToken );
-                key = string( escrowKey.view() );
+                key.append( _escrowDomain );
+                key.push_back( '/' );
+                key.append( _escrowToken );
                 break;
             }
             case LedgerHolderKind::Mint:
-            {
-                key = "sys/mint";
-                break;
-            }
             case LedgerHolderKind::Sink:
-            {
-                key = "sys/sink";
-                break;
-            }
             case LedgerHolderKind::Count:
             {
                 break;
             }
         }
         return key;
+    }
+
+    optional<LedgerHolder> LedgerHolder::tryParseKey( string_view key )
+    {
+        for ( const LedgerHolderKind kind : EnumRange<LedgerHolderKind>{} )
+        {
+            const string_view prefix = LedgerTypesInternal::kArrHolderKeyPrefix[kind];
+            if ( StringUtil::startsWith( key, prefix ) == false )
+                continue;
+            LedgerHolder holder;
+            holder._kind = kind;
+            if ( LedgerTypesInternal::tryReadHolderKeyBody( key.substr( prefix.size() ), holder ) == false || holder.isValid() == false )
+                return nullopt;
+            return holder;
+        }
+        return nullopt;
     }
 
     bool LedgerHolder::operator==( const LedgerHolder& other ) const
@@ -177,6 +270,53 @@ namespace sw
     LedgerAssetID LedgerAssetID::parseOrEmpty( string_view text )
     {
         return tryParse( text ).value_or( LedgerAssetID{} );
+    }
+
+    optional<LedgerAssetID> LedgerAssetID::make( LedgerAssetKind kind, string_view name )
+    {
+        if ( kind == LedgerAssetKind::Count )
+            return nullopt;
+        string text{ LedgerTypesInternal::kArrAssetPrefix[kind] };
+        text.append( name );
+        optional<LedgerAssetID> assetID = tryParse( text );
+        if ( assetID.has_value() == false || assetID->getKind() != kind )
+            return nullopt;
+        return assetID;
+    }
+
+    optional<LedgerAssetID> LedgerAssetID::makeItemInstance( string_view defID, uint64 instanceID )
+    {
+        string name{ defID };
+        name.push_back( LedgerTypesInternal::kInstanceSeparator );
+        ServiceKeyUtil::appendHex64( name, instanceID );
+        return make( LedgerAssetKind::ItemInstance, name );
+    }
+
+    LedgerAssetKind LedgerAssetID::getKind() const
+    {
+        for ( const LedgerAssetKind kind : EnumRange<LedgerAssetKind>{} )
+        {
+            if ( LedgerTypesInternal::hasKind( _text, kind ) )
+                return kind;
+        }
+        return LedgerAssetKind::Custom; // Custom 이 모든 글을 받으므로 닿지 않는다
+    }
+
+    string_view LedgerAssetID::getName() const
+    {
+        return string_view( _text ).substr( LedgerTypesInternal::kArrAssetPrefix[getKind()].size() );
+    }
+
+    LedgerAssetID LedgerAssetID::getDefinitionID() const
+    {
+        const string_view      name    = getName();
+        const optional<size_t> defSize = getKind() == LedgerAssetKind::ItemInstance ? LedgerTypesInternal::findInstanceDefSize( name ) : nullopt;
+        if ( defSize.has_value() == false )
+            return *this;
+        LedgerAssetID definition;
+        definition._text = string( LedgerTypesInternal::kArrAssetPrefix[LedgerAssetKind::Item] );
+        definition._text.append( name.substr( 0, *defSize ) );
+        return definition;
     }
 
     bool LedgerAssetID::isValid( string_view text )

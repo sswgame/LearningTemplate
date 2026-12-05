@@ -396,7 +396,7 @@ namespace sw
         /**
          * @brief 블록을 잡고 @p construct( 블록 ) 이 그 자리에 만든 값을 소유로 돌려줍니다. @p construct 는 `sw_placement_new( pMem ) T( … )` 를 돌려줍니다.
          * @details 생성자가 private 인 타입을 friend 문맥에서 만들 때 씁니다 — 람다 몸체의 접근 검사는 그 람다를 쓴 함수의 문맥이라
-         *          `friend class ScopeOwned<T>` 같은 선언이 그대로 뜻을 가진다(`make_unique<T>()` 는 이 함수 객체 안에서 생성자를 불러 friend 가 닿지 않는다).
+         *          `friend class Owner<T>` 같은 선언이 그대로 뜻을 가진다(`make_unique<T>()` 는 이 함수 객체 안에서 생성자를 불러 friend 가 닿지 않는다).
          */
         template <typename Construct>
         unique_ptr<T> createWith( Construct&& construct ) const

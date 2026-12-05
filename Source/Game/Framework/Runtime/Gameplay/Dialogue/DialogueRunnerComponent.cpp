@@ -153,8 +153,9 @@ namespace sw
     bool DialogueRunnerComponent::compileGraph()
     {
         _listCompiled.clear();
-        const string_view sourceName = _graphPath.empty() ? string_view{ "DialogueRunner" } : string_view{ _graphPath };
-        bool              bValid     = true;
+        const string_view           sourceName = _graphPath.empty() ? string_view{ "DialogueRunner" } : string_view{ _graphPath };
+        bool                        bValid     = true;
+        const ConditionNameResolver names      = GameFlags::makeNameResolver(); // Branch 는 팩의 플래그 표에 선언된 플래그만 읽는다
         for ( const DialogueAssetNode& node : _graph._listNode )
         {
             const bool bBranch = node._type == DialogueAssetNodeKind::Branch;
@@ -164,7 +165,7 @@ namespace sw
             DialogueCompiledNode compiled;
             compiled._nodeID = node._id;
             if ( bBranch )
-                bValid = ConditionExpr::compile( node._condition, sourceName, compiled._condition ) && bValid;
+                bValid = ConditionExpr::compile( node._condition, sourceName, compiled._condition, names ) && bValid;
             else if ( node._actionCommand.empty() == false )
                 bValid = GameActionCall::compileText( node._actionCommand, sourceName, compiled._action ) && bValid;
             _listCompiled.push_back( std::move( compiled ) );

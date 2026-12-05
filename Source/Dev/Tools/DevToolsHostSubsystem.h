@@ -90,8 +90,8 @@ namespace sw
         const ReplayRawInputTrack& getSessionInput() const { return _sessionInput; }
 
     private:
-        /** @brief 세션 입력 기록 · 재생의 한 프레임입니다(`onFrameEnd`). */
-        void updateSessionInput( InputSubsystem& input, float32 deltaSeconds );
+        /** @brief 세션 입력 기록 · 재생의 한 프레임입니다(`onFrameEnd`). 입력 장치처럼 실제 경과로 적는다(정지 · 배율 동안에도 입력 간격이 맞게). */
+        void updateSessionInput( InputSubsystem& input, RealSeconds deltaTime );
 
         void            onFrameBegin( const EngineFrameContext& context );
         void            onAfterSceneTick( const EngineFrameContext& context );

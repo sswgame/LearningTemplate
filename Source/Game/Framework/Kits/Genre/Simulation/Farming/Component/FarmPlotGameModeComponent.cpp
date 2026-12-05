@@ -51,7 +51,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FarmPlot.CropUnknown", "[FarmPlot] the field cannot start - crop '%#' is not in the crop catalog", _crop.c_str() );
             return false;
         }
-        if ( _harvestedFlag.empty() )
+        if ( _harvestedFlag.isValid() == false )
         {
             SW_LOG_ERROR_ID( "FarmPlot.NoHarvestedFlag", "[FarmPlot] the field cannot start - the harvested flag is not named" );
             return false;

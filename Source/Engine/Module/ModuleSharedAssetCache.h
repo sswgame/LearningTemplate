@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 /**
  * @brief 모듈(GameFramework · 키트 · 게임)의 종류 @p AssetType 의 정의를 적고(@p ... 는 `AssetTypeDef` 값), 그 모듈에서 인스턴스화해(@p ExportMacro 로 내보낸다 — 게임처럼 내보내지 않으면 빈 칸)

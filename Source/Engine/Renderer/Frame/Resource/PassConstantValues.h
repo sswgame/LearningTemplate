@@ -73,7 +73,7 @@ namespace sw
 
     private:
         vector<Entry>  _listEntry;
-        vector<uint16> _listIndex; ///< 열린 주소 표 — 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸)
+        vector<uint32> _listIndex; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
         uint32         _version{ 0 };
     };
 } // namespace sw

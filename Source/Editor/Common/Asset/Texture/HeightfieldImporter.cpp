@@ -29,7 +29,6 @@ namespace sw::editor
     {
         struct HeightfieldImporterInternal
         {
-            static constexpr string_view kImportedFolder     = "heightfields";
             static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 0";
             static constexpr string_view kHoleSuffix         = "_holes";
             static constexpr string_view kSplatSuffix        = "_splat";
@@ -145,7 +144,7 @@ namespace sw::editor
         class HeightfieldRawImporter final : public IRawAssetImporter
         {
         public:
-            string_view getRawFolderName() const override { return HeightfieldImporter::kRawFolder; }
+            string_view getSourceFolderName() const override { return HeightfieldImporter::kImportFolder; }
             string_view getDigestHeader() const override { return HeightfieldImporterInternal::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "지형 에셋"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "HeightfieldImport" ); }
@@ -190,7 +189,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceHeightfield( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        if ( AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) == false )
+        if ( AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) == false )
             return false;
         const string stem{ PathText::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
@@ -212,7 +211,7 @@ namespace sw::editor
         const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) ) };
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
-        return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kRawFolder, Internal::kImportedFolder, LayerWeightsAsset::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kImportFolder, kImportFolder, LayerWeightsAsset::kExtension );
     }
 
     bool HeightfieldImporter::readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )
@@ -264,7 +263,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) && AssetImportDigestUtil::isUnderRawFolder( path, kRawFolder );
+        return AssetIdentityRules::getProjectRules().isImportSource( kImportFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
@@ -286,8 +285,7 @@ namespace sw::editor
 
     AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& rawPath )
     {
-        using Internal = HeightfieldImporterInternal;
-        return AssetImportDigestUtil::makeImportedPath( rawPath, kRawFolder, Internal::kImportedFolder, HeightfieldAsset::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawPath, kImportFolder, kImportFolder, HeightfieldAsset::kExtension );
     }
 
     uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )

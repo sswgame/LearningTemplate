@@ -43,7 +43,7 @@ namespace sw
         stop();
     }
 
-    bool LinuxSplashThread::start( RunFunction body, const PaintState& initialState )
+    bool LinuxSplashThread::start( RunFunction body, const PaintState& initialState, Duration readyTimeout )
     {
         using Internal = LinuxSplashThreadInternal;
         _wakeFD        = ::eventfd( 0, EFD_CLOEXEC | EFD_NONBLOCK );
@@ -62,8 +62,14 @@ namespace sw
         _thread = thread{ EngineThreadAccess::getKey(), &LinuxSplashThread::run, this, std::move( body ) };
 
         UniqueLock<mutex> lock{ _mutex };
-        _readyCondition.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
-        { return _startMask != 0; } );
+        const bool        bReported = _readyCondition.wait_for( lock, std::chrono::nanoseconds( readyTimeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+               { return _startMask != 0; } );
+        if ( bReported == false )
+        {
+            _startMask = Internal::kStartFailed; // 본문이 뒤늦게 `markReady` 해도 바뀌지 않는다. 본문은 `stop` 의 Quit 에 끝난다
+            SW_LOG_ERROR_ID( "LinuxSplash.StartupTimedOut", "Splash: the window was not ready within %# ms - starting without a splash", readyTimeout.toMilliseconds() );
+            return false;
+        }
         return ( _startMask & Internal::kStartReady ) != 0;
     }
 

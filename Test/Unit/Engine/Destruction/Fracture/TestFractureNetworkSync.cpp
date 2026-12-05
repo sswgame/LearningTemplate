@@ -136,9 +136,9 @@ SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )
 {
     using Internal = TestFractureNetworkSyncInternal;
     sw::FractureNetworkSync sync;
-    sync.queueDriveTarget( Internal::makePose( 4, 1.0f, false ) );
-    sync.queueDriveTarget( Internal::makePose( 7, 2.0f, false ) );
-    sync.queueDriveTarget( Internal::makePose( 4, 3.0f, false ) );
+    SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 4, 1.0f, false ) ) );
+    SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 7, 2.0f, false ) ) );
+    SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 4, 3.0f, false ) ) );
 
     sw::vector<sw::FractureGroupPose> listTarget;
     sync.takeDriveTargets( listTarget );
@@ -148,6 +148,26 @@ SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )
     SW_EXPECT_EQUAL( listTarget[1]._groupID, 7u );
     sync.takeDriveTargets( listTarget );
     SW_EXPECT_TRUE( listTarget.empty() );
+}
+
+/**
+ * @brief [FractureNetworkSyncTest] 꾸민 그룹 번호로 자세 목표를 쏟아부어도 그룹 수 상한에서 멈추고, 이미 쌓인 그룹의 갱신은 받는다
+ */
+SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetsStopAtTheGroupLimit )
+{
+    using Internal = TestFractureNetworkSyncInternal;
+    sw::FractureNetworkSync sync;
+    for ( uint32 groupID = 0; groupID < static_cast<uint32>( sw::FractureNetworkSync::kMaxDriveTargets ); ++groupID )
+    {
+        SW_REQUIRE_TRUE( sync.queueDriveTarget( Internal::makePose( groupID, 1.0f, false ) ) );
+    }
+    SW_EXPECT_FALSE( sync.queueDriveTarget( Internal::makePose( 1000000u, 1.0f, false ) ) );
+    SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 0, 2.0f, false ) ) );
+
+    sw::vector<sw::FractureGroupPose> listTarget;
+    sync.takeDriveTargets( listTarget );
+    SW_EXPECT_EQUAL( listTarget.size(), sw::FractureNetworkSync::kMaxDriveTargets );
+    SW_EXPECT_EQUAL( listTarget[0]._position._x, 2.0f );
 }
 
 /**

@@ -4,8 +4,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/LogContext.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/Output/ILogOutput.h"
 

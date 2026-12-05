@@ -44,12 +44,12 @@ namespace sw
             return;
         for ( Play& play : _listPlay )
         {
+            SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
+            if ( pPlayer == nullptr || pPlayer->consumeSkipRequest() == false )
+                continue;
+            // 전원 재생은 한 사람이 끝내지 않는다(서버도 거절한다). 요청은 꺼내 버린다. 서버가 소유 연결로 검증하고 끝을 보내야 로컬 재생이 끝난다.
             if ( play._audience != SequenceTriggerAudience::Activator || play._bSkipRequested == SW_TRUE )
                 continue;
-            const SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
-            if ( pPlayer != nullptr && pPlayer->isPlaying() )
-                continue;
-            // 서버의 끝보다 먼저 끝났다 — 로컬 건너뛰기(`Cutscene.Skip`)다(제 속도로 끝났으면 서버도 곧 끝나 요청은 무해하다). 서버가 소유 연결로 검증한다.
             SequenceNetSkipRequestBody body;
             body._playID = play._playID;
             if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) )
@@ -102,6 +102,7 @@ namespace sw
             ++_stats._startRejectedCount; // 데이터 결함 — 플레이어가 오류를 남겼다
             return NetHandleResult::Handled;
         }
+        pPlayer->setRemoteDriven( true ); // 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
         _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
         ++_stats._startAppliedCount;
         pPlayer->advance( _pManager->getSubsystem<SceneNetLinkSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
@@ -119,7 +120,9 @@ namespace sw
                 continue;
             SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
             if ( pPlayer != nullptr && pPlayer->skipToEnd() )
-                ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤) — 끝 상태로 점프한다
+                ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다
+            if ( pPlayer != nullptr )
+                pPlayer->setRemoteDriven( false );
             _listPlay.erase( _listPlay.begin() + static_cast<ptrdiff_t>( index ) );
             break;
         }

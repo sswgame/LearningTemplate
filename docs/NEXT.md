@@ -56,11 +56,10 @@
 - Wayland 키 반복(repeat_info 를 버림)을 만들고, 키 반복 판정을 `InputSubsystem` 한 곳으로 모은다. Win32 만 채우는 `RawInputEvent::_modifierMask` 는 지운다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 - 크래시 · 텔레메트리: 로그 꼬리 읽기에 상한이 없다(`readTail` 입구, engine-22 T7). `TelemetrySubsystem` 에서 스풀 · 크래시 시동을 떼어 낸다(T10).
-- 상태 읽기에 개수 일치 · 유한 검사가 없다: AI 감독(rest-11 DR3) · 행동 트리(BT4) · 넷 요약 필드 범위(SC1). `ReadLimits` 가 main 에 들어간 뒤 그 형식으로 고친다. 기믹 Damage · Interaction 의 대기 수가 저장 값에 `++` · `+=` 를 해 int32 가 넘칠 수 있다.
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
 - `ModSession.cpp:312` 가 `mountPatchPack` 이 실패해도 계속 간다. 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
-- "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로). `Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp:621` 이 SIGPIPE 를 전역으로 무시해 자식에 상속된다(쓰기 단위 마스크 · `MSG_NOSIGNAL` 로).
+- "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로).
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.
@@ -68,6 +67,22 @@
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
 - 지우기 · 읽어 올리기를 폴더에 가두는 곳이 글 판정(`PathText::isPathUnderRoot` 23 곳 · `FileUtil::makeRelativePath`)만 해 폴더 안 링크로 밖을 가리키면 지난다. 파괴 · 업로드 자리를 대조해 `FileUtil::isPathUnderFolder` 로 옮긴다.
+- 개발 명령 · 디버그 채널: `ServerDebugControl.cpp:158` 이 틀린 `step` 인자에 경고만 남기고 OK 로 답한다.
+- 메시 입구: `Mesh::setSkin` 이 불일치면 로그 없이 스킨을 지우고 LOD 0 관절 번호를 보지 않는다. `setMorphTargets` 는 범위 밖 차이를 버리고, `requireCPUVertices` 는 오류 로그 뒤 이어 간다(호출 24 곳). `reloadShared` 는 정점 애니메이션이 있는 메시에서 `setLODs` 에서 질 수 있다.
+- RHI 남은 몫: D9 회귀 테스트, D13(`RHIRenderPassBeginInfo::colors` 4 개 초과 · `initAllForDevice` void · DX11 `resizeSwapChainBuffers` (void)), D19(능력 · 뷰포트 · 스왑체인 서술의 허용 쪽 기본값), DX12 입구 18 곳 · GL `_bInitialized` 입구 20 곳이 기록을 조용히 버림, D3D11 `createStructuredBufferResource`(:160 · :296) · Vulkan `recordBufferCopies`(:244) uint32 합, `D3D11RHIDevice::destroyTextureNative` 의 take 앞 정리, 정점 · 인덱스 시작이 크기를 넘는 것을 공통 입구에서 거절, WebGPU 프레임 펜스 콜백의 CallbackCancelled.
+- 렌더러: `FrameRendererSubsystem::initializeSubsystem` 이 `findRHI()->getDevice()` 를 검사 없이 부른다. `TextureCache::ensureStandInTextures` 가 `_standInMutex` 를 쥔 채 `acquire` 를 부른다(잎 잠금 위반). 원시 입력 녹화 `maxFrameCount` 0 이면 상한 없음, `LightProbeVolumeComponent::computeLayout` 상한 넘는 격자가 조용히 프로브 0 개.
+- 입력: 콜백 안에서 액션을 만들면 `_listActionEntry` 재할당으로 방송 중 델리게이트가 옮겨진다(주소 고정 액션 저장소). `rebindWithResolution` · `hasBindingConflict` 가 해시 순서로 훑는다.
+- 수학 · 전역 변수: `MathUtil::abs` 가 부호 있는 최솟값에서 UB 다. bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일). `GridTopology::toCell` · `getNeighbor` 단언 뒤 배포 UB, `toIndex` 격자 밖 좌표.
+- 물리 · 내비: Jolt 다시 짓기 안의 실패(`CreateBodyWithID` · `CreateConstraint`)를 되돌리지 못한다. `NavMeshGeometry::add*` 가 void, `NavConvexVolume` 점 유한성, `INavMesh::initialize` 의 areaTable 미사용(NV26).
+- 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다. `SceneSettings::validate` 가 레이어 이름의 쉼표만 막는다.
+- 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다. X11 `discardQueuedPropertyEvents` 가 다른 속성 알림도 버린다. UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
+- 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
+- fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
+- 서버 기동 · 명령줄: `-workers` 범위를 명령줄 인자 표(Min · Max 칸)가 보게 한다. `AudioSubsystem::initialize` 의 다시 열기 간격 검사가 `AudioSettings::validate` 와 따로 있다. `PackPatchTrust::resolve` 의 NotConfigured 갈래는 부르는 곳이 없다.
+- Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
+- 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
+- Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
+- 기계로 바꾼 `assignFormat` 742 곳 가운데 길이에 끝이 없는 글(대기 글 · 이름 · 경로 · 보고)을 고정 버퍼에 쓰는 자리를 `string` · `assignFormatTruncated` 로 가른다(에디터 자체 테스트 대기 글 282 자가 넘쳐 네 백엔드가 멈췄다). 넘침 멈춤 메시지에 서식 글을 함께 적는다.
 
 ## 3. 단일화
 
@@ -83,6 +98,16 @@
 - 서버 사이 공유 고정 창 카운터(캐시 INCR + TTL, `LoginLogic::recordAttemptInWindow`)를 `Runtime/Online/RateLimit/Server` 정본으로 올리고, 서버마다 따로 세는 파티 초대 한도(`PartyLobbyLogic` 의 `TokenBucketMap` 둘)가 쓰게 한다.
 - `PackReachableSet.cpp:86` 의 `kListSeparators` 손 나누기를 `StringUtil::forEachToken` 으로 옮긴다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
+- Vulkan 핸들 소유 형식 `VulkanOwned<T>`(멤버 선언 순서로 해제)를 두고 손 해제 사슬 · `abandonReleases()` 두 번 부르기를 지운다.
+- 같은 일 두 벌: 형상 `MergedMesh::merge` · 메시 `CharacterMeshUtil::mergeMeshes`(메시 수준 하나로), 리매핑 파일 형식 `<UserBindings>` · `DebugKeyActionsSubsystem` `<bind>`, 입력 맵 세 목록을 한 구조체로(G2), 2D · 3D 강체 컴포넌트 몸통(S11).
+- 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), RHI 텍스처 한 변 상한 상수, WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
+- 태그 선택기 `DeclaredNameCombo<TagID>`(속성 칸 · CallInEditor 인자)를 이름순 납작한 목록에서 `TagRegistry` 의 부모 · 자식으로 접고 펴는 나무로 바꾼다(언리얼 GameplayTag 선택기). 플래그는 계층이 없어 목록 그대로 둔다.
+- `PrimitiveRegistry::getAll` 을 `MeshComponent*` 로 바꿔 `SceneVoxelizer` 의 `static_cast` 를 지운다. 레지스트리 버퍼 표 키를 열거자로 바꿔 `getEngineStructuredBufferKey` 의 `g_` 떼기를 지운다.
+- `XMLCatalogLoader::readAndValidate` 가 문맥 오류가 하나라도 있으면 실패로 판정하게 한다. 오류를 적고도 로드에 성공하는 길(FighterCatalog `FighterMoveNotRead` · LootCatalog Entry/Always · ScheduleCatalog `(void)addUnique` 6 곳 · `CameraPresetCatalog::validateContextList` · Western `BondExperienceNotRising` · Scavenger `BuyRateDaysLeft` · `NoMoonsNowhereLand`)이 한 번에 막힌다.
+- 렌더 이름 칸을 `hashed_string` 으로: 패스 이름(`_name` · `_resolvedName`)과 프레임 그래프 자원 이름 칸 넷(`_name` · `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination`).
+- Windows 핸들을 손으로 닫는 곳(`CloseHandle` 8 파일 33 곳)을 `ScopedWindowsHandle` 로 옮긴다(이동 지원부터). `Engine::update` 가 받는 게임 시간을 `GameSeconds` 로.
+- 문서 입구 깊이 256 과 자산별 깊이 상수 약 10 곳을 `ReadLimits` 로 옮긴다(가장 큰 자산을 재 XML · JSON 읽기 전체의 개수 · 바이트 상한부터 정한다).
+- 조건식 컴파일 뒤 `forEachCall` 로 인자를 따로 대조하는 곳(`AssetTags::compileTest` · 지역 `compileExpr`)을 칸 형식으로 모은다(어트리뷰트 이름 등록표가 먼저 있어야 한다).
 
 ## 4. 리플레이
 
@@ -118,7 +143,7 @@
 
 - Sprite Fusion 타일셋(CC0, `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`), 1Bit Platformer(Kenney 원본), VFX 25 종(MIT, 시트로 굽기)을 받는다.
 - 플레이스홀더 · 원시 도형 자리를 `-gv_screenshot` 으로 모아 CC0 팩으로 바꾼다.
-- 사격장 소총 자세: CC0 poly.pizza "SWAT"(`https://static.poly.pizza/713f6535-f4f3-4367-a4c6-ced126ae0936.glb`)를 `models_raw/quaternius` 에 넣고 UBC 리타깃 상체 층을 만든다.
+- 사격장 소총 자세: CC0 poly.pizza "SWAT"(`https://static.poly.pizza/713f6535-f4f3-4367-a4c6-ced126ae0936.glb`)를 `Content_Raw/common/models/quaternius` 에 넣고 UBC 리타깃 상체 층을 만든다.
 
 ## 10. 에이전트 도구
 

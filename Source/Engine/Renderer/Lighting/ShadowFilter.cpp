@@ -9,12 +9,13 @@ namespace sw
 {
     ShadowFilterMode ShadowFilter::getActiveMode( int32 value )
     {
-        if ( value < 0 || value >= static_cast<int32>( ShadowFilterMode::Count ) )
-        {
-            SW_LOG_ERROR_ONCE_ID( "ShadowFilter.InvalidMode", "gv_shadowFilter=%# is not a shadow filter (0 PCF 3x3, 1 PCSS) - drawing PCF 3x3", value );
-            return ShadowFilterMode::Pcf3x3;
-        }
-        return static_cast<ShadowFilterMode>( value );
+        const bool bValid = 0 <= value && value < static_cast<int32>( ShadowFilterMode::Count );
+        SW_ASSERT( bValid && "gv_shadowFilter is outside ShadowFilterMode" );
+        if ( bValid )
+            return static_cast<ShadowFilterMode>( value );
+        // 검사 없는 구성은 프레임을 멈출 수 없어 그 프레임을 값싼 단계로 그린다. 오류는 한 번 남긴다.
+        SW_LOG_ERROR_ONCE_ID( "ShadowFilter.InvalidMode", "gv_shadowFilter=%# is not a shadow filter (0 PCF 3x3, 1 PCSS) - drawing PCF 3x3", value );
+        return ShadowFilterMode::Pcf3x3;
     }
 
     float32 ShadowFilter::computeDirectionalPenumbraScale( float32 depthRange, float32 sourceAngle, float32 texelWorldSize )

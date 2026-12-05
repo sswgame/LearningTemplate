@@ -17,6 +17,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Behavior/FlagName.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -37,7 +39,8 @@ namespace sw
     {
         Number = 0, ///< 실수 하나
         Vector,     ///< 실수 1..4 개("0 3 0")
-        Text        ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
+        Text,       ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
+        Flag        ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
     };
 
     /** @brief 매개변수 하나의 이름, 형식, 기본값입니다. */
@@ -54,8 +57,9 @@ namespace sw
     /** @brief 노드 하나의 매개변수를 해석한 값입니다. 인덱스는 종류의 매개변수 테이블 순서와 같습니다. */
     struct GimmickParamValue
     {
-        float4 _vector{};
-        string _text{};
+        float4   _vector{};
+        string   _text{};
+        FlagName _flag{}; ///< `GimmickParamKind::Flag` 만 채운다
     };
 } // namespace sw
 
@@ -87,10 +91,11 @@ namespace sw
         bool isRising( uint32 port ) const { return isInput( port ) && wasInput( port ) == false; }
         bool wasOutput( uint32 port ) const { return ( _outputBits & ( 1u << port ) ) != 0; }
         /** @brief 연결됐으면 그 수준이고, 아니면 @p bUnconnected 입니다. 자동 시작이나 처음부터 켜짐 같은 매개변수가 기본값을 정합니다. */
-        bool          isInputHigh( uint32 port, bool bUnconnected ) const { return isConnected( port ) ? isInput( port ) : bUnconnected; }
-        float32       getNumber( uint32 param ) const { return _pParam[param]._vector._x; }
-        float3        getVector( uint32 param ) const { return float3{ _pParam[param]._vector._x, _pParam[param]._vector._y, _pParam[param]._vector._z }; }
-        const string& getText( uint32 param ) const { return _pParam[param]._text; }
+        bool            isInputHigh( uint32 port, bool bUnconnected ) const { return isConnected( port ) ? isInput( port ) : bUnconnected; }
+        float32         getNumber( uint32 param ) const { return _pParam[param]._vector._x; }
+        float3          getVector( uint32 param ) const { return float3{ _pParam[param]._vector._x, _pParam[param]._vector._y, _pParam[param]._vector._z }; }
+        const string&   getText( uint32 param ) const { return _pParam[param]._text; }
+        const FlagName& getFlag( uint32 param ) const { return _pParam[param]._flag; }
         /** @brief 초를 스텝 수로 바꿉니다. 반올림하며 최소 @p minSteps 입니다. 시간 규칙은 모두 스텝 수로 세므로 누적 오차가 없습니다. */
         int32 toSteps( float32 seconds, int32 minSteps ) const;
         /** @brief 출력 비트 하나를 켜거나 끕니다. */
@@ -189,7 +194,7 @@ namespace sw
      * @class GimmickNodeRegistrySubsystem
      * @brief 내장 종류를 모두 가진 기본 레지스트리를 가진 GameFramework 의 모듈 서브시스템입니다(`game::getSubsystem<GimmickNodeRegistrySubsystem>()`).
      * @details 엔진 범위 아래 GameFramework 의 자식 범위에 선다(`SW_MODULE_SUBSYSTEM( Engine, Process, … )` — 언리얼 `UEngineSubsystem`). 기동이 내장 종류를 채우고 그 뒤로 바꾸지 않는다.
-     *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)을 정적 함수가 처음 부를 때 만들었다 — 이제 수명과 초기화 시점을 범위가 정한다.
+     *          수명과 초기화 시점은 범위가 정한다(처음 부를 때 만드는 정적 값이 아니다).
      */
     class SW_GAME_API GimmickNodeRegistrySubsystem final : public Subsystem
     {

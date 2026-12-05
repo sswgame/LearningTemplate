@@ -67,8 +67,8 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"

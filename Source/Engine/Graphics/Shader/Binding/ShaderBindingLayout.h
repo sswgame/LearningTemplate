@@ -4,10 +4,10 @@
  * @details "셰이더만 고치면 된다"를 떠받치는 핵심입니다. C++ 미러 struct 없이 런타임 리플렉션만 믿습니다.
  */
 #pragma once
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Memory/IdentityToken.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/EngineMinimal.h"
@@ -18,9 +18,13 @@
 
 namespace sw
 {
-    enum class EngineConstantBuffer : uint8; // ShaderBindingSlots.h — 이 헤더가 바인딩 계약 헤더(hlsli 묶음)를 끌어오지 않게 앞에만 선언한다
+    // ShaderBindingSlots.h 의 열거다. 이 헤더가 바인딩 계약 헤더(hlsli 묶음)를 끌어오지 않게 앞에만 선언한다.
+    enum class EngineConstantBuffer : uint8;
+    enum class EngineStructuredBuffer : uint8;
     /// @brief 엔진 상수 버퍼 수입니다(`kEnumCount<EngineConstantBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
     inline constexpr uint32 kEngineConstantBufferCount = 3;
+    /// @brief 엔진 구조 버퍼 수입니다(`kEnumCount<EngineStructuredBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
+    inline constexpr uint32 kEngineStructuredBufferCount = 14;
 
     /// @brief 합쳐진 바인딩 슬롯 하나입니다(이름, 레지스터, 가시성, CB 멤버).
     struct ShaderBindingSlot
@@ -81,14 +85,14 @@ namespace sw
 {
     /**
      * @struct ShaderResourceBindOp
-     * @brief 텍스처와 구조 버퍼 슬롯 하나의 바인딩에 필요한 정보입니다. 마찬가지로 미리 계산해 둡니다.
+     * @brief 셰이더가 선언한 엔진 구조 버퍼(`shaderslot::kEngineStructuredBufferNames`) 슬롯 하나를 프레임 레지스트리의 버퍼로 거는 정보입니다. 레이아웃을 만들 때 계산해 둡니다.
+     * @details 레지스트리에 버퍼를 등록하는 쪽은 엔진 구조 버퍼뿐이라 그 밖의 선언(컴퓨트 매개변수 · 패스 전용 버퍼 · 텍스처)은 여기 들지 않는다.
      */
     struct ShaderResourceBindOp
     {
-        hashed_string     _lookupKey; ///< 레지스트리 조회 키(canonical 이름)
-        uint32            _registerIndex{ 0 };
-        ShaderBindingKind _kind{ ShaderBindingKind::Unknown };
-        uint32            _elementStride{ 0 }; ///< 구조 버퍼 슬롯의 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
+        hashed_string _lookupKey; ///< 레지스트리 키(`shaderslot::getEngineStructuredBufferKey`)
+        uint32        _registerIndex{ 0 };
+        uint32        _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
     };
 } // namespace sw
 
@@ -104,8 +108,10 @@ namespace sw
         /** @brief 스테이지별 리플렉션 데이터를 합쳐 레이아웃을 만듭니다. */
         static ShaderBindingLayout make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection );
 
-        /** @brief 이름으로 슬롯을 찾습니다(없으면 nullptr). */
+        /** @brief 셰이더 선언 이름으로 슬롯을 찾습니다(없으면 nullptr). */
         const ShaderBindingSlot* find( hashed_string name ) const;
+        /** @brief 엔진 구조 버퍼 @p buffer 의 선언 슬롯입니다. 셰이더가 선언하지 않았으면 nullptr 입니다. */
+        const ShaderBindingSlot* find( EngineStructuredBuffer buffer ) const;
 
         /** @brief 전체 슬롯 목록입니다. */
         const vector<ShaderBindingSlot>& getSlots() const { return _listSlot; }
@@ -134,7 +140,7 @@ namespace sw
          *          (언리얼이 깊이 패스에서 불투명 머티리얼을 기본 머티리얼로 바꿔 커맨드를 합치는 자리).
          */
         bool usesMaterialData() const { return _bUsesMaterialData == SW_TRUE; }
-        /** @brief 텍스처와 구조 버퍼 슬롯 바인딩 목록입니다. */
+        /** @brief 엔진 구조 버퍼 슬롯의 바인딩 목록입니다. */
         const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _listResourceBindOp; }
 
     private:
@@ -145,6 +151,8 @@ namespace sw
     private:
         vector<ShaderBindingSlot>            _listSlot;
         unordered_map<hashed_string, uint32> _mapNameToSlot;
+        /// @brief 엔진 구조 버퍼마다 `_listSlot` 번호 + 1 입니다. 0 이 "선언 없음" 이라 기본 생성한 레이아웃도 값 초기화만으로 비어 있다. `rebuildIndex` 가 채운다.
+        uint32 _arrEngineBufferSlotPlusOne[kEngineStructuredBufferCount]{};
 
         ShaderEngineCbPlan           _arrEngineCbPlan[kEngineConstantBufferCount];
         uint8                        _bUsesMaterialCb{ SW_FALSE };

@@ -14,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -198,7 +199,7 @@ namespace sw
                 read._bValid = false;
                 return read;
             }
-            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition );
+            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, GameFlags::makeNameResolver() );
             return read;
         } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.

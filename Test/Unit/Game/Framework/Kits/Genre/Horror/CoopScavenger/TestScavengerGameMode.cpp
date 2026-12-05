@@ -20,6 +20,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
@@ -34,7 +35,7 @@ namespace
   <BuyRate daysLeft="0" rate="1"/>
   <Day dayLengthSeconds="4800" arrival="6" dusk="18" depart="24"/>
   <Carry slots="2" speedPerWeight="0.01" minSpeed="0.4" bodyWeight="60"/>
-  <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0"/>
+  <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2,scavengerTest.unlocked.room3"/>
   <Scrap id="bolt" min="10" max="10" weight="5"/>
   <Moon id="rust" name="Rust" cost="0" scrap="3" scrapMax="3"/>
   <Moon id="company" name="Company" company="true"/>
@@ -58,6 +59,7 @@ namespace
 
         [[nodiscard]] bool setUp()
         {
+            sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2", "scavengerTest.unlocked.room3" } ); // 잠긴 문의 플래그(`unlockFlags`)
             (void)_domain.makeDiskFolder( "scavenger/data" ); // 폴더만 만든다
             return FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&

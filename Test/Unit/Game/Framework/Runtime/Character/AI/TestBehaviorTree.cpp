@@ -304,7 +304,7 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
 
     BehaviorFixture plain;
     BehaviorFixture paused;
-    SW_REQUIRE_TRUE( ConditionExpr::compile( "chance(0.5)", "test", chance ) );
+    SW_REQUIRE_TRUE( ConditionExpr::compile( "chance(0.5)", "test", chance, ConditionNameResolver::none() ) );
     SW_REQUIRE_TRUE( plain._tree.addCondition( nullopt, "Chance", chance ).has_value() );
     SW_REQUIRE_TRUE( paused._tree.addCondition( nullopt, "Chance", chance ).has_value() );
     plain.build();

@@ -2,7 +2,7 @@
  * @file IZoneModuleProcessor.h
  * @brief 지역 모듈의 처리기 계약 · 등록입니다(읽을 때 컴파일한 프로필 `ZoneCompiledProfile` 은 ZoneCompiledModule.h). 처리기는 모듈 종류마다 하나이고 서로를 모릅니다.
  * @details 처리기는 자기 매개변수 표(이름 · 형식 · 기본값)를 선언하고, 읽기가 그 표로 프로필을 검사한다 — 모르는 매개변수 · 빠진 필수 · 틀린 식 · 모르는 동작 · 카탈로그에 없는
- *          이펙트 · 스킬은 로드 실패다. 수치 칸은 조건식과 같은 문법 · 문맥의 식이다(`ConditionExpr` 의 산술): 대상 속성(`target.FireResist`), 태그(`tag(State.Fireproof)`),
+ *          이펙트 · 스킬은 로드 실패다. 수치 칸은 조건식과 같은 문법 · 문맥의 식이다(`ConditionExpr` 의 산술): 대상 속성(`zoneAttribute(Target, FireResist)`), 태그(`tag(State.Fireproof)`),
  *          위치 값(`zoneDepth01` · `distanceToCenter` · `immersion` · `timeInside`), 접촉 세기(`impactSpeed` · `contactNormal`), 날씨 · 플래그.
  *          처리기는 사건(진입 · 체류 · 이탈)을 받고, 조건 전환(조건이 참/거짓이 되는 순간)은 처리기의 기억(`ZoneModuleMemory`)으로 낸다. 같은 처리 길을 볼륨 · 표면 · 런타임 영역이
  *          모두 지난다(`ZoneTracker`). 새 효과는 처리기 하나 — `SW_ZONE_MODULE` 한 줄로 오른다(언리얼 GAS 이펙트 Component · 유니티 Volume Override 의 자리, 기억).

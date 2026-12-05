@@ -742,6 +742,26 @@ SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
     SW_EXPECT_TRUE( scene._log.take().empty() ); // 알리지 않고 버린다
 }
 
+/** @brief [UIPointerStateTest] 호버 · 잡기를 둔 트리가 먼저 지워지면 트리 소멸자가 끊고, 상태가 먼저 지워지면 트리에서 제 자리를 뺀다(어느 쪽도 지운 메모리를 읽지 않는다 — ASan 구성이 지킨다) */
+SW_TEST_CASE( UIPointerStateTest, TreeDestructionReleasesPointerState )
+{
+    UIPointerState           pointer;
+    unique_ptr<UIEventScene> pScene = make_unique<UIEventScene>();
+    pScene->_pLeaf->setCaptureOnDown();
+    (void)pointer.process( pScene->_tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    SW_REQUIRE_TRUE( pointer.getCaptureTree() == &pScene->_tree );
+    SW_REQUIRE_TRUE( pointer.getHoverTree() == &pScene->_tree );
+    pScene.reset();
+    SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
+    SW_EXPECT_TRUE( pointer.getHoverTree() == nullptr );
+
+    UIEventScene               scene;
+    unique_ptr<UIPointerState> pPointer = make_unique<UIPointerState>();
+    (void)pPointer->process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
+    SW_REQUIRE_TRUE( pPointer->getHoverTree() == &scene._tree );
+    pPointer.reset(); // 이어서 scene 이 지워질 때 지운 상태를 부르지 않는다
+}
+
 // ---------------------------------------------------------------------- 트리
 
 SW_TEST_CASE( WidgetTreeTest, NamesAndIdsFollowTheWidgets )

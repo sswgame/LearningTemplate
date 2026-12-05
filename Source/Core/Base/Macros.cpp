@@ -2,8 +2,7 @@
 
 #include "Core/Base/Macros.h"
 
-#include "Core/Base/AssertDialogSlot.h"
-#include "Core/Base/LowLevelReporterSlot.h"
+#include "Core/Base/ObserverSlot.h"
 
 #include <array>
 #include <atomic>
@@ -269,10 +268,11 @@ namespace sw::internal
 
 namespace sw::internal
 {
-    void reportMissingRequiredSubsystem( const utf8* pLookup ) noexcept
+    void reportContractViolation( const utf8* pSubject, ContractViolation violation ) noexcept
     {
-        utf8 arrText[kLowLevelMessageCapacity];
-        formatLowLevelMessage( arrText, kLowLevelMessageCapacity, "Required lookup is missing: %s", pLookup );
+        const utf8* const pViolation = violation == ContractViolation::DuplicateEntry ? "Entry is already registered" : "Required value is missing";
+        utf8              arrText[kLowLevelMessageCapacity];
+        formatLowLevelMessage( arrText, kLowLevelMessageCapacity, "%s: %s", pViolation, pSubject );
 #if defined( SW_DO_CHECKS )
         if ( tryCaptureAssert() )
         {

@@ -23,7 +23,7 @@ namespace sw
 
         struct GridPanelInternal
         {
-            /** @brief 트랙 정의가 없을 때 쓸 트랙 수입니다. 자식들의 최대 (행 또는 열 + 넓이)이며 적어도 1 입니다. */
+            /** @brief 트랙 정의가 없을 때 쓸 트랙 수입니다. 자식들의 최대 (행 또는 열 + 넓이)이며 1 ~ `kMaxImplicitTrackCount` 입니다. 넘친 자식은 트랙 밖 자식처럼 마지막 트랙에 놓인다. */
             static void countTracks( const PanelWidget& panel, uint32& outColumnCount, uint32& outRowCount )
             {
                 outColumnCount = 1;
@@ -34,6 +34,8 @@ namespace sw
                     outColumnCount               = MathUtil::max( outColumnCount, static_cast<uint32>( slot._column ) + MathUtil::max<uint32>( 1u, slot._columnSpan ) );
                     outRowCount                  = MathUtil::max( outRowCount, static_cast<uint32>( slot._row ) + MathUtil::max<uint32>( 1u, slot._rowSpan ) );
                 }
+                outColumnCount = MathUtil::min( outColumnCount, GridPanel::kMaxImplicitTrackCount );
+                outRowCount    = MathUtil::min( outRowCount, GridPanel::kMaxImplicitTrackCount );
             }
 
             /** @brief 앞 @p count 개 트랙과 그 뒤 간격까지의 길이입니다. 트랙 @p count 의 시작 위치이기도 합니다. */

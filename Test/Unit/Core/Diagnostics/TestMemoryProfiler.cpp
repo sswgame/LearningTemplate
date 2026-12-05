@@ -215,11 +215,11 @@ SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
  */
 SW_TEST_CASE( MemoryProfilerTest, EveryTagHasAName )
 {
-    SW_EXPECT_EQUAL( string( "Unknown" ), string( MemoryProfiler::getMemoryTagName( MemoryTag::Unknown ) ) );
-    SW_EXPECT_EQUAL( string( "Texture" ), string( MemoryProfiler::getMemoryTagName( MemoryTag::Texture ) ) );
-    SW_EXPECT_EQUAL( string( "RenderCPU" ), string( MemoryProfiler::getMemoryTagName( MemoryTag::RenderCPU ) ) );
-    SW_EXPECT_EQUAL( string( "Game" ), string( MemoryProfiler::getMemoryTagName( MemoryTag::Game ) ) );
-    SW_EXPECT_EQUAL( string( "Invalid" ), string( MemoryProfiler::getMemoryTagName( MemoryTag::MaxTags ) ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( getMemoryTagName( MemoryTag::Unknown ) ) );
+    SW_EXPECT_EQUAL( string( "Texture" ), string( getMemoryTagName( MemoryTag::Texture ) ) );
+    SW_EXPECT_EQUAL( string( "RenderCPU" ), string( getMemoryTagName( MemoryTag::RenderCPU ) ) );
+    SW_EXPECT_EQUAL( string( "Game" ), string( getMemoryTagName( MemoryTag::Game ) ) );
+    SW_EXPECT_EQUAL( string( "Invalid" ), string( getMemoryTagName( MemoryTag::MaxTags ) ) );
 }
 
 /**
@@ -652,15 +652,15 @@ SW_TEST_CASE( MemoryProfilerTest, EvaluateLeakCurveSeparatesFlatFromGrowing )
 SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
 {
     MemoryTag tag{ MemoryTag::Unknown };
-    SW_EXPECT_FALSE( MemoryProfiler::findMemoryTagByName( "texture", tag ) );
-    SW_EXPECT_TRUE( MemoryProfiler::findMemoryTagByName( "Texture", tag ) );
+    SW_EXPECT_FALSE( tryFindMemoryTagByName( "texture", tag ) );
+    SW_EXPECT_TRUE( tryFindMemoryTagByName( "Texture", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Texture );
-    SW_EXPECT_TRUE( MemoryProfiler::findMemoryTagByName( "UI", tag ) );
+    SW_EXPECT_TRUE( tryFindMemoryTagByName( "UI", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::UI );
-    SW_EXPECT_TRUE( MemoryProfiler::findMemoryTagByName( "Script", tag ) );
+    SW_EXPECT_TRUE( tryFindMemoryTagByName( "Script", tag ) );
     SW_EXPECT_TRUE( tag == MemoryTag::Script );
-    SW_EXPECT_FALSE( MemoryProfiler::findMemoryTagByName( "Textures", tag ) );
-    SW_EXPECT_FALSE( MemoryProfiler::findMemoryTagByName( "", tag ) );
+    SW_EXPECT_FALSE( tryFindMemoryTagByName( "Textures", tag ) );
+    SW_EXPECT_FALSE( tryFindMemoryTagByName( "", tag ) );
 }
 
 /**

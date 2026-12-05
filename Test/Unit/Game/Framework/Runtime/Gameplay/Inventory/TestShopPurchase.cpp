@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 시작 전 캐릭터 거절, 가게 사기의 잔액 부족 · 재고 · 가방 반영 · 실패 때 되돌림(nogpu).
 
@@ -45,11 +46,12 @@ namespace
   <Item id="key" name="Key" category="Key" maxStack="1" weight="0.1" value="5"/>
 </ItemCatalog>)",
                                                           "ShopPurchaseTest" ) );
-            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
+            sw::test::declareTestFlags( { "hasMasterKey" } );
+            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"xml(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
   <Stock item="potion" price="20"/>
   <Stock item="sword" count="1"/>
-  <Stock item="key" requires="hasMasterKey"/>
-</Shop></ShopCatalog>)",
+  <Stock item="key" requires="flag(hasMasterKey)"/>
+</Shop></ShopCatalog>)xml",
                                                           "ShopPurchaseTest" ) );
             _shop.initialize( _shops, _items );
             SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );

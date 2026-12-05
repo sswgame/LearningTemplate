@@ -7,10 +7,11 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
@@ -1321,7 +1322,10 @@ namespace sw
             npc._tags.clear();
             for ( const string& tagName : npcState._listTag )
             {
-                npc._tags.addTag( TagID::request( tagName ) );
+                // 이 복원은 카탈로그에서 사라진 약속 · 끼어들기처럼 표에서 빠진 태그도 건너뛴다 — 까닭은 `TagRegistry.Undeclared` 로그가 남긴다.
+                const expected<TagID> tag = TagRegistry::resolve( tagName, "schedule save" );
+                if ( tag.has_value() )
+                    npc._tags.addTag( *tag );
             }
             for ( const ScheduleInterruptionSaveState& interruptionState : npcState._listInterruption )
             {
@@ -1415,6 +1419,14 @@ namespace sw
             summary._segmentIndex      = Internal::readValue<int16>( bytes, offset );
             summary._phase             = Internal::readValue<uint8>( bytes, offset );
             summary._interruptionDepth = Internal::readValue<uint8>( bytes, offset );
+            // 받은 바이트라 자리는 유한해야 하고(보간이 NaN 을 퍼뜨린다), 칸 번호 · 상태는 쓰는 쪽(`fillNetSummary`)이 내는 범위여야 한다.
+            const bool bInRange = MathUtil::isFinite( summary._position._x ) && MathUtil::isFinite( summary._position._y ) && MathUtil::isFinite( summary._position._z ) &&
+                                  summary._segmentIndex >= ScheduleNetSummary::kNoSegment && summary._phase <= static_cast<uint8>( NPCSchedulePhase::Interrupted );
+            if ( bInRange == false )
+            {
+                outListSummary.clear();
+                return false;
+            }
             outListSummary.push_back( summary );
         }
         outMinute = minute;

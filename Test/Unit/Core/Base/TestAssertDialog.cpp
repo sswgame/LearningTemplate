@@ -1,8 +1,8 @@
 // 단언 대화상자 — 대화상자 자리에 테스트 함수를 걸어 세 가지 답(이번만 · 늘 무시 · 멈춤)과 단언 가로채기가 먼저인지를 본다(Debug 의 멈추는 단언에만 있다).
 #include "pch.h"
 
-#include "Core/Base/AssertDialogSlot.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

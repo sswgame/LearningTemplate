@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -119,6 +120,13 @@ namespace sw
             static const ServiceIndexTable& getAfterDeleteTable()
             {
                 static const ServiceIndexTable s_table{ "account_after_delete" };
+                return s_table;
+            }
+
+            /** @brief 판이 오른 탈퇴 훅의 다시 돌기 진행입니다. 키는 키트 이름이다. */
+            static const ServiceRecordTable<ServiceBackfillRecord>& getAfterDeleteReplayTable()
+            {
+                static const ServiceRecordTable<ServiceBackfillRecord> s_table{ "account_after_delete_replay" };
                 return s_table;
             }
 
@@ -326,9 +334,9 @@ namespace sw
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
             static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outListLink )
             {
-                string prefix = ServiceKeyUtil::makeHex64( accountID );
-                prefix.push_back( '/' );
-                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), prefix, "", kMaxLinkCount, SortOrder::Ascending, outListLink )._result;
+                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), LoginAccountExternalKey::makePrefix( accountID ), "", kMaxLinkCount, SortOrder::Ascending,
+                                                      outListLink )
+                    ._result;
             }
 
             static AccountIdentity makeIdentity( uint64 accountID, const ProfileRecord& profile )
@@ -359,6 +367,41 @@ namespace sw
                 entry._time       = now.count() < 0 ? UnixMilliseconds{ 0 } : now;
                 return entry;
             }
+        };
+
+        /** @brief 탈퇴 훅 다시 돌기의 쪽 하나입니다. 묘비 한 쪽의 계정마다 훅을 부른다. 훅은 스스로 커밋하므로 트랜잭션에는 진행 줄만 들어간다. */
+        class LoginAfterDeleteReplayStep final : public IServiceBackfillStep
+        {
+        public:
+            LoginAfterDeleteReplayStep( const IAfterDeleteAccount& hook, UnixMilliseconds now )
+                : _pHook{ &hook }
+                , _now{ now }
+            {
+            }
+
+            [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
+                                                      ServiceBackfillPage& outPage ) override
+            {
+                (void)inoutTransaction;
+                vector<uint64>          listAccountID;
+                const ServiceRecordPage page = Ledger::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
+                if ( page.isOk() == false )
+                    return page._result;
+                for ( const uint64 accountID : listAccountID )
+                {
+                    const ServiceStoreResult called = _pHook->afterDeleteAccount( connection, accountID, _now );
+                    if ( called != ServiceStoreResult::Ok )
+                        return called;
+                }
+                outPage._nextCursor   = page._nextCursor;
+                outPage._scannedCount = static_cast<int32>( listAccountID.size() );
+                outPage._bHasMore     = page.hasMore();
+                return ServiceStoreResult::Ok;
+            }
+
+        private:
+            const IAfterDeleteAccount* _pHook;
+            UnixMilliseconds           _now;
         };
     } // namespace
 } // namespace sw
@@ -1018,10 +1061,12 @@ namespace sw
         vector<ServiceRecord> listLink;
         if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const size_t prefixSize = ServiceKeyUtil::makeHex64( identity._accountID ).size() + 1;
+        uint64      ownerID = 0;
+        string_view provider;
         for ( const ServiceRecord& link : listLink )
         {
-            outSummary._listProvider.push_back( AccountLinkedProvider{ string( link._key.substr( prefixSize ) ) } );
+            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) )
+                outSummary._listProvider.push_back( AccountLinkedProvider{ string( provider ) } );
         }
         outSummary._bHasCredential = profile._nameKey.empty() ? SW_FALSE : SW_TRUE;
         outSummary._bGuest         = profile._bGuest;
@@ -1094,7 +1139,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1129,7 +1174,42 @@ namespace sw
         return deletedCount;
     }
 
-    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    ServiceStoreResult LoginStoreLogic::replayAfterDeleteAccount( IServiceStoreConnection& connection, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount, int32 maxCount,
+                                                                  Duration rollout, UnixMilliseconds now, bool& outbDone )
+    {
+        using Internal = LoginStoreLogicInternal;
+        outbDone       = false;
+        bool bPageRead = false;
+        for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
+        {
+            const uint32 version = entry._pHook->getVersion();
+            if ( version <= IAfterDeleteAccount::kFirstVersion )
+                continue; // 판 1 은 탈퇴 때 대기열로만 돈다
+            if ( bPageRead )
+            {
+                // 한 호출은 쪽 하나만 돈다. 남은 훅이 있으면 다음 호출이 잇는다
+                bool                     bHookDone = false;
+                const ServiceStoreResult read      = ServiceBackfillRecord::readDone( connection, Internal::getAfterDeleteReplayTable(), entry._kitName, version, bHookDone );
+                if ( read != ServiceStoreResult::Ok || bHookDone == false )
+                    return read;
+                continue;
+            }
+            LoginAfterDeleteReplayStep step( *entry._pHook, now );
+            ServiceBackfillReport      report;
+            const ServiceStoreResult   ran = ServiceBackfillRecord::runPage( connection, Internal::getAfterDeleteReplayTable(), entry._kitName, version, rollout, now, maxCount, step, report );
+            if ( ran != ServiceStoreResult::Ok )
+                return ran;
+            bPageRead = report._bRan;
+            if ( report._bDone == false )
+                return ServiceStoreResult::Ok;
+            if ( report._bRan )
+                SW_LOG_INFO_ID( "LoginStoreLogic.AfterDeleteReplayFinished", "the after-delete hook of kit '%#' ran again for every deleted account (version %#)", entry._kitName.c_str(), version );
+        }
+        outbDone = true;
+        return ServiceStoreResult::Ok;
+    }
+
+    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         vector<ServiceRecord> listQueued;
@@ -1144,9 +1224,9 @@ namespace sw
                 continue;
             }
             bool bDone = true;
-            for ( const IAfterDeleteAccount* pHook : listAfterDeleteAccount )
+            for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
             {
-                const ServiceStoreResult result = pHook->afterDeleteAccount( _connection, accountID, now );
+                const ServiceStoreResult result = entry._pHook->afterDeleteAccount( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
                     return; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;
@@ -1187,12 +1267,12 @@ namespace sw
             transaction.erase( Internal::getAccountTable(), profile._nameKey );
         if ( profile._guestDigestHex.empty() == false )
             transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
-        const size_t prefixSize = accountKey.size() + 1;
         for ( const ServiceRecord& link : listLink )
         {
-            const string provider = link._key.substr( prefixSize );
-            string       digestHex;
-            if ( Internal::decodeSubjectDigest( link, digestHex ) == false )
+            uint64      ownerID = 0;
+            string_view provider;
+            string      digestHex;
+            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) == false || Internal::decodeSubjectDigest( link, digestHex ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 외부 연결을 남긴 채 계정을 지우지 않는다
             transaction.erase( Internal::getAccountExternalTable(), link._key );
             transaction.erase( Internal::getExternalTable(), LoginExternalKey{ provider, digestHex }.view() );

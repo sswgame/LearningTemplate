@@ -2,10 +2,12 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // ScheduleConditionTest — NPC 일정 조건(루틴 · 일정 블록 · 축제 · 약속이 같이 쓴다)의 절마다 판정과 읽기 오류. 세계 상태는 문맥 구조로 직접 준다(nogpu).
 
@@ -196,9 +198,39 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     SW_EXPECT_LOG( "Schedule.FlagsInvalid" );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" ); // 식을 읽는 쪽이 어디가 틀렸는지 먼저 알린다
     sw::XMLDocument brokenFlags;
+    sw::test::declareTestFlags( { "bridgeFixed" } );
     SW_EXPECT_TRUE( brokenFlags.parse( R"(<Routine id="broken" flags="bridgeFixed &amp;&amp;"/>)" ) );
     sw::ScheduleCondition brokenCondition;
     SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
+    (void)issues.report();
+}
+
+/**
+ * @brief [ScheduleConditionTest] `flags` 식은 팩의 플래그 표(`FlagRegistry`)에 선언한 플래그만 읽는다. 선언하지 않은 이름(오타)은 플래그 0 이 아니라 읽기 오류다
+ */
+SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
+{
+    sw::test::declareTestFlags( { "bridgeFixed", "festival" } );
+    sw::ScheduleConditionSchema conditionSchema;
+    sw::ValidationContext       issues( "test" );
+
+    sw::XMLDocument declared;
+    SW_REQUIRE_TRUE( declared.parse( R"(<Routine id="declared" flags="bridgeFixed &amp;&amp; !festival"/>)" ) );
+    sw::ScheduleCondition declaredCondition;
+    SW_REQUIRE_TRUE( declaredCondition.load( declared.getRoot(), conditionSchema, issues, "declared" ) );
+    sw::GameFlags                flags;
+    sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
+    context._pFlags                      = &flags;
+    SW_EXPECT_FALSE( declaredCondition.matches( context ) );
+    flags.setFlag( sw::test::declareTestFlag( "bridgeFixed" ) );
+    SW_EXPECT_TRUE( declaredCondition.matches( context ) );
+
+    SW_EXPECT_LOG( "Schedule.FlagsInvalid" );
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    sw::XMLDocument typo;
+    SW_REQUIRE_TRUE( typo.parse( R"(<Routine id="typo" flags="bridgeFixd"/>)" ) );
+    sw::ScheduleCondition typoCondition;
+    SW_EXPECT_FALSE( typoCondition.load( typo.getRoot(), conditionSchema, issues, "typo" ) );
     (void)issues.report();
 }
 
@@ -250,12 +282,13 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
     context.fillGameplayContext( world );
 
     sw::ConditionExpr expr;
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "weather(Sunny, Rain) && season(Spring) && weekday(Mon) && dayOfSeason(3) && week(1) && !phase(Dusk)", "test", expr ) );
+    const sw::ConditionNameResolver noNames = sw::ConditionNameResolver::none();
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "weather(Sunny, Rain) && season(Spring) && weekday(Mon) && dayOfSeason(3) && week(1) && !phase(Dusk)", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) );
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "date(fromSeason=Spring, fromDay=4)", "test", expr ) );
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "date(fromSeason=Spring, fromDay=4)", "test", expr, noNames ) );
     SW_EXPECT_FALSE( expr.evaluate( world ) );
 
     context._affinity = 5;
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr ) );
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) ); // 문맥은 복사가 아니라 주소로 든다
 }

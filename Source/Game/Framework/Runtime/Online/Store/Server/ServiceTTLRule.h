@@ -24,11 +24,9 @@
  *            끝에 닿으면 색인 줄도 지운다. 접두어 아래는 키 순서가 시각 순서여야 한다.
  *          키트는 자기 레코드를 쓰는 트랜잭션에 색인 줄을 함께 넣고, 규칙은 키트 조립이 내놓는다(`IOnlineServerKit::addTTLRule`).
  *          - 색인보다 먼저 쓴 레코드(색인 줄이 없다)는 백필(`_pBackfillSource`)이 채운다. 색인 규칙의 쓸기는 범위 읽기 전에 `_table`(`_keyPrefix` 아래)을
- *            커서로 훑어 레코드마다 색인 키를 만들어 넣고, 진행(판 · 시작 · 커서 · 끝)은 `service_ttl_backfill` 에 같은 트랜잭션으로 적는다.
- *            진행은 색인 판(`_backfillVersion`)마다다 — 쓰는 쪽의 색인 줄 모양을 바꾸면 판을 올려 다시 훑는다. 배포 창(`_backfillRollout`) 안에 끝난 바퀴는
- *            끝으로 치지 않고 처음부터 다시 돈다 — 순차 배포 중 아직 옛 판으로 도는 서버가 색인 줄 없이 쓴 레코드를, 창이 지난 뒤 시작한 마지막 바퀴가 줍는다.
- *            색인 키는 레코드에서 정해지므로(시각 + 키) 쓰는 쪽이 넣은 줄과 같고, 겹쳐 넣어도 한 줄이다. MongoDB 가 TTL 인덱스를 만들 때 기존 문서까지
- *            색인을 짓는 것(index build), DynamoDB GSI 의 backfill 과 같은 자리다.
+ *            판 있는 백필(`ServiceBackfillRecord`)로 훑어 레코드마다 색인 키를 넣는다. 진행은 `service_ttl_backfill` 의 `<표>/<접두어>` 줄이고 판은 `_backfillVersion`,
+ *            배포 창은 `_backfillRollout` 이다. 쓰는 쪽의 색인 줄 모양을 바꾸면 판을 올려 다시 훑는다.
+ *            색인 키는 레코드에서 정해지므로(시각 + 키) 쓰는 쪽이 넣은 줄과 같고, 겹쳐 넣어도 한 줄이다.
  *          MongoDB TTL 인덱스 · DynamoDB TTL 과 같은 자리다 — 테이블 주인이 기간을 정하고 저장소가 시각 순으로 지운다.
  */
 #pragma once
@@ -42,34 +40,13 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct ServiceBackfillRecord;
     struct ServiceTTLSweepReport;
     template <typename TRecord>
     class ServiceRecordTable;
-
-    /** @brief 백필 진행 한 줄입니다(`ServiceTTLRule::getBackfillTable` — 키 `<표>/<접두어>`). */
-    REFLECT()
-    struct ServiceTTLBackfillRecord
-    {
-        REFLECT_BODY();
-        PROPERTY( MaxCount = 256 )
-        string _cursor{};
-        PROPERTY( Name = "_activatedMs" )
-        UnixMilliseconds _activated{}; ///< 이 판을 처음 본 시각 — 배포 창을 잰다
-        PROPERTY( Name = "_passStartMs" )
-        UnixMilliseconds _passStart{}; ///< 이 바퀴를 시작한 시각
-        PROPERTY()
-        uint32 _version{ 0 }; ///< 색인 줄 모양의 판(`ServiceTTLRule::_backfillVersion`)
-        PROPERTY()
-        bool _bDone{ false }; ///< 이 판은 끝났다(판이 오르기 전에는 다시 훑지 않는다). 거짓이면 이 바퀴가 도는 중이다
-
-        ServiceRecordUnknownFields _unknownProperties{};
-    };
 
     /** @brief 레코드에서 기록 시각(유닉스 시각)을 읽습니다. 읽지 못하면 false 이고 그 레코드는 지우지 않습니다. */
     using ServiceTTLTimeFn = bool ( * )( const ServiceRecord& record, UnixMilliseconds& outTime );
@@ -111,7 +88,7 @@ namespace sw
         ServiceTTLStageFn                           _pfnStageErase{ nullptr }; ///< 비우면 지우기만 한다. 값이 있으면 지우는 트랜잭션에 이 쓰기를 함께 넣는다
         shared_ptr<const IServiceTTLBackfillSource> _pBackfillSource{};        ///< 색인 규칙만. 값이 있으면 색인 없는 기존 레코드를 훑어 줄을 채운다(`_keyPrefix` 가 훑을 범위다)
         optional<uint32>                            _backfillVersion{};        ///< 색인 줄 모양의 판. 백필이 있으면 적어야 하고, 쓰는 쪽의 줄 모양을 바꾸면 올려 다시 훑게 한다
-        Duration                                    _backfillRollout{};        ///< 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 다시 돈다(순차 배포 창, 운영 설정 `_ttlBackfillRolloutHours`)
+        Duration                                    _backfillRollout{};        ///< 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 다시 돈다(순차 배포 창, 운영 설정 `_backfillRolloutHours`)
         string                                      _cursor{};                 ///< 다음 회차가 이어서 훑을 위치. 쓸기가 채운다
         int32                                       _maxScanPerSweep{ 0 };     ///< 예약 쓸기 한 회차에 훑는 레코드 상한(Config JSON `ServiceTTLConfig`). 0 이면 예약 쓸기에 올리지 못한다
         int32                                       _maxDeletePerSweep{ 0 };   ///< 예약 쓸기 한 회차에 지우는 레코드 상한(Config JSON `ServiceTTLConfig`)
@@ -138,7 +115,7 @@ namespace sw
         /** @brief TTL 색인 키를 기준 시각과 대상으로 나눕니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget );
         /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
-        static const ServiceRecordTable<ServiceTTLBackfillRecord>& getBackfillTable();
+        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
 
         /** @brief `ServiceTTLRecordBackfillSource<TReadTime>` 하나를 만듭니다. 줄의 시각이 레코드에서 나오지 않는 표(시즌 끝으로 재는 결과)는 자기 출처를 쓴다. */
         template <ServiceTTLTimeFn TReadTime>
@@ -148,7 +125,7 @@ namespace sw
         }
 
     private:
-        /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(판마다, 배포 창이 지난 바퀴까지). 이번 회차에 @p maxScanCount 개까지 훑고, 진행은 `getBackfillTable` 에 줄과 같은 트랜잭션으로 적는다. */
+        /** @brief 색인 없는 기존 레코드에 색인 줄을 넣습니다(`ServiceBackfillRecord`). 이번 회차에 @p maxScanCount 개까지 훑고, 한 회차에 바퀴 하나를 넘지 않는다. */
         [[nodiscard]] static ServiceStoreResult backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                                   ServiceTTLSweepReport& inoutReport );
         [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,

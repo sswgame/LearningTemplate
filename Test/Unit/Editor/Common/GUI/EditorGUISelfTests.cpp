@@ -354,7 +354,7 @@ namespace sw::editor
                     test::TestStepContext* pContext = test::findRunningStepContext();
                     const DPITestState*    pProbe   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
                     if ( pProbe == nullptr ) // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
-                        ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+                        ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
                     return pProbe->_fakeScale;
                 }
                 static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )

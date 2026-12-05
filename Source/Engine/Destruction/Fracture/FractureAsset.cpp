@@ -2,7 +2,7 @@
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"

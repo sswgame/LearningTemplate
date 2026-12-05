@@ -5,9 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -73,13 +72,10 @@ namespace sw::editor
     {
         if ( StringUtil::endsWith( assetID, AssetMeta::kExtension ) )
             return SourceKind::None;
-        fixed_string<constant::buffer::kMax64> modelSegment;
-        modelSegment.assignFormat( "/%#/", ModelImporter::kRawFolder );
-        fixed_string<constant::buffer::kMax64> textureSegment;
-        textureSegment.assignFormat( "/%#/", TextureImporter::kRawFolder );
-        if ( assetID.find( modelSegment.view() ) != string_view::npos )
+        // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
+        if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
             return SourceKind::Model;
-        if ( assetID.find( textureSegment.view() ) != string_view::npos )
+        if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
             return SourceKind::Texture;
         return SourceKind::None;
     }

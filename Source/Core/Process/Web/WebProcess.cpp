@@ -125,11 +125,6 @@ namespace sw
         return host;
     }
 
-    bool Process::isProcessAlive( int32 processID )
-    {
-        return processID > 0 && processID == getCurrentProcessID(); // 이 탭 말고는 볼 수 있는 프로세스가 없다
-    }
-
     #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {

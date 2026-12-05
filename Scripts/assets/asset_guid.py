@@ -34,6 +34,8 @@ from lint.lint_scope import LintScope, read_index_keys, read_text
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_FOLDER = "Content"
+CONTENT_RAW_FOLDER = "Content_Raw"   # C++ `constant::path::kContentRawFolder` — 원본 트리(콘텐츠의 이웃)
+IMPORT_SOURCE_DOMAIN = "raw"         # C++ `AssetPaths::kImportSourceDomain` — 원본 트리를 붙이는 도메인
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
 DECLARATION = "<?xml"
@@ -49,14 +51,36 @@ FOUND, MISSING, INVALID = "found", "missing", "invalid"
 
 @dataclass(frozen=True)
 class ImportedFolder:
-    """임포트 산출물 폴더 하나 — 산출물은 커밋하지 않고 같은 자리의 원본 폴더에서 만든다(C++ `AssetImportedFolder`)."""
+    """임포트 산출물 폴더 하나 — 산출물은 커밋하지 않고 원본에서 만든다(C++ `AssetImportedFolder`).
+
+    원본은 원본 도메인(`raw/`, 디스크 `Content_Raw/`)의 같은 상대 경로에 있다. `packed_source_folder` 가 있는 줄(음성)만 원본을 콘텐츠 트리의 그 이웃 폴더에 두고 팩에 담는다."""
 
     folder: str
-    source_folder: str
     list_source_extension: tuple[str, ...]
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 이 폴더에서 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
-    source_packed: bool = False   # 원본 자신도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`). 정체성 판정은 보지 않는다
+    packed_source_folder: str = ""   # 비면 원본은 원본 도메인에 있다. 있으면 콘텐츠 트리의 이 이웃 폴더이고 원본도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`)
+
+    @property
+    def source_folder(self) -> str:
+        """원본이 놓이는 폴더 이름 — C++ `AssetImportedFolder::getSourceFolder`."""
+        return self.packed_source_folder or self.folder
+
+    # 원본 ↔ 산출물 자리의 배치는 아래 두 메서드에만 둔다. 참조 검사 · move-asset · 영향 시나리오가 모두 이 둘을 거친다(배치를 바꾸면 여기만 바뀐다).
+    def make_source_path(self, head: str, tail: str) -> str:
+        """산출물 자리 `<head>/<folder>/<tail>` 와 같은 상대 경로의 원본 자리(`raw/<head>/<folder>/<tail>`). @p tail 이 비면 원본 폴더 뿌리다."""
+        prefix = "" if self.packed_source_folder else IMPORT_SOURCE_DOMAIN + "/"
+        return f"{prefix}{head}/{self.source_folder}" + (f"/{tail}" if tail else "")
+
+    def split_source_path(self, source_id: str) -> tuple[str, str] | None:
+        """`make_source_path` 의 짝: 원본 자리(소문자로 본다)를 (head, tail) 로. 이 줄의 원본 폴더 아래가 아니면 None, 원본 폴더 뿌리면 tail 은 빈 글."""
+        content_id = find_import_source_content_id(source_id.lower())
+        lowered = ("" if content_id else source_id.lower()) if self.packed_source_folder else content_id
+        marker = f"/{self.source_folder}/"
+        if lowered.endswith(marker[:-1]) and len(lowered) > len(marker) - 1:
+            return lowered[:-len(marker) + 1], ""
+        position = lowered.rfind(marker)
+        return (lowered[:position], lowered[position + len(marker):]) if position > 0 else None
 
 
 @dataclass(frozen=True)
@@ -79,9 +103,9 @@ class Issue:
     other: str = ""
 
     def __str__(self) -> str:
-        path = f"{CONTENT_FOLDER}/{self.asset_id}"
+        path = make_source_disk_path(self.asset_id)
         return {
-            "duplicate": f"{path}: GUID 가 {CONTENT_FOLDER}/{self.other} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
+            "duplicate": f"{path}: GUID 가 {make_source_disk_path(self.other)} 와 겹친다 — 복사본에는 새 GUID 를 준다(`asset-ids --fix`)",
             "missing-header": f"{path}: 머리 `<?asset guid?>` 가 없다(`asset-ids --fix`)",
             "invalid-header": f"{path}: 머리 `<?asset guid?>` 를 읽지 못했다(꼴 · GUID 표기) — 손으로 고친다",
             "missing-meta": f"{path}: 곁에 .meta 가 없다(`asset-ids --fix`)",
@@ -90,7 +114,7 @@ class Issue:
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 _listKeptDerived 와 .gitignore 예외에 함께 올린다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
-            "uppercase-name": f"{path}: {CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
+            "uppercase-name": f"{path}: {CONTENT_FOLDER} · {CONTENT_RAW_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 머리 · .meta 를 되살린다)",
         }[self.kind]
 
@@ -105,24 +129,54 @@ def load_rules(project_root: Path) -> Rules:
         list_value.append(tuple(item.lower() for item in value))
     list_imported = []
     for entry in document.get("_listImportedFolder") or []:
-        if not (isinstance(entry, dict) and set(entry) == {"_folder", "_sourceFolder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers", "_bSourcePacked"}
-                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(entry["_bSourcePacked"], bool)
-                and all(isinstance(text, str) and text for text in (entry["_folder"], entry["_sourceFolder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
+        required = {"_folder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"}
+        packed = entry.get("_packedSourceFolder", "") if isinstance(entry, dict) else ""
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {"_packedSourceFolder"}
+                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(packed, str) and packed != entry["_folder"]
+                and all(isinstance(text, str) and text for text in (entry["_folder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
             raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["_folder"], entry["_sourceFolder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"],
-                                            entry["_bSourcePacked"]))
+        list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
     return Rules(*list_value, tuple(list_imported))
 
 
+def make_import_source_id(content_id: str) -> str:
+    """콘텐츠 id(`engine/textures/a.png`)의 원본 id(`raw/engine/textures/a.png`) — C++ `AssetIdentityRules::makeImportSourceID`."""
+    return f"{IMPORT_SOURCE_DOMAIN}/{content_id.lower()}"
+
+
+def find_import_source_content_id(source_id: str) -> str:
+    """원본 id(`raw/engine/textures/a.png`)의 콘텐츠 쪽 같은 자리. 원본 도메인 아래가 아니면 빈 글 — C++ `AssetIdentityRules::findImportSourceContentID`."""
+    prefix = IMPORT_SOURCE_DOMAIN + "/"
+    normalized = source_id.replace("\\", "/")
+    return normalized[len(prefix):] if len(normalized) > len(prefix) and normalized[:len(prefix)].lower() == prefix else ""
+
+
+def make_source_disk_path(asset_id: str) -> str:
+    """에셋 id 의 저장소 기준 경로 — 원본 도메인(`raw/…`)은 `Content_Raw/…`, 나머지는 `Content/…`(C++ `AssetIdentityRules::makeSourceDiskPath`)."""
+    content_id = find_import_source_content_id(asset_id)
+    return f"{CONTENT_RAW_FOLDER}/{content_id}" if content_id else f"{CONTENT_FOLDER}/{asset_id}"
+
+
+def find_asset_id(relative_path: str) -> str | None:
+    """저장소 기준 경로의 에셋 id — `make_source_disk_path` 의 짝. 두 뿌리 밖이면 None."""
+    normalized = relative_path.replace("\\", "/")
+    for folder, prefix in ((CONTENT_RAW_FOLDER, IMPORT_SOURCE_DOMAIN + "/"), (CONTENT_FOLDER, "")):
+        if normalized[:len(folder) + 1].lower() == folder.lower() + "/" and len(normalized) > len(folder) + 1:
+            return prefix + normalized[len(folder) + 1:]
+    return None
+
+
 def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder, ...]) -> Iterator[tuple[str, str]]:
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
-    원본은 산출물 자리의 어느 조상이다: `models/a/b/c.mesh` 는 `models_raw/a/b/c.glb` → `a/b.glb` → `a.glb` 순서다.
+    원본은 산출물 자리의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `a/b.glb` → `a.glb` 순서다.
     그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다 — 손으로 적은 파일이 원본 이름을 빌려 지나가지 않게 한다. 폴더는 접미사를 보지 않는다."""
     lowered = output_id.lower()
     file_name = lowered.rsplit("/", 1)[-1]
+    if find_import_source_content_id(lowered):
+        return   # 원본 도메인 안은 산출물 자리가 아니다
     for imported in list_imported:
         if "." in file_name and not file_name.endswith(imported.list_output_suffix):
             continue
@@ -139,7 +193,7 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
                         continue
                     stem_end = slash + 1 + stem_length
                     for extension in imported.list_source_extension:
-                        yield f"{lowered[:position]}/{imported.source_folder}/{lowered[tail_start:stem_end]}{extension}", lowered[stem_end:]
+                        yield imported.make_source_path(lowered[:position], lowered[tail_start:stem_end]) + extension, lowered[stem_end:]
                 if slash < tail_start:
                     break
                 segment_end = slash
@@ -180,15 +234,14 @@ def make_output_guid(source_guid: str, output_name: str) -> str:
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:
     """원본 에셋 id 와 산출물 표의 이름이 가리키는 산출물 자리(소문자) — `iterate_imported_sources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 None.
 
-    `<…>/models_raw/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다."""
+    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다."""
     lowered = source_id.lower()
     for imported in list_imported:
-        marker = f"/{imported.source_folder}/"
-        position = lowered.rfind(marker)
+        split = imported.split_source_path(lowered)
         extension = next((extension for extension in imported.list_source_extension if lowered.endswith(extension)), None)
-        if position < 0 or extension is None:
+        if split is None or not split[1] or extension is None:
             continue
-        output_id = f"{lowered[:position]}/{imported.folder}/{lowered[position + len(marker):-len(extension)]}{output_name.lower()}"
+        output_id = f"{split[0]}/{imported.folder}/{split[1][:-len(extension)]}{output_name.lower()}"
         if (lowered, output_name.lower()) in iterate_imported_sources(output_id, (imported,)):
             return output_id
     return None
@@ -206,7 +259,10 @@ def classify(asset_id: str, rules: Rules) -> str:
 
 
 def is_under_derived_folder(asset_id: str, rules: Rules) -> bool:
-    """임포트 산출물 폴더(`_listImportedFolder` 의 _folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`."""
+    """임포트 산출물 폴더(`_listImportedFolder` 의 _folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`.
+    원본 도메인(`raw/…`)은 산출물과 같은 폴더 이름을 쓰지만 산출물 자리가 아니다."""
+    if find_import_source_content_id(asset_id):
+        return False
     lower = asset_id.lower()
     return any(f"/{imported.folder}/" in f"/{lower}" for imported in rules.list_imported)
 
@@ -498,24 +554,23 @@ def _decode(data: bytes | None) -> str | None:
 
 
 def list_worktree_ids(project_root: Path) -> list[str]:
-    """작업 트리에 있는 Content 파일(추적 + 무시하지 않는 새 파일)의 에셋 id — 무시하는 임포트 산출물은 보지 않는다."""
-    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER], cwd=project_root, hook_repository=True)
-    prefix = CONTENT_FOLDER + "/"
-    list_id = {path[len(prefix):] for path in output.decode("utf-8").split("\0") if path.startswith(prefix)}
-    return sorted(asset_id for asset_id in list_id if (project_root / prefix / asset_id).is_file())
+    """작업 트리에 있는 Content · Content_Raw 파일(추적 + 무시하지 않는 새 파일)의 에셋 id — 무시하는 임포트 산출물은 보지 않는다."""
+    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER, CONTENT_RAW_FOLDER], cwd=project_root, hook_repository=True)
+    list_id = {asset_id for path in output.decode("utf-8").split("\0") if (asset_id := find_asset_id(path)) is not None}
+    return sorted(asset_id for asset_id in list_id if (project_root / make_source_disk_path(asset_id)).is_file())
 
 
 def read_worktree_texts(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str | None]:
     map_text: dict[str, str | None] = {}
     for asset_id in list_id:
         kind = classify(asset_id, rules)
-        map_text[asset_id] = _decode((project_root / CONTENT_FOLDER / asset_id).read_bytes()) if kind in (HEADER, SIDECAR) else ""
+        map_text[asset_id] = _decode((project_root / make_source_disk_path(asset_id)).read_bytes()) if kind in (HEADER, SIDECAR) else ""
     return map_text
 
 
 def read_head_identities(project_root: Path, list_id: list[str], rules: Rules) -> dict[str, str]:
     """HEAD 의 같은 경로에 있던 GUID — 에셋 id(머리 글 · .meta) → GUID."""
-    list_spec = [f"HEAD:{CONTENT_FOLDER}/{asset_id}" for asset_id in list_id]
+    list_spec = [f"HEAD:{make_source_disk_path(asset_id)}" for asset_id in list_id]
     map_blob = read_blobs(project_root, list_spec)
     map_guid: dict[str, str] = {}
     for asset_id, spec in zip(list_id, list_spec):
@@ -544,11 +599,10 @@ def open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool 
     GUID 글로 찾으면(`git grep`) 그 에셋을 `guid:` 로 가리키는 참조 파일(씬 · 프리팹)까지 걸려 그 파일들을 읽어야 한다. 요약은 manifest 만 읽는다.
     `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 조각을 읽는다.
     """
-    prefix = CONTENT_FOLDER + "/"
     map_key = get_index_keys(project_root)
-    list_carrier = [path for path in map_key if path.startswith(prefix) and classify(path[len(prefix):], rules) in (HEADER, SIDECAR)]
+    list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) in (HEADER, SIDECAR)]
     return open_facts(project_root, "assets-identities", [__file__, str(project_root / RULES_PATH)], list_carrier,
-                      lambda path, text: read_identity(path[len(prefix):], text, rules), map_key=map_key,
+                      lambda path, text: read_identity(find_asset_id(path) or "", text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
                       contribute=lambda _, guid: [guid] if guid else [], want=list_carrier if every_fact else ())
 
@@ -561,12 +615,11 @@ def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str
     summary = open_index_identities(project_root, rules).summary
     if not any(summary[guid] > (guid in set_own) for guid in list_guid):
         return {}
-    prefix = CONTENT_FOLDER + "/"
     set_wanted = set(list_guid)
     map_holder: dict[str, list[str]] = {}
     for path, guid in open_index_identities(project_root, rules, every_fact=True).map_fact.items():
         if guid in set_wanted:
-            asset_id = path[len(prefix):]
+            asset_id = find_asset_id(path) or ""
             map_holder.setdefault(guid, []).append(asset_id if classify(asset_id, rules) == HEADER else asset_id[:-len(META_EXTENSION)])
     return map_holder
 
@@ -577,9 +630,8 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     머리 없음 · 깨짐, 원본만 지우거나 옮겨 남은 .meta, .meta 없는 새 원본, 새 GUID 가 인덱스의 다른 파일과 겹침(정체성 색인), HEAD 에 있던 경로의 GUID 가 바뀜.
     저장소 전체는 `py -3 -m Scripts asset-ids` 가 본다(묶음 검증).
     """
-    prefix = CONTENT_FOLDER + "/"
-    if scope is not None and not any(path.startswith(prefix) for path in (*scope.list_file, *scope.list_removed)):
-        return None   # 범위에 Content 가 없으면 git 을 띄우지 않는다
+    if scope is not None and not any(find_asset_id(path) is not None for path in (*scope.list_file, *scope.list_removed)):
+        return None   # 범위에 Content · Content_Raw 가 없으면 git 을 띄우지 않는다
     status = run_git_in_hook_repository(["diff", "--cached", "--name-status", "--no-renames"], cwd=project_root)
     if status.return_code != 0:
         raise RuntimeError(f"git diff --cached 실패: {status.stderr.strip()}")
@@ -589,7 +641,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     if scope is not None:
         set_scope = {*scope.list_file, *scope.list_removed}
         list_change = [(code, path) for code, path in list_change if path in set_scope]
-    list_change = [(code, path[len(prefix):]) for code, path in list_change if path.startswith(prefix)]
+    list_change = [(code, asset_id) for code, path in list_change if (asset_id := find_asset_id(path)) is not None]
     if not list_change:
         return None
     rules = load_rules(project_root)
@@ -597,16 +649,17 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     set_local: set[str] = set()
     for _, asset_id in list_change:
         for candidate in (asset_id, _pair_of(asset_id, rules)):
-            if candidate and prefix + candidate in set_index:
+            if candidate and make_source_disk_path(candidate) in set_index:
                 set_local.add(candidate)
     list_carrier = sorted(asset_id for asset_id in set_local if classify(asset_id, rules) in (HEADER, SIDECAR))
     # 범위의 파일은 다른 규칙과 함께 쓰는 작업 트리 읽기로 연다. 커밋 훅은 스테이지 안 된 변경이 있으면 멈추므로(`list_staged_with_unstaged_changes`) 인덱스와 같다.
     # 범위 밖의 짝만 인덱스 블롭으로 읽는다.
     set_scope = set(scope.list_file) if scope is not None else set()
-    map_blob = read_blobs(project_root, [f":{prefix}{asset_id}" for asset_id in list_carrier if prefix + asset_id not in set_scope])
+    map_blob = read_blobs(project_root, [f":{make_source_disk_path(asset_id)}" for asset_id in list_carrier if make_source_disk_path(asset_id) not in set_scope])
     map_text: dict[str, str | None] = {asset_id: "" for asset_id in set_local}
     for asset_id in list_carrier:
-        map_text[asset_id] = read_text(project_root / prefix / asset_id) if prefix + asset_id in set_scope else _decode(map_blob[f":{prefix}{asset_id}"])
+        path = make_source_disk_path(asset_id)
+        map_text[asset_id] = read_text(project_root / path) if path in set_scope else _decode(map_blob[f":{path}"])
     list_issue, map_guid = collect_issues(map_text, rules)
     # 이 커밋의 GUID 가 인덱스의 다른 파일과 겹치는가(복사).
     set_own = {guid for asset_id in list_carrier if (guid := read_identity(asset_id, map_text[asset_id], rules))}
@@ -654,7 +707,6 @@ def _write(path: Path, text: str) -> None:
 def fix_worktree(project_root: Path) -> int:
     """`--fix` — 고친 뒤 남은 결함 수를 돌려준다(0 이면 깨끗하다)."""
     rules = load_rules(project_root)
-    content_root = project_root / CONTENT_FOLDER
     list_id = list_worktree_ids(project_root)
     map_text = read_worktree_texts(project_root, list_id, rules)
     list_issue, _ = collect_issues(map_text, rules)
@@ -671,11 +723,11 @@ def fix_worktree(project_root: Path) -> int:
         """머리 글이면 머리를, 원본이면 곁의 .meta 를 쓴다."""
         if classify(asset_id, rules) == HEADER:
             text = write_header(map_text[asset_id] or "", guid)
-            _write(content_root / asset_id, text)
+            _write(project_root / make_source_disk_path(asset_id), text)
             map_text[asset_id] = text
         else:
             copied = parse_meta(map_text.get(asset_id + META_EXTENSION) or "")   # 복사본은 베낀 임포트 예외를 지키고 산출물 표는 비운다(C++ `assignNewIdentity` 와 같다 — 다시 임포트하면 새 GUID 로 찬다)
-            _write(content_root / (asset_id + META_EXTENSION), make_meta_text(asset_id, guid, copied[2] if copied else (), copied[1] if copied else ""))
+            _write(project_root / make_source_disk_path(asset_id + META_EXTENSION), make_meta_text(asset_id, guid, copied[2] if copied else (), copied[1] if copied else ""))
         set_used.add(guid)
 
     # ① 겹친 GUID — HEAD 에서 그 GUID 를 들던 경로가 원본이고 나머지가 복사본이다. 원본을 가를 수 없으면(둘 다 새 파일) 정렬 순서로 먼저인 쪽이 남는다.
@@ -712,22 +764,22 @@ def fix_worktree(project_root: Path) -> int:
     # ③ 짝 잃은 .meta — 원본을 옮긴 것이다. HEAD 의 옛 원본 블롭과 내용이 같은 새 원본, 없으면 이름이 같은 새 원본이 하나뿐일 때 다시 붙인다.
     list_orphan = [issue.asset_id for issue in map_issue.get("orphan-meta", [])]
     list_lonely = [issue.asset_id for issue in map_issue.get("missing-meta", [])]
-    map_lonely_blob = _hash_objects(project_root, [f"{CONTENT_FOLDER}/{asset_id}" for asset_id in list_lonely])
-    map_old_blob = _head_blob_ids(project_root, [f"{CONTENT_FOLDER}/{orphan[:-len(META_EXTENSION)]}" for orphan in list_orphan])
+    map_lonely_blob = _hash_objects(project_root, [make_source_disk_path(asset_id) for asset_id in list_lonely])
+    map_old_blob = _head_blob_ids(project_root, [make_source_disk_path(orphan[:-len(META_EXTENSION)]) for orphan in list_orphan])
     list_unattached: list[str] = []
     for orphan in list_orphan:
         old_source = orphan[:-len(META_EXTENSION)]
         meta = parse_meta(map_text.get(orphan) or "")
-        old_blob = map_old_blob.get(f"{CONTENT_FOLDER}/{old_source}")
-        list_match = [asset_id for asset_id in list_lonely if old_blob and map_lonely_blob.get(f"{CONTENT_FOLDER}/{asset_id}") == old_blob]
+        old_blob = map_old_blob.get(make_source_disk_path(old_source))
+        list_match = [asset_id for asset_id in list_lonely if old_blob and map_lonely_blob.get(make_source_disk_path(asset_id)) == old_blob]
         if len(list_match) != 1:
             list_match = [asset_id for asset_id in list_lonely if asset_id.rsplit("/", 1)[-1] == old_source.rsplit("/", 1)[-1]]
         if meta is None or len(list_match) != 1:
             list_unattached.append(orphan)
             continue
         target = list_match[0]
-        _write(content_root / (target + META_EXTENSION), make_meta_text(target, meta[0], meta[2], outputs=meta[3]))   # 옮긴 원본 — 산출물 표도 그대로(이름은 원본 기준이다)
-        (content_root / orphan).unlink()
+        _write(project_root / make_source_disk_path(target + META_EXTENSION), make_meta_text(target, meta[0], meta[2], outputs=meta[3]))   # 옮긴 원본 — 산출물 표도 그대로(이름은 원본 기준이다)
+        (project_root / make_source_disk_path(orphan)).unlink()
         list_lonely.remove(target)
         counts["meta-reattached"] += 1
 
@@ -739,7 +791,7 @@ def fix_worktree(project_root: Path) -> int:
     print(f"[asset-ids] 고침 — 새 머리 {counts['header-new']} · 되살린 머리 {counts['header-restored']} · 새 .meta {counts['meta-new']} · "
           f"다시 붙인 .meta {counts['meta-reattached']} · 복사본 새 GUID {counts['copy-renewed']}")
     for orphan in list_unattached:
-        print(f"  - {CONTENT_FOLDER}/{orphan}: 다시 붙일 원본을 하나로 정하지 못했다 — 원본을 지웠으면 .meta 도 지우고, 옮겼으면 그 자리 곁으로 손으로 옮긴다")
+        print(f"  - {make_source_disk_path(orphan)}: 다시 붙일 원본을 하나로 정하지 못했다 — 원본을 지웠으면 .meta 도 지우고, 옮겼으면 그 자리 곁으로 손으로 옮긴다")
     list_left, _ = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
     for issue in list_left:
         print(f"  - {issue}")

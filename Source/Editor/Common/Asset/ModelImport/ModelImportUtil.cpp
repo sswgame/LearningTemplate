@@ -23,7 +23,7 @@ namespace sw::editor
 {
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kRawFolder, path );
+        return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
     void* ModelImportUtil::allocate( void* pUser, cgltf_size size )
@@ -57,7 +57,7 @@ namespace sw::editor
         string decoded{ pURI };
         decoded.push_back( '\0' ); // cgltf 는 널로 끝나는 글을 제자리에서 푼다
         decoded.resize( cgltf_decode_uri( decoded.data() ) );
-        // `../` 을 푼다 — 원본 옆이 아닌 textures_raw 의 이미지를 가리키는 glTF(`join` 은 상위 탈출을 거절한다).
+        // `../` 을 푼다. 원본 옆이 아닌 텍스처 원본 폴더의 이미지를 가리키는 glTF 가 있다(`join` 은 상위 탈출을 거절한다).
         const optional<AbsolutePath> path = AbsolutePath::tryResolve( decoded, sourcePath.getParent() );
         if ( path.has_value() == false )
             return {};
@@ -73,8 +73,6 @@ namespace sw::editor
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다
         }
-        StringBuilder<constant::buffer::kMax64> rawMarker;
-        rawMarker.appendFormat( "/%#/", TextureImporter::kRawFolder );
         Hasher     hasher{ hash };
         const auto mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
         {
@@ -100,8 +98,8 @@ namespace sw::editor
                 continue;
             }
             const AbsolutePath imagePath = resolveURI( sourcePath, pData->images[imageIndex].uri );
-            if ( imagePath.str().find( rawMarker.view() ) != string::npos )
-                continue;
+            if ( TextureImporter::makeImportedTexturePath( imagePath ).empty() == false )
+                continue; // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정)
             bHasEmbeddedImage = true;
             mixFile( imagePath );
         }

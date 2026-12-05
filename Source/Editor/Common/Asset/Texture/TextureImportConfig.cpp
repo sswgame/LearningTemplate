@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -309,7 +310,8 @@ namespace sw::editor
     AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& domainFolder, string_view ruleName, string_view key, string_view extension )
     {
         const string rule = ruleName.empty() ? string( kSharedDefaultRuleName ) : StringUtil::toLower( ruleName );
-        return domainFolder.join( TextureImporter::kRawFolder ).join( kSharedFolderName ).join( rule ).join( key ).appendSuffix( extension );
+        // 공유 원본은 커밋하는 원본이라 결과 쪽 도메인 폴더(`Content/<x>`)와 같은 자리의 원본 트리(`Content_Raw/<x>/textures/_shared/…`)에 둔다.
+        return AssetImportDigestUtil::makeSourceDiskPath( domainFolder.join( TextureImporter::kImportFolder ) ).join( kSharedFolderName ).join( rule ).join( key ).appendSuffix( extension );
     }
 
     string TextureImportConfig::makeSelectionText() const
@@ -341,7 +343,7 @@ namespace sw::editor
         normalizedBuilder.appendFormat( "/%#", PathText::normalizeSeparators( relativePath ) );
         const string_view                       normalized = normalizedBuilder.view();
         StringBuilder<constant::buffer::kMax64> marker;
-        marker.appendFormat( "/textures_raw/%#/", kSharedFolderName );
+        marker.appendFormat( "/%#/%#/", TextureImporter::kImportFolder, kSharedFolderName );
         const size_t at = normalized.find( marker.view() );
         if ( at == string::npos )
             return {};

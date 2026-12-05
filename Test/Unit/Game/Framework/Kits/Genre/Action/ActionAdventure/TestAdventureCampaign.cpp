@@ -12,21 +12,24 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 using namespace sw;
 
 namespace
 {
     constexpr const utf8* kRegionXML = R"(<AdventureRegionCatalog>
-  <Region id="hearth" min="-10,-10" max="10,10" respawn="0,0" startQuest="oath"><Camp id="hearth_camp" at="0,2"/></Region>
-  <Region id="ridge" min="10,-10" max="30,10" respawn="12,0"><Beacon id="ridge_beacon" at="20,6"/><Hall monster="imp" at="22,0"/><Boss monster="warden" at="26,0"/></Region>
+  <Region id="hearth" min="-10,-10" max="10,10" respawn="0,0" startQuest="oath" visitedFlag="adventureTest.visited.hearth"><Camp id="hearth_camp" at="0,2"/></Region>
+  <Region id="ridge" min="10,-10" max="30,10" respawn="12,0" visitedFlag="adventureTest.visited.ridge" beaconFlag="adventureTest.beacon.ridge" clearedFlag="adventureTest.cleared.ridge">
+    <Beacon id="ridge_beacon" at="20,6"/><Hall monster="imp" at="22,0"/><Boss monster="warden" at="26,0"/>
+  </Region>
 </AdventureRegionCatalog>)";
 
     constexpr const utf8* kBaseQuestXML = R"(<QuestCatalog>
   <Quest id="oath">
     <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
     <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="Defeat" target="warden"/></Stage>
+    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
 </QuestCatalog>)";
@@ -36,11 +39,11 @@ namespace
   <Quest id="oath">
     <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
     <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="Defeat" target="warden"/></Stage>
+    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
   <Quest id="tide" requires="oath">
-    <Stage id="dive" next="done"><Objective kind="Defeat" target="lurker"/></Stage>
+    <Stage id="dive" next="done"><Objective kind="DefeatSpecies" target="lurker"/></Stage>
     <Stage id="done" complete="true"><Reward gold="80"/></Stage>
   </Quest>
 </QuestCatalog>)";
@@ -54,6 +57,13 @@ namespace
             settings._startHeartCount = 3;
             return settings;
         }
+
+        /** @brief `kRegionXML` 을 읽습니다. 지역 깃발 칸이 읽는 플래그를 먼저 선언한다. */
+        static bool loadRegions( AdventureRegionCatalog& outRegions )
+        {
+            test::declareTestFlags( { "adventureTest.visited.hearth", "adventureTest.visited.ridge", "adventureTest.beacon.ridge", "adventureTest.cleared.ridge" } );
+            return outRegions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" );
+        }
     };
 } // namespace
 
@@ -61,7 +71,7 @@ namespace
 SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, regions.getCount() );
     const AdventureRegionDef* pRidge = regions.find( hashed_string( "ridge" ) );
     SW_REQUIRE_TRUE( pRidge != nullptr );
@@ -76,8 +86,8 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     SW_EXPECT_LOG( "Adventure.RegionOverlap" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     SW_EXPECT_FALSE( overlapping.loadFromDetachedText( R"(<AdventureRegionCatalog>
-      <Region id="a" min="0,0" max="10,10" respawn="1,1"/>
-      <Region id="b" min="5,5" max="20,20" respawn="15,15"/>
+      <Region id="a" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.hearth"/>
+      <Region id="b" min="5,5" max="20,20" respawn="15,15" visitedFlag="adventureTest.visited.ridge"/>
     </AdventureRegionCatalog>)",
                                                        "AdventureCampaignTest" ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, overlapping.getCount() );
@@ -86,7 +96,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     SW_EXPECT_LOG( "Adventure.RegionPointOutside" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     // 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(XMLCatalogLoader::finishRoot)
-    SW_EXPECT_FALSE( outside.loadFromDetachedText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
+    SW_EXPECT_FALSE( outside.loadFromDetachedText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.hearth"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
                                                    "AdventureCampaignTest" ) );
 }
 
@@ -95,14 +105,14 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log;
     GameFlags flags;
     Wallet    wallet;
     log.initialize( quests );
     AdventureCampaign campaign;
-    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ), hashed_string( "velmora" ) ) );
+    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& hearth = *regions.find( hashed_string( "hearth" ) );
     const AdventureRegionDef& ridge  = *regions.find( hashed_string( "ridge" ) );
 
@@ -126,38 +136,59 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
     SW_EXPECT_EQUAL( 4, campaign.getVitals().getHeartCount() );
 }
 
-/** @brief [AdventureCampaignTest] 깃발 이름은 판의 접두로 시작한다 — 한 월드 상태를 나눠 쓰는 다른 판의 같은 지역이 깬 것으로 보이지 않는다. 접두가 비면 판을 열지 않는다 */
-SW_TEST_CASE( AdventureCampaignTest, FlagPrefixSeparatesCampaigns )
+/** @brief [AdventureCampaignTest] 진행 깃발은 지역 표가 적은 선언된 플래그다. 클리어는 그 지역의 `clearedFlag` 를 세운다 */
+SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log;
     GameFlags flags;
     log.initialize( quests );
-    AdventureCampaign first;
-    AdventureCampaign second;
-    SW_REQUIRE_TRUE( first.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ), hashed_string( "velmora" ) ) );
-    SW_REQUIRE_TRUE( second.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ), hashed_string( "other" ) ) );
+    AdventureCampaign campaign;
+    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& ridge = *regions.find( hashed_string( "ridge" ) );
-    first.clearEncounter( ridge, log, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( hashed_string( "velmora.cleared.ridge" ) ) );
-    SW_EXPECT_TRUE( first.isEncounterCleared( ridge, flags ) );
-    SW_EXPECT_FALSE( second.isEncounterCleared( ridge, flags ) );
+    SW_EXPECT_TRUE( ridge._clearedFlag.getName() == hashed_string( "adventureTest.cleared.ridge" ) );
+    campaign.clearEncounter( ridge, log, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( ridge._clearedFlag ) );
+    SW_EXPECT_TRUE( campaign.isEncounterCleared( ridge, flags ) );
+    SW_EXPECT_FALSE( campaign.isVisited( ridge, flags ) );
+}
 
-    AdventureCampaign unnamed;
-    SW_EXPECT_LOG( "Adventure.NoFlagPrefix" );
-    SW_EXPECT_FALSE( unnamed.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ), hashed_string{} ) );
+/**
+ * @brief [AdventureCampaignTest] 지역 깃발 칸은 플래그 표에 선언된 이름만 읽힌다(오타는 로드 오류). 봉화 · 전투가 있는 지역은 그 깃발이 없으면 넣지 않는다
+ */
+SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
+{
+    test::declareTestFlags( { "adventureTest.visited.hearth" } );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Adventure.RegionBeaconFlagMissing" );
+    SW_EXPECT_LOG( "Adventure.RegionClearedFlagMissing" );
+    SW_EXPECT_LOG( "Adventure.RegionSkipped" );
+    AdventureRegionCatalog regions;
+    SW_EXPECT_TRUE( regions.loadFromDetachedText( R"(<AdventureRegionCatalog>
+      <Region id="typo" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.heart"/>
+      <Region id="beacon" min="10,0" max="20,10" respawn="11,1" visitedFlag="adventureTest.visited.hearth"><Beacon id="b" at="12,2"/></Region>
+      <Region id="fight" min="20,0" max="30,10" respawn="21,1" visitedFlag="adventureTest.visited.hearth"><Boss monster="m" at="22,2"/></Region>
+      <Region id="fine" min="30,0" max="40,10" respawn="31,1" visitedFlag="adventureTest.visited.hearth"/>
+    </AdventureRegionCatalog>)",
+                                                  "AdventureCampaignTest" ) );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "typo" ) ) == nullptr );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "beacon" ) ) == nullptr );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "fight" ) ) == nullptr );
+    SW_REQUIRE_TRUE( regions.find( hashed_string( "fine" ) ) != nullptr );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "fine" ) )->_visitedFlag.getName() == hashed_string( "adventureTest.visited.hearth" ) );
 }
 
 /** @brief [AdventureCampaignTest] 야영지에서 쉬면 체력이 차고 일어설 지역이 그곳이 된다. 쓰러진 뒤 일어서면 체력이 다시 찬다. 몸 · 일어설 지역은 저장 왕복한다 */
 SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( regions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
     AdventureCampaign campaign;
-    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ), hashed_string( "velmora" ) ) );
+    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ) ) );
     const int32 fullQuarters = campaign.getVitals().getMaxHealthQuarters();
     SW_EXPECT_FALSE( campaign.takeDamage( 5 ) );
     SW_EXPECT_EQUAL( fullQuarters - 5, campaign.getVitals().computeHealthQuarters() );
@@ -175,7 +206,7 @@ SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
     Archive archive;
     campaign.writeState( archive );
     AdventureCampaign restored;
-    SW_REQUIRE_TRUE( restored.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ), hashed_string( "velmora" ) ) );
+    SW_REQUIRE_TRUE( restored.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ) ) );
     Archive reading( archive.getData(), archive.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( fullQuarters - 3, restored.getVitals().computeHealthQuarters() );
@@ -198,7 +229,7 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     SW_REQUIRE_TRUE( baseLog.start( hashed_string( "oath" ), 0 ) == QuestStartResult::Ok );
     (void)baseLog.notify( hashed_string( "Enter" ), hashed_string( "ridge" ) );
     (void)baseLog.notify( hashed_string( "Light" ), hashed_string( "ridge_beacon" ) );
-    (void)baseLog.notify( hashed_string( "Defeat" ), hashed_string( "warden" ) );
+    (void)baseLog.notify( hashed_string( "DefeatSpecies" ), hashed_string( "warden" ) );
     SW_REQUIRE_TRUE( baseLog.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
     Archive baseSave;
     baseLog.writeState( baseSave );

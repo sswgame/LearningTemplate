@@ -21,6 +21,7 @@ namespace sw
     struct CanvasDrawList;
 
     class UIFocusManager;
+    class UIPointerState;
     class UIScreen;
 
     /**
@@ -28,8 +29,9 @@ namespace sw
      * @brief 루트 위젯 하나와 그 아래 모든 위젯의 번호, 이름, 무효화 목록을 가집니다(언리얼의 UWidgetTree, 유니티의 패널에 해당).
      * @details 화면(`UIScreen`) 하나가 트리 하나를 가진다. 무효화는 이유별 목록으로 모인다. 레이아웃은 부모 쪽으로 레이아웃 경계까지 올라가 그
      *          "다시 측정할 루트" 만 적고(`getLayoutDirtyRoots`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
-     *          포커스: 포커스 관리자(`UIFocusManager`)가 이 트리에 포커스를 두면 그 위젯 번호가 여기에 적힌다. 그 위젯이 떨어지면 트리가 포커스를 해제하고,
-     *          트리가 지워지면 관리자에게 알린다.
+     *          포커스: 포커스 관리자(`UIFocusManager`)가 이 트리에 포커스를 두면 그 위젯 번호가 여기에 적힌다. 그 위젯이 떨어지면 트리가 포커스를 해제한다.
+     *          트리를 가리키는 상태(포커스 관리자, 호버 · 잡기를 든 `UIPointerState`)는 트리에 제 자리를 적고, 트리 소멸자가 모두 끊는다.
+     *          화면 밖 트리(월드 위젯 · 에디터 미리보기)도 같은 길을 타므로 지우기 전에 부를 함수가 없다.
      */
     class SW_API WidgetTree
     {
@@ -113,6 +115,7 @@ namespace sw
         friend class PanelWidget;
         friend class DetachedWidget;
         friend class UIFocusManager;
+        friend class UIPointerState;
         friend class UILayoutPass;
         friend struct UIPaintContext;
         friend class UIScreen;
@@ -145,6 +148,7 @@ namespace sw
         vector<WidgetID>                                               _listStylePassScratch;  ///< 스타일 패스의 같은 버퍼
         unordered_set<WidgetID>                                        _uniqueStyleTransition; ///< 스타일 전환 중인 위젯(`UIStyleTransitionState` 이 진행한다). 집합이라 같은 위젯이 두 번 들어오지 않고 순서는 상관없다.
         UIFocusManager*                                                _pFocusManager;         ///< 지금 이 트리에 포커스를 둔 관리자입니다(없으면 nullptr 이며, 트리가 지워질 때 알립니다).
+        vector<UIPointerState*>                                        _listPointerState;      ///< 이 트리에 호버나 잡기를 둔 포인터 상태입니다(트리가 지워질 때 알립니다).
         UIScreen*                                                      _pScreen;               ///< 소유한 화면입니다(UIScreen 생성자가 적습니다).
         WidgetID                                                       _focusedWidget;
         float32                                                        _layoutUIScale;        ///< 지난 레이아웃 순회의 UI 배율입니다(바뀌면 전체를 다시 처리합니다. UILayoutPass).

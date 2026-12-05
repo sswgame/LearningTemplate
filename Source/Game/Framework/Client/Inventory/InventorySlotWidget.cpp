@@ -2,7 +2,13 @@
 
 #include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
 {
@@ -29,5 +35,40 @@ namespace sw
         if ( bLeft && event._kind == UIPointerEventKind::Up )
             _screen.onSlotReleased( _bagSlot, event._position );
         return reply;
+    }
+
+    InventoryEquipSlotWidget::InventoryEquipSlotWidget( const hashed_string& equipSlot )
+        : ButtonWidget{}
+        , _equipSlot{ equipSlot }
+    {
+    }
+
+    InventoryEquipSlotWidget::~InventoryEquipSlotWidget() = default;
+
+    const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& listSlot ) const
+    {
+        return VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, _equipSlot );
+    }
+
+    vector<InventoryEquipSlotWidget::SlotMatch> InventoryEquipSlotWidget::matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& listSlot )
+    {
+        vector<SlotMatch> listMatch;
+        for ( uint32 index = 0; index < panel.getChildCount(); ++index )
+        {
+            InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( panel.getChild( index ) );
+            const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
+            if ( pSlot != nullptr )
+                listMatch.push_back( SlotMatch{ pButton, pSlot } );
+        }
+        return listMatch;
+    }
+
+    InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const
+    {
+        InventoryCommand command{};
+        command._equipSlot = _equipSlot;
+        command._kind      = heldSlot != InventoryCommand::kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
+        command._fromSlot  = heldSlot;
+        return command;
     }
 } // namespace sw

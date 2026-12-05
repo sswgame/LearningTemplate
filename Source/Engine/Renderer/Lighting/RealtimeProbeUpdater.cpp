@@ -76,8 +76,12 @@ namespace sw
                 uint32 offset = count != 0 ? _span.allocate( count ) : 0u;
                 if ( offset == SpanAllocator::kInvalidOffset )
                 {
-                    _span.grow( MathUtil::max( _span.getCapacity() * 2u, _span.getCapacity() + count ) );
+                    // 꼬리에 count 이상을 더하므로 다시 잡기는 늘 들어간다. 32 비트를 넘는 용량만 그 약속을 깬다(곱셈이 넘쳐 작게 늘어난다).
+                    const uint64 grownCapacity = MathUtil::max( uint64{ _span.getCapacity() } * 2u, uint64{ _span.getCapacity() } + count );
+                    SW_ASSERT( grownCapacity <= uint64{ std::numeric_limits<uint32>::max() } );
+                    _span.grow( static_cast<uint32>( grownCapacity ) );
                     offset = _span.allocate( count );
+                    SW_ASSERT( offset != SpanAllocator::kInvalidOffset );
                     for ( auto& entry : _mapSlot )
                     {
                         entry.second._framesSinceReset = 0; // 버퍼를 다시 만든다 — 모두 새로 시작한다

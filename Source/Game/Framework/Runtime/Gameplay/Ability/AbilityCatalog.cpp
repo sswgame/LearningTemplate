@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -11,6 +12,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
@@ -31,7 +33,13 @@ namespace sw
                     auto [params, bParamsRead] = XMLFields::readProperties<AbilityTagParams>( child, context );
                     if ( bParamsRead == false || params._tag.empty() )
                         continue;
-                    outTags.addTag( TagID::request( string_view( params._tag ) ) );
+                    const optional<TagID> tag = TagRegistry::find( params._tag );
+                    if ( tag.has_value() == false )
+                    {
+                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml)", pChildName, params._tag.c_str() );
+                        continue;
+                    }
+                    outTags.addTag( *tag );
                 }
             }
 
@@ -117,6 +125,30 @@ namespace sw
                 shared_ptr<DamageExecution> pExecution = make_shared<DamageExecution>();
                 pExecution->setParameters( params._setByCaller, params._attackPowerCoefficient, params._base );
                 return pExecution;
+            }
+
+            /**
+             * @brief 키가 비었거나 이미 있으면 넣지 않고 오류입니다(`GameCatalog::tryAdd` 와 같은 판정 · 같은 오류 꼴). 앞 정의를 바꾸지 않는다.
+             * @param pKeyText 오류에 싣는 키의 글입니다.
+             */
+            template <typename TMap, typename TValue>
+            [[nodiscard]] static expected<void> addUnique( TMap& inoutMap, const typename TMap::key_type& key, bool bEmptyKey, const utf8* pKeyText, const TValue& value )
+            {
+                if ( bEmptyKey )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
+                if ( inoutMap.find( key ) != inoutMap.end() )
+                    return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", pKeyText != nullptr ? pKeyText : "" } );
+                inoutMap.insert_or_assign( key, value );
+                return {};
+            }
+
+            /** @brief 읽은 정의를 더한 결과를 검사 문맥에 적습니다(`GameDataXML::addUnique` 와 같은 오류). 더했으면 true 입니다. */
+            [[nodiscard]] static bool reportAdded( const expected<void>& added, ValidationContext& context )
+            {
+                if ( added.has_value() )
+                    return true;
+                GameDataXML::reportAddFailed( context, added.error() );
+                return false;
             }
         };
     } // namespace
@@ -207,46 +239,28 @@ namespace sw
         _mapExecutionFactory.insert_or_assign( className, factory );
     }
 
-    shared_ptr<const AbilityEffectDef> AbilityCatalog::addEffect( const AbilityEffectDef& def )
+    expected<shared_ptr<const AbilityEffectDef>> AbilityCatalog::addEffect( const AbilityEffectDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddEffectEffectWithoutId", "addEffect: an effect without an id was ignored" );
-            return nullptr;
-        }
-        shared_ptr<const AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( def );
-        _mapEffect.insert_or_assign( def._id, pDef );
+        shared_ptr<const AbilityEffectDef> pDef  = make_shared<AbilityEffectDef>( def );
+        const expected<void>               added = AbilityCatalogInternal::addUnique( _mapEffect, def._id, def._id.empty(), def._id.c_str(), pDef );
+        if ( added.has_value() == false )
+            return unexpected( added.error() );
         return pDef;
     }
 
-    void AbilityCatalog::addAbility( const AbilityDef& def )
+    expected<void> AbilityCatalog::addAbility( const AbilityDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddAbilityAbilityWithoutId", "addAbility: an ability without an id was ignored" );
-            return;
-        }
-        _mapAbility.insert_or_assign( def._id, def );
+        return AbilityCatalogInternal::addUnique( _mapAbility, def._id, def._id.empty(), def._id.c_str(), def );
     }
 
-    void AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
+    expected<void> AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddAbilitySetAbilitySetWithout", "addAbilitySet: an ability set without an id was ignored" );
-            return;
-        }
-        _mapAbilitySet.insert_or_assign( def._id, def );
+        return AbilityCatalogInternal::addUnique( _mapAbilitySet, def._id, def._id.empty(), def._id.c_str(), def );
     }
 
-    void AbilityCatalog::addCue( const AbilityPresentationDef& def )
+    expected<void> AbilityCatalog::addCue( const AbilityPresentationDef& def )
     {
-        if ( def._cueTag.isValid() == false )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddCueGameplayCueWithout", "addCue: a gameplay cue without a tag was ignored" );
-            return;
-        }
-        _mapCue.insert_or_assign( def._cueTag._id, def );
+        return AbilityCatalogInternal::addUnique( _mapCue, def._cueTag.getID(), def._cueTag.isValid() == false, def._cueTag.getString(), def );
     }
 
     void AbilityCatalog::clearDefinitions()
@@ -261,20 +275,10 @@ namespace sw
     {
         if ( cueTag.isValid() == false || _mapCue.empty() )
             return nullptr;
-        // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation"). 조상 id 는 intern 하지 않고 해시만 구한다.
-        const utf8* pTagText = cueTag.getString();
-        if ( pTagText == nullptr )
+        // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation").
+        for ( TagID tag = cueTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapCue.find( cueTag._id );
-            return mapIter != _mapCue.end() ? &mapIter->second : nullptr;
-        }
-        const size_t tagLength = StringUtil::strlen( pTagText );
-        for ( size_t charIndex = tagLength; charIndex > 0; --charIndex )
-        {
-            const bool bBoundary = charIndex == tagLength || pTagText[charIndex] == '.';
-            if ( bBoundary == false )
-                continue;
-            const auto mapIter = _mapCue.find( TagID::computeID( pTagText, charIndex ) );
+            const auto mapIter = _mapCue.find( tag.getID() );
             if ( mapIter != _mapCue.end() )
                 return &mapIter->second;
         }
@@ -299,6 +303,22 @@ namespace sw
         return mapIter != _mapAbilitySet.end() ? &mapIter->second : nullptr;
     }
 
+    bool AbilityCatalog::hasAttribute( const hashed_string& attribute ) const
+    {
+        for ( const auto& setPair : _mapAbilitySet )
+        {
+            for ( const AbilitySetAttributeSetEntry& attributeSet : setPair.second._listAttributeSet )
+            {
+                for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
+                {
+                    if ( entry._attribute == attribute )
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
     XMLElementReadResult AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 어빌리티가 비용 이펙트와 쿨다운 이펙트를 참조하므로, 파일 안의 순서와 상관없이 이펙트를 먼저 모두 읽는다.
@@ -314,42 +334,38 @@ namespace sw
 
     bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityEffectDef def;
         if ( readEffect( node, context, def ) == false )
             return false;
-        (void)addEffect( def ); // id 가 있으므로 실패하지 않는다
-        return true;
+        const expected<shared_ptr<const AbilityEffectDef>> added = addEffect( def );
+        if ( added.has_value() )
+            return true;
+        GameDataXML::reportAddFailed( context, added.error() );
+        return false;
     }
 
     bool AbilityCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityDef def;
         if ( readAbility( node, context, def ) == false )
             return false;
-        addAbility( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addAbility( def ), context );
     }
 
     bool AbilityCatalog::loadAbilitySet( const XMLNode& node, ValidationContext& context )
     {
-
         AbilitySetDef def;
         if ( readAbilitySet( node, context, def ) == false )
             return false;
-        addAbilitySet( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addAbilitySet( def ), context );
     }
 
     bool AbilityCatalog::loadCue( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityPresentationDef def;
         if ( readCue( node, context, def ) == false )
             return false;
-        addCue( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addCue( def ), context );
     }
 
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const
@@ -425,16 +441,22 @@ namespace sw
             context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityPresentation tag=\"%#\"> has invalid fields - skipped", params._tag );
             return false;
         }
-        const utf8* const pTag = params._tag.c_str();
-        outDef._cueTag         = TagID::request( string_view( params._tag ) );
-        outDef._prefab         = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
-        outDef._soundEvent     = params._sound;
-        outDef._offset         = params._offset;
-        outDef._bOnRemoved     = params._bOnRemoved ? SW_TRUE : SW_FALSE;
-        outDef._bPositional    = params._bPositional ? SW_TRUE : SW_FALSE;
-        outDef._shake          = params._shake;
-        outDef._shakeSeconds   = params._shakeSeconds;
-        outDef._shakeRadius    = params._shakeRadius;
+        const utf8* const     pTag   = params._tag.c_str();
+        const optional<TagID> cueTag = TagRegistry::find( params._tag );
+        if ( cueTag.has_value() == false )
+        {
+            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml) - skipped", pTag );
+            return false;
+        }
+        outDef._cueTag       = *cueTag;
+        outDef._prefab       = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
+        outDef._soundEvent   = params._sound;
+        outDef._offset       = params._offset;
+        outDef._bOnRemoved   = params._bOnRemoved ? SW_TRUE : SW_FALSE;
+        outDef._bPositional  = params._bPositional ? SW_TRUE : SW_FALSE;
+        outDef._shake        = params._shake;
+        outDef._shakeSeconds = params._shakeSeconds;
+        outDef._shakeRadius  = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )
         {

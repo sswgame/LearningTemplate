@@ -6,9 +6,9 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -182,6 +182,19 @@ namespace sw
                 return bRise;
             }
 
+            /// 쌓아 두는 사건 수의 상한입니다. 두 스텝에 하나씩 내므로 2048 스텝 치이고, 넘는 사건은 버린다(세이브에서 읽은 값에 더해도 int32 가 넘치지 않게).
+            static constexpr int32 kMaxPendingRise = 1024;
+
+            /** @brief 쌓인 사건 수 @p inoutPending 에 @p addedCount 를 더하되 `kMaxPendingRise` 에서 멈춥니다. 0 이하는 더하지 않는다. */
+            static void addPendingRise( int32& inoutPending, const int64 addedCount )
+            {
+                const int64 total = int64{ inoutPending } + ( addedCount > 0 ? addedCount : 0 );
+                inoutPending      = total < kMaxPendingRise ? static_cast<int32>( total ) : kMaxPendingRise;
+            }
+
+            /** @brief 사건 트리거(Damage · Interaction)의 정수 상태 범위입니다. int[0] 은 0 · 1, int[1] 은 쌓인 사건 수다. */
+            static bool isEventStateInRange( const int32* pState ) { return isInRange( pState[0], 0, 1 ) && isInRange( pState[1], 0, kMaxPendingRise ); }
+
             /**
              * @brief Damage 의 충격은 이번 피해이다. 입력은 Reset, 출력은 OnDamaged 와 Broken, 매개변수는 threshold 와 health 이다. 상태 float[0] 은 누적 피해, int[0] 은 부서짐 여부, int[1] 은 아직 내지 않은 OnDamaged 수이다.
              * @details 한 스텝의 피해는 충격 하나로 합쳐 들어오므로 여러 번 맞아도 OnDamaged 오름은 하나다. 연속 스텝의 피해는 Interaction 처럼 int[1] 에 쌓았다가 내림 스텝 뒤에 낸다.
@@ -198,7 +211,7 @@ namespace sw
                 if ( context._triggerImpulse > 0.0f && context._triggerImpulse > context.getNumber( 0 ) )
                 {
                     context._pFloatState[0] += context._triggerImpulse;
-                    ++context._pIntState[1];
+                    addPendingRise( context._pIntState[1], 1 );
                 }
                 const float32 health = context.getNumber( 1 );
                 if ( health > 0.0f && context._pFloatState[0] >= health )
@@ -213,7 +226,7 @@ namespace sw
              */
             static void stepInteraction( GimmickNodeContext& context )
             {
-                context._pIntState[1] += MathUtil::roundToInt<int32>( context._triggerImpulse );
+                addPendingRise( context._pIntState[1], MathUtil::roundToInt<int32>( context._triggerImpulse ) );
                 if ( emitPendingRise( context, context._pIntState[1], 0 ) )
                     context._pIntState[0] ^= 1;
                 context.setOutput( 1, context._pIntState[0] != 0 );
@@ -310,7 +323,7 @@ namespace sw
 
             [[nodiscard]] static bool initializeFlag( GimmickNodeContext& context )
             {
-                return context.getText( 0 ).empty() == false || failParam( context, "flag needs a game flag name" );
+                return context.getFlag( 0 ).isValid() || failParam( context, "flag needs a game flag name" );
             }
 
             /** @brief Flag 의 출력 On 은 입력 In 그대로다. 회로를 돌리는 쪽이 On 이 바뀔 때 게임 플래그 `flag` 를 1 · 0 으로 쓴다(소스 엔진 env_global 자리). */
@@ -819,8 +832,8 @@ namespace sw
                                         { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) }, 0, 2, nullptr,
                                         &Internal::stepTimer ),
             Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr,
-                                        &Internal::stepDamage ),
-            Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction ),
+                                        &Internal::stepDamage, nullptr, &Internal::isEventStateInRange ),
+            Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction, nullptr, &Internal::isEventStateInRange ),
             Internal::makeKind( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
             // 연산자
             Internal::makeKind( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
@@ -869,7 +882,7 @@ namespace sw
             Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeParam( "sound", "", kT ) }, 0, 0, nullptr, &Internal::stepSound ),
             Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
                                         &Internal::stepEnable ),
-            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", kT ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
+            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
         for ( const GimmickNodeKind& kind : arrKind )
         {

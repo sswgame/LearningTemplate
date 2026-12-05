@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 
@@ -12,12 +13,12 @@ namespace sw
 {
     TagID MovementConstraint::getMoveBlockedTag()
     {
-        return "State.MoveBlocked"_tag;
+        return TagRegistry::requireNative( "State.MoveBlocked" );
     }
 
     TagID MovementConstraint::getJumpBlockedTag()
     {
-        return "State.JumpBlocked"_tag;
+        return TagRegistry::requireNative( "State.JumpBlocked" );
     }
 
     const hashed_string& MovementConstraint::getSpeedScaleAttribute()

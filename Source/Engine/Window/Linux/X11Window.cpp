@@ -63,10 +63,12 @@ namespace sw
         constexpr int32 kClipboardPollMs = 10;
         /** @brief 위 기다림의 최대 횟수입니다. 붙여넣기 한 번이 메인 스레드를 최대 200 ms 멈춘다(GLFW · SDL 도 같은 동기 대기다). */
         constexpr int32 kClipboardPollCount = 20;
-        /** @brief 클립보드 속성을 한 번에 읽는 최대 길이(32 비트 단위)입니다. 64 MB 다. */
-        constexpr int64 kClipboardMaxLongs = int64{ 1 } << 24;
+        /** @brief 클립보드 속성을 한 번에 읽는 최대 길이(32 비트 단위)입니다. 받기 한도(`GenericWindow::kClipboardMaxBytes`)와 같은 바이트다. */
+        constexpr int64 kClipboardMaxLongs = static_cast<int64>( GenericWindow::kClipboardMaxBytes / 4 );
         /** @brief INCR 로 보내는 중 상대가 다음 조각을 청하지 않고 기다려 주는 시간입니다. 넘으면 상대가 사라진 것으로 보고 건을 버린다. */
         constexpr Duration kClipboardIncrIdle = Duration::fromSeconds( 10 );
+        /** @brief 동시에 보내는 INCR 건의 상한입니다. 건마다 글 전체를 복사해 들므로, 요청을 거듭 보내는 상대가 메모리를 끝없이 늘리지 못하게 한다. */
+        constexpr size_t kClipboardIncrMaxTransfers = 8;
 
         struct X11ClipboardWait
         {
@@ -79,20 +81,34 @@ namespace sw
                 return static_cast<size_t>( units * 4 - kRequestHeaderBytes );
             }
 
+            /** @brief `XCheckIfEvent` 가 찾는 이벤트(창 · 종류 · 받는 조건)입니다. 술어는 Xlib 을 부르면 안 된다(Xlib 규약). */
+            template <typename Accept>
+            struct EventMatch
+            {
+                Window        _window;
+                int32         _type;
+                const Accept* _pAccept;
+
+                static Bool matches( Display* pDisplay, XEvent* pEvent, XPointer pArgument )
+                {
+                    (void)pDisplay;
+                    const EventMatch& match = *reinterpret_cast<const EventMatch*>( pArgument );
+                    return pEvent->type == match._type && pEvent->xany.window == match._window && ( *match._pAccept )( *pEvent ) ? 1 : 0;
+                }
+            };
+
             /**
              * @brief 창 @p win 에 온 @p eventType 이벤트 중 @p accept 가 받는 것 하나를 최대 `kClipboardPollMs` × `kClipboardPollCount` 동안 기다려 꺼냅니다.
-             * @details 다른 종류의 이벤트는 큐에 남아 `processMessages` 가 받는다. 같은 종류인데 @p accept 가 거절한 것(다른 속성의 PropertyNotify)은 버린다 — 창은 그것을 쓰지 않는다.
+             * @details 받지 않는 이벤트는 같은 종류여도 큐에 그대로 남아 `processMessages` 가 받는다(끌어 놓기의 `XdndSelection` 답을 클립보드 읽기가 먹지 않는다).
              */
             template <typename Accept>
-            static bool waitForEvent( Display* pDisplay, Window win, int32 eventType, XEvent& outEvent, Accept&& accept )
+            static bool waitForEvent( Display* pDisplay, Window win, int32 eventType, XEvent& outEvent, const Accept& accept )
             {
+                EventMatch<Accept> match{ win, eventType, &accept };
                 for ( int32 attempt = 0; attempt < kClipboardPollCount; ++attempt )
                 {
-                    while ( XCheckTypedWindowEvent( pDisplay, win, eventType, &outEvent ) != 0 )
-                    {
-                        if ( accept( outEvent ) )
-                            return true;
-                    }
+                    if ( XCheckIfEvent( pDisplay, &outEvent, &EventMatch<Accept>::matches, reinterpret_cast<XPointer>( &match ) ) != 0 )
+                        return true;
                     pollfd connection{ ConnectionNumber( pDisplay ), POLLIN, 0 };
                     (void)poll( &connection, 1, kClipboardPollMs );
                 }
@@ -112,7 +128,10 @@ namespace sw
                 }
             }
 
-            /** @brief 창 속성 @p property 를 읽고 지웁니다(INCR 은 지워야 다음 조각이 온다). 8 비트 형식이면 바이트를 @p outBytes 에 담습니다. 읽지 못하면 false 입니다. */
+            /**
+             * @brief 창 속성 @p property 를 읽고 지웁니다(INCR 은 지워야 다음 조각이 온다). 8 비트 형식이면 바이트를 @p outBytes 에 담습니다.
+             * @return 읽지 못했거나 속성이 받기 한도보다 길면(뒤가 남는다) false 입니다. 남은 채로 받으면 글이 말없이 잘린다.
+             */
             static bool takeProperty( Display* pDisplay, Window win, Atom property, Atom& outType, string& outBytes )
             {
                 int32       format     = 0;
@@ -126,8 +145,16 @@ namespace sw
                 if ( pData != nullptr )
                     XFree( pData );
                 if ( result != 0 )
+                {
                     SW_LOG_WARNING_ID( "X11Window.ClipboardPropertyCouldNot", "Clipboard property could not be read (X error %#) - nothing pasted", result );
-                return result == 0;
+                    return false;
+                }
+                if ( bytesAfter != 0 )
+                {
+                    SW_LOG_WARNING_ID( "X11Window.ClipboardPropertyTooLarge", "Clipboard text is larger than %# bytes - nothing pasted", static_cast<uint64>( GenericWindow::kClipboardMaxBytes ) );
+                    return false;
+                }
+                return true;
             }
         };
 
@@ -244,12 +271,24 @@ namespace sw
         X11Window::destroy();
     }
 
+    bool X11Window::initializeXlibThreads()
+    {
+        // 두 번째 부름은 이미 만든 잠금을 보고 1 을 돌려준다(libX11 src/locking.c 의 `if (_Xglobal_lock) return 1;`). 부르는 곳(주 창 · 스플래시 initialize)은 모두 기동 스레드다.
+        if ( XInitThreads() != 0 )
+            return true;
+        SW_LOG_ERROR_ID( "X11Window.XlibThreadsFailed", "XInitThreads failed - Xlib cannot be used from several threads" );
+        return false;
+    }
+
     bool X11Window::initializeWindow( const utf8* pTitle, uint32 width, uint32 height )
     {
         _width  = width;
         _height = height;
         if ( storeTitle( pTitle ) == false )
             return false; // 오류는 storeTitle 이 남겼다
+        // 렌더 스레드가 같은 연결로 표면을 쓴다(`tryGetX11Surface`). 스플래시 없이 뜨는 실행(-unattended)도 첫 Xlib 호출 전에 스레드 초기화를 한다.
+        if ( initializeXlibThreads() == false )
+            return false;
 
         Display* pDisplay = XOpenDisplay( nullptr );
         if ( pDisplay == nullptr )
@@ -323,6 +362,8 @@ namespace sw
     {
         // Win32Window 의 SetForegroundWindow · SetFocus 자리다. 보통은 창 관리자가 주지만, 주지 않는 곳(WSLg · Xvfb)에서는 키 · 마우스가 영영 오지 않는다.
         // 보이지 않는 창에 걸면 BadMatch 로 프로세스가 끝나므로 지금 보이는지 먼저 본다.
+        if ( _pX11Display == nullptr || _x11Window == 0 )
+            return false;
         Display*          pDisplay = static_cast<Display*>( _pX11Display );
         XWindowAttributes attributes{};
         if ( XGetWindowAttributes( pDisplay, _x11Window, &attributes ) == 0 || attributes.map_state != IsViewable )
@@ -875,14 +916,19 @@ namespace sw
             return true;
         }
 
-        // 주인에게 UTF-8 로 바꿔 이 창의 속성에 적어 달라고 청하고, 답(`SelectionNotify`)만 골라 기다린다. 다른 이벤트는 큐에 남아 `processMessages` 가 받는다.
-        const Atom utf8String = XInternAtom( pDisplay, "UTF8_STRING", 0 );
-        const Atom property   = XInternAtom( pDisplay, "SW_CLIPBOARD", 0 );
+        // 주인에게 UTF-8 로 바꿔 이 창의 속성에 적어 달라고 청하고, 이 요청의 답(`SelectionNotify`)만 골라 기다린다. 다른 이벤트는 큐에 남아 `processMessages` 가 받는다.
+        const Atom            utf8String = XInternAtom( pDisplay, "UTF8_STRING", 0 );
+        const Atom            property   = XInternAtom( pDisplay, "SW_CLIPBOARD", 0 );
+        const X11SelectionKey request{ clipboard, utf8String, property };
+        const Deadline        deadline = Deadline::after( SystemMonotonicClock::get(), kClipboardTransferTimeout );
         XConvertSelection( pDisplay, clipboard, utf8String, property, win, CurrentTime );
         XFlush( pDisplay );
-        XEvent reply{};
-        if ( X11ClipboardWait::waitForEvent( pDisplay, win, SelectionNotify, reply, []( const XEvent& )
-        { return true; } ) == false )
+        XEvent     reply{};
+        const auto isReply = [&request]( const XEvent& event )
+        {
+            return X11SelectionKey{ event.xselection.selection, event.xselection.target, event.xselection.property }.isAnswerTo( request );
+        };
+        if ( X11ClipboardWait::waitForEvent( pDisplay, win, SelectionNotify, reply, isReply ) == false )
         {
             SW_LOG_WARNING_ID( "X11Window.ClipboardOwnerDidNot", "Clipboard owner did not answer within %# ms - nothing pasted", kClipboardPollMs * kClipboardPollCount );
             return false;
@@ -905,7 +951,8 @@ namespace sw
 
         // INCR(ICCCM 2.7.2) — 큰 글은 조각으로 온다. INCR 속성을 지운 것(위 `takeProperty`)이 시작 신호이고, 주인이 조각을 쓸 때마다 PropertyNotify(새 값)가 온다.
         // 조각을 읽고 지우면 다음 조각이 오고, 길이 0 인 조각이 끝이다. 창은 PropertyChangeMask 를 늘 받는다(`initializeWindow`) — 시작 신호 전에 받고 있어야 첫 조각을 놓치지 않는다.
-        outText.clear();
+        // 전체를 Wayland 와 같은 한도(시간 · 바이트)로 끊는다. 조각마다 기다림만 재면 조각을 천천히 계속 보내는 상대에 `outText` 가 끝없이 자란다.
+        string received;
         for ( ;; )
         {
             XEvent     notify{};
@@ -913,33 +960,41 @@ namespace sw
             {
                 return event.xproperty.atom == property && event.xproperty.state == PropertyNewValue;
             };
-            if ( X11ClipboardWait::waitForEvent( pDisplay, win, PropertyNotify, notify, isNewValue ) == false )
+            if ( deadline.isExpired() || X11ClipboardWait::waitForEvent( pDisplay, win, PropertyNotify, notify, isNewValue ) == false )
             {
-                SW_LOG_WARNING_ID( "X11Window.ClipboardOwnerStoppedSending", "Clipboard owner stopped sending a large (INCR) text after %# bytes - nothing pasted", static_cast<uint64>( outText.size() ) );
-                outText.clear();
+                SW_LOG_WARNING_ID( "X11Window.ClipboardOwnerStoppedSending", "Clipboard owner did not finish a large (INCR) text in time (%# bytes so far) - nothing pasted", static_cast<uint64>( received.size() ) );
                 return false;
             }
             string chunk;
             Atom   chunkType = 0;
             if ( X11ClipboardWait::takeProperty( pDisplay, win, property, chunkType, chunk ) == false )
-            {
-                outText.clear();
                 return false;
-            }
             if ( chunkType == 0 )
                 continue; // 속성이 없다 — 조각이 아니다. 끝 신호는 길이 0 인 속성이다
             if ( chunk.empty() )
+            {
+                outText = std::move( received );
                 return true;
-            outText += chunk;
+            }
+            if ( appendClipboardChunk( received, chunk ) == false )
+            {
+                SW_LOG_WARNING_ID( "X11Window.ClipboardTextTooLarge", "Clipboard text is larger than %# bytes - nothing pasted", static_cast<uint64>( kClipboardMaxBytes ) );
+                return false;
+            }
         }
     }
 
-    void X11Window::beginClipboardIncr( uint64 requestor, uint64 property )
+    bool X11Window::beginClipboardIncr( uint64 requestor, uint64 property )
     {
         Display* pDisplay = static_cast<Display*>( _pX11Display );
         // 같은 창 · 속성의 옛 건은 상대가 포기한 것이다.
         VectorUtil::removeIf( _listClipboardIncr, [requestor, property]( const X11ClipboardIncrTransfer& transfer )
         { return transfer._requestor == requestor && transfer._property == property; } );
+        if ( _listClipboardIncr.size() >= kClipboardIncrMaxTransfers )
+        {
+            SW_LOG_WARNING_ID( "X11Window.ClipboardTooManyIncr", "Clipboard: %# large (INCR) transfers are already running - this paste request is refused", static_cast<uint64>( _listClipboardIncr.size() ) );
+            return false;
+        }
 
         // 상대의 속성 삭제를 놓치지 않도록 표지를 적기 전에 그 창의 PropertyNotify 를 받기 시작한다(ICCCM 2.7.2).
         XSelectInput( pDisplay, static_cast<Window>( requestor ), PropertyChangeMask );
@@ -947,6 +1002,7 @@ namespace sw
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
         _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle ) );
+        return true;
     }
 
     bool X11Window::handleIncrPropertyEvent( const void* pEvent )
@@ -1039,8 +1095,8 @@ namespace sw
             // 요청 한 번보다 큰 글은 INCR 로 나눠 보낸다(표지만 지금 적고 조각은 `handleIncrPropertyEvent` 가 상대가 지울 때마다 적는다).
             if ( _clipboardText.size() > X11ClipboardWait::getMaxSingleTransferBytes( pDisplay ) )
             {
-                beginClipboardIncr( request.requestor, property );
-                reply.property = property;
+                if ( beginClipboardIncr( request.requestor, property ) )
+                    reply.property = property;
             }
             else
             {

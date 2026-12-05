@@ -113,8 +113,14 @@ namespace sw
         _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashWindow::runMessageLoop, this, wsTitle };
 
         UniqueLock<mutex> lock{ _paintMutex };
-        _readyCondition.wait( lock, [this]() SW_REQUIRES_LOCK( _paintMutex )
-        { return _bWindowReady || _bWindowFailed; } );
+        const bool        bReported = _readyCondition.wait_for( lock, std::chrono::nanoseconds( kStartupTimeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _paintMutex )
+               { return _bWindowReady || _bWindowFailed; } );
+        if ( bReported == false )
+        {
+            _bWindowFailed = true; // 스레드가 뒤늦게 창을 만들면 이것을 보고 스스로 부수고 끝난다
+            SW_LOG_ERROR_ID( "Win32Splash.StartupTimedOut", "Splash: the window was not ready within %# ms - starting without a splash", kStartupTimeout.toMilliseconds() );
+            return false;
+        }
         if ( _bWindowFailed )
             return false; // 스레드는 창 없이 이미 끝났다 — `dismiss` 가 합류한다
         _bOpen = SW_TRUE;
@@ -153,14 +159,21 @@ namespace sw
             ShowWindow( hWnd, SW_SHOWNORMAL );
             UpdateWindow( hWnd );
         }
+        bool bAbandoned = false;
         {
             const ScopedLock<mutex> lock{ _paintMutex };
-            _hWnd          = hWnd;
-            _bWindowReady  = hWnd != nullptr;
-            _bWindowFailed = hWnd == nullptr;
+            bAbandoned = _bWindowFailed; // `initialize` 가 시한을 넘겨 먼저 포기했다
+            if ( bAbandoned == false )
+            {
+                _hWnd          = hWnd;
+                _bWindowReady  = hWnd != nullptr;
+                _bWindowFailed = hWnd == nullptr;
+            }
         }
         _readyCondition.notify_all();
-        if ( hWnd == nullptr )
+        if ( bAbandoned && hWnd != nullptr )
+            DestroyWindow( hWnd ); // 창은 만든 스레드만 부술 수 있다
+        if ( bAbandoned || hWnd == nullptr )
             return;
 
         // 기동 스레드가 무엇을 하든 이 루프가 답한다 — 상태 띠는 기동 스레드의 `InvalidateRect` 가 낸 `WM_PAINT` 로 다시 그린다.

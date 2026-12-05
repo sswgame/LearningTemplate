@@ -19,6 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagName.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 
@@ -38,11 +39,11 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string _flag{}; ///< 열리면 1 이 되는 플래그. 공유 플래그라 다른 키트의 같은 id 와 겹치지 않게 적는다(예: `forest.cell`)
+        FlagName _flag{}; ///< 열리면 1 이 되는 플래그. 공유 플래그라 다른 키트의 같은 id 와 겹치지 않게 적는다(예: `forest.cell`)
         PROPERTY( Name = "key" )
         hashed_string _keyItem{}; ///< 있어야 열리는 아이템 id. 비면 열쇠가 필요 없다
         PROPERTY()
-        string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `hasHookshot`, `bombs>=1`)
+        string        _requires{};  ///< 참이어야 열리는 `GameFlags` 조건식(갈고리 · 폭탄 등. 예: `flag(hasHookshot)`, `flag(bombs)>=1`). 그냥 이름은 읽기 오류다
         ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식(빈 식은 참)
         vector<int32> _listDigit{}; ///< 다이얼 번호(`code="3 1 4"`, 손으로 읽는다)
         PROPERTY( Name = "attempts", Min = 0 )

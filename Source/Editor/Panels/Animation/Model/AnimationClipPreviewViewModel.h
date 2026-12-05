@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

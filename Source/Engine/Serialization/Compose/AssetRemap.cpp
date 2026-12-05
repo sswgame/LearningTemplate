@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Compose/AssetRemap.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
@@ -85,6 +86,34 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required );
     };
+
+    namespace
+    {
+        /**
+         * @brief 표를 @p listEntry 로 바꾸고, 옛 표와 새 표에 줄이 있는 id 를 다시 읽기 기록에 알립니다.
+         * @details 이미 읽은 에셋은 옛 표로 고른 파일을 쥐고 있다. 알리지 않으면 표를 바꿔도 캐시가 옛 파일을 든다(층 · 태그 변경과 같은 길).
+         */
+        void replaceRemapTable( vector<AssetRemapInternal::Entry> listEntry )
+        {
+            vector<string> listChangedID;
+            {
+                AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
+                ScopedLock<mutex>          lock{ state._mutex };
+                for ( const AssetRemapInternal::Entry& entry : state._listEntry )
+                {
+                    VectorUtil::addUnique( listChangedID, entry._assetID );
+                }
+                for ( const AssetRemapInternal::Entry& entry : listEntry )
+                {
+                    VectorUtil::addUnique( listChangedID, entry._assetID );
+                }
+                state._listEntry = std::move( listEntry );
+                state._entryCount.store( static_cast<uint32>( state._listEntry.size() ) );
+            }
+            if ( listChangedID.empty() == false )
+                engine::getSubsystem<AssetComposition>().notifyRemapChanged( listChangedID );
+        }
+    } // namespace
 } // namespace sw
 
 namespace sw
@@ -143,10 +172,7 @@ namespace sw
                 return false;
             }
         }
-        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
-        ScopedLock<mutex>          lock{ state._mutex };
-        state._listEntry = std::move( listEntry );
-        state._entryCount.store( static_cast<uint32>( state._listEntry.size() ) );
+        replaceRemapTable( std::move( listEntry ) );
         return true;
     }
 
@@ -163,10 +189,7 @@ namespace sw
 
     void AssetRemap::clear()
     {
-        AssetRemapInternal::State& state = engine::getSubsystem<AssetRemapTableSubsystem>().getState();
-        ScopedLock<mutex>          lock{ state._mutex };
-        state._listEntry.clear();
-        state._entryCount.store( 0 );
+        replaceRemapTable( {} );
     }
 
     bool AssetRemap::resolve( string_view assetID, string& outAssetID )
@@ -175,8 +198,9 @@ namespace sw
         AssetRemapTableSubsystem* const pTable = engine::findSubsystem<AssetRemapTableSubsystem>();
         if ( pTable == nullptr || pTable->getState()._entryCount.load() == 0 )
             return false;
-        AssetRemapInternal::State& state = pTable->getState();
-        const AssetTagSet          tags  = engine::getSubsystem<AssetTags>().capture();
+        AssetRemapInternal::State& state          = pTable->getState();
+        const AssetReadGeneration  readGeneration = engine::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
+        const AssetTagSet          tags           = engine::getSubsystem<AssetTags>().capture();
         vector<string>             listLoadTag;
         bool                       bRemapped = false;
         {
@@ -196,7 +220,7 @@ namespace sw
             }
         }
         if ( listLoadTag.empty() == false )
-            engine::getSubsystem<AssetComposition>().recordRemap( assetID, listLoadTag );
+            engine::getSubsystem<AssetComposition>().recordRemap( readGeneration, assetID, listLoadTag );
         return bRemapped;
     }
 } // namespace sw

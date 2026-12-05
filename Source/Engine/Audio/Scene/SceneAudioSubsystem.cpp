@@ -13,7 +13,7 @@
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
-#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -136,11 +136,8 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        if ( pEmitter == nullptr )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Audio emitter", string_view{} );
+        if ( validateUnnamedRegistration( pEmitter, "Audio emitter" ) == false )
             return {};
-        }
         if ( _emitter.insert( pEmitter ).second == false )
             return {}; // 이미 올라 있다 — 먼저 받은 구독이 쥔다
         return _emitterSubscriptions.issue( pEmitter );

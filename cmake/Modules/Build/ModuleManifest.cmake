@@ -5,7 +5,7 @@
 #
 # 해석(켜짐 · 꺼진 까닭 · 의존 확인 · 적재 순서 · 쓰지 않는 키트)은 생성기 한 벌(`Scripts/generate/resolve_modules.py`)이 하고, 여기는 그 결과
 # `<빌드>/generated/sw/config/ModuleResolution.cmake`(전역 속성 `SW_MODULE_<이름>_*`)를 include 한다. 언리얼 UBT 가 `.Build.cs` · `.uplugin` 을
-# 한 번 해석해 빌드에 넘기는 자리다. 켜짐을 묻는 쪽은 `ModuleActivation.cmake`, `Bin` 의 옛 산출물 지우기는 `OutputLayout.cmake` 다.
+# 한 번 해석해 빌드에 넘기는 자리다. 켜짐을 묻는 쪽은 `ModuleActivation.cmake`, `Bin` 의 낡은 산출물 지우기는 `ModuleOutputs.cmake` 다.
 #
 # 런타임(`Engine/Module/ModuleCatalog.cpp`)도 같은 규칙으로 다시 해석한다. 결과(켜진 모듈 · 적재 순서)를 `Bin/Modules/ResolvedModules.txt` 로 남겨
 # 테스트(`ModuleCatalogTest.BuildAndRuntimeAgree`)가 C++ 해석과 견준다.

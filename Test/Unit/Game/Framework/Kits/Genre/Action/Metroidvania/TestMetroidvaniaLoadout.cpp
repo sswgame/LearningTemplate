@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
 // MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원, 왕복. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
@@ -37,6 +38,13 @@ namespace
   <Item id="free" name="Free"><MetroidvaniaTrinket cost="0"/></Item>
   <Item id="plain" name="Plain"/>
 </ItemCatalog>)";
+
+    /** @brief `kLoadoutXML` 을 읽습니다. 능력의 플래그 칸이 읽는 플래그를 먼저 선언한다. */
+    bool loadLoadoutCatalog( sw::MetroidvaniaCatalog& catalog, const utf8* pSourceName )
+    {
+        sw::test::declareTestFlags( { "ability.dash", "ability.wall", "ability.jump", "ability.curse" } );
+        return catalog.loadFromDetachedText( kLoadoutXML, pSourceName );
+    }
 
     const sw::hashed_string kDash{ "dash" };
     const sw::hashed_string kWall{ "wall" };
@@ -92,7 +100,7 @@ namespace
 SW_TEST_CASE( MetroidvaniaCatalogTest, RulesMoveIntoBaseSettings )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaCatalogTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaCatalogTest" ) );
     const sw::MetroidvaniaRules& rules = catalog.getRules();
     SW_EXPECT_EQUAL( sw::hashed_string( "soul" ), rules._currency );
     SW_EXPECT_NEAR( 80.0f, rules._health._maxHealth, kLoadoutTolerance );
@@ -123,6 +131,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "MetroidvaniaCatalog.AbilityChangesUnknownMotor" );
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BossNeedsFlagSet" );
 
+    sw::test::declareTestFlags( { "f", "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
@@ -144,6 +153,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    sw::test::declareTestFlags( { "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
@@ -167,7 +177,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet    abilities;
     const sw::PlatformerSettings& base = catalog.getBaseMotor(); // 데이터는 벽 점프 · 공중 대시를 켜 두었지만 능력 집합이 잠근다
     SW_REQUIRE_TRUE( base._bWallJump && base._airDashCount > 0 );
@@ -183,7 +193,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 
     sw::GameFlags flags;
     SW_EXPECT_TRUE( abilities.grantAbility( kDash, flags ) );
-    SW_EXPECT_TRUE( flags.hasFlag( sw::hashed_string( "ability.dash" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "ability.dash" ) ) );
     SW_EXPECT_FALSE( abilities.grantAbility( kDash, flags ) );
     SW_EXPECT_FALSE( abilities.grantAbility( sw::hashed_string( "ghost" ), flags ) );
     SW_EXPECT_TRUE( abilities.grantAbility( kWall, flags ) );
@@ -210,7 +220,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet abilities;
     abilities.initialize( catalog );
 
@@ -235,7 +245,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
 
     sw::GameFlags              flagsA;
     sw::MetroidvaniaAbilitySet curseFirst;
@@ -304,7 +314,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet original;
     original.initialize( catalog );
     sw::GameFlags flags;
@@ -354,7 +364,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -393,7 +403,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -429,7 +439,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -459,7 +469,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout original;
@@ -533,6 +543,6 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
     SW_EXPECT_FALSE( loadout.initialize( catalog, items ) );
 
     sw::MetroidvaniaCatalog clean;
-    SW_REQUIRE_TRUE( clean.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( clean,"MetroidvaniaTrinketLoadoutTest" ) );
     SW_EXPECT_TRUE( loadout.initialize( clean, items ) );
 }

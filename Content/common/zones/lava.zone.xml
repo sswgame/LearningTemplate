@@ -12,7 +12,7 @@
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Stay" />
 				<ZoneParamDef _name="interval" _value="1" />
-				<ZoneParamDef _name="damage" _value="20 * (1 - target.FireResist)" />
+				<ZoneParamDef _name="damage" _value="20 * (1 - zoneAttribute(Target, FireResist))" />
 			</_listParam>
 			<_listCase>
 				<ZoneCaseDef _name="immune" _condition="tag(State.Fireproof)" _do="" />

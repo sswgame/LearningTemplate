@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <cstring>
@@ -40,6 +41,13 @@ namespace
 
     constexpr const utf8* kDuelLootXML = R"(<LootCatalog><Table id="husk"><Entry item="scrap" min="2"/></Table></LootCatalog>)";
 
+    /** @brief `kDuelXML` 을 읽습니다. 보스의 플래그 칸이 읽는 플래그를 먼저 선언한다. */
+    bool loadDuelCatalog( sw::MetroidvaniaCatalog& catalog, const utf8* pSourceName )
+    {
+        sw::test::declareTestFlags( { "boss.hornet" } );
+        return catalog.loadFromDetachedText( kDuelXML, pSourceName );
+    }
+
     const sw::hashed_string kGeo{ "geo" };
     const sw::hashed_string kBench{ "bench" };
     const sw::hashed_string kHall{ "hall" };
@@ -65,7 +73,7 @@ namespace
 
         [[nodiscard]] bool setUp()
         {
-            if ( _catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDeathRestTest" ) == false || _loot.loadFromDetachedText( kDuelLootXML, "loot" ) == false )
+            if ( loadDuelCatalog( _catalog, "MetroidvaniaDeathRestTest" ) == false || _loot.loadFromDetachedText( kDuelLootXML, "loot" ) == false )
                 return false;
             return _state.initialize( _catalog, _wallet, &_loot ) && _healthMachine.initialize( _catalog.getRules()._health );
         }
@@ -277,9 +285,9 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, KillsRewardOncePerSpawn )
     SW_EXPECT_EQUAL( 0, bench.kill( sw::hashed_string( "spawnC" ), sw::hashed_string( "poor" ) ) );
     SW_EXPECT_FALSE( bench._state.isSpawnAlive( sw::hashed_string( "spawnC" ) ) );
 
-    SW_EXPECT_FALSE( bench._flags.hasFlag( sw::hashed_string( "boss.hornet" ) ) );
+    SW_EXPECT_FALSE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 300, bench.kill( kSpawnB, kHornet ) );
-    SW_EXPECT_TRUE( bench._flags.hasFlag( sw::hashed_string( "boss.hornet" ) ) );
+    SW_EXPECT_TRUE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventKind::BossDefeated ) );
 }
 
@@ -406,7 +414,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, UnopenedDuelistDoesNothing )
 SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     SW_EXPECT_TRUE( duelist.tryAttack() );
@@ -431,7 +439,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
 
@@ -464,7 +472,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
 SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
 
@@ -506,7 +514,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
 SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     duelist.setGuarding( true );
@@ -529,7 +537,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
 SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist duelist;
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     duelist.setGuarding( true );
@@ -553,7 +561,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
 SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist attacker;
     SW_REQUIRE_TRUE( attacker.initialize( catalog ) );
     sw::MetroidvaniaDuelist target;
@@ -592,7 +600,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     sw::MetroidvaniaDuelist original;
     SW_REQUIRE_TRUE( original.initialize( catalog ) );
     original.update( sw::GameSeconds{ 1.0f } );
@@ -648,7 +656,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDuelXML, "MetroidvaniaDuelistTest" ) );
+    SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
     const auto setup = [&catalog]( sw::MetroidvaniaDuelist& duelist )
     { return duelist.initialize( catalog ); };
     const auto step = []( sw::MetroidvaniaDuelist& duelist, int32 stepIndex )

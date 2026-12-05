@@ -7,10 +7,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Lighting/SceneVoxelGrid.h"

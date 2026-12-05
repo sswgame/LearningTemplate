@@ -264,9 +264,6 @@ namespace sw
             newCapacity = MathUtil::min( newCapacity, kMaxCapacity );
 
             MemoryBlock newBuffer = MemoryBlock::allocate( newCapacity * sizeof( utf8 ) );
-            if ( newBuffer.isValid() == false )
-                SW_LOW_LEVEL_FATAL( "StringBuilder: failed to allocate %zu bytes", newCapacity );
-
             Memory::copy( newBuffer.get(), _pBuffer, _length + 1 );
 
             _dynamicBuffer = std::move( newBuffer ); // 옛 힙 버퍼는 여기서 풀린다

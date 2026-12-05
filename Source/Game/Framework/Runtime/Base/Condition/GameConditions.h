@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/GameActionCall.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -93,7 +94,7 @@ namespace sw
 
     /**
      * @class ActionValues
-     * @brief 동작이 이름으로 읽는 수 몇 개입니다(실행기가 그 순간 계산한 값 — 지역 모듈의 식 `20 * (1 - target.FireResist)`). 고정 칸이라 할당이 없습니다.
+     * @brief 동작이 이름으로 읽는 수 몇 개입니다(실행기가 그 순간 계산한 값 — 지역 모듈의 식 `20 * (1 - zoneAttribute(Target, FireResist))`). 고정 칸이라 할당이 없습니다.
      * @details 동작 칸은 글이라 식을 담지 못한다 — 실행기가 식을 대상마다 평가해 이름으로 넣고, 동작은 `value=damage` 처럼 이름으로 꺼낸다(언리얼 SetByCaller 의 자리).
      */
     class SW_GAME_API ActionValues
@@ -132,6 +133,16 @@ namespace sw
         TagID _tag{};
     };
 
+    /** @brief 플래그 하나를 받는 조건의 칸입니다(`flag(hasKey)`, 그냥 이름 `hasKey`). 칸이 `FlagName` 이라 선언 표에 없는 이름은 실행기의 이름 표와 상관없이 컴파일 오류다. */
+    REFLECT()
+    struct SW_GAME_API ConditionFlagArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        FlagName _flag{};
+    };
+
     // 동작 칸 이름은 행동 트리 노드의 속성(`id` · `name` · `task`)과 겹치지 않게 짓는다 — 칸이 곧 그 노드의 XML 속성이다.
 
     /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). */
@@ -141,7 +152,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Value; 0 clears the flag" )
         int32 _value{ 1 };
     };
@@ -153,7 +164,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Amount to add" )
         int32 _delta{ 1 };
     };

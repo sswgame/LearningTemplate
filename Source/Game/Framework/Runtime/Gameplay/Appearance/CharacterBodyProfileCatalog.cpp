@@ -228,7 +228,7 @@ namespace sw
         bool    bFound = false;
         for ( const BodyActionScaleDef& action : _listActionScale )
         {
-            if ( tags.hasTag( TagID::request( action._tag.view() ) ) == false )
+            if ( tags.hasTag( action._tag ) == false )
                 continue;
             scale  = bFound ? MathUtil::max( scale, action._scale ) : action._scale;
             bFound = true;

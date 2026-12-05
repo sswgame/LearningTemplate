@@ -16,7 +16,7 @@
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"

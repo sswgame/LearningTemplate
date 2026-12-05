@@ -12,6 +12,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
@@ -22,13 +23,13 @@ using namespace sw::editor;
 namespace
 {
     /**
-     * @brief 삼각형 둘(프리미티브마다 하나, 머티리얼 0 · 1)인 glTF 를 `<root>/models_raw/pair.gltf` 에 씁니다(바깥 `.bin`, 기본색 이미지는 `textures_raw/`).
+     * @brief 삼각형 둘(프리미티브마다 하나, 머티리얼 0 · 1)인 glTF 를 원본 트리 @p sourceRoot 의 `models/pair.gltf` 에 씁니다(바깥 `.bin`, 기본색 이미지는 `textures/pair/`).
      * @param bTextured true 면 머티리얼 0 이 기본색 텍스처를 가진다.
      */
-    bool writeTwoMaterialGltf( const AbsolutePath& root, bool bTextured, AbsolutePath& outSourcePath )
+    bool writeTwoMaterialGltf( const AbsolutePath& sourceRoot, bool bTextured, AbsolutePath& outSourcePath )
     {
-        const AbsolutePath modelFolder   = root.join( "models_raw" );
-        const AbsolutePath textureFolder = root.join( "textures_raw/pair" );
+        const AbsolutePath modelFolder   = sourceRoot.join( "models" );
+        const AbsolutePath textureFolder = sourceRoot.join( "textures/pair" );
         if ( FileUtil::ensureFolderExists( modelFolder ).has_value() == false || FileUtil::ensureFolderExists( textureFolder ).has_value() == false )
             return false;
         if ( FileUtil::writeFile( textureFolder.join( "wood.png" ), "wood" ).has_value() == false )
@@ -44,7 +45,7 @@ namespace
             "bufferViews": [ { "buffer": 0, "byteOffset": 0, "byteLength": 36 }, { "buffer": 0, "byteOffset": 36, "byteLength": 36 } ],
             "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
                            { "bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] } ],
-            "images": [ { "uri": "../textures_raw/pair/wood.png", "mimeType": "image/png" } ],
+            "images": [ { "uri": "../textures/pair/wood.png", "mimeType": "image/png" } ],
             "textures": [ { "source": 0 } ],
             "materials": [ { "name": "Wood", "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": true%# }, { "name": "Stone", "pbrMetallicRoughness": { "baseColorFactor": [ 0.5, 0.5, 0.5, 1 ] } } ],
             "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ] })",
@@ -62,7 +63,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportSections" );
     AbsolutePath       sourcePath;
-    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root, true, sourcePath ) );
+    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( constant::path::kContentRawFolder ), true, sourcePath ) );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
@@ -93,8 +94,8 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
  */
 SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlace )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportJointOffset" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "models_raw" ) ).has_value() );
+    const AbsolutePath modelFolder = test::makeScratchPath( "ModelImportJointOffset" ).join( constant::path::kContentRawFolder ).join( "models" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     // 위치 3 개(36 바이트) · 관절 번호 3 개(u8x4, 12 바이트) · 가중치 3 개(f32x4, 48 바이트).
     vector<uint8> listByte( 96, 0 );
     const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
@@ -102,7 +103,7 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
     Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
     listByte[36 + 8] = 1; // 셋째 정점은 둘째 관절
     Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/rig.bin" ), listByte.data(), listByte.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 3 ] } ],
         "nodes": [ { "name": "Hips", "children": [ 1 ] }, { "name": "Offset", "translation": [ 0, 2, 0 ], "children": [ 2 ] }, { "name": "Spine", "translation": [ 0, 1, 0 ] },
                    { "name": "Body", "mesh": 0, "skin": 0 } ],
@@ -112,7 +113,7 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
         "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
                        { "bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4" }, { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4" } ],
         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2 } } ] } ] })";
-    const AbsolutePath sourcePath = root.join( "models_raw/rig.gltf" );
+    const AbsolutePath sourcePath = modelFolder.join( "rig.gltf" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, json ).has_value() );
 
     ModelImportResult result;
@@ -131,13 +132,14 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
 {
     SW_EXPECT_LOG( "ModelImporter.FractureRuleMatchedSkinned" );
     const test::EditorScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( domain.makeDiskPath( "models_raw" ) ).has_value() );
+    const AbsolutePath              modelFolder = test::makeScratchPath( constant::path::kContentRawFolder ).join( "models" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modelFolder ).has_value() );
     vector<uint8> listByte( 96, 0 );
     const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
     const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
     Memory::copy( listByte.data(), arrPosition, sizeof( arrPosition ) );
     Memory::copy( listByte.data() + 48, arrWeight, sizeof( arrWeight ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "models_raw/rig.bin" ), listByte.data(), listByte.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( modelFolder.join( "rig.bin" ), listByte.data(), listByte.size() ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0, 1 ] } ],
         "nodes": [ { "name": "Hips" }, { "name": "Body", "mesh": 0, "skin": 0 } ],
         "skins": [ { "joints": [ 0 ] } ],
@@ -146,7 +148,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
         "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
                        { "bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4" }, { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4" } ],
         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2 } } ] } ] })";
-    const AbsolutePath sourcePath = domain.makeDiskPath( "models_raw/rig.gltf" );
+    const AbsolutePath sourcePath = modelFolder.join( "rig.gltf" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, json ).has_value() );
     const AbsolutePath meshPath = domain.makeDiskPath( "models/rig.mesh" );
     const AbsolutePath sidePath = domain.makeDiskPath( "models/rig/old.anim" );
@@ -199,7 +201,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportSectionsFlat" );
     AbsolutePath       sourcePath;
-    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root, false, sourcePath ) );
+    SW_REQUIRE_TRUE( writeTwoMaterialGltf( root.join( constant::path::kContentRawFolder ), false, sourcePath ) );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
@@ -216,12 +218,13 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
  */
 SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 {
-    const AbsolutePath root  = test::makeScratchPath( "ModelImportNested" );
-    const auto         write = [&root]( string_view path )
-    { return FileUtil::writeFile( root.join( path ), path ).has_value(); };
-    SW_REQUIRE_TRUE( write( "models_raw/hero.glb" ) && write( "models_raw/hero/sword.glb" ) && write( "models_raw/hero/readme.txt" ) );
-    SW_REQUIRE_TRUE( write( "models/hero.mesh" ) && write( "models/hero/hero.animset.xml" ) && write( "models/hero/parts/cape.mesh" ) );
-    SW_REQUIRE_TRUE( write( "models/hero/sword.mesh" ) && write( "models/hero/sword.fracture" ) && write( "models/hero/sword/materials/steel.material" ) );
+    const AbsolutePath root       = test::makeScratchPath( "ModelImportNested" ).join( constant::path::kContentFolder );
+    const AbsolutePath sourceRoot = AssetIdentityRules::makeImportSourceRoot( root );
+    const auto         write      = []( const AbsolutePath& treeRoot, string_view path )
+    { return FileUtil::writeFile( treeRoot.join( path ), path ).has_value(); };
+    SW_REQUIRE_TRUE( write( sourceRoot, "models/hero.glb" ) && write( sourceRoot, "models/hero/sword.glb" ) && write( sourceRoot, "models/hero/readme.txt" ) );
+    SW_REQUIRE_TRUE( write( root, "models/hero.mesh" ) && write( root, "models/hero/hero.animset.xml" ) && write( root, "models/hero/parts/cape.mesh" ) );
+    SW_REQUIRE_TRUE( write( root, "models/hero/sword.mesh" ) && write( root, "models/hero/sword.fracture" ) && write( root, "models/hero/sword/materials/steel.material" ) );
 
     const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
     vector<AbsolutePath> listSide;
@@ -245,5 +248,5 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword.fracture" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword/materials/steel.material" ) ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }

@@ -46,6 +46,7 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
+from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
 from common.cpp_text import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
@@ -677,7 +678,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "--no-renames", f"{base}...HEAD"], cwd=project_root))
     list_test_file = [to_source_form(path) for path in [*list_tracked_files(project_root, "Source"), *list_tracked_files(project_root, UNIT_TEST_ROOT.rstrip("/"))]
                       if is_test_path(path) and path.endswith(".cpp")]
-    list_content_file = list_tracked_files(project_root, "Content")
+    list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_folder = select_unit_folders(list_changed, list_test_file)
     map_scenario = select_scenarios(list_changed, list_scenario_file, read_scenario_names(project_root, list_scenario_file))

@@ -19,13 +19,13 @@
 
 namespace sw
 {
-    bool SpawnEntryDef::hasAnyTag( const vector<hashed_string>& listTag ) const
+    bool SpawnEntryDef::hasAnyTag( const vector<hashed_string>& listTagName ) const
     {
-        for ( const hashed_string& tag : _listTag )
+        for ( const TagID& tag : _listTag )
         {
-            for ( const hashed_string& other : listTag )
+            for ( const hashed_string& otherName : listTagName )
             {
-                if ( tag == other )
+                if ( string_view( tag.getString() ) == otherName.view() ) // 등록 표가 철자 하나만 받으므로 글자 그대로 견준다
                     return true;
             }
         }
@@ -116,7 +116,7 @@ namespace sw
         _pTable = pTable;
         _random.setSeed( seed );
         _listAlive.clear();
-        _listAllowedTag.clear();
+        _listAllowedTagName.clear();
         _eventBuffer.clear();
         _listAliveCount.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
         _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
@@ -134,9 +134,13 @@ namespace sw
             _pTable = &table;
     }
 
-    void SpawnDirector::setAllowedTags( const vector<hashed_string>& listTag )
+    void SpawnDirector::setAllowedTags( const vector<TagID>& listTag )
     {
-        _listAllowedTag = listTag;
+        _listAllowedTagName.clear();
+        for ( const TagID& tag : listTag )
+        {
+            _listAllowedTagName.emplace_back( tag.getString() );
+        }
         if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
             _pendingIndex = constant::invalid_index::kInt32;
     }
@@ -146,7 +150,7 @@ namespace sw
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
         const bool           bTimeOk     = entry._minTimeSeconds.toSecondsFloat32() <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
-        const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
+        const bool           bTagOk      = _listAllowedTagName.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTagName );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }
@@ -298,14 +302,19 @@ namespace sw
         io.value( _intervalTimer );
         if ( io.isReading() == false )
             return;
-        // 칸 사이 검사 — 항목 번호는 표 안이고, 살아 있는 수는 표의 동시 상한을 넘지 않는다
-        io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount );
+        // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
+        if ( io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount ) == false )
+            return;
         const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
         io.check( maxAlive == SpawnEntryDef::kUnlimitedAlive || getTotalAliveCount() <= maxAlive );
+        vector<int32> listCounted( _listAliveCount.size(), 0 );
         for ( const SpawnAlive& alive : _listAlive )
         {
-            io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount );
+            if ( io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount ) == false )
+                return;
+            ++listCounted[static_cast<size_t>( alive._entryIndex )];
         }
+        io.check( listCounted == _listAliveCount );
         _eventBuffer.clear();
     }
 

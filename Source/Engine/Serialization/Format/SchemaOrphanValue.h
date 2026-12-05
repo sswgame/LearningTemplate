@@ -61,7 +61,7 @@ namespace sw
         /** @brief 경고 · 오류에 적을 이름입니다 — 텍스트에 적힌 이름(`_writtenName`)이 먼저이고, 없으면 intern 이름(`_name`)입니다. 둘 다 없으면(바이너리의 해시뿐인 값) 빈 글입니다. */
         const utf8* getDisplayName() const { return _writtenName.empty() ? _name.c_str() : _writtenName.c_str(); }
 
-        // orphan 을 만드는 곳은 아래 셋뿐이다(세 형식의 객체 읽기가 `ObjectReadSession::keepOrphan` 으로 모은다).
+        // orphan 을 만드는 곳은 아래 셋뿐이다. 세 형식의 객체 읽기는 `ObjectReadSession::appendOrphan` 으로만 목록에 넣는다(읽기 한 번의 개수 · 바이트 상한).
         /**
          * @brief 텍스트 형식에 적힌 모르는 이름(JSON 키 · XML 태그 · 속성) 하나의 원문 @p text 입니다.
          * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent._clipPth`).
@@ -204,6 +204,10 @@ namespace sw
             params._sourceName         = sourceName;
             return params;
         }
+        /** @brief 끝이 0 인 이름을 받습니다(아래 임시 막기와 겹쳐 모호해지지 않게 따로 둔다). */
+        [[nodiscard]] constexpr SerializeReadParams reportAs( const utf8* pSourceName ) const { return reportAs( string_view{ pSourceName } ); }
+        /** @brief 임시 문자열은 받지 않습니다. 옵션이 글자 주소만 들어, 옵션을 담아 둔 뒤 읽으면 사라진 글을 봅니다(`soft` · `withUnknown` 과 같다). */
+        SerializeReadParams reportAs( string&& ) const = delete;
 
         [[nodiscard]] constexpr ReadStrictness             getStrictness() const { return _strictness; }
         [[nodiscard]] constexpr bool                       hasVersionHeader() const { return _bVersionHeader != 0; }
@@ -320,10 +324,10 @@ namespace sw
      *          (`isValueOnlyCoercion`). 기록 타입의 텍스트를 대상 타입으로 다시 읽으므로 JSON, XML 과 같은 규칙이고,
      *          float32 1.5 → int32 처럼 텍스트가 맞지 않으면 실패한다. 기록 타입이 다른 enum 이면 그 enum 으로 읽어 열거자 이름(문자열)으로
      *          옮긴다. XML 이 이름을 적어 두는 것과 같은 결과다(문자열이면 이름, 같은 이름을 가진 enum 이면 그 열거자, 정수면 실패).
-     *          그 밖에는 제 타입으로 끝까지 읽히는지부터 보고, 숫자와 문자열 변환, 마지막으로 크기가 같은 POD 재해석을 시도한다.
+     *          그 밖에는 제 타입으로 끝까지 읽히는지 보고, 길이 접두가 크기와 맞는 글 blob 을 숫자 · 문자열로 옮긴다. 크기가 같은 POD 를 재해석하지 않는다.
      * @param value 값 하나 자체의 주소입니다(프로퍼티 값 위치 — 객체 주소가 아니다). 객체 주소(`MutableObjectAddress`)는 컴파일되지 않습니다.
-     * @param wireTypeName 그 payload 를 쓸 때의 타입입니다. 알면 넘기십시오(`findWireTypeName`). 비워 두면 크기로 짐작하는데, 크기만으로는
-     *                     정수와 실수를 가를 수 없습니다(`sizeof(float32) == sizeof(int32)`).
+     * @param wireTypeName 그 payload 를 쓸 때의 타입입니다(`findWireTypeName`). 비어 있으면(모름) 바이트의 뜻을 모르므로 `FieldFailed` 입니다.
+     *                     크기만으로는 정수와 실수를 가를 수 없어(`sizeof(float32) == sizeof(int32)`) 짐작하지 않는다.
      * @param wireVersion 그 payload 를 적은 버전입니다(스트림 머리나 orphan 이 가지고 있습니다).
      * @return 적용에 성공하면 `Read`, 옮기지 못하면 `FieldFailed` 입니다. 대상이 구조체이고 그 안에 객체째 실패여야 할 것(금지된 필드)이 있으면
      *         다른 방법을 더 해 보지 않고 `ObjectRejected` 입니다(`ValueSerializer::deserializeValueBinary`).
@@ -332,8 +336,8 @@ namespace sw
     [[nodiscard]] SW_API FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName,
                                                                  const uint8* pPayload, size_t payloadSize,
                                                                  const SerializeContext& context,
-                                                                 hashed_string           wireTypeName = hashed_string{},
-                                                                 BinaryWireVersion       wireVersion  = kCurrentBinaryWireVersion );
+                                                                 hashed_string           wireTypeName,
+                                                                 BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
 
     /**
      * @brief 기록 타입이 다른 바이너리 페이로드를 프로퍼티 하나에 강제 변환해 씁니다(`tryCoerceBinaryPayload` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.

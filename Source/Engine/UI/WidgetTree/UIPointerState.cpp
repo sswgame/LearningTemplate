@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -16,6 +17,30 @@ namespace sw
         , _pCaptureTree{ nullptr }
         , _captured{ kInvalidWidgetID }
     {
+    }
+
+    UIPointerState::~UIPointerState()
+    {
+        WidgetTree* const pHoverTree   = _pHoverTree;
+        WidgetTree* const pCaptureTree = _pCaptureTree;
+        _pHoverTree                    = nullptr;
+        _pCaptureTree                  = nullptr;
+        relinkTree( pHoverTree );
+        relinkTree( pCaptureTree );
+    }
+
+    UIPointerState::UIPointerState( const UIPointerState& )
+        : UIPointerState{}
+    {
+    }
+
+    UIPointerState& UIPointerState::operator=( const UIPointerState& )
+    {
+        if ( _pHoverTree != nullptr )
+            removeTree( *_pHoverTree );
+        if ( _pCaptureTree != nullptr )
+            removeTree( *_pCaptureTree );
+        return *this;
     }
 
     UIPointerResult UIPointerState::process( WidgetTree& tree, const UIPointerEvent& event )
@@ -74,24 +99,38 @@ namespace sw
     {
         if ( _pHoverTree == &tree )
         {
-            _pHoverTree = nullptr;
+            WidgetTree* const pPrevious = _pHoverTree;
+            _pHoverTree                 = nullptr;
             _hoverPath._listWidget.clear();
+            relinkTree( pPrevious );
         }
         if ( _pCaptureTree == &tree )
             (void)setCapture( nullptr, kInvalidWidgetID );
     }
 
+    void UIPointerState::relinkTree( WidgetTree* const pPrevious )
+    {
+        if ( pPrevious != nullptr && pPrevious != _pHoverTree && pPrevious != _pCaptureTree )
+            (void)VectorUtil::removeSingleSwap( pPrevious->_listPointerState, this );
+        if ( _pHoverTree != nullptr )
+            (void)VectorUtil::addUnique( _pHoverTree->_listPointerState, this );
+        if ( _pCaptureTree != nullptr )
+            (void)VectorUtil::addUnique( _pCaptureTree->_listPointerState, this );
+    }
+
     Widget* UIPointerState::setCapture( WidgetTree* pTree, const WidgetID& widget )
     {
-        const bool bSame     = _pCaptureTree == pTree && _captured == widget;
-        Widget*    pReleased = bSame == false && _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;
+        WidgetTree* const pPrevious = _pCaptureTree;
+        const bool        bSame     = _pCaptureTree == pTree && _captured == widget;
+        Widget*           pReleased = bSame == false && _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;
         if ( pReleased != nullptr )
         {
             pReleased->_bPointerCaptured = false;
             pReleased->invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // 누름 · 끌기 모양
         }
-        _pCaptureTree           = widget != kInvalidWidgetID ? pTree : nullptr;
-        _captured               = _pCaptureTree != nullptr ? widget : kInvalidWidgetID;
+        _pCaptureTree = widget != kInvalidWidgetID ? pTree : nullptr;
+        _captured     = _pCaptureTree != nullptr ? widget : kInvalidWidgetID;
+        relinkTree( pPrevious );
         Widget* const pCaptured = _pCaptureTree != nullptr ? _pCaptureTree->findWidgetByID( _captured ) : nullptr;
         if ( pCaptured != nullptr && pCaptured->_bPointerCaptured == false )
         {
@@ -141,7 +180,9 @@ namespace sw
                 pWidget->onHoverChanged( true );
             }
         }
-        _pHoverTree = newPath.isEmpty() ? nullptr : pTree;
-        _hoverPath  = newPath;
+        WidgetTree* const pPrevious = _pHoverTree;
+        _pHoverTree                 = newPath.isEmpty() ? nullptr : pTree;
+        _hoverPath                  = newPath;
+        relinkTree( pPrevious );
     }
 } // namespace sw

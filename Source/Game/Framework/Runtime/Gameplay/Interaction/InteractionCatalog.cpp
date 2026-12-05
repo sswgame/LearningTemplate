@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -40,10 +41,22 @@ namespace sw
                 return isFieldOf( *InteractionDef::StaticType(), pName ) || XMLNode::isSameName( pName, "requiredTags" ) || XMLNode::isSameName( pName, "forbiddenTags" );
             }
 
-            static void readTags( string_view text, TagContainer& outTags )
+            /** @brief 쉼표로 나뉜 태그를 더합니다. 선언되지 않은 태그는 오류(`Interaction.TagUndeclared`)이고 false 입니다. */
+            [[nodiscard]] static bool readTags( string_view text, TagContainer& outTags, ValidationContext& context )
             {
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&outTags]( string_view token )
-                { outTags.addTag( TagID::request( token ) ); } );
+                bool bValid = true;
+                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
+                {
+                    const optional<TagID> tag = TagRegistry::find( token );
+                    if ( tag.has_value() )
+                    {
+                        outTags.addTag( *tag );
+                        return;
+                    }
+                    context.addError( "Interaction.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", context.getSourceLabel(), token );
+                    bValid = false;
+                } );
+                return bValid;
             }
 
             /** @brief 단계 속성(mode, prompt, montage, durationSeconds, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
@@ -109,9 +122,9 @@ namespace sw
                 bool readSlot( const XMLNode& node, ValidationContext& context )
                 {
                     auto [slot, bSlotRead] = XMLFields::readProperties<SmartObjectSlotDef>( node, context, { "tags" } );
-                    readTags( node.getAttributeText( "tags" ), slot._tags );
+                    const bool bTagsRead   = readTags( node.getAttributeText( "tags" ), slot._tags, context );
                     _def._listSlot.push_back( slot );
-                    return bSlotRead;
+                    return bSlotRead && bTagsRead;
                 }
             };
         };
@@ -146,8 +159,8 @@ namespace sw
         // 적지 않은 칸은 InteractionDef 의 초기값이다. 각은 도로 적는다(`Radians`). 범위 밖 값은 자르지 않고 오류다(PROPERTY 가 본다).
         PropertyReadResult<InteractionDef> read = XMLFields::readProperties<InteractionDef>( node, context, { "requiredTags", "forbiddenTags" }, &Internal::isStepField );
         InteractionDef&                    def  = read._value;
-        Internal::readTags( node.getAttributeText( "requiredTags" ), def._requiredTags );
-        Internal::readTags( node.getAttributeText( "forbiddenTags" ), def._forbiddenTags );
+        read._bValid                            = Internal::readTags( node.getAttributeText( "requiredTags" ), def._requiredTags, context ) && read._bValid;
+        read._bValid                            = Internal::readTags( node.getAttributeText( "forbiddenTags" ), def._forbiddenTags, context ) && read._bValid;
 
         InteractionStepDef rootStep;
         read._bValid = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && read._bValid;

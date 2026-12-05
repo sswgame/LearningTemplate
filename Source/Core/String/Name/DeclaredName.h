@@ -1,0 +1,50 @@
+/**
+ * @file DeclaredName.h
+ * @brief 선언 표에 선언된 이름 하나의 강형 키입니다(이름 해시 + 표가 든 철자). 태그(`TagID`)와 게임 플래그(`FlagName`)가 이 형식을 바탕으로 쓴다.
+ * @details 값은 표(@p TRegistry)만 만든다. 파생 형식이 생성자를 private 으로 두고 그 표를 friend 로 둔다. 그래서 데이터의 이름은 표의 `resolve` 를 거쳐야 키가 되고,
+ *          선언되지 않은 이름(오타)은 빈 키로 조용히 읽히지 않고 로드 오류가 된다. 표마다 형식이 달라 태그와 플래그는 서로 비교 · 대입되지 않는다.
+ *          언리얼 `FGameplayTag`(표 `UGameplayTagsManager` 만 만든다)와 같은 꼴이다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+
+namespace sw
+{
+    /**
+     * @class DeclaredName
+     * @brief 선언 표 @p TRegistry 의 이름 하나입니다. 기본값은 빈 이름입니다.
+     * @tparam TRegistry 이 이름을 만드는 선언 표입니다. 표마다 형식이 갈린다.
+     */
+    template <typename TRegistry>
+    class DeclaredName
+    {
+    public:
+        using Registry = TRegistry; ///< 이 이름을 만드는 표(직렬화 처리기가 `Registry::resolve` 로 푼다)
+
+        constexpr DeclaredName() = default;
+
+        constexpr bool operator==( const DeclaredName& other ) const { return _id == other._id; }
+        constexpr bool operator!=( const DeclaredName& other ) const { return _id != other._id; }
+        /** @brief ID 오름차순입니다(정렬 · 찾기용, 사람이 보는 순서가 아니다). */
+        constexpr bool operator<( const DeclaredName& other ) const { return _id < other._id; }
+
+        constexpr bool isValid() const { return _id != 0; }
+        /** @brief 이름 해시입니다(대소문자 무시, 빈 이름은 0). 해시 표의 키로 쓴다. */
+        constexpr uint64 getID() const { return _id; }
+        /** @brief 표가 든 철자입니다. 빈 이름이면 nullptr 입니다. */
+        constexpr const utf8* getString() const { return _pString; }
+
+    protected:
+        constexpr DeclaredName( uint64 id, const utf8* pString )
+            : _id{ id }
+            , _pString{ pString }
+        {
+        }
+
+    private:
+        // 칸이 공개면 표를 거치지 않고 아무 해시 · 글자로 값을 지을 수 있다. 값은 파생 형식의 생성자(표만 부른다)로만 생긴다.
+        uint64      _id{ 0 };            ///< 이름 해시(대소문자 무시). 0 이면 빈 이름
+        const utf8* _pString{ nullptr }; ///< 표가 든 철자(이름 풀의 글자, 프로세스가 끝날 때까지 산다)
+    };
+} // namespace sw

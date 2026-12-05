@@ -118,7 +118,7 @@ namespace sw
     class SW_API AssetTags final
     {
     public:
-        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건(`ConditionExpr` 의 `pBareCondition`)
+        static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 `compileTest` 가 컴파일한 뒤 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
 
         /** @brief @p composition 은 같은 주인(콘텐츠 루트)이 든 다시 읽기 기록이다(이것보다 먼저 서고 나중에 사라진다). */
@@ -180,10 +180,12 @@ namespace sw
 
         /** @brief 더한 몫의 구독 @p id 가 풀렸습니다. 그 몫을 빼고 바뀐 태그를 알립니다(로드 워커에서도 온다). */
         void releaseContribution( uint64 id );
-        /** @brief 넣어 둔 태그(더한 몫은 빼고)의 사본입니다 — 값을 고쳐 다시 넣는 쪽이 남의 몫을 제 값으로 굳히지 않게. */
-        [[nodiscard]] AssetTagSet captureStored() const;
-        /** @brief 넣어 둔 태그를 바꾸고 바뀐 태그를 다시 읽기 기록에 알립니다. 잠금 밖에서 알린다(기록은 자기 잠금이 있다). */
-        void replace( const AssetTagSet& next, AssetTagSet* pOutPrevious );
+        /**
+         * @brief 넣어 둔 태그(더한 몫은 빼고)를 잠금 안에서 @p mutate(`void( AssetTagSet& stored )`)로 고치고, 바뀐 태그를 잠금 밖에서 다시 읽기 기록에 알립니다(기록은 자기 잠금이 있다).
+         * @details 사본을 떠 밖에서 고쳐 다시 넣으면 두 쓰기가 겹칠 때 뒤 쓰기가 앞 쓰기를 덮는다. 읽고 고치고 넣기를 한 잠금 안에서 한다. 정의는 .cpp 에 있고 그 안에서만 부른다.
+         */
+        template <typename TMutate>
+        void mutateStored( const TMutate& mutate );
         /** @brief 켜진 태그(`_tags`)를 넣어 둔 태그와 더한 몫의 합집합으로 다시 만들고 바뀐 태그를 돌려줍니다. */
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
 

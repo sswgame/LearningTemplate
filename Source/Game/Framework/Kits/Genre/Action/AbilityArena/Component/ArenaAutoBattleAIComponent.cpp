@@ -2,6 +2,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 
@@ -108,7 +109,7 @@ namespace sw
                 ++nearbyEnemyCount;
         }
         blackboard.set( Internal::kNearbyEnemyCountKey, nearbyEnemyCount );
-        blackboard.set( Internal::kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "State.Dashing"_tag ) );
+        blackboard.set( Internal::kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) );
     }
 } // namespace sw
 

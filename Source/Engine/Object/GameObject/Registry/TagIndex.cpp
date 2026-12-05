@@ -8,25 +8,22 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/Component/TagComponent.h"
+#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief @p tag 와 그 조상(점 앞 접두어마다)의 id 를 @p inoutListKey 에 더합니다. 문자열이 없으면 자기 id 만 더합니다. */
+        /** @brief @p tag 와 그 조상(태그 등록 표의 부모 사슬)의 id 를 @p inoutListKey 에 더합니다. */
         void appendTagKeys( const TagID& tag, vector<uint64>& inoutListKey )
         {
-            inoutListKey.push_back( tag._id );
-            const utf8* pString = tag.getString();
-            if ( pString == nullptr )
-                return;
-            for ( size_t length = 0; pString[length] != '\0'; ++length )
+            for ( TagID key = tag; key.isValid(); key = TagRegistry::getParent( key ) )
             {
-                if ( pString[length] == '.' )
-                    inoutListKey.push_back( TagID::computeID( pString, length ) );
+                inoutListKey.push_back( key.getID() );
             }
         }
     } // namespace
@@ -144,7 +141,7 @@ namespace sw
         const vector<GameObject*>* pSmallest = nullptr;
         for ( const TagID& tag : listRequired )
         {
-            const auto bucketIt = snapshot._mapKeyToObject.find( tag._id );
+            const auto bucketIt = snapshot._mapKeyToObject.find( tag.getID() );
             if ( bucketIt == snapshot._mapKeyToObject.end() )
                 return;
             if ( pSmallest == nullptr || bucketIt->second->size() < pSmallest->size() )

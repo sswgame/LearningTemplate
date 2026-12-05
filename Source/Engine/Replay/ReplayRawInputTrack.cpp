@@ -148,20 +148,20 @@ namespace sw
             SW_LOG_ERROR_ID( "Replay.NoBuildID", "Replay '%#' is not written: this build has no build id to stamp it with", absPath.str() );
             return false;
         }
+        // 파일 쓰기 · 읽기는 `ReplayFile` 의 한 길로 간다. 따로 쓰면 크기 상한을 지나쳐 쓴 파일을 `readFile` 이 거절한다.
         ReplayFile file{ *buildID };
         writeChunks( file );
-        vector<uint8> bytes;
-        file.write( bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
+        const expected<void> written = file.writeFile( absPath );
+        if ( written.has_value() == false )
+            SW_LOG_ERROR_ID( "Replay.RawInputNotWritten", "Replay '%#' is not written: %#", absPath.str(), written.error().message() );
+        return written.has_value();
     }
 
     bool ReplayRawInputTrack::loadFromFile( const DiskPath& filePath )
     {
-        vector<uint8> bytes;
-        if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
-            return false;
+        // 버그 리포트 · 입력 맵 에셋은 바깥 입력이다. 크기를 재기 전에 통째로 읽지 않는다(`ReplayFile::kMaxFileBytes`).
         ReplayFile file;
-        if ( file.readFromAnyBuild( bytes.data(), bytes.size(), filePath.str() ) == false )
+        if ( file.readFileFromAnyBuild( filePath ) == false )
             return false;
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false || *buildID != file.getBuildID() )

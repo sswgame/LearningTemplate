@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 // PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 프리팹 대신 코드로 만든 오브젝트다(nogpu, 에셋 없음).
@@ -99,9 +100,9 @@ SW_TEST_CASE( PrefabPoolTest, RecycledInstanceStartsFromItsSpawnState )
     PrefabPool        pool    = PrefabPoolComponentSpawner<TagComponent>::makePool( 1 );
     GameObject*       pObject = pool.acquireRecycling( manager, 1, "Shot" );
     SW_REQUIRE_TRUE( pObject != nullptr );
-    pObject->addTag( TagID::request( "State.Test" ) );
+    pObject->addTag( "State.Test"_tag );
     SW_REQUIRE_TRUE( pool.acquireRecycling( manager, 1, "Shot" ) == pObject );
-    SW_EXPECT_FALSE( pObject->hasTag( TagID::request( "State.Test" ) ) );
+    SW_EXPECT_FALSE( pObject->hasTag( "State.Test"_tag ) );
 }
 
 /** @brief [PrefabPoolTest] 결함: 풀이 돌려받은 오브젝트는 id 가 같아 앞 생을 겨누던 핸들(잠금 조준 · 포탑 · 킬캠)이 다시 꺼낸 생을 가리켰다 — 돌려받기 · 다시 내주기가 핸들을 끊는다 */

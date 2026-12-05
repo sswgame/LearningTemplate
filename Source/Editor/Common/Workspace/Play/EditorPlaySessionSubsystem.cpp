@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -12,7 +13,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -523,7 +524,7 @@ namespace sw::editor
 
     GameObject* EditorPlaySessionSubsystem::findStartObject( GameObjectManager& manager, CameraComponent* pGameCamera )
     {
-        const TagID playerTag = TagID::request( kPlayerStartTag );
+        const TagID playerTag = TagRegistry::requireNative( kPlayerStartTag );
         GameObject* pTagged   = nullptr;
         manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pSceneObject )
         {

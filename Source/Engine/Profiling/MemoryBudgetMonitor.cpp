@@ -51,7 +51,7 @@ namespace sw
             MemoryTag                                tag{ MemoryTag::Unknown };
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "'%#'", budget.first );
-            if ( MemoryProfiler::findMemoryTagByName( budget.first, tag ) == false )
+            if ( tryFindMemoryTagByName( budget.first, tag ) == false )
             {
                 context.addError( "MemoryBudgetSettings.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;
@@ -87,7 +87,7 @@ namespace sw
         for ( const auto& entry : budget._mapBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
-            if ( MemoryProfiler::findMemoryTagByName( entry.first, tag ) )
+            if ( tryFindMemoryTagByName( entry.first, tag ) )
                 arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
@@ -138,7 +138,7 @@ namespace sw
             if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 fixed_string<constant::buffer::kMax64> scopeName;
-                scopeName.assignFormat( "Mem.%#KB", MemoryProfiler::getMemoryTagName( tag ) );
+                scopeName.assignFormat( "Mem.%#KB", getMemoryTagName( tag ) );
                 _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
             frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / 1024 );
@@ -166,13 +166,13 @@ namespace sw
             const uint64 sharePermill = liveBytes == 0 ? 0 : (bytes * constant::ratio::kPermille<uint64>) / liveBytes;
             if ( budget == 0 )
             {
-                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", MemoryProfiler::getMemoryTagName( tag ), kbX10 / 10, kbX10 % 10,
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kbX10 / 10, kbX10 % 10,
                                 sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10, peakX10 % 10,
                                 stats._peakAllocationCount );
                 continue;
             }
             const uint64 usePermill = (bytes * constant::ratio::kPermille<uint64>) / budget;
-            SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", MemoryProfiler::getMemoryTagName( tag ),
+            SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", getMemoryTagName( tag ),
                             kbX10 / 10, kbX10 % 10, sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10,
                             peakX10 % 10, stats._peakAllocationCount, budget / 1024, usePermill / 10, usePermill % 10,
                             bytes > budget ? "  OVER" : "" );

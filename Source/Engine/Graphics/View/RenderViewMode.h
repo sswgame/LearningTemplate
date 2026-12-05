@@ -148,6 +148,12 @@ namespace sw
          * @details 접지 않으면 같은 PSO 를 키만 달리해 하나 더 만든다(`FrameRenderer::collectFrameViewModeMask` · `FramePSOManager::findBatchPSORow` 가 이 값으로 키를 만든다).
          */
         [[nodiscard]] static RenderViewMode getPipelineMode( RenderViewMode viewMode );
+
+        /**
+         * @brief 장면 효과(하늘 · 안개 · 메시 외곽선 · 강조 · 렌즈 플레어)를 그리는 모드면 true 입니다. 선만 보이는 와이어프레임과 표면 값 보기는 효과가 값 위를 덮어 뺀다.
+         * @details 겹침 모드(ShadedWireframe)는 Lit 그림 위에 선을 얹으므로 그린다(언리얼 Lit Wireframe 과 같다). 패스마다 식을 적으면 한 패스만 겹침을 빼먹는다(렌즈 플레어가 그랬다).
+         */
+        [[nodiscard]] constexpr bool usesSceneEffects() const { return ( _bWireframe == false || _bOverlay ) && _bShowsBuffer == false; }
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바, 로그가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */

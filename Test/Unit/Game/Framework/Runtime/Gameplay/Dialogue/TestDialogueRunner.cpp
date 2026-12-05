@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 using namespace sw;
 
@@ -202,9 +203,10 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
     SW_EXPECT_EQUAL( 1, probe._finishCount );
 }
 
-/** @brief [DialogueRunnerTest] 조건 분기는 월드 플래그로 갈린다. 플래그가 없으면 모든 이름이 0 이다 */
+/** @brief [DialogueRunnerTest] 조건 분기는 선언된 월드 플래그로 갈린다. 플래그 값 표가 없으면 선언한 이름도 0 이다 */
 SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
 {
+    test::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKey";
@@ -220,17 +222,39 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     SW_EXPECT_EQUAL( string( "no" ), runner.getCurrentText() );
 
     GameFlags flags;
-    flags.setFlag( "hasKey" );
+    flags.setFlag( sw::test::declareTestFlag( "hasKey" ) );
     runner.setFlags( &flags );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
 }
 
-/** @brief [DialogueRunnerTest] 행동: 알림을 내고 등록된 동작을 부른다. 값이 없으면 1, 0 은 지우기다. 모르는 이름이나 숫자가 아닌 값은 로드 오류이고 그래프는 비어 있다 */
+/** @brief [DialogueRunnerTest] 선언하지 않은 그냥 이름(오타)은 플래그 0 으로 읽히지 않고 로드 오류다. 그래프는 비고 시작하지 않는다 */
+SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
+{
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
+    test::declareTestFlags( { "hasKey" } );
+    DialogueGraphBuilder builder;
+    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+    builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKye";
+    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
+    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text     = "no";
+    builder.connect( kStart, kBranch );
+    builder.connectBranch( kBranch, true, kLeft );
+    builder.connectBranch( kBranch, false, kRight );
+
+    DialogueRunnerComponent runner;
+    runner.setGraph( builder._asset );
+    SW_EXPECT_FALSE( runner.startDialogue() );
+}
+
+/** @brief [DialogueRunnerTest] 행동: 알림을 내고 등록된 동작을 부른다. 값이 없으면 1, 0 은 지우기다. 모르는 동작 · 숫자가 아닌 값 · 선언되지 않은 플래그는 로드 오류이고 그래프는 비어 있다 */
 SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 {
     SW_EXPECT_LOG( "GameAction.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // flag.set(dialogueNeverDeclared) — 플래그 칸(`FlagName`)의 읽기가 표와 대조한다
+    test::declareTestFlags( { "plain", "count", "gone", "odd" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( 10, DialogueAssetNodeKind::Action )._actionCommand = "flag.set(plain)";
@@ -250,19 +274,19 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     DialogueProbe           probe;
     probe.attach( runner );
     GameFlags flags;
-    flags.setFlag( "gone" );
+    flags.setFlag( sw::test::declareTestFlag( "gone" ) );
     runner.setFlags( &flags );
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
     SW_EXPECT_EQUAL( size_t( 5 ), probe._listEvent.size() );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "plain" ) );
-    SW_EXPECT_EQUAL( 5, flags.getFlag( "count" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( "gone" ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "odd" ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "plain" ) ) );
+    SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::declareTestFlag( "count" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "gone" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "odd" ) ) );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
 
-    for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action" } )
+    for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action", "flag.set(dialogueNeverDeclared)" } )
     {
         DialogueGraphBuilder bad;
         (void)bad.add( kStart, DialogueAssetNodeKind::Start );

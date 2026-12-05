@@ -134,7 +134,7 @@ namespace sw
         , _frameCommand{}
         , _asyncComputeCommand{}
         , _pCmd{ nullptr }
-        , _listPassContext{}
+        , _passContextSlots{}
         , _graphContext{}
         , _frameEndCommandList{}
         , _pLastSwapchainWriter{ nullptr }
@@ -225,8 +225,7 @@ namespace sw
     {
         // 패스 컨텍스트 슬롯은 병렬 기록 전에 맞춘다. 기록 중에 늘리면 워커끼리 경합한다.
         const size_t passCount = _pipelineResource.getGraphPass().size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
-        if ( _listPassContext.size() < passCount )
-            _listPassContext.resize( passCount );
+        _passContextSlots.ensureCount( passCount );
         _frameArena.reset(); // 앞 프레임의 아레나 목록(`FrameAllocator`)은 모두 사라졌다(기록 지역 목록만 잡는다)
         _graphTransitionCount = 0;
 
@@ -356,7 +355,7 @@ namespace sw
         {
             if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
-            const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._resolvedDepthAttachment );
+            const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._depthAttachment );
             if ( atlas._texture != nullptr )
                 (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
             return;
@@ -629,7 +628,7 @@ namespace sw
                 continue;
             for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
             {
-                if ( string_view( attachment._name ) == pass._listResolvedColorOutput[0]._attachment.view() )
+                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
                     return attachment._resolutionSpace;
             }
         }
@@ -807,7 +806,7 @@ namespace sw
         _pLastSwapchainWriter = nullptr;
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            if ( VectorUtil::contains( pass._listOutput, string( kSwapchainOutputName ) ) )
+            if ( VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) )
                 _pLastSwapchainWriter = &pass;
         }
         // 패스 종류가 쓰는 엔진 자원은 그래프보다 오래 산다(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸) — 수명은 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
@@ -907,18 +906,17 @@ namespace sw
             const bool                        bComputeOutput = pass.usesUAVOutputs( bNativeBindless );
             const bool                        bRWInput       = pass.usesUAVInputs(); // 이름 바인딩은 셰이더 읽기 번호로 읽는다(`executeNamedComputePass`)
             vector<RenderGraphResourceAccess> listAccess;
-            for ( const string& in : pass._listInput )
+            for ( const hashed_string& in : pass._listInput )
             {
-                addAttachmentAccess( listAccess, hashed_string( in.c_str() ), bRWInput ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead );
+                addAttachmentAccess( listAccess, in, bRWInput ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead );
             }
-            for ( const string& out : pass._listOutput )
+            for ( const hashed_string& outName : pass._listOutput )
             {
-                const hashed_string     outName( out.c_str() );
                 const RenderGraphAccess colorAccess = bComputeOutput ? RenderGraphAccess::UnorderedAccess : RenderGraphAccess::RenderTarget;
-                addAttachmentAccess( listAccess, outName, outName == pass._resolvedDepthAttachment ? RenderGraphAccess::DepthWrite : colorAccess );
+                addAttachmentAccess( listAccess, outName, outName == pass._depthAttachment ? RenderGraphAccess::DepthWrite : colorAccess );
             }
-            if ( pass._resolvedDepthAttachment.empty() == false )
-                addAttachmentAccess( listAccess, pass._resolvedDepthAttachment, RenderGraphAccess::DepthWrite );
+            if ( pass._depthAttachment.empty() == false )
+                addAttachmentAccess( listAccess, pass._depthAttachment, RenderGraphAccess::DepthWrite );
             appendEngineResourceAccesses( pass, &pass == pTonemapPass, listAccess );
 
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).
@@ -1289,12 +1287,11 @@ namespace sw
 
         // 패스 로컬 상태를 새로 만든다. 주의: 멤버 _pCmd 를 저장하고 복원하는 방식은 "한 번에 한 패스만 돈다" 는 전제라 병렬 기록에서 서로를 덮어쓴다.
         // 패스 슬롯(= 패스 번호)의 컨텍스트에 프레임 시드를 대입한다. 복사본을 새로 만들면 값 목록과 레지스트리가 프레임마다 다시 늘어난다.
-        // 슬롯 수는 submitGraph 가 기록 전에 맞춰 둔다 — 벡터 자체는 병렬 기록 중 읽기만 한다(슬롯은 패스마다 다르다). 비-const 인덱싱이나 data() 는 컨테이너 레이스
-        // 탐지기가 벡터에 대한 쓰기로 잡아 워커 둘이 동시에 들어오면 울린다. const 로 읽고 슬롯만 고쳐 쓴다.
-        SW_ASSERT( passIndex < _listPassContext.size() );
-        if ( passIndex >= _listPassContext.size() )
+        // 슬롯 수는 submitGraph 가 기록 전에 맞춰 둔다(`FramePassContextSlots` — 워커는 제 칸만 고친다).
+        SW_ASSERT( passIndex < _passContextSlots.size() );
+        if ( passIndex >= _passContextSlots.size() )
             return;
-        FramePassContext& passContext = const_cast<FramePassContext&>( std::as_const( _listPassContext ).data()[passIndex] );
+        FramePassContext& passContext = _passContextSlots.slot( passIndex );
         {
             SW_PROFILE_SCOPE( "RT.Pass.contextCopy" ); // 값 목록 · 레지스트리 맵 복사(패스마다)
             passContext = _state._frameContext;
