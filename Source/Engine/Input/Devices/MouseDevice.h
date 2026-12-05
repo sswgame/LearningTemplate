@@ -1,10 +1,11 @@
 /**
  * @file MouseDevice.h
- * @brief 표준 마우스 입력 장치입니다(버튼, 좌표, 1:1 원시 델타, 휠, 커서 모드).
+ * @brief 포인터 입력 장치입니다. 표준 마우스(버튼, 좌표, 1:1 원시 델타, 휠, 커서 모드)와 터치 스크린.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/InputCore/Key.h"
@@ -199,5 +200,49 @@ namespace sw
         uint8         _bRawMotionSource    : 1; /**< 플랫폼이 원시 마우스 입력을 받고 있는지입니다(`setRawMotionSource`). 프레임이 바뀌어도 남는다. */
         uint8         _bRawMotionThisFrame : 1; /**< 이번 프레임에 원시 이동 이벤트(`addRawDelta`)가 왔는지입니다. 가상 입력 · 다른 플랫폼의 잠금 이동이 여기로 온다. */
         uint8         _bRawMotionConfirmed : 1; /**< 등록(`setRawMotionSource`) 뒤 원시 이동 보고가 한 번이라도 왔는지입니다. 등록을 바꾸면 지운다. */
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class TouchDevice
+     * @brief 터치 스크린 장치입니다. 손가락 눌림과 위치를 맡고, 손가락 번호가 컨트롤 번호라 입력 맵은 키처럼 `Touch.0` 슬롯으로 묶습니다.
+     * @details 언리얼 `EKeys::Touch1` … 처럼 손가락을 키로 둔다(기억). 새 바인딩 종류를 더하지 않아 충돌 검사 · 재바인딩 · 저장이 그대로 돈다. 모바일 · 웹 창이 `RawInputEventKind::Touch*` 를 낸다.
+     */
+    class SW_API TouchDevice : public IInputDevice
+    {
+    public:
+        /** @brief 따로 추적하는 손가락 수입니다. 넘는 번호는 무시합니다. */
+        static constexpr uint16 kMaxPointerCount = 10;
+
+        TouchDevice();
+        ~TouchDevice() override = default;
+
+        TouchDevice( const TouchDevice& )            = delete;
+        TouchDevice& operator=( const TouchDevice& ) = delete;
+
+        InputDeviceKind getDeviceKind() const override { return InputDeviceKind::Touch; }
+        string_view     getDeviceName() const override { return "Touch"; }
+
+        void poll( float32 deltaTime ) override;
+        void onFrameBegin( float32 deltaTime ) override;
+        void onFrameEnd() override;
+        void resetState() override;
+
+        bool isControlDown( uint16 controlIndex ) const override;
+        bool wasControlPressed( uint16 controlIndex ) const override;
+        bool wasControlReleased( uint16 controlIndex ) const override;
+
+        /** @brief 손가락의 눌림과 위치(클라이언트 픽셀)를 적습니다. */
+        void setPointerState( uint16 pointerIndex, int32 x, int32 y, bool bDown );
+        /** @brief 손가락의 마지막 위치(클라이언트 픽셀)입니다. */
+        int2 getPointerPosition( uint16 pointerIndex ) const;
+
+    private:
+        int2   _arrPosition[kMaxPointerCount];
+        uint16 _downMask;
+        uint16 _pressedMask;
+        uint16 _releasedMask;
     };
 } // namespace sw

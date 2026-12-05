@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/Virtual/VirtualJoystick.h"
 #include "Engine/InputCore/GamepadButton.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

@@ -62,7 +62,7 @@ patterns = [
     "^Engine/Object/",
     "^Engine/Scene/",
     "^Engine/.+/Component/",
-    "^Engine/Input/InputSubsystem[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. 열거는 잎 헤더(`InputGlyphStyle.h` · `InputKeyboardFocus.h`)
+    "^Engine/Input/InputSubsystem[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. View 가 쓰는 열거는 장치 헤더(`InputGlyphStyle` 은 `IInputDevice.h`, `SelectionMode` 는 `RawInputEvent.h`)에 있다
     "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventEditModel::readStats`)
     "^Engine/Audio/AudioEngine[.]h",
     "^Engine/UI/UISubsystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)
@@ -196,8 +196,7 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/Workspace/Layout/EditorPanelID.h" = "패널 id 형식과 상수 — 값"
 "Editor/Common/Workspace/EditorDragPayload.h" = "끌어 놓기 페이로드 값(`{종류, id}`)과 id → 이름 표. Core 와 내보내기만 include 하고 ImGui 가 없어 Model 명령도 대상 id 를 푼다. 끌기 어댑터(EditorInputGUI)가 값으로 든다"
 "Editor/Common/Workspace/GizmoOperation.h" ="기즈모 조작 열거(이동 · 회전 · 크기) — Core 와 리플렉션 매크로만 include 하는 값. 툴바 · 기즈모 View 가 워크스페이스 값을 읽는다"
-"Engine/Input/SelectionMode.h" = "선택 모드 열거와 수정 키 → 모드 변환 — Core 와 수정 키 상수(Engine/Input/RawInputEvent.h)만 include 하는 값. 씬 뷰 피커 · 시간축 · 계층 · Output Log View 가 누를 때의 모드를 고른다"
-"Editor/Common/Workspace/Selection/ListSelection.h" = "목록 번호 선택 값(단일 · 다중 · 기준 항목) — Core vector 와 SelectionMode.h 만 include 하는 값. 편집 모델이 private 칸으로 들고, Output Log View 가 행 선택으로 든다"
+"Editor/Common/Workspace/Selection/ListSelection.h" = "목록 번호 선택 값(단일 · 다중 · 기준 항목) — Core vector 와 선택 모드(Engine/Input/RawInputEvent.h)만 include 하는 값. 편집 모델이 private 칸으로 들고, Output Log View 가 행 선택으로 든다"
 "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h" = "패널 열기 요청 값(id · 문서 종류 · 띄우기) — 메뉴 막대 View 가 꺼내 연다"
 "Editor/Common/Workspace/Layout/EditorPanelVisibility.h" = "패널 보임 표(리플렉션 설정 값) — 도킹 레이아웃(EditorDockLayout)이 값으로 든다"
 "Editor/Common/Workspace/Play/EditorSessionPolicy.h" = "미저장 · 플레이 중 편집 판정 값(EditorPanel 이 쓴다)"

@@ -8,8 +8,8 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

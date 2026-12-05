@@ -29,7 +29,7 @@
 
 namespace sw
 {
-    enum class SelectionMode : uint8; // Engine/Input/SelectionMode.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+    enum class SelectionMode : uint8; // Engine/Input/RawInputEvent.h, 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /**
      * @class RTSSelection

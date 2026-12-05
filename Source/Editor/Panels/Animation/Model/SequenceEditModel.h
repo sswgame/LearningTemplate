@@ -13,7 +13,7 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

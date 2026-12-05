@@ -2,7 +2,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/Devices/TouchDevice.h"
+#include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/IInputDevice.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Input/Devices/PlatformGamepadLayout.h"
-
 #include "Core/Base/EnumUtil.h"
+
+#include "Engine/Input/Devices/GamepadDevice.h"
 
 namespace sw
 {

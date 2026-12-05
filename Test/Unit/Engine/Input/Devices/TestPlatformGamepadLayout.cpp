@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Devices/PlatformGamepadLayout.h"
+#include "Engine/Input/Devices/GamepadDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
 

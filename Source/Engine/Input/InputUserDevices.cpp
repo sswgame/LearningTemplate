@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/InputUserDevices.h"
+#include "Engine/Input/IInputDevice.h"
 
 namespace sw
 {

@@ -20,7 +20,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Input/IInputCaptureQuery.h"
+#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Presentation/IEngineUIDriver.h"
 #include "Engine/Presentation/IUILayerVisibility.h"
 #include "Engine/Serialization/Compose/AssetTags.h"

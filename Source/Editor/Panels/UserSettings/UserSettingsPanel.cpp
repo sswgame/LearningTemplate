@@ -18,7 +18,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
 
-#include "Engine/Input/InputGlyphStyle.h"
+#include "Engine/Input/IInputDevice.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"

@@ -16,7 +16,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw::editor
 {

@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/Virtual/IVirtualInputSource.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {

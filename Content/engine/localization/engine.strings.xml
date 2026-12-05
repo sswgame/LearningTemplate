@@ -115,22 +115,22 @@
 		</entry>
 		<entry key="Enum.InputGlyphStyle.GamepadPlayStation" source="PlayStation Gamepad">
 			<origins>
-				<item>Source/Engine/Input/InputGlyphStyle.h</item>
+				<item>Source/Engine/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.InputGlyphStyle.GamepadSwitch" source="Nintendo Switch Gamepad">
 			<origins>
-				<item>Source/Engine/Input/InputGlyphStyle.h</item>
+				<item>Source/Engine/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" source="Xbox Gamepad">
 			<origins>
-				<item>Source/Engine/Input/InputGlyphStyle.h</item>
+				<item>Source/Engine/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.InputGlyphStyle.KeyboardMouse" source="Keyboard &amp; Mouse">
 			<origins>
-				<item>Source/Engine/Input/InputGlyphStyle.h</item>
+				<item>Source/Engine/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ModuleKind.Editor" source="Editor">

@@ -19,7 +19,7 @@
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
