@@ -205,3 +205,49 @@ SW_TEST_CASE( AssetIndexTest, IdentityRedirectsFollowOnlyMissingAssets )
     };
     SW_EXPECT_FALSE( AssetIndex::merge( vector<AssetIndexLayer>{ loop } ).has_value() );
 }
+
+/**
+ * @brief [AssetIndexTest] 한 층 안에서 옛 GUID 가 겹치는 대체 줄 · 자기 자신으로 가는 대체 줄은 합치지 않는다. 뒤 줄이 앞 줄을 조용히 이기지 않는다
+ */
+SW_TEST_CASE( AssetIndexTest, RepeatedOrSelfRedirectInOneLayerIsAnError )
+{
+    using Util            = AssetIndexTestUtil;
+    const AssetGUID from  = Util::makeGUID( "0000000000000000000000000000fd01" );
+    const AssetGUID first = Util::makeGUID( "0000000000000000000000000000fd02" );
+    const AssetGUID other = Util::makeGUID( "0000000000000000000000000000fd03" );
+
+    AssetIndexLayer repeated = Util::makeLayer( "repeated", {} );
+    repeated._listRedirect   = {
+        AssetIdentityRedirect{ from, first },
+        AssetIdentityRedirect{ from, other }
+    };
+    SW_EXPECT_FALSE( AssetIndex::merge( vector<AssetIndexLayer>{ repeated } ).has_value() );
+
+    AssetIndexLayer self = Util::makeLayer( "self", {} );
+    self._listRedirect   = { AssetIdentityRedirect{ from, from } };
+    SW_EXPECT_FALSE( AssetIndex::merge( vector<AssetIndexLayer>{ self } ).has_value() );
+}
+
+/**
+ * @brief [AssetIndexTest] 다른 에셋이 쓰는 경로로 옮기지 않는다. 덮어쓰면 그 에셋의 줄이 지워져 그 GUID 참조가 모두 풀리지 않는다
+ */
+SW_TEST_CASE( AssetIndexTest, MoveOntoAnotherAssetIsRefused )
+{
+    const AssetGUID         moved    = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e1" );
+    const AssetGUID         occupant = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e2" );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexTestUtil::makeLayer( "one", {
+                                                                   {    moved,   "common/data/a.xml" },
+                                                                   { occupant, "common/data/b.xml" }
+    } ) );
+    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+
+    SW_EXPECT_LOG( "AssetIndex.MoveOntoOtherAsset" );
+    SW_EXPECT_FALSE( AssetIndex::move( "common/data/a.xml", "common/data/b.xml" ) );
+    const optional<string> occupantPath = AssetIndex::resolve( occupant );
+    const optional<string> movedPath    = AssetIndex::resolve( moved );
+    (void)AssetIndex::install( std::move( previous ) );
+
+    SW_EXPECT_EQUAL( string( "common/data/b.xml" ), occupantPath.value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/data/a.xml" ), movedPath.value_or( string{} ) );
+}

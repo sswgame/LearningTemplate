@@ -338,6 +338,23 @@ namespace sw
             }
 
             /**
+             * @brief 에셋 id 글에 `:` · NUL 이 있으면 true 입니다(`normalizeAssetID` · `findLooseFile` · `collectLooseFolders` 의 입구 검사).
+             * @details `:` 는 Windows 에서 대체 데이터 스트림 · 드라이브 상대 경로로 풀리고, NUL 은 OS 호출에서 글을 자른다. id 는 모드 · 서버 글에서도 오므로 디스크에 닿기 전에 막는다.
+             */
+            [[nodiscard]] static bool hasForbiddenIDChar( string_view text ) { return text.find( ':' ) != string_view::npos || text.find( '\0' ) != string_view::npos; }
+
+            /** @brief @p name 이 쿠킹 표의 빌드 타깃 이름(`SW_BUILD_TARGET_TABLE`, 대소문자 그대로)이면 true 입니다. */
+            [[nodiscard]] static bool isBuildTargetName( string_view name )
+            {
+#define SW_MATCH_BUILD_TARGET( Target ) \
+    if ( name == #Target )              \
+        return true;
+                SW_BUILD_TARGET_TABLE( SW_MATCH_BUILD_TARGET )
+#undef SW_MATCH_BUILD_TARGET
+                return false;
+            }
+
+            /**
              * @brief 락 없이 읽는 표(검색 목록 · 루트 · 호스트 제외 그룹)를 갈아 끼우는 API 가 병렬 단계 중에 불리지 않았는지 단언합니다.
              * @details 쓰기는 메인 스레드의 직렬 구간(기동 · 설정 로드 · 에디터 모드 전환)에서만 한다. `initialize()` 의 첫 호출은 소유자의 기동(직렬)이라 대상이 아니다.
              * @param pAPIName 로그에 남길 API 이름
@@ -456,12 +473,12 @@ namespace sw
                     if ( found.empty() )
                         found = tryUnderRoot( location->_root, location->_key );
 #if defined( SW_PLATFORM_POSIX )
-                    // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다.
-                    if ( found.empty() && lowerFile != assetID )
+                    // 대소문자를 가리는 파일시스템: 소문자 키로 못 찾았으면 원래 표기로 다시 찾는다. 키는 접은 글의 끝 조각이라 같은 길이로 원문에서 뗀다 —
+                    // 첫 `/` 뒤를 키로 보면 `game/<팩>/…` 의 팩 이름이 키에 남는다. 접기가 글 길이를 바꿨으면(`./` 를 뗐다) 원문 표기를 맞출 수 없어 다시 찾지 않는다.
+                    const string raw = PathText::normalizeSeparators( assetID );
+                    if ( found.empty() && lowerFile != assetID && raw.size() == lowerFile.size() )
                     {
-                        const string raw    = PathText::normalizeSeparators( assetID );
-                        const size_t slash  = raw.find( '/' );
-                        const string rawKey = slash != string::npos ? raw.substr( slash + 1 ) : location->_key;
+                        const string rawKey = raw.substr( raw.size() - location->_key.size() );
                         found               = rejectUppercaseContentFile( assetID, tryUnderRoot( location->_root, rawKey ) );
                     }
                     // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
@@ -559,6 +576,11 @@ namespace sw
     void AssetPaths::closeCookSession()
     {
         AssetPathsInternal::assertSerialPhase( "closeCookSession" );
+        if ( _pState->_cookSessionDepth.load( std::memory_order_acquire ) <= 0 )
+        {
+            SW_LOG_ERROR_ID( "AssetPaths.CookSessionNotOpen", "Cannot close a cook session - none is open" );
+            return;
+        }
         if ( _pState->_cookSessionDepth.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         (void)AssetPathsInternal::publishTable( *_pState, []( AssetPathTable& table )
@@ -671,7 +693,7 @@ namespace sw
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
         // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
-        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || PathText::hasParentComponent( assetID ) )
+        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || PathText::hasParentComponent( assetID ) || AssetPathsInternal::hasForbiddenIDChar( assetID ) )
             return nullopt;
 
         State& state = *_pState;
@@ -707,7 +729,7 @@ namespace sw
     void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
         outListFolder.clear();
-        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || PathText::hasParentComponent( folderID ) )
+        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || PathText::hasParentComponent( folderID ) || AssetPathsInternal::hasForbiddenIDChar( folderID ) )
             return;
         State&       state       = *_pState;
         const string lowerFolder = PathText::normalizePath( folderID ).str();
@@ -765,6 +787,8 @@ namespace sw
     {
         if ( PathText::isAbsolutePath( text ) )
             return {}; // 디스크 경로는 id 가 아니다 - 바꾸는 길은 `toAssetID` 하나다
+        if ( AssetPathsInternal::hasForbiddenIDChar( text ) )
+            return {};
         string id = PathText::normalizePath( PathText::normalizeSeparators( text ) ).str();
         while ( StringUtil::startsWith( id, "./" ) )
         {
@@ -787,7 +811,7 @@ namespace sw
         const string id = normalizeAssetID( assetID );
         if ( id.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not an asset id (a disk path, empty or leaving the tree with '..') - nothing is written there", assetID );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' is not an asset id (a disk path, empty, leaving the tree with '..' or holding ':' or NUL) - nothing is written there", assetID );
             return nullopt;
         }
         // 이미 있는 파일이면 그 디스크 경로가 답이다(덮어쓸 자리). 상대 키는 읽기가 검색 순서로 고른 그 파일이다.
@@ -819,7 +843,7 @@ namespace sw
         }
         if ( result.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetPaths.WriteNotAssetID", "'%#' resolved to '%#', which is not an absolute disk path", assetID, location->_key );
+            SW_LOG_ERROR_ID( "AssetPaths.WriteResolvedNotAbsolute", "'%#' resolved to '%#', which is not an absolute disk path", assetID, location->_key );
             return nullopt;
         }
         return result;
@@ -979,9 +1003,14 @@ namespace sw
         state._mapResolvedPath = unordered_map<string, ResolvedEntry>{};
     }
 
-    void AssetPaths::setHostTarget( string_view buildTargetName )
+    bool AssetPaths::setHostTarget( string_view buildTargetName )
     {
         AssetPathsInternal::assertSerialPhase( "setHostTarget" );
+        if ( buildTargetName.empty() == false && AssetPathsInternal::isBuildTargetName( buildTargetName ) == false )
+        {
+            SW_LOG_ERROR_ID( "AssetPaths.UnknownBuildTarget", "Host target '%#' is not a build target name (Game, Client or Server) - the excluded asset groups are left as they were", buildTargetName );
+            return false;
+        }
         vector<string> listHostExcludedGroup;
 #define SW_ADD_HOST_EXCLUDED_GROUP( Target, Group ) \
     if ( buildTargetName == #Target )               \
@@ -993,6 +1022,7 @@ namespace sw
         { table._listHostExcludedGroup = std::move( listHostExcludedGroup ); } );
         if ( excludedCount > 0 )
             SW_LOG_INFO_ID( "AssetPaths.HostTargetDoesNot", "Host target %# does not read %# asset groups", string( buildTargetName ).c_str(), excludedCount );
+        return true;
     }
 
     bool AssetPaths::isExcludedForHost( string_view assetPath ) const
@@ -1015,6 +1045,8 @@ namespace sw
     {
         if ( buildTargetName.empty() )
             return false;
+        // 오타 난 타깃은 아무것도 빼지 않아 서버 팩에 텍스처 · 셰이더가 든다 — 단언으로 멈춘다(부르는 쪽은 코드의 글자다).
+        SW_LOG_ASSERT( AssetPathsInternal::isBuildTargetName( buildTargetName ), "AssetPaths::isExcludedForTarget got '%#', which is not a build target name", buildTargetName );
         const string_view group = AssetTypeRegistry::findExcludeGroup( assetPath );
         if ( group.empty() )
             return false;

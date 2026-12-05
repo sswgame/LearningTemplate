@@ -3,7 +3,7 @@ Scripts/generate/cook_contract.py
 
 Config/Engine/CookContract.json(쿠킹 표의 단일 출처)을 읽어 C++ 헤더(sw/config/CookContract.gen.h)를 생성합니다.
 
-생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
+생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )` · `SW_BUILD_TARGET_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
 RHIBackendUtil · ShaderCooker · PackCooker · AssetPaths)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. Python 쿠커
 (Pack 등)는 같은 파일을 `CookContractConfig` 으로 읽는다.
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from common.cook_contract_config import CookContractConfig, COOK_CONTRACT_CONFIG_RELATIVE
+from common.cook_contract_config import CookContractConfig, COOK_CONTRACT_CONFIG_RELATIVE, LIST_BUILD_TARGET
 from generate.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, write_generated_file
 from common.paths import get_project_root
 
@@ -94,6 +94,12 @@ def make_header_text(spec: CookContractConfig) -> str:
  *          어느 파일이 그 묶음인지는 종류 표(`AssetTypeRegistry::findExcludeGroup`)가 접미사로 정한다.
  */
 {_emit_macro("SW_TARGET_EXCLUDED_GROUP_TABLE", list_exclusion_row)}
+
+/**
+ * @brief 빌드 타깃 이름 전부입니다(CMake `SW_TARGET_TYPE`). X( Target ).
+ * @details 위 표에 줄이 없는 타깃(`Game` · `Client`)도 든다. 타깃 이름을 받는 자리(`AssetPaths::setHostTarget` · `isExcludedForTarget`)가 모르는 이름을 오류로 거절한다.
+ */
+{_emit_macro("SW_BUILD_TARGET_TABLE", list(LIST_BUILD_TARGET))}
 """)
 
 

@@ -64,7 +64,7 @@ namespace sw
          * @brief 층들을 마운트 순서(@p listLayer 의 앞이 낮은 우선순위)로 합칩니다.
          * @details 뒤 층의 줄이 같은 GUID 의 앞 줄을 이긴다(옮긴 에셋의 옛 경로는 비운다). 뒤 층이 앞 층의 다른 GUID 가 쓰던 경로를 가지면 그 앞 GUID 는 풀리지 않는다 —
          *          그 자리의 파일은 이제 다른 에셋이다. 한 층 안에서 GUID 나 경로(대소문자 무시)가 겹치면 고르지 않고 오류다.
-         *          정체성 대체 줄은 뒤 층이 같은 옛 GUID 의 앞 줄을 이기고, 합친 줄이 순환하면 오류다.
+         *          정체성 대체 줄은 뒤 층이 같은 옛 GUID 의 앞 줄을 이기고, 합친 줄이 순환하면 오류다. 한 층 안에서 옛 GUID 가 겹치거나 자기 자신으로 가는 줄도 오류다.
          */
         [[nodiscard]] static expected<AssetIndex> merge( const vector<AssetIndexLayer>& listLayer );
 
@@ -85,7 +85,7 @@ namespace sw
          * @details 같은 GUID 의 옛 줄 · 같은 자리의 다른 GUID 는 `merge` 와 같은 규칙으로 비운다. 엔진 없이 도는 도구(표가 없다)에서는 할 일이 없다.
          */
         static void record( const AssetGUID& guid, string_view assetID );
-        /** @brief 프로세스 표에서 @p oldAssetID 의 에셋을 @p newAssetID 로 옮깁니다(에디터 옮기기 · 이름 바꾸기 — GUID 는 그대로다). 그 경로가 색인에 없으면 false 입니다. */
+        /** @brief 프로세스 표에서 @p oldAssetID 의 에셋을 @p newAssetID 로 옮깁니다(에디터 옮기기 · 이름 바꾸기 — GUID 는 그대로다). 그 경로가 색인에 없으면 false, 새 경로를 다른 에셋이 쓰고 있으면 오류를 남기고 false 입니다(덮어쓰면 그 에셋의 GUID 참조가 풀리지 않는다). */
         static bool move( string_view oldAssetID, string_view newAssetID );
         /** @brief 프로세스 표에서 @p guid 의 에셋 id 입니다. 표가 없거나 줄이 없으면 없음입니다. */
         [[nodiscard]] static optional<string> resolve( const AssetGUID& guid );

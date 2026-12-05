@@ -198,7 +198,8 @@ namespace sw
         const SubsystemHostMask hostMask = bDedicatedServer ? EngineSubsystemHost::kServer : EngineSubsystemHost::kClient;
         // 서버 패키지에 없는 에셋 종류(텍스처 · 셰이더 바이너리 · 오디오 — 쿠킹 표의 target_excluded_asset_kinds)는 서버가 읽지 않는다.
         // 서브시스템 칸 표가 서기 전이라 경로 상태의 주인(코어 범위의 콘텐츠 루트)에게 직접 건넨다.
-        contentRoot.getAssetPaths().setHostTarget( bDedicatedServer ? "Server" : "Client" );
+        if ( contentRoot.getAssetPaths().setHostTarget( bDedicatedServer ? "Server" : "Client" ) == false )
+            return false; // 까닭은 `setHostTarget` 이 남겼다
         // 에셋 조건의 쿠킹 축(`AssetTags`) — 쿠커와 런타임이 같은 자리에서 같은 값을 넣는다. 그래서 쿠킹본에 남은 쿠킹 축 조건도 런타임이 쿠커와 같은 답을 낸다.
         // 서브시스템 칸 표가 서기 전이라 태그의 주인(코어 범위의 콘텐츠 루트)에게 직접 건넨다.
         AssetTags& assetTags       = contentRoot.getAssetTags();
