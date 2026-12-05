@@ -1683,11 +1683,7 @@ namespace sw
         FrameViewTarget& mainView = _state.getMainView();
         releaseViewTransparentOrder( mainView );
         releaseViewCullBuffers( mainView ); // 다음 프레임의 `prepareExtraViews` 가 다시 만든다
-        mainView._commandList.reset();
-        // 같은 자리에 새로 만든다 — 협력 객체(캡처의 풀 참조 · `FrameRecorder::_pActiveView`)가 이 주소를 쥐고, 풀은 뮤텍스를 들어 옮길 수 없다.
-        // 멤버를 하나씩 되돌리지 않는다: 그 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
-        mainView.~FrameViewTarget();
-        sw_placement_new( &mainView ) FrameViewTarget{};
+        mainView.resetState();              // 커맨드 리스트도 여기서 놓는다. 풀은 위 `releaseTransientResources` 가 비웠다
         // 지터 위상도 처음으로 — TAA 가 없는 주 시점은 원점을 옮기지 않으므로, 추가 뷰의 위상이 앞 단계에서 흐른 프레임 수를 따르지 않게 여기서 정한다.
         _state._temporalJitter.restart();
         // 뷰 밖의 시간 누적(실시간 GI 프로브)도 버린다. 남기면 사진이 앞 단계 · 앞 실행에서 쌓인 GI 에 따라 갈린다. 무엇을 버릴지는 기능 표의 한 칸이 정한다.
