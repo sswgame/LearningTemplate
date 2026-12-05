@@ -17,11 +17,25 @@
 
 namespace sw
 {
-    /** @brief 청크 하나와 그 청크를 이루는 팩 파일 이름(팩 폴더 안, 도메인마다 하나 이상)입니다. */
+    /**
+     * @brief 청크를 이루는 팩 파일 하나와 그 파일의 크기 · 내용 해시(`ContentHash`, 파일 전체)입니다.
+     * @details 받아 오는 청크(웹)는 받은 바이트를 이 두 값과 견준 뒤에만 쓴다. 팩 안 CRC 는 팩이 스스로 적은 값이라 바뀐 청크를 잡지 못한다(유니티 Addressables 카탈로그가 번들 CRC 를 드는 자리).
+     */
+    struct SW_API PackChunkPackFile
+    {
+        string _fileName;
+        uint64 _sizeBytes{ 0 };
+        uint64 _contentHash{ 0 };
+
+        /** @brief 받은 바이트가 이 팩인지(크기와 내용 해시가 같은지) 봅니다. 다르면 이유를 남기고 false 입니다(@p sourceName 은 로그에 적을 출처). */
+        [[nodiscard]] bool matchesBytes( const uint8* pData, uint64 size, string_view sourceName ) const;
+    };
+
+    /** @brief 청크 하나와 그 청크를 이루는 팩 파일(팩 폴더 안, 도메인마다 하나 이상)입니다. */
     struct PackChunkFiles
     {
-        string         _name;
-        vector<string> _listPackFileName;
+        string                    _name;
+        vector<PackChunkPackFile> _listPack;
     };
 
     /** @brief 씬 하나와 그 씬을 열기 전에 마운트할 청크 이름(기동 필수 청크는 적지 않는다)입니다. */
@@ -68,10 +82,10 @@ namespace sw
         /** @brief @p packFileName(파일 이름, 대소문자 무시)이 어느 청크의 팩이면 true 입니다 — 기동 때 마운트하지 않는다. */
         [[nodiscard]] bool isDeferredPack( string_view packFileName ) const;
         /**
-         * @brief 씬 @p sceneID(에셋 id — 정규화한다)를 열기 전에 마운트할 팩 파일 이름을 @p outListPackFileName 뒤에 덧붙입니다. 목록에 없는 씬은 덧붙일 것이 없다.
+         * @brief 씬 @p sceneID(에셋 id — 정규화한다)를 열기 전에 마운트할 팩 파일을 @p outListPack 뒤에 덧붙입니다. 목록에 없는 씬은 덧붙일 것이 없다.
          * @return 씬이 합친 목록에 없는 청크를 가리키면(그 청크의 도메인을 다른 쿠킹이 다시 구웠다) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<string>& outListPackFileName ) const;
+        [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const;
 
     private:
         // 정렬 · 겹침 없음은 넣는 길(`addChunk` · `addScene` · `merge`)이 지킨다. 그래서 찾기가 이진 탐색이고, 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.

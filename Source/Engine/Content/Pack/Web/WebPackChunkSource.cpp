@@ -5,6 +5,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
+
 #include <cstring>
 #include <emscripten/fetch.h>
 
@@ -16,6 +18,7 @@ namespace sw
         struct WebPackChunkRequest
         {
             string                     _url;
+            PackChunkPackFile          _pack; ///< 받은 바이트를 견줄 크기 · 내용 해시
             AbsolutePath               _localPath;
             PackChunkFetchDoneDelegate _onDone;
         };
@@ -27,13 +30,13 @@ namespace sw
             /** @brief 페이지 기준 팩 자리입니다 — 웹 패키지(`Scripts/package/web_package_builder.py`)가 미룬 청크를 이 폴더에 둔다. */
             static constexpr const utf8* kRemoteFolder = "Packs/";
 
-            void fetch( const string& packFileName, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override
+            void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override
             {
                 StringBuilder<constant::buffer::kMax256> url;
-                url.appendFormat( "%#%#", kRemoteFolder, packFileName );
+                url.appendFormat( "%#%#", kRemoteFolder, pack._fileName );
                 // 소유는 콜백(finish)이 userData 로 돌려받는다 — 받기가 끝날 때까지 맨 포인터로 넘긴다.
                 WebPackChunkRequest* const pRequest = make_unique<WebPackChunkRequest>.createWith( [&]( void* pMemory )
-                { return sw_placement_new( pMemory ) WebPackChunkRequest{ string( url.view() ), localPath, std::move( onDone ) }; } )
+                { return sw_placement_new( pMemory ) WebPackChunkRequest{ string( url.view() ), pack, localPath, std::move( onDone ) }; } )
                                                           .release();
                 emscripten_fetch_attr_t attributes;
                 emscripten_fetch_attr_init( &attributes );
@@ -55,8 +58,16 @@ namespace sw
 
             static void onSuccess( emscripten_fetch_t* pFetch )
             {
-                const WebPackChunkRequest& request  = *static_cast<const WebPackChunkRequest*>( pFetch->userData );
-                const bool                 bWritten = FileUtil::writeFile( request._localPath, reinterpret_cast<const uint8*>( pFetch->data ), static_cast<uint64>( pFetch->numBytes ) ).has_value();
+                const WebPackChunkRequest& request = *static_cast<const WebPackChunkRequest*>( pFetch->userData );
+                const uint8* const         pBytes  = reinterpret_cast<const uint8*>( pFetch->data );
+                const uint64               size    = static_cast<uint64>( pFetch->numBytes );
+                // 청크는 신뢰 없이 마운트한다(`PackManager::mountPack`). 목록과 다른 바이트는 디스크에 두지 않는다.
+                if ( request._pack.matchesBytes( pBytes, size, request._url ) == false )
+                {
+                    finish( pFetch, false );
+                    return;
+                }
+                const bool bWritten = FileUtil::writeFile( request._localPath, pBytes, size ).has_value();
                 if ( bWritten == false )
                     SW_LOG_ERROR_ID( "WebPackChunkSource.WriteFailed", "Chunk pack '%#' was fetched but could not be written to %#", request._url, request._localPath.str() );
                 finish( pFetch, bWritten );

@@ -25,9 +25,9 @@ namespace
         {
         }
 
-        void fetch( const string& packFileName, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override
+        void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override
         {
-            (void)packFileName;
+            (void)pack;
             (void)localPath;
             (void)onDone;
             ++_fetchCount;
@@ -48,7 +48,7 @@ SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
                                                                             { "data/a.txt", "a" }
     } ) );
     scan._listFile.push_back( enginePack );
-    SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_a.scene_one", { "game_a.scene_one.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_a.scene_one", { { "game_a.scene_one.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( scan._chunkManifest.addScene( PackSceneEntry{ "game/a/maps/one.scene.xml", { "game_a.scene_one" } }, "test" ) );
     PackManager packs;
     SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() ); // 청크 목록 · 팩 폴더는 마운트가 성공해야 받는다

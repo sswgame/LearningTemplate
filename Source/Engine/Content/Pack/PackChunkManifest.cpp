@@ -6,6 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Content/ContentHash.h"
+
 #include <algorithm>
 
 namespace sw
@@ -116,21 +118,38 @@ namespace sw
         return true;
     }
 
+    bool PackChunkPackFile::matchesBytes( const uint8* pData, uint64 size, string_view sourceName ) const
+    {
+        // 크기를 먼저 본다. 잘린 받기는 해시를 셀 것 없이 거절한다.
+        if ( size != _sizeBytes )
+        {
+            SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeMismatch", "Chunk pack '%#' from %# is %# bytes but the chunk manifest says %#", _fileName, sourceName, size, _sizeBytes );
+            return false;
+        }
+        const uint64 contentHash = ContentHash::computeBytes( pData, static_cast<size_t>( size ) );
+        if ( contentHash != _contentHash )
+        {
+            SW_LOG_ERROR_ID( "PackChunkManifest.PackHashMismatch", "Chunk pack '%#' from %# does not match the content hash in the chunk manifest", _fileName, sourceName );
+            return false;
+        }
+        return true;
+    }
+
     bool PackChunkManifest::isDeferredPack( string_view packFileName ) const
     {
         // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에 한 번 묻는다.
         for ( const PackChunkFiles& files : _listChunk )
         {
-            for ( const string& name : files._listPackFileName )
+            for ( const PackChunkPackFile& pack : files._listPack )
             {
-                if ( StringUtil::equals( name, packFileName, TextCase::IgnoreCase ) )
+                if ( StringUtil::equals( pack._fileName, packFileName, TextCase::IgnoreCase ) )
                     return true;
             }
         }
         return false;
     }
 
-    bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<string>& outListPackFileName ) const
+    bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const
     {
         using Internal                   = PackChunkManifestInternal;
         const string          normalized = PathText::normalizePath( sceneID ).str();
@@ -145,7 +164,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackChunkManifest.UnknownChunk", "Scene '%#' needs pack chunk '%#' that no chunk manifest in the pack folder lists - cook its domain again", normalized, chunkName );
                 return false;
             }
-            outListPackFileName.insert( outListPackFileName.end(), pFiles->_listPackFileName.begin(), pFiles->_listPackFileName.end() );
+            outListPack.insert( outListPack.end(), pFiles->_listPack.begin(), pFiles->_listPack.end() );
         }
         return true;
     }

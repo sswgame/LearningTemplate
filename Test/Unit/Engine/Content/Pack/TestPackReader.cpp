@@ -31,8 +31,9 @@ namespace
         explicit PackImage( string_view domain = "game/test" )
         {
             _header._magic         = kPackFormat._tag;
-            _header._formatVersion = kPackFormat._version;
-            _header._flags         = static_cast<uint16>( PackFlag::HasStringPool ) | static_cast<uint16>( PackFlag::HasCRC32 );
+            _header._formatVersion   = kPackFormat._version;
+            _header._sectorAlignment = kPackSectorAlignment;
+            _header._flags           = static_cast<uint16>( PackFlag::HasStringPool ) | static_cast<uint16>( PackFlag::HasCRC32 );
             _header._blockSize     = kPackMinBlockSize;
             _pool.assign( domain );
             _pool.push_back( '\0' );
@@ -215,6 +216,29 @@ SW_TEST_CASE( PackReaderTest, MovedReaderKeepsTheFile )
     SW_EXPECT_TRUE( moved.readFile( "top.txt", ByteRange::whole(), bytes ) );
 }
 
+// 옮겨진 쪽은 닫힌 리더와 같다. 헤더 사본(항목 수 · DLC id)이 옛 팩 값으로 남지 않는다.
+SW_TEST_CASE( PackReaderTest, MovedFromReaderIsClosed )
+{
+    const PackTestFile file;
+    PackImage          image = Util::makeValidImage();
+    image._header._dlcAppID  = 7;
+    PackReader reader;
+    SW_REQUIRE_TRUE( file.open( image, reader ) );
+    PackReader moved = std::move( reader );
+    SW_EXPECT_EQUAL( 3u, moved.getFileCount() );
+    SW_EXPECT_FALSE( reader.isOpen() ); // NOLINT(bugprone-use-after-move) 옮겨진 쪽의 상태가 이 테스트의 대상이다
+    SW_EXPECT_EQUAL( 0u, reader.getFileCount() );
+    SW_EXPECT_EQUAL( 0u, reader.getDLCAppID() );
+    SW_EXPECT_EQUAL( 0u, reader.getHeader()._fileCount );
+    SW_EXPECT_TRUE( reader.getMountDomain().empty() );
+    SW_EXPECT_FALSE( reader.hasFile( "top.txt" ) );
+
+    PackReader assigned;
+    assigned = std::move( moved );
+    SW_EXPECT_EQUAL( 0u, moved.getFileCount() ); // NOLINT(bugprone-use-after-move) 옮겨진 쪽의 상태가 이 테스트의 대상이다
+    SW_EXPECT_EQUAL( 7u, assigned.getDLCAppID() );
+}
+
 SW_TEST_CASE( PackReaderTest, OpeningAgainReplacesTheOldContents )
 {
     const PackTestFile file;
@@ -264,6 +288,42 @@ SW_TEST_CASE( PackReaderTest, EncryptedPacksAreRefused )
     PackImage          image = Util::makeValidImage();
     image._header._flags     = static_cast<uint16>( image._header._flags | static_cast<uint16>( PackFlag::Encrypted ) );
     SW_EXPECT_FALSE( file.open( image, reader ) );
+}
+
+// 모르는 압축 방식인 팩은 열 때 거절한다. 열어 두면 항목마다 읽을 때 진다.
+SW_TEST_CASE( PackReaderTest, UnknownCompressionTypeIsRefused )
+{
+    SW_EXPECT_LOG( "PackReader.UnknownCompressionType" );
+    const PackTestFile file;
+    PackReader         reader;
+    PackImage          image      = Util::makeValidImage();
+    image._header._compressionType = 7; // `CompressionCodecKind` 에 없는 값
+    SW_EXPECT_FALSE( file.open( image, reader ) );
+    SW_EXPECT_FALSE( reader.isOpen() );
+}
+
+// 쓰는 쪽이 적는 섹터 경계 · 페이로드 구역 크기도 읽는 쪽이 본다. 항목은 페이로드 구역(`_totalDataSize`) 안이어야 한다.
+SW_TEST_CASE( PackReaderTest, SectorAlignmentAndPayloadRegionAreChecked )
+{
+    SW_EXPECT_LOG( "PackReader.PayloadRegionInvalid" );
+    SW_EXPECT_LOG( "PackReader.PayloadRegionInvalid" );
+    SW_EXPECT_LOG( "PackReader.PackEntryPayloadLies" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+    const PackTestFile file;
+    PackReader         reader;
+
+    PackImage wrongSector                = Util::makeValidImage();
+    wrongSector._header._sectorAlignment = 512;
+    SW_EXPECT_FALSE( file.open( wrongSector, reader ) );
+
+    PackImage payloadPastIndex              = Util::makeValidImage();
+    payloadPastIndex._header._totalDataSize = payloadPastIndex._header._indexOffset + 1;
+    SW_EXPECT_FALSE( file.open( payloadPastIndex, reader ) );
+
+    PackImage shortPayload              = Util::makeValidImage();
+    shortPayload._header._totalDataSize = shortPayload._header._totalDataSize - 1; // 마지막 항목이 구역 밖으로 나간다
+    SW_EXPECT_FALSE( file.open( shortPayload, reader ) );
+    SW_EXPECT_FALSE( reader.isOpen() );
 }
 
 SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
