@@ -738,7 +738,10 @@ namespace sw
             static void gatherNode( const XMLNode& node, string_view originName, TextGatherer& gatherer, uint32 depth )
             {
                 if ( depth > 64 )
+                {
+                    gatherer.addIssue( originName, "XML is nested deeper than 64 levels - the deeper text was not gathered", LogLevel::Error );
                     return;
+                }
                 const utf8*     pName = node.getName();
                 const TypeInfo* pType = StringUtil::isNullOrEmpty( pName ) ? nullptr : editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) );
                 if ( pType != nullptr )
@@ -969,6 +972,14 @@ namespace sw
             VectorUtil::sort( pEntry->_listOrigin );
         }
 
+        // 수집이 진 파일(읽기 · 파싱 실패, 깊이 초과)의 키는 "이번에 안 나온 키" 와 가를 수 없다. 수집 오류가 하나라도 있으면 지우지 않는다.
+        const bool bGatherFailed = VectorUtil::containsIf( _listIssue, []( const TextGatherIssue& issue )
+        { return issue._severity == LogLevel::Error; } );
+        if ( bGatherFailed )
+        {
+            report._listIssue.push_back( { string{}, string( "stale keys were not removed because gathering had errors" ), LogLevel::Error } );
+            return report;
+        }
         // 수집기가 넣었던 줄(위치가 있는 줄)이 이번에 나오지 않았으면 지운다. 손으로 넣은 줄은 둔다.
         vector<string> listStale;
         for ( const auto& [key, entry] : inoutGatherTable.getEntries() )

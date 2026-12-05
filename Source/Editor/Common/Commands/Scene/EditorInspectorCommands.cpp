@@ -154,9 +154,16 @@ namespace sw::editor
         const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
-        string                              oldFileText;
-        string                              oldBaseState;
-        const bool                          bHadFile   = FileUtil::readOptionalTextFile( *filePath, oldFileText ) == ReadResult::Read;
+        string           oldFileText;
+        string           oldBaseState;
+        const ReadResult oldRead = FileUtil::readOptionalTextFile( *filePath, oldFileText );
+        if ( oldRead == ReadResult::Invalid )
+        {
+            // 있는데 못 읽은 파일을 없는 것으로 보면 변형의 `_base` 와 되돌리기 단계를 잃은 채 덮는다.
+            SW_LOG_ERROR_ID( "EditorInspectorCommands.ApplyPrefabUnreadable", "Apply to prefab refused: could not read the existing '%#'", string{ prefabPath }.c_str() );
+            return false;
+        }
+        const bool                          bHadFile   = oldRead == ReadResult::Read;
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
         if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
             oldBaseState.clear();

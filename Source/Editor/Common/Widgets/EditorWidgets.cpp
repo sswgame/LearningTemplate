@@ -199,6 +199,18 @@ namespace sw::editor
                 return 0;
             }
 
+            /** @brief 방금 그린 힌트 칸의 결과를 모으고 표시를 남깁니다. @p bEnter 는 입력 위젯의 반환값이다. 두 `drawHintField` 판이 함께 쓴다. */
+            static EditorWidgets::HintFieldResult finishHintField( bool bEnter, bool bSubmitOnEnter, const utf8* pMark )
+            {
+                EditorWidgets::HintFieldResult result;
+                result._bSubmitted            = bSubmitOnEnter && bEnter;
+                result._bChanged              = ImGui::IsItemEdited();
+                result._bDeactivatedAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
+                if ( pMark != nullptr )
+                    EditorAutomationMarks::record( pMark );
+                return result;
+            }
+
             /** @brief 벡터 컨트롤의 축 버튼이 호버에서 밝아지는 정도(채널마다 더한다)입니다. */
             static constexpr float32 kAxisHoverBrighten = 0.1f;
 
@@ -855,17 +867,17 @@ namespace sw::editor
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,
                                                                  bool bSubmitOnEnter )
     {
-        HintFieldResult result;
         if ( pBuffer == nullptr || bufferBytes == 0 )
-            return result;
-        const bool bEnter             = ImGui::InputTextWithHint( pID, pHint != nullptr ? pHint : "", pBuffer, bufferBytes,
-                                                      bSubmitOnEnter ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_None );
-        result._bSubmitted            = bSubmitOnEnter && bEnter;
-        result._bChanged              = ImGui::IsItemEdited();
-        result._bDeactivatedAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
-        if ( pMark != nullptr )
-            EditorAutomationMarks::record( pMark );
-        return result;
+            return HintFieldResult{};
+        const bool bEnter = ImGui::InputTextWithHint( pID, pHint != nullptr ? pHint : "", pBuffer, bufferBytes, bSubmitOnEnter ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_None );
+        return EditorWidgetsInternal::finishHintField( bEnter, bSubmitOnEnter, pMark );
+    }
+
+    EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, string& text, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter )
+    {
+        const int32 flags  = ImGuiInputTextFlags_CallbackResize | ( bSubmitOnEnter ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_None );
+        const bool  bEnter = ImGui::InputTextWithHint( pID, pHint != nullptr ? pHint : "", text.data(), text.capacity() + 1, flags, &EditorWidgetsInternal::resizeStringCallback, &text );
+        return EditorWidgetsInternal::finishHintField( bEnter, bSubmitOnEnter, pMark );
     }
 
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pExpectedExt,
@@ -873,12 +885,29 @@ namespace sw::editor
     {
         HintFieldResult  result = drawHintField( pID, pBuffer, bufferBytes, pHint, nullptr );
         EditorDropResult drop{};
-        const bool       bDropped = pBuffer != nullptr &&
-                              EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) &&
-                              drop._name.size() < bufferBytes;
-        if ( bDropped )
+        const bool       bAccepted = pBuffer != nullptr && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop );
+        if ( bAccepted && drop._name.size() >= bufferBytes )
+        {
+            SW_LOG_WARNING_ID( "EditorWidgets.DroppedPathTooLong", "Dropped path '%#' is longer than this field holds - not applied", drop._name.c_str() );
+        }
+        else if ( bAccepted )
         {
             Memory::copy( pBuffer, drop._name.c_str(), drop._name.size() + 1 );
+            result._bChanged              = SW_TRUE;
+            result._bDeactivatedAfterEdit = true;
+        }
+        if ( pMark != nullptr )
+            EditorAutomationMarks::record( pMark );
+        return result;
+    }
+
+    EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark )
+    {
+        HintFieldResult  result = drawHintField( pID, text, pHint, nullptr );
+        EditorDropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
+        {
+            text                          = drop._name;
             result._bChanged              = SW_TRUE;
             result._bDeactivatedAfterEdit = true;
         }
@@ -1123,6 +1152,10 @@ namespace sw::editor
     bool EditorWidgets::inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags, InputTextCallback pfnCallback, void* pUserData )
     {
         return ImGui::InputText( id.c_str(), pBuffer, bufferSize, flags, pfnCallback, pUserData );
+    }
+    bool EditorWidgets::inputText( EditorWidgetID id, string& text, int32 flags )
+    {
+        return ImGui::InputText( id.c_str(), text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
     }
     bool EditorWidgets::inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags, InputTextCallback pfnCallback,
                                             void* pUserData )

@@ -95,9 +95,10 @@ namespace sw::editor
         JSONDocument document;
         if ( document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false )
         {
-            // 깨진 사용자 파일은 치우고 새로 쓴다 — 그대로 두면 다음 저장이 사용자가 고친 값을 말없이 덮는다.
-            if ( EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ) )
-                (void)saveAll( filePath ); // 실패는 saveAll 이 경고로 알린다
+            // 깨진 사용자 파일은 치우고 새로 쓴다. 치우지 못했으면 그대로 두고 쓰지 않는다(saveAll 도 깨진 파일 앞에서 멈춘다).
+            if ( EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ) == false )
+                return EditorUserFileResult::Failed;
+            (void)saveAll( filePath ); // 실패는 saveAll 이 경고로 알린다
             return EditorUserFileResult::Recovered;
         }
         const JSONValue root = document.getRoot();
@@ -171,7 +172,17 @@ namespace sw::editor
         // 지금 등록되지 않은 섹션(먼저 내려간 모듈 — 모듈이 내려갈 때마다 저장한다)은 파일에 있던 그대로 둔다. 등록된 섹션만으로 새로 쓰면
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).
         JSONDocument previous;
-        if ( FileUtil::isRegularFile( filePath ) && previous.loadFromFile( filePath ) && previous.getRoot().isObject() )
+        const bool   bHasFile = FileUtil::isRegularFile( filePath );
+        if ( bHasFile && ( previous.loadFromFile( filePath ) == false || previous.getRoot().isObject() == false ) )
+        {
+            // 깨진 파일을 새 글로 덮으면 사용자가 고친 값이 사라진다. 치울 수 있을 때만 새로 쓴다.
+            if ( EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ) == false )
+            {
+                SW_LOG_ERROR_ID( "EditorPreferences.NotOverwritten", "Editor preferences were not saved: %# is broken and could not be moved aside", string( filePath.str() ).c_str() );
+                return false;
+            }
+        }
+        else if ( bHasFile )
         {
             for ( const string& sectionID : previous.getRoot().getMemberNames() )
             {

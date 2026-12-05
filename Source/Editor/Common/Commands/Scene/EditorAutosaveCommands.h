@@ -99,8 +99,13 @@ namespace sw::editor
         static bool requestRestore( uint32 index );
         /** @brief @p listEntry 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
         [[nodiscard]] static bool findRecoverableIndex( const vector<EditorAutosaveEntry>& listEntry, string_view snapshotID, uint32& outIndex );
-        /** @brief 후보 @p index 의 사본을 지웁니다. */
-        static void discard( uint32 index );
+        /**
+         * @brief 사본 id 가 @p snapshotID 인 후보의 사본 폴더를 지웁니다. 없으면(그 사이 지웠거나 복원했다) 아무것도 지우지 않고 false 입니다.
+         * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.
+         */
+        static bool discard( string_view snapshotID );
+        /** @brief @p path 가 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다. */
+        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const AbsolutePath& path );
         /** @brief 이번 세션에 쓴 사본 수입니다(감시 값 `Editor.AutosaveSnapshotCount`). */
         static uint32 getWrittenSnapshotCount();
         /** @brief 이번 세션에 복원을 끝낸 수입니다(감시 값 `Editor.AutosaveRestoredCount`). */
@@ -114,8 +119,8 @@ namespace sw::editor
          * @details 거절 이유가 있거나 사본 글을 읽지 못하면 false 입니다. 다른 문서를 고치고 있었으면 미저장 확인은 문서 열기 길이 한다.
          */
         static bool restoreDocument( uint32 index );
-        /** @brief 문서 후보 @p index 의 사본을 지웁니다. */
-        static void discardDocument( uint32 index );
+        /** @brief 사본 파일이 @p copyPath 인 문서 후보의 사본을 지웁니다. 없으면 false 입니다(`discard` 와 같은 까닭으로 번호로 짚지 않는다). */
+        static bool discardDocument( string_view copyPath );
         /**
          * @brief 문서 패널이 @p documentPath 를 읽은 직후 부릅니다 — 그 문서의 복원 청이 있으면 사본 글을 @p outText 에 꺼내고 true 입니다(청과 사본은 지운다).
          * @details 에디터 상태가 없는 호스트(문서 패널 테스트)면 false 다.

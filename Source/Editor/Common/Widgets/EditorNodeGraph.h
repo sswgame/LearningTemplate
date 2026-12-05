@@ -345,7 +345,7 @@ namespace sw::editor
         float2                                 _commentPosition;       ///< 새 주석 상자의 왼쪽 위(캔버스 좌표)
         float2                                 _commentSize;           ///< 새 주석 상자의 영역 크기
         uint32                                 _renameCommentID;       ///< 이름을 바꾸는 주석 id. 0 이면 없다
-        fixed_string<constant::buffer::kMax64> _renameText;            ///< 이름 바꾸기 칸의 글
+        string                                 _renameText;            ///< 이름 바꾸기 칸의 글(길이 상한 없음 — 고정 버퍼면 긴 제목이 열고 Enter 만 쳐도 잘려 덮인다)
         unordered_set<uint32>                  _uniqueSeededComment;   ///< 자리 · 크기를 캔버스에 넣은 주석 id
     };
 } // namespace sw::editor

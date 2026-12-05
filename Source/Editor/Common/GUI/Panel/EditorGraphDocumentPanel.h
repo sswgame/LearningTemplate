@@ -187,13 +187,16 @@ namespace sw::editor
          * @brief 텍스트 스냅샷을 그래프로 되돌립니다. Undo 와 문서 전환에서 씁니다.
          * @details 빈 텍스트는 빈 그래프가 아니라 기본 노드로 시작한다는 뜻이다. 되돌린 결과가 비면
          *          `ensureDefaults()` 가 채운다. 레이아웃 동기화 플래그를 해제해 캔버스가 위치를 다시 맞추게 한다.
+         *          읽지 못한 텍스트는 오류로 알리고 편집 중인 그래프를 그대로 둔다(기본 그래프로 갈면 편집이 사라지고 저장이 그것을 덮는다).
          */
         void applyDocumentText( string_view text ) override
         {
             AssetType restored;
-            // 되돌리기 텍스트는 이 패널이 쓴 XML 이다. 읽지 못하면 결함이므로 알리고 기본 그래프로 둔다.
             if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
-                SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.GraphUndoSnapshotCould", "Graph undo snapshot could not be read - showing the default graph" );
+            {
+                SW_LOG_ERROR_ID( "EditorGraphDocumentPanel.GraphUndoSnapshotUnreadable", "Graph undo snapshot could not be read - the graph was left as it is" );
+                return;
+            }
 
             _graph = std::move( restored );
             if ( _graph._listNode.empty() )

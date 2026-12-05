@@ -315,8 +315,8 @@ namespace sw::editor
         /** @brief Enter 로 확정하는 입력란입니다. 키 입력마다 인턴하지 않으려는 용도입니다. 확정했으면 true 입니다. */
         bool drawNameInput( EditorWidgetID id, hashed_string& value )
         {
-            fixed_string<constant::buffer::kMax256> textBuffer{ value.c_str() };
-            if ( EditorWidgets::inputText( id, textBuffer.data(), textBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
+            string textBuffer{ value.c_str() };
+            if ( EditorWidgets::inputText( id, textBuffer, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
             value = hashed_string( textBuffer.c_str() );
             return true;
@@ -433,8 +433,8 @@ namespace sw::editor
         template <typename T>
         bool drawTagWidget( EditorWidgetID id, T& value )
         {
-            fixed_string<constant::buffer::kMax256> textBuffer{ value.isValid() ? value.getString() : "" };
-            if ( EditorWidgets::inputText( id, textBuffer.data(), textBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
+            string textBuffer{ value.isValid() ? value.getString() : "" };
+            if ( EditorWidgets::inputText( id, textBuffer, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
             value = textBuffer.empty() ? TagID{} : TagID::request( textBuffer.c_str() );
             return true;

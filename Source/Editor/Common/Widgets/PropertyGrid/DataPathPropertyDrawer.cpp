@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/String/fixed_string.h"
+#include "Core/Container/string.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
@@ -38,18 +38,17 @@ namespace sw::editor
                 {
                     const EditorIDScope idScope( row._propName.c_str() );
                     if ( ImGui::GetActiveID() != ImGui::GetID( "##path" ) )
-                        _buffer = row._valueText.c_str();
+                        _buffer = row._valueText;
                     ImGui::SetNextItemWidth( -1.0f );
-                    result =
-                        EditorWidgets::drawAssetPathField( "##path", _buffer, SW_LOCKEY( "EdCommon", "DataPathHint" ), nullptr, nullptr );
+                    result = EditorWidgets::drawAssetPathField( "##path", _buffer, SW_LOCKEY( "EdCommon", "DataPathHint" ), nullptr, nullptr );
                 }
-                if ( result._bDeactivatedAfterEdit && ( string_view( row._valueText ) != string_view( _buffer.c_str() ) ) )
+                if ( result._bDeactivatedAfterEdit && string_view( row._valueText ) != string_view( _buffer ) )
                     model.setPropertyText( row._rowID, _buffer.c_str(), "Edit Path" );
                 return true;
             }
 
         private:
-            fixed_string<constant::buffer::kMax512> _buffer;
+            string _buffer; ///< 길이 상한이 없다 — 고정 버퍼면 긴 경로가 잘린 채 되쓰인다
         };
     } // namespace
 
