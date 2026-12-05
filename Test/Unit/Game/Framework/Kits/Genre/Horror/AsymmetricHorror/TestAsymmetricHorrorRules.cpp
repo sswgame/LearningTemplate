@@ -287,8 +287,8 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateKiller )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a" lungeRange="1"/><Killer id="a" lungeRange="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
-    SW_EXPECT_NEAR( 1.0f, catalog.findKiller( "a" )->_lungeRange, kAsymmetricTolerance );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a" lungeRange="1"/><Killer id="a" lungeRange="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
 }
 
 /**
@@ -298,8 +298,8 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateCategory )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateCategory" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Category id="c" cap="1"/><Category id="c" cap="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
-    SW_EXPECT_NEAR( 1.0f, catalog.getCategoryCap( "c" ), kAsymmetricTolerance );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Category id="c" cap="1"/><Category id="c" cap="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
 }
 
 /**
@@ -309,8 +309,8 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesDuplicateScore )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorRulesCatalog.DuplicateScoreRule" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
-    SW_EXPECT_NEAR( 1.0f, catalog.findScoreRule( "Hit" )->_points, kAsymmetricTolerance );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Score action="Hit" category="c" points="1"/><Score action="Hit" category="c" points="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findScoreRule( "Hit" ) == nullptr );
 }
 
 /**

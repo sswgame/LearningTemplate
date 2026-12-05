@@ -37,14 +37,14 @@ SW_TEST_CASE( LeaderboardCatalogTest, ReadsSeasonBoardWithRewardTiers )
     SW_EXPECT_EQUAL( 90, daily._resetMinuteOfDay );
 }
 
-/** @brief [LeaderboardCatalogTest] 보상 구간의 끝이 시작보다 앞이거나 필수 칸(asset)이 빠진 보드는 넣지 않는다 — 다른 보드는 그대로 읽는다 */
+/** @brief [LeaderboardCatalogTest] 보상 구간의 끝이 시작보다 앞이거나 필수 칸(asset)이 빠진 보드가 하나라도 있으면 파일째 거절한다(카탈로그는 전부 아니면 없음) */
 SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "LeaderboardCatalog.AssetMissing" ); // asset 은 원장 자산 id 라 손으로 읽는다(`readDefWithAsset`)
     LeaderboardCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
+    const bool bLoaded = catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
   <Board id="reversed" reset="Season">
     <Season id="1"><Reward asset="cur.gem" mailTitle="t" amount="1" from="5" to="2"/></Season>
   </Board>
@@ -53,8 +53,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
   </Board>
   <Board id="good"/>
 </LeaderboardCatalog>)",
-                                        "test" );
-    const vector<LeaderboardDef>& listBoard = catalog.getBoards();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listBoard.size() );
-    SW_EXPECT_EQUAL( string( "good" ), listBoard[0]._boardID );
+                                                       "test" );
+    SW_EXPECT_FALSE( bLoaded );
+    SW_EXPECT_TRUE( catalog.getBoards().empty() );
 }
