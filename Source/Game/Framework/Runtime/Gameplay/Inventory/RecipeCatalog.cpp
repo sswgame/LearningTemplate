@@ -177,8 +177,10 @@ namespace sw
 
     CraftResult Crafter::evaluate( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level, int32 count ) const
     {
+        if ( count <= 0 || count > kMaxBatch )
+            return CraftResult::InvalidCount;
         const RecipeDef* pRecipe = _pCatalog != nullptr ? _pCatalog->find( recipeID ) : nullptr;
-        if ( pRecipe == nullptr || count <= 0 )
+        if ( pRecipe == nullptr )
             return CraftResult::UnknownRecipe;
         if ( isLearned( recipeID ) == false )
             return CraftResult::NotLearned;
@@ -190,7 +192,7 @@ namespace sw
             return CraftResult::MissingTools;
         for ( const auto& item : pRecipe->_inputs.getItems() )
         {
-            if ( inventory.getItemCount( item._itemID ) < item._count * count )
+            if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
                 return CraftResult::MissingInputs;
         }
         return CraftResult::Ok;
@@ -201,7 +203,7 @@ namespace sw
         if ( evaluate( recipeID, inventory, station, level, 1 ) != CraftResult::Ok )
             return 0;
         const RecipeDef* pRecipe  = _pCatalog->find( recipeID );
-        int32            maxCount = 9999;
+        int32            maxCount = kMaxBatch;
         for ( const auto& item : pRecipe->_inputs.getItems() )
         {
             maxCount = MathUtil::min( maxCount, inventory.getItemCount( item._itemID ) / MathUtil::max( 1, item._count ) );

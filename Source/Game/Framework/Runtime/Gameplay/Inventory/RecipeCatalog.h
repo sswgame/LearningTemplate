@@ -82,7 +82,8 @@ namespace sw
         LevelTooLow,
         MissingInputs,
         MissingTools,
-        NoRoom ///< 결과를 넣을 공간이 없다
+        NoRoom,      ///< 결과를 넣을 공간이 없다
+        InvalidCount ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이다
     };
 
     /**
@@ -143,6 +144,8 @@ namespace sw
     {
     public:
         static constexpr FormatDesc kStateFormat{ "CRFT" };
+        /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
+        static constexpr int32 kMaxBatch = 9999;
 
         /** @brief 재료를 인벤토리 대신 다른 곳(신선도별 재고, 원가 장부)에서 가져오는 함수입니다. 인자는 (재료 목록, 횟수)이고, 재료를 모두 가져왔으면 true 를 반환합니다. */
         using ConsumeInputsDelegate = Delegate<bool( const ItemStackList& inputs, int32 count )>;

@@ -182,6 +182,7 @@ SW_TEST_CASE( LootGrantTest, WorldItemIsPickedUpByUse )
     SW_EXPECT_NOT_NULL( manager.resolveGameObject( item ) );
 
     pReceiver->_room = 3;
+    manager.update( 1.0f / 60.0f ); // 한 프레임에 한 번만 끝난다
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 3, pReceiver->_received );
     manager.update( 1.0f / 60.0f );
@@ -233,10 +234,38 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 2, pReceiver->_received );
     SW_EXPECT_EQUAL( 1, pNode->getUsesLeft() );
+    manager.update( 1.0f / 60.0f );
     pInteractable->completeInteraction( *pWho );
     SW_EXPECT_EQUAL( 4, pReceiver->_received );
     SW_EXPECT_TRUE( pNode->isDepleted() );
     SW_EXPECT_FALSE( pInteractable->isEnabled() );
+}
+
+/** @brief [LootGrantTest] 결함: 쿨다운 0 인 채집 지점을 둘이 같은 프레임에 끝내면 둘 다 받았다 — 같은 프레임의 두 번째 완료는 거절한다 */
+SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
+{
+    GameObjectManager          manager;
+    GameObject*                pFirst         = manager.createGameObject( hashed_string( "First" ) );
+    ItemReceiverTestComponent* pFirstReceiver = pFirst->addComponent<ItemReceiverTestComponent>();
+    pFirstReceiver->_room                     = 9;
+    GameObject*                pSecond         = manager.createGameObject( hashed_string( "Second" ) );
+    ItemReceiverTestComponent* pSecondReceiver = pSecond->addComponent<ItemReceiverTestComponent>();
+    pSecondReceiver->_room                     = 9;
+    GameObject*             pHerb              = manager.createGameObject( hashed_string( "Herb" ) );
+    InteractableComponent*  pInteractable      = pHerb->addComponent<InteractableComponent>();
+    GatheringNodeComponent* pNode              = pHerb->addComponent<GatheringNodeComponent>();
+    pNode->configure( hashed_string( "Leaf" ), 2, 3 );
+    InteractionDef def;
+    def._id = hashed_string( "gather" );
+    pInteractable->setDefinition( def );
+    manager.beginPlay();
+
+    pInteractable->completeInteraction( *pFirst );
+    pInteractable->completeInteraction( *pSecond );
+    SW_EXPECT_EQUAL( 2, pFirstReceiver->_received );
+    SW_EXPECT_EQUAL( 0, pSecondReceiver->_received );
+    SW_EXPECT_EQUAL( 2, pNode->getUsesLeft() );
+    SW_EXPECT_EQUAL( 1u, pInteractable->getCompletedCount() );
 }
 
 #include "TestLootGrants.cpp.gen.inl"

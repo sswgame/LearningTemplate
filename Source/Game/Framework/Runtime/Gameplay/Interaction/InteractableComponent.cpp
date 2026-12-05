@@ -265,12 +265,15 @@ namespace sw
         GameObject*           pOwner = getOwner();
         if ( pDef == nullptr || pOwner == nullptr )
             return;
-        // 완료는 틱 뒤로 미뤄진다 — 그 사이 다른 하는 쪽이 먼저 끝냈으면(쿨다운이 섰다) · 대상이 꺼졌으면 다시 내지 않는다(감사 G-6, 보상 복제 길).
-        // 같은 프레임의 둘을 가르는 점유(언리얼 SmartObject 의 Claim → Use → Release)는 남은 몫 — 쿨다운 0 인 대상은 아직 둘 다 끝낸다.
-        if ( findBlockReason( interactor ) != InteractionBlockReason::None )
+        // 완료는 틱 뒤로 미뤄진다 — 그 사이 다른 하는 쪽이 먼저 끝냈으면(쿨다운이 섰다) · 대상이 꺼졌으면 다시 내지 않는다.
+        // 쿨다운 0 인 대상은 같은 프레임의 두 완료가 둘 다 이 검사를 지나 보상이 둘이 된다 — 한 프레임에 한 번만 끝낸다(언리얼 SmartObject 의 Claim 과 같은 몫).
+        const GameObjectManager* pManager    = pOwner->getManager();
+        const uint64             updateCount = pManager != nullptr ? pManager->getUpdateCount() : 0;
+        if ( findBlockReason( interactor ) != InteractionBlockReason::None || _completedUpdateCount == optional<uint64>{ updateCount } )
             return;
-        _cooldownRemaining = pDef->_cooldownSeconds.toSecondsFloat32();
-        _lastInteractor    = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
+        _completedUpdateCount = updateCount;
+        _cooldownRemaining    = pDef->_cooldownSeconds.toSecondsFloat32();
+        _lastInteractor       = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
         _completedCount.fetch_add( 1, std::memory_order_relaxed );
         InteractionCompletedEvent event;
         event._request._interactor        = interactor.getHandle();

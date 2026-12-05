@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 namespace sw
 {
@@ -54,7 +55,10 @@ namespace sw
 
     InventoryCommandResult InventoryCommand::validate( const Inventory& bag, const Equipment& equipment ) const
     {
-        using Internal          = InventoryCommandInternal;
+        using Internal = InventoryCommandInternal;
+        // 제작 횟수는 명령 바이트 값이다 — 대기열이 횟수만큼 재료를 꺼내므로 입구에서 묶는다.
+        if ( _kind == InventoryCommandKind::Craft && ( _count < 1 || _count > Crafter::kMaxBatch ) )
+            return InventoryCommandResult::InvalidCount;
         const bool bOwnerChecks = _kind == InventoryCommandKind::PickUp || _kind == InventoryCommandKind::Craft || _kind == InventoryCommandKind::CancelCraft || _kind == InventoryCommandKind::Buy;
         if ( _kind == InventoryCommandKind::Sort || bOwnerChecks )
             return InventoryCommandResult::Ok; // 월드 · 대기열 · 가게 검사는 적용하는 쪽이 한다
