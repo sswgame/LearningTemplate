@@ -1,4 +1,4 @@
-// LockFreeObjectPool — 다른 블록이 나가 있는 동안의 이중 반납 거절, 수명 · 인자 전달, 바닥남과 재획득, 멀티스레드 획득 · 반납, 경합 속 블록 보존, 자기 블록 판정.
+// LockFreeObjectPool — 다른 블록이 나가 있는 동안의 이중 반납 거절, 수명 · 인자 전달, 바닥남과 재획득, 멀티스레드 획득 · 반납, 경합 속 블록 보존, 모든 블록 동시 반납, 자기 블록 판정.
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
@@ -43,8 +43,7 @@ namespace
 
 /**
  * @brief [LockFreeObjectPoolTest] 다른 블록이 나가 있는 동안의 이중 반납도 잡는다 — 같은 블록이 두 번 나가지 않는다
- * @details 자유 큐가 가득 찼을 때만(다른 블록이 모두 돌아와 있을 때만) 알아채면, 다른 블록이 나가 있는 동안의 두 번째 반납이 큐에
- *          들어가 같은 블록이 자유 목록에 두 번 들고 소멸자도 두 번 돈다 — 그 뒤 두 `acquire` 가 같은 메모리를 받는다.
+ * @details 이중 반납을 가려내지 못하면 같은 블록이 빈 슬롯 스택에 두 번 들고 소멸자도 두 번 돈다. 그 뒤 두 `acquire` 가 같은 메모리를 받는다.
  *          Debug 의 `SW_LOG_ASSERT` 는 단언 가로채기 안에서 세어지고 그 뒤의 방어 경로가 돈다.
  */
 SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
@@ -212,14 +211,9 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
 
 /**
  * @brief [LockFreeObjectPoolTest] 경합 속에서 반납된 블록이 하나도 사라지지 않는다
- * @details 내부 MPMC 큐는 소비자가 칸을 집어간 뒤 순번을 아직 공개하지 않은 찰나에도
- *          생산자에게 "가득 찼다" 고 답한다. 반납이 그 답을 이중 반납으로 읽고 물러서면 그 블록은
- *          자유 목록으로 돌아가지 못한다 — 풀이 조용히 줄어들고, 오래 돌수록 `acquire` 가 더
- *          자주 널을 돌려준다. 자리 수와 블록 수가 같으므로 그 찰나는 반드시 지나가니, 반납은
- *          물러서지 말고 다시 시도해야 한다.
- *
- *          작은 풀에 코어보다 많은 스레드를 붙여 그 찰나를 자주 만든다. 끝에 남는 질문은 하나다 —
- *          풀이 여전히 용량만큼 내줄 수 있는가.
+ * @details 빈 슬롯 목록이 유한 큐면 꺼낸 소비자가 순번을 공개하기 전에 반납이 "가득 찼다" 를 받아 블록을 잃을 수 있었다.
+ *          슬롯 번호 스택은 반납이 실패하지 않고, ABA 는 머리의 태그가 가른다. 작은 풀에 코어보다 많은 스레드를 붙여
+ *          꺼내기 · 넣기가 자주 겹치게 하고, 끝에 풀이 여전히 용량만큼 내주는지 본다.
  */
 SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
 {
@@ -261,6 +255,63 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
                         "경합 중 반납된 블록이 사라졌습니다 — 풀이 용량보다 적게 내줍니다" );
 
     for ( int32*& pValue : listTaken )
+    {
+        pool.release( pValue );
+    }
+}
+
+/**
+ * @brief [LockFreeObjectPoolTest] 모든 블록을 여러 스레드가 한꺼번에 반납해도 하나도 잃지 않는다
+ * @details 빈 슬롯 목록이 다 차는 순간(모든 블록이 돌아오는 순간)이 반납이 기다리다 블록을 잃던 자리다. 다시 용량만큼 서로 다른 블록이 나와야 한다.
+ */
+SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlocks )
+{
+    constexpr uint32 kCapacity = 64;
+    constexpr uint32 kThreads  = 8;
+    constexpr int32  kRounds   = 200;
+
+    sw::LockFreeObjectPool<int32, kCapacity> pool;
+    for ( int32 round = 0; round < kRounds; ++round )
+    {
+        sw::vector<int32*> listTaken;
+        for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
+        {
+            listTaken.push_back( pool.acquire( static_cast<int32>( takeIndex ) ) );
+            SW_REQUIRE_NOT_NULL( listTaken.back() );
+        }
+        SW_REQUIRE_TRUE( pool.acquire( -1 ) == nullptr );
+
+        sw::vector<sw::thread> workers;
+        for ( uint32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
+        {
+            workers.emplace_back( ThreadTestAccess::getKey(), [&pool, &listTaken, threadIndex]()
+            {
+                for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
+                {
+                    int32* pValue = listTaken[takeIndex];
+                    pool.release( pValue );
+                }
+            } );
+        }
+        for ( sw::thread& worker : workers )
+        {
+            worker.join();
+        }
+        SW_REQUIRE_EQUAL( 0u, pool.getActiveCount() );
+    }
+
+    sw::vector<int32*> listAgain;
+    for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
+    {
+        int32* pValue = pool.acquire( 0 );
+        SW_REQUIRE_NOT_NULL( pValue );
+        for ( const int32* pTaken : listAgain )
+        {
+            SW_REQUIRE_TRUE( pTaken != pValue );
+        }
+        listAgain.push_back( pValue );
+    }
+    for ( int32*& pValue : listAgain )
     {
         pool.release( pValue );
     }

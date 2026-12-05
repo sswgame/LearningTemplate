@@ -1,11 +1,14 @@
-// TaskNodePoolTest — 노드 풀의 재사용과 수명: 슬랩 경계, 돌려줄 때의 비우기(후속 참조 · 호출 대상), 스테이지 재사용과 강제 정리, 매니저가 먼저 사라질 때의 소유 넘김, 병렬 그룹의 힙 폴백 경로, 미완료 태스크 진단.
+// TaskNodePoolTest — 노드 풀의 재사용과 수명: 슬랩 경계, 돌려줄 때의 비우기(후속 참조 · 호출 대상), 스테이지 재사용과 강제 정리, 매니저가 먼저 사라질 때의 소유 넘김(다른 스레드가 놓는 도중 포함),병렬 그룹의 힙 폴백 경로, 미완료 태스크 진단.
 // 풀의 주인 매니저는 nullptr 로 둔다 - 노드는 그때 매니저 없이 곧바로 풀로 돌아간다(`TaskNode::release`). 풀은 큐와 그룹 저장소를 품어 크므로 힙에 둔다.
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Task/TaskNode.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 using namespace sw;
 
@@ -89,7 +92,7 @@ SW_TEST_CASE( TaskNodePoolTest, ReusesReturnedNodeBeforeGrowing )
     pReturned->_bCancelled.store( true );
     pReturned->_priority = Priority::High;
     pReturned->release();
-    SW_EXPECT_EQUAL( 0, pReturned->_refCount.load() ); // 자유 노드는 0 이다(`detachOwner` 가 이것으로 가린다)
+    SW_EXPECT_EQUAL( 0, pReturned->_refCount.load() ); // 자유 노드는 0 이다(`tryRetain` 이 이것으로 거른다)
     SW_REQUIRE_TRUE( pool.allocate() == pReturned );
     SW_EXPECT_FALSE( pReturned->_bCancelled.load() ); // 다시 나갈 때 앞 태스크의 상태가 남지 않는다
     SW_EXPECT_TRUE( pReturned->_priority == Priority::Normal );
@@ -202,7 +205,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithNoReferencesLeavesPoolToOwner )
 }
 
 /**
- * @brief [TaskNodePoolTest] 참조가 남은 채 떼면 풀이 마지막 참조까지 산다 - 노드 · 스테이지가 돌아올 때마다 수를 내리고, 자유 목록에 넣지 않으며, 마지막이 풀을 지운다
+ * @brief [TaskNodePoolTest] 참조가 남은 채 떼면 풀이 마지막 참조까지 산다 - 노드 · 스테이지가 돌아올 때마다 수를 내리고, 마지막이 풀을 지운다
  * @details 풀의 소멸 자체는 메모리 추적기와 새니타이저가 본다(마지막 뒤에는 풀을 만질 수 없다).
  */
 SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
@@ -224,6 +227,52 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     pStage->release();
     SW_EXPECT_NULL( pOrphan->getOwner() ); // 노드 둘이 남아 풀이 살아 있다
     pNode->release();                      // 후속까지 함께 돌아와 수가 0 이 되고, 앞 노드의 몫이 끝난 뒤에 풀이 지워진다
+}
+
+/**
+ * @brief [TaskNodePoolTest] 다른 스레드가 노드를 놓는 도중에 떼어도 풀은 정확히 한 번 지워진다 - 떼기가 노드 반납 사이에 끼어 새거나 두 번 지워지지 않는다
+ * @details 떼기 표시와 남은 수를 따로 정하면, 그 사이에 돌아온 노드가 셈에는 들고 표시는 못 봐 풀이 영영 남았다. 누수는 메모리 추적기와 새니타이저가 본다.
+ */
+SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPoolOnce )
+{
+    constexpr uint32 kNodeCount   = 256;
+    constexpr uint32 kThreadCount = 4;
+    constexpr int32  kRounds      = 50;
+    for ( int32 round = 0; round < kRounds; ++round )
+    {
+        unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
+        vector<TaskNode*>        listNode;
+        for ( uint32 index = 0; index < kNodeCount; ++index )
+        {
+            listNode.push_back( pPool->allocate() );
+        }
+
+        atomic<bool>   bGo{ false };
+        vector<thread> listWorker;
+        for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+        {
+            listWorker.emplace_back( ThreadTestAccess::getKey(), [&listNode, &bGo, threadIndex]()
+            {
+                while ( bGo.load( std::memory_order_acquire ) == false )
+                {
+                    ThreadUtil::yield();
+                }
+                for ( uint32 index = threadIndex; index < kNodeCount; index += kThreadCount )
+                {
+                    listNode[index]->release();
+                }
+            } );
+        }
+        bGo.store( true, std::memory_order_release );
+        const bool          bNoneLeft = pPool->detachOwner();
+        TaskNodePool* const pDetached = pPool.release();
+        for ( thread& worker : listWorker )
+        {
+            worker.join();
+        }
+        if ( bNoneLeft )
+            sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
+    }
 }
 
 /**

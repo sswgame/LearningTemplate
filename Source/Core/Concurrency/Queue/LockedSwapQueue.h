@@ -71,10 +71,13 @@ namespace sw
             ScopedLock<TLock> lock{ _lock };
             _listPending.insert( _listPending.end(), listItem.begin(), listItem.end() );
         }
-        /** @brief 쌓인 것을 비어 있는 @p outList 와 맞바꿉니다. 받은 것이 있으면 true 입니다. @p outList 가 비어 있지 않으면 어서션입니다(그 항목을 잃는다). */
+        /**
+         * @brief 쌓인 것을 @p outList 와 맞바꿉니다. 받은 것이 있으면 true 입니다.
+         * @details @p outList 에 남은 지난 묶음은 맞바꾸기 전에 비운다. 비우지 않으면 그 항목이 큐 저장소로 들어가 다음 `takeAll` 에서 다시 나온다(같은 명령을 두 번 처리).
+         */
         bool takeAll( vector<T>& outList )
         {
-            SW_ASSERT( outList.empty() && "takeAll swaps storage - drain the previous batch first" );
+            outList.clear();
             ScopedLock<TLock> lock{ _lock };
             outList.swap( _listPending );
             return outList.empty() == false;

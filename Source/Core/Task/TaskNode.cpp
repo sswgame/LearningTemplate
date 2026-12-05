@@ -75,8 +75,7 @@ namespace sw
         , _listStageAll{}
         , _stageMutex{}
         , _groupPool{}
-        , _detachedReferenceCount{ 0 }
-        , _bDetached{ false }
+        , _liveCount{ 0 }
         , _dependencyMutex{}
     {
     }
@@ -112,13 +111,15 @@ namespace sw
             }
             if ( pMemory == nullptr )
             {
-                MemoryBlock slab  = MemoryBlock::allocate( sizeof( TaskNode ) * kSlabSize );
-                TaskNode*   pSlab = slab.getAs<TaskNode>();
+                MemoryBlock slab = MemoryBlock::allocate( sizeof( TaskNode ) * kSlabSize );
+                if ( slab.isValid() == false )
+                    reportFatalError( "TaskNodePool: could not allocate a slab of %# task nodes", kSlabSize );
+                TaskNode* pSlab = slab.getAs<TaskNode>();
                 for ( uint32 index = 0; index < kSlabSize; ++index )
                 {
                     sw_placement_new( &pSlab[index] ) TaskNode();
                     pSlab[index]._pPool = this;
-                    pSlab[index]._refCount.store( 0, std::memory_order_relaxed ); // 자유 노드는 0 이다(`detachOwner` 가 참조 남은 노드를 이것으로 가린다)
+                    pSlab[index]._refCount.store( 0, std::memory_order_relaxed ); // 자유 노드는 0 이다(`tryRetain` 이 이것으로 자유 노드를 거른다)
                 }
                 {
                     ScopedLock<mutex> lock{ _slabMutex };
@@ -147,6 +148,7 @@ namespace sw
         pMemory->setName( {} );
         pMemory->_affinity = TaskThreadAffinity::Any;
         pMemory->_priority = Priority::Normal;
+        _liveCount.fetch_add( 1, std::memory_order_relaxed );
         return pMemory;
     }
 
@@ -163,17 +165,12 @@ namespace sw
         pNode->_callable    = std::monostate{};
         pNode->_parentStage = nullptr;
         pNode->setName( {} );
-        if ( _bDetached.load( std::memory_order_acquire ) )
-        {
-            returnDetachedReference(); // 매니저가 없으니 다시 꺼낼 쪽도 없다 — 자유 목록에 넣지 않는다
-            return;
-        }
-
         if ( _freeQueue.enqueue( pNode ) == false )
         {
             ScopedLock<mutex> lock{ _slabMutex };
             _listOverflowFree.push_back( pNode );
         }
+        releaseLiveReference(); // 자유 목록에 넣은 뒤에 내린다. 이것이 마지막이면 풀이 지워져 그 뒤로는 풀을 만질 수 없다
     }
 
     string TaskNodePool::describeFirstUnfinished( [[maybe_unused]] const StageNode* pStage )
@@ -249,6 +246,7 @@ namespace sw
         pStage->_join.reset();
         pStage->_refCount.store( 1, std::memory_order_relaxed );
         pStage->_pPool = this;
+        _liveCount.fetch_add( 1, std::memory_order_relaxed );
         return pStage;
     }
 
@@ -256,13 +254,11 @@ namespace sw
     {
         if ( pStage == nullptr )
             return;
-        if ( _bDetached.load( std::memory_order_acquire ) )
         {
-            returnDetachedReference();
-            return;
+            ScopedLock<mutex> lock{ _stageMutex };
+            _listStageFree.push_back( pStage );
         }
-        ScopedLock<mutex> lock{ _stageMutex };
-        _listStageFree.push_back( pStage );
+        releaseLiveReference();
     }
 
     void TaskNodePool::resetAllStages()
@@ -287,38 +283,15 @@ namespace sw
 
     bool TaskNodePool::detachOwner()
     {
-        _pOwner               = nullptr;
-        uint32 referenceCount = 0;
-        {
-            ScopedLock<mutex> lock{ _slabMutex };
-            for ( const MemoryBlock& slab : _listSlab )
-            {
-                const TaskNode* pSlab = slab.getAs<TaskNode>();
-                for ( uint32 index = 0; index < kSlabSize; ++index )
-                {
-                    if ( pSlab[index]._refCount.load( std::memory_order_acquire ) > 0 )
-                        ++referenceCount;
-                }
-            }
-        }
-        {
-            ScopedLock<mutex> lock{ _stageMutex };
-            for ( const unique_ptr<StageNode>& uniqueStage : _listStageAll )
-            {
-                if ( uniqueStage->_refCount.load( std::memory_order_acquire ) > 0 )
-                    ++referenceCount;
-            }
-        }
-        if ( referenceCount == 0 )
-            return true;
-        _detachedReferenceCount.store( referenceCount, std::memory_order_relaxed );
-        _bDetached.store( true, std::memory_order_release );
-        return false;
+        _pOwner.store( nullptr, std::memory_order_release );
+        // 떼기 표시와 남은 수 읽기가 한 원자 연산이다. 둘을 따로 하면 그 사이에 돌아온 노드가 셈에는 들고 표시는 못 봐 풀이 영영 지워지지 않았다.
+        const uint32 previous = _liveCount.fetch_or( kDetachedBit, std::memory_order_acq_rel );
+        return ( previous & ~kDetachedBit ) == 0;
     }
 
-    void TaskNodePool::returnDetachedReference()
+    void TaskNodePool::releaseLiveReference()
     {
-        if ( _detachedReferenceCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+        if ( _liveCount.fetch_sub( 1, std::memory_order_acq_rel ) == ( kDetachedBit | 1u ) )
             sw_delete( this );
     }
 

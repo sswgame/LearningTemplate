@@ -26,6 +26,7 @@ namespace sw
         , _arrFrameAllocator{ LinearAllocator{ constant::memory::kDefaultLinearCapacity }, LinearAllocator{ constant::memory::kDefaultLinearCapacity } }
         , _arrListOverflowAllocation{}
         , _activeAllocatorIndex{ 0 }
+        , _bDispatching{ SW_FALSE }
     {
     }
 
@@ -81,6 +82,12 @@ namespace sw
     {
         attachBusThread();
         assertBusThread();
+        // 콜백 안에서 다시 부르면 안쪽 차례가 아레나를 되감아, 바깥이 아직 나눠 주는 이벤트 메모리를 다음 이벤트가 덮는다.
+        if ( _bDispatching )
+        {
+            SW_LOG_ASSERT( false, "EventDispatcherSubsystem::processEvents was re-entered from an event callback - use push to defer to the next frame." );
+            return;
+        }
         vector<pair<hashed_string, EventBase*>> activeChannels;
         BLOCK( "Swap Event Queues" )
         {
@@ -106,6 +113,7 @@ namespace sw
 
         BLOCK( "Dispatch Events" )
         {
+            _bDispatching = SW_TRUE;
             for ( auto& [channel, pHead] : activeChannels )
             {
                 EventBase* pLinkedEvent = pHead;
@@ -137,6 +145,7 @@ namespace sw
                     pEvent = pNextEvent;
                 }
             }
+            _bDispatching = SW_FALSE;
         }
     }
 
@@ -205,6 +214,12 @@ namespace sw
     void EventDispatcherSubsystem::clear()
     {
         assertBusThread();
+        // 나눠 주는 중에 아레나를 풀면 바깥 `processEvents` 가 풀린 이벤트를 읽는다(`processEvents` 재진입과 같은 결함).
+        if ( _bDispatching )
+        {
+            SW_LOG_ASSERT( false, "EventDispatcherSubsystem::clear was called from an event callback." );
+            return;
+        }
         BLOCK( "Clear Bus Handlers" )
         {
             ScopedLock<SpinLock> lock{ _busSpinLock };
