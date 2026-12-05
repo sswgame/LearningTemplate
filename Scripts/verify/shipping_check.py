@@ -84,7 +84,7 @@ REPLAY_REFUSED_ERROR = "-replay could not read"
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
 TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE\(\s*[^,]+?,\s*(gv_\w+)")
 #: 개발 등록(개발 명령 · 감시 값 · 디버그 HUD)의 이름 — 둘째 인자가 문자열 하나인 줄만 뽑는다(`SW_DEV_COMMAND( 변수, "이름", …)`, 이어 붙인 글은 이름이 정해지지 않는다).
-DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
+DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
 #: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.
 STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
 #: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.

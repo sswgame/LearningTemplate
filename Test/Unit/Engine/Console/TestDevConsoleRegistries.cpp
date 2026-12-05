@@ -30,15 +30,19 @@ namespace
     }
 } // namespace
 
-/** @brief [DevConsoleRegistryTest] 남길 줄은 사용법이 비밀로 적은 자리만 가린다 — 낱말이 밀리면 그 자리부터 모두 가리고, 비밀이 없는 명령의 줄은 그대로다 */
+/** @brief [DevConsoleRegistryTest] 남길 줄은 등록이 비밀로 밝힌 자리만 가린다 — 자리 이름이 무엇이든(`<ticket>`) 가리고, 낱말이 밀리면 그 자리부터 모두 가리고, 비밀이 없는 명령의 줄은 그대로다 */
 SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
 {
     // 틀리면: 가리지 않으면 비밀번호가 로그 파일에 남고, 자리를 하나 어긋나 세면 계정 이름이 가려지고 비밀번호가 남는다.
-    const DevCommandRegistration login{ "net.login", "net.login <host:port> <account> <password> [build]", "help", &doNothingCommand, nullptr };
+    const DevCommandRegistration login{ "net.login", "net.login <host:port> <account> <password> [build]", "help", &doNothingCommand, nullptr, nullptr, nullptr, 1u << 3 };
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** 1.0.0" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice hunter2 1.0.0" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice \"two words\"" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1 alice *** *** ***" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1 alice two words 1.0.0" ) );
     SW_EXPECT_EQUAL( string( "net.login 127.0.0.1:1" ), DevCommandRegistrySubsystem::makeMaskedLine( login, "net.login 127.0.0.1:1" ) );
+
+    // 자리 이름으로 짐작하던 때는 `password` · `secret` 이 아닌 이름의 토큰 · 티켓이 로그에 그대로 남았다.
+    const DevCommandRegistration redeem{ "net.redeem", "net.redeem <ticket> <server>", "help", &doNothingCommand, nullptr, nullptr, nullptr, 1u << 1 };
+    SW_EXPECT_EQUAL( string( "net.redeem *** eu-1" ), DevCommandRegistrySubsystem::makeMaskedLine( redeem, "net.redeem 0123abcd eu-1" ) );
 
     const DevCommandRegistration plain{ "teleport", "teleport <object> <x>", "help", &doNothingCommand, nullptr };
     SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistrySubsystem::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );

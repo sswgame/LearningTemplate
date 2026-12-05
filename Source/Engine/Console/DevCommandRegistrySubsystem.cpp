@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -11,17 +12,10 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 
+#include <limits>
+
 namespace sw
 {
-    namespace
-    {
-        /** @brief 사용법의 자리 이름(`<password>`)이 비밀인지입니다. */
-        bool isSecretUsageToken( string_view usageToken )
-        {
-            return StringUtil::contains( usageToken, "password", TextCase::IgnoreCase ) || StringUtil::contains( usageToken, "secret", TextCase::IgnoreCase );
-        }
-    } // namespace
-
     expected<AbsolutePath, DevCommandFailure> DevCommandRegistrySubsystem::readDiskPathArgument( string_view argument )
     {
         const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( argument );
@@ -58,21 +52,21 @@ namespace sw
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )
     {
-        // 사용법과 줄을 같은 규칙으로 나눈다 — 0 번은 명령 이름, i 번은 i 번째 인자다.
-        const vector<string> listUsage   = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
-        size_t               firstSecret = 1;
-        while ( firstSecret < listUsage.size() && isSecretUsageToken( listUsage[firstSecret] ) == false )
-        {
-            ++firstSecret;
-        }
-        const vector<string> listToken = StringUtil::splitQuotedTokens( line );
-        if ( firstSecret >= listUsage.size() || firstSecret >= listToken.size() )
+        // 사용법과 줄을 같은 규칙으로 나눈다 — 0 번은 명령 이름, i 번은 i 번째 인자(마스크의 비트 i)다.
+        const uint32 secretMask = command._secretArgumentMask & ~1u;
+        if ( secretMask == 0 )
             return string( line );
-        const bool                               bShifted = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
+        const size_t         firstSecret = static_cast<size_t>( MathUtil::countTrailingZeros( secretMask ) );
+        const vector<string> listToken   = StringUtil::splitQuotedTokens( line );
+        if ( firstSecret >= listToken.size() )
+            return string( line );
+        const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
+        const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
         StringBuilder<constant::buffer::kMax256> maskedLine;
         for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
         {
-            const bool bSecret = tokenIndex >= firstSecret && ( bShifted || isSecretUsageToken( listUsage[tokenIndex] ) );
+            const bool bMarked = tokenIndex < static_cast<size_t>( std::numeric_limits<uint32>::digits ) && ( ( secretMask >> tokenIndex ) & 1u ) != 0;
+            const bool bSecret = tokenIndex >= firstSecret && ( bShifted || bMarked );
             maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ listToken[tokenIndex] } );
         }
         return string( maskedLine.view() );

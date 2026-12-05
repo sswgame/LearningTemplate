@@ -60,6 +60,11 @@ namespace sw
         DevSceneCommandFunc _pSceneFunc{ nullptr }; ///< 씬 전체를 도는 명령(`SW_DEV_SCENE_COMMAND`)
         DevBoundCommandFunc _pBoundFunc{ nullptr }; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
         const void*         _pContext{ nullptr };   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
+        /**
+         * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`SW_DEV_SECRET_COMMAND`).
+         * @details 사용법의 자리 이름으로 짐작하면 `<token>` · `<ticket>` 처럼 적은 비밀이 그대로 남는다. 등록한 쪽이 자리를 밝힌다.
+         */
+        uint32 _secretArgumentMask{ 0 };
     };
 
     /**
@@ -114,8 +119,8 @@ namespace sw
         /** @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다. */
         [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
         /**
-         * @brief 로그 · 출력 줄 · 입력 기록에 남길 명령 줄입니다. @p command 의 사용법(`_pUsage`)이 비밀로 적은 자리(이름에 `password` · `secret` 이 든 인자)를 `***` 로 바꿉니다.
-         * @details 비밀을 받는 명령(`net.ticketconnect`)의 줄을 그대로 남기면 로그 파일 · 크래시 묶음 · 버그 보고에 비밀번호가 실린다. 사용법이 자리 이름의 기준이라 명령이 따로 가리지 않는다.
+         * @brief 로그 · 출력 줄 · 입력 기록에 남길 명령 줄입니다. @p command 가 비밀로 밝힌 인자 자리(`_secretArgumentMask`)를 `***` 로 바꿉니다.
+         * @details 비밀을 받는 명령(`net.ticketconnect`)의 줄을 그대로 남기면 로그 파일 · 크래시 묶음 · 버그 보고에 비밀번호가 실린다.
          *          사용법보다 낱말이 많으면(따옴표 없이 공백이 든 비밀번호) 첫 비밀 자리부터 모두 가린다. 비밀 자리가 없는 명령은 @p line 그대로다.
          */
         [[nodiscard]] static string makeMaskedLine( const DevCommandRegistration& command, string_view line );
@@ -163,6 +168,19 @@ namespace sw
         }
 
 /**
+ * @brief 비밀(비밀번호 · 토큰 · 티켓)을 받는 개발 명령을 등록합니다. 인자는 `SW_DEV_COMMAND` 와 같고 @p secretArgumentMask 는 가릴 인자 자리(`DevCommandRegistration::_secretArgumentMask`)입니다.
+ */
+    #define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask )                                                                            \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_SECRET_COMMAND" );                                                                                                       \
+        static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" );                \
+        static_assert( ( secretArgumentMask ) != 0, "dev command " pName ": a secret command names at least one secret argument" );                                      \
+        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, ( secretArgumentMask ) }; \
+        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                                       \
+        {                                                                                                                                                                \
+            &sw_devCommandRegistration_##varName                                                                                                                         \
+        }
+
+/**
  * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `DevCommandResult( SceneIterationKey, const vector<string>& )` 입니다.
  */
     #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc )                                                       \
@@ -176,7 +194,8 @@ namespace sw
 #else
 
     // 배포가 짓는 TU 에 개발 명령을 두면 컴파일되지 않는다 — 배포는 개발 전용 소스를 짓지 않으므로 바른 자리의 등록은 이 정의를 만나지 않는다.
-    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )       static_assert( false, "SW_DEV_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) static_assert( false, "SW_DEV_SCENE_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )                            static_assert( false, "SW_DEV_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask ) static_assert( false, "SW_DEV_SECRET_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc )                      static_assert( false, "SW_DEV_SCENE_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
 
 #endif
