@@ -313,10 +313,12 @@ namespace sw
              * @brief 프리팹의 중첩 인스턴스를 부품으로 다시 스폰합니다. 중첩 인스턴스는 씬 파일에 없다 — 원본에서 부품으로 다시 스폰한다(원본을 고치면 퍼진다).
              * @details 씬 오브젝트를 모두 만든 뒤에 스폰한다. 부품이 먼저 이름을 가져가면 같은 이름의 씬 오브젝트가 로드마다 번호 붙은 이름으로 바뀐다. 프리팹은 앞에서 이미 읽어 캐시에 있다.
              *          씬에서 부품을 고친 것은 씬 오브젝트의 덮어쓴 것 안 `<Part>` 로 실려 스폰하는 부품에 얹는다(유니티 nested override).
+             * @return 어느 인스턴스든 부품을 건너뛰었으면 프리팹 스폰과 같은 규칙(`NestedSpawnResult::validateComplete`)으로 알리고 false 입니다. 모든 인스턴스를 돌아 빠진 것을 한 번에 알린다.
              */
-            static void spawnNestedInstances( AssetManager& assetManager, const ObjectStateBatch& batch, const vector<PrefabSceneObject>& listPrefabSceneObject )
+            [[nodiscard]] static bool spawnNestedInstances( AssetManager& assetManager, const ObjectStateBatch& batch, const vector<PrefabSceneObject>& listPrefabSceneObject )
             {
-                PrefabCache&               prefabs = assetManager.getAssetCache<PrefabCache>();
+                PrefabCache&               prefabs   = assetManager.getAssetCache<PrefabCache>();
+                bool                       bComplete = true;
                 vector<PrefabPartOverride> listPartOverride;
                 vector<PrefabPartOverride> listLayerPart;
                 for ( const PrefabSceneObject& prefabSceneObject : listPrefabSceneObject )
@@ -347,8 +349,10 @@ namespace sw
                                 listPartOverride.push_back( std::move( part ) );
                         }
                     }
-                    (void)prefabs.spawnNestedInstances( prefabSceneObject._pObject, *pPrefab, listPartOverride, &batch, sceneObject._idScope ); // 건너뛴 노드는 노드마다 경고했다
+                    const NestedSpawnResult nested = prefabs.spawnNestedInstances( prefabSceneObject._pObject, *pPrefab, listPartOverride, &batch, sceneObject._idScope );
+                    bComplete                      = nested.validateComplete( prefabSceneObject._pObject->getName().c_str() ) && bComplete;
                 }
+                return bComplete;
             }
 
             /** @brief 문서로 쓸 때 오브젝트 순회 밖에서 미리 정해 두는 입력입니다(순회 안에서는 어느 매니저에도 오브젝트를 만들 수 없다 — `GameObjectManager::IterationScope`). */
@@ -959,7 +963,8 @@ namespace sw
             {
                 listPrefabSceneObject.push_back( SceneInternal::PrefabSceneObject{ context._listPrefabObject[prefabIndex], context._listPrefabNode[prefabIndex] } );
             }
-            SceneInternal::spawnNestedInstances( *_services._pAssetManager, batch, listPrefabSceneObject );
+            if ( SceneInternal::spawnNestedInstances( *_services._pAssetManager, batch, listPrefabSceneObject ) == false )
+                return false;
         }
         // 떠 둔 부품의 기록을 다시 세운다 — 인스턴스가 사라진 부품은 제 씬 오브젝트로 남는다.
         PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();

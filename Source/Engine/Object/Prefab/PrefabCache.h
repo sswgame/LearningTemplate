@@ -72,6 +72,11 @@ namespace sw
 
         /** @brief 건너뛴 노드가 없으면 true 입니다. */
         bool isComplete() const { return _skippedCount == 0; }
+        /**
+         * @brief 건너뛴 노드가 없으면 true 이고, 있으면 인스턴스 @p instanceName 과 수를 오류로 알리고 false 입니다.
+         * @details 프리팹 스폰 · 씬 로드 · 쿠킹이 같은 규칙으로 판정한다. 부품이 빠진 채 성공을 돌려주면 받은 쪽 · 서버가 빠진 것을 알 길이 없다.
+         */
+        [[nodiscard]] SW_API bool validateComplete( string_view instanceName ) const;
 
         NestedSpawnResult& operator+=( const NestedSpawnResult& other )
         {

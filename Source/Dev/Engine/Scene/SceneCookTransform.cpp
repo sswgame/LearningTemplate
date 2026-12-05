@@ -101,7 +101,8 @@ namespace sw
         }
         // 실행 때 스폰과 같은 길이다. 노드는 부모 부품의 붙는 자리에 붙어 부품끼리의 자리(길이 덮는 지형 …)가 실행 때와 같다.
         PrefabCache nestedPrefabs;
-        (void)nestedPrefabs.spawnNestedInstances( pRoot, asset, {}, nullptr, 0 );
+        if ( nestedPrefabs.spawnNestedInstances( pRoot, asset, {}, nullptr, 0 ).validateComplete( asset.getName() ) == false )
+            return false;
         outListObject.push_back( SceneCookObject{ pRoot, 0 } );
 
         const vector<PrefabInstanceNode>& listNode = asset.getNestedInstances();

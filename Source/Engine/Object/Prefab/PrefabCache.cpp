@@ -60,18 +60,10 @@ namespace sw
 
             static constexpr const utf8* kDefaultInstance = "PrefabInstance";
 
-            /**
-             * @brief `spawn` 이 상태를 다 썼으면 true 입니다. 중첩 부품을 하나라도 건너뛰었으면 오류를 알리고 false 입니다.
-             * @details 게임 코드 · 서버가 받은 오브젝트는 프리팹 그대로여야 한다. 부품이 빠진 채 성공을 돌려주면 빠진 것을 알 길이 없다(유니티 Missing Prefab 은 에디터 씬에서만 남긴다).
-             */
+            /** @brief `spawn` 이 상태를 다 썼으면 true 입니다. 중첩 부품을 하나라도 건너뛰었으면 오류를 알리고 false 입니다(유니티 Missing Prefab 은 에디터 씬에서만 남긴다). */
             [[nodiscard]] static bool isSpawnComplete( const optional<NestedSpawnResult>& result, string_view instanceName )
             {
-                if ( result.has_value() == false )
-                    return false;
-                if ( result->isComplete() )
-                    return true;
-                SW_LOG_ERROR_ID( "PrefabAsset.SpawnNestedPartsSkipped", "Prefab instance '%#' skipped %# nested part(s) - spawn aborted", instanceName, result->_skippedCount );
-                return false;
+                return result.has_value() && result->validateComplete( instanceName );
             }
 
             /**
@@ -564,6 +556,14 @@ namespace sw
         }
         outSource = pSource;
         return true;
+    }
+
+    bool NestedSpawnResult::validateComplete( string_view instanceName ) const
+    {
+        if ( isComplete() )
+            return true;
+        SW_LOG_ERROR_ID( "PrefabAsset.SpawnNestedPartsSkipped", "Prefab instance '%#' skipped %# nested part(s) - spawn aborted", instanceName, _skippedCount );
+        return false;
     }
 
     NestedSpawnResult PrefabCache::spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch,
