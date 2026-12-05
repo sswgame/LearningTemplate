@@ -20,6 +20,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -166,11 +167,14 @@ namespace sw
             _nameCacheTTL    = nameCacheTTL;
         }
         /**
-         * @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지웁니다(키트 조립이 `AfterDeleteAccountMember` 로 훅에 건다). 저장소 스레드에서 부르며 `start` 뒤 바뀌지 않는 보드 정의만 읽습니다.
+         * @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지웁니다(키트 조립이 `AfterDeleteAccountMember` 로 훅에 건다). 저장소 스레드에서 부르며 `start` 뒤 바뀌지 않는 보드 정의를 읽습니다.
          * @details 통계 · 업적은 계정 접두어로, 점수는 보드마다 남아 있을 수 있는 기간(초기화 없음 · 시즌 전부 · 일간/주간은 보존 기간 안)의 키로, 시즌 결과는 시즌마다 키로 지운다.
-         *          캐시 층의 순위(정렬 집합)는 서비스 스레드 것이라 여기서 지우지 않는다 — 기간이 바뀌거나 다시 채울 때 영속 표에서 사라진다.
+         *          캐시 순위 멤버와 이름 키는 서비스 스레드만 지울 수 있어, 처음 부르면 계정을 잠금 아래 대기에 넣고 Conflict 로 답한다(탈퇴 대기열에 남는다).
+         *          `eraseDeletedAccountsFromCache` 가 지운 뒤의 회차가 Ok 다. 초기화 없는 보드의 순위는 만료가 없어서, 지우지 않으면 탈퇴한 이름이 Top 에 남는다.
          */
         [[nodiscard]] ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
+        /** @brief `deleteAccount` 가 넘긴 계정을 모든 보드의 현재 기간 캐시 순위와 이름 캐시에서 지웁니다. 서비스 스레드의 틱마다 부릅니다. */
+        void eraseDeletedAccountsFromCache( UnixMilliseconds now );
 
         /**
          * @brief 점수를 냅니다. 서버 게임 로직이 부르며, 클라이언트 제출은 바인딩이 `_bClientSubmit` 보드만 넘깁니다. 요청 태그가 0이면 완료가 없습니다.
@@ -333,11 +337,14 @@ namespace sw
         unordered_map<string, vector<PendingRead>>         _mapRankKeyToWaitingRead; ///< 다시 채우는 동안 대기 중인 읽기이다
         unordered_map<string, vector<LeaderboardScoreRow>> _mapRankKeyToLateWrite;   ///< 다시 채우는 동안 쓴 점수(캐시 점수)이다. 채운 뒤 한 번 더 싣는다
         unordered_map<uint64, RankQuery>                   _mapQuery;
-        AchievementCatalog                                 _achievementCatalog;     ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
-        unordered_map<AccountID, AccountStats>             _mapAccountStats;        ///< 이 서버에 접속한 계정의 통계이다
-        unordered_map<string, ScheduledRun>                _mapJobToRun;            ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
-        unordered_map<uint64, SettlementProgress>          _mapSettlement;          ///< 진행 중인 정산(정산 번호 → 진행)
-        unordered_set<string>                              _uniqueExpiringRankKeys; ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
+        AchievementCatalog                                 _achievementCatalog;      ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
+        unordered_map<AccountID, AccountStats>             _mapAccountStats;         ///< 이 서버에 접속한 계정의 통계이다
+        unordered_map<string, ScheduledRun>                _mapJobToRun;             ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
+        unordered_map<uint64, SettlementProgress>          _mapSettlement;           ///< 진행 중인 정산(정산 번호 → 진행)
+        unordered_set<string>                              _uniqueExpiringRankKeys;  ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
+        mutable mutex                                      _deletedAccountMutex;     ///< 아래 두 집합을 저장소 스레드(`deleteAccount`)와 서비스 스레드가 함께 만진다
+        mutable unordered_set<AccountID>                   _uniqueCacheErasePending; ///< 캐시에서 지울 탈퇴 계정
+        mutable unordered_set<AccountID>                   _uniqueCacheErased;       ///< 캐시에서 지웠고 다음 `deleteAccount` 가 Ok 로 끝낼 계정
         EventBuffer<AchievementUnlock>                     _unlockBuffer;
         EventBuffer<LeaderboardCompletion>                 _completionBuffer;
         LeaderboardLogicDependencies                       _dependencies;

@@ -1016,6 +1016,9 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     }
     SW_REQUIRE_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
 
+    SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 캐시 정리를 기다린다
+    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig.poll();
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
     for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreTable().getName(), &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName(), &LeaderboardLogic::getStatTable().getName(), &LeaderboardLogic::getAchievementTable().getName() } )
     {
@@ -1023,7 +1026,31 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     }
     SW_EXPECT_EQUAL( 4, countAccountKeys( world._database, LeaderboardLogic::getScoreTable(), 2 ) ); // 다른 계정은 그대로다(일간 둘 · 초기화 없음 · 시즌)
     SW_EXPECT_EQUAL( 1, countAccountKeys( world._database, LeaderboardLogic::getSeasonResultTable(), 2 ) );
-    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 멱등: 다시 불러도 같은 차례를 밟는다
+    rig._service.eraseDeletedAccountsFromCache( kNow );
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
+}
+
+/**
+ * @brief [LeaderboardLogicTest] 탈퇴한 계정은 초기화 없는 보드의 캐시 순위에서도 빠진다. 순위는 만료가 없어 영속 표만 지우면 Top 에 계속 남았다
+ * @details 변이: `eraseDeletedAccountsFromCache` 가 순위 멤버를 지우지 않으면 Top 이 두 줄이고, 첫 `deleteAccount` 가 Ok 면 캐시 정리 전에 탈퇴 대기열 줄이 지워진다.
+ */
+SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesTheCachedRank )
+{
+    LeaderboardWorld    world;
+    LeaderboardFixture& rig = world._rig;
+    rig.addBoard( "best" );
+    SW_REQUIRE_TRUE( rig.submit( "best", 1, 10 )._result == LeaderboardResult::Ok );
+    SW_REQUIRE_TRUE( rig.submit( "best", 2, 20 )._result == LeaderboardResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig.top( "best" )._listEntry.size() ); // 순위가 캐시에 채워졌다
+
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict );
+    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig.poll();
+    const LeaderboardCompletion top = rig.top( "best" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
+    SW_EXPECT_EQUAL( AccountID{ 2 }, top._listEntry[0]._accountID );
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
 }
 
 /**
