@@ -287,7 +287,7 @@ namespace sw
         , _patchPackCount{ 0 }
         , _patchTrust{}
         , _trustRetiring{}
-        , _bTrustRetired{ SW_FALSE }
+        , _pFollowedProvider{ nullptr }
         , _chunkManifest{}
         , _packsFolder{}
     {
@@ -296,35 +296,6 @@ namespace sw
     PackManager::~PackManager()
     {
         unmountAll();
-    }
-
-    PackManager::PackManager( PackManager&& other ) noexcept
-        : _bTrustRetired{ SW_FALSE }
-    {
-        ScopedLock<mutex> lock{ other._vfsMutex };
-        _listMountedPack = std::move( other._listMountedPack );
-        _dlcValidator    = std::move( other._dlcValidator );
-        _chunkManifest   = std::move( other._chunkManifest );
-        _packsFolder     = std::move( other._packsFolder );
-        _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
-        _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
-        other._patchPackCount.store( 0, std::memory_order_release );
-    }
-
-    PackManager& PackManager::operator=( PackManager&& other ) noexcept
-    {
-        if ( this != &other )
-        {
-            ScopedLockPair<mutex> lock{ _vfsMutex, other._vfsMutex };
-            _listMountedPack = std::move( other._listMountedPack );
-            _dlcValidator    = std::move( other._dlcValidator );
-            _chunkManifest   = std::move( other._chunkManifest );
-            _packsFolder     = std::move( other._packsFolder );
-            _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
-            refreshPatchPackCount();
-            other._patchPackCount.store( 0, std::memory_order_release );
-        }
-        return *this;
     }
 
     bool PackManager::findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& listPathHash, DiskPath& outSiblingPath, uint64& outPathHash ) const
@@ -372,14 +343,15 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
+        // 리더가 제공자를 쥐기 전에 구독한다. 연 뒤에 구독하면 그 사이 내려간 제공자를 리더가 계속 쥔다.
+        if ( pTrust != nullptr && followTrustProvider( *pTrust->_pProvider ) == false )
+            return false;
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
         if ( pReader->open( packFilePath, pTrust ) == false )
         {
             SW_LOG_ERROR_ID( "PackManager.FailedOpenMountPack", "Failed to open and mount pack: %#", packFilePath.str() );
             return false;
         }
-        if ( pTrust != nullptr )
-            followTrustProvider( *pTrust->_pProvider );
         // 도메인은 팩이 적은 것이다(파일 이름 추측 아님). 도메인 팩은 도메인이, 패치 팩은 없어야 한다 - 항목 경로의 뜻이 다르다.
         string mountDomain = pReader->getMountDomain();
         if ( mountDomain.empty() != bPatch )
@@ -403,12 +375,17 @@ namespace sw
         const uint32 dlcAppID = pReader->getDLCAppID();
         if ( dlcAppID > 0 )
         {
-            if ( _dlcValidator.isBound() == false )
+            DLCEntitlementDelegate dlcValidator;
+            {
+                ScopedLock<mutex> lock{ _vfsMutex };
+                dlcValidator = _dlcValidator;
+            }
+            if ( dlcValidator.isBound() == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.NoDLCValidator", "DLC pack %# (DLC AppID %#) needs an entitlement validator (setDLCEntitlementValidator) - not mounted", packFilePath.str(), dlcAppID );
                 return false;
             }
-            if ( _dlcValidator( dlcAppID ) == false )
+            if ( dlcValidator( dlcAppID ) == false )
             {
                 SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
                 return false;
@@ -717,12 +694,9 @@ namespace sw
         _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
     }
 
-    bool PackManager::mountPackFolder( const PackFolderScan& scan )
+    expected<void> PackManager::mountPackFolder( const PackFolderScan& scan )
     {
         // 청크 목록에 든 팩은 씬을 열 때 마운트한다(`PackChunkLoader`). 패치 목록이 가리키는 팩은 지움 목록과 함께 사슬 순서로 따로 마운트한다.
-        _packsFolder   = scan._packsFolder;
-        _chunkManifest = scan._chunkManifest;
-
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
         // 패치 팩 이름(대소문자 무시)을 한 번 색인한다 — 팩 파일마다 패치 목록을 훑지 않는다(팩 수 × 쌓인 패치 수).
         unordered_set<string> uniquePatchFileNameLower;
@@ -730,7 +704,6 @@ namespace sw
         {
             uniquePatchFileNameLower.insert( StringUtil::toLower( manifest._packFileName.c_str() ) );
         }
-        bool             bAnyMounted = false;
         vector<DiskPath> listMountedPath;
         for ( const DiskPath& candidatePath : scan._listFile )
         {
@@ -738,28 +711,41 @@ namespace sw
             if ( PathText::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
                 continue;
             const string_view packFileName = PathText::getFileNamePart( packPath );
-            if ( _chunkManifest.isDeferredPack( packFileName ) )
+            if ( scan._chunkManifest.isDeferredPack( packFileName ) )
                 continue;
 
             if ( mountPack( candidatePath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)
-            {
-                bAnyMounted = true;
                 listMountedPath.push_back( candidatePath );
-            }
         }
-        if ( bAnyMounted == false || listManifest.empty() )
-            return bAnyMounted;
+        if ( listMountedPath.empty() )
+            return unexpected( Error{ ErrorKind::NotFound, "no pack in the folder mounted", scan._packsFolder.str().c_str() } );
 
-        // 패치를 적용하지 못하면 기본 팩만 마운트된 절반만 패치된 게임이 되므로, 이 호출이 마운트한 팩을 모두 해제하고 실패한다.
-        if ( mountPatchChain( scan, listMountedPath ) == false )
+        // 필수 도메인이 빠지거나 패치를 적용하지 못하면 이 호출이 마운트한 팩을 모두 내리고 실패한다. 엔진 · 게임 팩이 빠진 채, 또는 절반만 패치된 채 돌지 않는다(언리얼도 필수 pak 이 없으면 기동하지 않는다).
+        // DLC 처럼 필수가 아닌 팩은 소유권 거절로 빠져도 된다.
+        const vector<string> listMountedDomain = getMountedDomainsByPriority();
+        string               missingDomains;
+        for ( const string& requiredDomain : scan._listRequiredDomain )
+        {
+            if ( VectorUtil::contains( listMountedDomain, requiredDomain ) == false )
+                missingDomains.append( missingDomains.empty() ? "" : ", " ).append( requiredDomain );
+        }
+        if ( missingDomains.empty() == false )
+            SW_LOG_ERROR_ID( "PackManager.RequiredPackDomainMissing", "Pack folder %# did not mount the required domain(s) %# - no pack is mounted", scan._packsFolder.str(), missingDomains );
+        const bool bComplete = missingDomains.empty() && ( listManifest.empty() || mountPatchChain( scan, listMountedPath ) );
+        if ( bComplete == false )
         {
             for ( const DiskPath& mountedPath : listMountedPath )
             {
                 (void)unmountPack( mountedPath );
             }
-            return false;
+            if ( missingDomains.empty() == false )
+                return unexpected( Error{ ErrorKind::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the pack patch chain could not be applied", scan._packsFolder.str().c_str() } );
         }
-        return true;
+        // 폴더 · 청크 목록은 성공한 뒤에만 받는다. 실패한 폴더의 목록으로 청크를 받으러 가지 않게.
+        _packsFolder   = scan._packsFolder;
+        _chunkManifest = scan._chunkManifest;
+        return {};
     }
 
     bool PackManager::setPatchTrust( const PackPatchTrust& trust )
@@ -769,25 +755,41 @@ namespace sw
             SW_LOG_ERROR_ID( "PackManager.PackPatchTrustNo", "Pack patch trust has no crypto provider - a signature requirement that cannot be checked is not accepted" );
             return false;
         }
-        _patchTrust    = trust;
-        _bTrustRetired = SW_FALSE;
-        followTrustProvider( *trust._pProvider );
+        if ( followTrustProvider( *trust._pProvider ) == false )
+            return false;
+        ScopedLock<mutex> lock{ _vfsMutex };
+        _patchTrust = PatchTrustState{ trust, SW_FALSE };
         return true;
     }
 
-    void PackManager::followTrustProvider( INetSecurityProvider& provider )
+    bool PackManager::followTrustProvider( INetSecurityProvider& provider )
     {
-        if ( _trustRetiring.isActive() == false )
-            _trustRetiring = provider.subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &PackManager::onTrustProviderRetiring, this ) );
+        // 잠금 순서: 제공자의 방송(`retire`, 잠금 없음) → `_vfsMutex` → 구독 제어 블록의 스핀 잠금(끝 잠금). 구독 · 대입 · 해제를 `_vfsMutex` 안에서 해도 방송을 기다리는 길이 없다.
+        // 알림은 하나만 받는다. 다른 제공자를 받으면 그 제공자가 내려갈 때 쥔 포인터를 놓을 길이 없어 거절한다.
+        INetSecurityProvider* pFollowed = nullptr;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            if ( _pFollowedProvider == nullptr )
+            {
+                _trustRetiring     = provider.subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &PackManager::onTrustProviderRetiring, this ) );
+                _pFollowedProvider = &provider;
+            }
+            pFollowed = _pFollowedProvider;
+        }
+        if ( pFollowed == &provider )
+            return true;
+        SW_LOG_ERROR_ID( "PackManager.SecondTrustProvider", "Pack trust provider %# is not the one already followed - only one provider is followed, nothing is trusted through it", provider.getName() );
+        return false;
     }
 
     void PackManager::onTrustProviderRetiring()
     {
-        if ( _patchTrust._pProvider != nullptr )
-            _bTrustRetired = SW_TRUE;
-        _patchTrust._pProvider = nullptr;
-        _trustRetiring.reset();
         ScopedLock<mutex> lock{ _vfsMutex };
+        _trustRetiring.reset(); // 방송 안의 해제라 표시만 한다(방송을 기다리지 않는다)
+        _pFollowedProvider = nullptr;
+        if ( _patchTrust._trust._pProvider != nullptr )
+            _patchTrust._bRetired = SW_TRUE;
+        _patchTrust._trust._pProvider = nullptr;
         for ( const MountedPack& mounted : _listMountedPack )
         {
             if ( mounted._pReader != nullptr )
@@ -798,19 +800,24 @@ namespace sw
     bool PackManager::verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const
     {
         outListTrust.clear();
-        if ( _bTrustRetired == SW_TRUE )
+        PatchTrustState state;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            state = _patchTrust;
+        }
+        if ( state._bRetired == SW_TRUE )
         {
             SW_LOG_ERROR_ID( "PackManager.TrustProviderRetired", "Pack patch signatures cannot be checked - the crypto provider is gone" );
             return false;
         }
-        if ( _patchTrust._pProvider == nullptr )
+        if ( state._trust._pProvider == nullptr )
             return true; // 신뢰 설정이 없는 채널은 서명을 보지 않는다
         // 목록의 서명만 본다 — 팩 바이트는 읽지 않는다. 색인 요약은 마운트가 여는 핸들로 견주고 페이로드는 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들).
         outListTrust.resize( listOrder.size() );
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
-            if ( PackPatchManifest::verify( *_patchTrust._pProvider, _patchTrust._publicKey, manifest, manifest._packFileName, outListTrust[orderIndex] ) == false )
+            if ( PackPatchManifest::verify( *state._trust._pProvider, state._trust._publicKey, manifest, manifest._packFileName, outListTrust[orderIndex] ) == false )
                 return false;
         }
         return true;
@@ -820,14 +827,14 @@ namespace sw
     {
         if ( scan._installedBuild.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", _packsFolder.str(), PackBuildRecord::kFileName );
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", scan._packsFolder.str(), PackBuildRecord::kFileName );
             return false;
         }
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
         const PackBuildRecord&           record       = *scan._installedBuild;
         if ( record._patching == PackPatching::None )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", _packsFolder.str(),
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
                              PackBuildRecord::kFileName );
             return false;
         }
@@ -852,10 +859,10 @@ namespace sw
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
-            const DiskPath           packPath = makePackPath( manifest._packFileName );
+            const DiskPath           packPath = scan._packsFolder.join( manifest._packFileName );
             if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
             {
-                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, _packsFolder.str() );
+                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, scan._packsFolder.str() );
                 return false;
             }
             priority += PackManagerInternal::kPriorityStep; // 뒤 패치가 앞 패치를 덮는다

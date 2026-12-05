@@ -74,7 +74,7 @@ namespace sw
         {
             const uint32 version = getVersion<T>();
             outBytes.clear();
-            BitWriter  scratch;
+            BitWriter  scratch  = BitWriter::makeSecret(); // 계정 레코드의 비밀번호 해시 · 세션 토큰 요약(`Secret32`)이 지나간다
             const bool bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
             const bool bValid   = PropertyConstraints::isEveryReadValueAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
             bool       bWritten = false;
@@ -214,7 +214,7 @@ namespace sw
             if ( LayoutSerializer::findSchema<T>().has_value() == false )
                 return true;
             // 범위 확인은 레이아웃 스키마의 쓰기 검사가 맡으므로 범위의 원본은 PROPERTY 선언 하나다
-            BitWriter scratch;
+            BitWriter scratch = BitWriter::makeSecret(); // `encode` 와 같은 레코드가 지나간다
             return LayoutSerializer::write( record, scratch );
         }
     };

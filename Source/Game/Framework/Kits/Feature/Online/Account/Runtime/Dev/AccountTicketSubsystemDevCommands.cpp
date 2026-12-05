@@ -91,6 +91,8 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( NetTicketConnect, "net.ticketconnect", "net.ticketconnect <loginHost:port> <account> <password> <serverID> <gameHost:port> [build [trustFile]]",
-                    "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &AccountTicketSubsystemCommandDevInternal::run );
+    SW_DEV_SECRET_COMMAND( NetTicketConnect, "net.ticketconnect", "net.ticketconnect <loginHost:port> <account> <password> <serverID> <gameHost:port> [build [trustFile]]",
+                           "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &AccountTicketSubsystemCommandDevInternal::run,
+                           1u << 3 ); // 셋째 인자 <password>
+
 } // namespace sw

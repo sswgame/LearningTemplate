@@ -1247,3 +1247,84 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
     lost.run( 0.4 );
     SW_EXPECT_TRUE( lost.getServer().getConnectionState( 0 ) == NetConnectionState::Disconnected );
 }
+
+/**
+ * @brief [NetEndpointTest] 엿본 챌린지 응답을 옛 주소로 되풀이해도 멈춘 클라이언트의 슬롯은 타임아웃에 닫히고, 같은 응답으로 다시 열리지 않는다
+ * @details 수락은 다시 보내지만(수락을 잃은 클라이언트) 슬롯 수명은 늘리지 않는다. 응답은 인증 없는 평문이라 수명을 늘리면 경로 위 관찰자가 슬롯을 붙잡는다.
+ */
+SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensASlot )
+{
+    using PacketKind = NetEndpoint::PacketKind;
+    NetEndpointDesc settings;
+    settings._debugHold = NetDebugHold::Off;
+    LoopbackNetwork          network;
+    test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
+    LoopbackTransport*       pClient = network.createEndpoint( 5000 );
+    test::RecordingTransport clientTransport( pClient );
+    NetEndpoint              server;
+    NetEndpoint              client;
+    SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
+    SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
+    SW_REQUIRE_TRUE( server.listen() );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    MonotonicNanoseconds time = kStart;
+    for ( int32 frame = 0; frame < 30; ++frame )
+    {
+        time += kFrame;
+        client.update( time );
+        server.update( time );
+    }
+    SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
+    const vector<uint8> response = clientTransport.findLastSent( PacketKind::ChallengeResponse );
+    SW_REQUIRE_TRUE( response.empty() == false );
+    vector<NetEndpointEvent> listEvent;
+    server.pollEvents( listEvent );
+
+    // 클라이언트는 멈췄다. 챌린지 값이 유효한 10 초를 넘도록 엿본 응답만 되풀이한다.
+    serverTransport.clear();
+    int32 reopenedCount = 0;
+    for ( int32 frame = 0; frame < 60 * 15; ++frame )
+    {
+        time += kFrame;
+        NetTestUtil::sendRaw( *pClient, response, 1 );
+        server.update( time );
+        listEvent.clear();
+        server.pollEvents( listEvent );
+        for ( const NetEndpointEvent& event : listEvent )
+        {
+            reopenedCount += event._kind == NetEndpointEvent::Kind::Connected ? 1 : 0;
+        }
+    }
+    SW_EXPECT_TRUE( serverTransport.sumSent( PacketKind::Accepted )._sentCount > 0 ); // 살아 있는 동안은 수락을 다시 보낸다
+    SW_EXPECT_EQUAL( 0, reopenedCount );
+    SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
+}
+
+/** @brief [NetEndpointTest] 고정 챌린지 시드는 개발 정책이 허락할 때만 받는다 — 배포 구성에서 시드를 받으면 설정 한 칸으로 챌린지 값을 맞힌다 */
+SW_TEST_CASE( NetEndpointTest, FixedChallengeSeedNeedsTheDevelopmentPolicy )
+{
+    NetChallenge challenge;
+    SW_EXPECT_FALSE( challenge.initialize( 7u, false ) );
+    SW_EXPECT_TRUE( challenge.initialize( 0u, false ) );
+    SW_EXPECT_TRUE( challenge.initialize( 7u, true ) );
+}
+
+/** @brief [NetEndpointTest] 주소당 연결 상한은 포트를 빼고 센다 — 포트만 바꾼 한 호스트의 살아 있는 슬롯이 한 주소로 잡히고, 닫은 슬롯은 빠진다 */
+SW_TEST_CASE( NetEndpointTest, SlotTableCountsLiveSlotsPerRemoteHost )
+{
+    NetSlotTable     table;
+    const NetAddress hostA = NetAddress::makeIpv4( 0x0A000001u, 5000 );
+    const NetAddress hostB = NetAddress::makeIpv4( 0x0A000002u, 5000 );
+    table.reset( 4 );
+    table.bindAddress( 0, hostA );
+    table.open( 0, NetConnectionState::Connected );
+    table.bindAddress( 1, NetAddress::makeIpv4( 0x0A000001u, 5001 ) );
+    table.open( 1, NetConnectionState::Connected );
+    table.bindAddress( 2, hostB );
+    table.open( 2, NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( 2, table.countLiveFromRemote( NetAddress::makeIpv4( 0x0A000001u, 6000 ) ) );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( hostB ) );
+    table.unbindAddress( 0 );
+    table.close( 0, false );
+    SW_EXPECT_EQUAL( 1, table.countLiveFromRemote( hostA ) );
+}

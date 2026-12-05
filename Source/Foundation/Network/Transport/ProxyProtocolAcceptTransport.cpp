@@ -3,6 +3,7 @@
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
@@ -164,7 +165,7 @@ namespace sw
         if ( isTrustedProxy( remote ) == false )
         {
             connection->_bRejected = SW_TRUE; // 프록시를 건너뛴 연결이다 — 위로 알리지 않고 닫는다
-            SW_LOG_WARNING_ID( "ProxyProtocolAcceptTransport.UntrustedSource", "Stream from %# is not a trusted proxy - closed", remote.toMaskedString() );
+            SW_LOG_WARNING_ONCE_ID( "ProxyProtocolAcceptTransport.UntrustedSource", "Stream from %# is not a trusted proxy - closed", remote.toMaskedString() );
         }
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -198,7 +199,7 @@ namespace sw
         if ( parsed == ProxyHeaderResult::Invalid )
         {
             connection->_bRejected = SW_TRUE;
-            SW_LOG_WARNING_ID( "ProxyProtocolAcceptTransport.InvalidHeader", "Trusted proxy %# sent an invalid PROXY v2 header - closed", connection->_proxy.toMaskedString() );
+            SW_LOG_WARNING_ONCE_ID( "ProxyProtocolAcceptTransport.InvalidHeader", "Trusted proxy %# sent an invalid PROXY v2 header - closed", connection->_proxy.toMaskedString() );
             _pInner->close( handle, StreamCloseMode::Abort );
             return;
         }
@@ -206,8 +207,8 @@ namespace sw
         if ( _pInner->setRemoteAddress( handle, connection->_client ) == false )
         {
             connection->_bRejected = SW_TRUE; // 원래 주소가 주소당 상한을 넘었다 — 위로 알리지 않고 닫는다
-            SW_LOG_WARNING_ID( "ProxyProtocolAcceptTransport.RemoteLimit", "Stream from %# (via proxy %#) is over the per-address connection limit - closed", connection->_client.toMaskedString(),
-                               connection->_proxy.toMaskedString() );
+            SW_LOG_WARNING_ONCE_ID( "ProxyProtocolAcceptTransport.RemoteLimit", "Stream from %# (via proxy %#) is over the per-address connection limit - closed", connection->_client.toMaskedString(),
+                                    connection->_proxy.toMaskedString() );
             _pInner->close( handle, StreamCloseMode::Abort );
             return;
         }

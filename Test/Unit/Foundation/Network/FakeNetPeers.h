@@ -32,6 +32,7 @@ namespace sw::test
         vector<int32>   _listDisconnected{};     ///< 이쪽이 닫은 연결(창이 찬 `CloseOnFull` 보내기 · `disconnect`), 차례대로
         optional<int32> _clientIndex{};          ///< 클라이언트 — 서버가 준 자기 번호
         int32           _heldFragmentCount{ 0 }; ///< 연결마다 창을 차지한 그 밖의 조각 수 — `NetConnection::kReliableWindow` 면 창이 찬 것이다
+        vector<int32>   _listRejected{};          ///< 붙어 있지만 보내기를 거절하는 연결(닫지 않고 거절하는 보내기)
 
         explicit FakeNetPeers( NetPeerRole role )
             : _listLink{}
@@ -158,7 +159,7 @@ namespace sw::test
         }
         bool queue( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
         {
-            if ( findLink( connectionID ) == nullptr )
+            if ( findLink( connectionID ) == nullptr || VectorUtil::contains( _listRejected, connectionID ) )
                 return false;
             _listSent.push_back( Sent{ vector<uint8>( pData, pData + size ), connectionID, channel } );
             return true;

@@ -47,7 +47,7 @@ CLASS_PATTERN = re.compile(r'^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b[^;{]*?:\
 BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\s*(?:public|private|protected)\s+(?:\w+::)*(\w+Component)\b', re.M)
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
 WATCH_PATTERN = re.compile(r'SW_AUTOMATION_(?:WALL_|COMPONENT_|GETTER_|MEASURED_)?WATCH\(\s*\w+\s*,\s*"([\w.]+)"[^;]*?\)\s*;?', re.S)
-COMMAND_PATTERN = re.compile(r'SW_DEV_COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
+COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_)?COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
 COMMAND_RUNNER_PATTERN = re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
 WATCH_USE_PATTERN = re.compile(r'\bwatch="([^"]+)"')
 COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')

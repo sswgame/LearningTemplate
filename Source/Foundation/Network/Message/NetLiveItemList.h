@@ -18,7 +18,7 @@
 namespace sw
 {
     /** @brief 늦은 참가로 보낸 시작의 수입니다(연결 하나에 하나로 센다). */
-    struct NetLateJoinSendCount
+    struct [[nodiscard]] NetLateJoinSendCount
     {
         uint32 _sentCount{ 0 };
         uint32 _rejectedCount{ 0 }; ///< 연결이 거절했다(신뢰 창이 찼거나 떠났다)
@@ -161,6 +161,9 @@ namespace sw
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )
             {
+                // 거절됐는데 아직 붙은 연결은 목록에 남겨 다음 갱신에 시작을 처음부터 다시 받게 한다(지우면 살아 있는 항목을 영영 모른다).
+                // 떠난 연결은 지운다. 받을 일이 없고, 떠남 사건보다 먼저 들어옴 사건만 온 연결은 남기면 갱신마다 거절된다.
+                vector<int32> listRetry;
                 for ( const TItem& item : _listItem )
                 {
                     if ( writeJoinStart( item ) == false )
@@ -168,12 +171,20 @@ namespace sw
                     for ( const int32 connectionID : _joining.getConnections() )
                     {
                         if ( writer.send( peers, NetSendTarget::connection( connectionID ) ) )
+                        {
                             ++count._sentCount;
-                        else
-                            ++count._rejectedCount;
+                            continue;
+                        }
+                        ++count._rejectedCount;
+                        if ( peers.getConnectionState( connectionID ) == NetConnectionState::Connected && VectorUtil::contains( listRetry, connectionID ) == false )
+                            listRetry.push_back( connectionID );
                     }
                 }
                 _joining.clear();
+                for ( const int32 connectionID : listRetry )
+                {
+                    _joining.onPeerEnteredWorld( connectionID );
+                }
             }
             sendNew();
             return count;

@@ -19,15 +19,18 @@ namespace sw
     {
     }
 
-    void NetChallenge::initialize( uint64 saltSeed )
+    bool NetChallenge::initialize( uint64 saltSeed, bool bAllowFixedSeed )
     {
+        if ( saltSeed != 0 && bAllowFixedSeed == false )
+            return false;
         // 솔트와 챌린지 값은 각자의 키를 쓰는 PRF(SipHash) 다. 솔트는 선에 실리므로 splitmix 같은 되돌릴 수 있는 수열이면 엿본 솔트로 상태를 되찾아
-        // 남의 연결 솔트(평문 방식의 연결 토큰)와 키를 맞힌다. 고정 시드(테스트 · 결정적 시뮬레이션)는 시드에서 키를 만든다 — 그때는 맞힐 수 있으므로 운영에서는 0 으로 둔다.
+        // 남의 연결 솔트(평문 방식의 연결 토큰)와 키를 맞힌다. 고정 시드는 시드에서 키를 만들어 맞힐 수 있으므로 개발 구성만 받는다.
         _saltKey   = saltSeed != 0 ? SipHashKey{ RandomMix::mix64( saltSeed ), RandomMix::mix64( saltSeed + RandomMix::kGoldenRatio64 ) }
                                    : SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
         _key       = saltSeed != 0 ? SipHashKey{ RandomMix::mix64( saltSeed ^ RandomMix::kGoldenRatio64 ), RandomMix::mix64( ~saltSeed ) }
                                    : SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
         _saltCount = 0;
+        return true;
     }
 
     uint64 NetChallenge::nextSalt()

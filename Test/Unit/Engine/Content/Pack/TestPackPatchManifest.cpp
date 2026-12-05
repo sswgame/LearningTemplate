@@ -153,6 +153,32 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
+/**
+ * @brief [PackPatchTest] 관리자는 제공자 하나의 내려감만 듣는다. 다른 제공자의 신뢰로는 붙이지 않고, 앞 제공자가 내려간 뒤에는 받는다
+ * @details 두 번째 제공자를 받으면 그 제공자가 내려갈 때 리더가 쥔 포인터를 놓을 알림이 없다.
+ */
+SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
+{
+    SW_EXPECT_LOG( "PackManager.SecondTrustProvider" );
+    const AbsolutePath            packPath = test::makeScratchPath( "patch_5.pack" );
+    test::FakeNetSecurityProvider first;
+    test::FakeNetSecurityProvider second;
+    first._bHashOk     = SW_TRUE;
+    second._bHashOk    = SW_TRUE;
+    const auto written = Util::writeSignedPack( packPath, first );
+    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
+    const PackIndexTrust firstTrust{ &first, *written->_indexDigest };
+    const PackIndexTrust secondTrust{ &second, *written->_indexDigest };
+
+    PackManager packs;
+    SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &firstTrust ) );
+    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
+    first.retire();
+    SW_EXPECT_TRUE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
+    packs.unmountAll();
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
 // 서명 확인 비용은 색인 크기에만 비례하고 팩 크기 한도가 없다 — 페이로드가 2 GiB 너머에 있는 팩(앞은 성긴 파일의 구멍)을 신뢰로 열고 읽는다.
 SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 {

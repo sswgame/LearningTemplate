@@ -14,6 +14,9 @@
 
 using namespace sw;
 
+// 옮긴 관리자는 서명 신뢰 · 제공자 구독을 잃어 서명 없는 패치를 붙였다. 옮길 수 없어야 그 길이 없다.
+static_assert( std::is_move_constructible_v<PackManager> == false && std::is_move_assignable_v<PackManager> == false, "PackManager carries the patch trust - it must not move" );
+
 namespace
 {
     struct TestPackManagerInternal
@@ -120,6 +123,31 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
         SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     }
     (void)IContentFileSource::exchangeCurrent( pPrevious );
+}
+
+/**
+ * @brief [PackManagerTest] 필수 도메인 둘 가운데 하나만 폴더에 있으면 마운트가 실패하고, 오류에 빠진 도메인이 실리고, 붙였던 팩도 내린다
+ * @details 팩 하나만 붙어도 성공으로 보면 게임 팩 없이 엔진 팩만으로 기동한다.
+ */
+SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
+{
+    using Internal          = TestPackManagerInternal;
+    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine.pack" ), "engine", {
+                                                                                    { "data/a.txt", "a" }
+    } ) );
+
+    PackManager    packs;
+    PackFolderScan folder;
+    SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, folder ) );
+    folder._listRequiredDomain = { "engine", "game/playground" };
+    SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
+    const expected<void> result = packs.mountPackFolder( folder );
+    SW_REQUIRE_FALSE( result.has_value() );
+    SW_EXPECT_TRUE( result.error().detail() == "game/playground" );
+    SW_EXPECT_EQUAL( size_t{ 0 }, packs.getMountedPackCount() );
+    SW_EXPECT_TRUE( packs.getPacksFolder().empty() );
 }
 
 SW_TEST_CASE( PackManagerTest, PackOutsideTheSearchPriorityNeedsAnExplicitPriority )
