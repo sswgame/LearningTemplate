@@ -64,7 +64,7 @@
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.
-- RTS 사냥이 한 프레임의 걸음을 다 돈 뒤 한 번 판정한다(걸음마다 판정하게 — `StepCount` 가 들어간 뒤). Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
+- Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
 - 지우기 · 읽어 올리기를 폴더에 가두는 곳이 글 판정(`PathText::isPathUnderRoot` 23 곳 · `FileUtil::makeRelativePath`)만 해 폴더 안 링크로 밖을 가리키면 지난다. 파괴 · 업로드 자리를 대조해 `FileUtil::isPathUnderFolder` 로 옮긴다.

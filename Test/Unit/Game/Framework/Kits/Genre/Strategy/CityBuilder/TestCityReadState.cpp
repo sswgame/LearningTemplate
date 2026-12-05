@@ -40,7 +40,8 @@ namespace
         sw::vector<sw::CityTile>     _listTile{};
         sw::vector<sw::CityBuilding> _listBuilding{};
         sw::vector<sw::CityWalker>   _listWalker{};
-        float32                      _time{ 5.0f };
+        uint64                       _stepTicks{ 20 };
+        sw::optional<uint64>         _waterServedTicks{}; ///< 첫 서비스 행(Water)을 받은 걸음
         float32                      _floodFertility{ 0.8f };
         float32                      _wageDebt{ 0.5f };
         int32                        _workforce{ 2 };
@@ -121,7 +122,10 @@ namespace
                 written << building._productionProgress;
                 for ( size_t serviceIndex = 0; serviceIndex < _pCatalog->getServiceRows().size(); ++serviceIndex )
                 {
-                    written << 0.0f;
+                    const bool bServed = serviceIndex == 0 && _waterServedTicks.has_value();
+                    written << static_cast<uint8>( bServed ? SW_TRUE : SW_FALSE );
+                    if ( bServed )
+                        written << *_waterServedTicks;
                 }
                 written << building._evolveTimer;
                 written << building._devolveTimer;
@@ -154,7 +158,7 @@ namespace
             // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 그 뒤 손 본문(걸음 타이머, 난수)은 private 이고 리플렉션 밖이라 남긴다
             sw::CitySimulation        reflected;
             const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
-            *pType->findProperty( "_time" )->getValuePointer<float32>( &reflected )             = _time;
+            *pType->findProperty( "_stepCount" )->getValuePointer<sw::CityStep>( &reflected )   = sw::CityStep{ _stepTicks };
             *pType->findProperty( "_floodFertility" )->getValuePointer<float32>( &reflected )   = _floodFertility;
             *pType->findProperty( "_wageDebt" )->getValuePointer<float32>( &reflected )         = _wageDebt;
             *pType->findProperty( "_monthIncome" )->getValuePointer<int32>( &reflected )        = 0;
@@ -460,15 +464,20 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesBrokenWalkers )
 }
 
 /**
- * @brief [CityReadStateTest] 결함: 도시 전체 값의 범위를 보지 않았다. 음수 시각, 범위 밖 비옥함 · 임금 빚, 음수 노동력, 노동력을 넘는 고용, 깨진 표시를 거절하고 도시를 둔다
+ * @brief [CityReadStateTest] 결함: 도시 전체 값의 범위를 보지 않았다. 지금 걸음보다 뒤에 받은 서비스, 범위 밖 비옥함 · 임금 빚, 음수 노동력, 노동력을 넘는 고용, 깨진 표시를 거절하고 도시를 둔다
  */
 SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
 {
+    CityFixture servedNow( _catalog );
+    servedNow._waterServedTicks = servedNow._stepTicks;
+    SW_REQUIRE_TRUE( servedNow.readInto( _city ) );
+    SW_EXPECT_TRUE( _city.isHouseServed( _city.getBuildings()[0], 0 ) );
+    SW_EXPECT_FALSE( _city.isHouseServed( _city.getBuildings()[0], 1 ) );
     SW_REQUIRE_TRUE( CityFixture( _catalog ).readInto( _city ) );
 
-    CityFixture timeNegative( _catalog );
-    timeNegative._time = -1.0f;
-    SW_EXPECT_FALSE( timeNegative.readInto( _city ) );
+    CityFixture servedLater( _catalog );
+    servedLater._waterServedTicks = servedLater._stepTicks + 1;
+    SW_EXPECT_FALSE( servedLater.readInto( _city ) );
 
     CityFixture fertilityOver( _catalog );
     fertilityOver._floodFertility = 1.5f;
@@ -495,7 +504,7 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
     dirtyBroken._bRoadsDirty = 2;
     SW_EXPECT_FALSE( dirtyBroken.readInto( _city ) );
 
-    SW_EXPECT_NEAR( 5.0f, _city.getTime(), 1.0e-5f );
+    SW_EXPECT_EQUAL( uint64{ 20 }, _city.getStepCount().getTicks() );
     SW_EXPECT_EQUAL( 2, _city.getWorkforce() );
 }
 

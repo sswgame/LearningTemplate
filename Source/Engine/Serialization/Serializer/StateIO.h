@@ -184,6 +184,24 @@ namespace sw
             if ( isReading() )
                 inoutValue = TimePoint<TClockTag, kTickNanoseconds>{ tickCount };
         }
+        /** @brief 없을 수 있는 값입니다(마지막으로 받은 걸음 같은 "아직 없음"). 있음 깃발(0 · 1)을 놓고, 있을 때만 그 값을 잇습니다. */
+        template <typename T>
+        void value( optional<T>& inoutValue )
+        {
+            uint8 bHasValue = inoutValue.has_value() ? SW_TRUE : SW_FALSE;
+            flag( bHasValue );
+            if ( isReading() )
+            {
+                if ( bHasValue == SW_FALSE || isOk() == false )
+                {
+                    inoutValue.reset();
+                    return;
+                }
+                inoutValue.emplace();
+            }
+            if ( inoutValue.has_value() )
+                value( *inoutValue );
+        }
         /** @brief 남은 시간을 그대로 놓습니다. 음수 늦음까지 있어야 복원한 뒤 같은 발생 시각이 나옵니다. NaN 은 거절합니다. */
         void value( Countdown& inoutCountdown );
         /** @brief 고정 걸음 타이머의 남은 시간만 놓습니다. 걸음과 상한은 설정이 정하므로 @p inoutTimer 는 설정된 타이머여야 합니다. 음수와 한 프레임 상한을 넘는 값을 거절합니다. */

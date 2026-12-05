@@ -38,6 +38,7 @@ SW_TEST_CASE( StepCountTest, AdvancesAndMeasuresStepsSince )
     SW_EXPECT_EQUAL( uint64{ 0 }, now.getStepsSince( now ) );
     SW_EXPECT_TRUE( start < now && now != start );
     SW_EXPECT_NEAR( 0.05f, now.getElapsed( StepSeconds{ 1.0f / 60.0f } ).count(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, now.getElapsedSince( MatchStep{ 1 }, StepSeconds{ 0.25f } ).count(), 1.0e-6f );
 
     // 맨 float 누적은 걸음마다 반올림이 쌓인다. 걸음 수에서 한 번 곱하면 한 시간(21 만 6 천 걸음) 뒤도 그 시각이다.
     const MatchStep hourLater{ 216000 };

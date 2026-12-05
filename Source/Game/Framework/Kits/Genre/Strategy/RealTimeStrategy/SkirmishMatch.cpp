@@ -199,9 +199,18 @@ namespace sw
 
     void SkirmishMatch::update( GameSeconds frameTime, float32 timeScale )
     {
-        // AI 와 사냥 · 상태 타이머는 월드가 걸음으로 진행한 시간으로 돈다. 프레임 델타를 받으면 배속 · 히치 · 프레임 길이에 따라 월드보다 앞서고,
-        // 타이머는 체크섬 바이트에 들어 락스텝 두 프로세스가 갈라진다.
-        const GameSeconds worldDelta{ _world.update( frameTime, timeScale ) };
+        // AI 와 사냥 · 상태 타이머는 월드의 걸음마다 돈다. 프레임 델타로 돌리면 배속 · 히치 · 프레임 길이에 따라 월드보다 앞서고(타이머는 체크섬 바이트에 들어 락스텝 두 프로세스가 갈라진다),
+        // 프레임 끝에 한 번 돌리면 배속에서 한 프레임 안의 걸음이 판정 없이 지나간다.
+        const int32 stepCount = _world.beginFrame( frameTime, timeScale );
+        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        {
+            _world.stepOnce();
+            updateAfterWorldStep( _world.getStep() );
+        }
+    }
+
+    void SkirmishMatch::updateAfterWorldStep( GameSeconds worldDelta )
+    {
         for ( Player& player : _listPlayer )
         {
             if ( player._pAI != nullptr )
@@ -218,7 +227,7 @@ namespace sw
                     player._pAI->notify( event );
             }
             if ( event._kind == RTSEvent::Kind::PlayerDefeated )
-                SW_LOG_INFO_ID( "SkirmishMatch.TPlayerLostEvery", "[Skirmish] t=%#s player %# lost every building and is defeated", static_cast<int32>( _world.getTime() ), *event._player );
+                SW_LOG_INFO_ID( "SkirmishMatch.TPlayerLostEvery", "[Skirmish] t=%#s player %# lost every building and is defeated", static_cast<int32>( _world.getElapsed().count() ), *event._player );
         }
         _listEvent.insert( _listEvent.end(), _listFrameEvent.begin(), _listFrameEvent.end() );
 
@@ -232,11 +241,11 @@ namespace sw
                 logStatus();
                 if ( winningTeam.has_value() == false )
                 {
-                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverDraw", "[Skirmish] game over at t=%#s - draw, the last teams fell together", static_cast<int32>( _world.getTime() ) );
+                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverDraw", "[Skirmish] game over at t=%#s - draw, the last teams fell together", static_cast<int32>( _world.getElapsed().count() ) );
                 }
                 else
                 {
-                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( _world.getTime() ), *winningTeam,
+                    SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( _world.getElapsed().count() ), *winningTeam,
                                     bHumanResult ? ( *winningTeam == _listPlayer.front()._start._team ? " (victory!)" : " (defeat)" ) : "" );
                 }
             }
@@ -341,7 +350,7 @@ namespace sw
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
             [[maybe_unused]] const SkirmishPlayerSummary summary = makeSummary( player );
-            SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( _world.getTime() ), player, summary._workers,
+            SW_LOG_INFO_ID( "SkirmishMatch.PlayerStatus", "[Skirmish] t=%#s p%# workers %# army %# buildings %# minerals %# supply %#/%#", static_cast<int32>( _world.getElapsed().count() ), player, summary._workers,
                             summary._army, summary._buildings, summary._minerals, summary._supplyUsed, summary._supplyCap );
         }
     }

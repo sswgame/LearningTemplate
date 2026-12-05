@@ -19,6 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -33,6 +34,9 @@
 namespace sw
 {
     struct CoasterRideStats;
+    struct ParkStepTag;
+    /** @brief 테마파크 시뮬레이션의 고정 걸음 수입니다. */
+    using ParkStep = StepCount<ParkStepTag>;
 
     class Archive;
     class NavGrid;
@@ -358,7 +362,9 @@ namespace sw
         uint32  getGuestCount() const;
         uint32  getTotalVisitorCount() const { return _totalVisitorCount; }
         float32 getAverageHappiness() const;
-        float32 getElapsedTime() const { return _elapsedTime; }
+        /** @brief 공원을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). */
+        GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
+        ParkStep    getStepCount() const { return _stepCount; }
         /** @brief 지금 공원 안 손님 중 그 생각을 하는 수를 반환합니다. */
         uint32                countGuestsThinking( ParkGuestThought thought ) const;
         const ThemeParkRules& getSettings() const { return _settings; }
@@ -398,8 +404,8 @@ namespace sw
         vector<ParkGuest>              _listGuest{};
         SW_CODEC_STATE RateAccumulator _arrival;     ///< 손님 도착(명)
         SW_CODEC_STATE RateAccumulator _runningCost; ///< 운영비(돈)
-        PROPERTY( RuntimeState, Min = 0 )
-        float32                       _elapsedTime{ 0.0f };
+        PROPERTY( RuntimeState )
+        ParkStep                      _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
         SW_CODEC_STATE FixedStepTimer _stepTimer;
         SW_CODEC_STATE GameRandom     _random;
         Wallet*                       _pWallet;    ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)

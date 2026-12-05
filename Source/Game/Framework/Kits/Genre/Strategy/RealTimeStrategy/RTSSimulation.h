@@ -19,6 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Navigation/PathRequestQueue.h"
@@ -215,17 +216,21 @@ namespace sw
 
 namespace sw
 {
+    struct RTSStepTag;
+    /** @brief RTS 월드의 고정 걸음 수입니다. */
+    using RTSStep = StepCount<RTSStepTag>;
+
     /** @brief 플레이어 하나입니다. */
     struct RTSPlayer
     {
-        float3  _startPosition{};
-        Wallet* _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
-        int32   _supplyUsed{ 0 };
-        int32   _supplyCap{ 0 };
-        int32   _team{ 0 };
-        float32 _nextUnderAttackTime{ 0.0f }; ///< "공격받고 있다" 를 다시 알릴 수 있는 시각
-        uint8   _bDefeated{ SW_FALSE };
-        uint8   _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
+        float3            _startPosition{};
+        Wallet*           _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+        int32             _supplyUsed{ 0 };
+        int32             _supplyCap{ 0 };
+        int32             _team{ 0 };
+        optional<RTSStep> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+        uint8             _bDefeated{ SW_FALSE };
+        uint8             _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
 } // namespace sw
 
@@ -335,6 +340,14 @@ namespace sw
          * @return 이번에 진행한 월드 시간(걸음 수 × 걸음)입니다. 월드와 같이 도는 것(AI · 시계)은 이 값으로 돌려 월드와 어긋나지 않게 한다(감사 K-6).
          */
         float32 update( GameSeconds frameTime, float32 timeScale );
+        /**
+         * @brief `update` 를 걸음 하나씩 나눠 돌릴 때 씁니다. 땅 격자를 맞추고 이번 프레임에 돌 걸음 수를 냅니다. 걸음은 `stepOnce` 로 그 수만큼 돈다.
+         * @details 걸음마다 판정할 쪽(교전 매치의 AI · 사냥)이 쓴다. 프레임 끝에 한 번 판정하면 배속 · 히치에서 한 프레임 안의 걸음이 판정 없이 지나간다.
+         */
+        [[nodiscard]] int32 beginFrame( GameSeconds frameTime, float32 timeScale );
+        void                stepOnce();
+        /** @brief 고정 걸음 하나의 길이입니다. */
+        StepSeconds getStep() const { return _stepTimer.getStep(); }
         /** @brief 이벤트를 꺼낼 쪽을 정합니다(둘째 쪽은 false). 꺼내기는 이 표가 있어야 한다 — 같은 월드를 붙인 화면 · 시스템이 서로의 이벤트를 가져가지 못한다. */
         [[nodiscard]] bool claimEvents( ConsumerLease& outLease ) { return _eventBuffer.claim( outLease ); }
         void               pollEvents( const ConsumerLease& lease, vector<RTSEvent>& outListEvent );
@@ -388,8 +401,10 @@ namespace sw
         const NavGrid&    getGrid() const { return _grid; }
         const RTSCatalog* getCatalog() const { return _pCatalog; }
         const RTSRules&   getSettings() const { return _settings; }
-        /** @brief 시뮬레이션 시각(초)입니다. 차이만 뜻이 있다 — 커지면 기준을 옮긴다(`TimeRolloverUtil::rebase`, 플레이어의 알림 시각도 같이 옮긴다). */
-        float32 getTime() const { return _time; }
+        /** @brief 판을 연 뒤 돈 고정 걸음 수입니다. */
+        RTSStep getStepCount() const { return _stepCount; }
+        /** @brief 판을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). 로그 · 화면용입니다. */
+        GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
         /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
         float3 computeFootprintCenter( const int2& cell, int32 footprint ) const;
 
@@ -473,7 +488,7 @@ namespace sw
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
-        float32                                 _time;
+        RTSStep                                 _stepCount;
         LandBinding                             _land;         ///< 빌린 공유 땅(없으면 단독 동작)
         int32                                   _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
         uint32                                  _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전

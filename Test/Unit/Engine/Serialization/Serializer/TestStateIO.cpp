@@ -140,6 +140,44 @@ SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
     }
 }
 
+/** @brief [StateIOTest] 없을 수 있는 값은 있음 깃발 뒤에 있을 때만 값이 놓인다. 빈 값은 깃발 한 바이트이고 0 · 1 밖의 깃발은 거절한다 */
+SW_TEST_CASE( StateIOTest, OptionalRoundTripsPresenceThenValue )
+{
+    struct MatchStepTag;
+    using MatchStep = sw::StepCount<MatchStepTag>;
+
+    for ( const bool bPresent : { false, true } )
+    {
+        sw::optional<MatchStep> saved;
+        if ( bPresent )
+            saved = MatchStep{ 42 };
+        sw::Archive written;
+        {
+            sw::StateIO io( written );
+            io.value( saved );
+        }
+        SW_EXPECT_EQUAL( bPresent ? sizeof( uint8 ) + sizeof( uint64 ) : sizeof( uint8 ), written.getSize() );
+        sw::Archive             reading( written.getData(), written.getSize() );
+        sw::optional<MatchStep> restored = MatchStep{ 7 };
+        {
+            sw::StateIO io( reading );
+            io.value( restored );
+            SW_REQUIRE_TRUE( io.isOk() );
+        }
+        SW_EXPECT_EQUAL( bPresent, restored.has_value() );
+        if ( bPresent )
+            SW_EXPECT_EQUAL( uint64{ 42 }, restored->getTicks() );
+    }
+
+    sw::Archive broken;
+    broken << uint8{ 2 };
+    sw::Archive             reading( broken.getData(), broken.getSize() );
+    sw::optional<MatchStep> restored;
+    sw::StateIO             io( reading );
+    io.value( restored );
+    SW_EXPECT_FALSE( io.isOk() );
+}
+
 /**
  * @brief [StateIOTest] 시간 길이는 int64 나노초, 시각은 int64 틱 수 한 칸으로 놓이고 0 · 음수 · int64 양 끝이 그대로 왕복한다
  */

@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/GridTopologyIO.h"
@@ -22,10 +21,9 @@ namespace sw
     {
         struct CitySimulationInternal
         {
-            static constexpr uint32  kMinTileStateBytes     = 12;      ///< 칸 하나의 최소 바이트 — 건물(4) + 도로 번호(4) + 매력(2) + 지형(1) + 도로(1)
-            static constexpr uint32  kMinBuildingStateBytes = 40;      ///< 건물 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
-            static constexpr uint32  kMinWalkerStateBytes   = 56;      ///< 일꾼 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
-            static constexpr float32 kNeverServedTime       = -1.0e9f; ///< 서비스를 받은 적 없는 집의 서비스 시각(기준을 옮겨도 이 아래로 내려가지 않는다)
+            static constexpr uint32 kMinTileStateBytes     = 12; ///< 칸 하나의 최소 바이트 — 건물(4) + 도로 번호(4) + 매력(2) + 지형(1) + 도로(1)
+            static constexpr uint32 kMinBuildingStateBytes = 40; ///< 건물 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
+            static constexpr uint32 kMinWalkerStateBytes   = 56; ///< 일꾼 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
 
             /** @brief 노동을 나누는 순서입니다. 물, 식량 사슬, 나머지 순이며 값이 작을수록 먼저입니다. */
             static int32 computeLaborPriority( const CityCatalog& catalog, const CityBuildingDef& def )
@@ -196,7 +194,7 @@ namespace sw
         _eventBuffer.clear();
         _stepTimer = FixedStepTimer( settings._fixedStep, 5.0f );
         _random.setSeed( settings._randomSeed );
-        _time               = 0.0f;
+        _stepCount          = CityStep{};
         _floodFertility     = settings._floodFertilityStart;
         _wageDebt           = 0.0f;
         _monthIncome        = 0;
@@ -353,7 +351,7 @@ namespace sw
         building._origin       = int2{ x, y };
         building._walkerTimer.start( pDef->_walkerIntervalSeconds ); // 첫 일꾼 · 첫 이민도 한 간격 뒤다
         building._immigrationTimer.start( _settings._immigrationIntervalSeconds );
-        building._listServiceTime.assign( _pCatalog->getServiceRows().size(), CitySimulationInternal::kNeverServedTime );
+        building._listLastServed.assign( _pCatalog->getServiceRows().size(), nullopt );
         for ( int32 dy = 0; dy < pDef->_size; ++dy )
         {
             for ( int32 dx = 0; dx < pDef->_size; ++dx )
@@ -532,18 +530,7 @@ namespace sw
     void CitySimulation::stepFixed( StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        _time += deltaTime;
-        // 시각은 서비스 만료(차이)만 본다 — float32 걸음을 지키려 기준을 옮기고, 비교하는 서비스 시각도 같이 옮긴다(감사 K-5).
-        if ( TimeRolloverUtil::rebase( _time ) )
-        {
-            for ( CityBuilding& building : _listBuilding )
-            {
-                for ( float32& serviceTime : building._listServiceTime )
-                {
-                    serviceTime = MathUtil::max( serviceTime - TimeRolloverUtil::kRebaseSeconds, CitySimulationInternal::kNeverServedTime );
-                }
-            }
-        }
+        _stepCount.advance();
         if ( _bRoadsDirty != SW_FALSE )
             computeRoadComponents();
         if ( _bDesirabilityDirty != SW_FALSE )
@@ -600,7 +587,7 @@ namespace sw
                             const bool bHouseInServiceRange = house._bAlive != SW_FALSE && house.isHouse() &&
                                                               CitySimulationInternal::computeChebyshev( house._origin, building._origin, def._size ) <= def._range;
                             if ( bHouseInServiceRange )
-                                house._listServiceTime[static_cast<size_t>( def._serviceIndex )] = _time;
+                                house._listLastServed[static_cast<size_t>( def._serviceIndex )] = _stepCount;
                         }
                         break;
                     }
@@ -909,7 +896,7 @@ namespace sw
                     continue;
                 if ( walker._kind == CityWalkerKind::Service && walker._service >= 0 )
                 {
-                    house._listServiceTime[static_cast<size_t>( walker._service )] = _time;
+                    house._listLastServed[static_cast<size_t>( walker._service )] = _stepCount;
                     continue;
                 }
                 if ( walker._kind != CityWalkerKind::Trader )
@@ -939,8 +926,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool CitySimulation::isHouseServed( const CityBuilding& house, int32 serviceIndex ) const
     {
-        const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._listServiceTime.size();
-        return bKnown && _time - house._listServiceTime[static_cast<size_t>( serviceIndex )] <= _settings._serviceDurationSeconds.toSecondsFloat32();
+        const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._listLastServed.size();
+        if ( bKnown == false )
+            return false;
+        const optional<CityStep>& lastServed = house._listLastServed[static_cast<size_t>( serviceIndex )];
+        return lastServed.has_value() && _stepCount.getElapsedSince( *lastServed, _stepTimer.getStep() ).count() <= _settings._serviceDurationSeconds.toSecondsFloat32();
     }
 
     bool CitySimulation::hasReachedHouseLevel( const CityBuilding& house, int32 level ) const
@@ -1148,16 +1138,16 @@ namespace sw
             io.value( building._efficiency );
             io.value( building._walkerTimer );
             io.value( building._productionProgress );
-            vector<float32> listServiceTime( _pCatalog->getServiceRows().size(), CitySimulationInternal::kNeverServedTime );
+            vector<optional<CityStep>> listLastServed( _pCatalog->getServiceRows().size(), nullopt );
             for ( size_t savedIndex = 0; savedIndex < listServiceRow.size(); ++savedIndex )
             {
-                float32 serviceTime = io.isWriting() ? building._listServiceTime[savedIndex] : 0.0f;
-                io.value( serviceTime );
+                optional<CityStep> lastServed = io.isWriting() ? building._listLastServed[savedIndex] : nullopt;
+                io.value( lastServed );
                 if ( listServiceRow[savedIndex] >= 0 )
-                    listServiceTime[static_cast<size_t>( listServiceRow[savedIndex] )] = serviceTime;
+                    listLastServed[static_cast<size_t>( listServiceRow[savedIndex] )] = lastServed;
             }
             if ( io.isReading() )
-                building._listServiceTime = std::move( listServiceTime );
+                building._listLastServed = std::move( listLastServed );
             io.value( building._evolveTimer );
             io.value( building._devolveTimer );
             io.value( building._immigrationTimer );
@@ -1200,8 +1190,17 @@ namespace sw
         io.value( _stepTimer ); // 리플렉션 밖 값 — 고정 걸음 타이머 · 난수는 손 코덱이다
         io.value( _random );
         io.check( _wageDebt < 1.0f ); // 임금 빚은 정수 부분을 달마다 내어 1 아래이다(열린 상한이라 칸의 Max 로 적지 않는다)
-        if ( io.isReading() )
-            _eventBuffer.clear();
+        if ( io.isReading() == false )
+            return;
+        // 서비스를 받은 걸음은 지금 걸음보다 뒤일 수 없다(`getElapsedSince` 가 뒤 걸음에서 멈춘다).
+        for ( const CityBuilding& building : _listBuilding )
+        {
+            for ( const optional<CityStep>& lastServed : building._listLastServed )
+            {
+                io.check( lastServed.has_value() == false || *lastServed <= _stepCount );
+            }
+        }
+        _eventBuffer.clear();
     }
 
 } // namespace sw

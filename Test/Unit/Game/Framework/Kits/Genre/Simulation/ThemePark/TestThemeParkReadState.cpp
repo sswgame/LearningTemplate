@@ -26,7 +26,7 @@ namespace
         sw::vector<sw::ParkGuest> _listGuest{};
         float32                   _arrival{ 0.0f };
         float32                   _runningCost{ 0.5f };
-        float32                   _elapsedTime{ 10.0f };
+        uint64                    _stepTicks{ 40 };
         int32                     _entryFee{ 0 };
         int32                     _parkRating{ 500 };
         uint32                    _nextGuestID{ 3 };
@@ -62,7 +62,7 @@ namespace
             const sw::TypeInfo* const pType                                                                = sw::ThemeParkSimulation::StaticType();
             *pType->findProperty( "_listRide" )->getValuePointer<sw::vector<sw::ParkRide>>( &reflected )   = _listRide;
             *pType->findProperty( "_listGuest" )->getValuePointer<sw::vector<sw::ParkGuest>>( &reflected ) = _listGuest;
-            *pType->findProperty( "_elapsedTime" )->getValuePointer<float32>( &reflected )                 = _elapsedTime;
+            *pType->findProperty( "_stepCount" )->getValuePointer<sw::ParkStep>( &reflected )              = sw::ParkStep{ _stepTicks };
             *pType->findProperty( "_parkRating" )->getValuePointer<int32>( &reflected )                    = _parkRating;
             pType->findProperty( "_guestIDAllocator" )->getValuePointer<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
             *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected ) = _totalVisitorCount;
@@ -313,10 +313,6 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     parkRatingOver._parkRating = 1000;
     SW_EXPECT_FALSE( parkRatingOver.readInto( _park ) );
 
-    ThemeParkFixture elapsedNegative;
-    elapsedNegative._elapsedTime = -1.0f;
-    SW_EXPECT_FALSE( elapsedNegative.readInto( _park ) );
-
     ThemeParkFixture arrivalNegative;
     arrivalNegative._arrival = -1.0f;
     SW_EXPECT_FALSE( arrivalNegative.readInto( _park ) );
@@ -331,7 +327,7 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
 
     SW_EXPECT_EQUAL( 500, _park.getParkRating() );
     SW_EXPECT_EQUAL( 10, _park.getGuests()[0]._cash );
-    SW_EXPECT_NEAR( 10.0f, _park.getElapsedTime(), 1.0e-5f );
+    SW_EXPECT_EQUAL( uint64{ 40 }, _park.getStepCount().getTicks() );
 }
 
 /** @brief [ThemeParkSimulationTest] 나누는 칸이 0 인 설정 · 하한이 상한보다 큰 설정은 공원을 열지 않는다 — 받으면 도착률이 NaN 이 되어 공원이 조용히 멈춘다(감사 K-4) */

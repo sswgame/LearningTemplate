@@ -118,8 +118,8 @@ namespace sw
         _listGuest.clear();
         _arrival.reset();
         _runningCost.reset();
-        _elapsedTime = 0.0f;
-        _stepTimer   = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
+        _stepCount = ParkStep{};
+        _stepTimer = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
         _guestIDAllocator.restore( 1 );
         _totalVisitorCount = 0;
         _random.setSeed( settings._randomSeed );
@@ -279,7 +279,7 @@ namespace sw
     void ThemeParkSimulation::stepFixed( StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        _elapsedTime += deltaTime;
+        _stepCount.advance();
         spawnGuests( deltaTime );
         runRides( step );
         updateGuests( deltaTime );

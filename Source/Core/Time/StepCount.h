@@ -62,6 +62,12 @@ namespace sw
             return _ticks - earlier._ticks;
         }
 
+        /** @brief @p earlier 부터 지난 게임 시간입니다(한 걸음이 @p step). 쿨다운 · 만료처럼 정의의 초 길이와 견주는 쪽이 씁니다. */
+        constexpr GameSeconds getElapsedSince( StepCount earlier, StepSeconds step ) const
+        {
+            return StepCount{ getStepsSince( earlier ) }.getElapsed( step );
+        }
+
         /**
          * @brief 상태 코덱입니다. 걸음 수 uint64 한 칸을 놓습니다.
          * @details Core 는 StateIO 아래 층이라 형식 인자로 받는다(`IDAllocator::serializeState` 와 같은 길, `StateIO::findStateValue` 가 찾는다).
