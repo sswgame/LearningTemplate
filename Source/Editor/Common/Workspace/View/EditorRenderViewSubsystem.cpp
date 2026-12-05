@@ -14,6 +14,21 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        struct EditorRenderViewSubsystemInternal
+        {
+            /** @brief 타깃이 놓은 경로 @p path 의 렌더 타깃 선언을 지우고 경로를 비웁니다. 경로는 타깃 · 크기마다 새것이라 지우지 않으면 선언 표가 크기를 바꿀 때마다 자란다. */
+            static void removeDeclaration( string& path )
+            {
+                if ( path.empty() )
+                    return;
+                editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().removeRenderTargetDeclaration( path );
+                path = string{};
+            }
+        };
+    } // namespace
+
     static_assert( kMaxEditorPreviewView == kMaxPreviewSceneView, "에디터가 한 프레임에 받는 미리보기 뷰 수는 호스트가 받는 수와 같아야 한다" );
 
     void EditorRenderViewSubsystem::publishUIFrame( uint32 uiRedrawReasons )
@@ -235,7 +250,7 @@ namespace sw::editor
         }
         // 줄 서 있는 패킷이 이 렌더 타깃에 그리고, 이미 낸 draw 스냅샷이 그것을 샘플링한다 — 참조(로드 핸들)는 그 프레임들 뒤에 놓는다.
         retireAfterDrawn( view._texture );
-        view._texturePath  = string{};
+        EditorRenderViewSubsystemInternal::removeDeclaration( view._texturePath ); // 엔트리는 놓은 핸들이 마지막 프레임까지 지킨다. 선언은 새로 만들 때만 읽힌다
         view._renderTarget = nullptr;
         view._width        = 0;
         view._height       = 0;
@@ -245,9 +260,9 @@ namespace sw::editor
     {
         releaseCurrent( view );
         view._pendingTexture = TextureHandle{}; // 아무도 그리지 않았다 — 바로 놓는다
-        view._pendingPath    = string{};
-        view._pendingWidth   = 0;
-        view._pendingHeight  = 0;
+        EditorRenderViewSubsystemInternal::removeDeclaration( view._pendingPath );
+        view._pendingWidth  = 0;
+        view._pendingHeight = 0;
     }
 
     void EditorRenderViewSubsystem::ensureTargetSize( EditorViewTarget& view, uint32 width, uint32 height )
@@ -258,7 +273,9 @@ namespace sw::editor
         if ( bAlreadyRequested == false )
         {
             // 새 크기는 바꾸는 중인 칸에 요청한다 — 지금 타깃은 새 것이 준비될 때까지 그대로 그린다.
-            TextureCache&                            textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+            TextureCache& textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+            view._pendingTexture   = TextureHandle{}; // 준비되기 전에 크기가 또 바뀌었다 — 앞 요청은 아무도 그리지 않았다
+            EditorRenderViewSubsystemInternal::removeDeclaration( view._pendingPath );
             StringBuilder<constant::buffer::kMax256> pendingPathBuilder;
             pendingPathBuilder.appendFormat( "%#editor/view%#", TextureCache::kRenderTargetPrefix, _targetSerialAllocator.allocate() );
             view._pendingPath = string( pendingPathBuilder.view() );

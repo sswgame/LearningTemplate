@@ -246,6 +246,8 @@ namespace sw
         void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace );
         /** @brief `declareRenderTarget` 이 남긴 크기 · 색 공간을 지웁니다. 이미 만든 텍스처는 건드리지 않고, 다음 선언은 처음 선언처럼 받는다. */
         void removeRenderTargetDeclaration( string_view relativePath );
+        /** @brief 남아 있는 렌더 타깃 선언 수입니다(선언을 놓지 않는 주인을 테스트가 잡는다). */
+        [[nodiscard]] size_t getRenderTargetDeclarationCount() const;
         /** @brief `declareRenderTarget` 으로 넘기는 렌더 타깃 크기 수신 객체입니다. 수명은 이 캐시와 같습니다. */
         IRenderTargetDeclarationSink& getRenderTargetDeclarationSink() { return _renderTargetDeclarationSink; }
         /**

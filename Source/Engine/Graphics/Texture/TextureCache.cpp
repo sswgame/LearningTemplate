@@ -1357,6 +1357,14 @@ namespace sw
         _impl->_mapRenderTargetDeclaration.erase( key );
     }
 
+    size_t TextureCache::getRenderTargetDeclarationCount() const
+    {
+        if ( _impl == nullptr )
+            return 0;
+        const ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+        return _impl->_mapRenderTargetDeclaration.size();
+    }
+
     bool TextureCache::resizeRenderTarget( string_view relativePath, uint32 width, uint32 height, IRHIDevice* pDevice )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
