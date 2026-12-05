@@ -33,9 +33,9 @@ namespace sw
     {
         struct SequencePlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SEQP", 1 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`)
+            static constexpr FormatDesc kStateFormat{ "SEQP", 2 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`). 2: 되돌릴 값이 float64
             /** @brief 되돌릴 값 하나의 가장 작은 바이트입니다(채널 값 · 번호 · 깃발 둘). */
-            static constexpr uint32 kMinRestoreEntryBytes = static_cast<uint32>( sizeof( float32 ) * kSequenceMaxChannelCount + sizeof( uint32 ) + 2 );
+            static constexpr uint32 kMinRestoreEntryBytes = static_cast<uint32>( sizeof( float64 ) * kSequenceMaxChannelCount + sizeof( uint32 ) + 2 );
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
             static constexpr const utf8* kCutsceneLayer     = "Cutscene";
             static constexpr const utf8* kSkipAction        = "Cutscene.Skip";
@@ -100,7 +100,7 @@ namespace sw
         vector<SequenceRestoreEntry>& listRestore = io.isReading() ? listRead : _state._listRestore;
         io.list( listRestore, SequencePlayerComponentInternal::kMinRestoreEntryBytes, [&io]( SequenceRestoreEntry& entry )
         {
-            for ( float32& value : entry._arrValue )
+            for ( float64& value : entry._arrValue )
             {
                 io.value( value );
             }
@@ -497,7 +497,7 @@ namespace sw
         // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
         if ( kind != SequenceHistoryKind::Finished )
             _player.stop();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _state._listSpan );
+        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan );
         SequenceTimelineUtil::releaseSpawns( pManager, _state._listSpawned );
         // 카메라 컷은 컷 구간이 끝나야 해제되므로, 구간 안에서 끝나면 여기서 해제한다(게임 카메라가 원래 규칙으로 돌아간다).
         _state._cameraCut.reset();
@@ -594,16 +594,17 @@ namespace sw
     {
         if ( inoutListSignal.empty() )
             return;
-        const float32             secondsPerFrame = 1.0f / _player.getFramesPerSecond(); // 플레이어는 0 이하 fps 를 받지 않는다
-        const SequenceBindingView view            = makeBindingView();
-        const int32               frame           = _player.getCurrentFrame();
+        const SequenceBindingView view  = makeBindingView();
+        const int32               frame = _player.getCurrentFrame();
+        // 프레임 칸은 모두 같은 식으로 벽시계 초가 된다. 2 배속이면 대기 뷰 · 흔들림 · 컷 섞임이 모두 반 시간이다.
+        const auto toWallSeconds = [this]( int32 frames )
+        { return SequenceTimelineUtil::toWallSeconds( frames, _player.getFramesPerSecond(), _player.getPlayRate() ); };
         for ( SequenceCameraSignal& signal : inoutListSignal )
         {
-            signal._secondsUntil    = static_cast<float32>( signal._framesUntil ) * secondsPerFrame;
-            signal._durationSeconds = Duration::fromSeconds( static_cast<float32>( signal._item._end - signal._item._start ) * secondsPerFrame );
-            // 컷 사이 섞임은 벽시계 초다 — 2 배속이면 반 시간에 섞는다.
+            signal._secondsUntil    = static_cast<float32>( toWallSeconds( signal._framesUntil ).toSeconds() );
+            signal._durationSeconds = toWallSeconds( signal._item.getFrameCount() );
             if ( signal._kind == SequenceCameraSignalKind::CutBegin )
-                signal._blendSeconds = Duration::fromSeconds( static_cast<float32>( signal._blendFrames ) * secondsPerFrame / MathUtil::abs( _player.getPlayRate() ) );
+                signal._blendSeconds = toWallSeconds( signal._blendFrames );
             signal._target = view.findHandle( signal._item._binding );
             _history.record( SequenceHistoryKind::CameraSignal, frame, signal._item._binding, signal._item._name, static_cast<uint8>( signal._kind ) );
         }

@@ -498,12 +498,12 @@ SW_TEST_CASE( SequenceEditModelTest, ReadTrackValuesReadsTheTransformInChannelOr
 
     SequenceKeyTrack track{};
     track._kind = SequenceTrackKind::Transform;
-    float32 arrValue[kSequenceTransformChannelCount]{};
+    float64 arrValue[kSequenceTransformChannelCount]{};
     SW_REQUIRE_TRUE( SequenceTimelineUtil::readTrackValues( pObject, track, arrValue, kSequenceTransformChannelCount ) );
-    SW_EXPECT_NEAR( 1.0f, arrValue[0], 1e-5f );
-    SW_EXPECT_NEAR( 3.0f, arrValue[2], 1e-5f );
-    SW_EXPECT_NEAR( 0.2f, arrValue[4], 1e-5f );
-    SW_EXPECT_NEAR( 6.0f, arrValue[8], 1e-5f );
+    SW_EXPECT_NEAR( 1.0, arrValue[0], 1e-5 );
+    SW_EXPECT_NEAR( 3.0, arrValue[2], 1e-5 );
+    SW_EXPECT_NEAR( 0.2, arrValue[4], 1e-5 );
+    SW_EXPECT_NEAR( 6.0, arrValue[8], 1e-5 );
 
     // 자리가 모자라면 넘겨 쓰지 않는다.
     SW_EXPECT_FALSE( SequenceTimelineUtil::readTrackValues( pObject, track, arrValue, 1 ) );
@@ -514,7 +514,7 @@ SW_TEST_CASE( SequenceEditModelTest, ReadTrackValuesFailsWithoutATargetOrCompone
 {
     GameObjectManager manager;
     GameObject*       pBare = manager.createGameObject( hashed_string( "SequenceEditModelTestBare" ) );
-    float32           arrValue[kSequenceTransformChannelCount]{};
+    float64           arrValue[kSequenceTransformChannelCount]{};
 
     SequenceKeyTrack track{};
     track._kind = SequenceTrackKind::Transform;

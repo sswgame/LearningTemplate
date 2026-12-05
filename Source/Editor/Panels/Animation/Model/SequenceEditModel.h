@@ -107,8 +107,8 @@ namespace sw::editor
         void commitNote() const;
         /** @brief 트랙 글 칸(프로퍼티 경로 · 리그 슬롯)을 다 고쳤습니다 — "Edit Sequence Track" 으로 알립니다. */
         void commitTrackEdit() const;
-        /** @brief 트랙 @p track 의 @p frame 에 지금 값 @p pArrValue 로 키를 찍고 "Add Sequence Key" 로 알립니다. */
-        void addKey( SequenceKeyTrack& track, float32 frame, const float32* pArrValue, uint32 valueCount );
+        /** @brief 트랙 @p track 의 @p frame 에 채널마다 값 @p values 로 키를 찍고 "Add Sequence Key" 로 알립니다. 값 수가 채널 수와 다르면 찍지 않고 false 입니다(`SequenceKeyTrack::setKey`). */
+        [[nodiscard]] bool addKey( SequenceKeyTrack& track, float32 frame, span<const float32> values );
         /** @brief 트랙 @p track 의 @p frame 키를 지우고(키 선택도 비운다) "Delete Sequence Key" 로 알립니다. 지운 키가 없으면 false 입니다. */
         bool removeKeysAt( SequenceKeyTrack& track, float32 frame );
         /** @brief 채널 값을 표시 단위로 고칩니다(`setChannelDisplayValue`) — 바꿨으면 "Edit Sequence Key" 로 알린다(끄는 동안은 상호작용 구간 하나). */

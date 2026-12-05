@@ -11,9 +11,9 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -33,16 +33,18 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 프레임 번호가 가질 수 있는 절댓값 상한입니다.
-     * @details 프레임 번호는 파일에서 오므로 그대로 믿으면 안 된다. 타임라인 코드는 두 프레임의
-     *          차를 그냥 빼기로 구하는데(`_frameMax - _frameMin`, `_end - _start`), int32 의
-     *          양 끝값이 쌍으로 들어오면 그 빼기가 부호 있는 오버플로(UB)가 된다. 범위를 절반으로
-     *          묶으면 어떤 두 값의 차도 반드시 int32 안에 들어오므로, 빼는 곳마다 넓은 타입으로
-     *          올리지 않아도 된다. 30fps 기준 1,000만 일이 넘는 길이라 실사용을 막지 않는다. 밖의 값은 읽기 오류다.
+     * @brief 프레임 번호(정수 프레임과 키 시각)의 절댓값 상한입니다. 밖의 값은 읽기 오류다.
+     * @details 키 시각 · 커브 평가 · 섞임 가중치는 float32 프레임이라 2^24 위의 정수를 정확히 담지 못하고, 반 프레임 허용치(`kSequenceKeyFrameTolerance`)로
+     *          이웃 키를 가르는 일이 어긋난다. 2^24 안이면 두 프레임의 차(`_frameMax - _frameMin`, `_end - _start + 1`)도 int32 안이다. 30 fps 에서 6.5 일이다.
      */
-    constexpr int32 kSequenceFrameLimit = MathUtil::kMaxInt32 / 2;
+    constexpr int32 kSequenceFrameLimit = 1 << 24;
     /** @brief 바인딩이 없음을 뜻하는 id 입니다. 바인딩 id 는 1 부터 줍니다. */
     constexpr uint32 kSequenceNoBinding = 0;
+    /** @brief 파일 하나의 바인딩 · 항목 · 키 트랙 수와 채널 하나의 키 수 상한입니다. 모드 · 외부 XML 이 입력이라 넘는 파일은 검사(`SequenceAsset::validate`)가 거절한다. */
+    constexpr uint32 kSequenceMaxBindings       = 1024;
+    constexpr uint32 kSequenceMaxItems          = 4096;
+    constexpr uint32 kSequenceMaxTracks         = 1024;
+    constexpr uint32 kSequenceMaxKeysPerChannel = 16384;
 
     /**
      * @brief 시퀀서 트랙 항목의 종류입니다. 파일에는 열거자 이름(`"CameraCut"`)으로 적힙니다. 이름을 바꾸면 데이터를 다시 씁니다.
@@ -265,11 +267,15 @@ namespace sw
          * @details 규칙은 종류 표 한 곳이다 — 파일 읽기(`SequenceAsset::validateFile`)와 에디터의 필수 칸 검사가 같은 답을 본다. 바인딩 id 가 시퀀스에 있는지는 시퀀스가 본다.
          */
         [[nodiscard]] SequenceItemFieldIssue findFieldIssue( SequenceItemField* pOutField = nullptr ) const;
+        /** @brief @p frame 이 구간 `[_start, _end]` 안인지입니다. 활성 항목 · 카메라 컷 · 구간 처리기 · 스폰 · 섞임이 모두 이 판정을 쓴다. */
+        [[nodiscard]] bool containsFrame( int32 frame ) const { return _start <= frame && frame <= _end; }
+        /** @brief 구간의 프레임 수입니다. 끝 프레임도 구간이라 `_end - _start + 1` 이다(자막 · 흔들림 길이). 검사를 통과한 항목이면 1 이상이다. */
+        [[nodiscard]] int32 getFrameCount() const { return _end - _start + 1; }
         /**
-         * @brief @p frame 의 섞임 가중치(0..1)입니다 — 머리 `_easeInFrames` 동안 `_easeInCurve` 로 오르고 꼬리 `_easeOutFrames` 동안 `_easeOutCurve` 로 내린다(둘이 겹치면 곱).
+         * @brief @p frame 의 섞임 가중치(0..1)입니다. 머리 `_easeInFrames` 동안 `_easeInCurve` 로 오르고 꼬리 `_easeOutFrames` 동안 `_easeOutCurve` 로 내린다(둘이 겹치면 곱).
          * @details 프레임 → 값이라 재생 방향과 상관없다(역재생도 같은 프레임에 같은 값). 구간 밖은 0 이다. 언리얼 `FMovieSceneEasingSettings` 의 가중치와 같다.
          */
-        [[nodiscard]] float32 computeEaseWeight( float32 frame ) const;
+        [[nodiscard]] float32 computeEaseWeight( int32 frame ) const;
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
         [[nodiscard]] bool hasField( SequenceItemField field ) const;
         /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩 · 범위 밖이면 빈 글입니다(에디터가 칸을 표에서 그린다). */
@@ -318,8 +324,8 @@ namespace sw
         const utf8* getChannelName( uint32 channelIndex ) const;
         /** @brief 채널 수를 종류에 맞춥니다(모르는 종류는 그대로). 새로 생긴 채널은 키가 없습니다. */
         void fitChannelsToKind();
-        /** @brief @p frame 에 모든 채널의 키를 찍습니다(@p pArrValue 는 채널 수만큼). 그 프레임에 키가 있으면 값만 바꿉니다. */
-        void setKey( float32 frame, const float32* pArrValue, uint32 valueCount );
+        /** @brief @p frame 에 모든 채널의 키를 찍습니다. 그 프레임에 키가 있으면 값만 바꿉니다. @p values 의 수가 채널 수와 다르면 아무것도 찍지 않고 false 입니다(일부 채널만 찍힌 키를 남기지 않는다). */
+        [[nodiscard]] bool setKey( float32 frame, span<const float32> values );
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꿉니다). 범위 밖 채널이면 false 입니다. */
         bool setChannelKey( uint32 channelIndex, float32 frame, float32 value );
         /** @brief 모든 채널에서 @p frame 의 키를 지웁니다. 지운 키가 있으면 true 입니다. */
@@ -346,8 +352,8 @@ namespace sw
      * @class SequenceAsset
      * @brief 바인딩 · 구간 항목(클립, 이벤트, 카메라 컷 ...) · 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)을 담는 타임라인 에셋입니다.
      * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 모르는 종류 이름 · 읽지 못한 값 · 범위 밖 숫자는 오류).
-     *          키는 PROPERTY 이름이 기준이다. 읽은 뒤 프레임 번호의 범위(`kSequenceFrameLimit`) · 순서, 종류마다의 칸 · 채널 수, 바인딩 id(유일 · 있음)를 따로 보고,
-     *          커브는 시각 순으로 정렬해 자동 접선을 다시 센다.
+     *          키는 PROPERTY 이름이 기준이다. 읽은 뒤 개수 상한, 프레임 번호의 범위(`kSequenceFrameLimit`) · 순서, 항목 구간이 시퀀스 안인지 · 섞임 길이,
+     *          종류마다의 칸 · 채널 수, 렌즈 화각 키, 바인딩 id(유일 · 있음)를 따로 보고, 커브는 시각 순으로 정렬해 자동 접선을 다시 센다.
      */
     REFLECT()
     class SW_API SequenceAsset
@@ -410,7 +416,11 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
-        /** @brief 프레임 번호의 범위 · 순서와 종류 · 채널 수를 봅니다. 칸 · 바인딩도 본다. 어긋난 곳마다 오류를 남깁니다(로더의 검사). */
+        /**
+         * @brief 개수 상한, 프레임 번호의 범위 · 순서, 항목 구간과 섞임 길이, 종류 · 채널 수, 칸 · 바인딩을 봅니다. 어긋난 곳마다 오류를 남깁니다(로더의 검사).
+         * @details 항목 구간은 `[_frameMin, _frameMax]` 안이어야 한다(재생 범위 밖의 구간 부분은 들어가기 · 섞임 · 자막 길이가 어긋난다). 섞임은 머리 · 꼬리 각각이
+         *          구간 길이 이하다(둘이 겹치는 것은 곱으로 허용 — 언리얼 섹션 이징과 같다). 키 시각은 재생 범위 밖도 된다(범위 끝의 커브 모양을 정한다 — 언리얼과 같다).
+         */
         void validate( ValidationContext& context ) const;
         /** @brief 읽고 검사한 에셋의 커브를 시각 순으로 맞춥니다. 로더(`ReflectedXMLFile::finishAsset`)가 검사 뒤에 부르므로 읽기 입구가 따로 잇지 않습니다. 늘 true 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
@@ -437,10 +447,6 @@ namespace sw
         const SequenceTrackItem* findCameraCut( int32 frame ) const;
         /** @brief 카메라 컷(대기 뷰) · 스폰 항목의 프리롤 프레임입니다. 항목이 정하지 않았으면 시퀀스의 값입니다. */
         int32 getPrerollFrames( const SequenceTrackItem& item ) const;
-
-    private:
-        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 봅니다. */
-        void validateBindings( ValidationContext& context ) const;
     };
 } // namespace sw
 

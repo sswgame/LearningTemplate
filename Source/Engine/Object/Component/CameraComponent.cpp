@@ -4,6 +4,7 @@
 
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -118,6 +119,11 @@ namespace sw
 
     void CameraComponent::setFieldOfViewY( float32 fovRadians )
     {
+        if ( isFieldOfViewYInRange( fovRadians ) == false )
+        {
+            SW_LOG_ERROR_ID( "Camera.FieldOfViewOutOfRange", "Camera field of view %# radians is outside %#..%# - keeping %#", fovRadians, kMinFOVY, kMaxFOVY, _fovY.radians() );
+            return;
+        }
         if ( _fovY == Radians::fromRadians( fovRadians ) )
             return;
         _fovY = Radians::fromRadians( fovRadians );

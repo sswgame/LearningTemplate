@@ -57,9 +57,9 @@ SW_TEST_CASE( SequencerTest, KeyTrackSetKeyReplacesAndRemovesAcrossChannels )
     SW_REQUIRE_EQUAL( size_t( kSequenceTransformChannelCount ), track._listChannel.size() );
 
     float32 arrValue[kSequenceTransformChannelCount] = { 1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f };
-    track.setKey( 10.0f, arrValue, kSequenceTransformChannelCount );
+    SW_EXPECT_TRUE( track.setKey( 10.0f, arrValue ) );
     arrValue[0] = 5.0f;
-    track.setKey( 10.2f, arrValue, kSequenceTransformChannelCount ); // 반 프레임 안 — 같은 키
+    SW_EXPECT_TRUE( track.setKey( 10.2f, arrValue ) ); // 반 프레임 안 — 같은 키
     (void)track.setChannelKey( 1, 30.0f, 7.0f );                     // 채널 하나에만
 
     SW_EXPECT_EQUAL( size_t( 1 ), track._listChannel[0]._listKey.size() );
@@ -77,6 +77,22 @@ SW_TEST_CASE( SequencerTest, KeyTrackSetKeyReplacesAndRemovesAcrossChannels )
 }
 
 /**
+ * @brief [SequencerTest] 값 수가 채널 수와 다르면 키를 찍지 않는다 — 앞 채널만 찍힌 키가 남지 않는다
+ */
+SW_TEST_CASE( SequencerTest, SetKeyRefusesAValueCountOtherThanTheChannelCount )
+{
+    SequenceKeyTrack track{};
+    track._kind = SequenceTrackKind::CameraLens;
+    track.fitChannelsToKind();
+    const float32 arrValue[kSequenceTransformChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    SW_EXPECT_FALSE( track.setKey( 10.0f, span<const float32>( arrValue, 2 ) ) );
+    SW_EXPECT_FALSE( track.setKey( 10.0f, arrValue ) ); // 아홉 칸 — 렌즈는 다섯 채널
+    SW_EXPECT_FALSE( track.hasKeyAt( 10.0f ) );
+    SW_EXPECT_TRUE( track.setKey( 10.0f, span<const float32>( arrValue, kSequenceLensChannelCount ) ) );
+    SW_EXPECT_TRUE( track.findChannelKey( 4, 10.0f ).has_value() );
+}
+
+/**
  * @brief [SequencerTest] 키를 옮기면 모든 채널의 그 프레임 키가 함께 옮겨지고, 놓은 자리의 키는 덮인다(렌즈 트랙 — 채널 다섯)
  */
 SW_TEST_CASE( SequencerTest, MoveKeysCarriesEveryChannel )
@@ -86,7 +102,7 @@ SW_TEST_CASE( SequencerTest, MoveKeysCarriesEveryChannel )
     track.fitChannelsToKind();
     SW_REQUIRE_EQUAL( size_t( kSequenceLensChannelCount ), track._listChannel.size() );
     const float32 arrValue[kSequenceLensChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f };
-    track.setKey( 10.0f, arrValue, kSequenceLensChannelCount );
+    SW_EXPECT_TRUE( track.setKey( 10.0f, arrValue ) );
     (void)track.setChannelKey( 1, 20.0f, 9.0f );
 
     SW_EXPECT_TRUE( track.moveKeysAt( 10.0f, 20.0f ) );
@@ -136,6 +152,84 @@ SW_TEST_CASE( SequencerTest, OutOfRangeFrameNumbersAreRejected )
     SW_EXPECT_TRUE( asset._listItem.empty() );
     SW_EXPECT_EQUAL( 0, asset._frameMin );
     SW_EXPECT_EQUAL( 100, asset._frameMax );
+}
+
+/**
+ * @brief [SequencerTest] 프레임 한도는 2^24 다 — 그 위의 키 시각은 float32 로 정확한 정수가 아니어서 반 프레임 허용치로 키를 가를 수 없다
+ */
+SW_TEST_CASE( SequencerTest, FrameLimitKeepsKeyTimesExactInFloat32 )
+{
+    SW_EXPECT_LOG( "Sequence.FrameOutOfRange" );
+    static_assert( static_cast<int32>( static_cast<float32>( kSequenceFrameLimit - 1 ) ) == kSequenceFrameLimit - 1, "한도 안의 정수 프레임은 float32 로 정확하다" );
+    SequenceAsset asset;
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="16777216" _whenFinished="RestoreState" />)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="16777217" _whenFinished="RestoreState" />)" ) );
+    SW_EXPECT_EQUAL( 16777216, asset._frameMax );
+}
+
+/**
+ * @brief [SequencerTest] 항목 구간은 거꾸로일 수 없고 시퀀스 안이어야 하며, 머리 · 꼬리 섞임은 각각 구간 길이 이하다(둘이 겹치는 것은 된다)
+ */
+SW_TEST_CASE( SequencerTest, ItemSpansMustBeOrderedInsideAndFitTheirEase )
+{
+    SW_EXPECT_LOG( "Sequence.ItemFrameOrder" );
+    SW_EXPECT_LOG( "Sequence.ItemOutsideSequence" );
+    SW_EXPECT_LOG( "Sequence.ItemEaseTooLong" );
+    const auto makeXML = []( const utf8* pItemAttributes )
+    {
+        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Cue" _kind="Event" )";
+        xml += pItemAttributes;
+        xml += " /></_listItem></SequenceAsset>";
+        return xml;
+    };
+    SequenceAsset asset;
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="20" _end="10")" ) ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="90" _end="120")" ) ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="10" _end="20" _easeInFrames="11")" ) ) );
+    SW_EXPECT_TRUE( asset._listItem.empty() );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( makeXML( R"(_start="10" _end="20" _easeInFrames="8" _easeOutFrames="8")" ) ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listItem.size() );
+    SW_EXPECT_EQUAL( 11, asset._listItem[0].getFrameCount() );
+    SW_EXPECT_TRUE( asset._listItem[0].containsFrame( 20 ) );
+    SW_EXPECT_FALSE( asset._listItem[0].containsFrame( 21 ) );
+}
+
+/**
+ * @brief [SequencerTest] 항목 · 트랙 · 바인딩 수와 채널 키 수에 상한이 있다(모드 · 외부 XML 이 입력이다)
+ */
+SW_TEST_CASE( SequencerTest, EntryCountsAreCapped )
+{
+    SW_EXPECT_LOG( "Sequence.TooManyEntries" );
+    string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_listItem>)";
+    for ( uint32 itemIndex = 0; itemIndex <= kSequenceMaxItems; ++itemIndex )
+    {
+        xml += R"(<SequenceTrackItem _name="Cue" _kind="Event" _start="1" _end="2" />)";
+    }
+    xml += "</_listItem></SequenceAsset>";
+    SequenceAsset asset;
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( xml ) );
+    SW_EXPECT_TRUE( asset._listItem.empty() );
+}
+
+/**
+ * @brief [SequencerTest] 렌즈 트랙의 화각 키는 카메라가 받는 범위(`CameraComponent::kMinFOVY` .. `kMaxFOVY`) 안이어야 읽힌다
+ */
+SW_TEST_CASE( SequencerTest, LensFieldOfViewKeysMustBeInTheCameraRange )
+{
+    SW_EXPECT_LOG( "Sequence.LensFieldOfViewRange" );
+    const auto makeXML = []( const utf8* pFieldOfView )
+    {
+        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _nextBindingID="2" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="Cam" /></_listBinding>)"
+                     R"(<_listTrack><SequenceKeyTrack _name="Lens" _binding="1" _kind="CameraLens"><_listChannel><FloatCurve><_listKey><FloatCurveKey _time="0" _value=")";
+        xml += pFieldOfView;
+        xml += R"(" /></_listKey></FloatCurve><FloatCurve><_listKey /></FloatCurve><FloatCurve><_listKey /></FloatCurve><FloatCurve><_listKey /></FloatCurve>)"
+               R"(<FloatCurve><_listKey /></FloatCurve></_listChannel></SequenceKeyTrack></_listTrack></SequenceAsset>)";
+        return xml;
+    };
+    SequenceAsset asset;
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( "0" ) ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( "3.2" ) ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( makeXML( "0.8" ) ) );
 }
 
 /**

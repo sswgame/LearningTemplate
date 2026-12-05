@@ -135,8 +135,17 @@ namespace sw::editor
 
     bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
-        GameObject* pTarget = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
-        return SequenceTimelineUtil::readTrackValues( pTarget, track, pOutArrValue, valueCapacity );
+        GameObject*  pTarget      = SequenceTimelineUtil::findTarget( editor::getActiveObjectManager(), makeBindingView( asset, findBindingContext( documentPath ) ), track._binding );
+        const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
+        float64      arrValue[kSequenceMaxChannelCount]{};
+        if ( pOutArrValue == nullptr || valueCapacity < channelCount || SequenceTimelineUtil::readTrackValues( pTarget, track, arrValue, kSequenceMaxChannelCount ) == false )
+            return false;
+        // 키는 float32 커브다. 에디터는 읽은 값을 키로 찍으므로 여기서 줄인다.
+        for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
+        {
+            pOutArrValue[channelIndex] = static_cast<float32>( arrValue[channelIndex] );
+        }
+        return true;
     }
 
     void SequencerViewModel::applyPreviewFrame( const SequenceAsset& asset, string_view documentPath, const int32 frame )
@@ -149,7 +158,8 @@ namespace sw::editor
     void SequencerViewModel::releasePreview( const SequenceAsset& asset, string_view documentPath )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, makeBindingView( asset, findBindingContext( documentPath ) ), SequencerViewModelInternal::kDefaultFramesPerSecond, _preview._listSpan );
+        SequenceTimelineUtil::releaseSpans( pManager, asset, makeBindingView( asset, findBindingContext( documentPath ) ), SequencerViewModelInternal::kDefaultFramesPerSecond, 1.0f,
+                                            _preview._listSpan ); // 미리보기는 속도가 없다(`EditorViewportPreview::applySequenceFrame` 과 같다)
         _preview._cameraCut.reset();
     }
 

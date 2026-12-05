@@ -914,10 +914,12 @@ namespace sw::editor
         getEditRecorder().notifyEdited( "Edit Sequence Track" );
     }
 
-    void SequenceEditModel::addKey( SequenceKeyTrack& track, float32 frame, const float32* pArrValue, uint32 valueCount )
+    bool SequenceEditModel::addKey( SequenceKeyTrack& track, float32 frame, span<const float32> values )
     {
-        track.setKey( frame, pArrValue, valueCount );
+        if ( track.setKey( frame, values ) == false )
+            return false;
         getEditRecorder().notifyEdited( "Add Sequence Key" );
+        return true;
     }
 
     bool SequenceEditModel::removeKeysAt( SequenceKeyTrack& track, float32 frame )

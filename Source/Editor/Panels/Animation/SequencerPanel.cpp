@@ -916,7 +916,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bTargetFound == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSequencer", "KeyButton" ) } ) )
-                _document.addKey( track, frame, pArrCurrent, kSequenceMaxChannelCount );
+                (void)_document.addKey( track, frame, span<const float32>( pArrCurrent, track._listChannel.size() ) ); // 채널 수만큼 읽었다(`readTrackValues`)
         }
         EditorAutomationMarks::record( "sequencer.addKey" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddKeyTip" ) );

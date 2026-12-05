@@ -134,22 +134,22 @@ namespace sw
                 return pArrKeyed == nullptr || pArrKeyed[channelIndex];
             }
 
-            static void writeLens( CameraComponent& camera, const float32* pArrValue, const bool* pArrKeyed )
+            static void writeLens( CameraComponent& camera, const float64* pArrValue, const bool* pArrKeyed )
             {
                 if ( isChannelKeyed( pArrKeyed, 0 ) )
-                    camera.setFieldOfViewY( pArrValue[0] );
+                    camera.setFieldOfViewY( static_cast<float32>( pArrValue[0] ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
                 CameraDepthOfFieldValues lens = camera.getDepthOfField();
                 if ( isChannelKeyed( pArrKeyed, 1 ) )
-                    lens._focusDistance = MathUtil::max( pArrValue[1], 0.0f );
+                    lens._focusDistance = MathUtil::max( static_cast<float32>( pArrValue[1] ), 0.0f );
                 if ( isChannelKeyed( pArrKeyed, 2 ) )
-                    lens._aperture = MathUtil::max( pArrValue[2], 0.0f );
+                    lens._aperture = MathUtil::max( static_cast<float32>( pArrValue[2] ), 0.0f );
                 if ( isChannelKeyed( pArrKeyed, 1 ) || isChannelKeyed( pArrKeyed, 2 ) )
                     camera.setDepthOfField( lens );
                 float2 shift = camera.getLensShift();
                 if ( isChannelKeyed( pArrKeyed, 3 ) )
-                    shift._x = pArrValue[3];
+                    shift._x = static_cast<float32>( pArrValue[3] );
                 if ( isChannelKeyed( pArrKeyed, 4 ) )
-                    shift._y = pArrValue[4];
+                    shift._y = static_cast<float32>( pArrValue[4] );
                 if ( isChannelKeyed( pArrKeyed, 3 ) || isChannelKeyed( pArrKeyed, 4 ) )
                     camera.setLensShift( shift );
             }
@@ -160,14 +160,14 @@ namespace sw
                 CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
                 if ( pCamera == nullptr || track._listChannel.size() < kSequenceLensChannelCount )
                     return;
-                float32 arrValue[kSequenceLensChannelCount]{};
+                float64 arrValue[kSequenceLensChannelCount]{};
                 bool    arrKeyed[kSequenceLensChannelCount]{};
                 bool    bAnyKey = false;
                 for ( uint32 channelIndex = 0; channelIndex < kSequenceLensChannelCount; ++channelIndex )
                 {
                     const optional<float32> value = track._listChannel[channelIndex].evaluate( frame );
                     arrKeyed[channelIndex]        = value.has_value();
-                    arrValue[channelIndex]        = value.value_or( 0.0f );
+                    arrValue[channelIndex]        = static_cast<float64>( value.value_or( 0.0f ) );
                     bAnyKey                       = bAnyKey || value.has_value();
                 }
                 if ( bAnyKey )
@@ -218,6 +218,13 @@ namespace sw
         , _bActive{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    SequenceSpanContext::SequenceSpanContext( float32 framesPerSecond, float32 playRate )
+        : _framesPerSecond{ framesPerSecond }
+        , _playRate{ playRate }
+    {
+        SW_ASSERT( framesPerSecond > 0.0f && playRate != 0.0f );
     }
 
     SequencePlaybackState::SequencePlaybackState()
@@ -283,7 +290,7 @@ namespace sw
                 continue;
             const int32 windowStart = item._start - asset.getPrerollFrames( item );
             const bool  bInWindow   = windowStart <= frame && frame <= item._end;
-            const bool  bShown      = item._start <= frame && frame <= item._end;
+            const bool  bShown      = item.containsFrame( frame );
 
             size_t spawnedIndex = inoutListSpawned.size();
             for ( size_t index = 0; index < inoutListSpawned.size(); ++index )
@@ -489,7 +496,7 @@ namespace sw
         return true;
     }
 
-    bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float32* pOutArrValue, uint32 valueCapacity )
+    bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity )
     {
         const bool bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < SequenceKeyTrack::getChannelCount( track._kind );
         if ( bInvalidSampleRequest )
@@ -539,7 +546,7 @@ namespace sw
                 float64 number{ 0.0 };
                 if ( pProperty->readObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<const void*>( pComponent ), number ) == false ) // findTrackProperty 가 숫자 갈래를 확인했다
                     return false;
-                pOutArrValue[0] = static_cast<float32>( number );
+                pOutArrValue[0] = number;
                 return true;
             }
             case SequenceTrackKind::Count:
@@ -550,10 +557,12 @@ namespace sw
         return false;
     }
 
-    void SequenceTimelineUtil::writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float32* pArrValue )
+    void SequenceTimelineUtil::writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue )
     {
         if ( pTarget == nullptr || pArrValue == nullptr )
             return;
+        const auto toFloat3 = [pArrValue]( uint32 firstIndex )
+        { return float3{ static_cast<float32>( pArrValue[firstIndex] ), static_cast<float32>( pArrValue[firstIndex + 1] ), static_cast<float32>( pArrValue[firstIndex + 2] ) }; };
         switch ( track._kind )
         {
             case SequenceTrackKind::Transform:
@@ -561,16 +570,16 @@ namespace sw
                 SceneComponent* pScene = pTarget->getPrimarySceneComponent();
                 if ( pScene == nullptr )
                     return;
-                pScene->setZeroOriginPosition( float3{ pArrValue[0], pArrValue[1], pArrValue[2] } );
-                pScene->setLocalRotation( float3{ pArrValue[3], pArrValue[4], pArrValue[5] } );
-                pScene->setLocalScale( float3{ pArrValue[6], pArrValue[7], pArrValue[8] } );
+                pScene->setZeroOriginPosition( toFloat3( 0 ) );
+                pScene->setLocalRotation( toFloat3( 3 ) );
+                pScene->setLocalScale( toFloat3( 6 ) );
                 return;
             }
             case SequenceTrackKind::RigSlot:
             {
                 PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
                 if ( pModifier != nullptr )
-                    pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), pArrValue[0] );
+                    pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), static_cast<float32>( pArrValue[0] ) );
                 return;
             }
             case SequenceTrackKind::CameraLens:
@@ -587,7 +596,7 @@ namespace sw
                 if ( findTrackProperty( pTarget, track, pComponent, pProperty ) )
                 {
                     (void)pProperty->writeObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<void*>( pComponent ),
-                                                        static_cast<float64>( pArrValue[0] ) ); // findTrackProperty 가 숫자 갈래를 확인했다
+                                                        pArrValue[0] ); // findTrackProperty 가 숫자 갈래를 확인했다
                 }
                 return;
             }
@@ -616,7 +625,7 @@ namespace sw
                 continue;
             const SequenceSpanHandler& handler = *pInfo->_pSpanHandler;
             SequenceSpanState*         pState  = SequenceTimelineUtilInternal::findSpan( inoutListSpan, itemIndex );
-            const bool                 bInside = item._start <= frame && frame <= item._end;
+            const bool                 bInside = item.containsFrame( frame );
             const bool                 bWas    = pState != nullptr && pState->_bInside == SW_TRUE;
             if ( bInside == false && bWas == false )
                 continue;
@@ -629,15 +638,13 @@ namespace sw
                 inoutListSpan.emplace_back( itemIndex );
                 pState = &inoutListSpan.back();
             }
-            SequenceSpanContext context;
-            context._pManager        = pManager;
-            context._pAsset          = &asset;
-            context._pItem           = &item;
-            context._pTarget         = pTarget;
-            context._pState          = pState;
-            context._framesPerSecond = framesPerSecond;
-            context._playRate        = playRate;
-            context._frame           = frame;
+            SequenceSpanContext context( framesPerSecond, playRate );
+            context._pManager = pManager;
+            context._pAsset   = &asset;
+            context._pItem    = &item;
+            context._pTarget  = pTarget;
+            context._pState   = pState;
+            context._frame    = frame;
             if ( bInside && bWas == false )
             {
                 pState->_bInside = SW_TRUE;
@@ -657,7 +664,8 @@ namespace sw
         }
     }
 
-    void SequenceTimelineUtil::releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, vector<SequenceSpanState>& inoutListSpan )
+    void SequenceTimelineUtil::releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, float32 playRate,
+                                             vector<SequenceSpanState>& inoutListSpan )
     {
         for ( SequenceSpanState& state : inoutListSpan )
         {
@@ -668,17 +676,22 @@ namespace sw
             const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
             if ( pInfo == nullptr || pInfo->_pSpanHandler == nullptr || pInfo->_pSpanHandler->_pLeave == nullptr )
                 continue;
-            SequenceSpanContext context;
-            context._pManager        = pManager;
-            context._pAsset          = &asset;
-            context._pItem           = &item;
-            context._pTarget         = findTarget( pManager, bindings, item._binding );
-            context._pState          = &state;
-            context._framesPerSecond = framesPerSecond;
-            context._frame           = item._end + 1;
+            SequenceSpanContext context( framesPerSecond, playRate );
+            context._pManager = pManager;
+            context._pAsset   = &asset;
+            context._pItem    = &item;
+            context._pTarget  = findTarget( pManager, bindings, item._binding );
+            context._pState   = &state;
+            context._frame    = item._end + 1;
             pInfo->_pSpanHandler->_pLeave( context );
         }
         inoutListSpan.clear();
+    }
+
+    Duration SequenceTimelineUtil::toWallSeconds( int32 frames, float32 framesPerSecond, float32 playRate )
+    {
+        SW_ASSERT( framesPerSecond > 0.0f && playRate != 0.0f );
+        return Duration::fromSeconds( static_cast<float32>( frames ) / ( framesPerSecond * MathUtil::abs( playRate ) ) );
     }
 
     void SequenceTimelineUtil::captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outListRestore )

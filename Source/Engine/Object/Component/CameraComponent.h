@@ -113,7 +113,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kDefaultFOVY        = 0.70f;
+        static constexpr float32 kDefaultFOVY = 0.70f;
+        /** @brief 세로 화각의 범위(라디안)입니다. `_fovY` PROPERTY 의 Min · Max(도)와 같은 값이다. 0 이하 · π 이상은 투영 행렬이 뒤집히거나 무한이 된다. */
+        static constexpr float32 kMinFOVY            = 5.7f * MathUtil::kDegreeToRadian;
+        static constexpr float32 kMaxFOVY            = 179.9f * MathUtil::kDegreeToRadian;
         static constexpr float32 kDefaultNearZ       = 0.1f;
         static constexpr float32 kDefaultFarZ        = 100.0f;
         static constexpr float32 kDefaultOrthoHeight = 10.0f;
@@ -148,7 +151,9 @@ namespace sw
         /** @brief 카메라 역할을 반환합니다. */
         CameraRole getRole() const { return _role; }
 
-        /** @brief 수직 시야각(라디안)을 설정합니다. */
+        /** @brief @p fovRadians 가 `[kMinFOVY, kMaxFOVY]` 안인지입니다(NaN 은 밖). 키 · 프리셋 데이터를 읽을 때 같은 범위로 거절한다. */
+        static constexpr bool isFieldOfViewYInRange( float32 fovRadians ) { return kMinFOVY <= fovRadians && fovRadians <= kMaxFOVY; }
+        /** @brief 수직 시야각(라디안)을 설정합니다. 범위(`isFieldOfViewYInRange`) 밖이면 오류를 남기고 지금 값을 둡니다. 시퀀스 렌즈 키 · 카메라 포즈 · 에디터가 모두 이 길로 쓴다. */
         void setFieldOfViewY( float32 fovRadians );
         /** @brief 수직 시야각(라디안)을 반환합니다. */
         float32 getFieldOfViewY() const { return _fovY.radians(); }
