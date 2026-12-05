@@ -120,6 +120,12 @@
         "outfitatlases": "의상 아틀라스 산출물",
         "visemes": "입모양 산출물"
     },
+    "_rawFolders": {
+        "models": "모델 임포트 원본과 곁 파일(.bin · .clips.json) — Content_Raw/<도메인>/[<소유자>/]models/",
+        "textures": "텍스처 임포트 원본",
+        "heightfields": "하이트필드 임포트 원본",
+        "outfitatlases": "의상 아틀라스 임포트 원본"
+    },
     "_exemptFolders": {
         "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹 · 골든을 곁에 둔다(쿠킹 규칙 · CTest 체인 · 골든이 game.<팩>.<이름> 에 묶여 있다)",
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"

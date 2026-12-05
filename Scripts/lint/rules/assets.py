@@ -204,16 +204,17 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     접미사가 표에 있으면 그 폴더, 이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다. 게임 팩 뿌리(소유자 없음)에는 `_packRoot` 에 적은 것만 둔다.
     """
     segments = path.split("/")
-    if segments[0] != CONTENT_FOLDER or path.endswith(".meta") or len(segments) < 3:
+    if segments[0] not in (CONTENT_FOLDER, CONTENT_RAW_FOLDER) or path.endswith(".meta") or len(segments) < 3:
         return None
+    is_raw = segments[0] == CONTENT_RAW_FOLDER   # 원본 트리는 같은 상대 경로의 임포트 종류 폴더(`_rawFolders`)에만 둔다
     owner_domain = segments[1] in table["_ownerDomains"]
     domain_length = 3 if owner_domain else 2
     rest = segments[domain_length:]
     asset_id = "/".join(segments[1:])
-    if len(rest) < 2 or any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"]):
+    if len(rest) < 2 or (not is_raw and any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"])):
         return None   # 도메인 뿌리 파일(credits.md · *.sources.json)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
-    set_folder = {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
+    set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
     domain = "/".join(segments[1:domain_length])
     owner = ""
     if rest[0] not in set_folder:
@@ -223,7 +224,7 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
         if len(rest) < 2 or rest[0] not in set_folder:
             return f"{path}: 소유자 '{owner}' 아래 '{rest[0] if len(rest) > 1 else rest[-1]}' 는 형식 폴더가 아니다({CONTENT_FOLDERS_PATH})"
     folder = rest[0]
-    if folder in table["_exemptFolders"]:
+    if is_raw or folder in table["_exemptFolders"]:
         return None
     if owner_domain and not owner:
         pack_relative = "/".join(rest)
@@ -254,7 +255,7 @@ class PlacementPart(RulePart):
         return {path: problem for path in list_path if (problem := find_placement_problem(path, table))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        list_path = scope.select((CONTENT_FOLDER,))
+        list_path = scope.select((CONTENT_FOLDER, CONTENT_RAW_FOLDER))
         map_problem = self.find_problems(list_path)
         baseline = Baseline.load(self.root, self.id)
         map_old = read_staged_renames(self.root, scope) if list_path else {}
@@ -265,7 +266,7 @@ class PlacementPart(RulePart):
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
             table = read_table(self.root, CONTENT_FOLDERS_PATH)
-            set_pack_relative = {"/".join(path.split("/")[3:]) for path in list_path if path.split("/")[1] in table["_ownerDomains"]}
+            set_pack_relative = {"/".join(path.split("/")[3:]) for path in list_path if path.split("/")[0] == CONTENT_FOLDER and path.split("/")[1] in table["_ownerDomains"]}
             list_problem += [f"{CONTENT_FOLDERS_PATH}: 낡은 _packRoot '{key}' — 팩 뿌리에 맞는 파일이 없다, 줄을 지운다" for key in table["_packRoot"]
                              if not any(relative == key or (key.endswith("/") and relative.startswith(key)) for relative in set_pack_relative)]
         return list_problem
@@ -273,13 +274,14 @@ class PlacementPart(RulePart):
     def self_check(self) -> None:
         table = {"_ownerDomains": ["game", "dlc"], "_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
                  "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models_raw": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
-                 "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}}
-        list_pass = ["Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
+                 "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}, "_rawFolders": {"textures": "", "models": ""}}
+        list_pass = ["Content_Raw/game/p/textures/a.png", "Content_Raw/game/p/arena/models/a.glb", "Content_Raw/common/textures/ui/a.png", "Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
                      "Content/game/p/arena/models_raw/a.clips.json", "Content/game/p/automation/x/a.scene.xml", "Content/engine/textures/test/a.sprite.xml",
                      "Content/game/p/data/game.settings.xml", "Content/game/p/input/a.input.xml", "Content/common/sounds/a.ogg", "Content/game/p/arena/maps/a.scene.xml.meta"]
         assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
         list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/p/data/other.xml",
-                     "Content/game/p/arena/stuff/a.xml", "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml"]
+                     "Content/game/p/arena/stuff/a.xml", "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml",
+                     "Content_Raw/common/data/a.png", "Content_Raw/game/p/arena/maps/a.png", "Content/game/p/arena/textures_raw/a.png"]
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
@@ -298,4 +300,4 @@ class AssetsRule(LintRule):
     def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
         """배치는 경로만 보므로 `inspect` 결과가 아니라 범위의 경로로 센다."""
         part = next(part for part in self.list_part if isinstance(part, PlacementPart))
-        return {path: {PLACEMENT: 1} for path in part.find_problems(scope.select((CONTENT_FOLDER,)))}
+        return {path: {PLACEMENT: 1} for path in part.find_problems(scope.select((CONTENT_FOLDER, CONTENT_RAW_FOLDER)))}
