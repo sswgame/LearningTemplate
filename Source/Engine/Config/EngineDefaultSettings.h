@@ -144,9 +144,11 @@ namespace sw
                 return nullptr;
             return pLoaded;
         }
+        /** @brief 템플릿 인자로 쓰는 판정입니다. 내보낸 함수(`isSourceTree`)의 주소는 다른 모듈에서 상수가 아니라(dllimport) 이 인라인 함수를 거친다. */
+        static bool isNeeded() { return EngineDefaultSettingsRegistrar::isSourceTree(); }
     };
 
     /** @brief 소스 트리 프로세스만 기동 때 읽는 프로젝트 개발 정책 파일 형식 @p T 의 창구입니다(`ProjectDevSettingsLoader`). */
     template <typename T>
-    using ProjectDevSettings = EngineStartupSettings<T, &ProjectDevSettingsLoader<T>::load, &EngineDefaultSettingsRegistrar::isSourceTree>;
+    using ProjectDevSettings = EngineStartupSettings<T, &ProjectDevSettingsLoader<T>::load, &ProjectDevSettingsLoader<T>::isNeeded>;
 } // namespace sw
