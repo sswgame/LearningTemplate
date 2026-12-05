@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 
 #include <cstring>
 #include <limits>
@@ -17,9 +18,8 @@ namespace sw
     {
         struct BitStreamInternal
         {
-            static constexpr int32  kMaxByteCount        = 0x7FFFFFFF / 8; ///< 비트 위치가 int32 라 읽을 수 있는 바이트 상한
-            static constexpr int32  kLastVarUintShift    = 63;             ///< 가변 정수의 10번째 묶음 자리 — 1 비트만 남는다
-            static constexpr uint32 kLastVarUintOverBits = 0x7Eu;          ///< 그 묶음에서 켜지면 64 비트를 넘는 비트들
+            static constexpr int32  kLastVarUintShift    = 63;    ///< 가변 정수의 10번째 묶음 자리 — 1 비트만 남는다
+            static constexpr uint32 kLastVarUintOverBits = 0x7Eu; ///< 그 묶음에서 켜지면 64 비트를 넘는 비트들
 
             /** @brief 양자화 간격입니다. 0 이하의 간격으로 나누지 않게 아래를 막습니다. */
             static float32 computeQuantizeStep( float32 resolution ) { return MathUtil::max( MathUtil::kEpsilon, resolution ); }
@@ -106,6 +106,17 @@ namespace sw
         wipeIfSecret();
     }
 
+    BitWriter::BitWriter( BitWriter&& other ) noexcept
+        : _buffer{ std::move( other._buffer ) }
+        , _bitCount{ other._bitCount }
+        , _bFailed{ other._bFailed }
+        , _bSecret{ other._bSecret }
+    {
+        other._buffer.clear();
+        other._bitCount = 0;
+        other._bFailed  = SW_FALSE;
+    }
+
     BitWriter& BitWriter::operator=( const BitWriter& other )
     {
         if ( this != &other )
@@ -162,7 +173,7 @@ namespace sw
     {
         const bool bValidBitCount = 0 <= bitCount && bitCount <= BitMath::kMaxBitsPerCall;
         SW_CHECK_INDEX_OR_END( bitCount, BitMath::kMaxBitsPerCall );
-        if ( bValidBitCount == false )
+        if ( bValidBitCount == false || WriteLimits::canAppendBits( _bitCount, bitCount ) == false )
         {
             _bFailed = SW_TRUE;
             return;
@@ -257,8 +268,15 @@ namespace sw
 
     void BitWriter::writeBytes( const uint8* pData, int32 byteCount )
     {
-        if ( byteCount <= 0 )
+        if ( byteCount == 0 )
             return;
+        // 비트로 바꾸기 전에 64 비트로 넓힌다 — `byteCount * 8` 은 2^28 부터 int32 를 넘친다.
+        const bool bWritable = byteCount > 0 && pData != nullptr && WriteLimits::canAppendBits( _bitCount, int64{ byteCount } * 8 );
+        if ( bWritable == false )
+        {
+            _bFailed = SW_TRUE;
+            return;
+        }
         if ( ( _bitCount & 7 ) == 0 )
         {
             // 바이트 경계 — 통째로 복사한다.
@@ -325,8 +343,11 @@ namespace sw
     void BitWriter::overwriteByte( int32 byteIndex, uint8 value )
     {
         SW_CHECK_INDEX_OR_END( byteIndex, static_cast<int32>( _buffer.size() ) );
-        if ( 0 <= byteIndex && byteIndex < static_cast<int32>( _buffer.size() ) && ( byteIndex + 1 ) * 8 <= _bitCount )
+        // 다 쓴 바이트만 바꾼다(끝 바이트의 남은 비트는 다음 쓰기가 채운다). 밖이면 머리 칸이 빈 채로 나가지 않게 실패로 남긴다.
+        if ( 0 <= byteIndex && byteIndex < _bitCount / 8 )
             _buffer[static_cast<size_t>( byteIndex )] = value;
+        else
+            _bFailed = SW_TRUE;
     }
 
     // ------------------------------------------------------------------------------
@@ -334,7 +355,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     BitReader::BitReader( const uint8* pData, int32 byteCount )
         : _pData{ pData }
-        , _bitCapacity{ MathUtil::clamp( byteCount, 0, BitStreamInternal::kMaxByteCount ) * 8 }
+        , _bitCapacity{ MathUtil::clamp( byteCount, 0, ReadLimits::kMaxBitStreamByteCount ) * 8 }
         , _bitPosition{ 0 }
         , _bOverflow{ SW_FALSE }
     {
@@ -413,7 +434,7 @@ namespace sw
         const float32 value = readFloatBits();
         if ( hasFailed() )
             return 0.0f;
-        if ( MathUtil::isFinite( value ) == false )
+        if ( ReadLimits::isFinite( value ) == false )
         {
             _bOverflow = SW_TRUE; // 쓰는 쪽은 유한한 값만 보내므로 깨진(또는 꾸민) 데이터다
             return 0.0f;

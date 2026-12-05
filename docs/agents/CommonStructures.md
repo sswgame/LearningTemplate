@@ -22,6 +22,7 @@
 | 글자 종류(영문자 · 숫자 · 허용 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` 손 비교 |
 | 절대 경로 글인가(드라이브 · UNC · `/`) | `AbsolutePath::isStrictAbsolute`, 드라이브 표기는 `PathRules::hasDrivePrefix` | Core/Path/AbsolutePath.h · PathRules.h | `folder[1] == ':'` 손 판정 |
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
+| 바깥 바이트의 개수 · 바이트 · 깊이 상한, 읽은 실수의 유한 검사, 길이 접두 좁히기 | `ReadLimits` · `WriteLimits` · `narrowLength` | Core/Serialization/ReadLimits.h | 읽기기마다 손 개수 검사 · 손 NaN 검사, `static_cast<uint32>( size )` 길이 접두 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |

@@ -45,7 +45,7 @@ SW_TEST_CASE( LayoutFieldCodecTest, BrokenTextIsRefused )
     SW_EXPECT_TRUE( LayoutTextRoundTrip::run( string_view( "nul\0byte", 8 ), 64, 64, read ) == LayoutReadResult::InvalidText );
 }
 
-/** @brief [LayoutFieldCodecTest] 상한을 넘으면 OutOfRange, 스트림이 모자라도 글자 검사가 먼저 오판하지 않는다 */
+/** @brief [LayoutFieldCodecTest] 상한을 넘으면 OutOfRange, 남은 비트에 담기지 않는 길이는 글자를 읽기 전에 Truncated 다(글자 검사가 먼저 오판하지 않는다) */
 SW_TEST_CASE( LayoutFieldCodecTest, BoundsComeBeforeText )
 {
     string read;
@@ -55,8 +55,49 @@ SW_TEST_CASE( LayoutFieldCodecTest, BoundsComeBeforeText )
     SW_REQUIRE_TRUE( LayoutFieldCodec::writeString( writer, "abcdefgh", 64 ) );
     const vector<uint8> bytes = writer.getBytes();
     BitReader           reader( bytes.data(), 2 ); // 글자 중간에서 끊겼다
-    SW_EXPECT_TRUE( LayoutFieldCodec::readString( reader, 64, read ) == LayoutReadResult::Ok );
-    SW_EXPECT_TRUE( reader.hasFailed() ); // 끊김은 코덱 끝의 넘침 검사가 Truncated 로 돌려준다
+    read = "kept";
+    SW_EXPECT_TRUE( LayoutFieldCodec::readString( reader, 64, read ) == LayoutReadResult::Truncated );
+    SW_EXPECT_EQUAL( string( "kept" ), read ); // 길이만큼 자리를 잡기 전에 멈췄다
+}
+
+/**
+ * @brief [LayoutFieldCodecTest] 상한이 커도 위조된 개수는 남은 비트로 먼저 걸러 자리를 잡지 않는다. 원소가 0 비트일 수 있으면(최소 비트 0) 상한만 본다
+ * @details 변이: 남은 비트 검사를 빼면 개수 1000000 이 Ok 로 나와 그만큼 자리를 잡는다.
+ */
+SW_TEST_CASE( LayoutFieldCodecTest, CraftedCountIsRefusedBeforeAllocation )
+{
+    constexpr uint32 kMaxCount = 1u << 20;
+    BitWriter        writer;
+    SW_REQUIRE_TRUE( LayoutFieldCodec::writeCount( writer, 1000000, kMaxCount ) );
+    const vector<uint8> bytes = writer.getBytes();
+    uint32              count = 0;
+    {
+        BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+        SW_EXPECT_TRUE( LayoutFieldCodec::readCount( reader, kMaxCount, 1, count ) == LayoutReadResult::Truncated );
+        SW_EXPECT_EQUAL( 0u, count );
+    }
+    {
+        BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+        SW_EXPECT_TRUE( LayoutFieldCodec::readCount( reader, kMaxCount, 0, count ) == LayoutReadResult::Ok );
+        SW_EXPECT_EQUAL( 1000000u, count );
+    }
+}
+
+/** @brief [LayoutFieldCodecTest] 한쪽 경계만 적은 실수 칸도 무한대 · NaN 을 거절한다(다른 쪽 경계가 무한대라 범위 비교만으로는 통과한다) */
+SW_TEST_CASE( LayoutFieldCodecTest, OneSidedBoundRefusesInfinity )
+{
+    BitWriter rejected;
+    SW_EXPECT_FALSE( LayoutFieldCodec::writeBoundedFloat32( rejected, std::numeric_limits<float32>::infinity(), 0.0, LayoutFieldCodec::kNoUpperFloatBound ) );
+    SW_EXPECT_FALSE( LayoutFieldCodec::writeBoundedFloat64( rejected, std::numeric_limits<float64>::infinity(), 0.0, LayoutFieldCodec::kNoUpperFloatBound ) );
+    SW_EXPECT_EQUAL( 0, rejected.getBitCount() );
+
+    BitWriter writer;
+    writer.writeFloat( std::numeric_limits<float32>::infinity() );
+    const vector<uint8> bytes = writer.getBytes();
+    BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+    float32             value = 1.0f;
+    SW_EXPECT_TRUE( LayoutFieldCodec::readBoundedFloat32( reader, 0.0, LayoutFieldCodec::kNoUpperFloatBound, value ) == LayoutReadResult::OutOfRange );
+    SW_EXPECT_EQUAL( 1.0f, value );
 }
 
 /**

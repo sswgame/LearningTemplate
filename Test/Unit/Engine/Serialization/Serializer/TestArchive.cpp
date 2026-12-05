@@ -94,6 +94,38 @@ SW_TEST_CASE( ArchiveTest, ReadFiniteFloatsRefusesNonFinite )
 }
 
 /**
+ * @brief [ArchiveTest] bool 은 0 · 1 바이트만 받는다. 다른 바이트(손상 · 위조 세이브)는 false 와 오류다
+ * @details 변이: 바이트를 `bool` 에 그대로 복사하면 2 가 정의 없는 `bool` 이 되고 오류도 없다.
+ */
+SW_TEST_CASE( ArchiveTest, BoolReadRefusesBytesOtherThanZeroAndOne )
+{
+    sw::Archive writer;
+    writer << true << false << uint8{ 2 };
+    sw::Archive reader( writer.getData(), writer.getSize() );
+    bool        first  = false;
+    bool        second = true;
+    reader >> first >> second;
+    SW_EXPECT_TRUE( first );
+    SW_EXPECT_FALSE( second );
+    SW_EXPECT_TRUE( reader.isOk() );
+    bool craftedFlag = true;
+    reader >> craftedFlag;
+    SW_EXPECT_FALSE( craftedFlag );
+    SW_EXPECT_TRUE( reader.isError() );
+}
+
+/**
+ * @brief [ArchiveTest] uint32 길이 접두에 담기지 않는 섹션은 잘라 쓰지 않고 아무것도 쓰지 않은 채 오류다(길이와 본문이 어긋난 스트림을 만들지 않는다)
+ */
+SW_TEST_CASE( ArchiveTest, OversizedSectionIsNotTruncated )
+{
+    sw::Archive writer;
+    writer.writeSection( nullptr, uint64{ 1 } << 32 ); // 잘라 쓰면 길이 0 으로 "성공" 할 크기
+    SW_EXPECT_TRUE( writer.isError() );
+    SW_EXPECT_EQUAL( 0ull, writer.getSize() );
+}
+
+/**
  * @brief [ArchiveTest] Archive 바이너리 기본 타입 직렬화/역직렬화
  */
 SW_TEST_CASE( ArchiveTest, MemoryArchiveBinarySerialization )
@@ -366,9 +398,9 @@ SW_TEST_CASE( ArchiveTest, ArchiveSubArchiveAndSectionSlice )
     const sw::string sectionA = "HeaderSection_01";
     const sw::string sectionB = "PayloadBodySection_02_With_More_Data";
 
-    writeArch.writeSection( sectionA.data(), static_cast<uint32>( sectionA.size() ) );
+    writeArch.writeSection( sectionA.data(), sectionA.size() );
     writeArch.writeSection( nullptr, 0 ); // 빈 섹션
-    writeArch.writeSection( sectionB.data(), static_cast<uint32>( sectionB.size() ) );
+    writeArch.writeSection( sectionB.data(), sectionB.size() );
 
     sw::Archive readArch( writeArch.getData(), writeArch.getSize() );
 

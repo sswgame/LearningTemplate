@@ -246,7 +246,7 @@ namespace sw
             vector<uint8> bytes;
             SceneDocument::writeSavedNodes( group._bBuilt ? listCaptured : ( bHeld ? group._listHeldNode : vector<SceneDocument::SceneObjectNode>{} ), bytes );
             arch << static_cast<uint8>( bHeld ? 1u : 0u );
-            arch.writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
+            arch.writeSection( bytes.data(), bytes.size() );
         }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }

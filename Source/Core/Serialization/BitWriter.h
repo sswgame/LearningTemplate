@@ -82,7 +82,8 @@ namespace sw
         ~BitWriter();
 
         BitWriter( const BitWriter& ) = default;
-        BitWriter( BitWriter&& )      = default;
+        // 이동된 원본은 빈 쓰개다(비트 수 · 실패도 비운다). `= default` 는 버퍼만 비워 원본에 다시 쓰면 앞에 0 비트가 깔렸다.
+        BitWriter( BitWriter&& other ) noexcept;
         // 대입은 받는 쪽이 비밀 쓰개면 옛 바이트를 지운 뒤 받고, 한 번 비밀이면 비밀로 남는다
         BitWriter& operator=( const BitWriter& other );
         BitWriter& operator=( BitWriter&& other ) noexcept;
@@ -90,7 +91,8 @@ namespace sw
         /**
          * @brief @p value 의 낮은 @p bitCount 비트를 씁니다. @p bitCount 는 0 ~ `BitMath::kMaxBitsPerCall` 입니다.
          * @details 범위 밖이면 32 로 잘라 쓰지 않습니다 — 잘라 쓰면 쓰는 쪽이 센 비트 수(예산 · 받는 쪽의 읽기)와 스트림이 조용히 어긋납니다.
-         *          단언으로 멈추고, 단언이 없는 구성에서는 아무것도 쓰지 않고 `hasFailed` 를 세웁니다.
+         *          단언으로 멈추고, 단언이 없는 구성에서는 아무것도 쓰지 않고 `hasFailed` 를 세웁니다. 스트림이 `WriteLimits::kMaxBitStreamBitCount` 를
+         *          넘게 되는 쓰기도 같다(비트 수가 int32 라 넘치면 정의되지 않은 동작이고, 읽는 쪽도 그 크기를 받지 않는다).
          */
         void writeBits( uint32 value, int32 bitCount );
         /**
@@ -123,6 +125,7 @@ namespace sw
         void writeVarUint( T value ) = delete;
         template <typename T, std::enable_if_t<std::is_unsigned_v<T>, int> = 0>
         void writeVarInt( T value ) = delete;
+        /** @brief @p byteCount 바이트를 씁니다. 음수 · 데이터 없음(`nullptr`) · 스트림 상한을 넘는 길이는 쓰지 않고 `hasFailed` 를 세웁니다. */
         void writeBytes( const uint8* pData, int32 byteCount );
         /** @brief 길이(가변 정수) + 바이트입니다. 받는 쪽은 `readBlob` 에 상한을 준다 — 쓰는 쪽도 그 상한을 지킨다. */
         void writeBlob( const uint8* pData, int32 byteCount );
@@ -137,12 +140,12 @@ namespace sw
          * @details 크기를 따로 세는 함수(쓰기와 짝을 손으로 맞추는)를 두지 않으려는 것이다. 지금보다 큰 값이나 음수는 단언으로 멈추고 아무것도 하지 않습니다.
          */
         void truncate( int32 bitCount );
-        /** @brief 이미 쓴 바이트 하나를 바꿉니다(보낼 때 정해지는 머리 칸). 쓰지 않은 자리면 아무 일도 없습니다. */
+        /** @brief 이미 쓴 바이트 하나를 바꿉니다(보낼 때 정해지는 머리 칸). 쓰지 않은 자리면 쓰는 쪽 결함이라 바꾸지 않고 `hasFailed` 를 세웁니다. */
         void overwriteByte( int32 byteIndex, uint8 value );
 
         int32 getBitCount() const { return _bitCount; }
         int32 getByteCount() const { return ( _bitCount + 7 ) / 8; }
-        /** @brief 쓸 수 없는 비트 수를 받은 적이 있으면 true 입니다(`writeBits`). `clear` · `releaseBytes` 가 지웁니다. */
+        /** @brief 쓸 수 없는 값(비트 수 · 스트림 상한 · 쓰지 않은 자리)을 받은 적이 있으면 true 입니다. `clear` · `releaseBytes` 가 지웁니다. */
         bool hasFailed() const { return _bFailed != SW_FALSE; }
         /** @brief 마지막 바이트의 남은 비트는 0 입니다. */
         const vector<uint8>& getBytes() const { return _buffer; }

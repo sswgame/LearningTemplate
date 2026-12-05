@@ -484,7 +484,7 @@ namespace sw
                 _pScene->captureCellNodes( pSubLevel->_listObjectID, listCaptured );
             vector<uint8> bytes;
             SceneDocument::writeSavedNodes( bLoaded ? listCaptured : pSubLevel->_listNode, bytes );
-            arch.writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
+            arch.writeSection( bytes.data(), bytes.size() );
             arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
         }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );

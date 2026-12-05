@@ -74,7 +74,7 @@ namespace sw
                     if constexpr ( std::is_same_v<T, MinigameSuspendedScene> )
                     {
                         writeScene( arch, value._scenePath );
-                        arch.writeSection( value._saveSnapshot.data(), static_cast<uint32>( value._saveSnapshot.size() ) );
+                        arch.writeSection( value._saveSnapshot.data(), value._saveSnapshot.size() );
                     }
                     else if constexpr ( std::is_same_v<T, MinigameSubLevelReturn> )
                     {

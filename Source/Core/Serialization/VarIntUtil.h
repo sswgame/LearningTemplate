@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ReadLimits.h"
 
 namespace sw
 {
@@ -22,19 +23,7 @@ namespace sw
         //
         // 주의: 32비트 디코더가 `static_cast` 로 자르면 범위 밖 값을 조용히 잘라 망가진 아카이브가 거부되지 않고 엉뚱하게
         // 읽힌다(`Archive::readPooledString` 의 `poolID >= getCount()` 검사는 0x1'0000'0000+n 이 n 으로 잘린 뒤에 보므로 통과한다).
-        // `narrowToUint32` · `narrowToInt32` 가 실제로 거른다.
-
-        /**
-         * @brief 64비트 값이 uint32 에 손실 없이 들어갈 때만 옮깁니다.
-         * @return 범위를 벗어나면 false 이고, 그때 outValue 는 그대로 둡니다.
-         */
-        static bool narrowToUint32( uint64 value, uint32& outValue )
-        {
-            if ( value > static_cast<uint64>( std::numeric_limits<uint32>::max() ) )
-                return false;
-            outValue = static_cast<uint32>( value );
-            return true;
-        }
+        // `narrowLength<uint32>`(ReadLimits.h) · `narrowToInt32` 가 실제로 거른다.
 
         /**
          * @brief 64비트 값이 int32 에 손실 없이 들어갈 때만 옮깁니다.
@@ -126,8 +115,10 @@ namespace sw
             if ( decodeVarUint64( pData, dataSize, currentOffset, value64 ) == false )
                 return false;
             // 범위를 벗어나면 오프셋도 되돌린다 — 실패한 읽기가 스트림을 먹고 가면 안 된다.
-            if ( narrowToUint32( value64, outValue ) == false )
+            const optional<uint32> narrowValue = narrowLength<uint32>( value64 );
+            if ( narrowValue.has_value() == false )
                 return false;
+            outValue    = *narrowValue;
             inoutOffset = currentOffset;
             return true;
         }

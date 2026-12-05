@@ -52,7 +52,7 @@ namespace sw
             {
                 vector<uint8> bytes;
                 SceneDocument::writeSavedNodes( listNode, bytes );
-                arch.writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
+                arch.writeSection( bytes.data(), bytes.size() );
             }
 
             /** @brief `writeNodes` 의 짝입니다. */
