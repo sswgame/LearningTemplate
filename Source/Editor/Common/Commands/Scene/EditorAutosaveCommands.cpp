@@ -726,16 +726,8 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::isInsideSessionFolder( const AbsolutePath& autosaveRoot, const AbsolutePath& path )
     {
-        string relative;
-        if ( FileUtil::makeRelativePath( autosaveRoot, path, relative ) == false )
-            return false;
-        const vector<string_view> listPart = StringUtil::split( relative, "/", StringUtil::kSplitDropEmpty );
-        for ( const string_view part : listPart )
-        {
-            if ( part == ".." || part == "." )
-                return false;
-        }
-        return listPart.size() >= 2; // 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다
+        // 세션 폴더 아래 한 층 더(사본 자리)여야 한다 — 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다. 지우기라 링크를 푼 실제 경로로도 본다.
+        return FileUtil::isPathUnderFolder( autosaveRoot, path ) && FileUtil::isPathUnderFolder( autosaveRoot, path.getParent() );
     }
 
     uint32 EditorAutosaveCommands::getWrittenSnapshotCount()

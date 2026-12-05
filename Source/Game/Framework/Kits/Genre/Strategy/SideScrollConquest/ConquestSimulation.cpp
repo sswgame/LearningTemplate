@@ -305,11 +305,11 @@ namespace sw
                 if ( io.isReading() )
                     io.check( VectorUtil::contains( building._pDef->_listTrainable, unitID ) && _pCatalog->findUnit( unitID ) != nullptr );
             } );
-            io.value( building._cycleProgress );
+            io.value( building._cycle );
             io.value( building._trainProgress );
             io.value( building._siteIndex );
             io.value( building._workers );
-            if ( io.check( 0 <= building._siteIndex && building._siteIndex < siteCount && 0 <= building._workers && building._workers <= building._pDef->_workerSlots && 0.0f <= building._cycleProgress && 0.0f <= building._trainProgress ) == false )
+            if ( io.check( 0 <= building._siteIndex && building._siteIndex < siteCount && 0 <= building._workers && building._workers <= building._pDef->_workerSlots && 0.0f <= building._trainProgress ) == false )
                 return;
             if ( io.isReading() )
             {
@@ -733,11 +733,10 @@ namespace sw
             const ConquestBuildingDef& def = *building._pDef;
             if ( def._produces.empty() == false && building._workers > 0 )
             {
-                building._cycleProgress += deltaTime;
-                const float32 cycleTime = def._cycleTimeSeconds.toSecondsFloat32();
-                while ( building._cycleProgress >= cycleTime )
+                building._cycle.add( deltaTime / def._cycleTimeSeconds.toSecondsFloat32() ); // 주기 길이는 데이터 하한(0.1 초)이 있다
+                const int32 cycleCount = building._cycle.takeWhole();
+                for ( int32 cycleIndex = 0; cycleIndex < cycleCount; ++cycleIndex )
                 {
-                    building._cycleProgress -= cycleTime;
                     const int32 amount = def._amountPerWorker * building._workers;
                     _resource.addValue( def._produces, static_cast<float32>( amount ) );
                     pushEvent( ConquestEvent::Kind::ResourceProduced, def._produces, amount, kConquestPlayerTeam );

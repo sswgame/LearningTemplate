@@ -169,8 +169,10 @@ namespace sw
     /**
      * @struct RateAccumulator
      * @brief 초당(또는 스텝당) 분수 비율을 쌓아 정수 발생으로 바꿉니다.
-     * @details 손님 도착이나 분당 운영비처럼 한 스텝에 1 보다 작은 양이 쌓이는 곳에 쓴다.
+     * @details 손님 도착이나 분당 운영비처럼 한 스텝에 1 보다 작은 양이 쌓이는 곳에 쓴다. 거리 · 시간을 단위 길이로 나눠 쌓으면 걸음 수 · 생산 주기 수도 센다
+     *          (`add( walked / stepLength )` — 단위 길이로 빼는 손 고리는 큰 세이브 값에서 끝나지 않는다).
      *          남은 분수는 다음 스텝으로 넘어가므로, 긴 시간 동안의 합은 프레임률과 스텝 크기에 상관없이 비율 × 시간과 같다.
+     *          상태 코덱(`StateIO::value`)은 0 이상 1 미만이 아닌 값(NaN 포함)을 거절한다.
      * @code
      *     _arrival.add( arrivalPerSecond * deltaTime );
      *     while ( _arrival.takeOne() )

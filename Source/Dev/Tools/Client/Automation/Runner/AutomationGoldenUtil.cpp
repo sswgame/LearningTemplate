@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
+#include "Core/Base/ReadResult.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
@@ -51,25 +52,31 @@ namespace sw
         return bNear ? GoldenResult::PassNearLimit : GoldenResult::Pass;
     }
 
-    GoldenAction AutomationGoldenUtil::decide( GoldenRead read, GoldenResult result, test::BaselineWriteMode recording )
+    GoldenAction AutomationGoldenUtil::decide( ReadResult read, GoldenResult result, test::BaselineWriteMode recording )
     {
         switch ( read )
         {
-            case GoldenRead::Missing:
+            case ReadResult::Missing:
                 return recording == test::BaselineWriteMode::Off ? GoldenAction::FailMissing : recording == test::BaselineWriteMode::All ? GoldenAction::Write
                                                                                                                                          : GoldenAction::WriteMissing;
-            case GoldenRead::Unreadable:
-                return GoldenAction::FailUnreadable;
-            case GoldenRead::SizeChanged:
-                return recording == test::BaselineWriteMode::All ? GoldenAction::Write : GoldenAction::FailUnreadable;
-            case GoldenRead::Compared:
+            case ReadResult::Invalid:
+                return GoldenAction::FailUnreadable; // 있는데 못 읽은 골든은 어느 모드에서도 덮지 않는다
+            case ReadResult::Read:
                 break;
         }
-        if ( result == GoldenResult::Pass )
-            return GoldenAction::Keep;
-        if ( recording == test::BaselineWriteMode::All )
-            return GoldenAction::Write;
-        return result == GoldenResult::PassNearLimit ? GoldenAction::KeepNearLimit : GoldenAction::Fail;
+        const bool bRecordAll = recording == test::BaselineWriteMode::All;
+        switch ( result )
+        {
+            case GoldenResult::Pass:
+                return GoldenAction::Keep;
+            case GoldenResult::PassNearLimit:
+                return bRecordAll ? GoldenAction::Write : GoldenAction::KeepNearLimit;
+            case GoldenResult::Fail:
+                return bRecordAll ? GoldenAction::Write : GoldenAction::Fail;
+            case GoldenResult::SizeChanged:
+                return bRecordAll ? GoldenAction::Write : GoldenAction::FailUnreadable;
+        }
+        return GoldenAction::Fail;
     }
 
     expected<test::BaselineWriteMode> AutomationGoldenUtil::readWriteMode()
@@ -87,11 +94,11 @@ namespace sw
                                                                        : test::BaselineWriteMode::Off;
     }
 
-    const utf8* AutomationGoldenUtil::describeWriteReason( GoldenRead read, GoldenResult result )
+    const utf8* AutomationGoldenUtil::describeWriteReason( ReadResult read, GoldenResult result )
     {
-        if ( read == GoldenRead::Missing )
+        if ( read == ReadResult::Missing )
             return "missing";
-        if ( read != GoldenRead::Compared )
+        if ( read != ReadResult::Read || result == GoldenResult::SizeChanged )
             return "size-changed";
         return result == GoldenResult::PassNearLimit ? "near-limit" : "failed";
     }

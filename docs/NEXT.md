@@ -62,10 +62,12 @@
 - `ModSession.cpp:312` 가 `mountPatchPack` 이 실패해도 계속 간다. 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
 - "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로). `Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp:621` 이 SIGPIPE 를 전역으로 무시해 자식에 상속된다(쓰기 단위 마스크 · `MSG_NOSIGNAL` 로).
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
-- 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(Conquest `_cycleProgress` 는 통합 담당이 옮긴다).
-- 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않는다. 초대 한도가 서버마다 따로 센다.
+- 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
+- 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.
 - RTS 사냥이 한 프레임의 걸음을 다 돈 뒤 한 번 판정한다(걸음마다 판정하게 — `StepCount` 가 들어간 뒤). Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
+- 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
+- 지우기 · 읽어 올리기를 폴더에 가두는 곳이 글 판정(`PathText::isPathUnderRoot` 23 곳 · `FileUtil::makeRelativePath`)만 해 폴더 안 링크로 밖을 가리키면 지난다. 파괴 · 업로드 자리를 대조해 `FileUtil::isPathUnderFolder` 로 옮긴다.
 
 ## 3. 단일화
 
@@ -78,6 +80,8 @@
 - 서버 HTTP 프로토콜 엔진 `HTTPClient`(1.1) · `HTTP2Client` 를 ALPN 으로 고르는 클라이언트 하나로 모은다(소유 묶음은 `OwnedClient` 하나로 모았다).
 - Source 의 sleep 폴링 루프 25 곳을 조건 변수 · 이벤트 · 완료 알림으로 바꾼다(일부러 쉬는 15 곳 — 재시도 · 물러나기 · 틱 · 프레임 맞춤 · 고장 흉내 — 은 남긴다): Core `PosixProcess.cpp` 624 · 761, `WindowsProcess.cpp` 852, `WindowsCrashHandlerProcessHook.cpp` 260(`s_hReportFinished` 가 있다) / Dev `AutomationHangWatchdog.cpp` 207, `AutomationPerBackend.cpp` 798 / Editor `EditorNetPlaySessionSubsystem.cpp` 822 · `.h` 182 / Engine `OpenGLRHIDevice.cpp` 1136, `DebugChannel.cpp` 238 · 300 / Foundation `IOUringAsyncFileIOBackend.cpp` 266, `IocpAsyncFileIOBackend.cpp` 166, `NetEndpoint.cpp` 765, `INetTransport.cpp` 23 · 169, `IocpStreamTransport.cpp` 755 · 850 / Game `AccountTicketSubsystem.cpp` 118, `PasswordHashQueue.cpp` 189, `RESPCacheStore.cpp` 758, `LocalStoreChannel.cpp` 120, `LocalPlatformServices.cpp` 157, `ServiceStore.h` 574 / Programs `LoadBotLocalServer.cpp` 54.
 - Engine 에 남은 손 인덱스(`y×폭+x`)를 `GridTopology` 로 바꾼다: `TileChunkGrid` 2 곳, `NavMeshGeometry` 3 곳(셀 시작 배열은 +1), `TerrainHeightfield` 스플랫 7 곳(텍셀 × 채널 폭).
+- 서버 사이 공유 고정 창 카운터(캐시 INCR + TTL, `LoginLogic::recordAttemptInWindow`)를 `Runtime/Online/RateLimit/Server` 정본으로 올리고, 서버마다 따로 세는 파티 초대 한도(`PartyLobbyLogic` 의 `TokenBucketMap` 둘)가 쓰게 한다.
+- `PackReachableSet.cpp:86` 의 `kListSeparators` 손 나누기를 `StringUtil::forEachToken` 으로 옮긴다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 
 ## 4. 리플레이

@@ -12,17 +12,21 @@
 | --- | --- | --- | --- |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 | `Countdown` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown` | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
-| 초당 분수 비율 → 정수 발생 | `RateAccumulator` | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 1 ) x -= 1` |
+| 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 | 길이를 아는 글 | `fixed_string` + `formatstring` | Core/String/fixed_string.h | 래퍼 함수, 길이를 아는데 `StringBuilder` |
 | 길이를 모르는 글 · 정체성 글 | `StringBuilder` | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기 |
-| 글 나누기 · 잇기 | `StringUtil`(`takeToken` · `trySplitOnce` · `join`) | Core/String/StringUtil.h | 파일마다 손 파서 |
+| 글 나누기 · 잇기 | `StringUtil`(`takeToken` · `forEachToken` · `split` · `trySplitOnce` · `join`) | Core/String/StringUtil.h | 파일마다 손 파서 · 나누기를 감싼 도우미 |
+| 글자 종류(영문자 · 숫자 · 허용 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` 손 비교 |
+| 절대 경로 글인가(드라이브 · UNC · `/`) | `AbsolutePath::isStrictAbsolute`, 드라이브 표기는 `PathRules::hasDrivePrefix` | Core/Path/AbsolutePath.h · PathRules.h | `folder[1] == ':'` 손 판정 |
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
 | 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · `XMLCatalogReadResult` | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 |
 | 같은 경고 한 번만 | `LogOnce`(`SW_LOG_*_ONCE_ID`) | Core/Log/LogOnce.h | 손 `static bool` 표지 |
-| 속도 제한 | `TokenBucket` | Game/Framework/Runtime/Online/RateLimit/TokenBucket.h | 손 창 · 손 카운터 |
+| 속도 제한 | `TokenBucket`(서버 여럿이 한 셈을 나누면 캐시 `CacheRequest::makeIncrement` 고정 창) | Game/Framework/Runtime/Online/RateLimit/TokenBucket.h | 손 창 · 손 카운터 |
+| 밖 저장소 연결의 전송 보안 · 이 기계 판정 | `TransportSecurity`(`isLocalHost` · `validate`), 루프백은 `NetAddress::isLoopback` | Foundation/Network/TransportSecurity.h | 드라이버마다 `"localhost"` · `"127.0.0.1"` 글자 비교 |
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
-| 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
+| 읽기 한 번의 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 있을 수도 있는 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 · 형식마다 따로 든 없음/못 읽음 열거 |
+| 폴더 안 실제 경로(지우기 · 읽어 올리기를 가두기) | `FileUtil::isPathUnderFolder`(링크를 푼 실제 경로까지), 글 판정만이면 `PathText::isPathUnderRoot` | Core/File/FileUtil.h | `makeRelativePath` + `..` 손 검사 |

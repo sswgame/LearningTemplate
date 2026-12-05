@@ -398,8 +398,8 @@ namespace sw
     {
         float32 fraction = 0.0f;
         archive >> fraction;
-        // 정수가 된 몫은 그때그때 빼 간다. 터무니없는 값은 `takeOne` 고리가 끝나지 않는다(1e30 - 1 == 1e30).
-        if ( archive.isError() || fraction < 0.0f || 1.0f <= fraction )
+        // 정수가 된 몫은 그때그때 빼 간다. 터무니없는 값은 `takeOne` 고리가 끝나지 않고(1e30 - 1 == 1e30), NaN 은 `takeWhole` 의 정수 변환이 정의되지 않는다 — 비교를 참으로 적어 NaN 도 거절한다.
+        if ( archive.isError() || ( 0.0f <= fraction && fraction < 1.0f ) == false )
             return false;
         outAccumulator._fraction = fraction;
         return true;

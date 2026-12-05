@@ -12,7 +12,6 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
-#include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
@@ -374,8 +373,8 @@ namespace sw
 
         const float32 walkedX = _playerPosition._x - before._x;
         const float32 walkedY = _playerPosition._y - before._y;
-        _strideProgress += MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY );
-        const int32 stepCount = StepEncounterCounter::takeWholeSteps( _strideProgress, _stepLength );
+        _stride.add( MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY ) / _stepLength );
+        const int32 stepCount = _stride.takeWhole();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             const JRPGEncounterGroup* pGroup = _walker.step( _area.key() );
@@ -396,8 +395,8 @@ namespace sw
 
     void JRPGGameModeComponent::startBattle( const vector<hashed_string>& listEnemyID, bool bBoss )
     {
-        _commandMove    = float2{ 0.0f, 0.0f };
-        _strideProgress = 0.0f;
+        _commandMove = float2{ 0.0f, 0.0f };
+        _stride.reset();
         ++_battleCount;
         _battle.initialize( *_pCatalog, _judge, _battleSettings, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) );
         if ( _battle.start( _party, listEnemyID ) == false )
@@ -636,9 +635,9 @@ namespace sw
         const bool bBattleValid  = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
         if ( io.check( _party.getMemberCount() > 0 && ( bInBattle == false || bBattleValid ) ) == false )
             return;
-        // 자리 · 걸음 거리는 상태 칸이라 앞에서 읽혔다. 큰 값 · NaN 은 걸음 세기와 길 자르기를 망치니 고쳐 받지 않고 거절한다.
+        // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bOnTrail = _trailMin._x <= _playerPosition._x && _playerPosition._x <= _trailMax._x && _trailMin._y <= _playerPosition._y && _playerPosition._y <= _trailMax._y;
-        if ( io.check( bOnTrail && StepEncounterCounter::isValidStride( _strideProgress, _stepLength ) ) == false )
+        if ( io.check( bOnTrail ) == false )
             return;
         const size_t stepCount    = static_cast<size_t>( _party.getMemberCount() ) + 1;
         const bool   bTimingValid = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && static_cast<size_t>( _timingStep ) < stepCount;

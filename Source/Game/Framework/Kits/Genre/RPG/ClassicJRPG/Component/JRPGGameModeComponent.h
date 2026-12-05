@@ -256,8 +256,8 @@ namespace sw
         PROPERTY( RuntimeState )
         float2              _playerPosition{ 0.0f, 0.0f };
         SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _strideProgress{ 0.0f }; ///< 다음 걸음까지 걸은 거리(m)
+        PROPERTY( RuntimeState )
+        RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
         PROPERTY( RuntimeState, Min = 0 )

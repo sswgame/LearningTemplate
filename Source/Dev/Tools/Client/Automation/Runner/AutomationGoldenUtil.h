@@ -23,23 +23,18 @@
 
 namespace sw
 {
-    /** @brief 골든 비교 한 번의 판정입니다. 세 값을 한 식(`AutomationGoldenUtil::evaluate`)이 낸다. */
+    enum class ReadResult : uint8; // Core/Base/ReadResult.h — 골든 읽기의 없음 · 읽기 실패 · 읽음
+
+    /**
+     * @brief 읽은 골든과 견준 판정입니다. 세 값은 한 식(`AutomationGoldenUtil::evaluate`)이 내고, `SizeChanged` 는 견주기 전에 정해진다.
+     * @details 골든을 읽었는지는 이 열거가 아니라 `ReadResult` 가 가른다. 없음과 읽기 실패를 한 값으로 합치면 기록 모드가 깨진 골든을 새 그림으로 덮는다.
+     */
     enum class GoldenResult : uint8
     {
         Pass,          ///< 모든 축이 허용치의 `_nearLimitRatio` 안이다
         PassNearLimit, ///< 통과지만 한 축이라도 허용치에 가깝다 — 다음 실행의 흔들림에 질 수 있다(기록 모드가 다시 쓴다)
         Fail,          ///< 한 축이라도 허용치를 넘었다
-    };
-
-    /**
-     * @brief 골든을 읽고 견준 결과입니다. 없음과 읽기 실패를 한 값으로 합치면 기록 모드가 잠기거나 깨진 골든을 새 그림으로 덮는다.
-     */
-    enum class GoldenRead : uint8
-    {
-        Missing,     ///< 에셋이 없다
-        Unreadable,  ///< 있는데 읽지 못했다(잠김 · 깨진 PPM). 어느 모드에서도 덮지 않는다
-        SizeChanged, ///< 읽었지만 크기가 달라 견주지 못했다
-        Compared,    ///< 견줬다(`GoldenResult` 가 뜻이 있다)
+        SizeChanged,   ///< 읽었지만 크기가 달라 견주지 못했다
     };
 
     /** @brief 판정이 낸 뒤 판정기가 할 일입니다(`AutomationGoldenUtil::decide`). */
@@ -136,11 +131,11 @@ namespace sw
         /** @brief 판정입니다 — 한 축이라도 상한을 넘으면 `Fail`, 한 축이라도 상한 × @p nearLimitRatio 를 넘으면 `PassNearLimit`, 아니면 `Pass`. */
         [[nodiscard]] static GoldenResult evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio );
         /** @brief 판정 뒤 할 일입니다. `All` 은 읽은 골든 가운데 `Pass` 가 아닌 것과 없는 골든을 쓴다(근접도 쓴다). `Missing` 은 없는 골든만 쓴다. 읽지 못한 골든은 쓰지 않는다. */
-        [[nodiscard]] static GoldenAction decide( GoldenRead read, GoldenResult result, test::BaselineWriteMode recording );
+        [[nodiscard]] static GoldenAction decide( ReadResult read, GoldenResult result, test::BaselineWriteMode recording );
         /** @brief 명령줄 깃발 둘을 읽습니다. 둘 다 주면 오류입니다(없는 것만 쓸지 모두 쓸지 하나를 고른다). 엔진 서비스가 없으면 `Off` 입니다. */
         [[nodiscard]] static expected<test::BaselineWriteMode> readWriteMode();
         /** @brief 메타의 `_reason` 글입니다(`decide` 가 `Write` 인 까닭). */
-        [[nodiscard]] static const utf8* describeWriteReason( GoldenRead read, GoldenResult result );
+        [[nodiscard]] static const utf8* describeWriteReason( ReadResult read, GoldenResult result );
 
         /** @brief 백엔드 열거값(`RHI.Backend` 감시 값)의 골든 꼬리 — 쿠킹 표의 명령줄 이름(`dx12` · `wgpu` …)입니다. 표 밖이면 없음. */
         [[nodiscard]] static optional<string_view> findBackendTag( uint32 backendIndex );

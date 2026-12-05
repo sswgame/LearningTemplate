@@ -8,9 +8,9 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -87,43 +87,30 @@ namespace sw
     string ProcessCommand::findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) )
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static constexpr utf8 kSeparator     = ';';
-        static constexpr utf8 kPathSeparator = '\\';
+        static constexpr string_view kSeparator   = ";";
+        static constexpr bool        kStripQuotes = true; // cmd 는 따옴표로 감싼 칸을 받는다
 #elif defined( SW_PLATFORM_POSIX )
-        static constexpr utf8 kSeparator     = ':';
-        static constexpr utf8 kPathSeparator = '/';
+        static constexpr string_view kSeparator   = ":";
+        static constexpr bool        kStripQuotes = false;
 #else
     #error "Unsupported platform"
 #endif
-        const auto isSeparator = []( utf8 character )
-        { return character == kPathSeparator || character == '/'; };
-        size_t begin = 0;
-        while ( begin <= searchPath.size() )
+        string found;
+        StringUtil::forEachToken( searchPath, kSeparator, StringUtil::kSplitDropEmpty, [&]( string_view token )
         {
-            const size_t end    = MathUtil::min( searchPath.find( kSeparator, begin ), searchPath.size() );
-            string_view  folder = searchPath.substr( begin, end - begin );
-            begin               = end + 1;
-#if defined( SW_PLATFORM_WINDOWS )
-            if ( folder.size() >= 2 && folder.front() == '"' && folder.back() == '"' )
-                folder = folder.substr( 1, folder.size() - 2 );
-            const bool bDrive        = folder.size() >= 3 && folder[1] == ':' && isSeparator( folder[2] );
-            const bool bNetworkShare = folder.size() >= 2 && isSeparator( folder[0] ) && isSeparator( folder[1] );
-            const bool bAbsolute     = bDrive || bNetworkShare;
-#elif defined( SW_PLATFORM_POSIX )
-            const bool bAbsolute = folder.empty() == false && folder.front() == '/';
-#else
-    #error "Unsupported platform"
-#endif
-            if ( bAbsolute == false )
-                continue;
+            const string_view folder = kStripQuotes ? StringUtil::trimQuotes( token ) : token;
+            if ( AbsolutePath::isStrictAbsolute( folder ) == false )
+                return true; // 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이다
             string candidate( folder );
-            if ( isSeparator( candidate.back() ) == false )
-                candidate += kPathSeparator;
+            if ( PathRules::isSeparator( candidate.back() ) == false )
+                candidate += PathRules::kNativeSeparator;
             candidate += fileName;
-            if ( isExecutableFile( candidate ) )
-                return candidate;
-        }
-        return {};
+            if ( isExecutableFile( candidate ) == false )
+                return true;
+            found = std::move( candidate );
+            return false;
+        } );
+        return found;
     }
 
     string ProcessCommand::toCommandLine() const
@@ -285,9 +272,7 @@ namespace sw
             return false; // 호스트가 없다
         for ( const utf8 ch : url )
         {
-            const bool bLetter = ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' );
-            const bool bDigit  = '0' <= ch && ch <= '9';
-            if ( bLetter == false && bDigit == false && kAllowedPunctuation.find( ch ) == string_view::npos )
+            if ( CharUtil::isAlphaNumeric( ch ) == false && CharUtil::isAnyOf( ch, kAllowedPunctuation ) == false )
                 return false;
         }
         return true;

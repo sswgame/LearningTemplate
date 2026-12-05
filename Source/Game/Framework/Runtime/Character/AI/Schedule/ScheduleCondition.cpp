@@ -118,17 +118,6 @@ namespace sw
                 }
             }
 
-            /** @brief 속성의 낱말 목록입니다. 조각은 @p text 를 가리킵니다. */
-            static vector<string_view> splitTokens( string_view text )
-            {
-                vector<string_view> listToken;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    listToken.push_back( token );
-                } );
-                return listToken;
-            }
-
             /** @brief @p listText 의 조각들입니다. @p listText 를 더 바꾸지 않을 때만 씁니다. */
             static vector<string_view> getViews( const vector<string>& listText )
             {
@@ -352,7 +341,7 @@ namespace sw
             if ( entry._expr.isEmpty() == false )
                 _listClause.push_back( std::move( entry ) );
         };
-        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::splitTokens( node.getAttributeText( "days" ) ) );
+        addCall( ScheduleConditionClause::Weekday, "weekday", StringUtil::split( node.getAttributeText( "days" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
         const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
         addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
         const vector<string> listWeekText = Internal::numbersToText( listWeek );
@@ -389,8 +378,8 @@ namespace sw
         };
         addAffinityBound( minAffinity, CompareOp::GreaterEqual );
         addAffinityBound( maxAffinity, CompareOp::LessEqual );
-        addCall( ScheduleConditionClause::Season, "season", Internal::splitTokens( node.getAttributeText( "seasons" ) ) );
-        addCall( ScheduleConditionClause::Weather, "weather", Internal::splitTokens( node.getAttributeText( "weathers" ) ) );
+        addCall( ScheduleConditionClause::Season, "season", StringUtil::split( node.getAttributeText( "seasons" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
+        addCall( ScheduleConditionClause::Weather, "weather", StringUtil::split( node.getAttributeText( "weathers" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
         const uint8         phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
         vector<string_view> listPhaseName;
         for ( uint32 phaseIndex = 0; phaseIndex <= static_cast<uint32>( DayPhase::Dusk ); ++phaseIndex )
@@ -419,11 +408,11 @@ namespace sw
 
         ScheduleConditionClauseExpr tags;
         tags._clause = ScheduleConditionClause::Tags;
-        for ( const string_view token : Internal::splitTokens( node.getAttributeText( "tags" ) ) )
+        for ( const string_view token : StringUtil::split( node.getAttributeText( "tags" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
         {
             appendCall( tags, "tag", { token }, false );
         }
-        for ( const string_view token : Internal::splitTokens( node.getAttributeText( "notTags" ) ) )
+        for ( const string_view token : StringUtil::split( node.getAttributeText( "notTags" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
         {
             appendCall( tags, "tag", { token }, true );
         }

@@ -201,7 +201,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ForgedStrideIsRefused )
     (void)source._pGameMode->submitMove( float2{ 1.0f, 0.0f } );
     source._manager.update( kCollectorFrame );
     SW_REQUIRE_TRUE( source._pGameMode->getPlayerX() > 0.0f );
-    *MonsterCollectorGameModeComponent::StaticType()->findProperty( "_strideProgress" )->getValuePointer<float32>( source._pGameMode ) = 1.0e9f;
+    MonsterCollectorGameModeComponent::StaticType()->findProperty( "_stride" )->getValuePointer<RateAccumulator>( source._pGameMode )->_fraction = 1.0e9f;
     Archive state;
     source._pGameMode->writeState( state );
     vector<uint8> bytes( state.getData(), state.getData() + state.getSize() );

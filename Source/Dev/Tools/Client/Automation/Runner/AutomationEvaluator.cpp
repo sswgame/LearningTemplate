@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 
+#include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -697,11 +698,10 @@ namespace sw
             golden.and_then( [&]( const AutomationImage& goldenImage )
         { return AutomationImage::compare( reduced, goldenImage, policy._measure ); } );
         const bool                               bCompared  = compared.has_value();
-        const GoldenRead                         goldenRead = bGoldenExists == false ? GoldenRead::Missing : golden.has_value() == false ? GoldenRead::Unreadable
-                                                                                                       : bCompared                       ? GoldenRead::Compared
-                                                                                                                                         : GoldenRead::SizeChanged;
+        const ReadResult                         goldenRead = bGoldenExists == false ? ReadResult::Missing : golden.has_value() ? ReadResult::Read
+                                                                                                                                : ReadResult::Invalid;
         const AutomationImageDifference          difference = bCompared ? *compared : AutomationImageDifference{};
-        const GoldenResult                       evaluation = bCompared ? AutomationGoldenUtil::evaluate( difference, limits, policy._nearLimitRatio ) : GoldenResult::Fail;
+        const GoldenResult                       evaluation = bCompared ? AutomationGoldenUtil::evaluate( difference, limits, policy._nearLimitRatio ) : GoldenResult::SizeChanged;
         StringBuilder<constant::buffer::kMax512> lineBuilder;
         if ( bCompared )
         {
@@ -716,6 +716,8 @@ namespace sw
                         return "pass near limit";
                     case GoldenResult::Fail:
                         return "fail";
+                    case GoldenResult::SizeChanged:
+                        return "size changed";
                 }
                 return "";
             };

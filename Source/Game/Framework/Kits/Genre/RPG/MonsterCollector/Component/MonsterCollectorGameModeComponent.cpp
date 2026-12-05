@@ -171,9 +171,9 @@ namespace sw
 
         const float32 walkedX = _playerPosition._x - before._x;
         const float32 walkedY = _playerPosition._y - before._y;
-        _strideProgress += MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY );
+        _stride.add( MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY ) / _stepLength );
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
-        const int32             stepCount = StepEncounterCounter::takeWholeSteps( _strideProgress, _stepLength );
+        const int32             stepCount = _stride.takeWhole();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             _encounterCounter.advance();
@@ -193,8 +193,8 @@ namespace sw
             return; // 다시 읽은 카탈로그가 조우 표를 지웠다
         vector<MonsterInstance> listFoe;
         listFoe.push_back( MonsterInstance::createMonster( *_pCatalog, speciesID, level, _random ) );
-        _commandMove    = float2{ 0.0f, 0.0f };
-        _strideProgress = 0.0f;
+        _commandMove = float2{ 0.0f, 0.0f };
+        _stride.reset();
         ++_battleCount;
         _battle.initialize( *_pCatalog, *_pChart, GameRandom::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) );
         _battle.start( _storage.getParty(), listFoe, true );
@@ -358,9 +358,8 @@ namespace sw
             return;
         const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
                                  _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
-        // 자리 · 걸음 거리는 상태 칸이라 앞에서 읽혔다. 큰 값 · NaN 은 걸음 세기와 들판 자르기를 망치니 고쳐 받지 않고 거절한다.
+        // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField = _fieldMin._x <= _playerPosition._x && _playerPosition._x <= _fieldMax._x && _fieldMin._y <= _playerPosition._y && _playerPosition._y <= _fieldMax._y;
-        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && StepEncounterCounter::isValidStride( _strideProgress, _stepLength ) &&
-                  _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
+        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
     }
 } // namespace sw

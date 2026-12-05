@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "GoldenRead": "ReadResult(Core/Base/ReadResult.h) + GoldenResult::SizeChanged — 골든 읽기의 없음 · 읽기 실패 · 읽음은 정본 읽기 결과로 가르고, 크기가 달라 견주지 못한 것은 견줌 결과다",
+    "takeWholeSteps": "RateAccumulator::takeWhole — 걸은 거리를 걸음 단위 누적기로 센다(정본 '초당 분수 비율 → 정수 발생')",
+    "isValidStride": "RateAccumulator 의 상태 코덱(StateIO::readRateAccumulator) — [0, 1) 밖 · NaN 거절은 코덱이 한다",
+    "_strideProgress": "_stride(RateAccumulator, 걸음 단위) — 다음 걸음까지의 몫을 정본 누적기로 든다",
+    "_cycleProgress": "_cycle(RateAccumulator, 주기 단위) — 생산 주기의 몫을 정본 누적기로 들어 큰 세이브 값의 빼기 고리를 없앤다",
+    "splitTokens": "StringUtil::split( text, XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) — 나누기를 감싼 도우미를 두지 않는다",
     "getBagForTrade": "CharacterEquipmentComponent::getMutableBag( const AcceptedGameCommand& ) — 가방 쓰기는 명령 입구(ControlSystem::acceptCommand · 재생 receiveCommand)가 준 증표가 있어야 한다",
     "writePurchase": "InventoryCommand::write(InventoryCommandKind::Buy) — 구매 명령 바이트를 가방 명령 형식 하나로 합쳤다",
     "readPurchase": "InventoryCommand::read — 구매 명령 바이트를 가방 명령 형식 하나로 합쳤다",

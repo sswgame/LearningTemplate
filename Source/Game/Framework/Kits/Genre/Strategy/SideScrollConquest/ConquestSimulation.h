@@ -75,7 +75,7 @@ namespace sw
     {
         const ConquestBuildingDef* _pDef{ nullptr };
         vector<hashed_string>      _listQueue{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
-        float32                    _cycleProgress{ 0.0f };
+        RateAccumulator            _cycle{};     ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         float32                    _trainProgress{ 0.0f };
         int32                      _siteIndex{ constant::invalid_index::kInt32 };
         int32                      _workers{ 0 };
