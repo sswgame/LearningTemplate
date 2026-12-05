@@ -180,7 +180,7 @@ namespace sw
                 if ( _bIsWatching )
                 {
                     fixed_string<constant::buffer::kMax128> reason;
-                    formatstring( reason.data(), reason.capacity(), "ReadDirectoryChangesW failed, error %#", static_cast<uint32>( GetLastError() ) );
+                    reason.assignFormat( "ReadDirectoryChangesW failed, error %#", static_cast<uint32>( GetLastError() ) );
                     reportWatchLost( reason.view() );
                 }
                 _bIsWatching = false;
@@ -210,7 +210,7 @@ namespace sw
             if ( bWait == false )
             {
                 fixed_string<constant::buffer::kMax128> reason;
-                formatstring( reason.data(), reason.capacity(), "directory change completion failed, error %#", static_cast<uint32>( GetLastError() ) );
+                reason.assignFormat( "directory change completion failed, error %#", static_cast<uint32>( GetLastError() ) );
                 reportWatchLost( reason.view() );
                 _bIsWatching = false;
                 return;

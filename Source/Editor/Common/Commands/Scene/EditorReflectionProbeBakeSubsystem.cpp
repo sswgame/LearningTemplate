@@ -35,7 +35,7 @@ namespace sw::editor
             static string makeWriteError( const string& assetPath )
             {
                 utf8 arrMessage[constant::buffer::kMax512];
-                formatstring( arrMessage, constant::buffer::kMax512, "could not write %#", assetPath.c_str() );
+                formatTruncated( arrMessage, constant::buffer::kMax512, "could not write %#", assetPath.c_str() );
                 return string{ arrMessage };
             }
         };

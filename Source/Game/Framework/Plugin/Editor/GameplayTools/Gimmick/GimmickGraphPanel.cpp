@@ -460,7 +460,7 @@ namespace sw::editor
                 string                                  newValue;
                 const string                            current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
                 fixed_string<constant::buffer::kMax128> paramID;
-                formatstring( paramID.data(), paramID.capacity(), "gimmick.param.%#", paramInfo._name.c_str() );
+                paramID.assignFormat( "gimmick.param.%#", paramInfo._name.c_str() );
                 if ( drawCommittedText( paramID.c_str(), current, newValue ) )
                 {
                     editSetParam( node._graphID, paramInfo._name.c_str(), newValue );

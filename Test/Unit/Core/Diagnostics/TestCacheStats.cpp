@@ -63,7 +63,7 @@ SW_TEST_CASE( CacheStatsTest, DuplicateNameIsRejectedAndGetOrCreateReturnsTheSam
 {
     // 레지스트리는 프로세스에 하나라 반복 실행마다 새 이름이 필요하다 — 칸 수는 등록마다 늘고 줄지 않아 접미사로 쓴다.
     utf8 arrName[sw::CacheStatsCounters::kMaxNameLength + 1]{};
-    sw::formatstring( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Strict.%#", sw::CacheStats::getCount() );
+    SW_REQUIRE_TRUE( sw::formatInto( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Strict.%#", sw::CacheStats::getCount() ).isTruncated() == false );
 
     const uint32               beforeCount = sw::CacheStats::getCount();
     const sw::CacheStatsHandle first       = sw::CacheStats::registerCache( arrName );

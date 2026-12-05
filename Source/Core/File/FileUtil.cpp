@@ -833,9 +833,9 @@ namespace sw
             AbsolutePath path = basePath;
             if ( attempt > 1 )
             {
-                utf8 arrNumber[constant::buffer::kMax64];
-                formatstring( arrNumber, constant::buffer::kMax64, "%#%#", numberSeparator, attempt );
-                path = path.appendSuffix( arrNumber );
+                StringBuilder<constant::buffer::kMax64> numberText;
+                numberText.appendFormat( "%#%#", numberSeparator, attempt );
+                path = path.appendSuffix( numberText.c_str() );
             }
             path = path.appendSuffix( extension );
             if ( FileWritePolicy::validateWriteAllowed( path ).has_value() == false )

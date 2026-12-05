@@ -115,7 +115,7 @@ namespace sw
         AbsolutePath makeDefaultTracePath( string_view prefix, int64 wallUnixMilliseconds )
         {
             fixed_string<constant::buffer::kMax256> fileName;
-            formatstring( fileName.data(), fileName.capacity(), "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceExport::kFileExtension );
+            fileName.assignFormat( "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceExport::kFileExtension );
             return ProcessRoots::get()._saved.join( "Traces" ).join( fileName.view() );
         }
 
@@ -597,7 +597,7 @@ namespace sw
                     writer.beginObject();
                     writer.key( "name" );
                     fixed_string<constant::buffer::kMax64> flowName;
-                    formatstring( flowName.data(), flowName.capacity(), "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
+                    flowName.assignFormat( "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
                     writer.valueString( flowName.view() );
                     writer.key( "cat" );
                     writer.valueString( "net" );

@@ -228,7 +228,7 @@ namespace sw
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
-            formatstring( name.data(), name.capacity(), "%# rows", MemorySheetSchema::find( kind )._pName );
+            name.assignFormat( "%# rows", MemorySheetSchema::find( kind )._pName );
             Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( kind )._listRow.size() ) );
         }
         return table;
@@ -278,7 +278,7 @@ namespace sw
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> fileName;
-            formatstring( fileName.data(), fileName.capacity(), "%#.csv", MemorySheetSchema::find( kind )._pName );
+            fileName.assignFormat( "%#.csv", MemorySheetSchema::find( kind )._pName );
             expected<MemoryExportFile> file = writeTable( makeSheetTable( snapshot, kind ), folder.join( fileName.view() ) );
             if ( file.has_value() == false )
                 return unexpected( file.error() );

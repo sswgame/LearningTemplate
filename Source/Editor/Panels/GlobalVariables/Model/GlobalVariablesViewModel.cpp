@@ -113,7 +113,7 @@ namespace sw::editor
         }
         const string                            name{ presetName };
         fixed_string<constant::buffer::kMax256> fileName;
-        formatstring( fileName.data(), fileName.capacity(), "%#%#", name, GlobalVariablesViewModelInternal::kPresetSuffix );
+        fileName.assignFormat( "%#%#", name, GlobalVariablesViewModelInternal::kPresetSuffix );
         const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( fileName );
         // 이름 붙인 프리셋 저장은 세션 문서의 저장이 아니다. 세션의 dirty 는 건드리지 않는다.
         AssetWriter            writer; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
@@ -216,7 +216,7 @@ namespace sw::editor
     void GlobalVariablesViewModel::recordEdited()
     {
         fixed_string<constant::buffer::kMax256> label;
-        formatstring( label.data(), label.capacity(), "Edit %#", _editName );
+        label.assignFormat( "Edit %#", _editName );
         _history.getEditRecorder().notifyEdited( label.c_str() );
         if ( _history.isHolding() == false )
             _editName.clear();

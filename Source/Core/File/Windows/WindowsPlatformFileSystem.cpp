@@ -366,7 +366,7 @@ namespace sw
             message.pop_back();
         }
         utf8 arrCode[constant::buffer::kMax64];
-        formatstring( arrCode, constant::buffer::kMax64, " (%#)", static_cast<uint32>( code ) );
+        formatTruncated( arrCode, constant::buffer::kMax64, " (%#)", static_cast<uint32>( code ) );
         message.append( arrCode );
         return message;
     }

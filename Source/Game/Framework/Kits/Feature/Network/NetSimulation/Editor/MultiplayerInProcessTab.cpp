@@ -129,7 +129,7 @@ namespace sw::editor
                         if ( EditorAutomationMarks::isEnabled() )
                         {
                             fixed_string<constant::buffer::kMax64> text;
-                            formatstring( text.data(), text.capacity(), "multiplayer.inprocess.world%#", worldIndex );
+                            text.assignFormat( "multiplayer.inprocess.world%#", worldIndex );
                             EditorAutomationMarks::record( text.c_str() ); // 자동화가 클릭해 입력 초점을 옮긴다
                         }
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )

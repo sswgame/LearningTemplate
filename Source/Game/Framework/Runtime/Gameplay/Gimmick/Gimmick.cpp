@@ -122,8 +122,8 @@ namespace sw
         if ( listNodeDef.size() > GimmickState::kMaxNodeCount )
         {
             utf8 arrBuffer[constant::buffer::kMax256]{};
-            formatstring( arrBuffer, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
-                          static_cast<uint64>( listNodeDef.size() ), GimmickState::kMaxNodeCount );
+            formatTruncated( arrBuffer, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
+                             static_cast<uint64>( listNodeDef.size() ), GimmickState::kMaxNodeCount );
             GimmickInternal::addError( context, hashed_string{}, arrBuffer );
             return false;
         }
@@ -449,7 +449,7 @@ namespace sw
             if ( kind._floatStateCount > 0 )
                 value.appendFormat( "  value %#", getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
-            formatstring( label.data(), label.capacity(), "%# (%#)", getNodeID( node ).c_str(), kind._name.c_str() );
+            label.assignFormat( "%# (%#)", getNodeID( node ).c_str(), kind._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
         vector<GimmickOutputTransition> listTransition;
@@ -458,7 +458,7 @@ namespace sw
         {
             const GimmickNodeKind&                 kind = getKind( it->_node );
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "step %#", it->_stepIndex );
+            label.assignFormat( "step %#", it->_stepIndex );
             StringBuilder<constant::buffer::kMax256> value;
             value.appendFormat( "%# ", getNodeID( it->_node ).c_str() );
             appendPortNames( value, kind._listOutput, it->_beforeBits );

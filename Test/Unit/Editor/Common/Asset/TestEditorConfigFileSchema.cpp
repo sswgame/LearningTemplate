@@ -82,7 +82,7 @@ namespace
                     bListed = bListed || name == section._pName;
                 }
                 sw::fixed_string<sw::constant::buffer::kMax256> message;
-                sw::formatstring( message.data(), message.capacity(), "%#: section '%#' has no reader in the section table", absolutePath.str(), name );
+                message.assignFormat( "%#: section '%#' has no reader in the section table", absolutePath.str(), name );
                 SW_EXPECT_TRUE_MSG( bListed, message );
                 bAllRead = bAllRead && bListed;
             }
@@ -165,12 +165,12 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
                     pKind = &kind;
             }
             sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;
-            sw::formatstring( kindMessage.data(), kindMessage.capacity(), "the config file is not in the kind table: %#", filePath.str() );
+            kindMessage.assignFormat( "the config file is not in the kind table: %#", filePath.str() );
             SW_EXPECT_TRUE_MSG( pKind != nullptr, kindMessage );
             if ( pKind == nullptr || pKind->_pLoad == nullptr )
                 continue;
             sw::fixed_string<sw::constant::buffer::kMax512> loadMessage;
-            sw::formatstring( loadMessage.data(), loadMessage.capacity(), "%# could not be read strictly (the reason is in the log above)", pKind->_pPath );
+            loadMessage.assignFormat( "%# could not be read strictly (the reason is in the log above)", pKind->_pPath );
             SW_EXPECT_TRUE_MSG( pKind->_pLoad( filePath ), loadMessage );
             ++loadedCount;
         }

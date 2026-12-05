@@ -464,11 +464,11 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupExpiresPrefix )
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        formatstring( key.data(), key.capacity(), "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        key.assignFormat( "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
         rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) + Duration::fromMilliseconds( index ) );
     }
     fixed_string<constant::buffer::kMax32> inWindowKey;
-    formatstring( inWindowKey.data(), inWindowKey.capacity(), "ch/%#", ServiceKeyUtil::makeHex64( 1000 ) );
+    inWindowKey.assignFormat( "ch/%#", ServiceKeyUtil::makeHex64( 1000 ) );
     rig.put( inWindowKey.view(), kNow - Duration::fromMilliseconds( 10 ) ); // 기간 안이다
     rig.put( "other/a", kNow - Duration::fromMilliseconds( 5000 ) );        // 다른 묶음이다
     rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
@@ -488,7 +488,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        formatstring( key.data(), key.capacity(), "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        key.assignFormat( "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
         rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
     }
     rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );

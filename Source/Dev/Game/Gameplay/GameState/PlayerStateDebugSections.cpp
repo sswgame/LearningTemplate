@@ -88,18 +88,18 @@ namespace sw
                     for ( const GameFlagEntry& flag : listFlag )
                     {
                         fixed_string<constant::buffer::kMax256> label;
-                        formatstring( label.data(), label.capacity(), "flag %#", flag._name.c_str() );
+                        label.assignFormat( "flag %#", flag._name.c_str() );
                         fixed_string<constant::buffer::kMax32> value;
-                        formatstring( value.data(), value.capacity(), "%#", flag._value );
+                        value.assignFormat( "%#", flag._value );
                         add( label.view(), value.view() );
                     }
                 }
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
                 {
                     fixed_string<constant::buffer::kMax256> label;
-                    formatstring( label.data(), label.capacity(), "wallet %#", balance._currency.c_str() );
+                    label.assignFormat( "wallet %#", balance._currency.c_str() );
                     fixed_string<constant::buffer::kMax32> value;
-                    formatstring( value.data(), value.capacity(), "%#", balance._amount );
+                    value.assignFormat( "%#", balance._amount );
                     add( label.view(), value.view() );
                 }
                 if ( pBag != nullptr )
@@ -111,9 +111,9 @@ namespace sw
                         if ( content.isEmpty() )
                             continue;
                         fixed_string<constant::buffer::kMax32> label;
-                        formatstring( label.data(), label.capacity(), "slot %#", slot );
+                        label.assignFormat( "slot %#", slot );
                         fixed_string<constant::buffer::kMax256> value;
-                        formatstring( value.data(), value.capacity(), "%# x%#", content._itemID.c_str(), content._count );
+                        value.assignFormat( "%# x%#", content._itemID.c_str(), content._count );
                         add( label.view(), value.view() );
                     }
                 }

@@ -186,7 +186,7 @@ namespace sw
             static string describeRewind( const AnimationRewindRecorder& rewind )
             {
                 fixed_string<constant::buffer::kMax64> history;
-                formatstring( history.data(), history.capacity(), "%# s", static_cast<float32>( rewind.getLatestTime() - rewind.getEarliestTime() ) );
+                history.assignFormat( "%# s", static_cast<float32>( rewind.getLatestTime() - rewind.getEarliestTime() ) );
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "rewind %#, window %# s, %# tracks, %# KB, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
                                    to_string( AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() ), static_cast<uint32>( rewind.getTracks().size() ),

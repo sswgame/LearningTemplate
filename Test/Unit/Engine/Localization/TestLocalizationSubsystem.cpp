@@ -435,7 +435,7 @@ SW_TEST_CASE( LocalizationManagerTest, LookupPointerOutlivesTableChanges )
     for ( int32 index = 0; index < 200; ++index )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> key;
-        sw::formatstring( key.data(), key.capacity(), "KEY_FILL_%#", index );
+        key.assignFormat( "KEY_FILL_%#", index );
         table.setString( sw::hashed_string( key.view() ), "Fill" );
     }
     table.clear();

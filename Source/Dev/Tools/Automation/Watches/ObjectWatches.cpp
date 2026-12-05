@@ -116,7 +116,7 @@ namespace sw
             if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatstring( text.data(), text.capacity(), "no %# on the target", componentName );
+                text.assignFormat( "no %# on the target", componentName );
                 outValue.setText( text );
                 return false;
             }
@@ -124,7 +124,7 @@ namespace sw
             if ( pProperty == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatstring( text.data(), text.capacity(), "no property %#", propertyName );
+                text.assignFormat( "no property %#", propertyName );
                 outValue.setText( text );
                 return false;
             }
@@ -150,7 +150,7 @@ namespace sw
             else
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatstring( text.data(), text.capacity(), "property type %# is not readable here", pProperty->_typeName.c_str() );
+                text.assignFormat( "property type %# is not readable here", pProperty->_typeName.c_str() );
                 outValue.setText( text );
                 return false;
             }
@@ -294,7 +294,7 @@ namespace sw
                     else if ( it->_bJustStarted == SW_TRUE )
                         value.append( " (started)" );
                     fixed_string<constant::buffer::kMax32> label;
-                    formatstring( label.data(), label.capacity(), "#%#", it->_sequence );
+                    label.assignFormat( "#%#", it->_sequence );
                     writer.addLine( label, value.view() );
                 }
             }

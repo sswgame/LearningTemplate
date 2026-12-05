@@ -85,7 +85,7 @@ namespace sw
                         appendVector( value, it->_normal );
                     }
                     fixed_string<constant::buffer::kMax64> label;
-                    formatstring( label.data(), label.capacity(), "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
+                    label.assignFormat( "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
                     writer.addLine( label.view(), value.view() );
                 }
                 if ( lineCount == 0 )
@@ -136,7 +136,7 @@ namespace sw
                     appendVector( value, it->_result._velocity );
                     value.append( it->_result._bGrounded ? " grounded" : " air" );
                     fixed_string<constant::buffer::kMax32> label;
-                    formatstring( label.data(), label.capacity(), "step %#", age );
+                    label.assignFormat( "step %#", age );
                     writer.addLine( label.view(), value.view() );
                 }
             }

@@ -91,7 +91,7 @@ namespace sw
                 else if ( pObject == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "no object named '%#'", objectName );
+                    message.assignFormat( "no object named '%#'", objectName );
                     runner.recordFailure( step, message.view() );
                 }
                 return pObject;
@@ -126,7 +126,7 @@ namespace sw
                 if ( pPawn == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "object '%#' has no pawn", params._pawn );
+                    message.assignFormat( "object '%#' has no pawn", params._pawn );
                     runner.recordFailure( step, message.view() );
                     return true;
                 }
@@ -151,7 +151,7 @@ namespace sw
                     if ( buttonIndex.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        formatstring( message.data(), message.capacity(), "pawn '%#' has no button '%#'", params._pawn, buttonName );
+                        message.assignFormat( "pawn '%#' has no button '%#'", params._pawn, buttonName );
                         runner.recordFailure( step, message.view() );
                     }
                     else
@@ -185,7 +185,7 @@ namespace sw
                 if ( pController == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "object '%#' has no controller", params._controller );
+                    message.assignFormat( "object '%#' has no controller", params._controller );
                     runner.recordFailure( step, message.view() );
                     return true;
                 }
@@ -201,7 +201,7 @@ namespace sw
                     if ( pPawnObject != nullptr )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        formatstring( message.data(), message.capacity(), "object '%#' has no pawn", params._pawn );
+                        message.assignFormat( "object '%#' has no pawn", params._pawn );
                         runner.recordFailure( step, message.view() );
                     }
                     return true;

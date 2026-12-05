@@ -1105,7 +1105,7 @@ namespace sw
         return rhs <= pLhs;
     }
 
-    // 이어 붙이기(`+`)는 두지 않는다 — 식마다 임시 문자열을 할당했다 버린다(사용자 지적 2026-11-20). 한 번 쓰는 글은 `fixed_string` + `formatstring`, 남기는 글은
+    // 이어 붙이기(`+`)는 두지 않는다 — 식마다 임시 문자열을 할당했다 버린다(사용자 지적 2026-11-20). 한 번 쓰는 글은 `fixed_string::assignFormat`, 남기는 글은
     // `StringBuilder::appendFormat` 으로 스택에서 짓고 한 번만 할당한다(docs/agents/CppStyle.md Strings). `+=` 로 한 조각씩 덧붙이는 것은 임시를 만들지 않아 남긴다.
 } // namespace sw
 #endif

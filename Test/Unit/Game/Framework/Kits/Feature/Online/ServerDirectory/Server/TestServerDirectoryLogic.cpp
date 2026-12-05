@@ -639,7 +639,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks
     for ( int32 index = 0; index < 70; ++index )
     {
         fixed_string<constant::buffer::kMax16> scope;
-        formatstring( scope.data(), scope.capacity(), "aa%#", 100 + index );
+        scope.assignFormat( "aa%#", 100 + index );
         rig.writeMaintenanceDirectly( makeWindow( scope.view() ) ); // 키 순서로 game 앞에 온다
     }
     rig.writeMaintenanceDirectly( makeWindow( "game" ) );

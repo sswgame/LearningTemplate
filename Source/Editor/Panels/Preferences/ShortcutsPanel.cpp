@@ -29,7 +29,7 @@ namespace sw::editor
             static fixed_string<constant::buffer::kMax128> makeMark( const utf8* pAction, const string& commandID )
             {
                 fixed_string<constant::buffer::kMax128> mark;
-                formatstring( mark.data(), mark.capacity(), "shortcuts.%#.%#", pAction, commandID.c_str() );
+                mark.assignFormat( "shortcuts.%#.%#", pAction, commandID.c_str() );
                 return mark;
             }
         };

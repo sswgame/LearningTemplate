@@ -27,7 +27,7 @@ namespace
             if ( record.write( recordPath ) == false || CookRecord::read( recordPath, loaded ) == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
-                formatstring( text.data(), text.capacity(), "could not write and read back the cook record %#", recordPath.str() );
+                text.assignFormat( "could not write and read back the cook record %#", recordPath.str() );
                 test::reportFailure( __FILE__, __LINE__, text );
             }
             return loaded;

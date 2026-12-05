@@ -57,7 +57,7 @@ namespace sw
                 if ( FileUtil::readTextFile( configPath, original ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
-                    formatstring( message.data(), message.capacity(), "no config file '%#' to overwrite", configPath.str() );
+                    message.assignFormat( "no config file '%#' to overwrite", configPath.str() );
                     context.recordFailure( step, message.view() );
                     return true;
                 }
@@ -68,7 +68,7 @@ namespace sw
                     if ( sourcePath.has_value() == false || FileUtil::readTextFile( *sourcePath, text ).has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax2048> message;
-                        formatstring( message.data(), message.capacity(), "no resource '%#' to copy over the config", params._from.get() );
+                        message.assignFormat( "no resource '%#' to copy over the config", params._from.get() );
                         context.recordFailure( step, message.view() );
                         return true;
                     }
@@ -78,7 +78,7 @@ namespace sw
                 if ( FileUtil::writeFile( configPath, text ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
-                    formatstring( message.data(), message.capacity(), "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );
+                    message.assignFormat( "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );
                     context.recordFailure( step, message.view() );
                 }
                 return true;

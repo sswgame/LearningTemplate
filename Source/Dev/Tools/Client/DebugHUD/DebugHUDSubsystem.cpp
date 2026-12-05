@@ -158,7 +158,7 @@ namespace sw
             static string makeFloatText( float32 value )
             {
                 fixed_string<constant::buffer::kMax32> text;
-                formatstring( text.data(), text.capacity(), "%.2f", value );
+                text.assignFormat( "%.2f", value );
                 return string( text.c_str() );
             }
 
@@ -196,7 +196,7 @@ namespace sw
                 if ( bShown )
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
                 fixed_string<constant::buffer::kMax128> reply;
-                formatstring( reply.data(), reply.capacity(), "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
+                reply.assignFormat( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
@@ -227,7 +227,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     pHUD->setCorner( corner );
                     fixed_string<constant::buffer::kMax64> reply;
-                    formatstring( reply.data(), reply.capacity(), "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
+                    reply.assignFormat( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
@@ -237,7 +237,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
-                    formatstring( reply.data(), reply.capacity(), "debug HUD opacity %#", DebugHUDInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
+                    reply.assignFormat( "debug HUD opacity %#", DebugHUDInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
                 return runSectionCommand( *pHUD, listArgument );
@@ -659,7 +659,7 @@ namespace sw
                     const bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration );
                     checkBox->setChecked( bShown );
                     fixed_string<constant::buffer::kMax256> label;
-                    formatstring( label.data(), label.capacity(), "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
+                    label.assignFormat( "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
                     (void)checkBox->addChild( DebugHUDInternal::makeText( label.view(), DebugHUDInternal::kLineFontSize + 2.0f, DebugHUDInternal::kValueColor ) );
                     _listSectionName.push_back( string( pRegistration->_pName ) );
                     _listCheckBox.push_back( checkBox->getID() );

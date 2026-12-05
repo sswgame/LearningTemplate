@@ -145,7 +145,7 @@ namespace sw
         {
             unique_ptr<ButtonWidget>                button = make_unique<ButtonWidget>();
             fixed_string<constant::buffer::kMax128> name;
-            formatstring( name.data(), name.capacity(), "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
+            name.assignFormat( "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
             button->setName( hashed_string( name.c_str() ) );
             button->setCommand( hashed_string( getEnumName( InventoryScreenCommand::EquipSlot ) ) );
             (void)button->addChild( Internal::makeLabel() );

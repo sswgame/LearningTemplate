@@ -390,8 +390,8 @@ namespace sw
                 if ( selected == index )
                     continue;
                 fixed_string<constant::buffer::kMax128> detail;
-                formatstring( detail.data(), detail.capacity(), "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
-                              Internal::kArrKeyword[index], Internal::kArrKeyword[selected] );
+                detail.assignFormat( "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
+                                     Internal::kArrKeyword[index], Internal::kArrKeyword[selected] );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
             }
         }

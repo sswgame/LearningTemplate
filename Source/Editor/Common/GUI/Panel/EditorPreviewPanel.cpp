@@ -78,7 +78,7 @@ namespace sw::editor
         if ( _viewport.isInitialized() == false || size._x <= 1.0f || size._y <= 1.0f )
             return;
         fixed_string<constant::buffer::kMax128> scope;
-        formatstring( scope.data(), scope.capacity(), "%#.preview", getDocumentKind().getID() );
+        scope.assignFormat( "%#.preview", getDocumentKind().getID() );
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
         const EditorStyleScope colors{
@@ -122,7 +122,7 @@ namespace sw::editor
             {
                 ImGui::SameLine();
                 fixed_string<constant::buffer::kMax128> scrubMark;
-                formatstring( scrubMark.data(), scrubMark.capacity(), "%#.scrub", scope );
+                scrubMark.assignFormat( "%#.scrub", scope );
                 const float32  labelWidth = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
                 EditorTimeline ruler;
                 ruler._pID              = "##previewScrub";

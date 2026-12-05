@@ -394,7 +394,7 @@ namespace sw::editor
         const LocalizationSheet&               sheet        = _model.editSheet();
         const size_t                           cultureCount = sheet._listCulture.size();
         fixed_string<constant::buffer::kMax64> sourceHeader;
-        formatstring( sourceHeader.data(), sourceHeader.capacity(), "Source (%#)", sheet._sourceCulture );
+        sourceHeader.assignFormat( "Source (%#)", sheet._sourceCulture );
         // 머리에 진행도를 적는다(유니티 Localization 표의 완료율 자리). 줄마다 세지 않고 문화권마다 한 번 센다. 열 목록이 글을 가리키므로 표를 열 때까지 둔다.
         vector<string> listCultureHeader;
         listCultureHeader.reserve( cultureCount );

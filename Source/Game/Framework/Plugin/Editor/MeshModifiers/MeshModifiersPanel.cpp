@@ -1042,7 +1042,7 @@ namespace sw::editor
             const string                           current = value._listText[item];
             string                                 picked  = current;
             fixed_string<constant::buffer::kMax64> markKey;
-            formatstring( markKey.data(), markKey.capacity(), "meshmodifiers.referenceList.%#", static_cast<uint32>( item ) );
+            markKey.assignFormat( "meshmodifiers.referenceList.%#", static_cast<uint32>( item ) );
             if ( MeshModifiersPanelInternal::drawReferencePicker( session, def, "##Item", current, picked, markKey.c_str() ) && string_view( picked ) != string_view( current ) )
             {
                 value._listText[item] = picked;

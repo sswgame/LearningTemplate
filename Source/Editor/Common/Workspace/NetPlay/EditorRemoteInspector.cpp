@@ -165,7 +165,7 @@ namespace sw::editor
         _selectedName = string( name );
         string                                  body;
         fixed_string<constant::buffer::kMax256> commandLine;
-        formatstring( commandLine.data(), commandLine.capacity(), "object.dump %#", _selectedName );
+        commandLine.assignFormat( "object.dump %#", _selectedName );
         const bool bOk = request( commandLine, body );
         _dumpText      = bOk ? std::move( body ) : _lastError;
         return bOk;

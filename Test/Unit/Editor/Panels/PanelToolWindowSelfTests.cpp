@@ -102,16 +102,16 @@ namespace sw::editor
                     const float32                           minHeight = MathUtil::min( kMinUsableHeight * dpiScale, pViewport->WorkSize.y * kViewportRatio );
                     const ImGuiWindow*                      pWindow   = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
                     fixed_string<constant::buffer::kMax256> what;
-                    formatstring( what.data(), what.capacity(), "%#: the tool window was not created", pPanelID );
+                    what.assignFormat( "%#: the tool window was not created", pPanelID );
                     if ( context.expect( pWindow != nullptr, what.c_str() ) )
                     {
-                        formatstring( what.data(), what.capacity(), "%#: the tool window opened too small (%#x%# < %#x%#%#", pPanelID, static_cast<int32>( pWindow->Size.x ),
+                        what.assignFormat( "%#: the tool window opened too small (%#x%# < %#x%#%#", pPanelID, static_cast<int32>( pWindow->Size.x ),
                                       static_cast<int32>( pWindow->Size.y ), static_cast<int32>( minWidth ), static_cast<int32>( minHeight ), pWindow->DockIsActive ? ", docked)" : ")" );
                         (void)context.expect( pWindow->Size.x >= minWidth && pWindow->Size.y >= minHeight, what.c_str() );
                         const bool bInsideViewport = pViewport->Pos.x - kEdgeTolerancePx <= pWindow->Pos.x && pViewport->Pos.y - kEdgeTolerancePx <= pWindow->Pos.y &&
                                                      pWindow->Pos.x + pWindow->Size.x <= pViewport->Pos.x + pViewport->Size.x + kEdgeTolerancePx &&
                                                      pWindow->Pos.y + pWindow->Size.y <= pViewport->Pos.y + pViewport->Size.y + kEdgeTolerancePx;
-                        formatstring( what.data(), what.capacity(), "%#: the tool window does not fit in the main viewport", pPanelID );
+                        what.assignFormat( "%#: the tool window does not fit in the main viewport", pPanelID );
                         (void)context.expect( bInsideViewport, what.c_str() );
                     }
                     (void)panelManager.setPanelOpen( pPanelID, probe._bWasOpen == SW_TRUE );

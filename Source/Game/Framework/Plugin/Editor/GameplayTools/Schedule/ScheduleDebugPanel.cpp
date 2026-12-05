@@ -75,7 +75,7 @@ namespace sw::editor
             static void formatClockTick( float64 minute, utf8* pOut, size_t capacity )
             {
                 const string text = ScheduleTimelineRows::formatClock( MathUtil::roundToInt<int32>( minute ) );
-                formatstring( pOut, capacity, "%#", text.c_str() );
+                formatTruncated( pOut, capacity, "%#", text.c_str() );
             }
         };
 

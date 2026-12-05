@@ -56,7 +56,7 @@ namespace sw
                     return false;
                 }
                 fixed_string<constant::buffer::kMax16> modRoot;
-                formatstring( modRoot.data(), modRoot.capacity(), "%#/", ModManifest::kModDomainRoot );
+                modRoot.assignFormat( "%#/", ModManifest::kModDomainRoot );
                 if ( StringUtil::startsWith( path, modRoot.view() ) )
                 {
                     context.addError( "ModManifest.OverridesModContent", "override '%#' is under '%#/' - a mod overrides base game assets, not another mod's", path, ModManifest::kModDomainRoot );

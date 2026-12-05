@@ -25,7 +25,7 @@ namespace sw
     {
         /**
          * @brief 버퍼 뒤에 포맷한 한 줄을 이어 붙입니다. 할당하지 않습니다. 문맥 파일과 빵부스러기 글이 함께 쓴다(주인 타입이 없다).
-         * @details formatstring 은 버퍼의 처음부터 쓰므로, 이어 붙이려면 남은 공간을 직접 넘겨야 합니다.
+         * @details formatTruncated 는 버퍼의 처음부터 쓰므로, 이어 붙이려면 남은 공간을 직접 넘겨야 합니다.
          * @param inOutLength 현재 길이. 쓴 만큼 늘려서 돌려줍니다.
          */
         template <typename... Args>
@@ -33,8 +33,7 @@ namespace sw
         {
             if ( inOutLength + 1 >= capacity )
                 return;
-            formatstring( pBuffer + inOutLength, capacity - inOutLength, format, std::forward<Args>( args )... );
-            inOutLength += static_cast<uint32>( StringUtil::strlen( pBuffer + inOutLength ) );
+            inOutLength += formatTruncated( pBuffer + inOutLength, capacity - inOutLength, format, std::forward<Args>( args )... );
         }
     } // namespace
 
@@ -259,7 +258,9 @@ namespace sw
         ReportFolderText folder;
         const bool       bRead   = _reportFolder.tryRead( folder );
         const utf8*      pPrefix = ( bRead && folder.empty() == false ) ? folder.c_str() : ".";
-        formatstring( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" );
+        // 잘린 경로는 다른 파일을 가리킨다. 빈 글로 두어 여는 쪽이 실패로 받게 한다.
+        if ( formatInto( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" ).isTruncated() )
+            pOutPath[0] = ' ';
     }
 
     void CrashHandler::writeContextFile( const utf8* pReason, const void* pFaultAddress, uint64 processID, uint64 threadID )

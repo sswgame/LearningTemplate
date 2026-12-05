@@ -321,7 +321,7 @@ namespace sw
                 if ( delimiterEnd == string_view::npos )
                     return false;
                 fixed_string<constant::buffer::kMax32> closing;
-                formatstring( closing.data(), closing.capacity(), ")%#\"", rest.substr( 0, delimiterEnd ) );
+                closing.assignFormat( ")%#\"", rest.substr( 0, delimiterEnd ) );
                 const size_t bodyStart = delimiterEnd + 1;
                 const size_t bodyEnd   = rest.find( closing.view(), bodyStart );
                 if ( bodyEnd == string_view::npos )
@@ -370,7 +370,7 @@ namespace sw
                     if ( readConcatenatedLiteral( arrArgument[argumentIndex] ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
-                        formatstring( issueText.data(), issueText.capacity(), "%# arguments must be string literals - the text is not gathered", macroName );
+                        issueText.assignFormat( "%# arguments must be string literals - the text is not gathered", macroName );
                         _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                         return;
                     }
@@ -378,8 +378,8 @@ namespace sw
                     if ( _cursor.isAtEnd() || ( bLast == false && _cursor.peek() != ',' ) )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
-                        formatstring( issueText.data(), issueText.capacity(), "%#%#", macroName,
-                                      bKeyOnly ? " needs ( \"Namespace\", \"Key\" )" : " needs ( \"Namespace\", \"Key\", \"Source\" )" );
+                        issueText.assignFormat( "%#%#", macroName,
+                                                bKeyOnly ? " needs ( \"Namespace\", \"Key\" )" : " needs ( \"Namespace\", \"Key\", \"Source\" )" );
                         _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                         return;
                     }
@@ -389,7 +389,7 @@ namespace sw
                 if ( arrArgument[1].empty() )
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
-                    formatstring( issueText.data(), issueText.capacity(), "%# has an empty key", macroName );
+                    issueText.assignFormat( "%# has an empty key", macroName );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                     return;
                 }
@@ -402,7 +402,7 @@ namespace sw
                 if ( valid.has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
-                    formatstring( issueText.data(), issueText.capacity(), "source text is not a valid message pattern: %#", valid.error().detail() );
+                    issueText.assignFormat( "source text is not a valid message pattern: %#", valid.error().detail() );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                 }
                 _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
@@ -576,7 +576,7 @@ namespace sw
                 if ( bReflected == false || enumName.empty() )
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
-                    formatstring( issueText.data(), issueText.capacity(), "enum '%#' has ENUMERATOR( DisplayName ) but no ENUM() - the runtime has no name to build the key from", enumName );
+                    issueText.assignFormat( "enum '%#' has ENUMERATOR( DisplayName ) but no ENUM() - the runtime has no name to build the key from", enumName );
                     _pGatherer->addIssue( makeLocation( line ), issueText, LogLevel::Error );
                     return;
                 }
@@ -588,8 +588,8 @@ namespace sw
                         if ( enumerator._bHidden != SW_FALSE || enumerator._name == "Count" )
                             continue;
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatstring( issueText.data(), issueText.capacity(), "enumerator '%#::%#' has no DisplayName while others in the enum do - add one (key %#) or mark it Hidden", enumName,
-                                      enumerator._name, key );
+                        issueText.assignFormat( "enumerator '%#::%#' has no DisplayName while others in the enum do - add one (key %#) or mark it Hidden", enumName,
+                                                enumerator._name, key );
                         _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, LogLevel::Error );
                         continue;
                     }
@@ -597,7 +597,7 @@ namespace sw
                     if ( valid.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatstring( issueText.data(), issueText.capacity(), "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
+                        issueText.assignFormat( "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
                         _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, LogLevel::Error );
                     }
                     _pGatherer->addKeyedText( key, enumerator._displayName, {}, _originName );
@@ -697,7 +697,7 @@ namespace sw
                 if ( bExempt == false && isLikelyUserFacingText( value ) )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
-                    formatstring( issueText.data(), issueText.capacity(), "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
+                    issueText.assignFormat( "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
                     gatherer.addIssue( originName, issueText, LogLevel::Warning );
                 }
             }
@@ -717,7 +717,7 @@ namespace sw
                     if ( read.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
-                        formatstring( issueText.data(), issueText.capacity(), "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
+                        issueText.assignFormat( "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
                         gatherer.addIssue( originName, issueText, LogLevel::Warning );
                         continue;
                     }
@@ -729,7 +729,7 @@ namespace sw
                         if ( text.empty() )
                             return;
                         fixed_string<constant::buffer::kMax256> context;
-                        formatstring( context.data(), context.capacity(), "%#.%#", pEntry->_pName, param._name.c_str() );
+                        context.assignFormat( "%#.%#", pEntry->_pName, param._name.c_str() );
                         gatherValue( param, text, context, false, originName, gatherer );
                     }, true );
                 }
@@ -760,7 +760,7 @@ namespace sw
                             return;
                         }
                         fixed_string<constant::buffer::kMax256> context;
-                        formatstring( context.data(), context.capacity(), "%#.%#", pType->_name.c_str(), property._name.c_str() );
+                        context.assignFormat( "%#.%#", pType->_name.c_str(), property._name.c_str() );
                         gatherValue( property, value, context, isTurnedOff( node, *pType, property ), originName, gatherer );
                     }, true );
                 }
@@ -823,7 +823,7 @@ namespace sw
         if ( document.parse( xmlText, originName ) == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
-            formatstring( issueText.data(), issueText.capacity(), "XML cannot be parsed: %#", document.getLastError() );
+            issueText.assignFormat( "XML cannot be parsed: %#", document.getLastError() );
             addIssue( originName, issueText, LogLevel::Error );
             return;
         }
@@ -861,7 +861,7 @@ namespace sw
         if ( bConflictingSource )
         {
             fixed_string<constant::buffer::kMax1024> issueText;
-            formatstring( issueText.data(), issueText.capacity(), "key '%#' has two different source texts ('%#' and '%#') - the first one is kept", key, text._source, source );
+            issueText.assignFormat( "key '%#' has two different source texts ('%#' and '%#') - the first one is kept", key, text._source, source );
             addIssue( origin, issueText, LogLevel::Error );
             return;
         }
@@ -889,7 +889,7 @@ namespace sw
         if ( valid.has_value() == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
-            formatstring( issueText.data(), issueText.capacity(), "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );
+            issueText.assignFormat( "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );
             addIssue( origin, issueText, LogLevel::Error );
         }
     }

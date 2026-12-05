@@ -32,7 +32,7 @@ namespace sw
             static hashed_string makeFlag( const hashed_string& prefix, const utf8* pDeed, const AdventureRegionDef& region )
             {
                 fixed_string<constant::buffer::kMax128> flag;
-                formatstring( flag.data(), flag.capacity(), "%#.%#.%#", prefix.c_str(), pDeed, region._id.c_str() );
+                flag.assignFormat( "%#.%#.%#", prefix.c_str(), pDeed, region._id.c_str() );
                 return hashed_string( flag.c_str() );
             }
         };

@@ -438,7 +438,7 @@ namespace sw
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 fixed_string<constant::buffer::kMax64> gamePrefix;
-                formatstring( gamePrefix.data(), gamePrefix.capacity(), "%#/", constant::path::kGamePack );
+                gamePrefix.assignFormat( "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
                     const AbsolutePath   domainDir = params._contentRoot.join( domain );
@@ -715,9 +715,9 @@ namespace sw
                 }
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( params._buildTarget );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
-                utf8 arrFormat[constant::buffer::kMax32];
-                formatstring( arrFormat, constant::buffer::kMax32, "\nformat=%#", kPackFormat._version );
-                canonical.append( arrFormat );
+                fixed_string<constant::buffer::kMax32> formatLine;
+                formatLine.assignFormat( "\nformat=%#", kPackFormat._version );
+                canonical.append( formatLine.c_str() );
                 return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
             }
 

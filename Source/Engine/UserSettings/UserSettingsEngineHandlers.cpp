@@ -41,7 +41,7 @@ namespace sw
             static string formatResolution( int32 width, int32 height )
             {
                 utf8 arrText[constant::buffer::kMax32]{};
-                formatstring( arrText, constant::buffer::kMax32, "%#x%#", width, height );
+                formatTruncated( arrText, constant::buffer::kMax32, "%#x%#", width, height );
                 return string( arrText );
             }
 

@@ -130,7 +130,7 @@ namespace sw
                 if ( pObject != nullptr && pPawn == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    formatstring( text.data(), text.capacity(), "object '%#' has no pawn", objectName );
+                    text.assignFormat( "object '%#' has no pawn", objectName );
                     runner.recordFailure( step, text.view() );
                 }
                 return pPawn;
@@ -156,7 +156,7 @@ namespace sw
                 if ( pSeat == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    formatstring( text.data(), text.capacity(), "vehicle '%#' has no free seat", vehicleName );
+                    text.assignFormat( "vehicle '%#' has no free seat", vehicleName );
                     runner.recordFailure( step, text.view() );
                     return true;
                 }
@@ -164,7 +164,7 @@ namespace sw
                 if ( result != MountResult::Mounted )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    formatstring( text.data(), text.capacity(), "'%#' could not mount '%#': %#", riderName, vehicleName, getEnumName( result ) );
+                    text.assignFormat( "'%#' could not mount '%#': %#", riderName, vehicleName, getEnumName( result ) );
                     runner.recordFailure( step, text.view() );
                 }
                 return true;
@@ -177,7 +177,7 @@ namespace sw
                 if ( pRider != nullptr && VehicleSeatComponent::dismount( *pRider, false ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    formatstring( text.data(), text.capacity(), "'%#' is not seated", riderName );
+                    text.assignFormat( "'%#' is not seated", riderName );
                     runner.recordFailure( step, text.view() );
                 }
                 return true;

@@ -55,13 +55,13 @@ namespace sw
                 else if ( pHorse == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "object '%#' has no Western Horse", horseName );
+                    message.assignFormat( "object '%#' has no Western Horse", horseName );
                     context.recordFailure( step, message.view() );
                 }
                 else if ( pHorse->feed( hashed_string{ foodID.c_str() } ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "'%#' did not take '%#' (horse not opened or food not in the western catalog)", horseName, foodID );
+                    message.assignFormat( "'%#' did not take '%#' (horse not opened or food not in the western catalog)", horseName, foodID );
                     context.recordFailure( step, message.view() );
                 }
                 return true;

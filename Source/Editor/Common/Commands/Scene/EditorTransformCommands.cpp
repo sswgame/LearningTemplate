@@ -195,7 +195,7 @@ namespace sw::editor
             return {};
         const string                            fileName{ PathText::getFileNamePart( presetFilePath ) };
         fixed_string<constant::buffer::kMax128> prefix;
-        formatstring( prefix.data(), prefix.capacity(), "%#_", pComp->getTypeName().c_str() );
+        prefix.assignFormat( "%#_", pComp->getTypeName().c_str() );
         const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
                                         fileName.size() <= prefix.size() + EditorTransformCommandsInternal::kPresetSuffix.size();
         if ( bNotPresetFileName )

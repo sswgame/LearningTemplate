@@ -74,9 +74,9 @@ namespace sw::editor
         if ( StringUtil::endsWith( assetID, AssetMeta::kExtension ) )
             return SourceKind::None;
         fixed_string<constant::buffer::kMax64> modelSegment;
-        formatstring( modelSegment.data(), modelSegment.capacity(), "/%#/", ModelImporter::kRawFolder );
+        modelSegment.assignFormat( "/%#/", ModelImporter::kRawFolder );
         fixed_string<constant::buffer::kMax64> textureSegment;
-        formatstring( textureSegment.data(), textureSegment.capacity(), "/%#/", TextureImporter::kRawFolder );
+        textureSegment.assignFormat( "/%#/", TextureImporter::kRawFolder );
         if ( assetID.find( modelSegment.view() ) != string_view::npos )
             return SourceKind::Model;
         if ( assetID.find( textureSegment.view() ) != string_view::npos )

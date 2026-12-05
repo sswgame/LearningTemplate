@@ -247,7 +247,7 @@ namespace sw::editor
         for ( uint32 number = 1; node._name.empty(); ++number )
         {
             fixed_string<constant::buffer::kMax64> name;
-            formatstring( name.data(), name.capacity(), "%#%#", kindName, number );
+            name.assignFormat( "%#%#", kindName, number );
             if ( _graph.findNodeIndex( name.c_str() ).has_value() == false )
                 node._name = name.c_str();
         }

@@ -162,7 +162,7 @@ namespace sw::editor
 
         GameObject*                             pNewObject = listCopy.front();
         fixed_string<constant::buffer::kMax256> newName;
-        formatstring( newName.data(), newName.capacity(), "%#_Copy", pOriginal->getName().c_str() );
+        newName.assignFormat( "%#_Copy", pOriginal->getName().c_str() );
         pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();
@@ -240,7 +240,7 @@ namespace sw::editor
         if ( listRoot.size() == 1 )
             transactionLabel = "Destroy GameObject";
         else
-            formatstring( transactionLabel.data(), transactionLabel.capacity(), "Destroy %# GameObjects", listRoot.size() );
+            transactionLabel.assignFormat( "Destroy %# GameObjects", listRoot.size() );
         EditorTransaction::beginTransaction( transactionLabel );
         size_t first = 0;
         for ( const size_t last : listSubtreeEnd )
@@ -276,7 +276,7 @@ namespace sw::editor
         if ( listRoot.size() == 1 )
             transactionLabel = "Duplicate GameObject";
         else
-            formatstring( transactionLabel.data(), transactionLabel.capacity(), "Duplicate %# GameObjects", listRoot.size() );
+            transactionLabel.assignFormat( "Duplicate %# GameObjects", listRoot.size() );
         EditorTransaction::beginTransaction( transactionLabel );
         for ( GameObject* pSource : listRoot )
         {

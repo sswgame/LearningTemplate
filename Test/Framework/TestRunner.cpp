@@ -693,7 +693,7 @@ namespace sw::test
         if ( std::fabs( expected - actual ) <= tolerance )
             return true;
         utf8 arrBuffer[constant::buffer::kMax1024];
-        formatstring( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
+        formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );
         reportFailure( pFile, line, arrBuffer );
         return false;
     }
@@ -1198,7 +1198,7 @@ namespace sw::test
         const MonotonicNanoseconds runStart = MonotonicClock::now();
         utf8                       arrBuffer[constant::buffer::kMax1024];
 
-        formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
+        formatTruncated( arrBuffer, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
                       static_cast<uint32>( listCase.size() ), static_cast<uint32>( collectCaseNames().size() ), baseSeed, baseSeed, repeatCount, params._shardIndex,
                       params._shardCount );
         Internal::writeLine( arrBuffer );
@@ -1209,7 +1209,7 @@ namespace sw::test
             DeterministicRandom32 roundRandom{ DeterministicRandom32::deriveSeed( baseSeed, roundIndex ) };
             roundRandom.shuffle( listRound );
             fixed_string<constant::buffer::kMax16> roundFolder;
-            formatstring( roundFolder.data(), roundFolder.capacity(), "%#", roundIndex );
+            roundFolder.assignFormat( "%#", roundIndex );
             for ( const TestCaseRegistration* pCase : listRound )
             {
                 TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
@@ -1230,7 +1230,7 @@ namespace sw::test
                     state._bActive           = SW_TRUE;
                 }
                 LogOnce::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
-                formatstring( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
+                formatTruncated( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
                 Internal::writeLine( arrBuffer );
                 if ( params._pCrashHandler != nullptr )
                     params._pCrashHandler->setContextValue( "TestCase", pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
@@ -1339,9 +1339,9 @@ namespace sw::test
                 runWatchdog._failedCount.store( failedCount, std::memory_order_relaxed );
                 runWatchdog._skippedCount.store( skippedCount, std::memory_order_relaxed );
                 if ( bSkipped )
-                    formatstring( arrBuffer, constant::buffer::kMax1024, "[  SKIPPED ] %# (%# ms) - %#", pCase->_pName, caseMilliseconds, skipReason.c_str() );
+                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "[  SKIPPED ] %# (%# ms) - %#", pCase->_pName, caseMilliseconds, skipReason.c_str() );
                 else
-                    formatstring( arrBuffer, constant::buffer::kMax1024, "%# %# (%# ms)", bPassed ? "[       OK ]" : "[  FAILED  ]", pCase->_pName, caseMilliseconds );
+                    formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %# (%# ms)", bPassed ? "[       OK ]" : "[  FAILED  ]", pCase->_pName, caseMilliseconds );
                 Internal::writeLine( arrBuffer );
 
                 listCaseRecord.push_back( CaseRecord{ pCase, std::move( listFailure ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureKind,
@@ -1354,18 +1354,18 @@ namespace sw::test
             params._pCrashHandler->setContextValue( "TestCase", "" );
 
         const int64 runMilliseconds = ( MonotonicClock::now() - runStart ).toMilliseconds();
-        formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
+        formatTruncated( arrBuffer, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
                       ranCount - failedCount - skippedCount, failedCount, skippedCount, baseSeed );
         Internal::writeLine( arrBuffer );
         {
             TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
             ScopedLock<mutex>              lock{ state._mutex };
-            formatstring( arrBuffer, constant::buffer::kMax1024, "%#%# error log line(s) declared with SW_EXPECT_LOG", test::kDeclaredErrorLinesPrefix, state._declaredErrorLineCount );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "%#%# error log line(s) declared with SW_EXPECT_LOG", test::kDeclaredErrorLinesPrefix, state._declaredErrorLineCount );
         }
         Internal::writeLine( arrBuffer );
         for ( const string& path : listUpdatedSnapshot )
         {
-            formatstring( arrBuffer, constant::buffer::kMax1024, "[ SNAPSHOT ] updated %#", path );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "[ SNAPSHOT ] updated %#", path );
             Internal::writeLine( arrBuffer );
         }
 
@@ -1374,7 +1374,7 @@ namespace sw::test
         const bool bKeepScratch = failedCount > 0 || listUnmatched.empty() == false;
         if ( bKeepScratch == false && FileUtil::removeFolder( scratchRoot ).has_value() == false )
         {
-            formatstring( arrBuffer, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
             Internal::writeLine( arrBuffer );
         }
         const AbsolutePath reportPath = params._reportPath.empty() == false ? params._reportPath : bKeepScratch ? scratchRoot.join( "report.json" )
@@ -1459,18 +1459,18 @@ namespace sw::test
             report += '\n';
             if ( FileUtil::writeFile( reportPath, report ).has_value() == false )
             {
-                formatstring( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
+                formatTruncated( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
                 Internal::writeLine( arrBuffer );
                 Internal::writeResultLine( "FAILED", ranCount, failedCount, skippedCount );
                 return false;
             }
-            formatstring( arrBuffer, constant::buffer::kMax1024, "[  REPORT  ] %#", reportPath.str() );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "[  REPORT  ] %#", reportPath.str() );
             Internal::writeLine( arrBuffer );
         }
         // 안 맞는 패턴은 돈 케이스가 모두 통과해도 실패다 — 끝 줄에 그 사실을 다시 적는다.
         for ( const string& pattern : listUnmatched )
         {
-            formatstring( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] the pattern '%#' matched no registered case", pattern );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] the pattern '%#' matched no registered case", pattern );
             Internal::writeLine( arrBuffer );
         }
         const bool bPassedRun = failedCount == 0 && listUnmatched.empty();

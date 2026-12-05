@@ -249,7 +249,7 @@ namespace sw::editor
         // 의존은 클릭하면 그 모듈로 상세를 옮긴다(언리얼 Plugins 상세의 의존 링크)
         string                                  jumpTo;
         fixed_string<constant::buffer::kMax128> treeLabel;
-        formatstring( treeLabel.data(), treeLabel.capacity(), "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), static_cast<int32>( detail._listDependency.size() ) );
+        treeLabel.assignFormat( "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), static_cast<int32>( detail._listDependency.size() ) );
         if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependencies" } ) )
         {
             for ( const string& name : detail._listDependency )
@@ -261,7 +261,7 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
             }
         }
-        formatstring( treeLabel.data(), treeLabel.capacity(), "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependents" ), static_cast<int32>( detail._listDependent.size() ) );
+        treeLabel.assignFormat( "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependents" ), static_cast<int32>( detail._listDependent.size() ) );
         if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependents" } ) )
         {
             for ( const string& name : detail._listDependent )

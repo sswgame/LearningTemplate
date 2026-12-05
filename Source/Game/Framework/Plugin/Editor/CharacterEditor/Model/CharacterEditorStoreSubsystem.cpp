@@ -58,7 +58,7 @@ namespace sw::editor
         for ( uint32 number = 0;; ++number )
         {
             fixed_string<constant::buffer::kMax64> slot;
-            formatstring( slot.data(), slot.capacity(), "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
+            slot.assignFormat( "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
             bool bTaken = false;
             for ( const UserAppearancePresetRecord& preset : listPreset )
             {

@@ -60,79 +60,79 @@ namespace sw::editor
                 const T& value = *static_cast<const T*>( pValue );
                 if constexpr ( std::is_same_v<T, bool> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value ? "true" : "false" );
+                    formatTruncated( pOutBuffer, capacity, "%#", value ? "true" : "false" );
                 }
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value.load( std::memory_order_relaxed ) ? "true" : "false" );
+                    formatTruncated( pOutBuffer, capacity, "%#", value.load( std::memory_order_relaxed ) ? "true" : "false" );
                 }
                 else if constexpr ( std::is_arithmetic_v<T> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value );
+                    formatTruncated( pOutBuffer, capacity, "%#", value );
                 }
                 else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value.c_str() );
+                    formatTruncated( pOutBuffer, capacity, "%#", value.c_str() );
                 }
                 else if constexpr ( std::is_same_v<T, float2> )
                 {
-                    formatstring( pOutBuffer, capacity, "(%#, %#)", value._x, value._y );
+                    formatTruncated( pOutBuffer, capacity, "(%#, %#)", value._x, value._y );
                 }
                 else if constexpr ( std::is_same_v<T, float3> )
                 {
-                    formatstring( pOutBuffer, capacity, "(%#, %#, %#)", value._x, value._y, value._z );
+                    formatTruncated( pOutBuffer, capacity, "(%#, %#, %#)", value._x, value._y, value._z );
                 }
                 else if constexpr ( std::is_same_v<T, float4> || std::is_same_v<T, quaternion> )
                 {
-                    formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", value._x, value._y, value._z, value._w );
+                    formatTruncated( pOutBuffer, capacity, "(%#, %#, %#, %#)", value._x, value._y, value._z, value._w );
                 }
                 else if constexpr ( std::is_same_v<T, float4x4> )
                 {
-                    formatstring( pOutBuffer, capacity, "[(%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#)]",
-                                  value._11, value._12, value._13, value._14, value._21, value._22, value._23, value._24,
-                                  value._31, value._32, value._33, value._34, value._41, value._42, value._43, value._44 );
+                    formatTruncated( pOutBuffer, capacity, "[(%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#)]",
+                                     value._11, value._12, value._13, value._14, value._21, value._22, value._23, value._24,
+                                     value._31, value._32, value._33, value._34, value._41, value._42, value._43, value._44 );
                 }
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
                 {
-                    formatstring( pOutBuffer, capacity, "index %# / generation %#", value.index(), value.generation() );
+                    formatTruncated( pOutBuffer, capacity, "index %# / generation %#", value.index(), value.generation() );
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatstring( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
+                    formatTruncated( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {
-                    formatstring( pOutBuffer, capacity, "object %#", value.objectID() );
+                    formatTruncated( pOutBuffer, capacity, "object %#", value.objectID() );
                 }
                 else if constexpr ( std::is_same_v<T, TagID> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
+                    formatTruncated( pOutBuffer, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
                 }
                 else if constexpr ( std::is_same_v<T, Duration> )
                 {
-                    formatstring( pOutBuffer, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
+                    formatTruncated( pOutBuffer, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
                 }
                 else if constexpr ( kIsTimePoint<T> )
                 {
-                    formatstring( pOutBuffer, capacity, "%#", value.count() ); // 편집 위젯(`TimePoint`)과 같은 틱 수
+                    formatTruncated( pOutBuffer, capacity, "%#", value.count() ); // 편집 위젯(`TimePoint`)과 같은 틱 수
                 }
                 else if constexpr ( std::is_same_v<T, OctahedralNormal> )
                 {
                     // 편집 위젯(`Direction`)과 같은 방향으로 보여 준다. 글 직렬화가 쓰는 저장 좌표 (u, v) 는 `ReflectedValue` 의 글이다.
                     const float3 direction = value.toNormal();
-                    formatstring( pOutBuffer, capacity, "(%#, %#, %#)", direction._x, direction._y, direction._z );
+                    formatTruncated( pOutBuffer, capacity, "(%#, %#, %#)", direction._x, direction._y, direction._z );
                 }
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( pOutBuffer, capacity, "%#", floats._arrValue[0] );
+                        formatTruncated( pOutBuffer, capacity, "%#", floats._arrValue[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( pOutBuffer, capacity, "(%#, %#)", floats._arrValue[0], floats._arrValue[1] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#)", floats._arrValue[0], floats._arrValue[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( pOutBuffer, capacity, "(%#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
                     else
-                        formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
+                        formatTruncated( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
                 {

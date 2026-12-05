@@ -152,7 +152,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> label;
-            formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
+            label.assignFormat( "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 document.selectTrack( row );
@@ -207,7 +207,7 @@ namespace sw::editor
             SequenceEditModel&                      document = _panel._document;
             const SequenceTrackItem&                item     = document._asset._listItem[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
-            formatstring( label.data(), label.capacity(), "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
+            label.assignFormat( "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
                 document.selectItem( row );
         }
@@ -552,7 +552,7 @@ namespace sw::editor
             {
                 ImGui::TableNextColumn();
                 fixed_string<constant::buffer::kMax32> text;
-                formatstring( text.data(), text.capacity(), "%#", value );
+                text.assignFormat( "%#", value );
                 ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( text.c_str() ).x ) );
                 ImGui::TextUnformatted( text.c_str() );
             }
@@ -795,7 +795,7 @@ namespace sw::editor
                 if ( pInfo == nullptr )
                     continue;
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label.data(), label.capacity(), "+ %# Track", pInfo->_pNamePrefix );
+                label.assignFormat( "+ %# Track", pInfo->_pNamePrefix );
                 if ( kindIndex > 0 )
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, label.c_str() } ) )

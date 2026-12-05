@@ -111,7 +111,7 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX )
                 (void)dependencyFileName;
                 fixed_string<constant::buffer::kMax256> digestSymbolName;
-                formatstring( digestSymbolName.data(), digestSymbolName.capacity(), "sw_moduleEngineABIDigest_%#", dependencyName );
+                digestSymbolName.assignFormat( "sw_moduleEngineABIDigest_%#", dependencyName );
                 pOutExpected = expected.findSymbol( digestSymbolName.view() );
                 pOutActual   = nullptr;
                 // 다이제스트가 없는 모듈(정적 링크 · 다이제스트를 박기 전 빌드)은 가릴 방법이 없다. 어긋남으로 보지 않는다.

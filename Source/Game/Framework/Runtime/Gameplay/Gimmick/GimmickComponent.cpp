@@ -739,9 +739,9 @@ namespace sw
             // 같은 id 인데 종류나 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 노드다. 슬롯의 뜻을 메울 수 없으므로 처음 상태로 바꾸지 않고 멈춘다.
             const utf8* pNode = loaded._changedNode.has_value() ? _circuit.getNodeID( *loaded._changedNode ).c_str() : "(duplicate node id in the saved state)";
             utf8        arrBuffer[constant::buffer::kMax512]{};
-            formatstring( arrBuffer, constant::buffer::kMax512,
-                          "Saved gimmick state of '%#' does not fit node '%#' (its kind or state version changed, or a slot value is out of range) - the circuit does not run until the saved state is cleared",
-                          pName, pNode );
+            formatTruncated( arrBuffer, constant::buffer::kMax512,
+                             "Saved gimmick state of '%#' does not fit node '%#' (its kind or state version changed, or a slot value is out of range) - the circuit does not run until the saved state is cleared",
+                             pName, pNode );
             SW_LOG_ERROR_ID( "GimmickComponent.SavedStateMismatch", "%#", arrBuffer );
             _issues.addError( "GimmickComponent.SavedStateMismatch", "%#", arrBuffer );
             _circuit.clear();

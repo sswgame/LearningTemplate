@@ -228,7 +228,7 @@ namespace sw
                     const string globs = makeCombinedGlobList( params._listFilterExtension );
                     cmd += " --file-filter=";
                     fixed_string<constant::buffer::kMax512> filterText;
-                    formatstring( filterText.data(), filterText.capacity(), "%# | %#", label, globs );
+                    filterText.assignFormat( "%# | %#", label, globs );
                     cmd += shellQuote( filterText );
                     // 선언한 확장자 밖도 고를 수 있게 둘째 필터(zenity · yad 모두 --file-filter 를 여러 번 받는다).
                     cmd += " --file-filter=";
@@ -308,7 +308,7 @@ namespace sw
                     // kdialog 필터 형식: "Description (*.ext *.ext2)"
                     cmd.push_back( ' ' );
                     fixed_string<constant::buffer::kMax512> filterText;
-                    formatstring( filterText.data(), filterText.capacity(), "%# (%#)", label, globs );
+                    filterText.assignFormat( "%# (%#)", label, globs );
                     cmd += shellQuote( filterText );
                 }
 

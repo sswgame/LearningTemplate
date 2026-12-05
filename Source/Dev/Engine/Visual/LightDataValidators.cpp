@@ -38,9 +38,9 @@ namespace sw
                 if ( static_cast<const PointLightComponent*>( pInstance )->getRadius() > 0.0f )
                     return;
                 fixed_string<constant::buffer::kMax64> valueText;
-                formatstring( valueText.data(), valueText.capacity(), "%#", PointLightComponent::kDefaultRadius );
+                valueText.assignFormat( "%#", PointLightComponent::kDefaultRadius );
                 fixed_string<constant::buffer::kMax64> description;
-                formatstring( description.data(), description.capacity(), "Set Radius to the default %# m", PointLightComponent::kDefaultRadius );
+                description.assignFormat( "Set Radius to the default %# m", PointLightComponent::kDefaultRadius );
                 context.addErrorWithFix( "Radius is 0 - the light reaches nothing and the shader divides by it", ValidationPropertyEdit{ hashed_string{}, valueText.c_str(), description.c_str() } );
             }
 

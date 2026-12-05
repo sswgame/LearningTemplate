@@ -296,7 +296,7 @@ namespace sw::editor
                 const ImVec2                            nameMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
                 const ImVec2                            nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
                 fixed_string<constant::buffer::kMax256> nodeMark;
-                formatstring( nodeMark.data(), nodeMark.capacity(), "animationGraph.node.%#", node._name );
+                nodeMark.assignFormat( "animationGraph.node.%#", node._name );
                 EditorAutomationMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
@@ -793,7 +793,7 @@ namespace sw::editor
                 bEdited = drawNameField( "##sectionNext", section._next ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
                 fixed_string<constant::buffer::kMax64> branchParamMark;
-                formatstring( branchParamMark.data(), branchParamMark.capacity(), "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
+                branchParamMark.assignFormat( "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 bEdited = AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, section._branchParameter, AnimationParameterKind::Bool,
                                                                      AnimationParameterKind::Bool, true ) ||
                           bEdited;
@@ -815,7 +815,7 @@ namespace sw::editor
                 for ( size_t number = edited._listSection.size() + 1u; added._name.empty() || VectorUtil::findBy<&AnimationMontageSection::_name>( edited._listSection, added._name ) != nullptr; ++number )
                 {
                     fixed_string<constant::buffer::kMax32> sectionName;
-                    formatstring( sectionName.data(), sectionName.capacity(), "Section%#", number );
+                    sectionName.assignFormat( "Section%#", number );
                     added._name = hashed_string( sectionName.view() );
                 }
                 added._startSeconds = edited._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
@@ -853,8 +853,8 @@ namespace sw::editor
             const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
                                            { return node._id == link._toNode; } );
             fixed_string<constant::buffer::kMax128> label;
-            formatstring( label.data(), label.capacity(), "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                          link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+            label.assignFormat( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                                link._condition != AnimationConditionKind::None ? "  [if]" : "" );
             const EditorIDScope idScope( static_cast<int32>( link._id ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
             {

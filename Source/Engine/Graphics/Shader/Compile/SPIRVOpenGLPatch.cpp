@@ -122,7 +122,7 @@ namespace sw
                     continue;
                 // 문자열은 널로 끝나고 단어 경계까지 0 으로 채운다(SPIR-V 리터럴 문자열).
                 fixed_string<constant::buffer::kMax16> name;
-                formatstring( name.data(), name.capacity(), "_m%#", member );
+                name.assignFormat( "_m%#", member );
                 const uint32   stringWords = static_cast<uint32>( name.size() / 4u + 1u );
                 const uint32   length      = 3u + stringWords;
                 vector<uint32> listString( stringWords, 0u );

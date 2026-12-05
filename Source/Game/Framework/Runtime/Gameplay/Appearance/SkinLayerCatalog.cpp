@@ -105,15 +105,15 @@ namespace sw
     void SkinLayerValue::writeToXML( const XMLNode& node ) const
     {
         fixed_string<constant::buffer::kMax64> color;
-        formatstring( color.data(), color.capacity(), "%# %# %# %#", _color._r, _color._g, _color._b, _color._a );
+        color.assignFormat( "%# %# %# %#", _color._r, _color._g, _color._b, _color._a );
         fixed_string<constant::buffer::kMax64> opacity;
-        formatstring( opacity.data(), opacity.capacity(), "%#", _opacity );
+        opacity.assignFormat( "%#", _opacity );
         fixed_string<constant::buffer::kMax64> offset;
-        formatstring( offset.data(), offset.capacity(), "%# %#", _offset._x, _offset._y );
+        offset.assignFormat( "%# %#", _offset._x, _offset._y );
         fixed_string<constant::buffer::kMax64> scale;
-        formatstring( scale.data(), scale.capacity(), "%# %#", _scale._x, _scale._y );
+        scale.assignFormat( "%# %#", _scale._x, _scale._y );
         fixed_string<constant::buffer::kMax64> angle;
-        formatstring( angle.data(), angle.capacity(), "%#", PackedValueTraits<Radians>::toFloats( _rotation )._arrValue[0] ); // 다시 읽으면 같은 각인 가장 짧은 도
+        angle.assignFormat( "%#", PackedValueTraits<Radians>::toFloats( _rotation )._arrValue[0] ); // 다시 읽으면 같은 각인 가장 짧은 도
         node.appendAttribute( "layer", _layer.c_str() );
         node.appendAttribute( "color", color.c_str() );
         node.appendAttribute( "opacity", opacity.c_str() );

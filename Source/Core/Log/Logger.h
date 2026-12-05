@@ -282,7 +282,7 @@ namespace sw::internal
     SW_NOINLINE void writeFormattedLog( LogLevel level, const utf8* pTag, const utf8* pFile, int32 line, const utf8* pID, string_view format, Args&&... args ) noexcept
     {
         utf8 arrBuffer[constant::buffer::kMax8192];
-        formatstring( arrBuffer, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+        formatTruncated( arrBuffer, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
         Logger::writeLogGlobal( level, pTag, arrBuffer, pFile, line, pID );
     }
 
@@ -296,7 +296,7 @@ namespace sw::internal
                                             Args&&... args ) noexcept
     {
         utf8 arrMessage[constant::buffer::kMax8192];
-        formatstring( arrMessage, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
+        formatTruncated( arrMessage, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
         return Logger::reportAssertFailure( pTag, pExpression, arrMessage, pFile, line, pFunction );
     }
 } // namespace sw::internal
@@ -332,7 +332,7 @@ namespace sw
 
     /**
      * @brief 이어 갈 수 없는 결함을 한 줄로 남기고 모든 구성에서 멈춥니다(언리얼 `UE_LOG(Fatal)` · LLVM `report_fatal_error` 자리).
-     * @details 서식은 `SW_LOG_*` 와 같은 `formatstring`(`%#`)입니다. 줄은 stderr 에 먼저 동기로 쓰이고 로그로도 가며, 비동기 백엔드를 비운 뒤
+     * @details 서식은 `SW_LOG_*` 와 같은 `formatInto` 서식(`%#`)입니다. 줄은 stderr 에 먼저 동기로 쓰이고 로그로도 가며, 비동기 백엔드를 비운 뒤
      *          `std::abort` 합니다(`sw::internal::reportFatal`). 로그 수준 필터 · 컴파일 제외를 타지 않습니다. 로그보다 아래 층은 `SW_LOW_LEVEL_FATAL`.
      *          버퍼를 부르는 쪽 프레임에 두지 않게 줄 밖에 둔다(`writeFormattedLog` 와 같은 까닭).
      */
@@ -345,7 +345,7 @@ namespace sw
     [[noreturn]] SW_NOINLINE void reportFatalError( const FatalFormat format, Args&&... args ) noexcept
     {
         utf8 arrMessage[constant::buffer::kMax8192];
-        formatstring( arrMessage, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
+        formatTruncated( arrMessage, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
         internal::reportFatal( format._location._pFile, format._location._line, arrMessage );
     }
 } // namespace sw

@@ -354,7 +354,7 @@ namespace sw::editor
         const uint32 keyCount = document.countNonDefaultKeys();
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax64> text;
-        formatstring( text.data(), text.capacity(), "%# non-default", keyCount );
+        text.assignFormat( "%# non-default", keyCount );
         EditorWidgets::drawChip( text.c_str(), SW_THEME_COLOR( "Base", "Accent" ) );
         if ( document.isLoadFailed() )
             EditorThemeUtil::textError( "The file could not be read (see the log). Reset to Default replaces it when saved" );

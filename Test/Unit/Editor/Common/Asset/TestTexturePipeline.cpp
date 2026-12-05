@@ -36,7 +36,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
         {
             const uint32                           dxgiFormat = TextureImportFormatTable::getDXGIFormat( format, bSRGB );
             fixed_string<constant::buffer::kMax64> text;
-            formatstring( text.data(), text.capacity(), "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( value ), dxgiFormat );
+            text.assignFormat( "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( value ), dxgiFormat );
             SW_EXPECT_TRUE_MSG( DDSFormat::findRow( dxgiFormat ) != nullptr, text );
         }
     }

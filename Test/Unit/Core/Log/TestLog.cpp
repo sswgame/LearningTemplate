@@ -584,7 +584,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     sw::LocalCalendarTime calendar;
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
-    sw::formatstring( expectedTime.data(), expectedTime.capacity(), "%#-%#-%# %#:%#:%#.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
+    expectedTime.assignFormat( "%#-%#-%# %#:%#:%#.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
     SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 
@@ -794,7 +794,7 @@ namespace
         static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
         {
             sw::fixed_string<sw::constant::buffer::kMax256> fileName;
-            sw::formatstring( fileName.data(), fileName.capacity(), "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
+            fileName.assignFormat( "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
             return output.getLogFolderPath().join( fileName.view() );
         }
     };
@@ -1022,7 +1022,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        sw::formatstring( message.data(), message.capacity(), "unknown deadlock scenario %#", scenario );
+        message.assignFormat( "unknown deadlock scenario %#", scenario );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1100,7 +1100,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        sw::formatstring( message.data(), message.capacity(), "unknown stderr role %#", role );
+        message.assignFormat( "unknown stderr role %#", role );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1206,7 +1206,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
         utf8 arrLine[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )
         {
-            sw::formatstring( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
+            sw::formatTruncated( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
             startedCount.fetch_add( 1 );
             logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, __FILE__, __LINE__ } );
         }

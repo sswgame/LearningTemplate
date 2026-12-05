@@ -93,7 +93,7 @@ namespace sw::editor
                     ImGui::TextUnformatted( bOwn ? "*" : " " ); // 이 자리가 적은 값 — 글 표시(강조색 없음, 앱 화면 규칙)
                     ImGui::SameLine();
                     fixed_string<constant::buffer::kMax128> label;
-                    formatstring( label.data(), label.capacity(), "%###value", param._name.c_str() );
+                    label.assignFormat( "%###value", param._name.c_str() );
                     string value = param._value;
                     if ( EditorWidgets::drawTextField( label.c_str(), value, EditorWidth::fillLeaving( bRevertable ? revertWidth : 0.0f ) ) && value != param._value )
                     {
@@ -114,7 +114,7 @@ namespace sw::editor
                 if ( merged._condition.empty() == false )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    formatstring( text.data(), text.capacity(), "%# %#", SW_LOCKEY( "EdLabel", "ZoneCondition" ), merged._condition );
+                    text.assignFormat( "%# %#", SW_LOCKEY( "EdLabel", "ZoneCondition" ), merged._condition );
                     EditorWidgets::drawEmptyHint( text.c_str() );
                 }
             }
@@ -155,7 +155,7 @@ namespace sw::editor
                         // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
                         const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
                         fixed_string<constant::buffer::kMax128> label;
-                        formatstring( label.data(), label.capacity(), "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
+                        label.assignFormat( "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
                         const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), flags, "##module" } );
                         ImGui::SameLine();
                         ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );

@@ -180,7 +180,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> tooltip;
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
-                    formatstring( tooltip.data(), tooltip.capacity(), "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
+                    tooltip.assignFormat( "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
                     const bool bPressed =
                         visualizer._pIconName.isEmpty() == false
                             ? EditorWidgets::drawButton( { EditorButtonShape::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
@@ -208,14 +208,14 @@ namespace sw::editor
                     {
                         const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._arrBookmark[slot];
                         fixed_string<constant::buffer::kMax64>             arrLabel;
-                        formatstring( arrLabel.data(), arrLabel.capacity(), "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
+                        arrLabel.assignFormat( "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
                         if ( EditorWidgets::drawSelectable( { arrLabel.c_str() } ) && bookmark._bValid )
                             overlayBars._requestedBookmarkSlot = static_cast<uint32>( slot );
                         if ( ImGui::IsItemHovered() && bookmark._bValid )
                         {
                             fixed_string<constant::buffer::kMax128> positionText;
-                            formatstring( positionText.data(), positionText.capacity(), "(%.1f, %.1f, %.1f)", static_cast<float64>( bookmark._position._x ),
-                                          static_cast<float64>( bookmark._position._y ), static_cast<float64>( bookmark._position._z ) );
+                            positionText.assignFormat( "(%.1f, %.1f, %.1f)", static_cast<float64>( bookmark._position._x ),
+                                                       static_cast<float64>( bookmark._position._y ), static_cast<float64>( bookmark._position._z ) );
                             const string tooltipText = SW_LOCKEYFORMAT( "EdCommon", "CameraBookmarkPosition", TextArgumentList().addText( "position", positionText.c_str() ) );
                             EditorWidgets::drawTooltip( tooltipText.c_str() );
                         }
@@ -408,7 +408,7 @@ namespace sw::editor
         },
                                                           { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
         fixed_string<constant::buffer::kMax128> childID;
-        formatstring( childID.data(), childID.capacity(), "##overlay.%#", state._id );
+        childID.assignFormat( "##overlay.%#", state._id );
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
                                                                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,

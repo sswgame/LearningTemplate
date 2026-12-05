@@ -246,8 +246,8 @@ namespace sw
         utf8 arrSummary[constant::buffer::kMax256]{};
         for ( const MeshLODLevel& level : listLevel )
         {
-            formatstring( arrSummary + std::strlen( arrSummary ), constant::buffer::kMax256 - std::strlen( arrSummary ), " %#/%# (error %#)", static_cast<uint32>( level._listIndex.size() / 3u ),
-                          static_cast<uint32>( level._listVertex.size() ), level._error );
+            formatTruncated( arrSummary + std::strlen( arrSummary ), constant::buffer::kMax256 - std::strlen( arrSummary ), " %#/%# (error %#)", static_cast<uint32>( level._listIndex.size() / 3u ),
+                             static_cast<uint32>( level._listVertex.size() ), level._error );
         }
         if ( inoutMesh.setLODs( std::move( listLevel ) ) == false )
             return false; // setLODs 가 까닭을 남겼다

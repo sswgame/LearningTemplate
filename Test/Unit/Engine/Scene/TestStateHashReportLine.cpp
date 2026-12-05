@@ -40,7 +40,7 @@ SW_TEST_CASE( StateHashReportLineTest, ALineRoundTripsInsideALogLine )
 
     SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( "net stats only", parsed ) );
     fixed_string<constant::buffer::kMax64> badLine;
-    formatstring( badLine.data(), badLine.capacity(), "%# 12:zz,13:ff", StateHashHistorySubsystem::kReportLinePrefix );
+    badLine.assignFormat( "%# 12:zz,13:ff", StateHashHistorySubsystem::kReportLinePrefix );
     SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( badLine, parsed ) );
     SW_EXPECT_TRUE( parsed.empty() );
 }
@@ -171,10 +171,10 @@ SW_TEST_CASE( StateHashReportLineTest, AnObjectLineRoundTripsAwkwardNamesInsideA
 
     SW_EXPECT_FALSE( SceneObjectHash::tryParseObjectReportLine( "no prefix 1 2", tick, parsed ) );
     fixed_string<constant::buffer::kMax64> badLine;
-    formatstring( badLine.data(), badLine.capacity(), "%# 5 zz:Door", SceneObjectHash::kObjectReportLinePrefix );
+    badLine.assignFormat( "%# 5 zz:Door", SceneObjectHash::kObjectReportLinePrefix );
     SW_EXPECT_FALSE( SceneObjectHash::tryParseObjectReportLine( badLine, tick, parsed ) );
     fixed_string<constant::buffer::kMax64> badNameLine;
-    formatstring( badNameLine.data(), badNameLine.capacity(), "%# 5 00000000000000aa:Do%%2", SceneObjectHash::kObjectReportLinePrefix );
+    badNameLine.assignFormat( "%# 5 00000000000000aa:Do%%2", SceneObjectHash::kObjectReportLinePrefix );
     SW_EXPECT_FALSE( SceneObjectHash::tryParseObjectReportLine( badNameLine, tick, parsed ) );
     SW_EXPECT_TRUE( parsed.empty() );
 }

@@ -1,6 +1,6 @@
 /**
  * @file TestStringBench.cpp
- * @brief `hashed_string` 읽기 · 리터럴 생성, `StringBuilder` 이어 붙이기(`ensureCapacity`), `formatstring` 리터럴 구간 쓰기, 서식 쓰기(`appendFormat` · `assignFormat`) 한 번의 비용입니다. 값을 로그(`StringBenchTest.*`)로 남긴다.
+ * @brief `hashed_string` 읽기 · 리터럴 생성, `StringBuilder` 이어 붙이기(`ensureCapacity`), `formatTruncated` 리터럴 구간 쓰기, 서식 쓰기(`appendFormat` · `assignFormat`) 한 번의 비용입니다. 값을 로그(`StringBenchTest.*`)로 남긴다.
  * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 std 구성(`Ninja-Release-STL`)에서 `App --test --test-run-disabled --test-filter=StringBenchTest.*` 5 번, 줄마다 중앙값.
  *          값은 연산 1000 번의 ns 다. 결과 합(`checksum`)을 함께 찍어 최적화가 루프를 지우지 못하게 한다.
  */
@@ -45,7 +45,7 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._tags = "bench", ._disabledRea
     utf8                    arrText[kTextSize];
     for ( uint32 index = 0; index < Internal::kNameCount; ++index )
     {
-        formatstring( arrText, kTextSize, "StringBench_Name_%#", index );
+        formatTruncated( arrText, kTextSize, "StringBench_Name_%#", index );
         listName.emplace_back( string_view{ arrText } );
     }
 
@@ -156,7 +156,7 @@ SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._tags = "bench", ._disa
 }
 
 /**
- * @brief [StringBenchTest] `formatstring` 의 리터럴 구간(플레이스홀더 앞뒤 글) 쓰기 비용입니다 — 긴 앞 구간 + 정수 하나, 인자 없는 긴 글, `%%` 가 낀 글.
+ * @brief [StringBenchTest] `formatTruncated` 의 리터럴 구간(플레이스홀더 앞뒤 글) 쓰기 비용입니다 — 긴 앞 구간 + 정수 하나, 인자 없는 긴 글, `%%` 가 낀 글.
  */
 SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
@@ -168,24 +168,24 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._tags = "bench", ._disabledRea
     const Stopwatch prefixWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatstring( arrBuffer, kBufferSize, "a fairly long literal prefix that a log line carries before the value %# and a tail", round );
+        formatTruncated( arrBuffer, kBufferSize, "a fairly long literal prefix that a log line carries before the value %# and a tail", round );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[70] ) );
     }
     const int64     prefixNanos = prefixWatch.getElapsed().toNanoseconds();
     const Stopwatch plainWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatstring( arrBuffer, kBufferSize, "a fairly long literal text without any placeholder that a log line carries" );
+        formatTruncated( arrBuffer, kBufferSize, "a fairly long literal text without any placeholder that a log line carries" );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[round % 64] ) );
     }
     const int64     plainNanos = plainWatch.getElapsed().toNanoseconds();
     const Stopwatch percentWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        formatstring( arrBuffer, kBufferSize, "progress %# %% of the long literal tail that follows the escaped percent sign", round % 100 );
+        formatTruncated( arrBuffer, kBufferSize, "progress %# %% of the long literal tail that follows the escaped percent sign", round % 100 );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[12] ) );
     }
-    SW_LOG_INFO_ID( "StringBenchTest.FormatPrefixCost", "formatstring: prefix+int %# / plain %# / escaped percent %# ns per 1000 (checksum %#)",
+    SW_LOG_INFO_ID( "StringBenchTest.FormatPrefixCost", "formatTruncated: prefix+int %# / plain %# / escaped percent %# ns per 1000 (checksum %#)",
                     Internal::toNanosPer1000( prefixNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( plainNanos, Internal::kRepeatCount ),
                     Internal::toNanosPer1000( percentWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
     SW_EXPECT_TRUE( checksum > 0 );

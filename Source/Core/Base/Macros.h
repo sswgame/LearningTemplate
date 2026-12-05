@@ -307,7 +307,7 @@ namespace sw::internal
 //     Warning 은 보고자가 받아 가면 stderr 에 쓰지 않는다. 보고자가 없거나 받지 못하면(로거 이전 · 로거 없는 도구 · 백엔드 없음) stderr 에 남는다.
 //     stderr 로 가는 경로는 `Core/Base/Macros.cpp` 한 곳이다.
 //
-//     서식은 `printf` 문법이다(`snprintf`). 엔진 `formatstring` 의 `%#` 가 아니다. 어긋남은 `SW_PRINTF_FORMAT` 이 컴파일러(`-Wformat`)에게 맡긴다.
+//     서식은 `printf` 문법이다(`snprintf`). 엔진 `formatInto` 의 `%#` 가 아니다. 어긋남은 `SW_PRINTF_FORMAT` 이 컴파일러(`-Wformat`)에게 맡긴다.
 // ------------------------------------------------------------------------------
 #if defined( SW_COMPILER_CLANG ) || defined( SW_COMPILER_GCC )
     /** @brief `printf` 식 서식 인자를 컴파일러가 검사하게 합니다(`-Wformat`). @p formatIndex 는 서식 문자열, @p firstArgIndex 는 첫 가변 인자의 위치(1부터)입니다. */
@@ -361,7 +361,7 @@ namespace sw::internal
 
 /**
  * @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 인자는 `printf` 문법의 서식과 값입니다(512 자까지).
- * @note 서식은 `snprintf` 문법입니다. 엔진 `formatstring` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
+ * @note 서식은 `snprintf` 문법입니다. 엔진 `formatInto` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
  */
 #define SW_LOW_LEVEL_INTERNAL( level, ... ) SW_LOW_LEVEL_INTERNAL_ID( level, nullptr, __VA_ARGS__ )
 

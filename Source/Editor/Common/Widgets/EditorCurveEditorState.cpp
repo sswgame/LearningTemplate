@@ -93,7 +93,7 @@ namespace sw::editor
                     const float32 time = static_cast<float32>( timeTick ) * timeStep;
                     const float32 x    = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
-                    formatstring( label.data(), label.capacity(), getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
+                    label.assignFormat( getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
@@ -102,7 +102,7 @@ namespace sw::editor
                     const float32 value = static_cast<float32>( valueTick ) * valueStep;
                     const float32 y     = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
-                    formatstring( label.data(), label.capacity(), getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
+                    label.assignFormat( getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
                     drawList.AddText( ImVec2{ left + 2.0f, y - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
             }
@@ -392,7 +392,7 @@ namespace sw::editor
                 }
             }
             drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
-            formatstring( keyMark.data(), keyMark.capacity(), "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
+            keyMark.assignFormat( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
             EditorCurveEditorInternal::recordRectMark( keyMark.c_str(), center, keyRadius );
         }
         drawList.PopClipRect();

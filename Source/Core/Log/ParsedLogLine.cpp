@@ -35,7 +35,7 @@ namespace sw
         for ( const LogLevel level : EnumRange<LogLevel>{} )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "[%#] ", LogLineFormatInternal::kArrLevelLabel[level] );
+            label.assignFormat( "[%#] ", LogLineFormatInternal::kArrLevelLabel[level] );
             const size_t found = line.find( label.view() );
             if ( found != string_view::npos && ( levelEnd == string_view::npos || found + label.size() < levelEnd ) )
             {

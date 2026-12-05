@@ -387,7 +387,7 @@ namespace sw::editor
                         (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().FontScaleDpi, probe._fakeScale, 0.001f ), "fonts did not follow the window DPI" );
                         (void)context.expect( EditorSelfTestProbe::isNear( EditorThemeUtil::getDPIScale(), probe._fakeScale, 0.001f ), "the theme scale did not follow the window DPI" );
                         fixed_string<constant::buffer::kMax256> text;
-                        formatstring( text.data(), text.capacity(), "%# - padding %# (expected %#)", "frame padding stayed at the old DPI while fonts grew", ImGui::GetStyle().FramePadding.x, expectedPadding );
+                        text.assignFormat( "%# - padding %# (expected %#)", "frame padding stayed at the old DPI while fonts grew", ImGui::GetStyle().FramePadding.x, expectedPadding );
                         (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().FramePadding.x, expectedPadding, 0.01f ), text.c_str() );
                         probe.restorePlatformCallback();
 #if defined( SW_PLATFORM_WINDOWS )

@@ -234,7 +234,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) } ) )
             {
                 fixed_string<constant::buffer::kMax32> command;
-                formatstring( command.data(), command.capacity(), "step %#", _stepTickCount );
+                command.assignFormat( "step %#", _stepTickCount );
                 (void)viewModel.sendServerCommand( command.view() ); // 답은 서버 로그 줄로 온다
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepServer" ) );
@@ -288,9 +288,9 @@ namespace sw::editor
                 // 기다리지 못한 프로세스는 종료 코드가 없다 — 0 으로 꾸미지 않고 따로 보인다(까닭은 그 프로세스의 마지막 출력 줄)
                 fixed_string<constant::buffer::kMax64> text;
                 if ( status._exitCode.has_value() )
-                    formatstring( text.data(), text.capacity(), "exited %#", *status._exitCode );
+                    text.assignFormat( "exited %#", *status._exitCode );
                 else
-                    formatstring( text.data(), text.capacity(), "stopped, not waited for" );
+                    text.assignFormat( "stopped, not waited for" );
                 EditorWidgets::drawChip( text.c_str(), SW_THEME_COLOR( "Signal", "Warning" ) );
             }
             ImGui::TableNextColumn();

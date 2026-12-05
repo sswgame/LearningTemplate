@@ -56,7 +56,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     string particleText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/particle.hlsl" ), particleText ).has_value() );
     fixed_string<constant::buffer::kMax128> declaration;
-    formatstring( declaration.data(), declaration.capacity(), "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
+    declaration.assignFormat( "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
     SW_EXPECT_TRUE( particleText.find( declaration.c_str() ) != string::npos );
     // 비트 값은 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 셰이더 상수가 그 정의를 읽는지만 본다.
     SW_EXPECT_TRUE_MSG( findTokenAfter( particleText, "static const uint kParticleOrderShift" ) == "SW_PARTICLE_ORDER_SHIFT",
@@ -71,11 +71,11 @@ SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
     // 한도는 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
     SW_EXPECT_TRUE( findTokenAfter( sortText, "#define SW_SORT_MAX_ELEMENTS" ) == "SW_GPU_SORT_GROUP_ELEMENTS" );
     fixed_string<constant::buffer::kMax32> expected;
-    formatstring( expected.data(), expected.capacity(), "%#u", static_cast<uint32>( VFXSortMode::ViewDepth ) );
+    expected.assignFormat( "%#u", static_cast<uint32>( VFXSortMode::ViewDepth ) );
     SW_EXPECT_TRUE( findTokenAfter( sortText, "static const uint kVFXSortViewDepth" ) == expected.view() );
-    formatstring( expected.data(), expected.capacity(), "%#u", static_cast<uint32>( VFXSortMode::OldestFirst ) );
+    expected.assignFormat( "%#u", static_cast<uint32>( VFXSortMode::OldestFirst ) );
     SW_EXPECT_TRUE( findTokenAfter( sortText, "static const uint kVFXSortOldestFirst" ) == expected.view() );
-    formatstring( expected.data(), expected.capacity(), "%#u", static_cast<uint32>( VFXSortMode::YoungestFirst ) );
+    expected.assignFormat( "%#u", static_cast<uint32>( VFXSortMode::YoungestFirst ) );
     SW_EXPECT_TRUE( findTokenAfter( sortText, "static const uint kVFXSortYoungestFirst" ) == expected.view() );
     // 입자 번호 칸(9 비트)이 한도를 담는다.
     SW_EXPECT_TRUE( VFXEmitterDef::kMaxGPUSortedParticles <= ( 1u << 9u ) );

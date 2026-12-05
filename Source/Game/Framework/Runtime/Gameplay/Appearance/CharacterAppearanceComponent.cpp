@@ -217,7 +217,7 @@ namespace sw
             static void appendReport( string& inoutReport, string_view format, Args&&... args )
             {
                 utf8 arrMessage[constant::buffer::kMax512]{};
-                formatstring( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
+                formatTruncated( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
                 if ( inoutReport.empty() == false )
                     inoutReport += "\n";
                 inoutReport += arrMessage;

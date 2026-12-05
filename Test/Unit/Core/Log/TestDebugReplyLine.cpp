@@ -20,7 +20,7 @@ namespace
         for ( int32 index = 0; index < count; ++index )
         {
             fixed_string<constant::buffer::kMax32> item;
-            formatstring( item.data(), item.capacity(), "%#,", static_cast<uint64>( index ) );
+            item.assignFormat( "%#,", static_cast<uint64>( index ) );
             if ( inoutText.size() + item.size() > maxBytes )
                 break;
             inoutText += item.view();
@@ -84,7 +84,7 @@ SW_TEST_CASE( DebugReplyLineTest, AnOverlongFixedLineIsCutAndMarked )
     const string line = DebugReplyLine::makeFixed( tooLong );
     SW_EXPECT_TRUE( DebugReplyLine::canFit( line.size() ) );
     fixed_string<constant::buffer::kMax64> marker;
-    formatstring( marker.data(), marker.capacity(), "%#%#", DebugReplyLine::kTruncatedMarker, static_cast<uint64>( tooLong.size() ) );
+    marker.assignFormat( "%#%#", DebugReplyLine::kTruncatedMarker, static_cast<uint64>( tooLong.size() ) );
     SW_EXPECT_TRUE( line.find( marker.c_str() ) != string::npos );
 }
 

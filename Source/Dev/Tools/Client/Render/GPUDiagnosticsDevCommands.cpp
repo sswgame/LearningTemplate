@@ -184,7 +184,7 @@ namespace sw
                         _listScannedTexture.push_back( attachment._texture );
 
                         utf8 arrName[constant::buffer::kMax64];
-                        formatstring( arrName, sizeof( arrName ), "%#:%#", pass._name, output._attachment.view() );
+                        formatTruncated( arrName, sizeof( arrName ), "%#:%#", pass._name, output._attachment.view() );
                         // 컴퓨트가 엔진 텍스처로 읽도록 셰이더 읽기 상태로 옮기고, 다음 프레임의 패스가 쓰도록 렌더 타깃 상태로 돌려 둔다.
                         pCmd->prepareTextureForShaderRead( attachment._texture );
                         _nanCheck.scan( *pCmd, pipeline, arrName, attachment._srv, attachment._width, attachment._height );

@@ -109,7 +109,7 @@ namespace sw
                     if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        formatstring( message.data(), message.capacity(), "threshold '%#' is not a positive number", token );
+                        message.assignFormat( "threshold '%#' is not a positive number", token );
                         reader.addError( "Destruction.ThresholdInvalid", child, message );
                     }
                     else

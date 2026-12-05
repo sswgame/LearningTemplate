@@ -255,7 +255,7 @@ namespace sw
                     return failConnection( "malformed RST_STREAM" );
                 const uint32                            errorCode = ByteReader( pBody, sizeof( uint32 ) ).readUint32<ByteOrder::Big>();
                 fixed_string<constant::buffer::kMax256> text;
-                formatstring( text.data(), text.capacity(), "stream was reset by the server (error %#)", errorCode );
+                text.assignFormat( "stream was reset by the server (error %#)", errorCode );
                 failStream( header._streamID, text.c_str(), false, 0, outBytes );
                 return {};
             }

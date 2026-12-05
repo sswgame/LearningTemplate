@@ -76,17 +76,17 @@ namespace sw
 
             static string formatAmount( string_view assetID, int64 amount )
             {
-                utf8 arrBuffer[constant::buffer::kMax128];
-                formatstring( arrBuffer, constant::buffer::kMax128, "%#=%#", assetID, amount );
-                return string( arrBuffer );
+                StringBuilder<constant::buffer::kMax128> text; // 감사 기록 값이라 자르지 않는다
+                text.appendFormat( "%#=%#", assetID, amount );
+                return string( text.view() );
             }
 
             static string formatSanction( const ServiceSanctionState& state )
             {
-                utf8 arrBuffer[constant::buffer::kMax256];
-                formatstring( arrBuffer, constant::buffer::kMax256, "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
-                              state._reasonCode );
-                return string( arrBuffer );
+                StringBuilder<constant::buffer::kMax256> text;
+                text.appendFormat( "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
+                                   state._reasonCode );
+                return string( text.view() );
             }
 
             static ServiceMailMessage makeGMMail( const AdminCommand& command, AccountID recipient, string idempotencyKey )

@@ -139,8 +139,7 @@ namespace
                     return;
                 const string                             token = findIDToken( value, _setID );
                 fixed_string<constant::buffer::kMax1024> text;
-                formatstring( text.data(), text.capacity(),
-                              "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _listEntryIDField (Config/Engine/PackConfig.json) - the cook would drop that "
+                text.assignFormat( "%#: field '%#' holds catalog entry id '%#' but is neither a CatalogKey<Tag> field nor in _listEntryIDField (Config/Engine/PackConfig.json) - the cook would drop that "
                               "entry's assets. Declare it CatalogKey<Tag>, or if it is not a reference, add it to %#",
                               _relativePath, field, token, kExemptionPath );
                 SW_EXPECT_TRUE_MSG( token.empty(), text );
@@ -237,7 +236,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             }
         }
         fixed_string<constant::buffer::kMax512> text;
-        formatstring( text.data(), text.capacity(), "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._kind, rule._path, rule._entryElement,
+        text.assignFormat( "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._kind, rule._path, rule._entryElement,
                       rule._idAttribute );
         SW_EXPECT_TRUE_MSG( entryCount > 0u, text );
     }
@@ -252,7 +251,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         const DataCatalogKeyTarget*             pTarget = catalogKeys.findKeyTarget( rule._catalogKeyTag );
         fixed_string<constant::buffer::kMax512> text;
-        formatstring( text.data(), text.capacity(), "the entry catalog row '%#' names CatalogKey tag '%#' whose <CatalogKey> row in %# is missing or points at another element than <%#>", rule._kind,
+        text.assignFormat( "the entry catalog row '%#' names CatalogKey tag '%#' whose <CatalogKey> row in %# is missing or points at another element than <%#>", rule._kind,
                       rule._catalogKeyTag, DataCatalogReferenceRules::kTableAssetID, rule._entryElement );
         SW_EXPECT_TRUE_MSG( pTarget != nullptr && pTarget->_entry == rule._entryElement, text );
     }
@@ -263,7 +262,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     {
         scan._setAllowed.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
-        formatstring( text.data(), text.capacity(), "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._kind );
+        text.assignFormat( "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._kind );
         SW_EXPECT_TRUE_MSG( VectorUtil::containsIf( rules._listEntryCatalog, [&field]( const PackEntryCatalog& rule )
         { return rule._kind == field._kind; } ),
                             text );
@@ -297,7 +296,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         ++scannedCount;
     }
     fixed_string<constant::buffer::kMax128> scannedText;
-    formatstring( scannedText.data(), scannedText.capacity(), "only %# data files were read - the content root is wrong and this test saw nothing", scannedCount );
+    scannedText.assignFormat( "only %# data files were read - the content root is wrong and this test saw nothing", scannedCount );
     SW_EXPECT_TRUE_MSG( scannedCount > 100u, scannedText );
 }
 

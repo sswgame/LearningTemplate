@@ -128,7 +128,7 @@ namespace sw::editor
                     return false;
                 rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
                 fixed_string<constant::buffer::kMax256> presetLabel;
-                formatstring( presetLabel.data(), presetLabel.capacity(), "TextureImportConfig preset '%#'", name );
+                presetLabel.assignFormat( "TextureImportConfig preset '%#'", name );
                 if ( JSONFields::overlayProperties( presetObject, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
                     return false;
                 _mapPreset[name] = rule;
@@ -146,7 +146,7 @@ namespace sw::editor
                 const JSONValue                        ruleObject = rulesValue.at( index );
                 TextureImportRule                      rule;
                 fixed_string<constant::buffer::kMax64> sourceName;
-                formatstring( sourceName.data(), sourceName.capacity(), "TextureImportConfig rule %#", index );
+                sourceName.assignFormat( "TextureImportConfig rule %#", index );
                 if ( applyInheritance( ruleObject, rule ) == false || JSONFields::overlayProperties( ruleObject, rule, sourceName.view() ) == false )
                     return false;
                 if ( isSRGBWithoutPairInternal( rule ) )

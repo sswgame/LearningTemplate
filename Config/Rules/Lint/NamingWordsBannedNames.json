@@ -1246,7 +1246,7 @@
     "judgeLeakCurve": "LeakCurveCriteria::judge — 기준의 멤버",
     "printLeakWindowReport": "LeakWindowReport::print — 보고서의 멤버",
     "readCountedElapsedSeconds": "readElapsedSecondsWithoutCompile — 무엇을 세는지 이름이 말하지 않았다",
-    "formatToString": "formatstring + fixed_string(한 번 쓰는 글) · StringBuilder::appendFormat(남기는 글) — 할당을 숨기던 도우미, 사용자",
+    "formatToString": "fixed_string::assignFormat(한 번 쓰는 글) · StringBuilder::appendFormat(남기는 글) — 할당을 숨기던 도우미, 사용자",
     "DataLayersModel": "DataLayersViewModel(창의 ViewModel — gather · ViewState · 명령, docs/agents/EditorUI.md MVVM)",
     "BugReportModel": "BugReportViewModel",
     "StreamingCellsModel": "StreamingCellsViewModel",
@@ -7368,6 +7368,7 @@
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
     "setPlacement": "trySetPlacement — 56 비트를 넘는 오프셋을 조용히 자르지 않고 false 로 알린다(bool 을 돌려주는 try 꼴)",
     "XMLCatalogReadResult": "CatalogReadResult — 카탈로그 루트 읽기의 결과와 표 읽기를 한 형식에 둔다(읽은 수 · 틀린 수가 공개면 루트 읽기가 읽은 수만 골라 넘겨 틀린 행을 뺀 채 로드가 성공했다)",
+    "formatstring": "formatInto · fixed_string::assignFormat · formatTruncated — 결과를 버려 잘림을 부른 쪽이 몰랐다(물결 1S)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

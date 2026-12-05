@@ -336,7 +336,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
         for ( int64 value = 0; value < valueCount; ++value )
         {
             sw::fixed_string<sw::constant::buffer::kMax32> valueName;
-            sw::formatstring( valueName.data(), valueName.capacity(), "V%#", value );
+            valueName.assignFormat( "V%#", value );
             const sw::hashed_string name( valueName.c_str() );
             info._mapNameToValue.insert_or_assign( name, value );
             info._mapValueToName.insert_or_assign( value, name );

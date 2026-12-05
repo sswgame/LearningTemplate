@@ -711,13 +711,13 @@ namespace sw::editor
         utf8       countText[64];
         const bool bHasUnit = StringUtil::isNullOrEmpty( pUnit ) == false;
         if ( total == 0 && bHasUnit )
-            formatstring( countText, sizeof( countText ), "%# %#", visible, pUnit );
+            formatTruncated( countText, sizeof( countText ), "%# %#", visible, pUnit );
         else if ( total == 0 )
-            formatstring( countText, sizeof( countText ), "%#", visible );
+            formatTruncated( countText, sizeof( countText ), "%#", visible );
         else if ( bHasUnit )
-            formatstring( countText, sizeof( countText ), "%# / %# %#", visible, total, pUnit );
+            formatTruncated( countText, sizeof( countText ), "%# / %# %#", visible, total, pUnit );
         else
-            formatstring( countText, sizeof( countText ), "%# / %#", visible, total );
+            formatTruncated( countText, sizeof( countText ), "%# / %#", visible, total );
         const float32 countWidth = ImGui::CalcTextSize( countText ).x;
         const float32 spacing    = ImGui::GetStyle().ItemSpacing.x;
         const float32 avail      = ImGui::GetContentRegionAvail().x;

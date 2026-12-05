@@ -104,7 +104,7 @@ namespace sw
         if ( child.isValid() == false && requirement == Requirement::Required )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "missing required key '%#'", key );
+            message.assignFormat( "missing required key '%#'", key );
             fail( message );
         }
         return child;
@@ -187,7 +187,7 @@ namespace sw
                 if ( isUsedKey( attribute.getName() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "unknown key '%#'", attribute.getName() );
+                    message.assignFormat( "unknown key '%#'", attribute.getName() );
                     fail( message );
                 }
             }
@@ -196,7 +196,7 @@ namespace sw
                 if ( isUsedKey( child.getName() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatstring( message.data(), message.capacity(), "unknown key '%#'", child.getName() );
+                    message.assignFormat( "unknown key '%#'", child.getName() );
                     fail( message );
                 }
             }

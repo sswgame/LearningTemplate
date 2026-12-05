@@ -129,9 +129,9 @@ namespace sw::editor
                 ImGui::SameLine( EditorChrome::measureColumns( kLabelColumns ) );
                 fixed_string<constant::buffer::kMax64> overlay;
                 if ( limit == 0 )
-                    formatstring( overlay.data(), overlay.capacity(), "%# / -", count );
+                    overlay.assignFormat( "%# / -", count );
                 else
-                    formatstring( overlay.data(), overlay.capacity(), "%# / %#", count, limit );
+                    overlay.assignFormat( "%# / %#", count, limit );
                 const EditorStyleScope colors{
                     { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
                 };

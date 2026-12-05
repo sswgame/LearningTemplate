@@ -420,7 +420,7 @@ namespace sw::editor
                 return false;
             }
             fixed_string<constant::buffer::kMax256> copyBase;
-            formatstring( copyBase.data(), copyBase.capacity(), "%#_copy", attribute._value );
+            copyBase.assignFormat( "%#_copy", attribute._value );
             const string     copiedValue = Internal::makeUniqueValue( *this, *pGroup, attribute._name, copyBase );
             expected<string> editedAgain = CatalogXMLText::setAttributeValue( edited, draft.getElement( *copyIndex ), attribute._name, copiedValue );
             if ( editedAgain.has_value() == false )
@@ -450,7 +450,7 @@ namespace sw::editor
             return false;
         }
         fixed_string<constant::buffer::kMax256> variantBase;
-        formatstring( variantBase.data(), variantBase.capacity(), "%#_variant", id );
+        variantBase.assignFormat( "%#_variant", id );
         const vector<CatalogXMLNewAttribute> listAttribute{
             CatalogXMLNewAttribute{ key, CatalogDocumentInternal::makeUniqueValue( *this, *pGroup, key, variantBase ) },
             CatalogXMLNewAttribute{ DataInheritance::kBaseAttribute, id }

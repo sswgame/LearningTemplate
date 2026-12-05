@@ -218,7 +218,8 @@ namespace sw::editor
     string ModelImportUtil::formatMaterialNumber( float32 value )
     {
         utf8 arrText[constant::buffer::kMax32]{};
-        formatstring( arrText, sizeof( arrText ), "%.6g", static_cast<float64>( value ) + 0.0 );
+        if ( formatInto( arrText, sizeof( arrText ), "%.6g", static_cast<float64>( value ) + 0.0 ).isTruncated() )
+            SW_LOW_LEVEL_FATAL( "number text does not fit %u bytes", static_cast<uint32>( sizeof( arrText ) ) );
         return string( arrText );
     }
 

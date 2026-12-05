@@ -134,7 +134,7 @@ namespace sw::editor
                 if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 fixed_string<constant::buffer::kMax64> key;
-                formatstring( key.data(), key.capacity(), "%#.%#", pPrefix, index );
+                key.assignFormat( "%#.%#", pPrefix, index );
                 EditorAutomationMarks::record( key.c_str() );
             }
 
@@ -318,7 +318,7 @@ namespace sw::editor
         _model.collectIDs( kind, _listScratchID );
         const string                            preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
         fixed_string<constant::buffer::kMax128> comboID;
-        formatstring( comboID.data(), comboID.capacity(), "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
+        comboID.assignFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {

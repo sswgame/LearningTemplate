@@ -65,7 +65,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     InputMap&                               map = shortcuts.getInputMap();
     const hashed_string                     globalLayer{ EditorShortcutMap::kGlobalLayer };
     fixed_string<constant::buffer::kMax256> layerName;
-    formatstring( layerName.data(), layerName.capacity(), "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
+    layerName.assignFormat( "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
     const hashed_string panelLayer{ layerName.c_str() };
     map.setInputManager( &input );
     map.setKeyboardFocusIgnored( true );

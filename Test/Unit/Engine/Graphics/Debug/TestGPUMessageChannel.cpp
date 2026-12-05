@@ -102,7 +102,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
     utf8 arrText[128];
     format.formatArgs( record, arrText, sizeof( arrText ) );
     utf8 arrExpected[128];
-    formatstring( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab", 0.5f ); // 실수 표기는 로그와 같은 formatstring 의 것이다
+    formatTruncated( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab", 0.5f ); // 실수 표기는 로그와 같은 formatInto 의 것이다
     SW_EXPECT_TRUE( string_view( arrText ) == string_view( arrExpected ) );
 
     // 쓰지 않는 칸을 건너뛴다.

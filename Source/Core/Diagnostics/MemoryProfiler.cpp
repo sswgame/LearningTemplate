@@ -69,7 +69,7 @@ namespace sw
             [[maybe_unused]] static void printLeakMessage( const utf8* pFormat, Args&&... args )
             {
                 utf8 arrBuffer[constant::buffer::kMax1024]{};
-                formatstring( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
+                formatTruncated( arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ), pFormat, std::forward<Args>( args )... );
                 (void)std::fputs( arrBuffer, stderr );
                 (void)std::fputc( '\n', stderr );
             }

@@ -209,7 +209,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     SW_REQUIRE_TRUE( textured->loadFromDetachedText( MaterialInstanceTestUtil::kTexturedMaterial ) );
     SW_EXPECT_EQUAL( 3u, textured->getTextureSlotCount() );
     fixed_string<constant::buffer::kMax64> expected;
-    formatstring( expected.data(), expected.capacity(), "%#=3", kMaterialTextureCountDefine );
+    expected.assignFormat( "%#=3", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getCachedShaderDefines(), expected ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( textured.get() );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), expected ) );
@@ -218,7 +218,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     SW_EXPECT_EQUAL( 0u, plain->getTextureSlotCount() );
     fixed_string<constant::buffer::kMax64> expectedPlain;
-    formatstring( expectedPlain.data(), expectedPlain.capacity(), "%#=0", kMaterialTextureCountDefine );
+    expectedPlain.assignFormat( "%#=0", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( plain->getCachedShaderDefines(), expectedPlain ) );
     SW_EXPECT_TRUE( plain->getPermutationHash() != textured->getPermutationHash() );
 

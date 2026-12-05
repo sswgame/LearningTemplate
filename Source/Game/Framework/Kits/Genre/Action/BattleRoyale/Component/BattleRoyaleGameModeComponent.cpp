@@ -79,7 +79,7 @@ namespace sw
         for ( int32 squad = 0; squad < _squadCount; ++squad )
         {
             fixed_string<constant::buffer::kMax32> name;
-            formatstring( name.data(), name.capacity(), "Squad%#", squad );
+            name.assignFormat( "Squad%#", squad );
             const int32 team = outMatch.addTeam( hashed_string( name.view() ) );
             for ( int32 member = 0; member < _squadSize; ++member )
             {

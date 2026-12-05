@@ -94,7 +94,7 @@ namespace sw
             if ( hasKind( name ) )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "repeats kind '%#'", name.c_str() );
+                message.assignFormat( "repeats kind '%#'", name.c_str() );
                 reader.addError( "Character.SocketKindRepeated", child, message );
                 continue;
             }
@@ -220,7 +220,7 @@ namespace sw
         if ( findSocket( socket._name ) != nullptr )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "repeats socket '%#'", socket._name.c_str() );
+            message.assignFormat( "repeats socket '%#'", socket._name.c_str() );
             reader.addError( "Character.SocketRepeated", node, message );
             return;
         }
@@ -239,7 +239,7 @@ namespace sw
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "has unknown kind '%#'", socket._kind.c_str() );
+                message.assignFormat( "has unknown kind '%#'", socket._kind.c_str() );
                 reader.addError( "Character.SocketKindUnknown", node, message );
             }
         }
@@ -272,7 +272,7 @@ namespace sw
         if ( findVirtualBone( virtualBone._name ) != nullptr )
         {
             fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "repeats virtual bone '%#'", virtualBone._name.c_str() );
+            message.assignFormat( "repeats virtual bone '%#'", virtualBone._name.c_str() );
             reader.addError( "Character.VirtualBoneRepeated", node, message );
             return;
         }
