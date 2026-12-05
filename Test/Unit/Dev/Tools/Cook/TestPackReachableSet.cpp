@@ -546,7 +546,7 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookExcludePatternSkipsEditorScenarios
     PackReachFiles     files;
     Util::MemorySource source;
     Util::addText( files, source, "game/x/automation/a.scenario.xml", "<Scenario/>" );
-    Util::addText( files, source, "game/x/automation/editor/b.scenario.xml", R"(<Scenario><Scratch from="editor/textures_raw" as="scratch/b"/></Scenario>)" );
+    Util::addText( files, source, "game/x/automation/editor/b.scenario.xml", R"(<Scenario><Scratch from="raw/editor/textures" as="scratch/b"/></Scenario>)" );
 
     PackCookRules rules = Util::makeRules();
     rules._listAlwaysCook.clear();

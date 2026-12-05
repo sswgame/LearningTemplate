@@ -117,10 +117,10 @@ namespace sw
     /** @brief 헤드리스 임포트가 다루는 원본 종류입니다. C ABI 로는 uint32 로 건넵니다. */
     enum class EditorImportKind : uint32
     {
-        Texture        = 0, ///< `textures_raw/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
-        Model          = 1, ///< `models_raw/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)
-        Heightfield    = 2, ///< `heightfields_raw/` 의 16 비트 PNG · `.r16` → `.heightfield`(`App --import-heightfields` · `--check-heightfields`)
-        TextureVariant = 3, ///< `textures_raw/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
+        Texture        = 0, ///< `Content_Raw/<도메인>/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
+        Model          = 1, ///< `Content_Raw/<도메인>/models/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)
+        Heightfield    = 2, ///< `Content_Raw/<도메인>/heightfields/` 의 16 비트 PNG · `.r16` → `.heightfield`(`App --import-heightfields` · `--check-heightfields`)
+        TextureVariant = 3, ///< `Content_Raw/<도메인>/textures/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
     };
 
     /** @brief 에디터 모듈 경계의 할당 태그입니다 — 표 항목(`EditorModuleForwardUtil`)과 모듈 매니저의 로드 · 리로드가 이 값 하나를 쓴다. */
