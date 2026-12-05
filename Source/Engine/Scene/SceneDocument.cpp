@@ -195,8 +195,9 @@ namespace sw
             }
 
             /**
-             * @brief 파일 id 가 0 이거나 겹치는 씬 오브젝트가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 씬 오브젝트 목록이 함께 쓴다.
-             * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다 — 겹치면 한쪽만 찾아 엉뚱한 씬 오브젝트에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
+             * @brief 파일 id 가 0 이거나 겹치거나 상한(`kMaxLocalFileID`)을 넘는 씬 오브젝트가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 씬 오브젝트 목록이 함께 쓴다.
+             * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다. 겹치면 한쪽만 찾아 엉뚱한 씬 오브젝트에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
+             *          상한을 넘는 id 를 받으면 씬의 다음 파일 id(가장 큰 id + 1)가 0 으로 감긴다.
              */
             [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
             {
@@ -207,6 +208,12 @@ namespace sw
                     if ( node._fileID == 0 || uniqueFileID.insert( node._fileID ).second == false )
                     {
                         SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
+                        return false;
+                    }
+                    if ( node._instanceAnchorFileID == 0 && node._fileID > SceneDocument::kMaxLocalFileID )
+                    {
+                        SW_LOG_ERROR_ID( "SceneDocument.FileIDTooLarge", "Entity '%#' in %# has the file id %#, above the limit %# - the scene is not loaded", node._name, absPath, node._fileID,
+                                         SceneDocument::kMaxLocalFileID );
                         return false;
                     }
                 }
@@ -480,8 +487,10 @@ namespace sw
             // 레이어 이름은 전역 집합이다. 같은 이름을 바깥이 선언했으면 바깥의 처음 상태가 이긴다.
             for ( const SceneDataLayerDef& layer : inner._sceneSettings._listDataLayer )
             {
-                if ( _sceneSettings.findDataLayer( layer._name ) == nullptr )
-                    _sceneSettings._listDataLayer.push_back( layer );
+                if ( _sceneSettings.findDataLayer( layer._name ) != nullptr )
+                    continue;
+                _sceneSettings._listDataLayer.push_back( layer );
+                _sceneSettings._listDataLayer.back()._bInherited = true;
             }
 
             const uint64  scope = computeInstanceIDScope( anchor._fileID );
@@ -610,8 +619,12 @@ namespace sw
         root.appendAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
+            // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.
+            SceneSettings fileSettings = _sceneSettings;
+            (void)VectorUtil::removeIf( fileSettings._listDataLayer, []( const SceneDataLayerDef& layer )
+            { return layer._bInherited; } );
             XMLDocument sceneSettingsDoc;
-            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &_sceneSettings, *SceneSettings::StaticType() ) ) == false ||
+            if ( sceneSettingsDoc.parse( XMLSerializer::serialize( &fileSettings, *SceneSettings::StaticType() ) ) == false ||
                  sceneSettingsDoc.getRoot().isValid() == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould", "Scene '%#' world settings could not be written - the scene is not saved", _name );
@@ -728,6 +741,12 @@ namespace sw
             }
         }
         arch >> _maxCellFileID;
+        // 씬의 다음 파일 id 가 이 값 + 1 이다(`Scene::recordHeldFileID`). 상한을 넘으면 0 으로 감긴다.
+        if ( _maxCellFileID > kMaxLocalFileID )
+        {
+            SW_LOG_ERROR_ID( "SceneDocument.FileIDTooLarge", "Binary scene cells claim the file id %#, above the limit %# in %#", _maxCellFileID, kMaxLocalFileID, absPath );
+            return false;
+        }
         // 셀 내용은 머리 바로 뒤부터다 — 구간을 파일 안 절대 위치로 바꾸고 내용 영역을 넘는 구간은 받지 않는다(런타임 읽기가 `OutOfRange` 로 지기 전에 여기서 멈춘다).
         const uint64 contentBase = headSize;
         for ( StreamingCell& cell : _listStreamingCell )

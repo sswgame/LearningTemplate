@@ -62,23 +62,32 @@ namespace sw
                 }
             }
 
-            /** @brief 오브젝트 @p pObject 와 그 자식(다른 씬 오브젝트가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다). */
-            static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSaveParams& params )
+            /**
+             * @brief 오브젝트 @p pObject 와 그 자식(다른 씬 오브젝트가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다).
+             * @return 상태를 쓰지 못한 오브젝트가 있으면 오류를 남기고 false 입니다. 참조 목록이 비어 셀을 넘는 참조가 검사를 지나면 쿠킹본에서 참조가 끊긴다.
+             */
+            [[nodiscard]] static bool collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const ObjectSaveParams& params, string_view scenePath )
             {
                 vector<uint8> stateBytes;
-                (void)ObjectStateSerializer::save( pObject, stateBytes, params );
+                if ( ObjectStateSerializer::save( pObject, stateBytes, params ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookReferencesUnread", "Scene cook: '%#' - the state of '%#' could not be written, so its references cannot be checked against cells", scenePath,
+                                     pObject->getName().c_str() );
+                    return false;
+                }
                 vector<GameObject*> listChild;
                 pObject->getChildren( listChild );
                 for ( const GameObject* pChild : listChild )
                 {
-                    if ( uniqueSceneObject.count( pChild ) == 0 )
-                        collectReferences( pChild, uniqueSceneObject, params );
+                    if ( uniqueSceneObject.count( pChild ) == 0 && collectReferences( pChild, uniqueSceneObject, params, scenePath ) == false )
+                        return false;
                 }
+                return true;
             }
 
             /**
              * @brief 지어 둔 오브젝트마다 셀 · 경계 · 플래그를 정하고, 그 오브젝트가 가리키는 다른 씬 오브젝트(파일 id)를 모읍니다.
-             * @return 씬 오브젝트가 지어지지 않았으면 오류를 남기고 false 입니다.
+             * @return 씬 오브젝트가 지어지지 않았거나 상태를 쓰지 못했으면 오류를 남기고 false 입니다.
              */
             [[nodiscard]] static bool collectCellRecords( const SceneDocument& doc, const StreamingCellGrid& grid, const unordered_map<uint64, GameObject*>& mapObjectByFileID, const ObjectSavedIDMap& mapSavedID,
                                                           string_view scenePath, vector<StreamingCellObjectRecord>& outListRecord, vector<StreamingCellReference>& outListReference )
@@ -119,7 +128,8 @@ namespace sw
                     ObjectSaveParams params{ SerializePurpose::Authoring };
                     params._pSavedIDMap          = &mapSavedID;
                     params._pOutListReferencedID = &listReferencedID;
-                    collectReferences( pObject, uniqueSceneObject, params );
+                    if ( collectReferences( pObject, uniqueSceneObject, params, scenePath ) == false )
+                        return false;
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIt = mapSavedID.find( referencedObjectID );
@@ -170,11 +180,12 @@ namespace sw
                         continue;
                     }
                     // 셀 키 → 목록 인덱스 — 씬 오브젝트마다 셀 목록을 훑지 않는다(씬 오브젝트 수 × 셀 수).
+                    // 레이어 이름은 길이를 앞에 붙여 잇는다. 가름 글자로 이으면 그 글자가 든 이름의 집합이 다른 집합과 같은 키가 되어 한 셀로 합쳐진다.
                     StringBuilder<constant::buffer::kMax256> cellKeyBuilder;
                     cellKeyBuilder.appendFormat( "%#,%#", static_cast<int64>( record._cell._z ), static_cast<int64>( record._cell._x ) );
                     for ( const string& layer : sceneObject._listDataLayer )
                     {
-                        cellKeyBuilder.append( '|' ).append( layer );
+                        cellKeyBuilder.append( '|' ).append( static_cast<uint64>( layer.size() ) ).append( ':' ).append( layer );
                     }
                     const string cellKey( cellKeyBuilder.view() );
                     const auto   found     = mapCellIndex.find( cellKey );
