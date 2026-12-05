@@ -7,7 +7,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -233,7 +232,7 @@ namespace sw
                     const bool           bAmountOk   = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
                     // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
                     const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
-                                                LedgerItemInstance::isInstanceAssetID( posting._assetID.getText() ) == false;
+                                                posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
                     const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bPolicyMissing || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
                     {
@@ -284,16 +283,16 @@ namespace sw
                 VectorUtil::sort( outListDelta, Ascending<&LedgerInternal::Delta::_holderKey, &LedgerInternal::Delta::_assetID>{} );
             }
 
-            static int64 computeCap( const LedgerTransferRequest& request, const LedgerHolder& holder, string_view assetID )
+            static int64 computeCap( const LedgerTransferRequest& request, const LedgerHolder& holder, const LedgerAssetID& assetID )
             {
-                if ( LedgerItemInstance::isInstanceAssetID( assetID ) )
+                if ( assetID.getKind() == LedgerAssetKind::ItemInstance )
                     return 1; // 인스턴스 아이템은 세상에 하나다. 어느 보유자도 둘을 가질 수 없다(같은 id 로 두 번 만들 수 없다)
                 if ( holder._kind != LedgerHolderKind::Account )
                     return LedgerConstant::kMaxBalance;
                 // 계정 잔액이 느는 것은 그 계정으로 들어오는 다리가 있을 때뿐이고, 그런 이동은 `validate` 가 정책 없이 거절했다
                 const ILedgerPolicy* pPolicy = request.findPolicy();
                 SW_ASSERT( pPolicy != nullptr );
-                const int64 policyCap = pPolicy->getBalanceCap( assetID );
+                const int64 policyCap = pPolicy->getBalanceCap( assetID.getText() );
                 return 0 < policyCap && policyCap < LedgerConstant::kMaxBalance ? policyCap : LedgerConstant::kMaxBalance;
             }
 
@@ -401,7 +400,7 @@ namespace sw
                         return finish( outResult, LedgerResult::InsufficientFunds );
                     }
                     const bool bIncrease = delta._delta > 0;
-                    if ( bIncrease && nextAmount > computeCap( request, delta._holder, delta._assetID.getText() ) )
+                    if ( bIncrease && nextAmount > computeCap( request, delta._holder, delta._assetID ) )
                     {
                         outResult._failedPostingIndex = delta._firstCreditIndex;
                         return finish( outResult, LedgerResult::CapExceeded );
@@ -446,13 +445,6 @@ namespace sw
                 return finish( outResult, LedgerResult::Ok );
             }
 
-            /** @brief 묘비 · 소각 대기 키 `acct/<16 진>` 에서 계정 id 를 읽습니다. */
-            [[nodiscard]] static bool parseAccountKey( string_view key, uint64& outAccountID )
-            {
-                constexpr string_view kPrefix = "acct/";
-                return StringUtil::startsWith( key, kPrefix ) && ServiceKeyUtil::parseHex64( key.substr( kPrefix.size() ), outAccountID ) && outAccountID != 0;
-            }
-
             /** @brief 지운 계정의 잔액 @p listBalance 앞쪽(다리 상한까지)을 소각하는 이동을 @p outTransaction 에 붙입니다. 분개 키가 이미 다른 소각에 쓰였으면 Invalid 입니다. */
             [[nodiscard]] static ServiceStoreResult stageBurn( IServiceStoreConnection& connection, uint64 accountID, const vector<LedgerBalance>& listBalance, int64 timeMs,
                                                                ServiceTransaction& outTransaction )
@@ -474,7 +466,7 @@ namespace sw
                         request.addPosting( account, LedgerHolder::makeSink(), balance._assetID, balance._amount );
                     else
                         request.addPosting( LedgerHolder::makeMint(), account, balance._assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
-                    if ( LedgerItemInstance::isInstanceAssetID( balance._assetID.getText() ) )
+                    if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
                         outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID.getText() ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
                 }
                 LedgerTransferResult result;
@@ -594,13 +586,13 @@ namespace sw
             return listed;
         for ( const ServiceRecord& queued : listQueued )
         {
-            uint64 accountID = 0;
-            if ( LedgerInternal::parseAccountKey( queued._key, accountID ) == false )
+            const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( queued._key );
+            if ( holder.has_value() == false || holder->_kind != LedgerHolderKind::Account )
             {
                 SW_LOG_WARNING_ID( "Ledger.DeletionQueueKeyMalformed", "Ledger deletion queue key '%#' is malformed", queued._key.c_str() );
                 continue;
             }
-            const ServiceStoreResult burned = LedgerInternal::burnAccount( connection, accountID, timeMs );
+            const ServiceStoreResult burned = LedgerInternal::burnAccount( connection, holder->_accountID, timeMs );
             if ( burned == ServiceStoreResult::Unavailable )
                 return burned;
             outBurnedCount += burned == ServiceStoreResult::Ok ? 1 : 0; // 충돌 · 거절은 대기에 남아 다음 회차가 다시 본다
@@ -846,6 +838,20 @@ namespace sw
         if ( getBalanceTable().decode( raw, record ) == false )
             return false;
         outAmount = record._amount;
+        return true;
+    }
+
+    bool Ledger::parseBalanceKey( string_view key, LedgerHolder& outHolder, LedgerAssetID& outAssetID )
+    {
+        const size_t slash = key.rfind( '/' ); // 자산 id 규칙(`[0-9a-z_.-]`)에 '/' 가 없어 마지막 '/' 가 보유자 키의 끝이다
+        if ( slash == string_view::npos )
+            return false;
+        optional<LedgerHolder>  holder  = LedgerHolder::tryParseKey( key.substr( 0, slash ) );
+        optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( key.substr( slash + 1 ) );
+        if ( holder.has_value() == false || assetID.has_value() == false )
+            return false;
+        outHolder  = std::move( *holder );
+        outAssetID = std::move( *assetID );
         return true;
     }
 } // namespace sw

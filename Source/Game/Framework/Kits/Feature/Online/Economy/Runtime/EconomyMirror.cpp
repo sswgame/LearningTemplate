@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -15,21 +14,29 @@ namespace sw
     {
         struct EconomyMirrorInternal
         {
-            /** @brief @p assetID 가 @p prefix 로 시작하면 뒤의 이름을 @p outName 에 넣고 true 를 반환합니다. */
-            [[nodiscard]] static bool findSuffix( string_view assetID, string_view prefix, hashed_string& outName )
+            /** @brief 화폐면 지갑 통화 이름, 아니면 비어 있습니다. */
+            [[nodiscard]] static optional<hashed_string> findCurrencyName( const LedgerAssetID& assetID )
             {
-                if ( StringUtil::startsWith( assetID, prefix ) == false || assetID.size() == prefix.size() )
-                    return false;
-                outName = hashed_string( assetID.substr( prefix.size() ) );
-                return true;
+                if ( assetID.getKind() != LedgerAssetKind::Currency )
+                    return nullopt;
+                return hashed_string( assetID.getName() );
             }
 
-            static bool isListed( const vector<LedgerBalance>& listBalance, string_view prefix, const hashed_string& name )
+            /** @brief 아이템이나 인스턴스 아이템이면 아이템 id, 아니면 비어 있습니다. */
+            [[nodiscard]] static optional<hashed_string> findItemName( const LedgerAssetID& assetID )
+            {
+                const LedgerAssetKind kind = assetID.getKind();
+                if ( kind != LedgerAssetKind::Item && kind != LedgerAssetKind::ItemInstance )
+                    return nullopt;
+                return hashed_string( assetID.getName() );
+            }
+
+            static bool isListed( const vector<LedgerBalance>& listBalance, optional<hashed_string> ( *findName )( const LedgerAssetID& ), const hashed_string& name )
             {
                 for ( const LedgerBalance& balance : listBalance )
                 {
-                    hashed_string listedName;
-                    if ( findSuffix( balance._assetID.getText(), prefix, listedName ) && listedName == name )
+                    const optional<hashed_string> listedName = findName( balance._assetID );
+                    if ( listedName.has_value() && *listedName == name )
                         return true;
                 }
                 return false;
@@ -53,16 +60,16 @@ namespace sw
     {
         for ( const LedgerBalance& balance : listBalance )
         {
-            hashed_string currency;
-            if ( EconomyMirrorInternal::findSuffix( balance._assetID.getText(), kCurrencyPrefix, currency ) )
-                EconomyMirrorInternal::setWalletBalance( inoutWallet, currency, balance._amount );
+            const optional<hashed_string> currency = EconomyMirrorInternal::findCurrencyName( balance._assetID );
+            if ( currency.has_value() )
+                EconomyMirrorInternal::setWalletBalance( inoutWallet, *currency, balance._amount );
         }
         if ( bSnapshot == false )
             return;
         const vector<WalletBalance> listWallet = inoutWallet.getBalances(); // 아래에서 바꾸므로 복사한다
         for ( const WalletBalance& walletBalance : listWallet )
         {
-            const bool bListed = EconomyMirrorInternal::isListed( listBalance, kCurrencyPrefix, walletBalance._currency );
+            const bool bListed = EconomyMirrorInternal::isListed( listBalance, &EconomyMirrorInternal::findCurrencyName, walletBalance._currency );
             if ( bListed == false && walletBalance._amount != 0 )
                 EconomyMirrorInternal::setWalletBalance( inoutWallet, walletBalance._currency, 0 );
         }
@@ -82,7 +89,7 @@ namespace sw
             }
             for ( const hashed_string& itemID : listHeld )
             {
-                if ( EconomyMirrorInternal::isListed( listBalance, kItemPrefix, itemID ) )
+                if ( EconomyMirrorInternal::isListed( listBalance, &EconomyMirrorInternal::findItemName, itemID ) )
                     continue;
                 const bool bRemoved = inoutInventory.consumeItem( itemID, inoutInventory.getItemCount( itemID ) );
                 SW_ASSERT( bRemoved ); // 가진 개수를 그대로 빼므로 항상 성공한다
@@ -92,11 +99,12 @@ namespace sw
         int32 overflowCount = 0;
         for ( const LedgerBalance& balance : listBalance )
         {
-            hashed_string itemID;
-            if ( EconomyMirrorInternal::findSuffix( balance._assetID.getText(), kItemPrefix, itemID ) == false )
+            const optional<hashed_string> foundItemID = EconomyMirrorInternal::findItemName( balance._assetID );
+            if ( foundItemID.has_value() == false )
                 continue;
-            const int64 target  = balance._amount > 0 ? balance._amount : 0; // 아이템의 빚은 0으로 반영한다
-            const int64 current = inoutInventory.getItemCount( itemID );
+            const hashed_string& itemID  = *foundItemID;
+            const int64          target  = balance._amount > 0 ? balance._amount : 0; // 아이템의 빚은 0으로 반영한다
+            const int64          current = inoutInventory.getItemCount( itemID );
             if ( target > current )
             {
                 const int32 wanted = static_cast<int32>( target - current );

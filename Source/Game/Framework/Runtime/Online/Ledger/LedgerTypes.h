@@ -2,7 +2,7 @@
  * @file LedgerTypes.h
  * @brief 원장이 쓰는 타입을 정의합니다.
  * @details 보유자(계정, 에스크로, 발행, 소각), 이동 레그(leg), 잔액, 요청, 결과, 분개를 정의하고, 분개 키를 만드는 방법과 글자 규칙도 여기서 정한다.
- *          원장은 자산의 뜻을 모른다. 자산 id 는 `[0-9a-z_.-]` 48 자 이하이고, 관례로 화폐는 `cur.<이름>`, 아이템은 `item.<이름>` 이다. 뜻은 카탈로그가 준다.
+ *          원장은 자산의 뜻을 모른다. 자산 id 는 `[0-9a-z_.-]` 48 자 이하이고, 종류(`LedgerAssetKind`)는 `LedgerAssetID::getKind` 가 접두 표 하나로 정한다. 뜻은 카탈로그가 준다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -34,11 +34,25 @@ namespace sw
         Sink,        ///< 소각. 잔액 레코드가 없다
         Count
     };
+
+    /**
+     * @brief 원장 자산의 종류입니다. 자산 id 글의 접두로 정하며 접두 표는 `LedgerTypes.cpp` 에 하나 있습니다(언리얼 `FPrimaryAssetId` 의 `Type:Name` 에서 Type 자리).
+     * @details 접두는 저장된 id 의 글 꼴이라 바꾸지 않는다. 설정(거래 허용 종류)은 열거자 이름으로 싣는다.
+     */
+    ENUM()
+    enum class LedgerAssetKind : uint8
+    {
+        Currency = 0, ///< `cur.<이름>`. 지갑 화폐
+        Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
+        ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템(`LedgerItemInstance`)
+        Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
+        Count
+    };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 원장 보유자 하나입니다. 키는 `acct/<16 진 16>`, `esc/<도메인>/<토큰>`, `sys/mint`, `sys/sink` 중 하나입니다. */
+    /** @brief 원장 보유자 하나입니다. 키는 `acct/<16 진 16>`, `esc/<도메인>/<토큰>`, `sys/mint`, `sys/sink` 중 하나이고, `makeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. */
     REFLECT()
     struct SW_GAME_API LedgerHolder
     {
@@ -61,6 +75,8 @@ namespace sw
         /** @brief 계정 id 가 0 이거나, 도메인이나 토큰이 규칙 밖이거나, 모르는 종류면 false 입니다. */
         bool   isValid() const;
         string makeKey() const;
+        /** @brief `makeKey` 의 역입니다. 접두가 표에 없거나 칸이 규칙 밖이면(`isValid` 가 false) 비어 있습니다. */
+        [[nodiscard]] static optional<LedgerHolder> tryParseKey( string_view key );
         /** @brief 에스크로 도메인 규칙(`[0-9a-z_]`, 1..16)에 맞으면 true 입니다. */
         [[nodiscard]] static bool isValidEscrowDomain( string_view domain );
         /** @brief 에스크로 토큰 규칙(`[0-9a-z_.-]`, 1..64)에 맞으면 true 입니다. 우편 멱등 키도 이 규칙이다. */
@@ -92,11 +108,17 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr int32 kMaxItemDefIDSize = 24; ///< `item.` + 정의 + `-` + 16 진 16 자가 `LedgerConstant::kMaxAssetIDSize` 안에 든다
+
         /** @brief 빈 id 입니다. 리플렉션 읽기와 칸 기본값이 쓴다. */
         LedgerAssetID() = default;
 
         /** @brief @p text 가 규칙에 맞으면 그 값, 아니면 비어 있습니다. */
         [[nodiscard]] static optional<LedgerAssetID> tryParse( string_view text );
+        /** @brief 종류 @p kind 의 접두에 @p name 을 붙인 id 입니다. 붙인 글이 규칙 밖이거나 @p kind 로 읽히지 않으면 비어 있습니다. */
+        [[nodiscard]] static optional<LedgerAssetID> make( LedgerAssetKind kind, string_view name );
+        /** @brief 인스턴스 아이템 id `item.<정의>-<16 진 16>` 입니다. 정의가 `[0-9a-z_]` 1..`kMaxItemDefIDSize` 밖이거나 @p instanceID 가 0 이면 비어 있습니다. */
+        [[nodiscard]] static optional<LedgerAssetID> makeItemInstance( string_view defID, uint64 instanceID );
         /** @brief @p text 가 규칙에 맞으면 그 값, 아니면 빈 id 입니다. 빈 id 는 원장 · 처리기가 거절하므로, 받은 글을 그대로 넘겨 서버의 거절을 받는 자리(보내는 쪽 개발 도구 · 부하 봇)가 씁니다. 서버 로직은 쓰지 않는다. */
         [[nodiscard]] static LedgerAssetID parseOrEmpty( string_view text );
         /** @brief @p text 가 규칙에 맞으면 true 입니다. 값을 들지 않고 거르기만 하는 자리(카탈로그 읽기 · 조기 거절)가 씁니다. */
@@ -104,6 +126,12 @@ namespace sw
 
         const string& getText() const { return _text; }
         bool          isEmpty() const { return _text.empty(); }
+        /** @brief 종류입니다. 빈 id 는 Custom 입니다. */
+        [[nodiscard]] LedgerAssetKind getKind() const;
+        /** @brief 종류 접두 뒤의 글입니다. Custom 은 글 전체, 인스턴스 아이템은 `<정의>-<16 진>` 입니다. */
+        [[nodiscard]] string_view getName() const;
+        /** @brief 정의 id 입니다. 인스턴스 아이템은 `item.<정의>`, 그 밖은 자기 자신입니다. */
+        [[nodiscard]] LedgerAssetID getDefinitionID() const;
 
         bool operator==( const LedgerAssetID& other ) const { return _text == other._text; }
         bool operator!=( const LedgerAssetID& other ) const { return _text != other._text; }

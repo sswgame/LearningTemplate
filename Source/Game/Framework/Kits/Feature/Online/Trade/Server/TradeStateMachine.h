@@ -27,18 +27,18 @@ namespace sw
         ITradePolicy( const ITradePolicy& )            = default;
         ITradePolicy& operator=( const ITradePolicy& ) = default;
 
-        virtual bool  isTradable( string_view assetID ) const = 0;
-        virtual int32 getMaxLegsPerSide() const               = 0;
+        virtual bool  isTradable( const LedgerAssetID& assetID ) const = 0;
+        virtual int32 getMaxLegsPerSide() const                        = 0;
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 기본 정책입니다. `item.` 과 `cur.` 접두어만 허용하고 한쪽에 8항목까지 둡니다. */
+    /** @brief 기본 정책입니다. 화폐 · 아이템 · 인스턴스 아이템을 허용하고(게임 고유 자산은 막는다) 한쪽에 8항목까지 둡니다. */
     class SW_KIT_SERVER_API DefaultTradePolicy final : public ITradePolicy
     {
     public:
-        bool  isTradable( string_view assetID ) const override;
+        bool  isTradable( const LedgerAssetID& assetID ) const override;
         int32 getMaxLegsPerSide() const override { return TradeConstant::kMaxLegsPerSide; }
     };
 } // namespace sw

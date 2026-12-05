@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/map.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -23,6 +22,34 @@ namespace sw
                 LedgerAssetAudit& audit = inoutMapAsset[assetID];
                 audit._assetID          = assetID;
                 return audit;
+            }
+
+            /**
+             * @brief 보유자 종류 @p kind 의 잔액 @p amount 가 음수면 빚 또는 음수 맡김으로 셉니다.
+             * @return 잔액 레코드를 두지 않는 종류(발행 · 소각)거나 모르는 종류면 false 입니다. 부르는 쪽이 읽지 못한 레코드로 센다.
+             */
+            [[nodiscard]] static bool countNegative( LedgerHolderKind kind, int64 amount, LedgerAuditReport& inoutReport )
+            {
+                switch ( kind )
+                {
+                    case LedgerHolderKind::Account:
+                    {
+                        inoutReport._debtBalanceCount += amount < 0 ? 1 : 0;
+                        return true;
+                    }
+                    case LedgerHolderKind::Escrow:
+                    {
+                        inoutReport._negativeEscrowCount += amount < 0 ? 1 : 0;
+                        return true;
+                    }
+                    case LedgerHolderKind::Mint:
+                    case LedgerHolderKind::Sink:
+                    case LedgerHolderKind::Count:
+                    {
+                        break;
+                    }
+                }
+                return false;
             }
         };
     } // namespace
@@ -98,23 +125,16 @@ namespace sw
                 return listed;
             for ( const ServiceRecord& record : listRecord )
             {
-                const size_t                  slash   = record._key.rfind( '/' );
-                const optional<LedgerAssetID> assetID = slash == string::npos ? nullopt : LedgerAssetID::tryParse( string_view( record._key ).substr( slash + 1 ) );
-                int64                         amount  = 0;
-                if ( assetID.has_value() == false || Ledger::decodeBalanceRecord( record, amount ) == false )
+                LedgerHolder  holder;
+                LedgerAssetID assetID;
+                int64         amount = 0;
+                if ( Ledger::parseBalanceKey( record._key, holder, assetID ) == false || Ledger::decodeBalanceRecord( record, amount ) == false ||
+                     LedgerAuditInternal::countNegative( holder._kind, amount, outReport ) == false )
                 {
                     ++outReport._unreadableRecordCount;
                     continue;
                 }
-                if ( amount < 0 )
-                {
-                    const bool bAccount = StringUtil::startsWith( record._key, "acct/" );
-                    if ( bAccount )
-                        ++outReport._debtBalanceCount;
-                    else
-                        ++outReport._negativeEscrowCount;
-                }
-                LedgerAuditInternal::getOrCreate( mapAsset, *assetID )._held += amount;
+                LedgerAuditInternal::getOrCreate( mapAsset, assetID )._held += amount;
             }
             if ( static_cast<int32>( listRecord.size() ) < LedgerAuditInternal::kPageSize )
                 break;

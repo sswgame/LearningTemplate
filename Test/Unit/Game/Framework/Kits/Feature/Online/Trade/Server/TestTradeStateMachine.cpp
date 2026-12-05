@@ -5,7 +5,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -145,10 +144,10 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( "cur.gold", 1 ), makeLeg( "cur.gold", 2 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( TradeStateMachine::validateOffer( {}, getPolicy() ) == TradeResult::Ok ); // 빈 제시(선물 받기)도 된다
 
-    string instanceID;
-    SW_EXPECT_TRUE( LedgerItemInstance::makeAssetID( "sword", 0x1234, instanceID ) );
-    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( instanceID, 1 ) }, getPolicy() ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( instanceID, 2 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
+    const optional<LedgerAssetID> instanceID = LedgerAssetID::makeItemInstance( "sword", 0x1234 );
+    SW_REQUIRE_TRUE( instanceID.has_value() );
+    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( instanceID->getText(), 1 ) }, getPolicy() ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::validateOffer( { makeLeg( instanceID->getText(), 2 ) }, getPolicy() ).hasError( OnlineError::kInvalidRequest ) );
 
     TradeSnapshot trade = makeTrade( TradeState::Open );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "xp.level", 1 ) } ), getPolicy(), UnixMilliseconds{ 9 } ) == TradeResult::NotTradable );

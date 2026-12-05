@@ -50,18 +50,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 인스턴스 아이템의 자산 id 규칙과 상태 레코드 함수입니다. 저장소 함수는 저장소 스레드에서 부릅니다. */
+    /** @brief 인스턴스 아이템의 상태 레코드 함수입니다. 자산 id 는 `LedgerAssetID::makeItemInstance` 가 만들고 `LedgerAssetKind::ItemInstance` 로 가린다. 저장소 함수는 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API LedgerItemInstance
     {
-        static constexpr int32 kMaxDefIDSize    = 24; ///< `item.` + 정의 + `-` + 16진 16자가 자산 id 상한(48) 안에 들어간다
         static constexpr int32 kMaxEnhanceLevel = 100;
 
         static const ServiceRecordTable<LedgerItemState>& getStateTable(); ///< "item_state"
 
-        /** @brief 정의 @p defID(`[0-9a-z_]`, 24자 이하)와 고유 번호 @p instanceID 로 자산 id 를 만듭니다. 규칙 밖이면 false 입니다. */
-        [[nodiscard]] static bool makeAssetID( string_view defID, uint64 instanceID, string& outAssetID );
-        /** @brief 인스턴스 아이템의 자산 id 이면 true 입니다. 원장이 개수 1 규칙을 지킬 때 씁니다. */
-        static bool isInstanceAssetID( string_view assetID );
         /**
          * @brief 다리 하나의 수량 규칙입니다. 인스턴스 아이템은 1 개씩이고 그 밖은 1 ~ `LedgerConstant::kMaxAmount` 이다.
          * @details 원장 이동 검사와 그 앞에서 조기 거절하는 서비스(거래 · 길드 창고 · 우편 첨부)가 같은 규칙을 쓴다.

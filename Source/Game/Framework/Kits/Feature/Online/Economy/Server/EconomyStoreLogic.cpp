@@ -32,14 +32,6 @@ namespace sw
 
         struct EconomyStoreLogicInternal
         {
-            static constexpr const utf8* kReceiptScopePrefix  = EconomyProtocol::kReceiptScopePrefix;
-            static constexpr const utf8* kRefundScopePrefix   = EconomyProtocol::kRefundScopePrefix;
-            static constexpr const utf8* kWithdrawScopePrefix = EconomyProtocol::kWithdrawScopePrefix;
-            static_assert( string_view( kReceiptScopePrefix ).size() <= EconomyProtocol::kLongestScopePrefixSize &&
-                               string_view( kRefundScopePrefix ).size() <= EconomyProtocol::kLongestScopePrefixSize &&
-                               string_view( kWithdrawScopePrefix ).size() <= EconomyProtocol::kLongestScopePrefixSize,
-                           "스토어 이름 상한(kMaxStoreNameSize)은 가장 긴 범위 접두로 셈한다 — 더 긴 접두를 더하면 kLongestScopePrefixSize 를 올린다" );
-
             using ReceiptState = EconomyReceiptState;
 
             /** @brief 읽은 영수증 레코드와 그 버전입니다. 쓰기는 이 버전을 커밋 조건으로 건다. */
@@ -158,12 +150,22 @@ namespace sw
                 return Ledger::toRequestResult<EconomyResult>( result );
             }
 
+            /** @brief 범위 @p scope · 스토어 @p storeName 의 분개 키 `<범위>/<토큰 16 진>` 입니다. 범위나 토큰이 규칙 밖이면 false 이고 @p outKey 는 빕니다. */
+            [[nodiscard]] static bool tryMakeScopedKey( EconomyJournalScope scope, string_view storeName, string_view token, string& outKey )
+            {
+                const optional<string> scopeText = EconomyProtocol::makeJournalScope( scope, storeName );
+                if ( scopeText.has_value() == false )
+                {
+                    outKey.clear();
+                    return false;
+                }
+                return LedgerJournalKey::makeFromToken( *scopeText, token, outKey );
+            }
+
             /** @brief 거래의 지급 분개 키입니다. 환불 표시의 키이기도 하다. */
             [[nodiscard]] static bool makeRedeemKey( string_view storeName, string_view transactionID, string& outKey )
             {
-                StringBuilder<constant::buffer::kMax64> scope;
-                scope.appendFormat( "%#%#", kReceiptScopePrefix, storeName );
-                return LedgerJournalKey::makeFromToken( scope.view(), transactionID, outKey );
+                return tryMakeScopedKey( EconomyJournalScope::Receipt, storeName, transactionID, outKey );
             }
 
             /**
@@ -796,10 +798,8 @@ namespace sw
                 token.appendFormat( "%#.%#", notification._transactionID, next._listRefund.size() );
             else
                 token.appendFormat( "%#", notification._transactionID );
-            LedgerTransferRequest                   request{ currencies.getLedgerPolicy() };
-            StringBuilder<constant::buffer::kMax64> scope;
-            scope.appendFormat( "%#%#", Internal::kRefundScopePrefix, notification._storeName );
-            if ( LedgerJournalKey::makeFromToken( scope.view(), token.view(), request._journalKey ) == false )
+            LedgerTransferRequest request{ currencies.getLedgerPolicy() };
+            if ( Internal::tryMakeScopedKey( EconomyJournalScope::Refund, notification._storeName, token.view(), request._journalKey ) == false )
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
@@ -880,10 +880,8 @@ namespace sw
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
             if ( input._now - redeem._time > input._window )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
-            LedgerTransferRequest                   request{ currencies.getLedgerPolicy() };
-            StringBuilder<constant::buffer::kMax64> scope;
-            scope.appendFormat( "%#%#", Internal::kWithdrawScopePrefix, input._storeName );
-            if ( LedgerJournalKey::makeFromToken( scope.view(), input._transactionID, request._journalKey ) == false )
+            LedgerTransferRequest request{ currencies.getLedgerPolicy() };
+            if ( Internal::tryMakeScopedKey( EconomyJournalScope::Withdraw, input._storeName, input._transactionID, request._journalKey ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
             request._reason         = "iap.withdraw";
             request._memo           = redeem._memo;

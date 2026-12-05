@@ -82,7 +82,7 @@ namespace sw
 
     private:
         /**
-         * @brief 거래 정책에 원장의 이전 가능 여부를 더한 제시 규칙입니다. 거래 접두어(`cur.`)가 허용해도 원장이 이전 불가로 답한 자산(유료 재화)은 거래하지 못한다.
+         * @brief 거래 정책에 원장의 이전 가능 여부를 더한 제시 규칙입니다. 거래 정책이 허용한 화폐라도 원장이 이전 불가로 답한 자산(유료 재화)은 거래하지 못한다.
          * @details 제시 검사(`TradeStateMachine::validateOffer`)가 이것만 보므로 제시와 정산 재검사가 같은 규칙을 쓴다(PlayFab Economy v2 의 이전 불가 아이템과 같은 자리).
          */
         class OfferPolicy final : public ITradePolicy
@@ -94,7 +94,7 @@ namespace sw
             {
             }
 
-            bool  isTradable( string_view assetID ) const override { return _tradePolicy.isTradable( assetID ) && _ledgerPolicy.isTransferable( assetID ); }
+            bool  isTradable( const LedgerAssetID& assetID ) const override { return _tradePolicy.isTradable( assetID ) && _ledgerPolicy.isTransferable( assetID.getText() ); }
             int32 getMaxLegsPerSide() const override { return _tradePolicy.getMaxLegsPerSide(); }
 
         private:
