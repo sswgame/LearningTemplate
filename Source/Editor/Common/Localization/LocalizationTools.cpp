@@ -78,7 +78,10 @@ namespace sw
             static void applyAssetRule( const LocalizationAssetRule& rule, const XMLNode& node, TextGatherer& gatherer, string_view origin, uint32 depth )
             {
                 if ( depth > 64 )
+                {
+                    gatherer.addIssue( origin, "XML is nested deeper than 64 levels - the deeper text was not gathered", LogLevel::Error );
                     return;
+                }
                 const utf8* pName = node.getName();
                 for ( const string& element : rule._listElement )
                 {
@@ -466,9 +469,14 @@ namespace sw
                         {
                             bNested = bNested || isUnderRoot( relative, nestedRoot );
                         }
-                        string text;
-                        if ( bNested || FileUtil::readTextFile( filePath, text ).has_value() == false )
+                        if ( bNested )
                             continue;
+                        string text;
+                        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
+                        {
+                            gatherer.addIssue( relative, "file cannot be read", LogLevel::Error );
+                            continue;
+                        }
                         gatherer.gatherCodeText( text, relative );
                         gatherer.recordScannedFile();
                     }
@@ -496,7 +504,10 @@ namespace sw
                     {
                         string text; // 대화 그래프(`.dialogue.xml`)도 XML 이다
                         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
+                        {
+                            gatherer.addIssue( filePath.str(), "file cannot be read", LogLevel::Error );
                             continue;
+                        }
                         LocalizationTools::gatherAssetFile( project, gatherer, text, editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
                         gatherer.recordScannedFile();
                     }

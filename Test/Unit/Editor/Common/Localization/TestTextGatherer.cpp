@@ -309,6 +309,33 @@ SW_TEST_CASE( TextGathererTest, TextChangesCountAddedChangedOrRemovedRows )
 }
 
 /**
+ * @brief [TextGathererTest] 수집 오류(읽지 못한 파일)가 있으면 이번에 안 나온 키를 지우지 않고 오류로 알린다 — 진 파일의 키가 표에서 사라지지 않는다
+ */
+SW_TEST_CASE( TextGathererTest, GatherErrorsKeepStaleRows )
+{
+    sw::SourceStringTable gatherTable;
+    SW_REQUIRE_TRUE( gatherTable.loadFromDetachedText( R"(<SourceStringTable culture="en">
+	<entries>
+		<entry key="Menu.Broken" source="From the unreadable file">
+			<origins>
+				<item>Broken.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>)",
+                                                       "gather" ) );
+    sw::TextGatherer gatherer;
+    gatherer.addKeyedText( "Menu.Start", "Start", {}, "Menu.cpp" );
+    gatherer.addIssue( "Broken.cpp", "file cannot be read", sw::LogLevel::Error );
+
+    const sw::TextGatherReport report = gatherer.mergeInto( gatherTable, {} );
+    SW_EXPECT_TRUE( report._listRemoved.empty() );
+    SW_EXPECT_NOT_NULL( gatherTable.findEntry( "Menu.Broken" ) );
+    SW_EXPECT_TRUE( report.hasErrors() );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "not removed", sw::LogLevel::Error ) );
+}
+
+/**
  * @brief [TextGathererTest] 동작 목록 칸(`GameActionList`)의 호출마다 동작 칸 구조체의 `Localizable` 칸을 `동작이름.칸이름` 맥락으로 모은다.
  *        따옴표 안의 `,` · `;` 는 글자이고, 목록 칸 글 전체는 하드코딩 경고를 내지 않는다
  */

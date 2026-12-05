@@ -108,3 +108,16 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UndoTextRestoresTheTable )
     SW_EXPECT_TRUE( model.getResponse( 1, 0 ) == CollisionResponse::Block );
     SW_EXPECT_EQUAL( before, model.captureText() );
 }
+
+/** @brief [CollisionResponseEditModelTest] 읽지 못하는 되돌리기 원문은 오류로 알리고 열린 원문 · 표를 그대로 둔다 — 빈 표로 갈면 저장이 물리 설정 파일을 비운다 */
+SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
+{
+    CollisionResponseEditModel model;
+    SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
+    const string before = model.captureText();
+    SW_EXPECT_LOG( "AssetCondition.NotXML" ); // `_when` 이 있는 깨진 XML 은 조건 단계가 먼저 읽다 진다
+    SW_EXPECT_LOG( "CollisionResponseEditModel.UndoSnapshotUnreadable" );
+    model.applyText( "<PhysicsSettings><_when" );
+    SW_EXPECT_EQUAL( before, model.captureText() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getPhysicsSettings()._listProfile.size() );
+}
