@@ -91,7 +91,8 @@ namespace sw
         void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
         void                                      parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
         void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
-        const HTTPHeader&                         makeAuthorization( UnixMilliseconds now );
+        /** @brief 지금 쓸 `Authorization` 머리입니다. 서명하지 못하면 nullptr 이고 그 요청은 보내지 않는다(빈 머리로 보내면 401 이 "애플이 거절" 로 읽혀 원인이 가려진다). */
+        [[nodiscard]] const HTTPHeader* makeAuthorization( UnixMilliseconds now );
 
     private:
         AppleReceiptSettings  _settings;

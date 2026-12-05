@@ -96,7 +96,7 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyInvite> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
-        _pPartyLobby->inviteToParty( context._accountID, request._id, call._callID );
+        _pPartyLobby->inviteToParty( context._accountID, request._id, context._now, call._callID );
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyAccept> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
@@ -117,6 +117,15 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyCreate> call, const OnlineCallContext& context, const LobbySnapshot& request )
     {
+        const MatchmakingServiceResult valid = _pQueue->validateLobby( request ); // 모드 표는 대기열이 쥔다
+        if ( valid != MatchmakingResult::Ok )
+        {
+            PartyLobbyCompletion refused;
+            refused._operation = PartyLobbyOperation::LobbyCreate;
+            refused._result    = valid;
+            (void)completeByMethod( call._callID, refused );
+            return;
+        }
         _pPartyLobby->createLobby( context._accountID, request, context._now, call._callID );
     }
 

@@ -59,6 +59,20 @@ SW_TEST_CASE( MatchMakerTest, RatingWindowWidensPerSecondAndStopsAtTheCap )
     SW_EXPECT_EQUAL( 300, maker.computeRatingWindow( ticket, UnixMilliseconds{ 1000000 } ) );
 }
 
+/** @brief [MatchMakerTest] 범위 밖 모드(음수 초당 넓힘 · 0 대기)는 시작을 거절한다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 되고, 0 대기는 줄을 서자마자 시간 초과다 */
+SW_TEST_CASE( MatchMakerTest, OutOfRangeModeIsRefused )
+{
+    SW_EXPECT_LOG( "ConfigRange.SettingsRefused" );
+    MatchMaker   maker;
+    MatchModeDef shrinking            = makeMode( 2, 1 );
+    shrinking._ratingWindowPerSecond  = -25;
+    SW_EXPECT_FALSE( maker.initialize( shrinking ) );
+    MatchModeDef instant = makeMode( 2, 1 );
+    instant._maxWaitMs   = Duration::zero();
+    SW_EXPECT_FALSE( maker.initialize( instant ) );
+    SW_EXPECT_TRUE( maker.initialize( makeMode( 2, 1 ) ) );
+}
+
 /** @brief [MatchMakerTest] 창 안의 두 티켓은 한 경기로 묶이고, 창 밖의 티켓은 남는다 — 기다리면 창이 넓어져 묶인다 */
 SW_TEST_CASE( MatchMakerTest, TicketsWithinTheWindowFormAMatch )
 {

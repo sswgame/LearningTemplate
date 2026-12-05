@@ -23,6 +23,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/CacheRecordUpdater.h"
+#include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -117,6 +118,13 @@ namespace sw
     public:
         using PartyFoundDelegate = Delegate<void( uint64, MatchmakingServiceResult, const PartySnapshot& )>; ///< 인자는 (요청 태그, 결과, 파티)이다
 
+        // 초대 한도는 보낸 사람 몰아 보내기 · 한 사람 겨냥 둘 다 막는다. 사람이 손으로 보내는 속도보다 넉넉히 둔다.
+        static constexpr int32    kInviteBurst          = 10;                          ///< 보낸 계정이 한 번에 보낼 수 있는 초대 수
+        static constexpr Duration kInviteRefill         = Duration::fromSeconds( 6 );  ///< 보낸 계정의 한도가 하나 차는 간격
+        static constexpr int32    kInviteReceivedBurst  = 5;                           ///< 받는 계정이 한 번에 받을 수 있는 초대 수
+        static constexpr Duration kInviteReceivedRefill = Duration::fromSeconds( 12 ); ///< 받는 계정의 한도가 하나 차는 간격
+        static constexpr size_t   kMaxInviteTrackedKey  = 4096;                        ///< 버킷 맵이 청소 전까지 쥐는 계정 수
+
         /** @brief 요청 하나의 컨텍스트입니다. 캐시 단계와 바꾸기 객체가 가지고 다니며 키트 안에서만 씁니다. */
         struct Request
         {
@@ -153,7 +161,8 @@ namespace sw
 
         // 파티
         void createParty( AccountID accountID, uint64 requestTag );
-        void inviteToParty( AccountID leaderID, AccountID targetID, uint64 requestTag );
+        /** @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteBurst` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다. */
+        void inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag );
         void acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag );
         void leaveParty( AccountID accountID, uint64 requestTag );
         void kickFromParty( AccountID leaderID, AccountID targetID, uint64 requestTag );
@@ -254,6 +263,8 @@ namespace sw
         Subscription                        _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         uint64                              _serverID;
         IDAllocator<uint64>                 _lobbyListIDAllocator;
+        TokenBucketMap                      _inviteBySender; ///< 보낸 계정마다의 초대 한도. 서버마다 따로 센다(서버 수만큼 느슨해진다)
+        TokenBucketMap                      _inviteByTarget; ///< 받는 계정마다의 초대 한도
         int32                               _maxPartySize;
         PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)
         uint32                              _sequence;

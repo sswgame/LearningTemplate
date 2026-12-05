@@ -354,9 +354,13 @@ namespace sw
         , _pRouter{ nullptr }
         , _serverID{ 0 }
         , _lobbyListIDAllocator{}
+        , _inviteBySender{}
+        , _inviteByTarget{}
         , _maxPartySize{ 4 }
         , _sequence{ 0 }
     {
+        _inviteBySender.initialize( kInviteBurst, kInviteRefill, kMaxInviteTrackedKey );
+        _inviteByTarget.initialize( kInviteReceivedBurst, kInviteReceivedRefill, kMaxInviteTrackedKey );
     }
 
     PartyLobbyLogic::~PartyLobbyLogic()
@@ -429,7 +433,7 @@ namespace sw
                     StepKind::IndexReserve, request );
     }
 
-    void PartyLobbyLogic::inviteToParty( AccountID leaderID, AccountID targetID, uint64 requestTag )
+    void PartyLobbyLogic::inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag )
     {
         Request request;
         request._operation    = PartyLobbyOperation::PartyInvite;
@@ -439,6 +443,12 @@ namespace sw
         if ( targetID == kInvalidAccountID || targetID == leaderID )
         {
             completeParty( request, MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ), PartySnapshot{} );
+            return;
+        }
+        Duration retryAfter{};
+        if ( _inviteBySender.tryConsume( leaderID, now, retryAfter ) == false || _inviteByTarget.tryConsume( targetID, now, retryAfter ) == false )
+        {
+            completeParty( request, MatchmakingServiceResult::fail( OnlineError::kRateLimited ), PartySnapshot{} );
             return;
         }
         submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepKind::IndexRead, request );

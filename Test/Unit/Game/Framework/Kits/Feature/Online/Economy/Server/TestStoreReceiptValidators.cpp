@@ -1037,3 +1037,23 @@ SW_TEST_CASE( AppleReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     rig.poll();
     SW_EXPECT_EQUAL( polled, rig._listHistoryStart.size() );
 }
+
+/** @brief [AppleReceiptValidatorTest] 서버 API 토큰을 서명하지 못하면 요청을 보내지 않고 Retry 다. 빈 `Authorization` 으로 보내면 401 이 "애플이 우리 자격을 거절" 로 읽혀 원인이 가려진다 */
+SW_TEST_CASE( AppleReceiptValidatorTest, UnsignableTokenSendsNothing )
+{
+    SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
+    SW_EXPECT_LOG( "AppleReceiptValidator.CouldNotSignApp" );
+    SW_EXPECT_LOG( "StoreReceiptValidator.RequestLeavesBaseURL" );
+    AppleFixture         rig;
+    AppleReceiptSettings settings;
+    settings._issuerID        = "issuer";
+    settings._keyID           = "key";
+    settings._privateKeyPem   = SecretText( "not a PEM key" );
+    settings._bundleID        = kAppID;
+    settings._baseURL         = StoreTestUtil::makeBaseURL( rig._http );
+    settings._trustedRootsPem = rig._signer.getRootPem();
+    rig._pValidator           = make_unique<AppleReceiptValidator>( std::move( settings ), &rig._security, &rig._http._client );
+    const ReceiptValidationResult result = StoreTestUtil::validate( rig, "apple", "1234" );
+    SW_EXPECT_TRUE( result._status == ReceiptStatus::Retry );
+    SW_EXPECT_TRUE( rig._listTransactionPath.empty() );
+}

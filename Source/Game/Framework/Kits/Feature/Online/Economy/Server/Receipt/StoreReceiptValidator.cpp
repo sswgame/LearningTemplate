@@ -296,7 +296,7 @@ namespace sw
         const expected<HTTPClientRequest> request = makeHTTPRequest( call, now );
         if ( request.has_value() == false )
         {
-            // 설정한 기반 주소와 요청 주소가 어긋난다. 비밀을 실은 요청이라 다른 출처로 보내지 않고, 영수증 탓이 아니므로 다시 시도로 끝낸다.
+            // 설정한 기반 주소와 요청 주소가 어긋나거나(비밀을 실은 요청이라 다른 출처로 보내지 않는다) 자격을 서명하지 못했다. 영수증 탓이 아니므로 다시 시도로 끝낸다.
             SW_LOG_ERROR_ID( "StoreReceiptValidator.RequestLeavesBaseURL", "The %# request was not sent: %# (%#)", getStoreName(), request.error().message(), request.error().detail() );
             failCall( call, request.error().message() );
             return;

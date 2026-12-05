@@ -61,27 +61,28 @@ namespace sw
         string _modeID{}; ///< `[0-9a-z_]` 형식이며 32바이트 이하이다. 버스 주제와 캐시 키에 들어간다
         PROPERTY( DefaultName )
         string _serverKind{ "game" }; ///< 전용 서버 종류이다. 기반 계층의 서버 선택에 쓴다
-        PROPERTY()
+        PROPERTY( Min = 0, Max = 3600000 )
         Duration _regionRelaxMs{ Duration::fromMilliseconds( 30000 ) }; ///< 앵커나 후보가 이만큼 기다렸으면 지역을 따지지 않는다
-        PROPERTY()
-        Duration _maxWaitMs{ Duration::fromMilliseconds( 120000 ) }; ///< 넘으면 티켓을 뺀다. 매칭에 실패한 것이며 다시 줄을 서야 한다
+        PROPERTY( Min = 1000, Max = 3600000 )
+        Duration _maxWaitMs{ Duration::fromMilliseconds( 120000 ) }; ///< 넘으면 티켓을 뺀다. 매칭에 실패한 것이며 다시 줄을 서야 한다. 0 이면 줄을 서자마자 시간 초과다
         PROPERTY( Min = 1 )
         Duration _matchTimeLimitMs{}; ///< 경기 한 판의 시한이다. 게임 서버가 읽는 명단 기록(`mm/match/<서버>/<경기>`)의 수명이며 이 동안 경기 중 재접속을 받는다. 기본값이 없어 모드마다 적어야 한다(빠지면 범위 오류로 모드를 거절한다)
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamCount )
         int32 _teamCount{ 2 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamCount`
         PROPERTY( Min = 1, Max = MatchmakingLimit::kMaxTeamSize )
         int32 _teamSize{ 3 }; ///< 1 ~ `MatchmakingLimit::kMaxTeamSize`
-        PROPERTY()
+        // 실력 칸의 상한은 넓힘 × 최대 대기 초(3600)가 int32 안에 들게 둔다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 된다.
+        PROPERTY( Min = 0, Max = 100000 )
         int32 _baseRatingWindow{ 100 }; ///< 실력 허용 범위는 기본값에 초당 넓힘을 기다린 초만큼 곱해 더한 값이며 상한이 있다
-        PROPERTY()
+        PROPERTY( Min = 0, Max = 100000 )
         int32 _ratingWindowPerSecond{ 25 };
-        PROPERTY()
+        PROPERTY( Min = 0, Max = 100000 )
         int32 _maxRatingWindow{ 1000 };
         PROPERTY()
         uint32 _buildVersion{ 0 }; ///< 전용 서버 빌드 버전이다. 0이면 상관없다
         PROPERTY()
         string _ratingStat{}; ///< 실력으로 쓰는 계정 통계 이름(순위표 키트 통계)이다. 비우면 실력을 보지 않는 모드이고 모두 `_initialRating` 이다
-        PROPERTY()
+        PROPERTY( Min = 0, Max = 100000 )
         int32 _initialRating{ 1500 }; ///< 통계가 한 번도 바뀌지 않은 계정의 실력이고, 실력을 보지 않는 모드와 로비 경기의 실력이다
     };
 } // namespace sw
