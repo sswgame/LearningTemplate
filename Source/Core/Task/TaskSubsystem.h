@@ -86,10 +86,13 @@ namespace sw
         TaskSubsystem();
         ~TaskSubsystem() override;
 
+        /** @brief 유휴 비트마스크가 담을 수 있는 워커 수입니다. 명령줄 `-workers=N` 의 상한이기도 하다. */
+        static constexpr uint32 kMaxWorkerCount = 64;
+
         /**
          * @brief 태스크 매니저와 워커 스레드 풀을 초기화합니다.
-         * @param threadCount 만들 워커 스레드 수(0 이면 시스템의 논리 CPU 코어 수에 맞춰 자동으로 정합니다)
-         * @return 초기화에 성공하면 true
+         * @param threadCount 만들 워커 스레드 수(0 이면 시스템의 논리 CPU 코어 수에 맞춰 자동으로 정하고 `kMaxWorkerCount` 에서 자른다)
+         * @return 초기화에 성공하면 true. 이미 초기화했거나 @p threadCount 가 `kMaxWorkerCount` 를 넘으면(조용히 줄이지 않는다) false 입니다.
          */
         [[nodiscard]] bool initialize( uint32 threadCount = 0 );
         /** @brief 서브시스템 기동(`initializeSubsystem`)이 만들 워커 수를 정합니다(명령줄 `-workers=N`). 기동 전에만 부릅니다. */
@@ -691,9 +694,6 @@ namespace sw
             uint32                       _lastStealVictim{ 0 };  ///< 마지막으로 훔치기에 성공한 워커 번호(자기 번호면 없음). 이 워커 스레드만 읽고 쓴다
             uint32                       _stealRandomState{ 1 }; ///< 훔칠 곳의 시작 자리를 고르는 xorshift32 상태. 이 워커 스레드만 읽고 쓴다(`workerLoop` 가 씨앗을 넣는다)
         };
-
-        /** @brief 유휴 비트마스크가 담을 수 있는 워커 수입니다. `initialize` 가 이 수로 제한합니다. */
-        static constexpr uint32 kMaxWorkerCount = 64;
 
         atomic<bool>            _bInitialized;         ///< 매니저를 초기화했는지 여부. 로더 · IO 스레드의 `emplaceTask` · `isMainThread` 가 `initialize` · `shutdown` 과 함께 읽는다
         uint32                  _subsystemWorkerCount; ///< 서브시스템 기동이 만들 워커 수(0 = 코어 수에서 정한다, `setSubsystemWorkerCount`)

@@ -7,7 +7,6 @@
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/DestructionState.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -31,6 +30,7 @@ namespace
     struct DestructionStateTestUtil
     {
         static constexpr float32 kStrongArea = 1000.0f;
+        static constexpr float32 kGravity    = 9.81f;
 
         /** @brief 잎과 그 위 루트 하나뿐인 그래프입니다(루트 깊이 0, 잎 깊이 1, 부피 1). */
         static FractureGraph makeFlatGraph( uint32 leafCount, const vector<FractureLink>& listLink )
@@ -126,7 +126,8 @@ namespace
         static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& listGroup, float32 nodeStrain = 0.0f )
         {
             BitWriter writer;
-            FormatDesc{ "SWDS" }.write( writer ); // 파괴 상태 스냅샷의 머리(첫 판 0)다
+            FormatDesc{ "SWDS", 1 }.write( writer ); // 파괴 상태 스냅샷의 머리(판 1)다
+            writer.writeFloat( kGravity );
             writer.writeVarUint( graph._listNode.size() );
             writer.writeVarUint( graph._listLink.size() );
             writer.writeVarUint( graph._leafCount );
@@ -193,7 +194,7 @@ SW_TEST_CASE( DestructionStateTest, InitializeMakesOneGroupWithTheRootActive )
 
     DestructionState state;
     SW_EXPECT_FALSE( state.isInitialized() );
-    state.initialize( graph, Util::makeProfile(), {} );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, {} );
     SW_REQUIRE_TRUE( state.isInitialized() );
     SW_REQUIRE_EQUAL( state.getGroups().size(), size_t{ 1 } );
     const DestructionGroup& group = state.getGroups()[0];
@@ -204,7 +205,7 @@ SW_TEST_CASE( DestructionStateTest, InitializeMakesOneGroupWithTheRootActive )
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 3 ), 1u );
 
     const vector<uint8> listAnchor{ 0, 0, 1 };
-    state.initialize( graph, Util::makeProfile(), listAnchor );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
     SW_EXPECT_TRUE( state.getGroups()[0]._bAnchored == SW_TRUE );
     SW_EXPECT_TRUE( state.isLeafAnchored( 2 ) );
     SW_EXPECT_FALSE( state.isLeafAnchored( 3 ) ); // 목록이 짧으면 나머지는 앵커가 아니다
@@ -231,7 +232,7 @@ SW_TEST_CASE( DestructionStateTest, BreakNodeOpensAnActiveClusterAndKeepsTheGrou
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    state.initialize( graph, Util::makeProfile(), {} );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, {} );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.breakNode( 4, change ) ); // 아직 루트가 활성이다
@@ -259,7 +260,7 @@ SW_TEST_CASE( DestructionStateTest, BreakLinkSplitsTheGroupWithNewIDs )
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
     const vector<uint8> listAnchor{ 1, 0, 0, 0 };
-    state.initialize( graph, Util::makeProfile(), listAnchor );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.breakLink( 1, change ) ); // 한 몸이다
@@ -298,7 +299,7 @@ SW_TEST_CASE( DestructionStateTest, DetachLeafOpensAncestorsAndDropsItsAnchor )
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
     const vector<uint8> listAnchor{ 0, 1, 0, 0 };
-    state.initialize( graph, Util::makeProfile(), listAnchor );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.detachLeaf( 99, change ) );
@@ -321,7 +322,7 @@ SW_TEST_CASE( DestructionStateTest, DamageAccumulatesAndPassesTheExcessToChildre
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    state.initialize( graph, Util::makeProfile( 10.0f ), {} );
+    state.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.applyDamage( Util::makeHit( 0, 5.0f ), change ) );
@@ -349,7 +350,7 @@ SW_TEST_CASE( DestructionStateTest, StrongHitCascadesDownToTheLeaf )
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    state.initialize( graph, Util::makeProfile( 10.0f ), {} );
+    state.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
 
     DestructionChange change;
     SW_REQUIRE_TRUE( state.applyDamage( Util::makeHit( 0, 30.0f ), change ) );
@@ -372,7 +373,7 @@ SW_TEST_CASE( DestructionStateTest, EventThatTouchesNothingOnlyCounts )
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    state.initialize( graph, Util::makeProfile( 10.0f ), {} );
+    state.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
     const uint64 hashBefore = state.computeStateHash();
 
     DestructionChange      change;
@@ -396,7 +397,7 @@ SW_TEST_CASE( DestructionStateTest, LinkStrainAccumulatesOnlyBetweenActiveNodes 
     DestructionProfile  profile = Util::makeProfile();
     profile._linkStrength       = 1.0f;
     DestructionState state;
-    state.initialize( graph, profile, {} );
+    state.initialize( graph, profile, Util::kGravity, {} );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.applyDamage( Util::makeHit( 0, 3.0f ), change ) );
@@ -416,7 +417,7 @@ SW_TEST_CASE( DestructionStateTest, LinkStrainAccumulatesOnlyBetweenActiveNodes 
 SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
 {
     using Util            = DestructionStateTestUtil;
-    const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
+    const float32 gravity = Util::kGravity;
     SW_REQUIRE_TRUE( gravity > 0.0f );
     DestructionChange change;
 
@@ -426,7 +427,7 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
     } );
     DestructionState    chainState;
     const vector<uint8> listChainAnchor{ 1, 0, 0 };
-    chainState.initialize( chain, Util::makeProfile(), listChainAnchor );
+    chainState.initialize( chain, Util::makeProfile(), Util::kGravity, listChainAnchor );
     SW_REQUIRE_TRUE( chainState.breakNode( 3, change ) );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( chainState, 1 ), gravity, 1.0e-3f );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( chainState, 0 ), 2.0f * gravity, 1.0e-3f );
@@ -438,7 +439,7 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
     } );
     DestructionState    sharedState;
     const vector<uint8> listSharedAnchor{ 1, 1, 0 };
-    sharedState.initialize( shared, Util::makeProfile(), listSharedAnchor );
+    sharedState.initialize( shared, Util::makeProfile(), Util::kGravity, listSharedAnchor );
     SW_REQUIRE_TRUE( sharedState.breakNode( 3, change ) );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( sharedState, 0 ), 0.25f * gravity, 1.0e-3f );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( sharedState, 1 ), 0.75f * gravity, 1.0e-3f );
@@ -448,7 +449,7 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
 SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
 {
     using Util                  = DestructionStateTestUtil;
-    const float32       gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
+    const float32       gravity = Util::kGravity;
     const FractureGraph graph   = Util::makeFlatGraph( 2, {
                                                             { 0, 1, 1.0f }
     } );
@@ -457,14 +458,14 @@ SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
 
     DestructionState  falling;
     DestructionChange change;
-    falling.initialize( graph, profile, {} );
+    falling.initialize( graph, profile, Util::kGravity, {} );
     SW_REQUIRE_TRUE( falling.breakNode( 2, change ) );
     SW_EXPECT_EQUAL( change._overloadedLinkCount, 0u );
     SW_EXPECT_EQUAL( falling.getGroups().size(), size_t{ 1 } );
 
     DestructionState    anchored;
     const vector<uint8> listAnchor{ 1, 0 };
-    anchored.initialize( graph, profile, listAnchor );
+    anchored.initialize( graph, profile, Util::kGravity, listAnchor );
     change.clear();
     SW_REQUIRE_TRUE( anchored.breakNode( 2, change ) );
     SW_EXPECT_EQUAL( change._overloadedLinkCount, 1u );
@@ -478,7 +479,7 @@ SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
 SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsTheGroup )
 {
     using Util                  = DestructionStateTestUtil;
-    const float32       gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
+    const float32       gravity = Util::kGravity;
     const FractureGraph graph   = Util::makeHangingGraph( DestructionState::kMaxSupportPass );
     const uint32        top     = graph._leafCount - 1;
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
@@ -488,7 +489,7 @@ SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsThe
     listAnchor[0] = 1;
 
     DestructionState state;
-    state.initialize( graph, profile, listAnchor );
+    state.initialize( graph, profile, Util::kGravity, listAnchor );
     DestructionChange change;
     SW_REQUIRE_TRUE( state.breakNode( graph.getRootNode(), change ) );
 
@@ -515,7 +516,7 @@ SW_TEST_CASE( DestructionStateTest, GroupMassUsesActiveNodeVolumes )
     DestructionProfile profile   = Util::makeProfile();
     profile._density             = 2.0f;
     DestructionState state;
-    state.initialize( graph, profile, {} );
+    state.initialize( graph, profile, Util::kGravity, {} );
 
     float3 center{};
     SW_EXPECT_NEAR( state.computeGroupMass( state.getGroups()[0], center ), 8.0f, 1.0e-5f );
@@ -537,8 +538,8 @@ SW_TEST_CASE( DestructionStateTest, HashFollowsTheEventsAndResetRestores )
     const vector<uint8> listAnchor{ 1, 0, 0, 0 };
     DestructionState    first;
     DestructionState    second;
-    first.initialize( graph, Util::makeProfile( 10.0f ), listAnchor );
-    second.initialize( graph, Util::makeProfile( 10.0f ), listAnchor );
+    first.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
+    second.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
     const uint64 hashStart = first.computeStateHash();
     SW_EXPECT_EQUAL( second.computeStateHash(), hashStart );
 
@@ -567,7 +568,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotCarriesTheStateAndFollowingEventsMat
     const FractureGraph graph = Util::makeTwoLevelGraph();
     const vector<uint8> listAnchor{ 0, 0, 0, 1 };
     DestructionState    source;
-    source.initialize( graph, Util::makeProfile( 10.0f ), listAnchor );
+    source.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
     DestructionChange change;
     (void)source.applyDamage( Util::makeHit( 0, 30.0f ), change );
     (void)source.applyDamage( Util::makeHit( 2, 4.0f ), change );
@@ -576,7 +577,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotCarriesTheStateAndFollowingEventsMat
     source.writeSnapshot( bytes );
 
     DestructionState target;
-    target.initialize( graph, Util::makeProfile( 10.0f ), listAnchor );
+    target.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
     SW_REQUIRE_TRUE( target.readSnapshot( bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( target.computeStateHash(), source.computeStateHash() );
     SW_EXPECT_EQUAL( target.getEventCount(), 2u );
@@ -602,14 +603,14 @@ SW_TEST_CASE( DestructionStateTest, SnapshotRefusesTruncatedBytesAndOtherGraphs 
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    source;
-    source.initialize( graph, Util::makeProfile( 10.0f ), {} );
+    source.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
     DestructionChange change;
     (void)source.applyDamage( Util::makeHit( 0, 30.0f ), change );
     vector<uint8> bytes;
     source.writeSnapshot( bytes );
 
     DestructionState target;
-    target.initialize( graph, Util::makeProfile( 10.0f ), {} );
+    target.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
     const uint64 hashBefore = target.computeStateHash();
     for ( size_t size = 0; size < bytes.size(); ++size )
     {
@@ -622,7 +623,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotRefusesTruncatedBytesAndOtherGraphs 
                                                             { 0, 1, 1.0f }
     } );
     DestructionState    otherState;
-    otherState.initialize( other, Util::makeProfile(), {} );
+    otherState.initialize( other, Util::makeProfile(), Util::kGravity, {} );
     SW_EXPECT_FALSE( otherState.readSnapshot( bytes.data(), bytes.size() ) );
 
     vector<uint8> wrongMagic = bytes;
@@ -636,7 +637,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotRefusesGroupsThatBreakTheSortedOrder
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    state.initialize( graph, Util::makeProfile(), {} );
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, {} );
     const auto read = [&]( const vector<uint8>& bytes )
     { return state.readSnapshot( bytes.data(), bytes.size() ); };
 
@@ -681,4 +682,45 @@ SW_TEST_CASE( DestructionStateTest, SnapshotRefusesGroupsThatBreakTheSortedOrder
                                                 kNotFinite ) ) ); // 변형이 유한하지 않다
 
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 3 ), 2u ); // 실패는 상태를 바꾸지 않는다
+}
+
+// 결함: 무너짐 하중이 실행마다 전역 물리 중력을 읽어, 설정이 다른 서버 · 클라이언트가 같은 사건열에서 다른 붕괴를 냈다. 중력은 시작할 때 얼려 해시 · 스냅숏에 싣는다.
+SW_TEST_CASE( DestructionStateTest, GravityIsFrozenIntoTheHashAndTheSnapshot )
+{
+    using Util                = DestructionStateTestUtil;
+    const FractureGraph graph = Util::makeTwoLevelGraph();
+    DestructionState    full;
+    DestructionState    low;
+    full.initialize( graph, Util::makeProfile(), Util::kGravity, {} );
+    low.initialize( graph, Util::makeProfile(), Util::kGravity * 0.5f, {} );
+    SW_EXPECT_NOT_EQUAL( full.computeStateHash(), low.computeStateHash() );
+
+    vector<uint8> bytes;
+    full.writeSnapshot( bytes );
+    const uint64 lowHash = low.computeStateHash();
+    SW_EXPECT_FALSE( low.readSnapshot( bytes.data(), bytes.size() ) );
+    SW_EXPECT_EQUAL( low.computeStateHash(), lowHash );
+}
+
+// 결함: NaN 변형은 `<= 0` 거름과 임계값 비교를 모두 지나 노드를 가르고 변형 칸에 영구히 남았다. 유한하지 않은 사건은 상태(사건 수 포함)를 건드리지 않는다.
+SW_TEST_CASE( DestructionStateTest, NonFiniteDamageLeavesTheStateUntouched )
+{
+    using Util                = DestructionStateTestUtil;
+    const FractureGraph graph = Util::makeTwoLevelGraph();
+    DestructionState    state;
+    state.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, {} );
+    const uint64 hashBefore = state.computeStateHash();
+
+    const float32          kNaN = std::numeric_limits<float32>::quiet_NaN();
+    DestructionDamageEvent nanStrain  = Util::makeHit( 0, kNaN );
+    DestructionDamageEvent nanRadius  = Util::makeHit( 0, 30.0f );
+    nanRadius._radius                 = kNaN;
+    DestructionDamageEvent nanPosition = Util::makeHit( 0, 30.0f );
+    nanPosition._position._x           = std::numeric_limits<float32>::infinity();
+    DestructionChange change;
+    SW_EXPECT_FALSE( state.applyDamage( nanStrain, change ) );
+    SW_EXPECT_FALSE( state.applyDamage( nanRadius, change ) );
+    SW_EXPECT_FALSE( state.applyDamage( nanPosition, change ) );
+    SW_EXPECT_EQUAL( state.getEventCount(), 0u );
+    SW_EXPECT_EQUAL( state.computeStateHash(), hashBefore );
 }

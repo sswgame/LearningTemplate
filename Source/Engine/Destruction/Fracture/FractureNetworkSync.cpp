@@ -68,10 +68,12 @@ namespace sw
     {
         outStateBytes.clear();
         outListPose.clear();
+        if ( bytes.size() > kMaxSnapshotBytes )
+            return ReadResult::Invalid;
         BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
         if ( kFormat.check( reader ).has_value() == false )
             return ReadResult::Invalid;
-        // 상태 바이트의 상한은 남은 바이트다. 받은 스냅샷 자체가 길이를 정한다(조각은 이미 모아 왔다).
+        // 상태 바이트의 상한은 남은 바이트다(전체 길이는 위에서 `kMaxSnapshotBytes` 로 막았다).
         if ( reader.readBlob( outStateBytes, reader.getBitsRemaining() / 8 ) == false || outStateBytes.empty() )
         {
             outStateBytes.clear();

@@ -17,7 +17,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Physics/PhysicsSubsystem.h"
 
 #include <algorithm>
 
@@ -27,7 +26,7 @@ namespace sw
     {
         struct DestructionStateInternal
         {
-            static constexpr FormatDesc kFormat{ "SWDS" };
+            static constexpr FormatDesc kFormat{ "SWDS", 1 }; // 1: 머리에 중력
             static constexpr uint32     kNoActiveNode = constant::invalid_index::kUint32;
 
             /** @brief 0 또는 1 인 바이트 목록을 비트로 씁니다. */
@@ -130,6 +129,7 @@ namespace sw
     DestructionState::DestructionState()
         : _pGraph{ nullptr }
         , _profile{}
+        , _gravity{ 0.0f }
         , _listInitialAnchor{}
         , _listNodeStrain{}
         , _listNodeBroken{}
@@ -148,10 +148,11 @@ namespace sw
     {
     }
 
-    void DestructionState::initialize( const FractureGraph& graph, const DestructionProfile& profile, vector_reference<const uint8> listAnchoredLeaf )
+    void DestructionState::initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> listAnchoredLeaf )
     {
         _pGraph  = &graph;
         _profile = profile;
+        _gravity = gravity;
         _listInitialAnchor.assign( graph._leafCount, SW_FALSE );
         for ( size_t leaf = 0; leaf < listAnchoredLeaf.size() && leaf < graph._leafCount; ++leaf )
         {
@@ -441,14 +442,13 @@ namespace sw
     {
         const FractureGraph& fractureGraph = *_pGraph;
         vector<float32>      listIncoming( listNode.size(), 0.0f );
-        bool                 bBroke  = false;
-        const float32        gravity = PhysicsSubsystem::getConfiguredGravityMagnitude(); // 설정된 물리 중력이다. 서버와 클라이언트가 같은 설정을 읽는다.
+        bool                 bBroke = false;
         for ( size_t order = listQueue.size(); order > 0; --order )
         {
             const uint32 current = listQueue[order - 1];
             if ( listDepth[current] == 0 )
                 continue;
-            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._density * gravity + listIncoming[current];
+            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._density * _gravity + listIncoming[current];
             float32       totalCapacity = 0.0f;
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
@@ -585,6 +585,7 @@ namespace sw
     uint64 DestructionState::computeStateHash() const
     {
         Hasher builder;
+        builder.add( _gravity );
         for ( size_t node = 0; node < _listNodeStrain.size(); ++node )
         {
             builder.add( _listNodeStrain[node] );
@@ -618,6 +619,7 @@ namespace sw
         using Internal = DestructionStateInternal;
         BitWriter writer;
         Internal::kFormat.write( writer );
+        writer.writeFloat( _gravity );
         writer.writeVarUint( _listNodeBroken.size() );
         writer.writeVarUint( _listLinkBroken.size() );
         writer.writeVarUint( _listLeafAnchored.size() );
@@ -654,6 +656,10 @@ namespace sw
         const FractureGraph& graph = *_pGraph;
         BitReader            reader( pData, static_cast<int32>( size ) );
         if ( Internal::kFormat.check( reader ).has_value() == false )
+            return false;
+        // 중력이 다르면 같은 사건열이 다른 붕괴를 낸다. 받은 변형을 이 상태의 중력으로 이어 가면 해시가 곧 갈라진다.
+        const float32 gravity = reader.readFiniteFloat();
+        if ( reader.hasFailed() || gravity != _gravity )
             return false;
         const uint64 nodeCount           = reader.readVarUint();
         const uint64 linkCount           = reader.readVarUint();
@@ -746,7 +752,9 @@ namespace sw
     bool DestructionState::applyDamage( const DestructionDamageEvent& event, DestructionChange& outChange )
     {
         using Internal = DestructionStateInternal;
-        if ( _pGraph == nullptr )
+        // NaN 변형은 `<= 0` 거름과 `after < threshold` 를 모두 지나 노드를 가르고 `_listNodeStrain` 에 영구히 남는다.
+        const bool bFiniteEvent = MathUtil::isFinite( event._strain ) && MathUtil::isFinite( event._radius ) && event._position.isFinite();
+        if ( _pGraph == nullptr || bFiniteEvent == false )
             return false;
         const FractureGraph& graph = *_pGraph;
         ++_eventCount;

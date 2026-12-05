@@ -336,7 +336,7 @@ namespace sw
                 {
                     FractureNode& node = result._listNode[nodeIndex - 1];
                     if ( node._parent >= 0 )
-                        node._depth = static_cast<uint8>( result._listNode[static_cast<uint32>( node._parent )]._depth + 1 );
+                        node._depth = static_cast<uint8>( result._listNode[static_cast<uint32>( node._parent )]._depth + 1 ); // 레벨 수 상한(`FractureSettings::kMaxLevelCount`)이 넘침을 막고, 넘쳐도 `validate` 가 거절한다
                 }
                 return result;
             }
@@ -399,6 +399,13 @@ namespace sw
             if ( nodeIndex != root && ( node._parent < 0 || static_cast<uint32>( node._parent ) <= nodeIndex || static_cast<uint32>( node._parent ) >= _listNode.size() ) )
             {
                 context.addError( "FractureGraph.Invalid", "a parent must come after its child" );
+                return;
+            }
+            // 깊이는 임계값 표의 인덱스다. uint8 이 돌아간(256 단계 넘은) 깊이도 부모 깊이 + 1 과 달라 여기서 걸린다.
+            const uint32 expectedDepth = nodeIndex == root ? 0u : static_cast<uint32>( _listNode[static_cast<uint32>( node._parent )]._depth ) + 1u;
+            if ( node._depth != expectedDepth )
+            {
+                context.addError( "FractureGraph.Invalid", "a node's depth must be its parent's depth + 1" );
                 return;
             }
             if ( ByteReader::isRangeInside( node._firstChild, node._childCount, _listChildNode.size() ) == false )

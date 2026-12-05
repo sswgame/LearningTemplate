@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -26,6 +27,7 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/Component/MeshComponent.h"
@@ -503,7 +505,7 @@ namespace sw
         FracturePendingDamage pending;
         pending._kind  = FracturePendingDamage::Kind::Mesh;
         pending._event = event;
-        _pendingDamage.push( pending );
+        queuePending( std::move( pending ) );
     }
 
     void FractureBaseComponent::applyPointDamageAtWorld( const float3& worldPoint, const float3& worldDirection, float32 strain, float32 impulse, PhysicsBodyHandle hitBody )
@@ -516,7 +518,7 @@ namespace sw
         pending._event._strain  = strain;
         pending._event._impulse = impulse;
         pending._event._kind    = DestructionDamageKind::Point;
-        _pendingDamage.push( pending );
+        queuePending( std::move( pending ) );
     }
 
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event, const FractureGroupPose& groupPose )
@@ -526,7 +528,7 @@ namespace sw
         pending._event         = event;
         pending._groupPose     = groupPose;
         pending._bHasGroupPose = SW_TRUE;
-        _pendingDamage.push( pending );
+        queuePending( std::move( pending ) );
     }
 
     void FractureBaseComponent::applyRadialDamageAtWorld( const float3& worldCenter, float32 radius, float32 strain, float32 impulse )
@@ -538,7 +540,7 @@ namespace sw
         pending._event._strain  = strain;
         pending._event._impulse = impulse;
         pending._event._kind    = DestructionDamageKind::Radial;
-        _pendingDamage.push( pending );
+        queuePending( std::move( pending ) );
     }
 
     bool FractureBaseComponent::applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain,
@@ -586,7 +588,7 @@ namespace sw
         pending._event          = DestructionDamageEvent::makeImpactEvent( getProfile(), float3{}, float3{}, collision._impulse );
         if ( pending._event._strain <= 0.0f )
             return;
-        _pendingDamage.push( pending );
+        queuePending( std::move( pending ) );
     }
 
     // --- 물리 프레임 -------------------------------------------------------------------------------------------------------------
@@ -752,7 +754,7 @@ namespace sw
             return false; // 배율 0 — 조각 크기를 정할 수 없다(`readWorldPose` 가 알렸다). 배율이 돌아오면 다시 세운다
         vector<uint8> listAnchor;
         computeAnchors( position, rotation, scale, listAnchor );
-        _state.initialize( _asset->_graph, *_pProfile, listAnchor );
+        _state.initialize( _asset->_graph, *_pProfile, PhysicsSubsystem::getConfiguredGravityMagnitude(), listAnchor );
         _listPiecePose.assign( _asset->getPieceCount(), BoneTransform{} );
         for ( uint32 leaf = 0; leaf < _asset->getPieceCount(); ++leaf )
         {
@@ -1562,10 +1564,24 @@ namespace sw
     {
         if ( pData == nullptr || size == 0 )
             return;
+        if ( size > FractureNetworkSync::kMaxSnapshotBytes )
+        {
+            SW_LOG_WARNING_ONCE_ID( "FractureComponent.SnapshotTooLarge", "'%#': fracture snapshot of %# bytes is over the %# byte limit - dropped", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
+                                    size, FractureNetworkSync::kMaxSnapshotBytes );
+            return;
+        }
         FracturePendingDamage pending;
         pending._kind = FracturePendingDamage::Kind::Snapshot;
         pending._snapshotBytes.assign( pData, pData + size );
-        _pendingDamage.push( std::move( pending ) );
+        queuePending( std::move( pending ) );
+    }
+
+    void FractureBaseComponent::queuePending( FracturePendingDamage&& pending )
+    {
+        if ( _pendingDamage.pushBounded( std::move( pending ), FractureNetworkSync::kMaxPendingDamage ) )
+            return;
+        SW_LOG_WARNING_ONCE_ID( "FractureComponent.PendingDamageFull", "'%#': %# fracture events are already waiting for the physics frame - the new one is dropped",
+                                getOwner() != nullptr ? getOwner()->getName().c_str() : "?", FractureNetworkSync::kMaxPendingDamage );
     }
 
     void FractureBaseComponent::serializeState( StateIO& io )

@@ -126,7 +126,7 @@ namespace sw
 
         DestructionProfile();
 
-        /** @brief 깊이의 임계값을 반환합니다. 테이블이 비면 무한(갈라지지 않음)입니다. */
+        /** @brief 깊이의 임계값을 반환합니다. 표는 비지 않는다(읽기가 빈 표를 오류로 거절한다). */
         float32 getStrainThreshold( uint32 depth ) const;
         /** @brief 텍스트에서 읽습니다. 오류는 모아 로그로 남기고 false 를 반환하며, 이때 값은 기본값입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );

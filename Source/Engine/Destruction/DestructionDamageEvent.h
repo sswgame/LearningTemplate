@@ -56,7 +56,7 @@ namespace sw
         static void computeLeafStrain( const FractureGraph& graph, const DestructionDamageEvent& event, vector_reference<const uint32> listLeafGroup,
                                        vector<DestructionLeafStrain>& outListStrain );
         /**
-         * @brief 충돌 충격량(뉴턴초)으로 사건을 만듭니다. `minImpulse` 이하이면 변형이 0 입니다.
+         * @brief 충돌 충격량(뉴턴초)으로 사건을 만듭니다. `minImpulse` 이하이거나 유한하지 않으면 변형이 0 입니다.
          * @param position 메시 공간 위치입니다. normal 도 메시 공간입니다.
          */
         static DestructionDamageEvent makeImpactEvent( const DestructionProfile& profile, const float3& position, const float3& normal, float32 impulse );

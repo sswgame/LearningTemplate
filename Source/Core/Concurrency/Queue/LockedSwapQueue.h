@@ -38,6 +38,15 @@ namespace sw
             ScopedLock<TLock> lock{ _lock };
             _listPending.push_back( std::move( item ) );
         }
+        /** @brief 쌓인 것이 @p maxCount 보다 적을 때만 쌓습니다. 쌓았으면 true 입니다. 쌓는 쪽(네트워크)을 믿을 수 없는 큐가 쓴다. 개수 검사와 쌓기가 한 잠금 안이다. */
+        [[nodiscard]] bool pushBounded( T&& item, size_t maxCount )
+        {
+            ScopedLock<TLock> lock{ _lock };
+            if ( _listPending.size() >= maxCount )
+                return false;
+            _listPending.push_back( std::move( item ) );
+            return true;
+        }
         /**
          * @brief 잠금 안에서 @p fill( item ) 을 부르고 쌓은 뒤 그 반환값을 돌려줍니다.
          * @details 순번처럼 큐 순서와 같아야 하는 값을 매길 때 쓴다 — 잠금 밖에서 매기면 두 스레드의 순번과 큐 순서가 엇갈린다.

@@ -1515,7 +1515,7 @@ namespace sw
             formatTruncated( arrGPU, constant::buffer::kMax256, "%# (driver %#, api %#.%#.%#)", properties.deviceName,
                              properties.driverVersion, VK_VERSION_MAJOR( properties.apiVersion ),
                              VK_VERSION_MINOR( properties.apiVersion ), VK_VERSION_PATCH( properties.apiVersion ) );
-            engine::getSubsystem<CrashHandler>().setContextValue( "GPU", arrGPU );
+            engine::getSubsystem<CrashHandler>().setContextValue( CrashContextTable::kGPUKey, arrGPU );
             _bSoftwareAdapter = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
         }
         if ( _physicalDevice == nullptr && bSoftwareAdapter )

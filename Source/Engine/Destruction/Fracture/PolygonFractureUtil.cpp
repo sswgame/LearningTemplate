@@ -335,6 +335,8 @@ namespace sw
         using Internal = PolygonFractureInternal;
         using Corner   = Internal::Corner;
         outAsset.clear();
+        if ( settings.isWithinLimits() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
         if ( listShape.size() < 3 || computeArea( listShape, centroid ) <= 0.0f )

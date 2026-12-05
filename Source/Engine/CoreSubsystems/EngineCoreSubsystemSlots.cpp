@@ -62,8 +62,8 @@ namespace sw
         int32              workerCount = 0;
         if ( commandLine.getArgument( CommandLineArgument::WORKERS, workerCount ) == false )
             return;
-        if ( workerCount < 1 )
-            reportFatalError( "-workers=%# must be 1 or more", workerCount );
+        if ( workerCount < 1 || workerCount > static_cast<int32>( TaskSubsystem::kMaxWorkerCount ) )
+            reportFatalError( "-workers=%# must be 1 to %#", workerCount, TaskSubsystem::kMaxWorkerCount );
         taskManager.setSubsystemWorkerCount( static_cast<uint32>( workerCount ) );
     } );
 

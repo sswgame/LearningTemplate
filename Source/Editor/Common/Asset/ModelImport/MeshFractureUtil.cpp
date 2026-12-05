@@ -1437,6 +1437,8 @@ namespace sw::editor
         using Triangle = MeshFractureInternal::Triangle;
         using Build    = MeshFractureInternal;
         FractureAsset asset;
+        if ( fractureSettings.isWithinLimits() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         if ( listMeshIndex.size() < 3 || listMeshIndex.size() % 3 != 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no triangles" } );
         // 자르기는 삼각형 목록(모서리마다 정점)으로 한다 — 아래 용접이 위치를 다시 맞춘다.

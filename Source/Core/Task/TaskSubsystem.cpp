@@ -294,18 +294,22 @@ namespace sw
     {
         if ( _bInitialized )
             return false;
+        if ( threadCount > kMaxWorkerCount )
+        {
+            SW_LOG_ERROR_ID( "TaskSubsystem.TooManyWorkers", "%# worker threads were asked for - the most is %#", threadCount, kMaxWorkerCount );
+            return false;
+        }
 
         if ( threadCount == 0 )
         {
-            // 친화도 · Job Object 로 줄인 코어 수를 본다(부하 검증의 하드웨어 흉내가 워커 수까지 줄이는 곳이다).
+            // 친화도 · Job Object 로 줄인 코어 수를 본다(부하 검증의 하드웨어 흉내가 워커 수까지 줄이는 곳이다). 코어가 상한보다 많으면 상한에서 자른다.
             threadCount = thread::getUsableProcessorCount();
             if ( threadCount > kReservedThreadCount + 1 )
                 threadCount -= kReservedThreadCount;
             else
                 threadCount = 1;
+            threadCount = MathUtil::min( threadCount, kMaxWorkerCount );
         }
-        if ( threadCount > kMaxWorkerCount )
-            threadCount = kMaxWorkerCount;
 
         _mainThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
         ThreadUtil::setSimulationFloatingPointMode(); // 메인 스레드도 일을 나눠 돈다 — 워커(`thread` 시작)와 같은 반올림 · 비정규 수 모드로 맞춘다

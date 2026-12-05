@@ -49,6 +49,10 @@ namespace sw
     public:
         static constexpr uint32     kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
         static constexpr FormatDesc kFormat{ "SWFS" };     ///< 스냅샷 바이트의 머리(표 · 판)다.
+        /** @brief 받는 스냅샷 바이트의 상한입니다. 조각 수 상한(`FractureSettings::kMaxPieceCount`)의 상태 · 자세는 이보다 한참 작다. */
+        static constexpr size_t kMaxSnapshotBytes = 4u * 1024u * 1024u;
+        /** @brief 한 물리 프레임 동안 쌓아 둘 수 있는 피해 · 스냅샷 수입니다. 넘친 것은 버리고, 어긋난 상태는 해시 대조 뒤의 스냅샷이 바로잡는다. */
+        static constexpr size_t kMaxPendingDamage = 1024;
 
         FractureNetworkSync();
 
