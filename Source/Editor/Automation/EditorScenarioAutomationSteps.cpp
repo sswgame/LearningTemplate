@@ -704,8 +704,10 @@ namespace sw::editor
                         return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
                 }
-                fixed_string<constant::buffer::kMax256> waitingFor;
-                waitingFor.assignFormat( "editor self tests (%#)", EditorSelfTestRunner::describeProgress() );
+                // 진행 글(지금 케이스 · 그 안의 기다림)은 길이에 끝이 없어 고정 버퍼에 서식하면 넘침 멈춤으로 에디터가 죽었다(282 자) — 힙 글로 잇는다
+                string waitingFor = "editor self tests (";
+                waitingFor += EditorSelfTestRunner::describeProgress();
+                waitingFor += ")";
                 return runner.holdUntilReady( step, input, EditorSelfTestRunner::isRunning() == false, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
@@ -719,7 +721,7 @@ namespace sw::editor
                 if ( bRequested == false || listResult.empty() )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormat( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
+                    failure.assignFormatTruncated( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
                     runner.recordFailure( step, failure );
                     return true;
                 }
@@ -728,7 +730,7 @@ namespace sw::editor
                     if ( result._bPassed == false )
                     {
                         fixed_string<constant::buffer::kMax512> failure;
-                        failure.assignFormat( "self test %#: %#", result._id, result._reason );
+                        failure.assignFormatTruncated( "self test %#: %#", result._id, result._reason ); // 실패 까닭은 길이에 끝이 없는 보고 글이라 자른다(넘침 멈춤이 실패 보고를 크래시로 바꾸지 않게)
                         runner.recordFailure( step, failure );
                     }
                 }
