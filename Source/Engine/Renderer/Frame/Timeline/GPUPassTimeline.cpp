@@ -8,6 +8,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
+#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
@@ -57,15 +58,10 @@ namespace sw
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
 
-        // 프로파일러는 이름 포인터를 가지고 있으므로 제자리에 머무는 곳에 둔다. intern 아레나는 프로세스가 끝날 때까지 그대로다.
-        // 패스 이름은 유한한 집합이라 intern 이 늘어나지 않는다.
-        StringBuilder<constant::buffer::kMax128> scopeText;
-        scopeText.appendFormat( "GPU.%#", passName );
-        const hashed_string scopeName{ scopeText.view() };
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( scopeName.c_str() );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), ProfileScopeKind::GPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
-        // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 `GPU.` 접두어가 필요 없다). 줄 번호는 패스 번호다.
+        // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다). 줄 번호는 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU pass", "Engine/Renderer", static_cast<uint32>( passIndex ) );
 #endif
         return scope._profilerSlot;
@@ -78,12 +74,8 @@ namespace sw
         PassScope& scope = _listFramePassScope[framePassIndex];
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
-        // 이름 포인터를 프로파일러가 쥐므로 intern 아레나에 둔다(getOrCreateScopeSlot 과 같다).
-        StringBuilder<constant::buffer::kMax128> scopeText;
-        scopeText.appendFormat( "GPU.%#", passName );
-        const hashed_string scopeName{ scopeText.view() };
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( scopeName.c_str() );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), ProfileScopeKind::GPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU frame pass", "Engine/Renderer",
@@ -139,7 +131,7 @@ namespace sw
             if ( endMicro > lastEndMicro )
                 lastEndMicro = endMicro;
         }
-        // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 안이라 `GPU.Compute` 구간의 안쪽 조각이다 — 마지막 패스 끝(GPU.Frame)에는 넣지 않는다.
+        // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 안이라 컴퓨트 구간의 안쪽 조각이다. 마지막 패스 끝(프레임 합계)에는 넣지 않는다.
         for ( size_t framePassIndex = 0; framePassIndex < listFramePass.size(); ++framePassIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
@@ -148,13 +140,13 @@ namespace sw
             std::ignore = reportSpan( getOrCreateFrameScopeSlot( framePassIndex, listFramePass[framePassIndex]._name ), beginSlot, beginSlot + 1u );
         }
 
-        // 패스 밖의 GPU 시간. `GPU.Frame` 은 프레임의 첫 명령부터 마지막 패스 끝까지다. 패스 합과의
+        // 패스 밖의 GPU 시간. 프레임 합계는 프레임의 첫 명령부터 마지막 패스 끝까지다. 패스 합과의
         // 차이가 프레임 그래프, 업로드, 배리어다. 이것이 없으면 "패스는 270µs 인데 펜스는 왜 400µs 를
         // 기다리나" 에 답할 수 없다(프레임 사이 유휴는 여기 잡히지 않는다. 그건 CPU 쪽 RT.Frame 과의 차이다).
         if ( _computeScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _computeScopeSlot = profiler.registerScope( "GPU.Compute" );
+            _computeScopeSlot = profiler.registerScope( "GPU.Compute", ProfileScopeKind::GPUCompute );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
+            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), ProfileScopeKind::GPUFrame );
         reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
         if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )
         {

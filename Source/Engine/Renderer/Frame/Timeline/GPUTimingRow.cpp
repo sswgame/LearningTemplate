@@ -11,18 +11,24 @@
 
 namespace sw
 {
+    string GPUTimingRow::makePassScopeName( string_view passName )
+    {
+        // 앞머리는 보고 표에서 같은 이름의 CPU 구간과 눈으로 가르는 라벨이다. 종류는 `ProfileScopeKind` 가 든다.
+        string scopeName{ "GPU." };
+        scopeName += string{ passName };
+        return scopeName;
+    }
+
     vector<GPUTimingRow> GPUTimingRow::collect( const FrameProfilerSubsystem& profiler )
     {
         vector<GPUTimingRow> listRow;
-        const string_view    prefix     = kScopePrefix;
         const uint32         scopeCount = profiler.getScopeCount();
         for ( uint32 slot = 0; slot < scopeCount; ++slot )
         {
-            const utf8* pName = profiler.findScopeName( slot );
-            if ( pName == nullptr || profiler.isCounterScope( slot ) || StringUtil::startsWith( pName, prefix ) == false )
+            if ( profiler.getScopeKind( slot ) != ProfileScopeKind::GPUPass )
                 continue;
             GPUTimingRow& row = listRow.emplace_back();
-            row._name         = string( string_view( pName ).substr( prefix.size() ) );
+            row._name         = profiler.findScopeName( slot );
             row._milliseconds = static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
         }
         VectorUtil::sort( listRow, Descending<&GPUTimingRow::_milliseconds>{} );
@@ -31,15 +37,24 @@ namespace sw
 
     bool GPUTimingRow::findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
     {
-        const string_view prefix     = kScopePrefix;
-        const uint32      scopeCount = profiler.getScopeCount();
+        const string scopeName  = makePassScopeName( passName );
+        const uint32 scopeCount = profiler.getScopeCount();
         for ( uint32 slot = 0; slot < scopeCount; ++slot )
         {
-            const utf8* pName = profiler.findScopeName( slot );
-            if ( pName == nullptr || profiler.isCounterScope( slot ) )
+            if ( profiler.getScopeKind( slot ) != ProfileScopeKind::GPUPass || StringUtil::equals( profiler.findScopeName( slot ), scopeName.c_str() ) == false )
                 continue;
-            const string_view name = pName;
-            if ( name.size() != prefix.size() + passName.size() || StringUtil::startsWith( name, prefix ) == false || name.substr( prefix.size() ) != passName )
+            outMilliseconds = static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
+            return true;
+        }
+        return false;
+    }
+
+    bool GPUTimingRow::tryFindFrameMilliseconds( const FrameProfilerSubsystem& profiler, float64& outMilliseconds )
+    {
+        const uint32 scopeCount = profiler.getScopeCount();
+        for ( uint32 slot = 0; slot < scopeCount; ++slot )
+        {
+            if ( profiler.getScopeKind( slot ) != ProfileScopeKind::GPUFrame )
                 continue;
             outMilliseconds = static_cast<float64>( profiler.getLastFrameNanos( slot ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
             return true;

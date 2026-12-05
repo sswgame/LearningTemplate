@@ -95,7 +95,7 @@ namespace sw::editor
             }
             // 카운터 표시는 처음 쌓일 때 선다 — 종류는 매번 다시 본다.
             const bool bCounter = profiler.isCounterScope( slot );
-            track._kind         = classifyScope( track._name, bCounter );
+            track._kind         = classifyScope( profiler.getScopeKind( slot ), bCounter );
 
             const uint64 count = profiler.getLastFrameCount( slot );
             float32      value = ProfilerScopeHistoryInternal::kNoSample;
@@ -271,12 +271,20 @@ namespace sw::editor
         return true;
     }
 
-    ProfilerScopeKind ProfilerScopeHistory::classifyScope( const string& name, bool bCounter )
+    ProfilerScopeKind ProfilerScopeHistory::classifyScope( ProfileScopeKind scopeKind, bool bCounter )
     {
         if ( bCounter )
             return ProfilerScopeKind::Counter;
-        if ( name.size() >= 4 && name.compare( 0, 4, "GPU." ) == 0 )
-            return ProfilerScopeKind::GPU;
+        switch ( scopeKind )
+        {
+            case ProfileScopeKind::CPU:
+            case ProfileScopeKind::CPUSceneService:
+                return ProfilerScopeKind::CPU;
+            case ProfileScopeKind::GPUPass:
+            case ProfileScopeKind::GPUFrame:
+            case ProfileScopeKind::GPUCompute:
+                return ProfilerScopeKind::GPU;
+        }
         return ProfilerScopeKind::CPU;
     }
 

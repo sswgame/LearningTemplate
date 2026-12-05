@@ -77,7 +77,7 @@ namespace sw
 #endif
     } // namespace
 
-    uint32 FrameProfilerSubsystem::registerScope( const utf8* pName )
+    uint32 FrameProfilerSubsystem::registerScope( const utf8* pName, ProfileScopeKind kind )
     {
         if ( pName == nullptr )
             return kInvalidSlot;
@@ -92,7 +92,7 @@ namespace sw
         {
             // 아직 이름이 실리지 않은 칸일 수 있다. 슬롯을 잡는 것과 이름을 적는 것은 별개의 두 단계다.
             const utf8* pExisting = _arrScope[index]._pName.load( std::memory_order_acquire );
-            if ( pExisting != nullptr && StringUtil::equals( pExisting, pName ) )
+            if ( pExisting != nullptr && _arrScope[index]._kind == kind && StringUtil::equals( pExisting, pName ) )
                 return index;
         }
 
@@ -110,15 +110,16 @@ namespace sw
 
         // 부른 쪽의 포인터가 아니라 intern 한 사본을 든다(`registerScope` 설명). intern 아레나는 프로세스 끝까지 그대로다.
         const hashed_string stableName{ string_view( pName ) };
+        _arrScope[slot]._kind = kind;
         _arrScope[slot]._pName.store( stableName.c_str(), std::memory_order_release );
         return slot;
     }
 
     ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,
-                                                              [[maybe_unused]] const utf8* pFile, [[maybe_unused]] uint32 line )
+                                                              [[maybe_unused]] const utf8* pFile, [[maybe_unused]] uint32 line, ProfileScopeKind kind )
     {
         ProfileScopeID scopeID{};
-        scopeID._slot = registerScope( pName );
+        scopeID._slot = registerScope( pName, kind );
 #if SW_PROFILER_BACKEND_COMPILED
         scopeID._pSite = ProfilerBackend::registerZoneSite( pName, pFunction, pFile, line );
 #endif
@@ -130,14 +131,14 @@ namespace sw
         return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, pFunction, pFile, line );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, ProfileScopeKind kind, const utf8* pFunction, const utf8* pFile, uint32 line )
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
         fixed_string<constant::buffer::kMax128> scopeName;
         scopeName.append( pPrefix );
         scopeName.append( pName );
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line, kind );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )
@@ -167,6 +168,14 @@ namespace sw
         if ( slot >= kMaxScope )
             return false;
         return _arrScope[slot]._bCounter.load( std::memory_order_relaxed );
+    }
+
+    ProfileScopeKind FrameProfilerSubsystem::getScopeKind( uint32 slot ) const
+    {
+        // 이름을 acquire 로 본 뒤에야 종류가 실린 것이 보장된다.
+        if ( findScopeName( slot ) == nullptr )
+            return ProfileScopeKind::CPU;
+        return _arrScope[slot]._kind;
     }
 
     uint64 FrameProfilerSubsystem::getLastFrameNanos( uint32 slot ) const

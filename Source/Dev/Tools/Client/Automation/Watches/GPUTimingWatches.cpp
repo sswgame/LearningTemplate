@@ -22,7 +22,7 @@ namespace sw
             {
                 (void)pManager;
                 const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
-                return pProfiler != nullptr && GPUTimingRow::findMilliseconds( *pProfiler, "Frame", outValue );
+                return pProfiler != nullptr && GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, outValue );
             }
 
             [[nodiscard]] static bool tryGetPassMilliseconds( const AutomationWatchQuery& query, AutomationWatchValue& outValue )

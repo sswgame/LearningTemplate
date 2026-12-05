@@ -35,15 +35,13 @@ namespace
         return FrameProfilerSubsystem::kInvalidSlot;
     }
 
-    /** @brief 엔진 프로파일러에서 이름이 @p pPrefix 로 시작하고 마지막 프레임에 불린 구간 수를 셉니다. */
-    uint32 countCalledScopesWithPrefix( const FrameProfilerSubsystem& profiler, const utf8* pPrefix )
+    /** @brief 엔진 프로파일러에서 씬 서브시스템 `update` 구간(`ProfileScopeKind::CPUSceneService`)이면서 마지막 프레임에 불린 것의 수를 셉니다. */
+    uint32 countCalledSceneServiceScopes( const FrameProfilerSubsystem& profiler )
     {
-        const size_t prefixLength = std::strlen( pPrefix );
-        uint32       count        = 0;
+        uint32 count = 0;
         for ( uint32 slot = 0; slot < profiler.getScopeCount(); ++slot )
         {
-            const utf8* pScopeName = profiler.findScopeName( slot );
-            if ( pScopeName != nullptr && std::strncmp( pScopeName, pPrefix, prefixLength ) == 0 && profiler.getLastFrameCount( slot ) > 0 )
+            if ( profiler.getScopeKind( slot ) == ProfileScopeKind::CPUSceneService && profiler.getLastFrameCount( slot ) > 0 )
                 ++count;
         }
         return count;
@@ -72,5 +70,5 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     SW_REQUIRE_TRUE( slot != FrameProfilerSubsystem::kInvalidSlot );
     SW_EXPECT_EQUAL( uint64{ 1 }, profiler.getLastFrameCount( slot ) );
     // 씬 서브시스템은 기능 폴더가 정적 초기화에서 올린다 — 어느 것이 있는지는 링크한 모듈에 달려, 적어도 하나가 자기 이름으로 불렸는지만 본다.
-    SW_EXPECT_TRUE( countCalledScopesWithPrefix( profiler, "GT.Scene.service." ) > 0 );
+    SW_EXPECT_TRUE( countCalledSceneServiceScopes( profiler ) > 0 );
 }
