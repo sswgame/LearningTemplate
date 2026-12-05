@@ -60,7 +60,7 @@ namespace sw
 
         /**
          * @brief 옛 문자열 판(`return string( … );`)을 받는다.
-         * @details shortcut: 본문 약 300 곳이 아직 글을 그대로 돌려준다. 일괄 변환(`py -3 -m Scripts devcommand-reply`, 물결 1S s1-devcmd) 뒤에 이 생성자를 지우면
+         * @details shortcut: 본문 약 300 곳이 아직 글을 그대로 돌려준다. 일괄 변환(`py -3 -m Scripts dev-command-reply`, 물결 1S s1-devcmd) 뒤에 이 생성자를 지우면
          *          실패 문구를 성공으로 낼 길이 컴파일에서 막힌다.
          */
         template <typename U, std::enable_if_t<std::is_constructible_v<string, U&&> && std::is_same_v<std::decay_t<U>, DevCommandReply> == false, int32> = 0>
