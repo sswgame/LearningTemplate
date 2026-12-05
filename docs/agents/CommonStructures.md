@@ -28,7 +28,7 @@
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
-| 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · 표 줄 `XMLCatalogElement`, 더하기는 `[[nodiscard]] tryAdd`(XML 읽기는 `GameDataXML::addUnique`, 공개 더하기 API 의 결과는 `GameDataXML::isAdded`) | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 · 겹친 id 를 로그만 남기는 `add` · 결과를 돌려주지 않는 `void addX` |
+| 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · 표 줄 `XMLCatalogElement`, 더하기는 `[[nodiscard]] tryAdd`(XML 읽기는 `GameDataXML::addUnique`, 공개 더하기 API 의 결과는 `GameDataXML::isAdded`). 로드 판정은 `XMLCatalogLoader::readAndValidate` 한 곳이고 문맥(`ValidationContext`)에 오류가 하나라도 있으면 카탈로그 전체가 실패한다(로그도 그 자리에서 한 번) | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 · 겹친 id 를 로그만 남기는 `add` · 결과를 돌려주지 않는 `void addX` · `void` 원소 읽기 · 카탈로그 읽기 안의 `SW_LOG_ERROR` 직접 쓰기 |
 | XML 표 읽기 · 카탈로그 루트 읽기 결과 | `[[nodiscard]] XMLElementReadResult`(비공개 읽은 수 · 틀린 수, 판정은 `isClean` · 항목이 있어야 하면 `isLoaded`, 표로 못 적는 손 읽기만 `makeCounted`), 표 줄 · 몸통은 `XMLElementRow.h`, 카탈로그 루트는 `XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder`, 필수 섹션은 표 줄 `.required()` | Engine/Serialization/XML/XMLElementReadResult.h · Game/Framework/Runtime/Base/GameData/XMLCatalog.h | `loadRoot` 가 `uint32` 읽은 수를 돌려줌 · `CatalogReadResult` · `XMLCatalogReadResult` · 공개 수 칸 · `_rulesCount` 를 세는 손 검사 |
 | 같은 경고 한 번만 | `LogOnce`(`SW_LOG_*_ONCE_ID`) | Core/Log/LogOnce.h | 손 `static bool` 표지 |
 | 속도 제한 | `TokenBucket`(서버 여럿이 한 셈을 나누면 캐시 `CacheRequest::makeIncrement` 고정 창) | Game/Framework/Runtime/Online/RateLimit/TokenBucket.h | 손 창 · 손 카운터 |

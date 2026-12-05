@@ -23,8 +23,8 @@ namespace sw
     {
         struct SurvivalHorrorCatalogInternal
         {
-            /** @brief "a-b,c-d" 를 연결 목록으로 읽습니다. 모양이 틀린 연결은 오류입니다. */
-            [[nodiscard]] static bool readLinks( string_view text, vector<SurvivalHorrorClueLink>& outListLink, string_view sourceName, const hashed_string& id )
+            /** @brief "a-b,c-d" 를 연결 목록으로 읽습니다. 모양이 틀린 연결은 @p context 에 오류로 적고 false 입니다. */
+            [[nodiscard]] static bool readLinks( string_view text, vector<SurvivalHorrorClueLink>& outListLink, ValidationContext& context, const hashed_string& id )
             {
                 outListLink.clear();
                 bool bValid = true;
@@ -35,7 +35,7 @@ namespace sw
                     // 단서를 자기 자신과 잇는 연결은 보드(`linkClues`)가 받지 않으므로 그런 추리는 풀 수 없다.
                     if ( bMalformedLink || token.substr( 0, dash ) == token.substr( dash + 1 ) )
                     {
-                        SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.DeductionBadLinkExpected", "%#: deduction '%#' has a bad link '%#' (expected clueA-clueB)", sourceName, id.c_str(), token );
+                        context.addError( "SurvivalHorrorCatalog.DeductionBadLinkExpected", "deduction '%#' has a bad link '%#' (expected clueA-clueB)", id.c_str(), token );
                         bValid = false;
                         return;
                     }
@@ -138,7 +138,7 @@ namespace sw
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
         auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context, { "links" } );
-        bValid                   = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context.getSourceLabel(), deduction._id ) && bValid;
+        bValid                   = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context, deduction._id ) && bValid;
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 

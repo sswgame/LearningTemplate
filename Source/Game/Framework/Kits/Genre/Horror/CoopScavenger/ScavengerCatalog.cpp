@@ -12,8 +12,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
-#include <algorithm>
-
 namespace sw
 {
     ScavengerCatalog::ScavengerCatalog()
@@ -73,18 +71,14 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류이고 뒤의 것을 버린다.
+        // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류다.
         VectorUtil::sort<SortStability::Stable>( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
         { return lhs._daysLeft < rhs._daysLeft; } );
         for ( size_t index = 1; index < _listBuyRate.size(); ++index )
         {
             if ( _listBuyRate[index]._daysLeft == _listBuyRate[index - 1]._daysLeft )
-                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice - the later one is dropped", _listBuyRate[index]._daysLeft );
+                context.addError( "ScavengerCatalog.BuyRateDaysLeft", "buy rate for %# days left is given twice", _listBuyRate[index]._daysLeft );
         }
-        _listBuyRate.erase( std::unique( _listBuyRate.begin(), _listBuyRate.end(),
-                                         []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
-        { return lhs._daysLeft == rhs._daysLeft; } ),
-                            _listBuyRate.end() );
 
         if ( _moonCatalog.isEmpty() )
             context.addError( "ScavengerCatalog.NoMoonsNowhereLand", "no moons - nowhere to land" );

@@ -41,7 +41,7 @@ namespace sw
          * @code
          *     bool CropCatalog::loadFromAsset( const AssetID& assetID ) { const string_view path = assetID.view(); return GameDataXML::loadFromAsset( *this, &CropCatalog::loadRoot, path, "CropCatalog" ); }
          * @endcode
-         *          루트 읽기의 반환과 성공 판정은 `XMLCatalog` 과 같다(`XMLCatalogLoader::isLoaded`).
+         *          루트 읽기의 반환과 성공 판정은 `XMLCatalog` 과 같다(`XMLCatalogLoader::isLoaded` 이고 문맥에 오류가 없어야 한다).
          *          멤버 포인터를 카탈로그 안에서 넘기므로 루트 읽기는 비공개로 둘 수 있다.
          *          새 @p TLoader 에 읽고 통과해야 @p loader 로 옮긴다(`StagedRead`). 실패하면 @p loader 는 부르기 전 값 그대로라 부르는 쪽이 먼저 비우거나 사본을 들지 않는다.
          */
@@ -51,7 +51,7 @@ namespace sw
             return StagedRead::into( loader, [&]( TLoader& staged )
             {
                 RootCall<TLoader, TResult> call{ staged, pLoadRoot };
-                return XMLCatalogLoader::loadFromAsset( &call, &RootCall<TLoader, TResult>::invoke, assetID, pRootName );
+                return XMLCatalogLoader::loadFromAsset( &call, &RootCall<TLoader, TResult>::invoke, assetID, pRootName, XMLCatalogLoader::CookedRowCheck::Skip );
             } );
         }
         /** @brief `loadFromAsset` 의 XML 문자열 버전입니다. 테스트와 에디터 미리보기(`loadFromDetachedText`)가 씁니다. */
@@ -74,7 +74,7 @@ namespace sw
             return StagedRead::into( loader, [&]( TLoader& staged )
             {
                 RootCallWithContext<TLoader, TResult, TContext> call{ staged, pLoadRoot, context };
-                return XMLCatalogLoader::loadFromAsset( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, assetID, pRootName );
+                return XMLCatalogLoader::loadFromAsset( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, assetID, pRootName, XMLCatalogLoader::CookedRowCheck::Skip );
             } );
         }
         /** @brief `loadFromDetachedText` 에 다른 카탈로그를 함께 넘기는 버전입니다. */

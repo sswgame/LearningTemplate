@@ -185,9 +185,9 @@ namespace sw
         for ( size_t bondIndex = 1; bondIndex < _listBondLevel.size(); ++bondIndex )
         {
             const float32 gap = _listBondLevel[bondIndex]._experience - _listBondLevel[bondIndex - 1]._experience;
-            if ( gap <= 0.0f ) // 표는 단계 수를 지켜야 해서 칸을 빼지 않는다 — 1 로 두고 오류를 남긴다
+            if ( gap <= 0.0f )
                 context.addError( "WesternCatalog.BondExperienceNotRising", "<Bond level=\"%#\"> xp must be above the previous level", _listBondLevel[bondIndex]._level );
-            listXPToNext.push_back( MathUtil::max( int64{ 1 }, MathUtil::roundToInt<int64>( gap ) ) );
+            listXPToNext.push_back( MathUtil::max( int64{ 1 }, MathUtil::roundToInt<int64>( gap ) ) ); // 0.5 아래 차이가 반올림으로 0 이 되지 않게
         }
         _bondCurve.setTable( listXPToNext );
         return result;

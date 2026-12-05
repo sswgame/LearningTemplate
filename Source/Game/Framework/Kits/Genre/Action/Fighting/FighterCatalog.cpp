@@ -226,14 +226,20 @@ namespace sw
                     context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );
                     return false;
                 }
-                // 틀린 기술은 그 기술만 버린다(오류는 남긴다) — 나머지 기술로 캐릭터를 쓸 수 있다.
+                // 기술은 끝까지 읽어 틀린 것을 한 번에 다 알린다. 하나라도 틀리면 캐릭터를 넣지 않는다(빠진 기술로 대전이 열리지 않게).
+                bool bMovesRead = true;
                 for ( XMLNode child = node.findChild( "Move" ); child; child = child.findNextSibling( "Move" ) )
                 {
                     FighterMove move;
                     if ( Internal::readMove( child, _parser, _moveCatalog, context, move ) )
                         fighter._listMove.push_back( move );
                     else
-                        context.addError( "FighterCatalog.FighterMoveNotRead", "fighter '%#' move was not read - skipped", fighter._id.c_str() );
+                        bMovesRead = false;
+                }
+                if ( bMovesRead == false )
+                {
+                    context.addError( "FighterCatalog.FighterMoveNotRead", "fighter '%#' has a move that was not read - not added", fighter._id.c_str() );
+                    return false;
                 }
                 if ( fighter._listMove.empty() )
                     context.addWarning( "FighterCatalog.FighterNoUsableMove", "fighter '%#' has no usable <Move>", fighter._id.c_str() );

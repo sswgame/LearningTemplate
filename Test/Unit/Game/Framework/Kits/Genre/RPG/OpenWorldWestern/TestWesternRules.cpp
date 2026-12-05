@@ -1135,6 +1135,19 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
     SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
 }
 
+/**
+ * @brief [WesternCatalogTest] 나머지가 맞아도 오르지 않는 유대 경험치 하나로 파일째 거절한다. 결함: 1 칸으로 채우고 로드가 성공했다
+ */
+SW_TEST_CASE( WesternCatalogTest, BondExperienceNotRisingFailsTheLoad )
+{
+    SW_EXPECT_LOG( "WesternCatalog.BondExperienceNotRising" );
+    sw::WesternCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Bond level="1" xp="50"/><Bond level="2" xp="50"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
+    SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<WesternCatalog currency="Dollar"><Bond level="1" xp="50"/><Bond level="2" xp="80"/><Crime id="theft"/></WesternCatalog>)", "WesternTest" ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );
+}
+
 /** @brief [WesternSurvivalTest] 사냥 무기 조각의 모르는 크기는 오류이고 그 아이템을 넣지 않는다. 조각 없는 아이템은 먹지도 입지도 못한다 */
 SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
 {

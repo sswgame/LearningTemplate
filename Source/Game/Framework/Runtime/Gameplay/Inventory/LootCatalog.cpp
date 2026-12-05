@@ -99,9 +99,10 @@ namespace sw
         table._noneWeight    = row._none;
         const auto readEntry = [&]( const XMLNode& child, LootEntry& outEntry )
         { return readLootEntry( child, context, outEntry ); };
-        (void)GameDataXML::readChildrenInto( node, "Entry", table._listEntry, readEntry );   // 틀린 줄은 읽기가 오류를 남기고 그 줄만 빠진다(테이블은 선다)
-        (void)GameDataXML::readChildrenInto( node, "Always", table._listAlways, readEntry ); // 위와 같다
-        return GameDataXML::addUnique( table, context, *this );
+        // 두 목록을 다 읽어 틀린 줄을 한 번에 알리고, 하나라도 틀리면 테이블을 넣지 않는다(줄이 빠진 테이블은 확률이 바뀐다).
+        bool bEntriesRead = GameDataXML::readChildrenInto( node, "Entry", table._listEntry, readEntry );
+        bEntriesRead      = GameDataXML::readChildrenInto( node, "Always", table._listAlways, readEntry ) && bEntriesRead;
+        return bEntriesRead && GameDataXML::addUnique( table, context, *this );
     }
 
     bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const

@@ -62,11 +62,12 @@ namespace sw
             }
 
             /** @brief 반응 단계의 때 범위는 뒤집히지 않아야 하고, 페어드 애니메이션을 쓰는 단계는 두 역할이 있어야 하고, 몽타주와 함께 쓰지 않습니다(둘 다 하는 쪽의 애니메이터를 재생한다). */
-            [[nodiscard]] static bool validateStep( const InteractionStepDef& step, const hashed_string& interactionID, string_view sourceName )
+            [[nodiscard]] static bool validateStep( const InteractionStepDef& step, const hashed_string& interactionID, ValidationContext& context )
             {
                 if ( step._mode == InteractionInputMode::Reaction && step._delayMaxSeconds < step._delayMinSeconds )
                 {
-                    SW_LOG_WARNING_ID( "InteractionCatalog.ReactionDelayReversed", "%#: <Interaction id=\"%#\"> delayMax %# is below delayMin %#", sourceName, interactionID.c_str(), step._delayMaxSeconds.toSeconds(), step._delayMinSeconds.toSeconds() );
+                    context.addError( "InteractionCatalog.ReactionDelayReversed", "<Interaction id=\"%#\"> delayMax %# is below delayMin %#", interactionID.c_str(), step._delayMaxSeconds.toSeconds(),
+                                      step._delayMinSeconds.toSeconds() );
                     return false;
                 }
                 if ( step._listPairedAnimationPath.empty() )
@@ -74,12 +75,12 @@ namespace sw
                 bool bValid = true;
                 if ( step._interactorRole.empty() || step._interactableRole.empty() )
                 {
-                    SW_LOG_WARNING_ID( "InteractionCatalog.InteractionIdPairedAnimationNeeds", "%#: <Interaction id=\"%#\"> pairedAnimation needs interactorRole and interactableRole", sourceName, interactionID.c_str() );
+                    context.addError( "InteractionCatalog.InteractionIdPairedAnimationNeeds", "<Interaction id=\"%#\"> pairedAnimation needs interactorRole and interactableRole", interactionID.c_str() );
                     bValid = false;
                 }
                 if ( step._montage.empty() == false )
                 {
-                    SW_LOG_WARNING_ID( "InteractionCatalog.InteractionIdBothMontage", "%#: <Interaction id=\"%#\"> has both montage and pairedAnimation on one step", sourceName, interactionID.c_str() );
+                    context.addError( "InteractionCatalog.InteractionIdBothMontage", "<Interaction id=\"%#\"> has both montage and pairedAnimation on one step", interactionID.c_str() );
                     bValid = false;
                 }
                 return bValid;
@@ -161,7 +162,7 @@ namespace sw
             def._listStep.push_back( rootStep );
         for ( const InteractionStepDef& step : def._listStep )
         {
-            read._bValid = Internal::validateStep( step, def._id, context.getSourceLabel() ) && read._bValid;
+            read._bValid = Internal::validateStep( step, def._id, context ) && read._bValid;
         }
         return read;
     }

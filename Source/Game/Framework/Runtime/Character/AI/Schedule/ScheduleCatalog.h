@@ -302,19 +302,19 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "Schedules"; ///< 루트 원소(`XMLCatalog`)
 
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        /** @brief 원소 종류별 읽기입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다. `loadNPC` 는 NPC 를 더했으면 true 입니다. */
-        void               loadCalendar( const XMLNode& node, ValidationContext& context );
-        void               loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID );
-        void               loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
+        /** @brief 원소 종류별 읽기입니다. 더했으면 true 입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다(그 오류로 카탈로그 전체가 실패한다). */
+        [[nodiscard]] bool loadCalendar( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID );
+        [[nodiscard]] bool loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
         [[nodiscard]] bool loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        void               loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
-        /** @brief `Routine` 자식을 모두 읽어 쓸 수 있는 것만 더합니다. 그 밖의 자식은 표가 모르는 원소 오류로 알린다(`XMLElementReadResult::readChildren`). */
-        void readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
-        /** @brief `Block` 자식을 모두 `readBlock` 으로 읽습니다(행사 · 루틴). 그 밖의 자식은 모르는 원소 오류다. */
-        void readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
+        [[nodiscard]] bool loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID );
+        /** @brief `Routine` 자식을 모두 읽어 @p outListRoutine 에 더합니다. 틀린 루틴이나 모르는 자식(`XMLElementReadResult::readChildren`)이 있으면 false 입니다. */
+        [[nodiscard]] bool readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
+        /** @brief `Block` 자식을 모두 `readBlock` 으로 읽습니다(행사 · 루틴). 모르는 자식이 있으면 false 입니다. */
+        [[nodiscard]] bool readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const;
         /** @brief 루틴 하나를 새 값으로 읽어 돌려줍니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 `_bValid` 가 false 입니다(부르는 쪽이 넣지 않는다). */
         [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const;
         /**

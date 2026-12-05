@@ -212,6 +212,25 @@ SW_TEST_CASE( CameraContextTest, UnknownPresetAndEmptyContextAreErrors )
     SW_EXPECT_NULL( catalog.findContext( hashed_string( "Empty" ) ) );
 }
 
+/** @brief [CameraContextTest] 나머지가 맞아도 없는 프리셋을 부르는 줄 하나로 파일째 거절한다. 결함: 그 줄만 빼고 로드가 성공했다 */
+SW_TEST_CASE( CameraContextTest, OneUnknownPresetLineFailsTheLoad )
+{
+    SW_EXPECT_LOG( "CameraPreset.ContextUnknownPreset" );
+    CameraPresetCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
+    <Context name="Aim" priority="10"><Map from="orbit" to="missing"/><Map from="orbit" to="orbit"/></Context>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
+    <Context name="Aim" priority="10"><Map from="orbit" to="orbit"/></Context>
+</CameraPresetCatalog>)",
+                                                  "test.cameras.xml" ) );
+    SW_REQUIRE_NOT_NULL( catalog.findContext( hashed_string( "Aim" ) ) );
+}
+
 /**
  * @brief [CameraDirectorTest] 결함: 대상의 순간이동을 앞보기가 속도로, 감쇠가 이동으로 읽어 문 · 리스폰 뒤 카메라가 두 자리 사이를 쓸고 갔다 — 운동을 지운 순간이동은 새 자리에서 컷으로 시작하고,
  *        속도를 잇는 순간이동은 감쇠로 따라가되 앞보기에 넣지 않는다

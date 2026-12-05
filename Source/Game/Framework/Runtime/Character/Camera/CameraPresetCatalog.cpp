@@ -326,8 +326,7 @@ namespace sw
         };
         RootReader                 reader{ *this, root.getSource() };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement );
-        validateContextList( context.getSourceLabel() );
-        return result;
+        return validateContextList( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool CameraPresetCatalog::loadDefaultBlend( const XMLNode& node, ValidationContext& context )
@@ -410,23 +409,21 @@ namespace sw
         return true;
     }
 
-    void CameraPresetCatalog::validateContextList( string_view sourceName )
+    bool CameraPresetCatalog::validateContextList( ValidationContext& issues ) const
     {
         const hashed_string any( CameraPresetInternal::kAnyPreset );
-        for ( CameraContextDef& context : _listContext )
+        bool                bValid = true;
+        for ( const CameraContextDef& context : _listContext )
         {
-            VectorUtil::removeIf( context._listMap, [&]( const CameraContextMap& map )
+            for ( const CameraContextMap& map : context._listMap )
             {
-                const bool bUnknownFrom = map._from != any && find( map._from ) == nullptr;
-                const bool bUnknownTo   = find( map._to ) == nullptr;
-                if ( bUnknownFrom || bUnknownTo )
-                {
-                    SW_LOG_ERROR_ID( "CameraPreset.ContextUnknownPreset", "%#: context '%#' maps '%#' -> '%#', which is not a preset here - line skipped", sourceName, context._name.c_str(),
-                                     map._from.c_str(), map._to.c_str() );
-                }
-                return bUnknownFrom || bUnknownTo;
-            } );
+                if ( ( map._from == any || find( map._from ) != nullptr ) && find( map._to ) != nullptr )
+                    continue;
+                issues.addError( "CameraPreset.ContextUnknownPreset", "context '%#' maps '%#' -> '%#', which is not a preset here", context._name.c_str(), map._from.c_str(), map._to.c_str() );
+                bValid = false;
+            }
         }
+        return bValid;
     }
 } // namespace sw
 

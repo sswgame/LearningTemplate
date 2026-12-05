@@ -169,8 +169,6 @@ namespace sw
         [[nodiscard]] bool validateDocument( const XMLNode& root, ValidationContext& issues ) const;
         /** @brief `validateDocument` 를 출처 이름 @p sourceName 의 문맥 하나로 돌리고 바로 로그로 냅니다. 문서를 따로 보는 쿠커가 쓴다. */
         [[nodiscard]] bool validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const;
-        /** @brief 표를 읽고(`loadFromAsset`) @p root 를 봅니다(카탈로그 읽기의 입구). 표를 읽지 못하면 false 입니다. 표 오류는 표 문서의 것이라 바로 로그한다. */
-        [[nodiscard]] static bool validateWithTable( const XMLNode& root, ValidationContext& issues );
 
         /** @brief 읽은 규칙입니다(표 순서). */
         const vector<DataCatalogReferenceRule>& getRules() const { return _listRule; }
