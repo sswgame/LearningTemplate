@@ -209,13 +209,13 @@ namespace sw
         } );
     }
 
-    CatalogReadResult ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 

@@ -14,7 +14,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Serialization/XML/XMLElementRow.h"
 
 namespace sw
 {

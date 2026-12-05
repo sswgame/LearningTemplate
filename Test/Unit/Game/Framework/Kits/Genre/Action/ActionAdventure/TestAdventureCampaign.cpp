@@ -84,7 +84,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     AdventureRegionCatalog outside;
     SW_EXPECT_LOG( "Adventure.RegionPointOutside" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
-    // 하나도 못 읽은 표는 실패다 — 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(CatalogReadResult::finishRoot)
+    // 하나도 못 읽은 표는 실패다 — 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(XMLCatalogLoader::finishRoot)
     SW_EXPECT_FALSE( outside.loadFromDetachedText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
                                                    "AdventureCampaignTest" ) );
 }

@@ -202,8 +202,11 @@ namespace sw
             MatchMaker maker;
             if ( maker.initialize( mode ) == false )
                 continue; // 범위 밖 규칙은 `MatchMaker` 가 오류를 남겼다. 맞춰 돌리지 않고 이 모드를 등록하지 않는다
-            if ( _modeCatalog.add( mode ) < 0 )
-                continue; // 겹친 id 는 `GameCatalog` 가 오류를 남겼다. 앞 정의가 남는다
+            if ( _modeCatalog.tryAdd( mode ).has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "MatchQueueLogic.MatchQueueModeIdTwice", "MatchQueue: mode id '%#' is defined twice - the later one is skipped", mode._modeID );
+                continue;
+            }
             ModeState& state = _mapModeState[mode._modeID];
             state._maker     = std::move( maker );
             state._reader    = make_unique<ServerDirectoryReader>();

@@ -82,13 +82,13 @@ namespace sw
     {
     }
 
-    CatalogReadResult WeaponCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult WeaponCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<WeaponCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&WeaponCatalog::loadWeapon>( "Weapon" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -109,8 +109,7 @@ namespace sw
             context.addError( "Weapon.WeaponInvalidFieldsSkipped", "weapon '%#' has invalid fields - skipped", pID );
             return false;
         }
-        add( weapon );
-        return true;
+        return GameDataXML::addUnique( weapon, context, *this );
     }
 
     bool WeaponCatalog::validateProjectiles( const ProjectileCatalog& projectiles ) const

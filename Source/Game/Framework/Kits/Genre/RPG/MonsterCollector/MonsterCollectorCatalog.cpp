@@ -163,7 +163,7 @@ namespace sw
         return false;
     }
 
-    CatalogReadResult MonsterCollectorCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult MonsterCollectorCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterCollectorCatalog>;
@@ -176,7 +176,7 @@ namespace sw
             Element::of<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ),
             Element::of<&MonsterCollectorCatalog::loadEncounter>( "Encounter" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
@@ -233,7 +233,7 @@ namespace sw
             Element::of<&MonsterSpeciesDef::_listLearn>( "Learn" ),
             Element::of<&MonsterSpeciesDef::_listEvolution>( "Evolve" ),
         };
-        bValid = XMLElementReadResult::readChildren( def, node, context, kArrElement ).isClean() && bValid;
+        bValid = XMLElementReadResult::readChildren( def, node, context, kArrElement, XMLSourceText{} ).isClean() && bValid;
         if ( bValid == false )
             return false;
         // 레벨 순서가 흐트러져 있어도 "그 레벨까지 배운 마지막 네 개"가 맞게 나오도록 정렬한다. 같은 레벨은 적힌 순서를 지킨다.

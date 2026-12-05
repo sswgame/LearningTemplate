@@ -49,7 +49,7 @@ namespace sw
         return _listBuyRate.back()._rate;
     }
 
-    CatalogReadResult ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<ScavengerRootDef>( context );
@@ -71,7 +71,7 @@ namespace sw
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
             Element::of<&ScavengerCatalog::loadMoon>( "Moon" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류이고 뒤의 것을 버린다.
         VectorUtil::sort<SortStability::Stable>( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
@@ -96,8 +96,7 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<ScavengerMoonDef>( node, context );
         if ( bDefRead == false )
             return false;
-        (void)_moonCatalog.add( def );
-        return true;
+        return GameDataXML::addUnique( def, context, _moonCatalog );
     }
 } // namespace sw
 

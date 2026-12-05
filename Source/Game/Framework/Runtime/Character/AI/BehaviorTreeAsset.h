@@ -10,6 +10,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -126,8 +127,8 @@ namespace sw
          * @brief 에셋 경로의 트리를 읽습니다. `_base` 를 펼치고 하위 트리를 읽을 때 부모와 하위 파일을 에셋에서 찾습니다. 없으면 false 입니다.
          * @details 베이스(`XMLCatalog`)의 보호된 읽기를 가리는 자기 읽기라 공개하면 사본을 읽는 길이 다시 열린다 — 종류의 로더(공유 캐시)만 부른다.
          */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        CatalogReadResult  loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool   loadFromAsset( const AssetID& assetID );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief 부모를 펼친 글을 읽습니다. 하위 파일은 @p source 에서 찾습니다. */
         [[nodiscard]] bool readFlatText( string_view flatText, string_view sourceName, DataInheritanceSource& source );
 

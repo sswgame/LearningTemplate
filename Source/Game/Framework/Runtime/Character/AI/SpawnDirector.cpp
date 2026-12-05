@@ -46,10 +46,11 @@ namespace sw
     {
     }
 
-    void SpawnTable::addEntry( const SpawnEntryDef& entry )
+    expected<int32> SpawnTable::addEntry( const SpawnEntryDef& entry )
     {
-        if ( _catalog.replace( entry ) == false )
-            (void)_catalog.add( entry ); // 빈 id 는 add 가 거절한다
+        if ( _catalog.replace( entry ) )
+            return *_catalog.findIndex( entry._id );
+        return _catalog.tryAdd( entry );
     }
 
     void SpawnTable::setIntervalPacing( Duration minInterval, Duration maxInterval )
@@ -59,7 +60,7 @@ namespace sw
         _maxIntervalSeconds = maxInterval;
     }
 
-    CatalogReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _catalog.clear();
         _curve._listKey.clear();
@@ -79,12 +80,12 @@ namespace sw
             Element::of<&SpawnTable::loadEntry>( "Entry" ),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         if ( bValid == false || result.isClean() == false )
         {
             context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );
             _catalog.clear();
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         return result;
     }
@@ -94,8 +95,7 @@ namespace sw
         auto [entry, bEntryRead] = XMLFields::readProperties<SpawnEntryDef>( node, context );
         if ( bEntryRead == false )
             return false;
-        (void)_catalog.add( entry );
-        return true;
+        return GameDataXML::addUnique( entry, context, _catalog );
     }
 
     bool SpawnTable::loadCurve( const XMLNode& node, ValidationContext& context )

@@ -41,18 +41,18 @@ namespace sw
     {
     }
 
-    CatalogReadResult AdventureCooking::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult AdventureCooking::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rules, bRulesRead] = root.readProperties<AdventureCookingRulesDef>( context );
         if ( bRulesRead == false )
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         _rules                                 = rules;
         using Element                          = XMLCatalogElement<AdventureCooking>;
         static constexpr Element kArrElement[] = {
             Element::of<&AdventureCooking::_effectCatalog>( "Effect" ),
         };
-        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
 
     AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const

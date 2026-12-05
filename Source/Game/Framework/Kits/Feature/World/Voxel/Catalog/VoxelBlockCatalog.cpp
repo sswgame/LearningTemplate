@@ -71,10 +71,14 @@ namespace sw
             SW_LOG_WARNING_ID( "VoxelBlockCatalog.BlockCatalogFullSkipped", "Block catalog is full - '%#' skipped", block._id.c_str() );
             return nullopt;
         }
-        VoxelBlockDef stored = block;
-        stored._index        = static_cast<VoxelBlockIndex>( _catalog.getCount() + 1 );
-        if ( _catalog.add( stored ) < 0 )
-            return nullopt; // 겹친 id — 카탈로그가 오류를 남겼다
+        VoxelBlockDef stored        = block;
+        stored._index               = static_cast<VoxelBlockIndex>( _catalog.getCount() + 1 );
+        const expected<int32> added = _catalog.tryAdd( stored );
+        if ( added.has_value() == false )
+        {
+            SW_LOG_WARNING_ID( "VoxelBlockCatalog.BlockIdTaken", "Block id '%#' is empty or already taken - skipped", block._id.c_str() );
+            return nullopt;
+        }
         return stored._index;
     }
 
@@ -126,12 +130,12 @@ namespace sw
         return canDraw();
     }
 
-    CatalogReadResult VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<VoxelBlockCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         _atlasColumns                          = rootDef._atlasColumns;
         _atlasRows                             = rootDef._atlasRows;
         _tileTexels                            = rootDef._tileTexels;
@@ -140,7 +144,7 @@ namespace sw
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
         };
         // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`datacatalogreferences.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )

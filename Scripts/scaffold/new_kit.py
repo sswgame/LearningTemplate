@@ -192,6 +192,7 @@ def make_files(name: str, group: str) -> dict[str, str]:
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -235,7 +236,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "{name}Catalog"; ///< 루트 요소(`XMLCatalog`)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
         GameCatalog<{name}Def> _catalog;
@@ -260,13 +261,13 @@ namespace sw
     {{
     }}
 
-    CatalogReadResult {name}Catalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult {name}Catalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {{
         using Element                          = XMLCatalogElement<{name}Catalog>;
         static constexpr Element kArrElement[] = {{
             Element::of<&{name}Catalog::_catalog>( "Entry" ),
         }};
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }}
 }} // namespace sw
 

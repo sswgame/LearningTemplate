@@ -61,14 +61,14 @@ namespace sw
         return VectorUtil::findBy<&AdventureTreasureDef::_id>( _listTreasure, id );
     }
 
-    CatalogReadResult AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 던전을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<AdventureDungeonCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&AdventureDungeonCatalog::loadDungeon>( "Dungeon" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -120,8 +120,7 @@ namespace sw
             context.addError( "AdventureDungeon.DungeonIdErrorsNot", "<Dungeon id=\"%#\"> has errors - not added", dungeon._id.c_str() );
             return false;
         }
-        (void)add( dungeon );
-        return true;
+        return GameDataXML::addUnique( dungeon, context, *this );
     }
 
     AdventureDungeonState::AdventureDungeonState()

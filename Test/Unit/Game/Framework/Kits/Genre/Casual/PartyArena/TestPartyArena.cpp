@@ -752,8 +752,8 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
 {
     PartyItemSpawner spawner;
     PartyItemSpawner twin;
-    spawner.addEntry( hashed_string( "a" ), 1.0f );
-    twin.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( spawner.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( twin.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     SW_REQUIRE_TRUE( twin.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
 
@@ -802,14 +802,14 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
     SW_EXPECT_NEAR( 1.0f, empty.getSpawnTimer(), kPartyTolerance );
 
     PartyItemSpawner weightless;
-    weightless.addEntry( hashed_string( "none" ), 0.0f );
+    SW_REQUIRE_TRUE( weightless.addEntry( hashed_string( "none" ), 0.0f ).has_value() );
     SW_REQUIRE_TRUE( weightless.initialize( settings, 7u ) );
     weightless.update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( weightless.getInstances().empty() );
 
     PartyItemSpawner weighted;
-    weighted.addEntry( hashed_string( "none" ), 0.0f );
-    weighted.addEntry( hashed_string( "some" ), 1.0f );
+    SW_REQUIRE_TRUE( weighted.addEntry( hashed_string( "none" ), 0.0f ).has_value() );
+    SW_REQUIRE_TRUE( weighted.addEntry( hashed_string( "some" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( weighted.initialize( settings, 7u ) );
     for ( int32 index = 0; index < 10; ++index )
     {
@@ -828,7 +828,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
 SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
 {
     PartyItemSpawner spawner;
-    spawner.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( spawner.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.update( GameSeconds{ 1.0f } );
     spawner.update( GameSeconds{ 1.0f } );
@@ -857,14 +857,14 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     PartyItemSpawnRules settings = PartyArenaTestUtil::makeSettings();
     settings._lifetimeSeconds    = Duration::zero();
     PartyItemSpawner source;
-    source.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( source.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( source.initialize( settings, 7u ) );
     source.update( GameSeconds{ 1.25f } );
     Archive written;
     source.writeState( written );
 
     PartyItemSpawner restored;
-    restored.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( restored.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( restored.initialize( settings, 99u ) );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
@@ -886,7 +886,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
 SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
 {
     PartyItemSpawner spawner;
-    spawner.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( spawner.addEntry( hashed_string( "a" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.update( GameSeconds{ 1.0f } );
     spawner.update( GameSeconds{ 1.0f } );

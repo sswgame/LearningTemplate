@@ -416,7 +416,7 @@ namespace sw
     {
     }
 
-    CatalogReadResult CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CoasterLayoutCatalog>;
@@ -425,12 +425,12 @@ namespace sw
             Element::of<&CoasterLayoutCatalog::loadRating>( "Rating" ),
             Element::of<&CoasterLayoutCatalog::loadLayout>( "Layout" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 열차 물리 · 평가 계수는 데이터에만 있다 — 한 번도 읽지 못한 카탈로그는 로드 실패다(열차가 C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _physicsCount == 0 || _ratingCount == 0 )
         {
             context.addError( "CoasterLayoutCatalog.PhysicsMissing", "<CoasterLayoutCatalog> needs one <Physics .../> and one <Rating .../> line (every coaster rule value is data)" );
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         return result;
     }
@@ -471,8 +471,6 @@ namespace sw
             context.addError( "CoasterTrack.LayoutNoPieces", "layout '%#' has no pieces", layout._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            add( layout ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
-        return bValid;
+        return bValid && GameDataXML::addUnique( layout, context, *this );
     }
 } // namespace sw

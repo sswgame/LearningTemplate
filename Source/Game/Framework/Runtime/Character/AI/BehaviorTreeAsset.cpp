@@ -442,7 +442,7 @@ namespace sw
         } );
     }
 
-    CatalogReadResult BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _tree = BehaviorTree{};
         // 손 읽기: 트리는 원소 이름이 노드 종류인 재귀 구조라 원소 표로 적을 수 없다 — 루트 아래 노드 하나를 읽기 도구(`BehaviorTreeReader`)에 넘긴다.
@@ -453,7 +453,7 @@ namespace sw
         if ( first.isValid() == false )
         {
             context.addError( "BehaviorTreeAsset.BehaviorTreeNoRoot", "the behavior tree has no root node" );
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         if ( first.findNextSibling().isValid() )
         {
@@ -471,9 +471,9 @@ namespace sw
         if ( bValid == false )
         {
             _tree = BehaviorTree{};
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
-        return CatalogReadResult::makeCounted( static_cast<uint32>( _tree.getNodeCount() ), 0 ); // 틀린 노드가 있으면 위에서 멈췄다
+        return XMLElementReadResult::makeCounted( static_cast<uint32>( _tree.getNodeCount() ), 0 ); // 틀린 노드가 있으면 위에서 멈췄다
     }
 } // namespace sw
 

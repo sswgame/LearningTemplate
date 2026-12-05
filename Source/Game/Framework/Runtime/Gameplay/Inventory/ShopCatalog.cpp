@@ -169,13 +169,13 @@ namespace sw
         return category.empty() == false && VectorUtil::contains( _listRefusedCategory, category );
     }
 
-    CatalogReadResult ShopCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ShopCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ShopCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ShopCatalog::loadShop>( "Shop" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -212,8 +212,7 @@ namespace sw
             context.addError( "Shop.ShopInvalidFieldsSkipped", "shop '%#' has invalid fields - skipped", pID );
             return false;
         }
-        add( def );
-        return true;
+        return GameDataXML::addUnique( def, context, *this );
     }
 
     // ------------------------------------------------------------------------------

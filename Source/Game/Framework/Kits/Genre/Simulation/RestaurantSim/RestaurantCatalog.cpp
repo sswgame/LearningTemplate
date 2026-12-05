@@ -51,16 +51,16 @@ namespace sw
         return pWeather != nullptr ? pWeather->_arrivalScale : 1.0f;
     }
 
-    CatalogReadResult RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<RestaurantCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         if ( rootDef._closeHour <= rootDef._openHour )
         {
             context.addError( "RestaurantCatalog.CloseMustLaterOpen", "close=\"%#\" must be later than open=\"%#\"", rootDef._closeHour, rootDef._openHour );
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         _openHour     = rootDef._openHour;
         _closeHour    = rootDef._closeHour;
@@ -74,7 +74,7 @@ namespace sw
             Element::of<&RestaurantCatalog::_weatherCatalog>( "Weather" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )
@@ -99,17 +99,13 @@ namespace sw
     {
         auto [dish, bValid] = XMLFields::readProperties<DishDef>( node, context );
         VectorUtil::sort( dish._listQualityLevel );
-        if ( bValid )
-            addDish( dish );
-        return bValid;
+        return bValid && GameDataXML::isAdded( addDish( dish ), context );
     }
 
     bool RestaurantCatalog::loadCustomer( const XMLNode& node, ValidationContext& context )
     {
         auto [customerType, bValid] = XMLFields::readProperties<CustomerTypeDef>( node, context );
-        if ( bValid )
-            addCustomerType( customerType );
-        return bValid;
+        return bValid && GameDataXML::isAdded( addCustomerType( customerType ), context );
     }
 } // namespace sw
 

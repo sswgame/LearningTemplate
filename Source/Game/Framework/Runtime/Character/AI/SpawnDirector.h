@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -145,7 +146,7 @@ namespace sw
          * @brief 코드가 항목을 더합니다. 같은 id 가 있으면 그 항목을 바꿉니다.
          * @details 감독은 `initialize` 에서 항목 수를 세므로 표를 다 채운 뒤 감독을 연다. 공유 캐시의 표는 읽기 전용이라 이것을 부르지 않는다.
          */
-        void addEntry( const SpawnEntryDef& entry );
+        [[nodiscard]] expected<int32> addEntry( const SpawnEntryDef& entry );
         /** @brief 간격 방식으로 바꿉니다. 0 <= @p minInterval <= @p maxInterval 은 부르는 쪽이 검사한다(파일은 `PROPERTY` 범위가 거절한다). */
         void setIntervalPacing( Duration minInterval, Duration maxInterval );
         /** @brief 모든 항목을 합친 동시 상한입니다(`SpawnEntryDef::kUnlimitedAlive` 이면 없음). */
@@ -153,7 +154,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "SpawnTable"; ///< 루트 원소(`XMLCatalog`)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadEntry( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCurve( const XMLNode& node, ValidationContext& context );
 

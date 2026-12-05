@@ -139,7 +139,7 @@ namespace sw
             Element::of<&DirectorElementReader::loadPool>( "Pool" ).uncounted(),
         };
         DirectorElementReader reader{ *this, {} };
-        bValid = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
+        bValid = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
         bValid = resolveReferences( context ) && bValid;
         return bValid;
     }

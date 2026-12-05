@@ -21,6 +21,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -300,7 +301,7 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "Schedules"; ///< 루트 원소(`XMLCatalog`)
 
-        CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief 원소 종류별 읽기입니다. 잘못된 원소는 오류를 남기고 더하지 않습니다. `loadNPC` 는 NPC 를 더했으면 true 입니다. */
         void               loadCalendar( const XMLNode& node, ValidationContext& context );
         void               loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID );

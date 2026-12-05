@@ -118,7 +118,7 @@ namespace sw
         return nullopt;
     }
 
-    CatalogReadResult OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
         // 행 하나라도 틀리면 파일째 받지 않는다. 가격표가 반쯤 뜨면 팔던 상품 · 영수증 지급이 소리 없이 사라진다(화폐 카탈로그와 같은 규칙).
@@ -126,7 +126,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&OfferCatalog::loadOffer>( "Offer" ),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )

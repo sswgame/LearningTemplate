@@ -105,7 +105,7 @@ namespace sw
         return true;
     }
 
-    CatalogReadResult SRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult SRPGCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<SRPGCatalog>;
@@ -118,7 +118,7 @@ namespace sw
             Element::of<&SRPGCatalog::loadUnit>( "Unit" ),
             Element::of<&SRPGCatalog::loadPilot>( "Pilot" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
     }
@@ -145,9 +145,7 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context, { "cost" } );
         bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
                  bValid;
-        if ( bValid )
-            (void)_terrainCatalog.add( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, _terrainCatalog );
     }
 
     bool SRPGCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
@@ -183,9 +181,7 @@ namespace sw
             context.addError( "SRPGCatalog.WeaponPatternButNo", "weapon '%#' has a pattern but no map=\"Self|Target\"", def._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            (void)_weaponCatalog.add( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, _weaponCatalog );
     }
 
     bool SRPGCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
@@ -209,9 +205,7 @@ namespace sw
             target._requiredLevel = requiredLevel;
             def._listDevelop.push_back( target );
         } );
-        if ( bValid )
-            (void)_unitCatalog.add( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, _unitCatalog );
     }
 
     bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
@@ -220,9 +214,7 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction", "growAwaken", "growDefense" } );
         bValid             = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
         bValid             = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
-        if ( bValid )
-            (void)_pilotCatalog.add( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, _pilotCatalog );
     }
 } // namespace sw
 

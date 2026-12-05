@@ -15,6 +15,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -119,7 +120,7 @@ namespace sw
 
         static constexpr const utf8* kXMLRootName = "CurrencyCatalog";
         /** @brief 틀린 행이 하나라도 있으면 실패입니다(파일째 받지 않는다). */
-        CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Currency>` 와 그 `<Funding>` 을 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadCurrency( const XMLNode& node, ValidationContext& context );
 

@@ -182,13 +182,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // ProjectileCatalog
     // ------------------------------------------------------------------------------
-    CatalogReadResult ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ProjectileCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ProjectileCatalog::loadProjectile>( "Projectile" ),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool ProjectileCatalog::loadProjectile( const XMLNode& node, ValidationContext& context )
@@ -210,7 +210,7 @@ namespace sw
             context.addError( "Projectile.ProjectileInvalidSkipped", "projectile '%#' has invalid fields - skipped", projectile._id.c_str() );
             return false;
         }
-        return add( projectile ) >= 0;
+        return GameDataXML::addUnique( projectile, context, *this );
     }
 
 } // namespace sw

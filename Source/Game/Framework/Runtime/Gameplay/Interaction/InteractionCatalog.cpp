@@ -156,7 +156,7 @@ namespace sw
             Element::of<&Internal::InteractionReader::readStepElement>( "Step" ),
         };
         Internal::InteractionReader reader{ def, rootStep };
-        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
+        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean() && read._bValid;
         if ( def._listStep.empty() )
             def._listStep.push_back( rootStep );
         for ( const InteractionStepDef& step : def._listStep )
@@ -175,7 +175,7 @@ namespace sw
             Element::of<&Internal::SmartObjectReader::readSlot>( "Slot" ),
         };
         Internal::SmartObjectReader reader{ read._value };
-        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
+        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean() && read._bValid;
         return read;
     }
 
@@ -186,7 +186,7 @@ namespace sw
             Element::of<&InteractionCatalog::loadInteraction>( "Interaction" ).uncounted(),
             Element::of<&InteractionCatalog::loadSmartObject>( "SmartObject" ).uncounted(),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }
 
     bool InteractionCatalog::loadInteraction( const XMLNode& node, ValidationContext& context )
@@ -197,8 +197,7 @@ namespace sw
             context.addWarning( "InteractionCatalog.InteractionWithoutIdSkipped", "<Interaction> without an id - skipped" );
             return false;
         }
-        addInteraction( def );
-        return bValid;
+        return GameDataXML::isAdded( addInteraction( def ), context ) && bValid;
     }
 
     bool InteractionCatalog::loadSmartObject( const XMLNode& node, ValidationContext& context )
@@ -209,8 +208,7 @@ namespace sw
             context.addWarning( "InteractionCatalog.SmartObjectWithoutIdSkipped", "<SmartObject> without an id - skipped" );
             return false;
         }
-        addSmartObject( def );
-        return bValid;
+        return GameDataXML::isAdded( addSmartObject( def ), context ) && bValid;
     }
 
 } // namespace sw

@@ -48,7 +48,7 @@ namespace sw
         return pColor != nullptr ? pColor->_color : hashed_string{};
     }
 
-    CatalogReadResult MonsterHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult MonsterHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterHuntCatalog>;
@@ -62,7 +62,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 약점은 종류(`kind`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
         // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;
@@ -77,7 +77,7 @@ namespace sw
                 bReferenced = false;
             }
         }
-        return bReferenced ? result : CatalogReadResult::makeFailed();
+        return bReferenced ? result : XMLElementReadResult::makeFailed();
     }
 
     bool MonsterHuntCatalog::validateItems( const ItemCatalog& items ) const
@@ -116,9 +116,7 @@ namespace sw
             }
             return read;
         } ) && bValid;
-        if ( bValid )
-            (void)_monsterCatalog.add( monster );
-        return bValid;
+        return bValid && GameDataXML::addUnique( monster, context, _monsterCatalog );
     }
 
     bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
@@ -131,9 +129,7 @@ namespace sw
             bValid                 = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._listClue ) && bValid;
             contract._listStep.push_back( step );
         }
-        if ( bValid )
-            (void)_contractCatalog.add( contract );
-        return bValid;
+        return bValid && GameDataXML::addUnique( contract, context, _contractCatalog );
     }
 } // namespace sw
 

@@ -62,13 +62,13 @@ namespace sw
     {
     }
 
-    CatalogReadResult MoveCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult MoveCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<MoveCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MoveCatalog::loadMove>( "Move" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -121,8 +121,7 @@ namespace sw
             context.addError( "FrameData.MoveInvalidFieldsSkipped", "move '%#' has invalid fields - skipped", pID );
             return false;
         }
-        (void)add( move );
-        return true;
+        return GameDataXML::addUnique( move, context, *this );
     }
 
     // ------------------------------------------------------------------------------

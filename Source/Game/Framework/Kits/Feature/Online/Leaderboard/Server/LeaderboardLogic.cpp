@@ -905,8 +905,8 @@ namespace sw
             return false;
         }
         const bool bAlreadyRegistered = _boardCatalog.replace( definition ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
-        if ( bAlreadyRegistered == false )
-            (void)_boardCatalog.add( definition );
+        if ( bAlreadyRegistered == false && _boardCatalog.tryAdd( definition ).has_value() == false )
+            return false; // id 는 위에서 보았다
         const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;
         if ( bSkipSeasonJobs )
             return true; // 같은 보드를 다시 등록해도 정산 작업은 한 번만 만든다
@@ -930,9 +930,7 @@ namespace sw
         const bool bValid    = LeaderboardNameRule::isValidID( definition._achievementID ) && LeaderboardNameRule::isValidID( definition._statName ) && bRewardOk;
         if ( bValid == false )
             return false;
-        if ( _achievementCatalog.replace( definition ) == false )
-            (void)_achievementCatalog.add( definition );
-        return true;
+        return _achievementCatalog.replace( definition ) || _achievementCatalog.tryAdd( definition ).has_value();
     }
 
     string LeaderboardLogic::makeSettlementJobID( string_view boardID, uint32 seasonID )

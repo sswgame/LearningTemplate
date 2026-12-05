@@ -24,7 +24,7 @@ namespace sw
      * @brief id 칸을 가진 정의(`TDef`)의 목록입니다. 작물, 무기, 블록, 코스터 레이아웃 카탈로그가 저마다 적던
      *        "같은 id 면 바꾸고 아니면 뒤에 붙인다" 와 선형 조회를 한 곳에 둡니다.
      * @details 순서는 읽은 순서 그대로입니다(가게 진열, 블록 번호, 고르기 순환이 그 순서를 쓴다). 조회는 id 에서 인덱스로 가는 해시 맵이라 정의가 많아도
-     *          `find` 가 선형이 아닙니다. 인덱스는 바뀌지 않으므로(지우기는 `clear` 뿐) 돌려준 포인터는 다음 `add` 까지 유효합니다.
+     *          `find` 가 선형이 아닙니다. 인덱스는 바뀌지 않으므로(지우기는 `clear` 뿐) 돌려준 포인터는 다음 `tryAdd` 까지 유효합니다.
      *          순회는 `getAll` 의 목록으로만 한다. 해시 맵을 돌면 STL 컨테이너 구성(`SW_ENABLE_STL_CONTAINER`)에서 순서가 버킷 순서가 되어 결과가 갈린다.
      * @tparam TBase 이 목록 아래에 쌓을 기반입니다(XML 로더 `XMLCatalog<TCatalog>` 등). 두 기반을 나란히 상속(다중 상속)하지 않고 한 줄로 쌓는다.
      *         `class CropCatalog : public GameCatalog<CropDef, XMLCatalog<CropCatalog>>`. 기반이 필요 없으면 비운다.
@@ -59,19 +59,6 @@ namespace sw
             _listDef.push_back( def );
             _mapIndex[key] = index;
             return static_cast<int32>( index );
-        }
-        /**
-         * @brief `tryAdd` 와 같되 실패를 -1 로 돌려주고 겹침은 로그로만 남깁니다.
-         * @details shortcut: 결과를 버려도 컴파일된다(`RuleViewCatalog::loadView` 의 `(void)add` 가 겹친 id 를 버리고 읽기 성공을 냈다). 물결 1S 가 부르는 곳을 `tryAdd` 로 옮기고 지운다.
-         */
-        int32 add( const TDef& def )
-        {
-            const expected<int32> added = tryAdd( def );
-            if ( added.has_value() )
-                return *added;
-            if ( added.error().kind() == ErrorKind::AlreadyExists )
-                SW_LOG_ERROR_ID( "GameCatalog.DuplicateID", "id '%#' is defined twice - the later definition is ignored", added.error().detail() );
-            return constant::invalid_index::kInt32;
         }
 
         /** @brief 이미 있는 정의를 @p def 로 바꿉니다(읽은 뒤 해석한 값을 채울 때 쓴다). 없는 id 면 false 입니다. */

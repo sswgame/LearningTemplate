@@ -36,13 +36,13 @@ namespace sw
 
 namespace sw
 {
-    CatalogReadResult ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ReputationCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ReputationCatalog::loadFaction>( "Faction" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -74,8 +74,7 @@ namespace sw
             context.addError( "Reputation.FactionInvalidFieldsSkipped", "faction '%#' has invalid fields - skipped", pID );
             return false;
         }
-        add( faction );
-        return true;
+        return GameDataXML::addUnique( faction, context, *this );
     }
 
     ReputationState::ReputationState()

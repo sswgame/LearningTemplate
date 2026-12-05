@@ -15,6 +15,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -88,8 +89,8 @@ namespace sw
 
         CropCatalog();
 
-        /** @brief 작물을 추가합니다(같은 id 는 바꿉니다). */
-        void addCrop( const CropDef& crop );
+        /** @brief 작물을 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(앞 작물을 지킨다). */
+        [[nodiscard]] expected<int32> addCrop( const CropDef& crop );
 
         const CropDef* findCrop( const hashed_string& cropID ) const { return _catalog.find( cropID ); }
         /** @brief 씨앗 아이템으로 작물을 찾습니다(해시 조회 한 번). */
@@ -105,7 +106,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CropCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Crop>` 하나를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadCrop( const XMLNode& node, ValidationContext& context );
         /** @brief 씨앗과 수확물에서 작물 index 로 가는 맵을 다시 만듭니다(작물이 추가될 때 호출합니다). */

@@ -23,6 +23,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -438,12 +439,12 @@ namespace sw
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
         static constexpr const utf8* kXMLRootName = "AbilityCatalog"; ///< 루트 원소(`XMLCatalog`)
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
-        void               registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
-        CatalogReadResult  loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool loadEffect( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadAbility( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadAbilitySet( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadCue( const XMLNode& node, ValidationContext& context );
+        void                 registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool   loadEffect( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadAbility( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadAbilitySet( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadCue( const XMLNode& node, ValidationContext& context );
         /** @brief `<AbilityEffect>` 하나를 읽습니다. */
         [[nodiscard]] bool readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const;
         /** @brief `<Ability>` 하나를 읽습니다. */

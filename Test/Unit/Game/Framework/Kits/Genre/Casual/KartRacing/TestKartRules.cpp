@@ -584,14 +584,25 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
 }
 
 /**
- * @brief [KartTrackTest] 카탈로그: 트랙 하나의 칸을 읽고, 점이 모자란 트랙 · 모르는 자식 · 모르는 원소는 그것만 뺀다. 같은 id 는 뒤의 것이 이긴다
+ * @brief [KartTrackTest] 카탈로그: 트랙 하나의 칸을 읽는다. 점이 모자란 트랙 · 모르는 자식 · 모르는 원소 · 겹친 id 는 오류이고 파일째 로드 실패다
  */
 SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
 {
-    SW_EXPECT_LOG( "GameCatalog.DuplicateID" ); // 뒤의 ring 은 버리고 앞 정의를 지킨다
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SW_EXPECT_LOG( "KartTrack.TrackNeedsMorePoint" );
     SW_EXPECT_LOG( "KartTrack.TrackUnknownChild" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
+    constexpr const utf8* kBrokenXML = R"(<KartTrackCatalog>
+  <Track id="ring" name="Ring" width="12" laps="2"><Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/></Track>
+  <Track id="ring" name="First" width="20" laps="9"><Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/></Track>
+  <Track id="short" name="Short"><Point x="0" z="0"/></Track>
+  <Track id="odd" name="Odd"><Point x="1" z="0"/><Point x="0" z="1"/><Point x="-1" z="0"/><Bridge/></Track>
+  <Mystery/>
+</KartTrackCatalog>)";
+    sw::KartTrackCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( kBrokenXML, "KartTest" ) );
+    SW_EXPECT_TRUE( broken.isEmpty() );
+
     constexpr const utf8* kTrackXML = R"(<KartTrackCatalog>
   <Track id="ring" name="Ring" width="12" laps="2" samples="4">
     <Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/><Point x="0" z="-100"/>
@@ -600,15 +611,9 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     <BoostPad at="0.2" durationSeconds="1"/>
     <Surface from="0.6" to="0.65" scale="0.4"/>
   </Track>
-  <Track id="ring" name="First" width="20" laps="9"><Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/></Track>
-  <Track id="short" name="Short"><Point x="0" z="0"/></Track>
-  <Track id="odd" name="Odd"><Point x="1" z="0"/><Point x="0" z="1"/><Point x="-1" z="0"/><Bridge/></Track>
-  <Mystery/>
 </KartTrackCatalog>)";
-    sw::KartTrackCatalog  catalog;
+    sw::KartTrackCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTrackXML, "KartTest" ) );
-    SW_EXPECT_TRUE( catalog.find( "short" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( "odd" ) == nullptr );
     const sw::KartTrackDef* pDef = catalog.find( "ring" );
     SW_REQUIRE_TRUE( pDef != nullptr );
     SW_EXPECT_EQUAL( 2, pDef->_lapCount );
@@ -636,8 +641,9 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
     front._itemID = "banana";
     sw::LootEntry back;
     back._itemID = "red";
-    catalog.addRankTable( 1, 4, { front } );
-    catalog.addRankTable( 8, 5, { back } ); // 뒤집어 적어도 된다
+    SW_REQUIRE_TRUE( catalog.addRankTable( 1, 4, { front } ).has_value() );
+    SW_REQUIRE_TRUE( catalog.addRankTable( 8, 5, { back } ).has_value() ); // 뒤집어 적어도 된다
+    SW_EXPECT_FALSE( catalog.addRankTable( 4, 1, { back } ).has_value() ); // 같은 구간은 앞 표를 지킨다
     SW_EXPECT_EQUAL( 1, catalog.findRankTable( 1, 8 )->_fromPlace );
     SW_EXPECT_EQUAL( 5, catalog.findRankTable( 5, 8 )->_fromPlace );
     SW_EXPECT_EQUAL( 8, catalog.findRankTable( 5, 8 )->_toPlace );
