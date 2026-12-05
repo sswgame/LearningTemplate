@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/PlaybackSegment.h"
 
 #include "Engine/Base/LoopMode.h"
@@ -55,7 +56,8 @@ namespace sw
     /**
      * @class SequencePlayer
      * @brief 시퀀스의 재생 위치를 정수 틱(`kSequenceTicksPerFrame`)으로 진행합니다. 오브젝트에 적용하는 일은 하지 않는다(`SequenceTimelineUtil`).
-     * @details 위치가 정수라 반복 · 긴 재생 · 느린 속도에서도 프레임이 어긋나지 않는다(예전 `float32` 초 누적의 자리). 갱신마다 `dt × fps × |속도|` 를 틱으로 반올림해 더한다.
+     * @details 위치가 정수라 반복 · 긴 재생 · 느린 속도에서도 프레임이 어긋나지 않는다. 갱신마다 `dt × fps × |속도|` 틱을 더하고, 정수가 안 된 몫은
+     *          다음 갱신으로 넘긴다(`_tickCarry`). 몫을 버리면 한 갱신이 0.5 틱 아래인 느린 재생은 멈추고, 상수 소수 몫이 늘 한쪽으로 반올림돼 속도가 틀린다.
      *          범위 `[시작, 끝]` 의 위치 `p` 에서 프레임은 `floor(p / 960)` 이고, 시작에서 끝까지 `(끝 − 시작) / fps / |속도|` 초가 걸린다.
      */
     class SW_API SequencePlayer
@@ -63,8 +65,6 @@ namespace sw
     public:
         SequencePlayer();
 
-        /** @brief JSON 시퀀스를 로드합니다. 재생 범위는 그 시퀀스 전체로 돌아간다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 이미 파싱된 에셋을 설정합니다. 재생 범위는 그 시퀀스 전체로 돌아간다. */
         void setAsset( const SequenceAsset& asset );
 
@@ -75,7 +75,11 @@ namespace sw
         void stop();
         void pause();
         void resume();
-        /** @brief 시간을 나아가게 하고 이번에 지난 구간을 돌려줍니다. 재생 중이 아니거나 일시정지면 빈 갱신입니다. 반복이 아닌데 끝에 닿으면 재생을 멈춘다. */
+        /**
+         * @brief 시간을 나아가게 하고 이번에 지난 구간을 돌려줍니다. 재생 중이 아니거나 일시정지면 빈 갱신입니다. 반복이 아닌데 끝에 닿으면 재생을 멈춘다.
+         * @details 0 이하 · 유한하지 않은 @p deltaSeconds 는 빈 갱신이다. 한 갱신의 진행은 범위 두 바퀴 + 나머지로 줄인다. 통째로 지난 바퀴는 평가하지 않으니
+         *          (`SequencePlaybackStep`) 바퀴 안의 위치만 지키면 되고, 줄이지 않으면 멈춘 프레임 뒤의 큰 dt 가 틱 위치를 넘치게 한다.
+         */
         [[nodiscard]] SequencePlaybackStep update( float32 deltaSeconds );
         /** @brief `play` 직후의 첫 적용이 볼 갱신입니다(처음 프레임의 이벤트까지 — 처음 프레임 하나 바깥에서 들어온 구간). */
         [[nodiscard]] SequencePlaybackStep getStartStep() const;
@@ -85,7 +89,9 @@ namespace sw
          */
         [[nodiscard]] SequencePlaybackStep skipToEnd();
 
-        void setFramesPerSecond( float32 fps );
+        /** @brief 초당 프레임입니다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). 부르는 쪽은 `setPlayRate` 처럼 재생을 시작하지 않는다. */
+        [[nodiscard]] bool setFramesPerSecond( float32 fps );
+        float32            getFramesPerSecond() const { return _framesPerSecond; }
         /** @brief 재생 속도의 크기입니다(언리얼 `SetPlayRate`). 방향은 `play` 의 `PlayDirection` 이 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
@@ -107,7 +113,7 @@ namespace sw
         bool  isPaused() const { return _bPaused == SW_TRUE; }
 
         /**
-         * @brief 재생 진행(틱 위치 · 방향 · 왕복 뒤집힘 · 재생 · 일시정지 · 재생 범위)을 쓰고 읽습니다. 에셋 · 속도 · 반복 · fps 는 주인의 칸이 정해 싣지 않는다.
+         * @brief 재생 진행(틱 위치 · 넘긴 틱 몫 · 방향 · 왕복 뒤집힘 · 재생 · 일시정지 · 재생 범위)을 쓰고 읽습니다. 에셋 · 속도 · 반복 · fps 는 주인의 칸이 정해 싣지 않는다.
          * @details 읽기는 지금 에셋의 범위 안인지 보고 모두 맞을 때만 옮긴다(반쯤 읽은 진행을 남기지 않는다). 에셋을 먼저 열어 둔 뒤 읽는다.
          */
         void serializeState( StateIO& io );
@@ -120,10 +126,13 @@ namespace sw
         void resetToAsset();
         /** @brief 틱 위치 @p ticks 의 프레임입니다(내림). */
         static int32 toFrame( int64 ticks );
+        /** @brief 넘긴 틱 몫을 비웁니다. 위치를 옮길 때마다 부른다(옮긴 위치에 앞 진행의 몫을 더하지 않는다). */
+        void resetTickCarry();
 
     private:
         SequenceAsset          _asset;
         int64                  _positionTicks;
+        RateAccumulator        _tickCarry; ///< 아직 틱이 안 된 진행 + 0.5(꺼낼 때 가까운 정수로 반올림되게 둔 기준점)
         float32                _framesPerSecond;
         float32                _playRate;
         int32                  _rangeStart;

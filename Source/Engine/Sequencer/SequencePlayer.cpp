@@ -32,6 +32,7 @@ namespace sw
     SequencePlayer::SequencePlayer()
         : _asset{}
         , _positionTicks{ 0 }
+        , _tickCarry{}
         , _framesPerSecond{ 30.0f }
         , _playRate{ 1.0f }
         , _rangeStart{ 0 }
@@ -44,14 +45,6 @@ namespace sw
         , _reserved{ 0 }
     {
         resetToAsset();
-    }
-
-    bool SequencePlayer::loadFromAsset( const AssetID& assetID )
-    {
-        const bool bLoaded = _asset.loadFromAsset( assetID );
-        // 에셋을 바꾼 뒤에 범위를 다시 잡는다 — 앞 에셋의 범위가 남으면 새 에셋의 프레임 밖을 재생한다.
-        resetToAsset();
-        return bLoaded;
     }
 
     void SequencePlayer::setAsset( const SequenceAsset& asset )
@@ -74,6 +67,12 @@ namespace sw
         return static_cast<int32>( frame );
     }
 
+    void SequencePlayer::resetTickCarry()
+    {
+        _tickCarry.reset();
+        _tickCarry.add( 0.5f );
+    }
+
     bool SequencePlayer::isReversed() const
     {
         const bool bReverse = _direction == PlayDirection::Reverse;
@@ -85,8 +84,9 @@ namespace sw
         _direction         = direction;
         _bPingPongReversed = SW_FALSE;
         _positionTicks     = static_cast<int64>( direction == PlayDirection::Reverse ? _rangeEnd : _rangeStart ) * kSequenceTicksPerFrame;
-        _bPlaying          = SW_TRUE;
-        _bPaused           = SW_FALSE;
+        resetTickCarry();
+        _bPlaying = SW_TRUE;
+        _bPaused  = SW_FALSE;
     }
 
     void SequencePlayer::playFromFrame( int32 frame, PlayDirection direction )
@@ -100,7 +100,8 @@ namespace sw
 
     void SequencePlayer::stop()
     {
-        _positionTicks     = static_cast<int64>( _rangeStart ) * kSequenceTicksPerFrame;
+        _positionTicks = static_cast<int64>( _rangeStart ) * kSequenceTicksPerFrame;
+        resetTickCarry();
         _bPlaying          = SW_FALSE;
         _bPaused           = SW_FALSE;
         _bPingPongReversed = SW_FALSE;
@@ -130,8 +131,9 @@ namespace sw
 
     SequencePlaybackStep SequencePlayer::skipToEnd()
     {
-        const int32 frameBefore   = getCurrentFrame();
-        _positionTicks            = static_cast<int64>( isReversed() ? _rangeStart : _rangeEnd ) * kSequenceTicksPerFrame;
+        const int32 frameBefore = getCurrentFrame();
+        _positionTicks          = static_cast<int64>( isReversed() ? _rangeStart : _rangeEnd ) * kSequenceTicksPerFrame;
+        resetTickCarry();
         _bPlaying                 = SW_FALSE;
         _bPaused                  = SW_FALSE;
         SequencePlaybackStep step = SequencePlaybackStep::makeEmpty( getCurrentFrame() );
@@ -143,7 +145,7 @@ namespace sw
     SequencePlaybackStep SequencePlayer::update( float32 deltaSeconds )
     {
         const int32 frameBefore = getCurrentFrame();
-        if ( _bPlaying == SW_FALSE || _bPaused == SW_TRUE || ( deltaSeconds > 0.0f ) == false )
+        if ( _bPlaying == SW_FALSE || _bPaused == SW_TRUE || MathUtil::isFinite( deltaSeconds ) == false || deltaSeconds <= 0.0f )
             return SequencePlaybackStep::makeEmpty( frameBefore );
 
         SequencePlaybackStep step        = SequencePlaybackStep::makeEmpty( frameBefore );
@@ -157,9 +159,15 @@ namespace sw
             return step;
         }
 
-        const float64 deltaTicks = static_cast<float64>( deltaSeconds ) * static_cast<float64>( _framesPerSecond ) * static_cast<float64>( MathUtil::abs( _playRate ) ) *
-                                   static_cast<float64>( kSequenceTicksPerFrame );
-        const int64 advance = MathUtil::roundToInt<int64>( deltaTicks );
+        float64 deltaTicks = static_cast<float64>( deltaSeconds ) * static_cast<float64>( _framesPerSecond ) * static_cast<float64>( MathUtil::abs( _playRate ) ) *
+                             static_cast<float64>( kSequenceTicksPerFrame );
+        // 두 바퀴(반복 · 왕복 모두의 주기 배수) 넘는 진행은 그 주기의 나머지로 줄인다. 바퀴 안의 위치는 같고 틱 위치가 넘치지 않는다.
+        const float64 periodTicks = static_cast<float64>( 2 * lengthTicks );
+        if ( deltaTicks > periodTicks )
+            deltaTicks = periodTicks + MathUtil::fmod( deltaTicks, periodTicks );
+        const float64 wholeTicks = MathUtil::floor( deltaTicks );
+        _tickCarry.add( static_cast<float32>( deltaTicks - wholeTicks ) );
+        const int64 advance = static_cast<int64>( wholeTicks ) + _tickCarry.takeWhole();
         if ( advance <= 0 )
             return step;
 
@@ -217,14 +225,15 @@ namespace sw
         return step;
     }
 
-    void SequencePlayer::setFramesPerSecond( float32 fps )
+    bool SequencePlayer::setFramesPerSecond( float32 fps )
     {
         if ( MathUtil::isFinite( fps ) == false || fps <= 0.0f )
         {
             SW_LOG_ERROR_ID( "SequencePlayer.FramesPerSecondInvalid", "Sequence frames per second must be above 0 (got %#) - keeping %#", fps, _framesPerSecond );
-            return;
+            return false;
         }
         _framesPerSecond = fps;
+        return true;
     }
 
     bool SequencePlayer::setPlayRate( float32 playRate )
@@ -256,11 +265,13 @@ namespace sw
     {
         const int32 clamped = MathUtil::clamp( frame, _rangeStart, _rangeEnd );
         _positionTicks      = static_cast<int64>( clamped ) * kSequenceTicksPerFrame;
+        resetTickCarry();
     }
 
     void SequencePlayer::serializeState( StateIO& io )
     {
         int64         position   = _positionTicks;
+        float32       tickCarry  = _tickCarry.getFraction();
         int32         rangeStart = _rangeStart;
         int32         rangeEnd   = _rangeEnd;
         PlayDirection direction  = _direction;
@@ -268,6 +279,7 @@ namespace sw
         uint8         bPaused    = _bPaused;
         uint8         bReversed  = _bPingPongReversed;
         io.value( position );
+        io.value( tickCarry );
         io.value( rangeStart );
         io.value( rangeEnd );
         io.enumValue( direction, PlayDirection::Reverse );
@@ -278,9 +290,12 @@ namespace sw
             return;
         const bool bRangeInside    = _asset._frameMin <= rangeStart && rangeStart <= rangeEnd && rangeEnd <= _asset._frameMax;
         const bool bPositionInside = static_cast<int64>( rangeStart ) * kSequenceTicksPerFrame <= position && position <= static_cast<int64>( rangeEnd ) * kSequenceTicksPerFrame;
-        if ( io.check( bRangeInside && bPositionInside ) == false )
+        const bool bCarryInside    = 0.0f <= tickCarry && tickCarry < 1.0f; // NaN 도 거른다
+        if ( io.check( bRangeInside && bPositionInside && bCarryInside ) == false )
             return;
-        _positionTicks     = position;
+        _positionTicks = position;
+        _tickCarry.reset();
+        _tickCarry.add( tickCarry );
         _rangeStart        = rangeStart;
         _rangeEnd          = rangeEnd;
         _direction         = direction;

@@ -125,12 +125,9 @@ namespace sw
 {
     bool SequenceAsset::loadFromAsset( const AssetID& assetID )
     {
-        // 빈 id 는 "시퀀스 없음" 이다 — 읽기 오류로 알리지 않는다.
+        // 빈 id 는 "시퀀스 없음" 이라 읽기 오류로 알리지 않는다. 다른 실패와 같이 에셋은 그대로 둔다(비우려면 `SequenceAsset{}` 를 대입한다).
         if ( assetID.view().empty() )
-        {
-            *this = SequenceAsset{};
             return false;
-        }
         return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 

@@ -2,6 +2,7 @@
 // 정수 틱 재생(속도 · 역방향 · 반복 · 왕복 · 범위 · 건너뛰기)과 발화 규칙(문턱을 지날 때마다 한 번).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/AnimationClip.h"
@@ -346,7 +347,7 @@ SW_TEST_CASE( SequencePlaybackTest, PausedPlayerStepsOverNothing )
     asset._frameMax = 30;
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
     const SequencePlaybackStep moved = player.update( 0.55f );
     SW_REQUIRE_TRUE( moved._previousFrame < moved._frame );
@@ -411,7 +412,7 @@ SW_TEST_CASE( SequencePlaybackTest, ForwardFiresEveryEventOnce )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
     vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
@@ -433,7 +434,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseFiresEveryEventOnceFromTheEnd )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play( PlayDirection::Reverse );
     SW_EXPECT_TRUE( player.isReversed() );
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
@@ -456,7 +457,7 @@ SW_TEST_CASE( SequencePlaybackTest, LargeStepFiresEveryCrossedEventOnce )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
     const vector<int32> listFired = Util::collectFired( asset, player.update( 5.0f ) ); // 5 · 10 을 한 번에 지나 끝난다
@@ -473,7 +474,7 @@ SW_TEST_CASE( SequencePlaybackTest, LoopWrapFiresTheBoundaryEventsOnce )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.setLoopMode( LoopMode::Loop );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
@@ -498,7 +499,7 @@ SW_TEST_CASE( SequencePlaybackTest, PingPongTurnsOnceAtEachEnd )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.setLoopMode( LoopMode::PingPong );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
@@ -529,7 +530,7 @@ SW_TEST_CASE( SequencePlaybackTest, PlayRateScalesTheUpdatesToTheEnd )
     {
         SequencePlayer player;
         player.setAsset( asset );
-        player.setFramesPerSecond( 30.0f );
+        SW_REQUIRE_TRUE( player.setFramesPerSecond( 30.0f ) );
         SW_REQUIRE_TRUE( player.setPlayRate( rate ) );
         player.play();
         int32 updateCount = 0;
@@ -562,7 +563,7 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     SW_REQUIRE_TRUE( player.setPlaybackRange( 3, 7 ) );
     SW_EXPECT_FALSE( player.setPlaybackRange( 7, 3 ) );
     SW_EXPECT_FALSE( player.setPlaybackRange( 0, 11 ) );
@@ -588,7 +589,7 @@ SW_TEST_CASE( SequencePlaybackTest, SkipToEndJumpsWithoutFiring )
     SequenceAsset  asset = Util::makeEventSequence();
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play();
     (void)player.update( 0.15f );
     const SequencePlaybackStep jump = player.skipToEnd();
@@ -610,7 +611,7 @@ SW_TEST_CASE( SequencePlaybackTest, IntegerTicksDoNotDrift )
     asset._frameMax = 30;
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 30.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 30.0f ) );
     player.setLoopMode( LoopMode::Loop );
     player.play();
     for ( int32 tick = 0; tick < 590; ++tick )
@@ -641,7 +642,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
     }
     SequencePlayer player;
     player.setAsset( asset );
-    player.setFramesPerSecond( 10.0f );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 10.0f ) );
     player.play( PlayDirection::Reverse );
     vector<SequenceCameraSignal> listSignal;
     SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.getStartStep(), listSignal );
@@ -904,4 +905,128 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStoppedStateDoesNotAutoPlay )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pHero->isActive() );
     manager.endPlay();
+}
+
+/** @brief [SequencePlaybackTest] 정수가 안 된 틱 몫을 다음 갱신으로 넘긴다. 갱신 하나가 0.4 틱인 느린 재생도 나아가고, 2.6 틱 갱신이 3 틱으로 반올림돼 빨라지지 않는다 */
+SW_TEST_CASE( SequencePlaybackTest, TickFractionCarriesOverUpdates )
+{
+    SequenceAsset asset;
+    asset._frameMin = 0;
+    asset._frameMax = 30;
+    SequencePlayer slow;
+    slow.setAsset( asset );
+    SW_REQUIRE_TRUE( slow.setFramesPerSecond( 30.0f ) );
+    SW_REQUIRE_TRUE( slow.setPlayRate( 0.002f ) ); // 1/144 초에 0.4 틱
+    slow.play();
+    for ( int32 tick = 0; tick < 3000; ++tick )
+    {
+        (void)slow.update( 1.0f / 144.0f );
+    }
+    SW_EXPECT_EQUAL( 1, slow.getCurrentFrame() ); // 1200 틱
+
+    SequencePlayer biased;
+    biased.setAsset( asset );
+    SW_REQUIRE_TRUE( biased.setFramesPerSecond( 30.0f ) );
+    SW_REQUIRE_TRUE( biased.setPlayRate( 0.013f ) ); // 1/144 초에 2.6 틱이라 28800 틱 끝까지 약 11077 번
+    biased.play();
+    int32 updateCount = 0;
+    while ( biased.isPlaying() && updateCount < 20000 )
+    {
+        (void)biased.update( 1.0f / 144.0f );
+        ++updateCount;
+    }
+    SW_EXPECT_TRUE( 11070 <= updateCount && updateCount <= 11085 ); // 몫을 버리면 3 틱씩 9600 번에 끝난다
+}
+
+/** @brief [SequencePlaybackTest] 무한대 dt 는 빈 갱신이고, 아주 큰 진행은 바퀴 안 위치로 줄여 틱 위치가 넘치지 않는다 */
+SW_TEST_CASE( SequencePlaybackTest, HugeOrInfiniteDeltaStaysInRange )
+{
+    SequenceAsset asset;
+    asset._frameMin = 0;
+    asset._frameMax = 30;
+    SequencePlayer player;
+    player.setAsset( asset );
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 30.0f ) );
+    player.setLoopMode( LoopMode::Loop );
+    player.play();
+    const SequencePlaybackStep infinite = player.update( std::numeric_limits<float32>::infinity() );
+    SW_EXPECT_EQUAL( 0u, infinite._segmentCount );
+    SW_EXPECT_EQUAL( 0, player.getCurrentFrame() );
+
+    SW_REQUIRE_TRUE( player.setPlayRate( 1e30f ) );
+    for ( int32 tick = 0; tick < 4; ++tick )
+    {
+        (void)player.update( 1e30f );
+        SW_EXPECT_TRUE( 0 <= player.getCurrentFrame() && player.getCurrentFrame() <= 30 );
+    }
+    SW_EXPECT_TRUE( player.isPlaying() );
+
+    player.setLoopMode( LoopMode::PingPong );
+    (void)player.update( 1e30f );
+    SW_EXPECT_TRUE( 0 <= player.getCurrentFrame() && player.getCurrentFrame() <= 30 );
+    player.setLoopMode( LoopMode::Once );
+    (void)player.update( 1e30f );
+    SW_EXPECT_FALSE( player.isPlaying() );
+}
+
+/** @brief [SequencePlaybackTest] fps 0 이하는 거절하고(false) 앞 값을 남긴다. 컴포넌트 시작이 이 결과로 재생을 막는다 */
+SW_TEST_CASE( SequencePlaybackTest, InvalidFramesPerSecondIsRejected )
+{
+    SW_EXPECT_LOG( "SequencePlayer.FramesPerSecondInvalid" );
+    SequencePlayer player;
+    SW_REQUIRE_TRUE( player.setFramesPerSecond( 24.0f ) );
+    SW_EXPECT_FALSE( player.setFramesPerSecond( 0.0f ) );
+    SW_EXPECT_NEAR( 24.0f, player.getFramesPerSecond(), 1e-6f );
+}
+
+/** @brief [SequencePlaybackTest] 읽기에 실패한 시퀀스는 지금 시퀀스와 재생을 바꾸지 않는다. 빈 id 도 에셋을 비우지 않는다 */
+SW_TEST_CASE( SequencePlaybackTest, FailedLoadKeepsTheCurrentSequence )
+{
+    using Util          = SequencePlaybackTestUtil;
+    SequenceAsset asset = Util::makeMoveSequence( SequenceFinishPolicy::KeepState );
+    SW_EXPECT_FALSE( asset.loadFromAsset( AssetID{} ) );
+    SW_EXPECT_EQUAL( 10, asset._frameMax );
+
+    SW_EXPECT_LOG( "Xml.FileNotFound" );
+    SW_EXPECT_LOG( "SequencePlayer.SequenceCouldNotLoaded" );
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( asset );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+    pPlayer->play();
+    Util::update( manager, *pPlayer, 0.1f );
+    const int32 frame = pPlayer->getCurrentFrame();
+    pPlayer->setSequencePath( "engine/sequences/missing_for_test.seq.xml" );
+    SW_EXPECT_TRUE( pPlayer->isPlaying() );
+    SW_EXPECT_EQUAL( frame, pPlayer->getCurrentFrame() );
+    SW_EXPECT_EQUAL( 10, pPlayer->getAsset()._frameMax );
+}
+
+/** @brief [SequencePlaybackTest] 원격 재생(서버가 쥔 재생)의 건너뛰기는 요청만 남기고 재생을 바꾸지 않는다. 로컬 재생은 바로 끝난다 */
+SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenSkipOnlyRequests )
+{
+    using Util = SequencePlaybackTestUtil;
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::KeepState ) );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+
+    pPlayer->setRemoteDriven( true );
+    pPlayer->play();
+    SW_EXPECT_TRUE( pPlayer->requestSkip() );
+    SW_EXPECT_TRUE( pPlayer->isPlaying() );
+    SW_EXPECT_TRUE( pPlayer->consumeSkipRequest() );
+    SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
+    SW_EXPECT_TRUE( pPlayer->skipToEnd() ); // 서버가 보낸 끝
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
+
+    pPlayer->setRemoteDriven( false );
+    pPlayer->play();
+    SW_EXPECT_TRUE( pPlayer->requestSkip() );
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
 }
