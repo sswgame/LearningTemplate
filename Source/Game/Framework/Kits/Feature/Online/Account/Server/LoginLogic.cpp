@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -29,7 +30,9 @@ namespace sw
             static constexpr utf8 kRecommendedBuildKey[] = "account.recommended_build.";
             static constexpr utf8 kStoreURLKey[]         = "account.store_url.";
             static constexpr utf8 kAttemptKeyPrefix[]    = "login/attempt/";
+            static constexpr utf8 kPairKeyPrefix[]       = "login/pair/";
             static constexpr utf8 kNonceKeyPrefix[]      = "login/nonce/";
+            static constexpr utf8 kLimitSaltLabel[]      = "sw-login-limit-salt-v1";
 
             /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
             struct SessionRefLess
@@ -65,6 +68,7 @@ namespace sw
         LoginOperation    _operation{ LoginOperation::Login };
         LoginRevokeReason _revokeReason{ LoginRevokeReason::Administrative };
         Secret32          _deviceSecret{};
+        string            _attemptPairKey{}; ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
         uint8             _bUpdateRecommended{ SW_FALSE };
     };
 
@@ -105,7 +109,6 @@ namespace sw
         struct LoginChallengeRead
         {
             PasswordHashChallenge _challenge{};
-            LoginGrant            _grant{};
             LoginServiceResult    _result{ LoginResult::Ok };
         };
 
@@ -254,12 +257,12 @@ namespace sw
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
             static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings,
-                                                        const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds now )
+                                                        const LoginTicketAuthority& authority, const string& loginName )
             {
                 LoginStoreResult   unused;
                 LoginStoreLogic    logic{ connection, crypto, settings, authority, unused };
                 LoginChallengeRead read;
-                read._result = logic.readLoginChallenge( loginName, now, read._challenge, read._grant );
+                read._result = logic.readLoginChallenge( loginName, read._challenge );
                 return read;
             }
 
@@ -307,6 +310,7 @@ namespace sw
         , _remoteRevokeBuffer{}
         , _completionBuffer{}
         , _ticketAuthority{}
+        , _limitSalt{}
         , _settings{}
         , _registeredPlatformProvider{ "LoginLogicPlatformProvider", RegistrationOrder::Insertion, true }
         , _verifications{}
@@ -352,6 +356,10 @@ namespace sw
         _settings = settings;
         _revocationScanJob.setPeriod( settings._revocationScanMs );
         _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
+        // 시도 키의 주소 소금은 티켓 주 키에서 뽑는다. 서버 모두 같은 주 키를 가지므로 같은 주소가 같은 캐시 키로 모인다.
+        if ( crypto.computeKeyedHash( arrTicketMasterKey, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
+                                      static_cast<int32>( sizeof( LoginLogicInternal::kLimitSaltLabel ) - 1 ), _limitSalt.reveal(), Secret32::kSize ) == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the login service could not derive the login attempt key salt" } );
         _mapClientToAttemptBucket.initialize( settings._attemptBurst, settings._attemptRefillMs, kMaxTrackedClientCount );
         return {};
     }
@@ -370,6 +378,7 @@ namespace sw
         _mapHashJobToCall.clear();
         _uniqueSetAbandonedTag.clear();
         _ticketAuthority.shutdown();
+        _limitSalt.secureZero();
         _mapAccountToSession.clear();
         _mapAccountToIdentity.clear();
         _mapNameKeyToAccount.clear();
@@ -493,6 +502,42 @@ namespace sw
         _cacheReplyOwner = pRouter->openReplyOwner();
     }
 
+    bool LoginLogic::tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const
+    {
+        // 원격 주소는 비밀 소금과 함께 해시해 키에 남기지 않는다(IPv4 는 `NetAddress::makeLimitKey` 가 주소를 그대로 담는다). 이름도 같이 넣어 키에서 보이지 않는다.
+        if ( _pCrypto == nullptr || nameKey.size() > static_cast<size_t>( LoginConstant::kMaxLoginNameSize ) )
+            return false;
+        uint8 arrInfo[sizeof( uint64 ) + LoginConstant::kMaxLoginNameSize];
+        ByteOrderCodec::writeUint64( arrInfo, clientKey );
+        if ( nameKey.empty() == false )
+            Memory::copy( arrInfo + sizeof( uint64 ), nameKey.data(), nameKey.size() );
+        uint8 arrDigest[2 * sizeof( uint64 )];
+        if ( _pCrypto->computeKeyedHash( _limitSalt.reveal(), Secret32::kSize, arrInfo, static_cast<int32>( sizeof( uint64 ) + nameKey.size() ), arrDigest, sizeof( arrDigest ) ) == false )
+            return false;
+        StringBuilder<constant::buffer::kMax64> key;
+        key.appendFormat( "%#%#%#", pPrefix, ServiceKeyUtil::makeHex64( ByteOrderCodec::readUint64( arrDigest ) ),
+                          ServiceKeyUtil::makeHex64( ByteOrderCodec::readUint64( arrDigest + sizeof( uint64 ) ) ) );
+        outKey = string( key.view() );
+        return true;
+    }
+
+    template <typename TContinue>
+    void LoginLogic::recordAttemptInWindow( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
+    {
+        _pRouter->submit( CacheRequest::makeIncrement( key, 1, window ), _cacheReplyOwner, [this, limit, window, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
+        {
+            const bool bOverLimit = reply._result == ServiceStoreResult::Ok && reply._integer > limit;
+            if ( bOverLimit == false )
+            {
+                onAllowed(); // 캐시에 닿지 못했으면(Unavailable) 이 서버의 버킷만으로 막는다
+                return;
+            }
+            LoginGrant limited    = grant;
+            limited._retryAfterMs = window; // 창이 끝날 때까지 — 위 끝이다
+            pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
+        } );
+    }
+
     template <typename TContinue>
     void LoginLogic::validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
     {
@@ -501,20 +546,13 @@ namespace sw
             onAllowed();
             return;
         }
-        StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#%#", LoginLogicInternal::kAttemptKeyPrefix, ServiceKeyUtil::makeHex64( clientKey ) );
-        _pRouter->submit( CacheRequest::makeIncrement( key.view(), 1, _settings._sharedAttemptWindow ), _cacheReplyOwner, [this, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
+        string key;
+        if ( tryMakeLimitKey( LoginLogicInternal::kAttemptKeyPrefix, clientKey, string_view{}, key ) == false )
         {
-            const bool bOverLimit = reply._result == ServiceStoreResult::Ok && reply._integer > _settings._sharedAttemptLimit;
-            if ( bOverLimit == false )
-            {
-                onAllowed(); // 캐시에 닿지 못했거나 맡기지 못했으면(Unavailable) 이 서버의 버킷만으로 막는다
-                return;
-            }
-            LoginGrant limited    = grant;
-            limited._retryAfterMs = _settings._sharedAttemptWindow; // 창이 끝날 때까지 — 위 끝이다
-            pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
-        } );
+            pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
+            return;
+        }
+        recordAttemptInWindow( key, _settings._sharedAttemptLimit, _settings._sharedAttemptWindow, operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
     }
 
     void LoginLogic::issueLoginNonce( uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
@@ -601,8 +639,29 @@ namespace sw
         input._credential         = credential;
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
-        validateSharedAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, admission = *admission, input = std::move( input )]() mutable
-        { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
+        // (이름, 주소) 쌍마다 `_lockoutMs` 창에 `_maxFailedCount` 번까지 해시한다. 계정을 잠그지 않으므로 다른 주소의 본인은 막히지 않고,
+        // 없는 이름도 같은 셈 · 같은 답(kRateLimited)이라 계정 열거가 안 된다. 한 주소가 이름을 바꿔 가며 훑는 것은 주소 버킷 · 주소 창이 막는다.
+        string nameKey;
+        if ( LoginStoreLogic::normalizeLoginName( credential._loginName, nameKey ) == false )
+            nameKey.clear(); // 규칙 밖 이름은 저장소가 없는 이름으로 답한다. 주소마다 한 셈으로 모은다
+        if ( _pRouter != nullptr && tryMakeLimitKey( LoginLogicInternal::kPairKeyPrefix, clientKey, nameKey, input._attemptPairKey ) == false )
+        {
+            input._credential._password.secureZero();
+            pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), buildGrant );
+            return;
+        }
+        validateSharedAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, admission = *admission, buildGrant, requestTag, input = std::move( input )]() mutable
+        {
+            if ( input._attemptPairKey.empty() )
+            {
+                (void)submitPasswordCall( admission, std::move( input ) ); // 캐시 없는 단위 테스트 구성이다(키트는 캐시를 요구한다)
+                return;
+            }
+            const string pairKey = input._attemptPairKey;
+            recordAttemptInWindow( pairKey, _settings._maxFailedCount, _settings._lockoutMs, LoginOperation::Login, requestTag, buildGrant,
+                                   [this, admission, input = std::move( input )]() mutable
+            { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
+        } );
     }
 
     void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
@@ -892,9 +951,8 @@ namespace sw
         ILoginCrypto*               pCrypto    = _pCrypto;
         const LoginTicketAuthority* pAuthority = &_ticketAuthority;
         const string                loginName  = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
-        const UnixMilliseconds      now        = callIt->second->_input._now;
-        _store.submit( [pCrypto, pAuthority, settings = _settings, loginName, now]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName, now ); },
+        _store.submit( [pCrypto, pAuthority, settings = _settings, loginName]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName ); },
                        [this, callID]( LoginChallengeRead& read )
         {
             const auto readIt = _mapPasswordCall.find( callID );
@@ -905,7 +963,6 @@ namespace sw
             {
                 LoginCompletion completion = LoginStoreRun::makePasswordCompletion( call );
                 completion._result         = read._result != LoginResult::Ok ? read._result : LoginServiceResult::fail( OnlineError::kUnavailable );
-                completion._grant          = read._grant;
                 finishPasswordCall( callID, std::move( completion ), LoginStoreResult{} );
                 return;
             }
@@ -1036,6 +1093,9 @@ namespace sw
             completion._grant._storeURL           = call._input._storeURL;
         }
         call._input._credential._password.secureZero();
+        // 맞는 비밀번호로 들어왔으면 그 쌍의 셈을 지운다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않게 한다.
+        if ( completion._result == LoginResult::Ok && call._input._attemptPairKey.empty() == false && _pRouter != nullptr )
+            _pRouter->submit( CacheRequest::makeErase( call._input._attemptPairKey ), _cacheReplyOwner, []( const CacheReply& ) {} );
         _mapPasswordCall.erase( callIt );
         applyCompletion( std::move( completion ), serviceResult );
     }

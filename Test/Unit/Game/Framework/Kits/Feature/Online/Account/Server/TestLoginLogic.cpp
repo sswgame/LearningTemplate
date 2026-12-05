@@ -214,6 +214,76 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
     SW_EXPECT_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
 }
 
+/** @brief [LoginLogicTest] 공격 주소에서 남의 이름으로 틀린 비밀번호를 쌓으면 그 (이름, 주소) 쌍만 막히고(kRateLimited), 다른 주소의 본인은 들어온다. 계정은 잠기지 않는다 */
+SW_TEST_CASE( LoginLogicTest, PairLimitDoesNotLockTheOwnerOut )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    constexpr uint64      kAttackerKey = 9001;
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    for ( int32 attempt = 0; attempt < rig._service.getSettings()._maxFailedCount; ++attempt )
+    {
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    }
+    const LoginCompletion blocked = rig.login( "ALICE", AccountClientInfo{}, kAttackerKey, "password123" ); // 정규형이 같은 이름은 같은 쌍이다
+    SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( blocked._grant._retryAfterMs == rig._service.getSettings()._lockoutMs );
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+}
+
+/** @brief [LoginLogicTest] 있는 이름과 없는 이름은 틀릴 때도, 쌍이 막힐 때도 같은 답(결과 · 기다릴 시간)이다. 막힌 쌍이 있는 계정의 표시가 되지 않는다 */
+SW_TEST_CASE( LoginLogicTest, KnownAndUnknownNamesAnswerAlike )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    constexpr uint64 kKnownKey   = 9101;
+    constexpr uint64 kUnknownKey = 9102;
+    for ( int32 attempt = 0; attempt <= rig._service.getSettings()._maxFailedCount; ++attempt )
+    {
+        const LoginCompletion known   = rig.login( "alice", AccountClientInfo{}, kKnownKey, "wrong pass!" );
+        const LoginCompletion unknown = rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" );
+        SW_EXPECT_TRUE( known._result._result == unknown._result._result && known._result._errorCode == unknown._result._errorCode );
+        SW_EXPECT_TRUE( known._grant._retryAfterMs == unknown._grant._retryAfterMs );
+    }
+    SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" )._result.hasError( OnlineError::kRateLimited ) ); // 없는 이름도 센다
+}
+
+/** @brief [LoginLogicTest] 맞는 비밀번호로 들어오면 그 쌍의 셈이 지워진다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않는다 */
+SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsThePairCount )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    const int32 maxFailedCount = rig._service.getSettings()._maxFailedCount;
+    for ( int32 attempt = 0; attempt + 1 < maxFailedCount; ++attempt )
+    {
+        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    }
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
+}
+
+/** @brief [LoginLogicTest] 한 주소가 이름을 바꿔 가며 훑으면 쌍마다 셈이 새로 시작해도 주소 창(서버 전체)이 막는다. 다른 주소는 그대로 들어온다 */
+SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
+{
+    MemoryServiceDatabase database;
+    LoginLogicDesc        settings = makeLoginLogicSettings();
+    settings._attemptBurst         = 100; // 이 서버의 버킷이 아니라 서버 사이에 나누는 주소 창이 막는 것을 본다
+    settings._sharedAttemptLimit   = 3;
+    settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
+    LoginFixture rig( database, settings );
+    constexpr uint64 kAttackerKey = 9201;
+    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( rig.login( "bob_1", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( rig.login( "bob_2", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( rig.login( "bob_3", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    const LoginCompletion swept = rig.login( "bob_4", AccountClientInfo{}, kAttackerKey, "wrong pass!" );
+    SW_EXPECT_TRUE( swept._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( swept._grant._retryAfterMs == settings._sharedAttemptWindow );
+    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+}
+
 /** @brief [LoginLogicTest] 서버가 스스로 만드는 시드 계정은 시도 제한을 쓰지 않는다 — 많이 넣어도 빠지지 않는다 */
 SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
 {

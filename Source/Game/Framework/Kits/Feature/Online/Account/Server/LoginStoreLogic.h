@@ -141,11 +141,13 @@ namespace sw
         LoginServiceResult registerAccount( const LoginCredential& credential, const PasswordHashRecord& prepared, uint64* pOutAccountID );
         /** @brief 새 비밀번호를 받는 요청(가입 · 연동)의 이름 · 비밀번호 형식을 봅니다. 해시를 맡기기 전에 서비스 스레드가 부른다(형식 밖 입력에 해시를 치르지 않는다). */
         static LoginServiceResult validateNewCredential( const LoginCredential& credential );
+        /** @brief ASCII 영숫자와 `_` 로 된 3~16자 이름을 소문자 키로 바꿉니다. 규칙에 맞지 않으면 false 입니다. 저장소 키와 서비스의 (이름, 주소) 시도 키가 같은 정규형을 쓴다. */
+        [[nodiscard]] static bool normalizeLoginName( string_view loginName, string& outKey );
         /**
-         * @brief 비밀번호 로그인의 읽기 단계입니다. Ok 면 @p outChallenge 를 해시하고 `passwordLogin` 으로 넘긴다(없는 이름도 Ok 다). 다른 값(잠금 · 저장소 문제)이면 그것이 답이다.
-         * @details 매개변수가 바뀐 계정이면 `_bRehash` 를 켠다. 잠금은 커밋 단계도 다시 본다.
+         * @brief 비밀번호 로그인의 읽기 단계입니다. Ok 면 @p outChallenge 를 해시하고 `passwordLogin` 으로 넘긴다(없는 이름도 Ok 다). 다른 값(저장소 문제)이면 그것이 답이다.
+         * @details 매개변수가 바뀐 계정이면 `_bRehash` 를 켠다.
          */
-        LoginServiceResult readLoginChallenge( string_view loginName, UnixMilliseconds now, PasswordHashChallenge& outChallenge, LoginGrant& outGrant );
+        LoginServiceResult readLoginChallenge( string_view loginName, PasswordHashChallenge& outChallenge );
         /**
          * @brief 비밀번호 로그인의 커밋 단계입니다. 다시 읽은 계정의 솔트 · 매개변수가 문제와 같으면 @p hashResult 의 해시로 확인하고 세션을 엽니다(Conflict 면 다시 읽는다).
          * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kStoreRetryLimit` 안에서).
@@ -200,8 +202,6 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity );
 
     private:
-        /** @brief 틀린 비밀번호를 세고 상한에 닿으면 잠급니다. 답은 늘 WrongCredentials(없는 계정과 같다)이고 잠금은 맞는 비밀번호에만 알립니다. */
-        LoginServiceResult recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now );
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */

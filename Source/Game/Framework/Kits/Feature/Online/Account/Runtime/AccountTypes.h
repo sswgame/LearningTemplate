@@ -103,7 +103,7 @@ namespace sw
         InvalidPassword,     ///< 가입과 연동에서 비밀번호 길이가 틀렸다. 8~128바이트여야 한다
         NameTaken,           ///< 가입에서 이미 있는 이름이다
         WrongCredentials,    ///< 없는 계정이거나 틀린 비밀번호이다. 둘을 구분하지 않는다
-        AccountLocked,       ///< 실패가 누적되어 잠겼다. `_retryAfterMs` 뒤에 다시 시도한다
+        AccountLocked,       ///< 서버가 더 내지 않는다(계정 잠금을 없앴다). 와이어 값 자리를 지키려고 남긴다. 시도가 많으면 `kRateLimited` 다
         InvalidToken,        ///< 형식이나 비밀이 틀렸거나 없는 세션이다
         Expired,             ///< 세션 수명이나 재접속 유예 시간이 지났다
         Revoked,             ///< 다른 곳에서 로그인했거나 운영 조치로 세션에서 밀려났다. 이유는 `_revokeReason` 에 있다
@@ -198,7 +198,7 @@ namespace sw
         PROPERTY( Name = "_expiresAtMs" )
         UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
         PROPERTY()
-        Duration _retryAfterMs{}; ///< AccountLocked 나 RateLimited 일 때 이만큼 뒤에 다시 시도한다
+        Duration _retryAfterMs{}; ///< RateLimited 일 때 이만큼 뒤에 다시 시도한다
         PROPERTY( Name = "_sanctionUntilMs" )
         UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanent` 이다
         PROPERTY( Name = "_deletionDueMs" )

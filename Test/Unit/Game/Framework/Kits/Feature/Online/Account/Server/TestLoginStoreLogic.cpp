@@ -117,7 +117,7 @@ namespace
             LoginStoreResult         result;
             LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
             PasswordHashChallenge    challenge;
-            const LoginServiceResult read = logic.readLoginChallenge( name, now, challenge, outGrant );
+            const LoginServiceResult read = logic.readLoginChallenge( name, challenge );
             if ( read != LoginResult::Ok )
                 return read;
             const PasswordHashResult hashResult = hashChallenge( challenge, password );
@@ -153,45 +153,19 @@ SW_TEST_CASE( LoginStoreLogicTest, WrongPasswordLooksLikeUnknownAccount )
     SW_EXPECT_TRUE( grant._token.isEmpty() );
 }
 
-/** @brief [LoginStoreLogicTest] 실패가 상한에 닿으면 맞는 비밀번호도 잠금 동안 AccountLocked 이고, 잠금이 지나면 들어온다 */
-SW_TEST_CASE( LoginStoreLogicTest, FailuresLockTheAccount )
+/** @brief [LoginStoreLogicTest] 틀린 비밀번호는 계정 레코드에 아무것도 쓰지 않는다. 몇 번을 틀려도 맞는 비밀번호는 바로 들어온다(계정 잠금이 없다 — 시도 제한은 서비스의 (이름, 주소) 창) */
+SW_TEST_CASE( LoginStoreLogicTest, FailuresDoNotTouchTheAccount )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Dave_05", "correct horse" ) == LoginResult::Ok );
-    LoginGrant grant;
-    for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
+    const uint64 commitsBefore = fixture.database.getCommitCount();
+    LoginGrant   grant;
+    for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount * 2; ++attempt )
     {
         SW_EXPECT_TRUE( fixture.login( "Dave_05", "wrong horse!", grant ) == LoginResult::WrongCredentials );
     }
-    SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::AccountLocked );
-    SW_EXPECT_TRUE( grant._retryAfterMs > sw::Duration::zero() );
-    SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNow + fixture.settings._lockoutMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::Ok );
-}
-
-/** @brief [LoginStoreLogicTest] 잠긴 계정에 틀린 비밀번호를 넣은 답은 없는 이름의 답과 같고(결과 · 다시 시도 시각) 해시도 똑같이 한 번 치른다. 다르면 잠금으로 계정이 있는지 알 수 있다 */
-SW_TEST_CASE( LoginStoreLogicTest, LockedAccountAnswersLikeUnknownAccount )
-{
-    Fixture fixture;
-    SW_REQUIRE_TRUE( fixture.registerAccount( "Dave_05", "correct horse" ) == LoginResult::Ok );
-    LoginGrant grant;
-    for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
-    {
-        (void)fixture.login( "Dave_05", "wrong horse!", grant );
-    }
-    LoginStoreResult      result;
-    LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    PasswordHashChallenge lockedChallenge;
-    PasswordHashChallenge unknownChallenge;
-    LoginGrant            lockedGrant;
-    LoginGrant            unknownGrant;
-    SW_EXPECT_TRUE( logic.readLoginChallenge( "Dave_05", kNow, lockedChallenge, lockedGrant ) == LoginResult::Ok ); // 읽기 단계는 잠금을 알리지 않고 해시로 넘긴다
-    SW_EXPECT_TRUE( logic.readLoginChallenge( "Nobody_04", kNow, unknownChallenge, unknownGrant ) == LoginResult::Ok );
-    bool                     bHashStale = false;
-    const LoginServiceResult locked     = logic.passwordLogin( lockedChallenge, fixture.hashChallenge( lockedChallenge, "wrong horse!" ), kNow, lockedGrant, bHashStale );
-    const LoginServiceResult unknown    = logic.passwordLogin( unknownChallenge, fixture.hashChallenge( unknownChallenge, "wrong horse!" ), kNow, unknownGrant, bHashStale );
-    SW_EXPECT_TRUE( locked == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( unknown == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( lockedGrant._retryAfterMs == unknownGrant._retryAfterMs );
+    SW_EXPECT_EQUAL( commitsBefore, fixture.database.getCommitCount() );
+    SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::Ok );
 }
 
 /** @brief [LoginStoreLogicTest] 받은 토큰으로 세션을 이어 받고, 로그아웃한 토큰은 더 쓰지 못한다 */
@@ -404,7 +378,7 @@ SW_TEST_CASE( LoginStoreLogicTest, UnknownNameStillPaysOneHash )
 }
 
 /**
- * @brief [LoginStoreLogicTest] 읽기와 커밋 사이에 계정이 바뀌어도(다른 시도가 실패 수를 올렸다) 솔트 · 매개변수가 같으면 커밋이 계산한 해시를 그대로 쓴다 — 다시 해시하지 않는다
+ * @brief [LoginStoreLogicTest] 읽기와 커밋 사이에 다른 로그인이 세션을 바꿔 커밋이 Conflict 여도 솔트 · 매개변수가 같으면 계산한 해시를 그대로 쓴다 — 다시 해시하지 않는다
  */
 SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
 {
@@ -414,12 +388,12 @@ SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
     PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Liam_21", kNow, challenge, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Liam_21", challenge ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
     LoginGrant other;
-    SW_EXPECT_TRUE( fixture.login( "Liam_21", "wrong horse!", other ) == LoginResult::WrongCredentials ); // 그사이 계정 레코드의 버전이 바뀐다
+    SW_EXPECT_TRUE( fixture.login( "Liam_21", "correct horse", other ) == LoginResult::Ok ); // 그사이 계정의 세션 연결이 바뀐다
     const int32 hashCount  = fixture.hasher._callCount;
     bool        bHashStale = true;
     SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::Ok );
@@ -438,7 +412,7 @@ SW_TEST_CASE( LoginStoreLogicTest, CommitAfterSaltChangeAsksForANewHash )
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
     PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Mia_22", kNow, challenge, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Mia_22", challenge ) == LoginResult::Ok );
     SW_EXPECT_TRUE( challenge._bRehash == SW_TRUE );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
@@ -447,62 +421,6 @@ SW_TEST_CASE( LoginStoreLogicTest, CommitAfterSaltChangeAsksForANewHash )
     bool bHashStale = false;
     SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) != LoginResult::Ok );
     SW_EXPECT_TRUE( bHashStale );
-}
-
-namespace
-{
-    /** @brief 첫 커밋 직전에 다른 워커의 틀린 로그인 하나를 끼워 넣는 연결입니다 — 둘이 같은 판의 계정 레코드를 읽고 겹쳐 쓴다. */
-    class RacingLoginConnection final : public IServiceStoreConnection
-    {
-    public:
-        explicit RacingLoginConnection( Fixture& fixture )
-            : _fixture{ fixture }
-        {
-        }
-
-        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
-        {
-            return _fixture.database.readRecord( table, key, outRecord );
-        }
-
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
-        {
-            return _fixture.database.listRecords( table, query, outListRecord );
-        }
-
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
-        {
-            if ( _bRaced == SW_FALSE )
-            {
-                _bRaced = SW_TRUE;
-                LoginGrant grant;
-                SW_EXPECT_TRUE( _fixture.login( "Erin_06", "wrong horse!", grant ) == LoginResult::WrongCredentials ); // 다른 워커가 먼저 센다
-            }
-            return _fixture.database.commit( transaction, pOutInfo );
-        }
-
-    private:
-        Fixture& _fixture;
-        uint8    _bRaced{ SW_FALSE };
-    };
-} // namespace
-
-/** @brief [LoginStoreLogicTest] 동시에 겹친 틀린 비밀번호도 모두 센다 — 상한 2 에서 겹친 두 번이면 잠긴다(Conflict 를 버리면 한 번만 세어 잠금을 비켜 갔다, 감사 O-14) */
-SW_TEST_CASE( LoginStoreLogicTest, RacingFailuresAreAllCounted )
-{
-    Fixture fixture;
-    fixture.settings._maxFailedCount = 2;
-    SW_REQUIRE_TRUE( fixture.registerAccount( "Erin_06", "correct horse" ) == LoginResult::Ok );
-    RacingLoginConnection racing{ fixture };
-    LoginStoreResult      storeResult;
-    LoginStoreLogic       logic( racing, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
-    LoginGrant            grant;
-    PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Erin_06", kNow, challenge, grant ) == LoginResult::Ok );
-    const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "wrong horse!" );
-    bool                     bHashStale = false;
-    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::WrongCredentials ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
-    SW_EXPECT_TRUE( fixture.login( "Erin_06", "correct horse", grant ) == LoginResult::AccountLocked );
 }
 
 /** @brief [LoginStoreLogicTest] 재접속이 충돌에 거듭 지면 kBusy 다 — InvalidToken 이면 클라이언트가 멀쩡한 세션을 죽은 것으로 보고 로그아웃한다. 충돌이 풀리면 같은 토큰으로 들어온다 */
