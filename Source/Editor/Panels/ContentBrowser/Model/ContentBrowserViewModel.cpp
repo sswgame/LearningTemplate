@@ -304,6 +304,9 @@ namespace sw::editor
         addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );
         addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
         addRoot( constant::path::kEditorPack, findAssetFile( constant::path::kEditorPack ) );
+        // 임포트 원본(`raw/…`, 디스크 `Content_Raw/`)도 루트로 둔다. 원본을 고르면 인스펙터가 임포트 설정을 보이고, 이 트리에 가져온 파일은 원본이 된다.
+        // 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 `addRoot` 가 건너뛴다. 원본이 산출물과 같은 상대 경로라 Godot 의 `res://` 처럼 루트 하나로 보인다.
+        addRoot( AssetPaths::kImportSourceDomain, findAssetFile( AssetPaths::kImportSourceDomain ) );
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
