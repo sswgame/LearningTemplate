@@ -10,9 +10,8 @@ namespace sw
 {
     SubsystemInitResult StaticStorageSubsystem::initializeSubsystem()
     {
-        // 처음 기동이면 이미 열려 있다. 같은 프로세스의 두 번째 엔진(테스트 하네스를 다시 세움)이면 앞 엔진의 종료가 닫았다 — 빈 범위로 다시 연다.
-        // 열지 않으면 `ScopeOwned` 가 모두 nullptr 을 낸다.
-        LifetimeScope::getGlobal().open();
+        // 범위는 `Engine::initialize` 가 코어 범위를 세우기 전에 연다(여기서 열면 앞선 코어 서브시스템이 닫힌 범위에서 돈다).
+        SW_ASSERT( LifetimeScope::getGlobal().isClosed() == false );
         return SubsystemInitResult::Succeeded;
     }
 

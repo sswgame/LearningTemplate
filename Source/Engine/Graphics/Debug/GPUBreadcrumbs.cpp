@@ -143,7 +143,7 @@ namespace sw
                 if ( pCrashHandler != nullptr )
                 {
                     pCrashHandler->addBreadcrumb( arrLine );
-                    pCrashHandler->setContextValue( "gpu_last_completed_pass", arrName );
+                    pCrashHandler->setContextValue( CrashContextTable::kGPULastCompletedPassKey, arrName );
                 }
             }
             else
@@ -167,7 +167,7 @@ namespace sw
             {
                 pCrashHandler->addBreadcrumb( arrLine );
                 if ( index == 0 )
-                    pCrashHandler->setContextValue( "gpu_last_pass", arrName );
+                    pCrashHandler->setContextValue( CrashContextTable::kGPULastPassKey, arrName );
             }
         }
         if ( reported == 0 )
@@ -181,11 +181,11 @@ namespace sw
             if ( pCrashHandler != nullptr )
             {
                 pCrashHandler->addBreadcrumb( arrLine );
-                pCrashHandler->setContextValue( "gpu_last_recorded_pass", arrName );
+                pCrashHandler->setContextValue( CrashContextTable::kGPULastRecordedPassKey, arrName );
             }
         }
         if ( pCrashHandler != nullptr )
-            pCrashHandler->setContextValue( "gpu_lost_backend", pBackendName );
+            pCrashHandler->setContextValue( CrashContextTable::kGPULostBackendKey, pBackendName );
     }
 
     GPUPassScope::GPUPassScope( IRHIPassCommandList& commands, string_view passName )

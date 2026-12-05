@@ -31,6 +31,23 @@ namespace sw
          * @details 크래시 묶음(`CrashReportSubsystem`)은 다음 실행에서 이 값으로 로그를 찾는다 — 죽은 프로세스의 백엔드에 물을 수 없다.
          */
         static constexpr const utf8* kLogFileKey = "LogFile";
+        // 엔진이 적는 키입니다. 보고 묶음 · 보고 서버가 글자로 찾으므로 쓰는 곳마다 리터럴로 다시 적지 않는다.
+        static constexpr const utf8* kBuildKey                = "Build";
+        static constexpr const utf8* kPlatformKey             = "Platform";
+        static constexpr const utf8* kSymbolKey               = "SymbolKey";
+        static constexpr const utf8* kBuildIDKey              = "BuildID";
+        static constexpr const utf8* kGameKey                 = "Game";
+        static constexpr const utf8* kRHIKey                  = "RHI";
+        static constexpr const utf8* kGPUKey                  = "GPU";
+        static constexpr const utf8* kScenarioKey             = "Scenario";
+        static constexpr const utf8* kTestCaseKey             = "TestCase";
+        static constexpr const utf8* kGPULastCompletedPassKey = "gpu_last_completed_pass";
+        static constexpr const utf8* kGPULastPassKey          = "gpu_last_pass";
+        static constexpr const utf8* kGPULastRecordedPassKey  = "gpu_last_recorded_pass";
+        static constexpr const utf8* kGPULostBackendKey       = "gpu_lost_backend";
+        /** @brief 위 키 전부입니다. 칸이 차면 `set` 이 조용히 버리므로, 키를 더해 표를 넘기면 아래 단언이 컴파일에서 멈춘다(뒤에 적는 Game · BuildID 가 소리 없이 빠지지 않게). */
+        static constexpr const utf8* kArrEngineKey[] = { kLogFileKey, kBuildKey, kPlatformKey, kSymbolKey, kBuildIDKey, kGameKey, kRHIKey, kGPUKey, kScenarioKey, kTestCaseKey,
+                                                         kGPULastCompletedPassKey, kGPULastPassKey, kGPULastRecordedPassKey, kGPULostBackendKey };
 
         struct Entry
         {
@@ -44,6 +61,7 @@ namespace sw
         /** @brief 키를 넣거나 덮어씁니다. 공간이 없으면 조용히 버립니다(크래시 경로에서 실패를 키우지 않기 위해서입니다). */
         void set( string_view key, string_view value );
     };
+    static_assert( sizeof( CrashContextTable::kArrEngineKey ) / sizeof( CrashContextTable::kArrEngineKey[0] ) <= CrashContextTable::kMaxEntry, "every engine crash context key needs a slot" );
 } // namespace sw
 
 namespace sw

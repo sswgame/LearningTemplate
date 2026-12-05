@@ -116,6 +116,17 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely
     SW_EXPECT_EQUAL( previousCount, store._entryCount );
 }
 
+// 결함: 칸이 차면 `set` 이 조용히 버려, 엔진 키가 늘면 뒤에 적는 Game · BuildID 가 소리 없이 빠졌다. 엔진 키는 모두 다르고 한 표에 다 들어간다.
+SW_TEST_CASE( CrashReportTest, EveryEngineContextKeyFitsTheTable )
+{
+    CrashContextTable store;
+    for ( const utf8* pKey : CrashContextTable::kArrEngineKey )
+    {
+        store.set( pKey, "value" );
+    }
+    SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( CrashContextTable::kArrEngineKey ) / sizeof( CrashContextTable::kArrEngineKey[0] ) ), store._entryCount );
+}
+
 /**
  * @brief 보고가 "무엇을 보내면 되는지" 를 적고, 쓰지 않은 덤프는 적지 않는다 — 본문은 Windows · POSIX 가 한 곳에서 만든다.
  */

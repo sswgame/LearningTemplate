@@ -43,17 +43,17 @@ namespace sw
         _handler.install();
 
         // 크래시 리포트에 함께 나갈 값들이다. 덤프만으로는 알 수 없는 것들이다. 게임은 콘텐츠 루트 단계가, 백엔드는 RHI 단계가 덧붙인다.
-        _handler.setContextValue( "Build", build::kConfigName );
-        _handler.setContextValue( "Platform", build::kPlatformName );
+        _handler.setContextValue( CrashContextTable::kBuildKey, build::kConfigName );
+        _handler.setContextValue( CrashContextTable::kPlatformKey, build::kPlatformName );
         // 실행 파일의 심볼 서버 열쇠. 덤프가 없는 리눅스 · 안드로이드 보고는 이것으로 심볼을 찾는다(덤프의 모듈 목록에도 같은 값이 있다).
-        _handler.setContextValue( "SymbolKey", ModuleBuildID::find( nullptr )._id );
+        _handler.setContextValue( CrashContextTable::kSymbolKey, ModuleBuildID::find( nullptr )._id );
         refreshBuildID();
         return SubsystemInitResult::Succeeded;
     }
 
     void CrashHandlerSubsystem::refreshBuildID()
     {
-        _handler.setContextValue( "BuildID", ModuleRegistrationHostSubsystem::findThisBuildIDText() );
+        _handler.setContextValue( CrashContextTable::kBuildIDKey, ModuleRegistrationHostSubsystem::findThisBuildIDText() );
     }
 
     span<const utf8* const> CrashHandlerSubsystem::getSubsystemDependencies() const

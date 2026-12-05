@@ -94,9 +94,9 @@ namespace sw
         AssetPaths& operator=( const AssetPaths& ) = delete;
 
         /**
-         * @brief 작업 디렉터리에서 위로 올라가며 `Content/` 를 찾고, 도메인 루트와 검색 루트를 채웁니다.
+         * @brief 실행 파일 위치로 정한 루트(`ProcessRoots`)에서 도메인 루트와 검색 루트를 채웁니다. `Content/` 가 없으면(패키지) 느슨한 콘텐츠 루트는 빈다.
          * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
-         * @return 프로젝트 루트를 찾으면 true 입니다. 우선순위가 비었거나 루트를 못 찾으면 false 입니다. 이미 성공했으면 다시 찾지 않고 true 입니다.
+         * @return 실패는 우선순위가 빈 경우 하나이고 그 까닭(`AssetPaths.SearchPriorityMissing`)을 남긴 뒤 false 입니다. 이미 성공했으면 다시 채우지 않고 true 입니다.
          * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.
          */
         [[nodiscard]] bool initialize( const vector<string>& listBasePriority );

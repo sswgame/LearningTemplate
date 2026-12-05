@@ -453,6 +453,17 @@ SW_TEST_CASE( TaskManagerTest, WaitStageReturnsOnlyAfterEveryStageTaskIsDone )
     manager.shutdown();
 }
 
+// 결함: 상한을 넘는 워커 수(`-workers=1000`)가 알림 없이 64 로 잘렸다. 명시한 수가 상한을 넘으면 초기화가 거절한다.
+SW_TEST_CASE( TaskManagerTest, TooManyWorkersIsRefusedNotCut )
+{
+    sw::TaskSubsystem manager;
+    {
+        SW_EXPECT_LOG( "TaskSubsystem.TooManyWorkers" );
+        SW_EXPECT_FALSE( manager.initialize( sw::TaskSubsystem::kMaxWorkerCount + 1 ) );
+    }
+    SW_EXPECT_EQUAL( 0u, manager.getWorkerCount() );
+}
+
 /**
  * @brief 태스크는 스테이지 하나에만 완료를 알린다 — 다른 스테이지에 또 넣으면 거절하고, 두 스테이지가 기다려야 하면 뒤에 도는 빈 태스크를 쓴다
  * @details 예전에는 두 번째 스테이지가 첫 번째를 덮어 첫 스테이지의 남은 수가 영영 줄지 않았다(에디터 백그라운드 잡 — 정지 대기가 끝나지 않았다).

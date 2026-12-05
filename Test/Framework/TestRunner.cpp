@@ -1233,7 +1233,7 @@ namespace sw::test
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
                 Internal::writeLine( arrBuffer );
                 if ( params._pCrashHandler != nullptr )
-                    params._pCrashHandler->setContextValue( "TestCase", pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
+                    params._pCrashHandler->setContextValue( sw::CrashContextTable::kTestCaseKey, pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
                 const Duration timeout  = pCase->_params._timeout > Duration::zero() ? pCase->_params._timeout : kDefaultCaseTimeout;
                 const bool     bIsolate = pCase->_params._bIsolated && bIsolatedRun == false;
                 // 격리 케이스의 부모는 자식 기동(Debug 에서 몇 초)까지 기다린다 — 자식 시한은 케이스 시한이고 부모 시한은 그 두 배에 기동 몫을 더한다.
@@ -1351,7 +1351,7 @@ namespace sw::test
         logListener.reset();
         watchThread = thread{}; // 감시를 세우고 합류한다
         if ( params._pCrashHandler != nullptr )
-            params._pCrashHandler->setContextValue( "TestCase", "" );
+            params._pCrashHandler->setContextValue( sw::CrashContextTable::kTestCaseKey, "" );
 
         const int64 runMilliseconds = ( MonotonicClock::now() - runStart ).toMilliseconds();
         formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
