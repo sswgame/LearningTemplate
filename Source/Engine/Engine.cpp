@@ -49,7 +49,6 @@
 #include "Engine/CoreSubsystems/LoggerSubsystem.h"
 #include "Engine/CoreSubsystems/MemoryBudgetSubsystem.h"
 #include "Engine/CoreSubsystems/NamePoolSubsystem.h"
-#include "Engine/CoreSubsystems/StaticStorageSubsystem.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -147,7 +146,7 @@ namespace sw
     bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope )
     {
         // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 구동기) 아래로
-        // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 정적 저장소) → 공용(엔진 범위의 모든 것보다 오래 사는
+        // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 콘텐츠 루트) → 공용(엔진 범위의 모든 것보다 오래 사는
         // 공용 서브시스템) → 엔진(기동 단계). 아래 범위가 모두 선 뒤에 위 범위를 세우고, 위 범위가 모두 사라진 뒤에 아래 범위를 내린다 — 범위 사이의
         // 순서는 의존으로 적지 않는다. 공용 범위의 객체는 이름 풀 · 로거가 선 뒤에 만든다(생성자가 이름 · 블록을 잡는다). 테스트 하네스도 같은 세 범위다(호스트 범위는 없다).
         _coreScope.setParentScope( pHostScope );
@@ -161,8 +160,7 @@ namespace sw
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
         CrashHandlerSubsystem& crashHandler = _coreScope.emplaceSubsystem<CrashHandlerSubsystem>( &commandLine );
         ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler );
-        _coreScope.emplaceSubsystem<StaticStorageSubsystem>();
-        _pMemoryBudget = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
+        _pMemoryBudget                      = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
         // 서브시스템 안의 객체도 서브시스템 칸이다 — 그 타입으로 건다(새 범위라 겹치지 않는다).
         (void)_coreScope.exposeMember( commandLine, commandLine.getCommandLine() );      // 명령줄 — 주인은 명령줄 서브시스템이다(초기화 중 조회는 그 의존을 선언해야 한다)
         (void)_coreScope.exposeMember( commandLine, commandLine.getGlobalVariables() );  // 전역 변수 표 — 같은 주인
@@ -378,7 +376,7 @@ namespace sw
         // 호스트 범위는 엔진 범위가 사라진 뒤(모듈 라이브러리 창구는 위 기동 단계 종료가 마지막으로 썼다), 종료 누수 창을 닫는 코어보다 먼저 비운다.
         hostScope.destroyAll();
         // 남은 렌더 리소스는 누수다(레지스트리 저장소는 마지막 리소스가 사라질 때 스스로 돌아간다 — 남았으면 돌아가지 않은 채로 보고에 보인다).
-        // 코어 범위(정적 저장소)를 닫기 전, 렌더 리소스를 가질 수 있는 범위가 모두 사라진 자리에서 센다 — 코어 층은 그래픽을 모른다.
+        // 코어 범위를 닫기 전, 렌더 리소스를 가질 수 있는 범위가 모두 사라진 자리에서 센다 — 코어 층은 그래픽을 모른다.
         const uint32 registeredCount = RHIRenderResource::getRegisteredCount();
         if ( registeredCount != 0 )
             SW_LOG_WARNING_ID( "Engine.RHIRenderResourcesStill", "%# RHI render resources are still registered at shutdown - a mesh, texture or material leaked", registeredCount );

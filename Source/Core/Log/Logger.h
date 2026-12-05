@@ -28,6 +28,8 @@
 
 namespace sw
 {
+    class LogOnceClaims;
+
     // ------------------------------------------------------------------------------
     // 2) ILogBackend. 매크로가 호출하는 전역 파사드이며, 출력 장치는 ILogOutput 이다.
     // ------------------------------------------------------------------------------
@@ -83,6 +85,11 @@ namespace sw
          * @details 출력 장치 형식(`ILogOutput`)이 이 헤더보다 위 층에 있어 장치를 인자로 받지 않고, 켜는 일만 백엔드에 맡깁니다.
          */
         virtual bool enableJSONLinesOutput() { return false; }
+        /**
+         * @brief "한 번만" 알림 상태(`LogOnce`)입니다. 상태가 없는 백엔드는 nullptr 이고, 그때 `LogOnce::tryClaim` 은 늘 알린다.
+         * @details 백엔드가 드는 까닭은 수명이다. 엔진의 백엔드는 로거 서브시스템이 들어 엔진 종료(누수 보고 전)에 상태와 함께 사라진다.
+         */
+        virtual LogOnceClaims* findOnceClaims() { return nullptr; }
     };
 } // namespace sw
 

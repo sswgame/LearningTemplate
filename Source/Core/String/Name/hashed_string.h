@@ -362,6 +362,14 @@ namespace sw
         static void shutdown() noexcept;
 
         /**
+         * @brief 태그 id(`TagID`)가 가리키는 이름을 색인에 적습니다. 같은 id 에 다른 이름이 오면(64 비트 해시 충돌) 처음 것을 지키고 개발 빌드에서 멈춥니다.
+         * @details 색인은 풀이 든다. 글자가 풀에 있어 수명이 같고, 기동 뒤 자란 색인이 풀과 함께 이름 풀 서브시스템의 소멸에서 돌아간다.
+         */
+        static void registerTagName( uint64 tagID, const basic_hashed_string<utf8>& name ) noexcept;
+        /** @brief 태그 id 의 이름 글자입니다. 적지 않은 id 거나 풀이 없으면 nullptr 입니다. */
+        [[nodiscard]] static const utf8* findTagName( uint64 tagID ) noexcept;
+
+        /**
          * @struct ScopedPoolMemoryTag
          * @brief 스코프 동안 이 스레드의 할당을 이름 풀의 태그(`MemoryTag::EngineMisc`)로 셉니다.
          * @details 풀의 블록(청크, 문자열 아레나, 샤드 맵)은 이름을 처음 넣은 하위 시스템의 것이 아니다. 둘러싼 스코프의 태그로 세면 같은 메모리가
@@ -495,6 +503,9 @@ namespace sw
 
         Shard _arrShard[kNumShards]; /**< 32개 샤드 해시맵 배열 */
 
+        mutable shared_mutex                                     _tagMutex;                  ///< `_mapTagIDToName` 을 지킨다
+        unordered_map<uint64, const value_type*> _mapTagIDToName SW_GUARDED_BY( _tagMutex ); ///< 태그 id → 이 풀의 이름 글자(`HashedStringPool::registerTagName`)
+
         /** @brief intern 테이블 생성자입니다(0번 청크와 미리 정의된 이름을 미리 적재합니다). */
         AllocationInfo()
         {
@@ -553,6 +564,10 @@ namespace sw
                 _listLargeAllocation = vector<MemoryBlock>{};
 
                 _entryCount.store( 0, std::memory_order_release );
+            }
+            {
+                UniqueLock<shared_mutex> tagLock{ _tagMutex };
+                _mapTagIDToName = unordered_map<uint64, const value_type*>{};
             }
             for ( uint32 shardIndex = kNumShards; shardIndex > 0; --shardIndex )
             {

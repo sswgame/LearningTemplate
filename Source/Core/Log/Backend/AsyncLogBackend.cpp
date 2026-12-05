@@ -134,6 +134,7 @@ namespace sw
 {
     AsyncLogBackend::AsyncLogBackend( AbsolutePath fixedLogFilePath )
         : _onLogWritten{}
+        , _onceClaims{}
         , _listOutput{}
         , _pFileOutput{ nullptr }
         , _pQueue{ make_unique<ConcurrentQueue<LogRecord, 4096>>() }

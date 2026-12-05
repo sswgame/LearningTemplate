@@ -89,6 +89,32 @@ namespace sw
         s_pInstance = nullptr;
     }
 
+    void HashedStringPool::registerTagName( uint64 tagID, const hashed_string& name ) noexcept
+    {
+        const utf8* const pText = name.c_str();
+        if ( tagID == 0 || pText == nullptr || s_pInstance == nullptr )
+            return;
+        hashed_string::AllocationInfo& info = *s_pInstance;
+        const ScopedPoolMemoryTag      poolMemoryTag;
+        UniqueLock<shared_mutex>       lock{ info._tagMutex };
+        const auto [iter, bInserted] = info._mapTagIDToName.try_emplace( tagID, pText );
+        // 풀은 철자마다 따로 글자를 두므로(`Player` · `player` 는 같은 이름, 다른 포인터) 포인터가 아니라 이름 같음(대소문자 무시)으로 본다.
+        // 같은 id 에 다른 이름이 오면 64 비트 해시가 부딪힌 것이다. 덮어쓰면 한 태그가 다른 태그의 이름으로 조용히 바뀌므로 처음 등록을 지키고 개발 빌드에서 멈춘다.
+        SW_ASSERT( bInserted || hashed_string{ string_view{ iter->second } } == name );
+        (void)iter;
+        (void)bInserted;
+    }
+
+    const utf8* HashedStringPool::findTagName( uint64 tagID ) noexcept
+    {
+        if ( tagID == 0 || s_pInstance == nullptr )
+            return nullptr;
+        const hashed_string::AllocationInfo& info = *s_pInstance;
+        ScopedSharedLock<shared_mutex>       lock{ info._tagMutex };
+        const auto                           iter = info._mapTagIDToName.find( tagID );
+        return iter != info._mapTagIDToName.end() ? iter->second : nullptr;
+    }
+
     HashedStringPool::ScopedPoolMemoryTag::ScopedPoolMemoryTag() noexcept
         : _previousTag{ MemoryTag::Unknown }
     {
