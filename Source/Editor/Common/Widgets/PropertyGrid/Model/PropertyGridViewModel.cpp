@@ -109,7 +109,7 @@ namespace sw::editor
              * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
              *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
              */
-            static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, const vector<PropertyEditTarget>& listOther,
+            static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
             {
                 SceneTarget target;
@@ -140,11 +140,10 @@ namespace sw::editor
                     return;
                 const string text = PropertySerializer::formatPropertyText( *pRootProp, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                 const string path{ request._path._root.c_str() };
-                const Scene* pScene      = editor::findSceneByKey( sceneKey );
                 size_t       failedCount = 0;
                 for ( const PropertyEditTarget& other : listOther )
                 {
-                    GameObject* pOther = editor::findObjectInScene( pScene, other._objectID );
+                    GameObject* pOther = other.findObject( sceneKey );
                     if ( pOther != nullptr && other.applyTo( *pOther, path, text ) == false ) // 알림 · 검증은 `applyTo` 가 한다
                         ++failedCount;
                 }
@@ -153,7 +152,7 @@ namespace sw::editor
             }
 
             /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
-            static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, vector<PropertyEditTarget>&& listOther,
+            static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
                 EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
@@ -165,7 +164,7 @@ namespace sw::editor
              *        `PropertyGridObjectEdit::applyObjectEdit`). 선언으로 고르지 않는다 — 모든 호출이 기록 대상이라 "선언을 빠뜨린 변경 호출" 이 없다(언리얼 CallInEditor 의
              *        `FScopedTransaction` 과 같다). 결과는 @p pResult 칸(그리드가 가진 결과 칸 — 다음 UI 프레임이 읽는다)에 둔다. 람다는 id · 이름 · 인자 값만 붙잡는다.
              */
-            static void requestInvoke( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, vector<PropertyEditTarget>&& listOther,
+            static void requestInvoke( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
@@ -177,10 +176,9 @@ namespace sw::editor
                         return;
                     invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
-                    const Scene* pScene = editor::findSceneByKey( sceneKey );
                     for ( const PropertyEditTarget& other : listOther )
                     {
-                        GameObject* pOther = editor::findObjectInScene( pScene, other._objectID );
+                        GameObject* pOther = other.findObject( sceneKey );
                         if ( pOther == nullptr )
                             continue;
                         Component*      pComponent = nullptr;
@@ -1301,12 +1299,12 @@ namespace sw::editor
         // 씬 대상: UI 프레임은 씬 메모리에 쓰지 않는다. 편집 구간은 지금 연다(쓰기 전 값. 앞 요청은 지난 게임 단계가 이미 적용했다).
         ensureEditSpan( *pBinding, undoLabel );
         vector<PropertyEditTarget> listOther;
-        uint32                     sceneKey = 0;
+        optional<uint32>           sceneKey{};
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestSceneEdit( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), std::move( request ) );
     }
 
-    void PropertyGridViewModel::collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, uint32& outSceneKey ) const
+    void PropertyGridViewModel::collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<uint32>& outSceneKey ) const
     {
         if ( _pObject == nullptr || _collectEditTargets.isBound() == false )
             return;
@@ -1398,7 +1396,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Call %#", method._name.c_str() );
         vector<PropertyEditTarget> listOther;
-        uint32                     sceneKey = 0;
+        optional<uint32>           sceneKey{};
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestInvoke( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), method._hashName,
                                                       string{ textBuilder.view() }, listArgument, _pLastInvokeResult );

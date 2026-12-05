@@ -120,14 +120,15 @@ namespace sw::editor
                     before.add( span._listBefore[index] );
                     after.add( listAfter[changed] );
                     if ( pRecordOwner == nullptr )
-                        pRecordOwner = findObjectInScene( findSceneByKey( span._sceneKey ), span._listTarget[index]._objectID );
+                        pRecordOwner = span._listTarget[index].findObject( span._sceneKey );
                 }
                 if ( pRecordOwner == nullptr )
-                    return;
+                    return; // 찾았으면 키가 있다
+                const uint32          sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
-                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, span._sceneKey, path, listTarget, before._listText, before._listIndex );
-                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, span._sceneKey, path, listTarget, after._listText, after._listIndex );
+                command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
+                command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, after._listText, after._listIndex );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
         };
@@ -185,7 +186,6 @@ namespace sw::editor
         }
         for ( const PropertyEditSpan& span : inoutListSpan )
         {
-            const Scene*   pScene = findSceneByKey( span._sceneKey );
             vector<size_t> listChanged;
             vector<string> listAfter;
             vector<string> listPath; // 바뀐 대상의 경로(겹치지 않게) — 확장 영역만 여럿이다
@@ -193,7 +193,7 @@ namespace sw::editor
             for ( size_t index = 0; index < span._listTarget.size(); ++index )
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
-                GameObject* pObject = findObjectInScene( pScene, span._listTarget[index]._objectID );
+                GameObject* pObject = span._listTarget[index].findObject( span._sceneKey );
                 if ( pObject == nullptr || span._listTarget[index].readValueText( *pObject, span._listPath[index], afterText ) == false || afterText == span._listBefore[index] )
                     continue;
                 listChanged.push_back( index );
@@ -313,9 +313,21 @@ namespace sw::editor
         return true;
     }
 
-    uint32 PropertyEditTarget::findSceneKey( const GameObject& object )
+    optional<uint32> PropertyEditTarget::findSceneKey( const GameObject& object )
     {
         const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        return pSceneManager != nullptr ? pSceneManager->getPreviewSceneKeyOf( object.getManager() ) : kInvalidSceneKey;
+        if ( pSceneManager == nullptr )
+            return nullopt;
+        // 미리보기가 아니면 키는 활성 씬을 뜻한다. 그 키로 다시 찾은 씬이 이 오브젝트의 씬일 때만 키로 돌려준다(되돌리기가 다른 씬에서 같은 id 를 찾지 않게).
+        const uint32 key    = pSceneManager->getPreviewSceneKeyOf( object.getManager() );
+        const Scene* pScene = findSceneByKey( key );
+        if ( pScene == nullptr || pScene->getObjectManager() != object.getManager() )
+            return nullopt;
+        return key;
+    }
+
+    GameObject* PropertyEditTarget::findObject( const optional<uint32>& sceneKey ) const
+    {
+        return sceneKey.has_value() ? findObjectInScene( findSceneByKey( *sceneKey ), _objectID ) : nullptr;
     }
 } // namespace sw::editor
