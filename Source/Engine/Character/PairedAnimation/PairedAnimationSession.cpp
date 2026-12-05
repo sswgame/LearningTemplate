@@ -462,8 +462,7 @@ namespace sw
         window._bTranslation = true;
         window._bRotation    = true;
         window._bVertical    = false;
-        pWarping->beginWindow( window );
-        role._bWarpOpen = true;
+        role._bWarpOpen      = pWarping->beginWindow( window ); // 위에서 역할 클립을 재생했다. 못 열면 `beginWindow` 가 오류를 남겼다
     }
 
     void PairedAnimationSession::refreshWarpTarget( GameObjectManager& manager, uint32 roleIndex )

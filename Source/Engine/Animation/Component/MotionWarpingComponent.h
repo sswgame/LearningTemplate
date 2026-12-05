@@ -93,8 +93,12 @@ namespace sw
         /** @brief 이름의 목표입니다. 없으면 nullptr 입니다. */
         const MotionWarpTarget* findWarpTarget( const hashed_string& name ) const;
 
-        /** @brief 창을 엽니다(`MotionWarp` 처리기가 구간 시작에서 부릅니다). 같은 클립의 같은 목표 창이 열려 있으면 바꿉니다. */
-        void beginWindow( const MotionWarpWindow& window );
+        /**
+         * @brief 창을 엽니다(`MotionWarp` 처리기가 구간 시작에서 부릅니다). 같은 클립의 같은 목표 창이 열려 있으면 바꿉니다.
+         * @details 창의 클립은 같은 오브젝트 애니메이터가 현재 · 다음 슬롯에서 바로 재생하는 클립이어야 한다. 아니면(블렌드 스페이스 표본 · 포즈 노드 입력 · 레이어) 오류를 남기고 false 입니다.
+         *          언리얼 Motion Warping 도 워프 창은 몽타주(루트 모션을 내는 클립) 위의 구간이다.
+         */
+        [[nodiscard]] bool beginWindow( const MotionWarpWindow& window );
         /** @brief 창을 닫습니다(구간 끝). 이번 프레임의 루트 모션까지는 휘고 닫습니다 — 알림이 루트 모션보다 먼저 처리된다. */
         void endWindow( const hashed_string& target, const IAnimationPlayable* pClip );
         /** @brief 열린 창 수입니다. */

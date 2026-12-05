@@ -101,17 +101,30 @@ namespace sw
         return VectorUtil::findBy<&MotionWarpTarget::_name>( _listTarget, name );
     }
 
-    void MotionWarpingComponent::beginWindow( const MotionWarpWindow& window )
+    bool MotionWarpingComponent::beginWindow( const MotionWarpWindow& window )
     {
+        // 창은 루트 모션 프레임의 클립(현재 슬롯이 바로 재생하는 클립)과 맞을 때만 휜다. 블렌드 스페이스 표본 · 포즈 노드 입력 · 레이어의 알림이 연 창은
+        // 영영 맞지 않아 조용히 아무것도 안 하므로 여기서 오류로 막는다. 페이드로 들어오는 클립은 곧 현재 슬롯이 되므로 받는다.
+        const GameObject*                pOwner      = getOwner();
+        const SkeletalAnimatorComponent* pAnimator   = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        const AnimationPlayer*           pPlayer     = pAnimator != nullptr ? &pAnimator->getGraphPlayer().getPlayer() : nullptr;
+        const bool                       bDirectClip = pPlayer != nullptr && window._pClip != nullptr && ( window._pClip == pPlayer->getCurrentPlayable() || window._pClip == pPlayer->getNextPlayable() );
+        if ( bDirectClip == false )
+        {
+            SW_LOG_ERROR_ID( "MotionWarping.WindowNotOnPlayedClip", "Motion warp window '%#' on '%#' does not come from a clip the animator plays directly (blend space sample, pose node input or layer); it is ignored",
+                             window._target.c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            return false;
+        }
         for ( MotionWarpWindow& open : _listWindow )
         {
             if ( open._target == window._target && open._pClip == window._pClip )
             {
                 open = window;
-                return;
+                return true;
             }
         }
         _listWindow.push_back( window );
+        return true;
     }
 
     void MotionWarpingComponent::endWindow( const hashed_string& target, const IAnimationPlayable* pClip )
@@ -145,7 +158,7 @@ namespace sw
                 continue;
             const float32        frameTime = inoutFrame._clipTime - inoutFrame._previousClipTime;
             const float32        fraction  = MathUtil::clamp( frameTime / remainingBefore, 0.0f, 1.0f );
-            const AnimationClip& clip      = *static_cast<const AnimationClip*>( inoutFrame._pClip );
+            const AnimationClip& clip      = *inoutFrame._pClip;
             // 이번 프레임 뒤에 클립이 창 끝까지 더 갈 루트 모션(캐릭터 공간 → 지금 월드 회전).
             BoneTransform remaining{};
             if ( inoutFrame._clipTime < window._endTime )

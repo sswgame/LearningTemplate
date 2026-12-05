@@ -380,7 +380,8 @@ namespace sw
                     window._bTranslation = context._entry.getBoolParam( s_translation );
                     window._bRotation    = context._entry.getBoolParam( s_rotation );
                     window._bVertical    = context._entry.getBoolParam( s_vertical );
-                    pWarping->beginWindow( window );
+                    if ( pWarping->beginWindow( window ) == false )
+                        return; // 바로 재생하는 클립이 아니다 — `beginWindow` 가 오류를 남겼다
                     record( context, window._target, context._component.findSocketWorldPosition( hashed_string{} ), 0, AnimationNotifyPhase::Begin );
                 }
                 void onNotifyEnd( AnimationNotifyContext& context ) const override

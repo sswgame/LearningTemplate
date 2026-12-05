@@ -60,6 +60,7 @@ namespace sw
 
 namespace sw
 {
+    class AnimationClip;
     class SkeletalAnimatorComponent;
 
     /**
@@ -70,13 +71,13 @@ namespace sw
      */
     struct RootMotionFrame
     {
-        float3                    _worldTranslation{};
-        quaternion                _rotation{};
-        const IAnimationPlayable* _pClip{ nullptr }; ///< 현재 슬롯의 재생할 것이다.
-        float32                   _previousClipTime{ 0.0f };
-        float32                   _clipTime{ 0.0f };
-        float32                   _deltaSeconds{ 0.0f };
-        uint8                     _bClipWrapped{ SW_FALSE };
+        float3               _worldTranslation{};
+        quaternion           _rotation{};
+        const AnimationClip* _pClip{ nullptr }; ///< 현재 슬롯이 바로 재생하는 클립이다. 블렌드 스페이스 · 포즈 노드면 nullptr(시각 축이 클립 시각이 아니다)
+        float32              _previousClipTime{ 0.0f };
+        float32              _clipTime{ 0.0f };
+        float32              _deltaSeconds{ 0.0f };
+        uint8                _bClipWrapped{ SW_FALSE };
     };
 } // namespace sw
 

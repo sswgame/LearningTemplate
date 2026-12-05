@@ -31,6 +31,8 @@ namespace sw
 
         /** @brief Live Link Face 앱의 기본 대상 포트입니다. */
         static constexpr int32 kDefaultPort = 11111;
+        /** @brief 한 틱에 읽는 패킷 수 상한입니다. 앱은 60 Hz 로 보내므로 넉넉하고, 넘치게 쏟아붓는 송신기가 게임 스레드를 붙잡지 못한다. 남은 것은 다음 틱이 읽는다. */
+        static constexpr uint32 kMaxPacketsPerTick = 64;
 
         LiveLinkFaceComponent();
         ~LiveLinkFaceComponent() override;
@@ -43,7 +45,7 @@ namespace sw
         void setMappingPath( string_view path ) { _mappingPath = path; }
         /** @brief 받을 포트입니다(0 이면 운영체제가 고른다 — 테스트). 시작 전에 정합니다. */
         void setPort( int32 port ) { _port = port; }
-        /** @brief 이 기계(127.0.0.1)에서 온 패킷만 받습니다(같은 PC 의 송신기 · 테스트). 시작 전에 정합니다. */
+        /** @brief 이 기계(127.0.0.1)에서 온 패킷만 받습니다. 기본은 켜짐이고, 휴대폰 앱에서 받으려면 끈다(모든 네트워크 카드에서 연다). 시작 전에 정합니다. */
         void setLoopbackOnly( bool bLoopbackOnly ) { _bLoopbackOnly = bLoopbackOnly ? SW_TRUE : SW_FALSE; }
         /** @brief 실제로 연 포트입니다. 열지 못했으면 0 입니다. */
         uint16                    getBoundPort() const;
@@ -63,7 +65,7 @@ namespace sw
         Subscription                             _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
         PROPERTY( Category = "Live Link Face", DisplayName = "Loopback Only", Tooltip = "Accept packets from this machine only (local sender, tests)" )
         uint8                  _bLoopbackOnly  : 1;
-        SW_TRANSIENT uint8     _bReportedError : 1; ///< 깨진 패킷을 알렸다(한 번만)
+        SW_TRANSIENT uint8     _bReportedError : 1; ///< 이번 재생에서 깨진 패킷을 알렸다(재생마다 한 번)
         [[maybe_unused]] uint8 _reserved       : 6;
     };
 
@@ -74,7 +76,7 @@ namespace sw
         , _frame{}
         , _listReceive{}
         , _transport{}
-        , _bLoopbackOnly{ SW_FALSE }
+        , _bLoopbackOnly{ SW_TRUE } // 배포 빌드가 모든 네트워크 카드에서 받지 않게 한다(언리얼 Live Link 도 원격 소스는 사용자가 켠다)
         , _bReportedError{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -97,7 +99,8 @@ namespace sw
             return; // 읽기가 까닭을 알렸다(연결 표가 고른 패킷 배치 표까지)
         _layout = mapping.getLayout();
         _source.initialize( _layout, mapping );
-        _transport = make_unique<UDPNetTransport>();
+        _bReportedError = SW_FALSE;
+        _transport      = make_unique<UDPNetTransport>();
         if ( _transport->open( static_cast<uint16>( _port ), _bLoopbackOnly == SW_TRUE ) == false )
         {
             SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceCould", "Live Link Face could not open UDP port %#", _port );
@@ -122,8 +125,8 @@ namespace sw
             return;
         NetAddress from{};
         bool       bApplied = false;
-        // 늦게 읽어 쌓였으면 마지막 패킷이 지금 얼굴이다 — 모두 풀되 마지막 성공 하나만 옮긴다.
-        while ( _transport->receive( from, _listReceive ) )
+        // 늦게 읽어 쌓였으면 마지막 패킷이 지금 얼굴이다. 상한까지 풀고 마지막 성공 하나만 옮긴다.
+        for ( uint32 packetIndex = 0; packetIndex < kMaxPacketsPerTick && _transport->receive( from, _listReceive ); ++packetIndex )
         {
             expected<LiveLinkFaceFrame> parsed = LiveLinkFaceFrame::parse( _listReceive.data(), _listReceive.size(), _layout );
             if ( parsed.has_value() )
