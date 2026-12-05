@@ -110,13 +110,8 @@
         "panels": "편집기 패널 배치"
     },
     "_importFolders": {
-        "models_raw": "모델 임포트 원본과 곁 파일(.clips.json)",
         "models": "모델 임포트 산출물(커밋하는 곁 파일 .mirrortable.xml 은 AssetIdentity.json _listKeptDerived)",
-        "textures_raw": "텍스처 임포트 원본",
         "textures": "텍스처 임포트 산출물",
-        "rigs_raw": "합성 리그 원본(PackConfig 이 팩에서 뺀다)",
-        "heightfields_raw": "하이트필드 임포트 원본",
-        "outfitatlases_raw": "의상 아틀라스 임포트 원본",
         "outfitatlases": "의상 아틀라스 산출물",
         "visemes": "입모양 산출물"
     },

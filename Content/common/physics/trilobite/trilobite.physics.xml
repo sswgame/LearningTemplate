@@ -1,7 +1,7 @@
 <?asset guid="143ad73a66964ca5cd16cc32d8086025"?>
 <!--
 	Quaternius Sci-Fi Essentials Trilobite(CC0)의 래그돌 · 맞음 상자 물리 에셋 — 몸(원반 판의 팔각 기둥 볼록 껍질 + 총 두 자루 상자의 컴파운드)과 다리 여덟 마디(넷째 마디는 발 포함).
-	셰이프 · 관절 축은 뼈 로컬(엔진 공간: glTF 의 X 를 뒤집은 것, +Y 가 뼈 방향)이고, 값은 원본 glTF(models_raw/quaternius/scifi/enemy_trilobite.gltf)의 묶인 정점에서 계산했다:
+	셰이프 · 관절 축은 뼈 로컬(엔진 공간: glTF 의 X 를 뒤집은 것, +Y 가 뼈 방향)이고, 값은 원본 glTF(raw/common/models/quaternius/scifi/enemy_trilobite.gltf)의 묶인 정점에서 계산했다:
 	정점은 가중치가 가장 큰 뼈에 묶고, 바디가 없는 자식 뼈(Gun · Foot)의 정점은 바디가 있는 조상 바디에 합친다. 셰이프는 그 정점의 뼈 로컬 경계 상자이고,
 	단면이 둥글고 뼈 방향으로 긴 마디는 캡슐이다. 질량은 셰이프 부피에 비례하고 몸이 30 kg 이다.
 	히트 존: 몸통 ×1 · 다리 ×0.7. RagdollComponent 가 쓴다.

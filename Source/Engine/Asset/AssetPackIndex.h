@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    /** @brief 색인 한 줄입니다 — 팩 안 경로는 팩의 마운트 도메인 기준이다(`textures_raw/x.png` 가 아니라 팩에 담긴 그 이름). */
+    /** @brief 색인 한 줄입니다 — 팩 안 경로는 팩의 마운트 도메인 기준이다(디스크 원본 자리가 아니라 팩에 담긴 그 이름). */
     struct AssetPackIndexEntry
     {
         AssetGUID _guid;

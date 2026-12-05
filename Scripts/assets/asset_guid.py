@@ -51,23 +51,31 @@ FOUND, MISSING, INVALID = "found", "missing", "invalid"
 
 @dataclass(frozen=True)
 class ImportedFolder:
-    """임포트 산출물 폴더 하나 — 산출물은 커밋하지 않고 같은 자리의 원본 폴더에서 만든다(C++ `AssetImportedFolder`)."""
+    """임포트 산출물 폴더 하나 — 산출물은 커밋하지 않고 원본에서 만든다(C++ `AssetImportedFolder`).
+
+    원본은 원본 도메인(`raw/`, 디스크 `Content_Raw/`)의 같은 상대 경로에 있다. `packed_source_folder` 가 있는 줄(음성)만 원본을 콘텐츠 트리의 그 이웃 폴더에 두고 팩에 담는다."""
 
     folder: str
-    source_folder: str
     list_source_extension: tuple[str, ...]
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 이 폴더에서 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
-    source_packed: bool = False   # 원본 자신도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`). 정체성 판정은 보지 않는다
+    packed_source_folder: str = ""   # 비면 원본은 원본 도메인에 있다. 있으면 콘텐츠 트리의 이 이웃 폴더이고 원본도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`)
+
+    @property
+    def source_folder(self) -> str:
+        """원본이 놓이는 폴더 이름 — C++ `AssetImportedFolder::getSourceFolder`."""
+        return self.packed_source_folder or self.folder
 
     # 원본 ↔ 산출물 자리의 배치는 아래 두 메서드에만 둔다. 참조 검사 · move-asset · 영향 시나리오가 모두 이 둘을 거친다(배치를 바꾸면 여기만 바뀐다).
     def make_source_path(self, head: str, tail: str) -> str:
-        """산출물 자리 `<head>/<folder>/<tail>` 와 같은 상대 경로의 원본 자리. @p tail 이 비면 원본 폴더 뿌리다."""
-        return f"{head}/{self.source_folder}" + (f"/{tail}" if tail else "")
+        """산출물 자리 `<head>/<folder>/<tail>` 와 같은 상대 경로의 원본 자리(`raw/<head>/<folder>/<tail>`). @p tail 이 비면 원본 폴더 뿌리다."""
+        prefix = "" if self.packed_source_folder else IMPORT_SOURCE_DOMAIN + "/"
+        return f"{prefix}{head}/{self.source_folder}" + (f"/{tail}" if tail else "")
 
     def split_source_path(self, source_id: str) -> tuple[str, str] | None:
         """`make_source_path` 의 짝: 원본 자리(소문자로 본다)를 (head, tail) 로. 이 줄의 원본 폴더 아래가 아니면 None, 원본 폴더 뿌리면 tail 은 빈 글."""
-        lowered = source_id.lower()
+        content_id = find_import_source_content_id(source_id.lower())
+        lowered = ("" if content_id else source_id.lower()) if self.packed_source_folder else content_id
         marker = f"/{self.source_folder}/"
         if lowered.endswith(marker[:-1]) and len(lowered) > len(marker) - 1:
             return lowered[:-len(marker) + 1], ""
@@ -121,12 +129,13 @@ def load_rules(project_root: Path) -> Rules:
         list_value.append(tuple(item.lower() for item in value))
     list_imported = []
     for entry in document.get("_listImportedFolder") or []:
-        if not (isinstance(entry, dict) and set(entry) == {"_folder", "_sourceFolder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers", "_bSourcePacked"}
-                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(entry["_bSourcePacked"], bool)
-                and all(isinstance(text, str) and text for text in (entry["_folder"], entry["_sourceFolder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
+        required = {"_folder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"}
+        packed = entry.get("_packedSourceFolder", "") if isinstance(entry, dict) else ""
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {"_packedSourceFolder"}
+                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(packed, str) and packed != entry["_folder"]
+                and all(isinstance(text, str) and text for text in (entry["_folder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
             raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["_folder"], entry["_sourceFolder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"],
-                                            entry["_bSourcePacked"]))
+        list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
     return Rules(*list_value, tuple(list_imported))
@@ -162,10 +171,12 @@ def find_asset_id(relative_path: str) -> str | None:
 def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder, ...]) -> Iterator[tuple[str, str]]:
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
-    원본은 산출물 자리의 어느 조상이다: `models/a/b/c.mesh` 는 `models_raw/a/b/c.glb` → `a/b.glb` → `a.glb` 순서다.
+    원본은 산출물 자리의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `a/b.glb` → `a.glb` 순서다.
     그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다 — 손으로 적은 파일이 원본 이름을 빌려 지나가지 않게 한다. 폴더는 접미사를 보지 않는다."""
     lowered = output_id.lower()
     file_name = lowered.rsplit("/", 1)[-1]
+    if find_import_source_content_id(lowered):
+        return   # 원본 도메인 안은 산출물 자리가 아니다
     for imported in list_imported:
         if "." in file_name and not file_name.endswith(imported.list_output_suffix):
             continue
@@ -223,7 +234,7 @@ def make_output_guid(source_guid: str, output_name: str) -> str:
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:
     """원본 에셋 id 와 산출물 표의 이름이 가리키는 산출물 자리(소문자) — `iterate_imported_sources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 None.
 
-    `<…>/models_raw/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다."""
+    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다."""
     lowered = source_id.lower()
     for imported in list_imported:
         split = imported.split_source_path(lowered)
@@ -248,7 +259,10 @@ def classify(asset_id: str, rules: Rules) -> str:
 
 
 def is_under_derived_folder(asset_id: str, rules: Rules) -> bool:
-    """임포트 산출물 폴더(`_listImportedFolder` 의 _folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`."""
+    """임포트 산출물 폴더(`_listImportedFolder` 의 _folder) 아래면 True — C++ `AssetIdentityRules::isUnderDerivedFolder`.
+    원본 도메인(`raw/…`)은 산출물과 같은 폴더 이름을 쓰지만 산출물 자리가 아니다."""
+    if find_import_source_content_id(asset_id):
+        return False
     lower = asset_id.lower()
     return any(f"/{imported.folder}/" in f"/{lower}" for imported in rules.list_imported)
 

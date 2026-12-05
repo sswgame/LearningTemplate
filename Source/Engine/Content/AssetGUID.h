@@ -33,7 +33,7 @@ namespace sw
         [[nodiscard]] static AssetGUID create() { return AssetGUID{ GUID::create() }; }
         /**
          * @brief 이름 @p name 에서 결정적으로 만든 정체성입니다(UUID v5 처럼 이름 기반 — 같은 이름은 늘 같은 GUID). 대소문자는 가리지 않는다(에셋 id 색인과 같다).
-         * @details 내용 주소 파일(`textures_raw/_shared/` — 경로가 곧 내용이라 두 사람이 따로 임포트해도 같은 파일이다)만 쓴다. 손으로 만든 에셋은 `create` 다(이름을 바꿔도 정체성이 그대로여야 한다).
+         * @details 내용 주소 파일(원본 트리의 `textures/_shared/` — 경로가 곧 내용이라 두 사람이 따로 임포트해도 같은 파일이다)만 쓴다. 손으로 만든 에셋은 `create` 다(이름을 바꿔도 정체성이 그대로여야 한다).
          */
         [[nodiscard]] static AssetGUID fromName( string_view name );
         /**

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-SW Engine glTF 내보내기 — 고른 오브젝트 · 아마추어 · 애니메이션을 엔진 규약으로 `models_raw/<이름>.glb` 에 내보내고,
+SW Engine glTF 내보내기 — 고른 오브젝트 · 아마추어 · 애니메이션을 엔진 규약으로 `Content_Raw/<팩>/models/<이름>.glb` 에 내보내고,
 `SOCKET_` 엠프티를 메시 옆 `<이름>.sockets.xml` 초안으로 쓰고, `App --import-models` 를 띄워 `.mesh` 로 임포트한다.
 
 설치: Blender → Edit → Preferences → Add-ons → Install… 에서 이 폴더를 zip 으로 묶어 고르거나, 이 폴더를 Blender 의
@@ -77,7 +77,7 @@ def collectSocketsInternal(listObject: Sequence[bpy.types.Object]) -> list[Socke
 
 
 class SW_OT_export_engine_gltf(Operator):
-    """Export the selection to Content/<pack>/models_raw as glTF with SW Engine conventions"""
+    """Export the selection to Content_Raw/<pack>/models as glTF with SW Engine conventions"""
 
     bl_idname = "sw_engine.export_gltf"
     bl_label = "Export to SW Engine"

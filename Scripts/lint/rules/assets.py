@@ -273,10 +273,10 @@ class PlacementPart(RulePart):
 
     def self_check(self) -> None:
         table = {"_ownerDomains": ["game", "dlc"], "_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
-                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models_raw": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
+                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
                  "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}, "_rawFolders": {"textures": "", "models": ""}}
         list_pass = ["Content_Raw/game/p/textures/a.png", "Content_Raw/game/p/arena/models/a.glb", "Content_Raw/common/textures/ui/a.png", "Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
-                     "Content/game/p/arena/models_raw/a.clips.json", "Content/game/p/automation/x/a.scene.xml", "Content/engine/textures/test/a.sprite.xml",
+                     "Content/game/p/arena/models/a.mirrortable.xml", "Content/game/p/automation/x/a.scene.xml", "Content/engine/textures/test/a.sprite.xml",
                      "Content/game/p/data/game.settings.xml", "Content/game/p/input/a.input.xml", "Content/common/sounds/a.ogg", "Content/game/p/arena/maps/a.scene.xml.meta"]
         assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
         list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/p/data/other.xml",

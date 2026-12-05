@@ -1,5 +1,5 @@
 <?asset guid="8c27f89e6897f9da8bcb946b4d3c358f"?>
-<!-- 시험 머리(models_raw/testhead.gltf)의 얼굴 리그 — 표정 · 비즘 · 깜빡임 · 시선을 모프 타깃과 눈 본에 잇는다. 벤치(automation/benchscene.xml)와 표정 · 립싱크 시나리오가 쓴다.
+<!-- 시험 머리(raw/game/playground/models/testhead.gltf)의 얼굴 리그 — 표정 · 비즘 · 깜빡임 · 시선을 모프 타깃과 눈 본에 잇는다. 벤치(automation/benchscene.xml)와 표정 · 립싱크 시나리오가 쓴다.
      가져오기(models/testhead)가 만드는 파일이 아니라 손으로 적은 원본이라 models 밖에 둔다. -->
 <FacialRig>
 	<_listExpression>

@@ -61,15 +61,15 @@ def isSocketObjectName(name: str, bHasSocketProperty: bool = False) -> bool:
 
 def makeExportPaths(repositoryRoot: str, packName: str, assetName: str) -> dict[str, str]:
     """
-    내보낼 자리들 — 원본 glTF 는 `Content/game/<팩>/models_raw/<이름>.glb`, 임포트 결과는 `models/<이름>.mesh`,
-    소켓 초안은 메시 옆 `models/<이름>.sockets.xml` 이다. 팩 이름이 `engine` 이면 `Content/engine/` 아래다.
+    내보낼 자리들 — 원본 glTF 는 원본 트리의 같은 상대 경로 `Content_Raw/game/<팩>/models/<이름>.glb`, 임포트 결과는 `Content/game/<팩>/models/<이름>.mesh`,
+    소켓 초안은 메시 옆 `models/<이름>.sockets.xml` 이다. 팩 이름이 `engine` 이면 `engine/` 아래다.
     """
     pack = makeResourceName(packName)
     name = makeResourceName(assetName)
     domain = "engine" if pack == "engine" else f"game/{pack}"
     root = repositoryRoot.rstrip("/\\").replace("\\", "/")
     return {
-        "source": f"{root}/Content/{domain}/models_raw/{name}.glb",
+        "source": f"{root}/Content_Raw/{domain}/models/{name}.glb",
         "mesh": f"{root}/Content/{domain}/models/{name}.mesh",
         "sockets": f"{root}/Content/{domain}/models/{name}.sockets.xml",
         "meshID": f"{domain}/models/{name}.mesh",

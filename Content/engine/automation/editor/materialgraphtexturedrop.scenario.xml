@@ -19,7 +19,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/> <!-- 출력 로그와 같은 탭 묶음이라 앞으로 꺼내야 타일이 그려진다 -->
 	<EditorWaitStable/>
-	<DevCommand line="content.open engine/textures_raw/particles/kenney_particle"/>
+	<DevCommand line="content.open raw/engine/textures/particles/kenney_particle"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.GraphNodeCount" as="nodesBefore"/>
 	<!-- ① 텍스처를 캔버스에 놓으면 샘플 노드가 생긴다 -->

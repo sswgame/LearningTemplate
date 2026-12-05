@@ -1,6 +1,6 @@
 /**
  * @file HeightfieldAsset.h
- * @brief 높이장 에셋(`.heightfield`)입니다. 16 비트 높이 N × N 과 셀 구멍 마스크를 담습니다. 원본(`heightfields_raw/` 의 16 비트 PNG 와 `.r16`)을
+ * @brief 높이장 에셋(`.heightfield`)입니다. 16 비트 높이 N × N 과 셀 구멍 마스크를 담습니다. 원본(`Content_Raw/…/heightfields/` 의 16 비트 PNG 와 `.r16`)을
  *        `App --import-heightfields` 가 이 형식으로 임포트합니다.
  * @details 형식(리틀 엔디언)은 다음과 같다.
  *          | 바이트 | 의미 |
