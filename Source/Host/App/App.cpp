@@ -8,7 +8,7 @@
  *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 모듈 관리자 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppCommandlets` 다.
- *          자동화가 찾아야 하는 호스트 객체(리로드 구동기)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
+ *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
  */
 #include "pch.h"
@@ -308,7 +308,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _app._userSettingsHost.initialize( _app._launch.getEngine().getRenderDriver(), _app._pWindow );
+            _app._userSettingsHost.initialize( _app._launch.getEngine().getEngineRenderer(), _app._pWindow );
             return SubsystemInitResult::Succeeded;
         }
         void        shutdownSubsystem() override { _app._userSettingsHost.shutdown(); }

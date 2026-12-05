@@ -220,11 +220,11 @@ namespace sw::test
                 return *pState;
             }
 
-            /** @brief 본문 한 번을 프레임 구동기로 호스트 프레임에 맡깁니다. 구동기가 없으면 바로 부른다. 호스트가 끝나 부르지 못했으면 false 입니다. */
-            static bool callOnHost( const Delegate<bool( TestStep, const TestHostCall& )>& frameDriver, TestStep wait, const TestHostCall& call )
+            /** @brief 본문 한 번을 호스트 프레임 디스패처로 호스트 프레임에 맡깁니다. 디스패처가 없으면 바로 부른다. 호스트가 끝나 부르지 못했으면 false 입니다. */
+            static bool callOnHost( const Delegate<bool( TestStep, const TestHostCall& )>& hostFrameDispatcher, TestStep wait, const TestHostCall& call )
             {
-                if ( frameDriver.isBound() )
-                    return frameDriver( wait, call );
+                if ( hostFrameDispatcher.isBound() )
+                    return hostFrameDispatcher( wait, call );
                 call.invoke();
                 return true;
             }
@@ -258,15 +258,15 @@ namespace sw::test
             }
 
             /**
-             * @brief 케이스 본문을 돌립니다. 단계형 케이스는 `Done` 까지 단계마다 부르고 단계 사이 프레임은 프레임 구동기가 돌린다. 쓴 단계 수를 돌려줍니다(보통 케이스는 0).
+             * @brief 케이스 본문을 돌립니다. 단계형 케이스는 `Done` 까지 단계마다 부르고 단계 사이 프레임은 호스트 프레임 디스패처가 돌린다. 쓴 단계 수를 돌려줍니다(보통 케이스는 0).
              * @details 단계형 케이스는 상한(`kMaxTestStepCount`) 안에 끝났는지를 단언 하나로 센다. 프레임만 밀고 조건을 따로 적지 않은 케이스도 "끝났다" 를 판정받는다.
              */
-            static uint32 runBody( const TestCaseRegistration& testCase, const Delegate<bool( TestStep, const TestHostCall& )>& frameDriver )
+            static uint32 runBody( const TestCaseRegistration& testCase, const Delegate<bool( TestStep, const TestHostCall& )>& hostFrameDispatcher )
             {
                 if ( testCase._pfnRunStepped == nullptr )
                 {
                     const TestHostCall call{ &invokePlainBody, const_cast<TestCaseRegistration*>( &testCase ) };
-                    if ( callOnHost( frameDriver, TestStep::Continue, call ) == false )
+                    if ( callOnHost( hostFrameDispatcher, TestStep::Continue, call ) == false )
                         (void)checkCondition( false, "the host stopped before the case ran", testCase._pFile, testCase._line );
                     return 0;
                 }
@@ -283,7 +283,7 @@ namespace sw::test
                 TestStep           wait       = TestStep::Continue;
                 while ( true )
                 {
-                    if ( callOnHost( frameDriver, wait, call ) == false )
+                    if ( callOnHost( hostFrameDispatcher, wait, call ) == false )
                     {
                         bHostAlive = false;
                         break;
@@ -1254,7 +1254,7 @@ namespace sw::test
                 if ( bIsolate )
                     Internal::runIsolated( *pCase, timeout );
                 else
-                    stepCount = Internal::runBody( *pCase, params._frameDriver );
+                    stepCount = Internal::runBody( *pCase, params._hostFrameDispatcher );
                 vector<string> listLeak;
                 if ( params._onCaseEnd.isBound() )
                     params._onCaseEnd( listLeak ); // 감시 · 로그 모으기 안이다 — 흘린 비동기 일의 로그 · 멈춤도 이 케이스의 것이다

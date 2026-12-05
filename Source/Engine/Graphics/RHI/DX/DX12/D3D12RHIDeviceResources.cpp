@@ -22,7 +22,7 @@
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingPlacement.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -489,7 +489,7 @@ namespace sw
 
         // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`waitForCopyQueue`).
         const D3D12_COMMAND_LIST_TYPE listType = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
-        return RHITextureTransferDriver::runJob<D3D12RHIDevice::D3D12TransferJob>(
+        return RHITextureTransferUtil::runJob<D3D12RHIDevice::D3D12TransferJob>(
             ring, span, _transferSerials, [this, listType]( D3D12RHIDevice::D3D12TransferJob& job )
         { return beginTransferJob( job, listType ); },
             [&]( D3D12RHIDevice::D3D12TransferJob& job )
@@ -554,7 +554,7 @@ namespace sw
             Memory::copy( pDestinationBase + static_cast<uint64>( row ) * rowPitch, pSourceBase + static_cast<uint64>( row ) * rowBytes, rowBytes );
         }
 
-        return RHITextureTransferDriver::runJob<D3D12RHIDevice::D3D12TransferJob>(
+        return RHITextureTransferUtil::runJob<D3D12RHIDevice::D3D12TransferJob>(
             ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
         { return beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ); },
             [&]( D3D12RHIDevice::D3D12TransferJob& job )
@@ -592,7 +592,7 @@ namespace sw
 
     AsyncLoadState D3D12RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
         {
             const bool bDeviceGone = _commandQueue == nullptr || _transferFence == nullptr || pollDeviceRemoved();
             if ( bDeviceGone )
@@ -605,7 +605,7 @@ namespace sw
 
     bool D3D12RHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( D3D12RHIDevice::TextureReadbackRecord& record )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( D3D12RHIDevice::TextureReadbackRecord& record )
         {
             // 링은 영속 매핑이다. 읽을 범위로 한 번 더 Map 해 CPU 캐시를 무효화하고(중첩 Map 은 참조를 센다) 그 주소에서 읽는다.
             D3D12RHIDevice::D3D12StagingRing& ring    = _readbackRing;
@@ -616,7 +616,7 @@ namespace sw
             if ( pBuffer == nullptr || isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" ) == false || pMapped == nullptr )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackFailedMapReadback", "takeTextureReadback: failed to map the readback buffer of ticket %#", ticket._serial );
-                RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
+                RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
                 return false;
             }
             outBytes.assign( record._layout._sizeBytes, 0 );
@@ -628,7 +628,7 @@ namespace sw
             }
             D3D12_RANGE noWrite{ 0, 0 };
             pBuffer->Unmap( 0, &noWrite );
-            RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
+            RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
             if ( record._bDepth != SW_FALSE )
                 convertRHIDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
             return true;
@@ -638,8 +638,8 @@ namespace sw
     void D3D12RHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // 복사가 아직 GPU 에서 도는 중이면 구간에 시리얼을 붙여 워터마크가 지난 뒤에 돌아오게 한다(Vulkan 과 같은 꼬리).
-        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( D3D12RHIDevice::TextureReadbackRecord& record )
-        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( record._span ), _transferSerials, ticket._serial ); } );
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( D3D12RHIDevice::TextureReadbackRecord& record )
+        { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( record._span ), _transferSerials, ticket._serial ); } );
     }
 
     RHITransferSubmit D3D12RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
@@ -678,7 +678,7 @@ namespace sw
         _device->GetCopyableFootprints( &resourceDesc, subresource, 1, span.getOffsetBytes(), &footprint, &rowCount, &rowSize, &totalBytes );
 
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
-        return RHITextureTransferDriver::runReadbackJob<D3D12RHIDevice::D3D12TransferJob>(
+        return RHITextureTransferUtil::runReadbackJob<D3D12RHIDevice::D3D12TransferJob>(
             ring, span, _transferSerials, [this]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             if ( beginTransferJob( job, D3D12_COMMAND_LIST_TYPE_DIRECT ) )

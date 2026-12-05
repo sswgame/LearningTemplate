@@ -206,9 +206,9 @@ namespace sw
     void DevToolsHostSubsystem::addStartupSubsystems( SubsystemCollection& startup )
     {
         // 엔진이 방금 넣은 서브시스템은 범위에서 타입으로 찾는다 — 서지 않는 것(전용 서버의 렌더러)은 nullptr 다.
-        IEngineRenderDriver* const pRenderDriver = startup.find<IEngineRenderDriver>();
+        IEngineRenderer* const pEngineRenderer = startup.find<IEngineRenderer>();
         // RenderDoc — 그래픽 API 를 만들 때 끼어들므로 RHI 디바이스보다 먼저 올린다(기동 단계는 아직 초기화 전이다). `-renderdoc` 이면 설치 경로에서 로드한다.
-        if ( pRenderDriver != nullptr ) // 렌더 드라이버는 RHI 와 같은 조건으로 선다
+        if ( pEngineRenderer != nullptr ) // 엔진 렌더러는 RHI 와 같은 조건으로 선다
         {
             const CommandLine* const pCommandLine = findSubsystemFrom<CommandLine>( &startup );
             RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( CommandLineArgument::RENDERDOC ) );
@@ -233,7 +233,7 @@ namespace sw
         // 프로파일러 출력의 실행 인자(Tracy · 종료 트레이스 · 느린 프레임 캡처) — 서비스 범위의 프레임 프로파일러가 이미 섰다.
         (void)startup.emplaceSubsystem<ProfilerLaunchSubsystem>();
         // 프레임 프로파일 실행(`-gv_profileFrames` · `-gv_profileSeconds`, 부하 시나리오의 측정 창) — 프레임 끝 훅이 돌린다. GPU 메모리 표는 렌더러 창구로 묻는다(전용 서버는 없다).
-        (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pRenderDriver );
+        (void)startup.emplaceSubsystem<FrameProfileSessionSubsystem>( pEngineRenderer );
         // 메모리 스냅숏 내보내기 — 개발 명령 `memory.export` 의 워커 쓰기와 `-memory-export` 의 루프 끝 쓰기의 주인이다.
         (void)startup.emplaceSubsystem<MemoryExportSubsystem>();
         // 틱별 상태 해시 이력(`-gv_stateHashHistory`) — 이력 서비스는 서비스 범위라 이미 섰다. 초기화 때 용량을 건다(서버 디버깅 S7).

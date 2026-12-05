@@ -198,7 +198,7 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         if set_allowed:
             require_allow_closure(source_dir, guard_name, sorted(set_allowed), set(list_denied))
         if guard_name == SERVER_GUARD_NAME:
-            message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a dedicated server does not build client-only code (Engine Audio/Renderer/UI, Client/ folders). Call it through a seam (GameSound, IHUDViewModelBinder, IGameClientPart, IEngineRenderDriver ...) or move the caller into a Client/ folder."
+            message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a dedicated server does not build client-only code (Engine Audio/Renderer/UI, Client/ folders). Call it through a seam (GameSound, IHUDViewModelBinder, IGameClientPart, IEngineRenderer ...) or move the caller into a Client/ folder."
         elif guard_name == CLIENT_GUARD_NAME:
             message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a client build does not build server-only code (Server/ folders). Call it through a seam (IOnlineLocalServerFactory ...), move a shared type out of the Server/ folder, or move the caller into a Server/ folder."
         else:

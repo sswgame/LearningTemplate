@@ -38,7 +38,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
-#include "Engine/Renderer/EngineRenderDriver.h"
+#include "Engine/Renderer/EngineRenderer.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
@@ -90,27 +90,27 @@ namespace sw
                          &tryGetHiddenViewCount, Render );
 } // namespace sw
 
-// Engine/Renderer/EngineRenderDriver.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
+// Engine/Renderer/EngineRenderer.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     namespace
     {
-        struct EngineRenderDriverWatchesInternal
+        struct EngineRendererWatchesInternal
         {
             /** @brief 감시 값 `Display.SDRFallback` 입니다 — 마지막 화면 출력 요청이 HDR 인데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 1 입니다. */
             [[nodiscard]] static bool tryGetDisplaySDRFallback( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EngineRenderDriverSubsystem* const pSubsystem = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<EngineRenderDriverSubsystem>() : nullptr;
+                EngineRendererSubsystem* const pSubsystem = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<EngineRendererSubsystem>() : nullptr;
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = pSubsystem->getRenderDriver().isDisplayOutputFallenBackToSDR() ? 1.0 : 0.0;
+                outValue = pSubsystem->getEngineRenderer().isDisplayOutputFallenBackToSDR() ? 1.0 : 0.0;
                 return true;
             }
         };
     } // namespace
 
     SW_AUTOMATION_WATCH( displaySDRFallback, "Display.SDRFallback", "1 when the requested HDR display output (-gv_displayOutput, display.hdr) fell back to SDR because the backend or monitor does not take it",
-                         &EngineRenderDriverWatchesInternal::tryGetDisplaySDRFallback, Render );
+                         &EngineRendererWatchesInternal::tryGetDisplaySDRFallback, Render );
 } // namespace sw
 
 // Engine/Renderer/RHISubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

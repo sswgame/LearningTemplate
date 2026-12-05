@@ -39,8 +39,8 @@ namespace sw
     class FontSubsystem;
     class FrameProfilerSubsystem;
     class GlobalVariableManager;
-    class IEngineAudioDriver;
-    class IEngineRenderDriver;
+    class IEngineAudio;
+    class IEngineRenderer;
     class InputSubsystem;
     class InputMap;
     class IRHIDevice;
@@ -52,7 +52,7 @@ namespace sw
     class SceneSubsystem;
     class TaskSubsystem;
     class TypeRegistry;
-    class IEngineUIDriver;
+    class IEngineUI;
 
     /** @brief 엔진을 띄우는 호스트의 역할입니다 — 기동 표의 대상(`SubsystemHostMask`) · 오디오 장치 · 허용하는 헤드리스 작업을 가릅니다. */
     enum class EngineHostRole : uint8
@@ -155,8 +155,8 @@ namespace sw
         CommandLine* getCommandLine() const;
         RHI*         getRHI() const { return _pRHI; }
         /** @brief 렌더러 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)과 렌더러를 두지 않은 기동은 nullptr 입니다. */
-        IEngineRenderDriver* getRenderDriver() const { return _pRenderDriver; }
-        /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 서지 않았으면 nullptr). 다른 호스트는 `getRenderDriver` 만 씁니다. */
+        IEngineRenderer* getEngineRenderer() const { return _pEngineRenderer; }
+        /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 서지 않았으면 nullptr). 다른 호스트는 `getEngineRenderer` 만 씁니다. */
         RenderThread* getRenderThread() const;
         /**
          * @brief 공용 · 기동 범위의 서브시스템 초기화 시간을 오래 걸린 것부터 "이름=ms" 로 이은 글입니다(1 ms 미만은 뺀다). 시동 요약 로그의 재료입니다.
@@ -239,17 +239,17 @@ namespace sw
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;
         /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */
-        IEngineRenderDriver* _pRenderDriver;
+        IEngineRenderer* _pEngineRenderer;
         /** @brief 서브시스템 `RHI` 의 RHI 입니다(`_startup` 소유 — 그 단계가 선 뒤부터 빌려 쓴다). 서지 않았으면(전용 서버 · 헤드리스) nullptr 입니다. */
         RHI* _pRHI;
         /** @brief 서브시스템 `Fonts` 입니다(`_startup` 소유 — 빌려 쓴다). 렌더 패킷의 캔버스가 글리프 캐시를 싣는다. */
         FontSubsystem* _pFontSubsystem;
         /** @brief 서브시스템 `UI` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 · 갱신 · 캔버스가 돈다. */
-        IEngineUIDriver* _pUIDriver; ///< 런타임 UI 의 프레임 단계(없으면 nullptr — 전용 서버)
+        IEngineUI* _pEngineUI; ///< 런타임 UI 의 프레임 단계(없으면 nullptr — 전용 서버)
         /** @brief 서브시스템 `Input` 입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 입력 프레임 · 디버그 키 맵 · 관찰자 문맥이 쓴다. */
         InputSubsystem* _pInputManager;
         /** @brief 오디오의 프레임 창구입니다(`_startup` 소유 — 빌려 쓴다). 오디오를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
-        IEngineAudioDriver* _pAudioDriver;
+        IEngineAudio* _pEngineAudio;
         /** @brief 서브시스템 `Scene` 의 씬 매니저입니다(`_startup` 소유 — 빌려 쓴다). 프레임마다 전환 · 틱 · 디버그 그리기 · 패킷이 쓴다. */
         SceneSubsystem* _pSceneManager;
     };

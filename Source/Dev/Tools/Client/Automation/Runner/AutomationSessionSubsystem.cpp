@@ -40,7 +40,7 @@
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -149,7 +149,7 @@ namespace sw
         _pRunner.reset();
         _pChain.reset();
         _recordPath.clear();
-        _pRenderDriver = nullptr;
+        _pEngineRenderer = nullptr;
     }
 
     bool AutomationSessionSubsystem::beginRecording( string_view outputPath, string_view watchList )
@@ -213,16 +213,16 @@ namespace sw
 
     void AutomationSessionSubsystem::applyPresentPolicy()
     {
-        if ( _pRenderDriver == nullptr || _pRunner == nullptr )
+        if ( _pEngineRenderer == nullptr || _pRunner == nullptr )
             return;
         // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행(-unattended 없음)은 늘 보이고
         // `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
         const bool   bPresents       = _pRunner->getScenario().getTestParams()._bPresents;
         const bool   bPresentSkipped = _bUnattended && bPresents == false;
         const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
-        _pRenderDriver->setPresentInterval( presentInterval );
+        _pEngineRenderer->setPresentInterval( presentInterval );
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
-        _pRenderDriver->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
+        _pEngineRenderer->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 내보내는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _bUnattended && pWindow != nullptr )
@@ -498,8 +498,8 @@ namespace sw
         // 시작 프레임에 뷰 대상(풀 · TAA · 기록 첨부 · 노출 · 깊이 기록 · 지터 순번)을 통째로 버린다. 시작 전 프레임(로딩 · 셰이더 굽기 · 앞 단계)은 실행마다 수가 달라,
         // 남기면 사진에 든 기록과 정지 프레임 수(사진 앞 정착)가 그 수를 따라 바뀌었다. 이 프레임의 패킷부터 새 프로세스처럼 기록 없이 그린다
         // (언리얼 레벨 시작 · `bCameraCut` 에서 `FSceneViewState` 를 새로 세우는 자리, 설계 D5). 게임 시간도 이 프레임부터 흐른다(`AutomationRunner::holdGameTimeUntilStart`).
-        if ( bWasStarted == false && _pRunner->hasStarted() && _pRenderDriver != nullptr )
-            _pRenderDriver->discardViewTargets();
+        if ( bWasStarted == false && _pRunner->hasStarted() && _pEngineRenderer != nullptr )
+            _pEngineRenderer->discardViewTargets();
     }
 
     EngineFrameExit AutomationSessionSubsystem::onFrameEnd( const EngineFrameContext& context )
@@ -527,8 +527,8 @@ namespace sw
         // 예전에는 렌더 스레드가 변수를 직접 읽어 Vulkan · GL 만 FSR 이 섞였다(useroptions scale). 단계 앞에서 패킷을 비운다(언리얼 FlushRenderingCommands).
         // 시계를 붙잡지 않는다 — 붙잡으면 게임이 그동안 더 돌아 뒤 사진의 게임 시간이 렌더 지연에 따라 흔들린다.
         // 차례를 묻는 단계(렌더 정착 · 대기)도 비운 뒤에 본다 — 렌더 스레드가 올린 값이 늘 방금 제출한 패킷의 것이다(`AutomationRunner::needsRenderedFrame`).
-        if ( _pRenderDriver != nullptr && _pRunner->needsRenderedFrame() )
-            _pRenderDriver->flushSubmittedPackets();
+        if ( _pEngineRenderer != nullptr && _pRunner->needsRenderedFrame() )
+            _pEngineRenderer->flushSubmittedPackets();
         const AutomationResult result = _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )
             return kEngineFrameRunning;
@@ -541,8 +541,8 @@ namespace sw
 
     EngineFrameExit AutomationSessionSubsystem::holdFinalExit( EngineFrameExit exitCode )
     {
-        // 보이는 실행만 남긴다 — 무인 숨김 실행(`_bUnattended`)과 창 없는 호스트(렌더 구동기 없음)는 바로 끝낸다.
-        const bool bWatched = _bUnattended == SW_FALSE && _pRenderDriver != nullptr && gv_scenarioResultHoldFrames > 0;
+        // 보이는 실행만 남긴다 — 무인 숨김 실행(`_bUnattended`)과 창 없는 호스트(엔진 렌더러 없음)는 바로 끝낸다.
+        const bool bWatched = _bUnattended == SW_FALSE && _pEngineRenderer != nullptr && gv_scenarioResultHoldFrames > 0;
         if ( bWatched == false )
             return exitCode;
         updateRunStatus(); // 끝난 프레임의 결과를 바로 싣는다
@@ -560,7 +560,7 @@ namespace sw
     void AutomationSessionSubsystem::updateRunTitle()
     {
         MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
-        const RHI* const           pRHI        = _pRenderDriver != nullptr ? _pRenderDriver->findRHI() : nullptr;
+        const RHI* const           pRHI        = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         const utf8* const          pBackend    = pRHI != nullptr && pRHI->hasDevice() ? RHI::getBackendTypeName( pRHI->getCommittedBackend() ) : "";
         const bool                 bRunning    = _pRunner != nullptr && _pRunner->isActive();
         _runTitle.onFrameEnd( pWindowHost != nullptr ? pWindowHost->getTitleTarget() : nullptr, engine::findSubsystem<CommandLine>(), pBackend,
@@ -672,13 +672,13 @@ namespace sw
         string       scenarioPath;
         AbsolutePath reportPath;
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
-        IEngineRenderDriver* const  pRenderDriver = engine.getRenderDriver();
-        const ScenarioFailurePolicy failurePolicy = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
-                                                                                                                               : ScenarioFailurePolicy::StopAtFailure;
-        _owner._bUnattended                       = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                      = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
-        const bool bStarted                       = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
-        _owner._pRenderDriver                     = pRenderDriver;
+        IEngineRenderer* const      pEngineRenderer = engine.getEngineRenderer();
+        const ScenarioFailurePolicy failurePolicy   = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
+                                                                                                                                 : ScenarioFailurePolicy::StopAtFailure;
+        _owner._bUnattended                         = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
+        const bool bScenario                        = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
+        const bool bStarted                         = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
+        _owner._pEngineRenderer                     = pEngineRenderer;
         if ( bStarted )
             _owner.applyPresentPolicy(); // 첫 단계는 렌더 스레드를 받기 전에 시작했다 — 다음 단계는 시작할 때 다시 정한다
 

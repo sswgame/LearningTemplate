@@ -84,11 +84,11 @@ namespace sw::test
         Delegate<void( vector<string>& )> _onCaseEnd{};
         CrashHandler*                     _pCrashHandler{ nullptr }; ///< 도는 케이스 이름을 문맥(`TestCase`)에 적을 크래시 처리기 — 크래시 보고에 어느 케이스였는지 남는다. nullptr 이면 적지 않는다
         /**
-         * 프레임 구동기. 호스트가 대기 종류(`TestStep::Continue` 는 다음 프레임, `WaitStable` 은 호스트가 멈춘 뒤)대로 프레임을 돌린 뒤 그 프레임 안에서 본문 한 번을 부른다.
+         * 호스트 프레임 디스패처. 호스트가 대기 종류(`TestStep::Continue` 는 다음 프레임, `WaitStable` 은 호스트가 멈춘 뒤)대로 프레임을 돌린 뒤 그 프레임 안에서 본문 한 번을 부른다.
          * 호스트가 끝나 부를 수 없으면 false 를 돌려주고 그 케이스는 실패다. 묶지 않으면 실행기가 본문을 바로 부른다(헤드리스 `App --test`).
          * 프레임 루프 안에서 실행을 거는 호스트(에디터)는 `HostFrameTestRun` 이 묶는다.
          */
-        Delegate<bool( TestStep, const TestHostCall& )> _frameDriver{};
+        Delegate<bool( TestStep, const TestHostCall& )> _hostFrameDispatcher{};
         Delegate<void( const TestCaseResult& )>         _onCaseResult{}; ///< 케이스 판정 뒤 부른다. 결과를 화면 · 감시 값에 보이는 쪽(에디터 Test Runner)이 받는다
     };
 

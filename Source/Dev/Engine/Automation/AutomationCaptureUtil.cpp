@@ -5,7 +5,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 namespace sw
 {
@@ -16,7 +16,7 @@ namespace sw
 
     uint32 AutomationCaptureUtil::countPendingJobs( const GameObjectManager* pManager )
     {
-        const IEngineRenderDriver* const pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-        return pRenderDriver != nullptr ? pRenderDriver->countPendingCaptureJobs( pManager ) : 0u;
+        const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+        return pEngineRenderer != nullptr ? pEngineRenderer->countPendingCaptureJobs( pManager ) : 0u;
     }
 } // namespace sw

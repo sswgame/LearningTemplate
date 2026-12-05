@@ -122,7 +122,7 @@ foreach(engine_folder_index RANGE ${engine_folder_last})
 endforeach()
 
 # 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild` 가 막는다.
-# 전용 서버는 그리지도 화면을 띄우지도 소리를 내지도 않는다 — 렌더러는 `IEngineRenderDriver`, 런타임 UI 는 `IEngineUIDriver`, 오디오는 `IEngineAudioDriver` ·
+# 전용 서버는 그리지도 화면을 띄우지도 소리를 내지도 않는다 — 렌더러는 `IEngineRenderer`, 런타임 UI 는 `IEngineUI`, 오디오는 `IEngineAudio` ·
 # `ISoundPlayer` · `IVoiceDecoder` 와 게임 코드의 창구(Engine/Presentation · GameFramework 의 Presentation)로만 이어진다. 언리얼 데디케이티드 서버는 오디오 모듈을 싣고
 # 장치만 만들지 않는다 — 여기는 코드를 싣지 않는다. Windows 서버는 Win32 창 · 입력을 그대로 짓는다(user32 는 모든 Windows Server 에 있다).
 set(SW_EXCLUDED_ENGINE_FOLDERS "")

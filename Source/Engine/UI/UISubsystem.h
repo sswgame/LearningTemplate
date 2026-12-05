@@ -21,7 +21,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Presentation/IEngineUIDriver.h"
+#include "Engine/Presentation/IEngineUI.h"
 #include "Engine/Presentation/IUILayerVisibility.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIBindingDef.h"
@@ -161,7 +161,7 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
         /** @brief 입력을 UI 이벤트로 처리합니다(게임 틱 앞). 순서는 뗀 입력 해제, UI 맵 갱신, 입력 방식 결정, 포인터, 액션, 텍스트 포커스, 닫기 요청 적용입니다. */
         void processInput( RealSeconds unscaledDeltaTime );
-        // 엔진 루프가 UI 헤더 없이 부르는 프레임 단계다(`IEngineUIDriver` — `getEngineUIDriver`). 서지 않았으면 아무 일도 하지 않는다.
+        // 엔진 루프가 UI 헤더 없이 부르는 프레임 단계다(`IEngineUI` — `getEngineUI`). 서지 않았으면 아무 일도 하지 않는다.
         void processFrameInput( RealSeconds unscaledDeltaTime );
         void updateFrame( const EngineUIFrame& frame );
         /**
@@ -324,11 +324,11 @@ namespace sw
         [[nodiscard]] Subscription addLayerHideRequest( UILayerMask layers );
         /**
          * @brief 이 시스템이 공개하는 창구들입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). 시스템이 창구 인터페이스를 함께 상속하지 않는다(다중 상속 금지, 린트 `cpp-style`).
-         * @details `IInputCaptureQuery` 는 게임 코드의 입력 판정, `IUILayerVisibility` 는 레이어 숨김 요청, `IEngineUIDriver` 는 엔진 루프의 프레임 단계다.
+         * @details `IInputCaptureQuery` 는 게임 코드의 입력 판정, `IUILayerVisibility` 는 레이어 숨김 요청, `IEngineUI` 는 엔진 루프의 프레임 단계다.
          */
         IInputCaptureQuery& getInputCaptureQuery() { return _inputCaptureQuery; }
         IUILayerVisibility& getUILayerVisibility() { return _layerVisibility; }
-        IEngineUIDriver&    getEngineUIDriver() { return _engineUIDriver; }
+        IEngineUI&          getEngineUI() { return _engineUI; }
         /** @brief 활성 화면이 OS 커서를 필요로 하면 true 입니다(플레이어 컨트롤러가 마우스 잠금을 쉽니다). */
         bool needsCursor() const;
         /**
@@ -489,11 +489,11 @@ namespace sw
             UISubsystem& _owner;
         };
 
-        /** @class EngineUIDriver @brief `IEngineUIDriver` 를 시스템의 같은 이름 함수로 넘깁니다(수명은 시스템과 같다). */
-        class EngineUIDriver final : public IEngineUIDriver
+        /** @class EngineUI @brief `IEngineUI` 를 시스템의 같은 이름 함수로 넘깁니다(수명은 시스템과 같다). */
+        class EngineUI final : public IEngineUI
         {
         public:
-            explicit EngineUIDriver( UISubsystem& owner )
+            explicit EngineUI( UISubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -515,7 +515,7 @@ namespace sw
 
         InputCaptureQuery                                              _inputCaptureQuery;              ///< 공개 창구(`getInputCaptureQuery`)
         LayerVisibility                                                _layerVisibility;                ///< 공개 창구(`getUILayerVisibility`)
-        EngineUIDriver                                                 _engineUIDriver;                 ///< 공개 창구(`getEngineUIDriver`)
+        EngineUI                                                       _engineUI;                       ///< 공개 창구(`getEngineUI`)
         vector<unique_ptr<UIScreen>>                                   _listScreen;                     ///< 그리기 순서(레이어, 쌓인 순서)로 정렬한 목록입니다. 입력은 역순으로 처리합니다.
         UIDocumentCacheSubsystem*                                      _pDocumentCache;                 ///< 문서 캐시(서브시스템 `UIDocuments` — 기동이 찾는다)
         UIStyleSheetCacheSubsystem*                                    _pStyleSheetCache;               ///< 스타일 시트 캐시(서브시스템 `UIStyleSheets` — 기동이 찾는다)

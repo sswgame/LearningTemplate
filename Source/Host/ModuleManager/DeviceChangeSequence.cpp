@@ -6,13 +6,13 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/QuitRequestSubsystem.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 namespace sw
 {
-    bool DeviceChangeSequence::apply( IEngineRenderDriver& renderDriver, QuitRequestSubsystem& quitRequest ) const
+    bool DeviceChangeSequence::apply( IEngineRenderer& engineRenderer, QuitRequestSubsystem& quitRequest ) const
     {
-        if ( renderDriver.hasPendingBackendChange() == false )
+        if ( engineRenderer.hasPendingBackendChange() == false )
             return true;
 
         // 엔진 몫(`Backend swap took`)과 모듈 몫(게임 · 에디터를 다시 세우고 씬 상태를 되돌린다)을 함께 남긴다 - 교체 시간의 대부분이 모듈 몫이던 때 엔진 줄만 보였다.
@@ -20,7 +20,7 @@ namespace sw
         _suspendModules();
         const Duration suspendElapsed = swapWatch.getElapsed();
 
-        const BackendChangeResult result        = renderDriver.applyPendingBackendChange();
+        const BackendChangeResult result        = engineRenderer.applyPendingBackendChange();
         const Duration            engineElapsed = swapWatch.getElapsed();
         if ( result == BackendChangeResult::Failed )
         {

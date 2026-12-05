@@ -200,7 +200,7 @@ namespace sw
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
-        , _engineUIDriver{ *this }
+        , _engineUI{ *this }
         , _listScreen{}
         , _pDocumentCache{ nullptr }
         , _pStyleSheetCache{ nullptr }
@@ -1251,7 +1251,7 @@ namespace sw
         UISubsystem& uiSystem = scope.emplaceSubsystem<UISubsystem>();
         (void)build;
         const bool bExposed = scope.exposeMember<IInputCaptureQuery>( uiSystem, uiSystem.getInputCaptureQuery() ) && scope.exposeMember<IUILayerVisibility>( uiSystem, uiSystem.getUILayerVisibility() ) &&
-                              scope.exposeMember<IEngineUIDriver>( uiSystem, uiSystem.getEngineUIDriver() );
+                              scope.exposeMember<IEngineUI>( uiSystem, uiSystem.getEngineUI() );
         SW_ASSERT( bExposed );
         (void)bExposed;
     } );

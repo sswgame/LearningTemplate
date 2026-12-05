@@ -79,9 +79,9 @@
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Presentation/IEngineAudioDriver.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
-#include "Engine/Presentation/IEngineUIDriver.h"
+#include "Engine/Presentation/IEngineAudio.h"
+#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Presentation/IEngineUI.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Scene/Scene.h"
@@ -124,12 +124,12 @@ namespace sw
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
         , _startup{}
-        , _pRenderDriver{ nullptr }
+        , _pEngineRenderer{ nullptr }
         , _pRHI{ nullptr }
         , _pFontSubsystem{ nullptr }
-        , _pUIDriver{ nullptr }
+        , _pEngineUI{ nullptr }
         , _pInputManager{ nullptr }
-        , _pAudioDriver{ nullptr }
+        , _pEngineAudio{ nullptr }
         , _pSceneManager{ nullptr }
     {
     }
@@ -146,7 +146,7 @@ namespace sw
     // 순서가 호출자 한 곳에서 안 보인다. 공용 · 기동 단계에 무엇이 서는지는 서브시스템마다 제 .cpp 의 등록 줄이 말한다(`EngineSubsystemRegistration.h`).
     bool Engine::initialize( int32 argc, utf8* pArgv[], EngineHostRole role, SubsystemCollection* pHostScope )
     {
-        // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 구동기) 아래로
+        // 범위는 호스트 아래 셋이다. 호스트(엔진을 띄운 쪽이 들고, 엔진보다 먼저 서서 나중에 사라진다 — 모듈 라이브러리 창구 · 자동화 실행기) 아래로
         // 코어(진단 도구 · 이름 풀 · 로거 · 명령줄 · 크래시 핸들러 · 정적 저장소) → 공용(엔진 범위의 모든 것보다 오래 사는
         // 공용 서브시스템) → 엔진(기동 단계). 아래 범위가 모두 선 뒤에 위 범위를 세우고, 위 범위가 모두 사라진 뒤에 아래 범위를 내린다 — 범위 사이의
         // 순서는 의존으로 적지 않는다. 공용 범위의 객체는 이름 풀 · 로거가 선 뒤에 만든다(생성자가 이름 · 블록을 잡는다). 테스트 하네스도 같은 세 범위다(호스트 범위는 없다).
@@ -248,11 +248,11 @@ namespace sw
             _pConfigManager             = &_startup.get<ConfigSubsystem>();
             _configReloadedSubscription = _pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &Engine::onConfigReloaded, this ) );
             _pInputManager              = _startup.find<InputSubsystem>();
-            _pAudioDriver               = _startup.find<IEngineAudioDriver>();
+            _pEngineAudio               = _startup.find<IEngineAudio>();
             _pSceneManager              = _startup.find<SceneSubsystem>();
             _pFontSubsystem             = _startup.find<FontSubsystem>();
-            _pUIDriver                  = _startup.find<IEngineUIDriver>();
-            _pRenderDriver              = _startup.find<IEngineRenderDriver>();
+            _pEngineUI                  = _startup.find<IEngineUI>();
+            _pEngineRenderer            = _startup.find<IEngineRenderer>();
         }
         // 서브시스템 칸 표는 엔진 범위(부모 범위까지)에서 행마다 한 번 찾아 둔다. 필수 행이 비면 서지 않는다 — 넣지 않은 서브시스템이다.
         // 칸은 타입마다 프로세스에 하나다 — 이미 엔진이 묶였으면 서지 않는다(프로세스당 엔진 하나가 계약이다).
@@ -275,11 +275,11 @@ namespace sw
         const bool bStarted = _startup.initializeAll( hostMask );
         // 서지 않은 것(전용 서버 · 헤드리스 · 실패)은 nullptr 다. 실패의 이유는 App 이 종료 코드를 고를 때 읽는다.
         // Server 타깃 — 렌더러 창구가 없다. RHI 는 nullptr 로 남고, 아래 루프는 그것을 보고 건너뛴다.
-        if ( _pRenderDriver != nullptr )
+        if ( _pEngineRenderer != nullptr )
         {
-            _pRenderDriver->onStartupFinished();
-            _pRHI          = _pRenderDriver->findRHI();
-            _rhiInitResult = _pRenderDriver->getRHIInitResult();
+            _pEngineRenderer->onStartupFinished();
+            _pRHI          = _pEngineRenderer->findRHI();
+            _rhiInitResult = _pEngineRenderer->getRHIInitResult();
         }
         if ( bStarted == false )
         {
@@ -340,8 +340,8 @@ namespace sw
         // 프레임 관찰자는 붙인 쪽이 서브시스템보다 먼저 내린다(로그 리스너 · 입력을 빌려 쓴다). 남은 것은 더 부르지 않는다.
         // 목록의 용량은 기동 뒤에 잡았으므로 누수 보고 전에 해제한다.
         _frameHooks.clear(); // 남은 구독을 무효화하고 저장소를 놓는다
-        if ( _pRenderDriver != nullptr )
-            _pRenderDriver->onShutdownBegin(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
+        if ( _pEngineRenderer != nullptr )
+            _pEngineRenderer->onShutdownBegin(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
         // 초기화한 단계만 역순으로 내린다: UI → 텔레메트리 → 씬의 디바이스 → 렌더 스레드 → 렌더러 → RHI → 씬 → 입력 · 오디오 → 모듈 라이브러리 → 태스크 → 셰이더 캐시.
         // 범위째 내린다 — 모듈 서브시스템의 자식 범위(배포는 정적 링크한 모듈이 여기 남아 있다)가 기동 단계보다 먼저 내려간다.
         _startup.shutdownAll();
@@ -362,14 +362,14 @@ namespace sw
         }
         _pQuitRequest = nullptr;
         _startup.destroyAll();
-        _pRenderDriver  = nullptr;
-        _pRHI           = nullptr;
-        _pFontSubsystem = nullptr;
-        _pUIDriver      = nullptr;
-        _pInputManager  = nullptr;
-        _pAudioDriver   = nullptr;
-        _pSceneManager  = nullptr;
-        _pConfigManager = nullptr;
+        _pEngineRenderer = nullptr;
+        _pRHI            = nullptr;
+        _pFontSubsystem  = nullptr;
+        _pEngineUI       = nullptr;
+        _pInputManager   = nullptr;
+        _pEngineAudio    = nullptr;
+        _pSceneManager   = nullptr;
+        _pConfigManager  = nullptr;
         // 공용 범위 → (표 끊기) → 코어 범위. 테스트 하네스와 같은 끝 정리다.
         _sharedScope.destroyAll();
         _pEventDispatcher = nullptr;
@@ -399,8 +399,8 @@ namespace sw
         if ( _pRHI == nullptr || engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest()._bHasVSync )
             return;
         const bool bVSync = engine::getSubsystem<EngineConfig>()._window._bVSync;
-        if ( _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync && _pRenderDriver != nullptr )
-            _pRenderDriver->waitRenderThreadIdle( RHIWaitIdleReason::Tool );
+        if ( _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync && _pEngineRenderer != nullptr )
+            _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::Tool );
         _pRHI->setVSync( bVSync );
     }
 
@@ -452,8 +452,8 @@ namespace sw
         if ( _pInputManager != nullptr )
             _pInputManager->beginFrame( unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
         // UI 는 게임 틱보다 먼저 입력을 받는다 — UI 가 먹은 행동 · 마우스 버튼은 이번 프레임 폰의 의도에 들지 않는다(플레이어 조종자가 본다).
-        if ( _pUIDriver != nullptr )
-            _pUIDriver->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
+        if ( _pEngineUI != nullptr )
+            _pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
     void Engine::updateFrameSubsystems()
@@ -469,8 +469,8 @@ namespace sw
         if ( FrameJobCompletion::current().shouldFinishThisFrame() )
         {
             SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
-            if ( _pRenderDriver != nullptr )
-                _pRenderDriver->flushSubmittedPackets();
+            if ( _pEngineRenderer != nullptr )
+                _pEngineRenderer->flushSubmittedPackets();
             engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
         }
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
@@ -496,11 +496,11 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Event.process" );
                 _pEventDispatcher->processEvents();
             }
-            if ( _pAudioDriver != nullptr )
+            if ( _pEngineAudio != nullptr )
             {
                 SW_PROFILE_SCOPE( "GT.Audio.update" );
-                _pAudioDriver->setGamePaused( _bGamePaused != SW_FALSE );
-                _pAudioDriver->update( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
+                _pEngineAudio->setGamePaused( _bGamePaused != SW_FALSE );
+                _pEngineAudio->update( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
             }
         }
     }
@@ -556,7 +556,7 @@ namespace sw
 
     void Engine::updateRuntimeUI( const ViewportTarget& mainOutput, uint32 vpWidth, uint32 vpHeight )
     {
-        if ( _pUIDriver == nullptr )
+        if ( _pEngineUI == nullptr )
             return; // UI 를 짓지 않는 구성(전용 서버)
         const GenericWindow* const pMainWindow = MainWindowSubsystem::findMainWindow();
         EngineUIFrame              frame{};
@@ -569,7 +569,7 @@ namespace sw
         frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
         frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
         frame._bGamePaused       = _bGamePaused != SW_FALSE;
-        _pUIDriver->updateFrame( frame );
+        _pEngineUI->updateFrame( frame );
     }
 
     void Engine::update( float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, SceneTick sceneTick )
@@ -609,13 +609,13 @@ namespace sw
         // 런타임 UI — 이번 프레임의 게임 상태로 애니메이션 · 스타일 · 레이아웃을 돌린다(게임 틱 뒤 · 렌더 패킷 앞). UI 단위 크기 · 배율 · 안전 영역은
         // 해상도 규칙과 사용자 배율(gv_uiScale)로 정한다.
         updateRuntimeUI( mainOutput, vpWidth, vpHeight );
-        if ( _pRenderDriver != nullptr )
+        if ( _pEngineRenderer != nullptr )
         {
             // 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounterSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
             SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
             const FrameDrawMode                        drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( FrameTimeMode::current().getFixedFrameDelta() ) : FrameDrawMode::Draw;
             // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
-            _pRenderDriver->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
+            _pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }
     }
 
@@ -663,7 +663,7 @@ namespace sw
 
     RenderThread* Engine::getRenderThread() const
     {
-        return _pRenderDriver != nullptr ? _pRenderDriver->findRenderThread() : nullptr;
+        return _pEngineRenderer != nullptr ? _pEngineRenderer->findRenderThread() : nullptr;
     }
 } // namespace sw
 

@@ -4,7 +4,7 @@
  *
  * @note 이 클래스는 Engine 이 아니라 개발 도구(DevTools.dll)에 있습니다. 모듈을 로드하고 교체하는 것은 런처(App, Server)의 일이고, Engine 은 모듈이라는 개념
  *       자체를 몰라야 합니다. 이것을 쓰는 모듈 관리자는 같은 DevTools 의 `DynamicGameModuleManager`(와 그 파생 `EditorGameModuleManager`)이고, 이 구현을 만드는 것은
- *       리로드 구동기(`ModuleReloadDriver`)입니다. 구현이 하나라 창구 없이 구체 형식을 쥔다. 배포는 DevTools 를 짓지 않아 함께 빠집니다(언리얼 HotReload 가 Developer 모듈인 자리).
+ *       핫 리로드 컨트롤러(`ModuleHotReloadController`)입니다. 구현이 하나라 창구 없이 구체 형식을 쥔다. 배포는 DevTools 를 짓지 않아 함께 빠집니다(언리얼 HotReload 가 Developer 모듈인 자리).
  *
  *       이 클래스는 리로드 순서(prepare → 배치 콜백 → commit, 언로드 구간, 정적 등록 헤드, `RegistrationReloadScope`)를 정하고, 그 밖의 일은
  *       값 멤버나 도우미에 맡깁니다. 연쇄 교체 대상과 순서는 모듈 기록의 의존 목록으로 계산하고(`collectDependentClosure` · `sortByDependency`), 섀도 복사본 파일을 쓰고 지우고 이름을 짓고 남은 것을 치우는 `ModuleShadowCopy`,

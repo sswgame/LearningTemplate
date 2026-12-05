@@ -1,5 +1,5 @@
 /**
- * @file PairedAnimationPreviewDriver.h
+ * @file PairedAnimationPreviewController.h
  * @brief 페어드 애니메이션 창의 미리보기 씬 동기화 — 역할마다 프리팹을 놓고, 기즈모가 옮긴 오프셋을 모델에 넣고, 스크럽 시각의 자세 · 자리를 맞춥니다.
  * @details 씬 · 오브젝트 · 애니메이터는 이 파일의 `.cpp` 만 본다(창 View 는 씬 헤더를 보지 않는다 — `docs/agents/EditorUI.md` MVVM). 씬은 창(`EditorPreviewPanel`)이 쥐고 넘긴다.
  */
@@ -38,10 +38,10 @@ namespace sw::editor
     };
 
     /**
-     * @class PairedAnimationPreviewDriver
+     * @class PairedAnimationPreviewController
      * @brief 역할 미리보기 오브젝트 목록과 그 동기화입니다. 파일 머리말 참고.
      */
-    class PairedAnimationPreviewDriver
+    class PairedAnimationPreviewController
     {
     public:
         /** @brief 역할마다 한 칸입니다(창이 프리팹 경로를 고친다). */

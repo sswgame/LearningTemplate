@@ -1,6 +1,6 @@
 /**
- * @file Engine/Presentation/IEngineUIDriver.h
- * @brief 엔진 루프 · 모듈 관리자가 런타임 UI 를 돌리는 창구입니다 — 엔진 루프는 UI 헤더를 읽지 않고 이 창구만 부릅니다(`IEngineRenderDriver` 와 같은 모양).
+ * @file Engine/Presentation/IEngineUI.h
+ * @brief 엔진 루프 · 모듈 관리자가 런타임 UI 를 돌리는 창구입니다 — 엔진 루프는 UI 헤더를 읽지 않고 이 창구만 부릅니다(`IEngineRenderer` 와 같은 모양).
  * @details 구현은 `UISubsystem` 이고 기동 범위와 엔진 서브시스템 칸에 이 타입으로 건다. 전용 서버는 UI 폴더를 짓지 않아 창구가 없고 엔진은 그 단계를 건너뛴다.
  *          언리얼 `FSlateApplication` 의 틱을 엔진 루프가 묻지 않고 호스트가 붙이는 것과 같은 자리다(기억).
  */
@@ -24,11 +24,11 @@ namespace sw
         bool        _bGamePaused{ false };  ///< 게임 시간이 섰다(`Engine::update`) — 자막은 소리와 같이 선다
     };
 
-    /** @class IEngineUIDriver @brief 런타임 UI 의 프레임 단계입니다. 게임 스레드에서 부릅니다. */
-    class SW_API IEngineUIDriver
+    /** @class IEngineUI @brief 런타임 UI 의 프레임 단계입니다. 게임 스레드에서 부릅니다. */
+    class SW_API IEngineUI
     {
     public:
-        virtual ~IEngineUIDriver() = default;
+        virtual ~IEngineUI() = default;
 
         /** @brief 게임 틱보다 먼저 입력을 받습니다 — UI 가 먹은 행동은 이번 프레임 폰의 의도에 들지 않는다. 서지 않았으면 아무 일도 하지 않습니다. */
         virtual void processFrameInput( RealSeconds unscaledDeltaTime ) = 0;
@@ -37,6 +37,6 @@ namespace sw
         /** @brief 게임 update 가 돌지 않는 동안(에디터 멈춤 · Simulate) 화면 그리기와 포인터 입력을 막습니다. */
         virtual void setOnScreenSuppressed( bool bSuppressed ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IEngineUIDriver, Optional );
+        SW_SUBSYSTEM_SLOT( IEngineUI, Optional );
     };
 } // namespace sw

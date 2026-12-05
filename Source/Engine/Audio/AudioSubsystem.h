@@ -27,7 +27,7 @@
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Presentation/IEngineAudioDriver.h"
+#include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
@@ -96,7 +96,7 @@ namespace sw
     /**
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
-     * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudioDriver`, 소리는 `ISoundPlayer`(멤버 `AudioSoundPlayer`),
+     * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSoundPlayer`),
      *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러(`AudioUserSettingsHandlers`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
      */
     class SW_API AudioSubsystem final : public Subsystem
@@ -135,7 +135,7 @@ namespace sw
         void shutdown();
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-        static constexpr const utf8* kSubsystemName = IEngineAudioDriver::kOwnerSubsystemName;
+        static constexpr const utf8* kSubsystemName = IEngineAudio::kOwnerSubsystemName;
         /** @brief 기동 순서의 자리 — 장치를 열지 못해도 오프라인으로 선다. 음성 스트리밍이 태스크를 쓴다(서버는 장치 없는 NullAudioBackend). */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
@@ -186,7 +186,7 @@ namespace sw
 
         /** @brief 게임이 일시정지했는지 받습니다(바뀐 때만 엔진에 넘긴다 — `AudioEngine::setGamePaused`). */
         void setGamePaused( bool bPaused );
-        /** @brief 프레임마다 부릅니다(`IEngineAudioDriver`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
+        /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
         void update( float32 deltaSeconds );
 
         /**
@@ -241,8 +241,8 @@ namespace sw
         const AudioEngine& getEngine() const { return *_pEngine; }
         /** @brief 소리 창구입니다(기동 단계가 `ISoundPlayer` 칸으로 건다). */
         AudioSoundPlayer& getSoundPlayer() { return _soundPlayer; }
-        /** @brief 엔진 루프의 프레임 창구입니다(기동 단계가 `IEngineAudioDriver` 칸으로 건다 — 서비스가 그 인터페이스를 함께 상속하지 않는다). */
-        IEngineAudioDriver& getEngineAudioDriver() { return _engineAudioDriver; }
+        /** @brief 엔진 루프의 프레임 창구입니다(기동 단계가 `IEngineAudio` 칸으로 건다 — 서비스가 그 인터페이스를 함께 상속하지 않는다). */
+        IEngineAudio& getEngineAudio() { return _engineAudio; }
 
         /** @brief `auto` · `stereo` · `surround51` · `surround71` · `headphones` 를 읽습니다(사용자 설정 `audio.speakerMode` 의 값). */
         [[nodiscard]] static bool tryParseSpeakerMode( string_view text, AudioSpeakerMode& outMode );
@@ -316,11 +316,11 @@ namespace sw
         void applySettingsMix( bool bClearToolState );
 
     private:
-        /** @class EngineAudioDriver @brief `IEngineAudioDriver` 를 서비스의 `update` 로 넘깁니다(수명은 서비스와 같다). */
-        class EngineAudioDriver final : public IEngineAudioDriver
+        /** @class EngineAudio @brief `IEngineAudio` 를 서비스의 `update` 로 넘깁니다(수명은 서비스와 같다). */
+        class EngineAudio final : public IEngineAudio
         {
         public:
-            explicit EngineAudioDriver( AudioSubsystem& owner )
+            explicit EngineAudio( AudioSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -337,7 +337,7 @@ namespace sw
         /** @brief 출력 장치입니다(없으면 nullptr). 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
         unique_ptr<IAudioOutputDevice> _pOutputDevice;
         AudioSoundPlayer               _soundPlayer;           /**< 소리 창구입니다(`ISoundPlayer`). */
-        EngineAudioDriver              _engineAudioDriver;     /**< 프레임 창구입니다(`IEngineAudioDriver`). */
+        EngineAudio                    _engineAudio;           /**< 프레임 창구입니다(`IEngineAudio`). */
         vector<AudioBusVolume>         _listBusVolume;         /**< 세 기본 버스 밖의 버스 볼륨입니다. */
         vector<float32>                _listOfflineBlock;      /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;             /**< 마지막으로 요청된 배경음악 경로입니다. */

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/EngineRenderDriver.h"
+#include "Engine/Renderer/EngineRenderer.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -48,12 +48,12 @@ namespace sw
 {
     namespace
     {
-        struct EngineRenderDriverInternal
+        struct EngineRendererInternal
         {
         };
     } // namespace
 
-    EngineRenderDriver::EngineRenderDriver( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+    EngineRenderer::EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _startupScope{ startupScope }
         , _rhiSubsystem{ rhiSubsystem }
         , _frameRendererSubsystem{ frameRendererSubsystem }
@@ -80,23 +80,23 @@ namespace sw
     {
     }
 
-    EngineRenderDriverSubsystem::EngineRenderDriverSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
-        : _driver{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThreadSubsystem }
+    EngineRendererSubsystem::EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+        : _renderer{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThreadSubsystem }
     {
     }
 
-    SubsystemHostMask EngineRenderDriverSubsystem::getSubsystemHost() const
+    SubsystemHostMask EngineRendererSubsystem::getSubsystemHost() const
     {
         return EngineSubsystemHost::kClient;
     }
 
-    span<const utf8* const> EngineRenderDriverSubsystem::getSubsystemDependencies() const
+    span<const utf8* const> EngineRendererSubsystem::getSubsystemDependencies() const
     {
         static constexpr const utf8* kArrDependency[] = { RenderThreadSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
-    void EngineRenderDriver::onStartupFinished()
+    void EngineRenderer::onStartupFinished()
     {
         _pRHI           = _rhiSubsystem.findRHI();
         _pRenderThread  = _renderThreadSubsystem.findRenderThread();
@@ -107,7 +107,7 @@ namespace sw
         _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
-            pConfigManager->setWriteFence( SW_DELEGATE_METHOD( ConfigWriteFenceDelegate, &EngineRenderDriver::flushSubmittedPackets, this ) );
+            pConfigManager->setWriteFence( SW_DELEGATE_METHOD( ConfigWriteFenceDelegate, &EngineRenderer::flushSubmittedPackets, this ) );
         // 장치 분실 정책은 짐작하지 않는다 — 값이 없으면 기동을 오류로 끝낸다(폴백 없음).
         _deviceLostPolicy = engine::getSubsystem<EngineConfig>()._deviceLostPolicy;
         if ( _deviceLostPolicy == RHIDeviceLostPolicy::None )
@@ -119,12 +119,12 @@ namespace sw
         GenericWindow* const pMainWindow = _pRHI != nullptr ? MainWindowSubsystem::findMainWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
-            _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderDriver::onMainWindowResize, this ) );
-            _mainWindowLifecycleSubscription = pMainWindow->registerLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderDriver::onMainWindowLifecycle, this ) );
+            _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderer::onMainWindowResize, this ) );
+            _mainWindowLifecycleSubscription = pMainWindow->registerLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderer::onMainWindowLifecycle, this ) );
         }
     }
 
-    void EngineRenderDriver::onShutdownBegin()
+    void EngineRenderer::onShutdownBegin()
     {
         if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
             pConfigManager->setWriteFence( {} ); // 렌더 스레드보다 먼저 뗀다 — 뗀 뒤의 덮기는 기다릴 렌더 스레드가 없다
@@ -132,34 +132,34 @@ namespace sw
         _mainWindowResizeSubscription.reset(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
     }
 
-    RHI* EngineRenderDriver::findRHI() const
+    RHI* EngineRenderer::findRHI() const
     {
         return _rhiSubsystem.findRHI();
     }
 
-    const IRHIDevice* EngineRenderDriver::findDevice() const
+    const IRHIDevice* EngineRenderer::findDevice() const
     {
         return _pRHI != nullptr ? &_pRHI->getDevice() : nullptr;
     }
 
-    RHIInitResult EngineRenderDriver::getRHIInitResult() const
+    RHIInitResult EngineRenderer::getRHIInitResult() const
     {
         return _rhiSubsystem.getInitResult();
     }
 
-    void EngineRenderDriver::flushSubmittedPackets()
+    void EngineRenderer::flushSubmittedPackets()
     {
         if ( _pRenderThread != nullptr )
             _pRenderThread->pollPackets();
     }
 
-    void EngineRenderDriver::waitRenderThreadIdle( const RHIWaitIdleReason reason )
+    void EngineRenderer::waitRenderThreadIdle( const RHIWaitIdleReason reason )
     {
         if ( _pRenderThread != nullptr )
             _pRenderThread->waitIdle( reason );
     }
 
-    void EngineRenderDriver::discardViewTargets()
+    void EngineRenderer::discardViewTargets()
     {
         if ( _pRenderThread == nullptr )
             return; // 렌더 스레드가 없으면 그린 적이 없다 — 버릴 기록이 없다
@@ -178,31 +178,31 @@ namespace sw
         } ) );
     }
 
-    void EngineRenderDriver::setScenarioCaptureEnabled( const bool bEnabled )
+    void EngineRenderer::setScenarioCaptureEnabled( const bool bEnabled )
     {
         if ( _pRenderThread != nullptr )
             _pRenderThread->setScenarioCaptureEnabled( bEnabled );
     }
 
-    void EngineRenderDriver::setPresentInterval( const uint32 interval )
+    void EngineRenderer::setPresentInterval( const uint32 interval )
     {
         if ( _pRenderThread != nullptr )
             _pRenderThread->setPresentInterval( interval );
     }
 
-    uint32 EngineRenderDriver::countPendingCaptureJobs( const GameObjectManager* pManager ) const
+    uint32 EngineRenderer::countPendingCaptureJobs( const GameObjectManager* pManager ) const
     {
         return CaptureReadiness::countPendingJobs( pManager );
     }
 
-    void EngineRenderDriver::overrideDeviceLostPolicy( const RHIDeviceLostPolicy policy )
+    void EngineRenderer::overrideDeviceLostPolicy( const RHIDeviceLostPolicy policy )
     {
         SW_ASSERT( policy != RHIDeviceLostPolicy::None );
         SW_LOG_INFO_ID( "Render.DeviceLostPolicyOverride", "Device-lost policy overridden to %# (EngineConfig _deviceLostPolicy is ignored)", static_cast<int32>( policy ) );
         _deviceLostPolicyOverride = policy;
     }
 
-    optional<RHIDeviceLostPolicy> EngineRenderDriver::decideDeviceLostResponse( const IRHIDevice& device, const RHIBackend backend, const RHIDeviceLostPolicy policy )
+    optional<RHIDeviceLostPolicy> EngineRenderer::decideDeviceLostResponse( const IRHIDevice& device, const RHIBackend backend, const RHIDeviceLostPolicy policy )
     {
         if ( device.isDeviceLost() == false )
             return {};
@@ -212,7 +212,7 @@ namespace sw
         return RHIDeviceLostPolicy::Quit; // `None` 이면 기동이 이미 InitializationFailed 로 끝내기를 요청했다(`onStartupFinished`) — 처음 요청의 코드가 이긴다
     }
 
-    bool EngineRenderDriver::rebindSceneAfterDeviceRecreate( string* pOutTiming )
+    bool EngineRenderer::rebindSceneAfterDeviceRecreate( string* pOutTiming )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
             return false;
@@ -244,7 +244,7 @@ namespace sw
         return bRestarted;
     }
 
-    void EngineRenderDriver::onMainWindowLifecycle( const WindowLifecycleEvent event )
+    void EngineRenderer::onMainWindowLifecycle( const WindowLifecycleEvent event )
     {
         if ( event == WindowLifecycleEvent::SurfaceLost || event == WindowLifecycleEvent::AppSuspended )
             flushSubmittedPackets();
@@ -260,7 +260,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
     }
 
-    DisplayOutputDesc EngineRenderDriver::applyDisplayOutput( const DisplayOutputDesc& gameRequest, const bool bForcedHDROutput )
+    DisplayOutputDesc EngineRenderer::applyDisplayOutput( const DisplayOutputDesc& gameRequest, const bool bForcedHDROutput )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
             return gameRequest;
@@ -301,7 +301,7 @@ namespace sw
         return resolved;
     }
 
-    void EngineRenderDriver::onMainWindowResize( const uint32 width, const uint32 height )
+    void EngineRenderer::onMainWindowResize( const uint32 width, const uint32 height )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
             return;
@@ -312,7 +312,7 @@ namespace sw
         _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
-    void EngineRenderDriver::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
+    void EngineRenderer::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
     {
         // 장치를 잃었으면 검은 화면으로 계속 돌지 않는다 — 렌더 스레드가 잃은 프레임을 Present 한 다음 게임 스레드 프레임에서 정책대로 끝낸다.
         if ( _pRHI != nullptr && _pRHI->hasDevice() && _bDeviceLostHandled == SW_FALSE )
@@ -362,7 +362,7 @@ namespace sw
         // 이번 프레임의 게임 상태를 싣고, 캔버스는 UI 갱신이 칠한 목록을 싣는다.
         BLOCK( "RenderFramePacket 제출" )
         {
-            const ScopedMemoryTag memoryScope{ EngineRenderDriverSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
+            const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
             RenderFramePacket&    packet = _pPacketBuilder->beginPacket();
             // 화면 출력은 패킷이 뜬 요청을 능력에 맞춰 적용한 값으로 싣는다 — 렌더러는 장치의 색 공간과 이 값(종이 흰색 · 최대 휘도)만 본다.
             packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput, packet._settings._bForcedHDROutput != SW_FALSE );
@@ -401,12 +401,12 @@ namespace sw
         }
     }
 
-    bool EngineRenderDriver::hasPendingBackendChange() const
+    bool EngineRenderer::hasPendingBackendChange() const
     {
         return _pRHI != nullptr && _pRHI->hasPendingBackendChange();
     }
 
-    BackendChangeResult EngineRenderDriver::applyPendingBackendChange()
+    BackendChangeResult EngineRenderer::applyPendingBackendChange()
     {
         if ( _pRHI == nullptr )
             return BackendChangeResult::Failed;
@@ -480,13 +480,13 @@ namespace sw
 namespace sw
 {
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(헤드리스 작업이 아니라 하네스)는 만들지 않는다.
-    SW_ENGINE_SUBSYSTEM( EngineRenderDriverSubsystem, Process, Startup, ( RHISubsystem, FrameRendererSubsystem, RenderThreadSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Process, Startup, ( RHISubsystem, FrameRendererSubsystem, RenderThreadSubsystem ), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
     {
         if ( build._pStartupSetup->_bDedicatedServer )
             return;
-        EngineRenderDriverSubsystem& subsystem = scope.emplaceSubsystem<EngineRenderDriverSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
-        EngineRenderDriver&          driver    = subsystem.getRenderDriver();
-        const bool                   bExposed  = scope.exposeMember<IEngineRenderDriver>( subsystem, driver );
+        EngineRendererSubsystem& subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
+        EngineRenderer&          renderer  = subsystem.getEngineRenderer();
+        const bool               bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, renderer );
         SW_ASSERT( bExposed );
         (void)bExposed;
     } );

@@ -51,7 +51,7 @@ endforeach()
 # 키트 · 게임은 `Dev/` 소스만 EngineDev 를 본다(TargetLayers `[devallow]`). 배포는 EngineDev 를 짓지 않아 등록 헤더를 include 한 배포 TU 는 컴파일되지 않는다.
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
-# 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderDriver` 만 본다).
+# 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderer` 만 본다).
 foreach(excluded_folder IN LISTS SW_EXCLUDED_ENGINE_FOLDERS)
 	message(STATUS "[Engine] ${SW_TARGET_TYPE} target: Engine/${excluded_folder} is not built")
 endforeach()

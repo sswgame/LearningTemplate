@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Tools/ModuleReload/ModuleReloadDriver.h"
+#include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/String/formatString.h"
@@ -29,14 +29,14 @@ namespace sw
 {
     namespace
     {
-        /** @brief 개발 명령 `module.reload` 와 감시 값 `Module.*` 의 처리 함수입니다. 리로드 구동기는 호스트 범위에 걸려 있어 엔진 범위에서 올라가 찾습니다. */
-        struct ModuleReloadDriverInternal
+        /** @brief 개발 명령 `module.reload` 와 감시 값 `Module.*` 의 처리 함수입니다. 핫 리로드 컨트롤러는 호스트 범위에 걸려 있어 엔진 범위에서 올라가 찾습니다. */
+        struct ModuleHotReloadControllerInternal
         {
-            /** @brief 매니저가 살아 있는 구동기입니다. 범위에 없거나(엔진 밖) 씬 뒤 훅이 매니저를 내렸으면 nullptr 입니다. */
+            /** @brief 매니저가 살아 있는 컨트롤러입니다. 범위에 없거나(엔진 밖) 씬 뒤 훅이 매니저를 내렸으면 nullptr 입니다. */
             static const ModuleHotReloadManager* findManager()
             {
-                const ModuleReloadDriver* pDriver = engine::findSubsystem<ModuleReloadDriver>();
-                return pDriver != nullptr ? pDriver->getModuleHotReloadManager() : nullptr;
+                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                return pController != nullptr ? pController->getModuleHotReloadManager() : nullptr;
             }
 
             /** @brief `module.reload <모듈>` — 그 모듈과 그것에 의존하는 모듈의 리로드를 예약합니다(리로드는 이후 프레임에서 끝납니다. 끝은 `Module.ReloadPending` 으로 봅니다). */
@@ -44,9 +44,9 @@ namespace sw
             {
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                ModuleReloadDriver* pDriver = engine::findSubsystem<ModuleReloadDriver>();
-                const bool          bQueued = pDriver != nullptr && pDriver->queueReload( listArgument[0].c_str() );
-                utf8                arrReply[constant::buffer::kMax256];
+                ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                const bool                 bQueued     = pController != nullptr && pController->queueReload( listArgument[0].c_str() );
+                utf8                       arrReply[constant::buffer::kMax256];
                 formatstring( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
                 if ( bQueued == false )
                     return DevCommandFailure::make( arrReply );
@@ -65,18 +65,18 @@ namespace sw
             /** @brief 감시 값 `Module.ReloadPending` — `module.reload` 로 예약한 리로드가 아직 끝나지 않았으면 1 입니다(`WaitUntil … equals="0"` 으로 기다린다). */
             [[nodiscard]] static bool readReloadPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ModuleReloadDriver* pDriver = engine::findSubsystem<ModuleReloadDriver>();
-                if ( pDriver == nullptr || pDriver->getModuleHotReloadManager() == nullptr )
+                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                if ( pController == nullptr || pController->getModuleHotReloadManager() == nullptr )
                     return false;
-                outValue = pDriver->isReloadPending() ? 1.0 : 0.0;
+                outValue = pController->isReloadPending() ? 1.0 : 0.0;
                 return true;
             }
 
             /** @brief 예약한 리로드가 끝나지 않은 동안 시나리오 시계를 잡는다 — 리로드는 벽시계 디바운스(300 ms)와 빌드 · 복사를 거쳐 끝나 프레임 수로는 기다릴 수 없다(빠른 Release 는 600 프레임이 300 ms 안에 지나갔다). */
             static AutomationReadiness readReloadReadiness()
             {
-                const ModuleReloadDriver* pDriver  = engine::findSubsystem<ModuleReloadDriver>();
-                const bool                bPending = pDriver != nullptr && pDriver->getModuleHotReloadManager() != nullptr && pDriver->isReloadPending();
+                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                const bool                       bPending    = pController != nullptr && pController->getModuleHotReloadManager() != nullptr && pController->isReloadPending();
                 return bPending ? AutomationReadiness::waiting( 0, "a queued module reload has not finished" ) : AutomationReadiness::ready();
             }
 
@@ -101,24 +101,24 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( ReloadModule, "module.reload", "module.reload <module>", "Queue a hot reload of a loaded module and the modules that depend on it (e.g. SWGame)",
-                    &ModuleReloadDriverInternal::runReloadModule );
+                    &ModuleHotReloadControllerInternal::runReloadModule );
     // 활동 수 없음(둘 다): 리로드는 원본이 조용해지기(디바운스)를 기다린 뒤 `update` 한 번에 섀도 복사 · 로드 · 재생성을 동기로 끝낸다 — 프레임 사이에 보일 중간 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( moduleReloadCount, "Module.ReloadCount", "Hot reload cascades that finished successfully since the process started",
-                              &ModuleReloadDriverInternal::readReloadCount, nullptr, Simulation );
+                              &ModuleHotReloadControllerInternal::readReloadCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it finished, or the graph broke)",
-                              &ModuleReloadDriverInternal::readReloadPending, nullptr, Simulation );
-    SW_AUTOMATION_CLOCK_HOLDER( moduleReloadPending, "ModuleReload", &ModuleReloadDriverInternal::readReloadReadiness );
+                              &ModuleHotReloadControllerInternal::readReloadPending, nullptr, Simulation );
+    SW_AUTOMATION_CLOCK_HOLDER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::readReloadReadiness );
     SW_AUTOMATION_WATCH( moduleGraphBroken, "Module.GraphBroken", "1 when a failed reload blocked the module graph (restart needed), else 0",
-                         &ModuleReloadDriverInternal::readGraphBroken, Simulation );
+                         &ModuleHotReloadControllerInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",
-                         &ModuleReloadDriverInternal::readBindingsOk, Simulation );
+                         &ModuleHotReloadControllerInternal::readBindingsOk, Simulation );
 } // namespace sw
 
 namespace sw
 {
     namespace
     {
-        /** @brief `ModuleReloadDriver` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
+        /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
         enum class ReloadRequestKind : uint8
         {
             Reload,  ///< `queueReload` — 이미 지은 이미지를 갈아 끼운다
@@ -126,7 +126,7 @@ namespace sw
         };
     } // namespace
 
-    struct ModuleReloadDriver::State
+    struct ModuleHotReloadController::State
     {
         unique_ptr<ModuleHotReloadManager> _moduleHotReloadManager;
         /** @brief 자신을 건 호스트 범위입니다(소유하지 않는다). 씬 뒤 훅이 여기서 자신을 풉니다. */
@@ -141,15 +141,15 @@ namespace sw
         ReloadRequestKind _requestKind = ReloadRequestKind::Reload;
     };
 
-    ModuleReloadDriver::ModuleReloadDriver()
+    ModuleHotReloadController::ModuleHotReloadController()
         : _pState{ make_unique<State>() }
     {
     }
 
-    ModuleReloadDriver::~ModuleReloadDriver() = default;
+    ModuleHotReloadController::~ModuleHotReloadController() = default;
 
-    bool ModuleReloadDriver::initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
-                                         ModuleCatalog& outCatalog, ModuleResolution& outResolution )
+    bool ModuleHotReloadController::initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
+                                                ModuleCatalog& outCatalog, ModuleResolution& outResolution )
     {
         // 무엇을 로드할지는 모듈 매니페스트가 정한다(App 은 빌드가 담은 모든 대상, 전용 서버는 Server 대상, 도구 프로그램은 그 대상 가운데 제 모듈과 의존).
         if ( ModuleCatalogLoader::loadAndResolve( targetMask, outCatalog, outResolution ) == false )
@@ -159,7 +159,7 @@ namespace sw
             const expected<void> added = outCatalog.addProgramModule( *pProgram, outResolution );
             if ( added.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "ModuleReloadDriver.ProgramModuleUnresolved", "Program module %#: %# (%#)", pProgram->_pName, added.error().message(), added.error().detail() );
+                SW_LOG_ERROR_ID( "ModuleHotReloadController.ProgramModuleUnresolved", "Program module %#: %# (%#)", pProgram->_pName, added.error().message(), added.error().detail() );
                 return false;
             }
         }
@@ -182,7 +182,7 @@ namespace sw
         _pState->_scenesReleasedHook = moduleLibraryHost.registerScenesReleasedHook( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         {
             if ( _pState->_pHostScope != nullptr )
-                _pState->_pHostScope->unregisterBorrowed<ModuleReloadDriver>();
+                _pState->_pHostScope->unregisterBorrowed<ModuleHotReloadController>();
             _pState->_pHostScope = nullptr;
             _pState->_rebuildCompiler.reset(); // 매니저에 빌드 끝을 알리는 컴파일러를 매니저보다 먼저 내린다
             if ( _pState->_moduleHotReloadManager != nullptr )
@@ -191,20 +191,20 @@ namespace sw
         return true;
     }
 
-    Subscription ModuleReloadDriver::addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch )
+    Subscription ModuleHotReloadController::addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch )
     {
         if ( _pState->_moduleHotReloadManager == nullptr )
             return Subscription{};
         return _pState->_moduleHotReloadManager->addOnBeforeCommitBatch( std::move( onBeforeBatch ) );
     }
 
-    void ModuleReloadDriver::requestReload( const utf8* pModuleName )
+    void ModuleHotReloadController::requestReload( const utf8* pModuleName )
     {
         if ( _pState->_moduleHotReloadManager != nullptr )
             _pState->_moduleHotReloadManager->triggerReload( pModuleName );
     }
 
-    void ModuleReloadDriver::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
+    void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
     {
         // 디버그 키는 개발 계층(`HostDevLayer::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
         if ( debugKeys.wasActionTriggered( DebugKeyAction::ReloadGame ) )
@@ -219,18 +219,18 @@ namespace sw
         }
     }
 
-    void ModuleReloadDriver::update()
+    void ModuleHotReloadController::update()
     {
         if ( _pState->_moduleHotReloadManager != nullptr )
             _pState->_moduleHotReloadManager->update();
     }
 
-    ModuleHotReloadManager* ModuleReloadDriver::getModuleHotReloadManager() const
+    ModuleHotReloadManager* ModuleHotReloadController::getModuleHotReloadManager() const
     {
         return _pState->_moduleHotReloadManager.get();
     }
 
-    bool ModuleReloadDriver::queueReload( const utf8* pModuleName )
+    bool ModuleHotReloadController::queueReload( const utf8* pModuleName )
     {
         ModuleHotReloadManager* const pManager = _pState->_moduleHotReloadManager.get();
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
@@ -241,7 +241,7 @@ namespace sw
         return true;
     }
 
-    bool ModuleReloadDriver::queueRebuild( const utf8* pModuleName )
+    bool ModuleHotReloadController::queueRebuild( const utf8* pModuleName )
     {
         ModuleHotReloadManager* const pManager = _pState->_moduleHotReloadManager.get();
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
@@ -257,7 +257,7 @@ namespace sw
         return true;
     }
 
-    bool ModuleReloadDriver::isReloadPending() const
+    bool ModuleHotReloadController::isReloadPending() const
     {
         const ModuleHotReloadManager* const pManager = _pState->_moduleHotReloadManager.get();
         if ( pManager == nullptr || _pState->_reloadTargetCount == 0 )

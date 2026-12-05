@@ -1,5 +1,5 @@
 /**
- * @file ModuleReloadDriver.h
+ * @file ModuleHotReloadController.h
  * @brief 호스트(App · Server)가 소유하는 모듈 핫 리로드입니다 — `ModuleHotReloadManager` 의 수명, 리로드 요청, 프레임마다의 교체, 그리고 자동화 창구(`module.reload` · 감시 값 `Module.*`)입니다.
  * @details App 과 Server 가 같은 모양으로 씁니다. 리로드를 거는 입력(단축키)은 그 입력을 아는 호스트가 정하고 여기에는 `requestReload` 로 넘깁니다.
  *          개발 도구(DevTools.dll)에만 있다 — 배포는 모듈이 정적 링크라 리로드할 것이 없고 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IHostDevLayer`)으로 닿는다.
@@ -27,21 +27,21 @@ namespace sw
     class SubsystemCollection;
 
     /**
-     * @class ModuleReloadDriver
+     * @class ModuleHotReloadController
      * @brief 호스트가 값 멤버로 들고 직접 부릅니다. Shipping 에는 리로드할 모듈이 없어 매니저가 없고 모든 함수가 아무것도 하지 않습니다.
-     * @details `initialize` 가 자신을 호스트 범위에 겁니다(`SubsystemCollection::registerBorrowed`). 개발 명령 `module.reload` 와 감시 값 `Module.*` 는 `engine::findSubsystem<ModuleReloadDriver>()`
+     * @details `initialize` 가 자신을 호스트 범위에 겁니다(`SubsystemCollection::registerBorrowed`). 개발 명령 `module.reload` 와 감시 값 `Module.*` 는 `engine::findSubsystem<ModuleHotReloadController>()`
      *          로 엔진 범위에서 호스트 범위까지 올라가 찾습니다 — 정적 포인터 창구를 두지 않습니다. 모듈 DLL 을 언로드할 수 있는 곳은 "씬은 사라졌고 서비스는 아직 있는" 좁은 구간뿐이라
      *          매니저 종료와 범위에서 풀기는 호스트 범위의 모듈 라이브러리 창구(`ModuleLoaderSubsystem`)의 씬 뒤 훅에 겁니다.
      *          등록 매크로(개발 명령 · 감시 값)는 이 클래스의 `.cpp` 에 있습니다. 호스트가 이 클래스를 부르므로 정적 라이브러리에서도 그 오브젝트가 링크에서 빠지지 않습니다.
      */
-    class ModuleReloadDriver
+    class ModuleHotReloadController
     {
     public:
-        ModuleReloadDriver();
-        ~ModuleReloadDriver();
+        ModuleHotReloadController();
+        ~ModuleHotReloadController();
 
-        ModuleReloadDriver( const ModuleReloadDriver& )            = delete;
-        ModuleReloadDriver& operator=( const ModuleReloadDriver& ) = delete;
+        ModuleHotReloadController( const ModuleHotReloadController& )            = delete;
+        ModuleHotReloadController& operator=( const ModuleHotReloadController& ) = delete;
 
         /**
          * @brief 모듈 매니페스트를 읽어 @p targetMask(`ModuleTarget` 비트)로 해석해 @p moduleLibraryHost 에 넘기고, 매니저를 만들어 자신을 @p hostScope 에 걸며,
@@ -64,7 +64,7 @@ namespace sw
         void requestReload( const utf8* pModuleName );
         /**
          * @brief 리로드 단축키가 이번 프레임에 눌렸으면 리로드를 요청합니다(Ctrl+F7 게임, 에디터 모드의 Ctrl+F6 에디터).
-         * @details 디버그 키 갱신은 개발 계층(`HostDevLayer::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 구동기 밖으로 뺐다.
+         * @details 디버그 키 갱신은 개발 계층(`HostDevLayer::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 컨트롤러 밖으로 뺐다.
          */
         void pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind );
         /** @brief 요청된 모듈 교체를 실행합니다. 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 부릅니다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어집니다. */
@@ -81,7 +81,7 @@ namespace sw
         [[nodiscard]] bool queueReload( const utf8* pModuleName );
         /**
          * @brief 시나리오 단계 `<RebuildModule>` — 실린 모듈 타깃을 다시 짓고(빌드 도구를 부르는 `ModuleCompiler`), 성공하면 매니저가 그 모듈을 갈아 끼웁니다.
-         * @details 컴파일러는 이 구동기가 처음 부를 때 매니저에게서 받는다(`createModuleCompiler` — 빌드 시작 · 끝을 매니저에 알린다). 끝은 `isReloadPending` 으로 본다:
+         * @details 컴파일러는 이 컨트롤러가 처음 부를 때 매니저에게서 받는다(`createModuleCompiler` — 빌드 시작 · 끝을 매니저에 알린다). 끝은 `isReloadPending` 으로 본다:
          *          빌드 중이면 true, 빌드가 실패하면 false(옛 이미지로 계속 돈다 — 실패는 매니저가 리로드 집계에 적는다), 성공하면 교체가 끝날 때까지 true 다.
          * @return 그 이름의 모듈이 실려 있지 않거나 이미 빌드 중이면 false 입니다.
          */

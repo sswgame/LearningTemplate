@@ -6,32 +6,32 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 
 namespace sw
 {
     UserSettingsHost::UserSettingsHost()
-        : _pRenderDriver{ nullptr }
+        : _pEngineRenderer{ nullptr }
         , _pWindow{ nullptr }
         , _bInitialized{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
 
-    void UserSettingsHost::initialize( IEngineRenderDriver* pRenderDriver, GenericWindow* pWindow )
+    void UserSettingsHost::initialize( IEngineRenderer* pEngineRenderer, GenericWindow* pWindow )
     {
-        _pRenderDriver = pRenderDriver;
-        _pWindow       = pWindow;
-        _bInitialized  = SW_TRUE;
+        _pEngineRenderer = pEngineRenderer;
+        _pWindow         = pWindow;
+        _bInitialized    = SW_TRUE;
     }
 
     void UserSettingsHost::shutdown()
     {
-        _pRenderDriver = nullptr;
-        _pWindow       = nullptr;
-        _bInitialized  = SW_FALSE;
+        _pEngineRenderer = nullptr;
+        _pWindow         = nullptr;
+        _bInitialized    = SW_FALSE;
     }
 
     void UserSettingsHost::update( float32 deltaSeconds )
@@ -47,12 +47,12 @@ namespace sw
 
     void UserSettingsHost::applyDisplayRequest( const DisplaySettingsRequest& request )
     {
-        RHI* pRHI = _pRenderDriver != nullptr ? _pRenderDriver->findRHI() : nullptr;
+        RHI* pRHI = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         if ( pRHI == nullptr || pRHI->hasDevice() == false )
             return;
 
         // 렌더 스레드가 지난 프레임을 그리는 중일 수 있다 — 스왑체인 · present 값을 바꾸기 전에 비운다(Engine::onMainWindowResize 와 같은 규칙).
-        _pRenderDriver->waitRenderThreadIdle( RHIWaitIdleReason::Resize );
+        _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::Resize );
 
         if ( pRHI->getDevice().isVSyncEnabled() != request._bVSync )
         {

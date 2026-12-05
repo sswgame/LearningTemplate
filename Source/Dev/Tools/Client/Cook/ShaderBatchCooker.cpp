@@ -1,5 +1,5 @@
 /**
- * @file ShaderCookDriver.cpp
+ * @file ShaderBatchCooker.cpp
  * @brief 오프라인 쿠킹의 정책입니다. 요청 모두를 네 RHI 포맷으로 쿠킹하고 리플렉션 매니페스트를 씁니다.
  * @details 셰이더 하나를 컴파일하고 쓰는 법(`ShaderCompiler::compileBatch` · `ShaderCooker::writeBinary`)과 이름 짓기, 최신 판정은 `Shader/Compile` 의 메커니즘이고,
  *          "무엇을 쿠킹하는가"는 파이프라인 XML 과 패스 종류를 아는 렌더러의 지식입니다. 그래서 이 파일은
@@ -15,7 +15,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Tools/Client/Cook/ShaderCookDriver.h"
+#include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
@@ -63,7 +63,7 @@ namespace sw
     namespace
     {
         /** @brief `cookAllShaders` 의 단계들과 단계 사이에 넘기는 쿠킹 상태입니다. */
-        struct ShaderCookDriverInternal
+        struct ShaderBatchCookerInternal
         {
             /** @brief 쿠킹 한 번의 누적 상태입니다. 병렬 구간에서는 읽기만 하고(`_resolver`), 나머지는 직렬 단계가 씁니다. */
             struct CookState
@@ -614,7 +614,7 @@ namespace sw
             }
 
             /**
-             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderCookDriver::verifyCookedShaders` 의 본체).
+             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderBatchCooker::verifyCookedShaders` 의 본체).
              * @details 요청은 굽기에 준 것과 같은 목록이어야 한다. 굽지 않은 변형을 빠진 것으로 잡지 않게.
              */
             static void verifyRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
@@ -626,7 +626,7 @@ namespace sw
                     return;
                 }
                 vector<string> listDomain;
-                ShaderCookDriver::collectCookedDomains( listRequest, listDomain );
+                ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
                 // 가려진 헤더는 소스의 일이라 포맷과 무관하다 — 도메인마다 한 번 문제로 적는다.
                 for ( const string& domain : listDomain )
                 {
@@ -671,7 +671,7 @@ namespace sw
                 }
             }
 
-            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderCookDriver::cookShadersForPack`). */
+            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderBatchCooker::cookShadersForPack`). */
             static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, RHIBackend targetFormat, unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin )
             {
                 outMapBinaryOrigin.clear();
@@ -689,10 +689,10 @@ namespace sw
         };
     } // namespace
 
-    ShaderCookSummary ShaderCookDriver::cookAllShaders( const AbsolutePath&       cookedDir,
-                                                        const AbsolutePath&       contentRoot,
-                                                        const vector<RHIBackend>& listTargetFormat,
-                                                        ShaderCookScope           scope )
+    ShaderCookSummary ShaderBatchCooker::cookAllShaders( const AbsolutePath&       cookedDir,
+                                                         const AbsolutePath&       contentRoot,
+                                                         const vector<RHIBackend>& listTargetFormat,
+                                                         ShaderCookScope           scope )
     {
         // 표본은 빈 스테이징에만 굽는다 — 쿠커가 요청 밖의 바이너리를 지우므로 채워진 스테이징을 표본으로 덮으면 쿠킹본을 잃는다.
         vector<ShaderCookSampleAxis> listSampleAxis;
@@ -715,7 +715,7 @@ namespace sw
         }
 
         vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookDriverInternal::collectRequests( contentRoot, listRequest ) == false )
+        if ( ShaderBatchCookerInternal::collectRequests( contentRoot, listRequest ) == false )
         {
             ShaderCookSummary nothingCooked{};
             nothingCooked._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다(`App --cook-shaders` 가 실패로 끝난다)
@@ -730,10 +730,10 @@ namespace sw
         return cookRequests( cookedDir, listRequest, listTargetFormat );
     }
 
-    bool ShaderCookDriver::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
-                                               unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem )
+    bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
+                                                unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem )
     {
-        using Internal = ShaderCookDriverInternal;
+        using Internal = ShaderBatchCookerInternal;
         vector<ShaderCookRequest> listRequest;
         if ( Internal::collectRequests( {}, listRequest ) == false )
             return false;
@@ -765,7 +765,7 @@ namespace sw
         return;
     }
 
-    vector<ShaderCookRequest> ShaderCookDriver::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )
+    vector<ShaderCookRequest> ShaderBatchCooker::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )
     {
         // 축마다 이미 덮은 값. 값 글은 축 안에서만 견주므로 축끼리 섞이지 않는다.
         vector<unordered_set<string>> listCovered( listAxis.size() );
@@ -815,7 +815,7 @@ namespace sw
         return listSample;
     }
 
-    void ShaderCookDriver::collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain )
+    void ShaderBatchCooker::collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain )
     {
         static constexpr string_view kShadersSuffix = "/shaders";
         outListDomain.clear();
@@ -832,7 +832,7 @@ namespace sw
         }
     }
 
-    void ShaderCookDriver::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
+    void ShaderBatchCooker::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
     {
         vector<ShaderCookRequest> listRequest;
         if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
@@ -840,10 +840,10 @@ namespace sw
             outListProblem.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
             return;
         }
-        ShaderCookDriverInternal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
+        ShaderBatchCookerInternal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
     }
 
-    bool ShaderCookDriver::writeCompilePlan( const AbsolutePath& planFile )
+    bool ShaderBatchCooker::writeCompilePlan( const AbsolutePath& planFile )
     {
         const AssetPaths&                    assetPaths  = engine::getSubsystem<AssetPaths>();
         const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
@@ -981,7 +981,7 @@ namespace sw
             writer.beginArray();
             for ( const RHIBackend format : listFormat )
             {
-                if ( ShaderCookDriverInternal::findBinarySlot( request, format ).has_value() )
+                if ( ShaderBatchCookerInternal::findBinarySlot( request, format ).has_value() )
                     writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
             }
             writer.endArray();
@@ -998,11 +998,11 @@ namespace sw
         return true;
     }
 
-    ShaderCookSummary ShaderCookDriver::cookRequests( const AbsolutePath&              cookedDir,
-                                                      const vector<ShaderCookRequest>& listRequest,
-                                                      const vector<RHIBackend>&        listTargetFormat )
+    ShaderCookSummary ShaderBatchCooker::cookRequests( const AbsolutePath&              cookedDir,
+                                                       const vector<ShaderCookRequest>& listRequest,
+                                                       const vector<RHIBackend>&        listTargetFormat )
     {
-        using Internal = ShaderCookDriverInternal;
+        using Internal = ShaderBatchCookerInternal;
         const Stopwatch     totalWatch;
         Internal::CookState state{ ShaderEnginePolicy::capture() }; // 쿠킹을 부른 스레드에서 뜬다 — 병렬 구간은 설정을 직접 읽지 않는다
         if ( cookedDir.empty() )

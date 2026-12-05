@@ -37,7 +37,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -639,7 +639,7 @@ namespace sw
         }
 
         /**
-         * @brief 렌더러의 뷰 기록(TAA · 노출 · 지터 순번 — `IEngineRenderDriver::discardViewTargets`)을 버리고, 새 기록의 첫 프레임을 그린 때의 그린 프레임 수를 적습니다.
+         * @brief 렌더러의 뷰 기록(TAA · 노출 · 지터 순번 — `IEngineRenderer::discardViewTargets`)을 버리고, 새 기록의 첫 프레임을 그린 때의 그린 프레임 수를 적습니다.
          * @details 렌더 정착 대기에서 에셋 일이 처음 0 이 된 프레임에 한 번 부른다. 그 전의 기록에는 텍스처 · PSO 를 기다리며 덜 그린 프레임이 남는데, 그 수는
          *          프로세스 안 캐시 상태(같은 에셋을 처음 쓰는가)에 따라 실행마다 다르다. 정착 조건(TAA 정지 프레임 · 지터 위상 0)은 버린 뒤부터 다시 세므로 사진의 기록은
          *          늘 "다 그린 프레임 N 장" 이다. 언리얼이 카메라 컷(`bCameraCut`)에서 `FSceneViewState` 기록을 버리는 자리이고, 시나리오가 손으로 넣던 `camera.cut` 과 같은 일이다.
@@ -647,14 +647,14 @@ namespace sw
          */
         static void restartViewHistory( AutomationStepTimeline& run )
         {
-            IEngineRenderDriver* const pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-            if ( pRenderDriver == nullptr || pRenderDriver->findRenderThread() == nullptr )
+            IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+            if ( pEngineRenderer == nullptr || pEngineRenderer->findRenderThread() == nullptr )
             {
                 run._historyRestartPresentedFrames = 0u;
                 return;
             }
-            // 받은 패킷을 다 그린 뒤 버린다(`EngineRenderDriver::discardViewTargets`). 그래서 이 프레임의 패킷이 새 기록의 첫 프레임이다.
-            pRenderDriver->discardViewTargets();
+            // 받은 패킷을 다 그린 뒤 버린다(`EngineRenderer::discardViewTargets`). 그래서 이 프레임의 패킷이 새 기록의 첫 프레임이다.
+            pEngineRenderer->discardViewTargets();
             run._historyRestartPresentedFrames = RenderPresentCounter::read() + 1u;
         }
 

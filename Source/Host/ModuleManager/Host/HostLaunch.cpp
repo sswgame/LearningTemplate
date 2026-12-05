@@ -48,7 +48,7 @@ namespace sw
             {
                 GameModuleManager* const pModuleManager = _moduleManager.get();
                 const Engine&            engine         = _launch.getEngine();
-                if ( pModuleManager == nullptr || pModuleManager->initialize( engine.getRHI(), _pWindow, engine.getRenderDriver() ) == false )
+                if ( pModuleManager == nullptr || pModuleManager->initialize( engine.getRHI(), _pWindow, engine.getEngineRenderer() ) == false )
                 {
                     SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
                     return SubsystemInitResult::Failed;
@@ -113,7 +113,7 @@ namespace sw
         const bool bBound = _host.registerBorrowed<IModuleStateTable>( &_stateStore );
         SW_ASSERT( bBound );
         (void)bBound;
-        // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 구동기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.
+        // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 실행기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.
         if ( _host.initializeAll( SubsystemHostMask::All ) == false )
         {
             SW_LOW_LEVEL_ERROR( "[%s] host scope failed: %s", pHostName, _host.getError().c_str() );
@@ -158,7 +158,7 @@ namespace sw
     {
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 모듈 매니저가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        // 모듈 매니페스트 · 핫 리로드 구동기는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
+        // 모듈 매니페스트 · 핫 리로드 컨트롤러는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
         if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
         // 배포는 개발 계층이 없고 정적 링크 관리자 하나다. 개발 계층이 만들지 못하면(이유는 계층이 남긴다) 폴백 없이 멈춘다.

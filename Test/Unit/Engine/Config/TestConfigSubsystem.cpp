@@ -630,7 +630,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
 }
 
 /**
- * @brief [ConfigManagerTest] 이미 읽은 엔진 설정을 덮는 길(품질 단계 바꾸기 · 파일 다시 읽기)은 울타리(렌더 구동기의 "받은 패킷을 모두 끝낸다")를 지난 뒤에만 새 값이 보인다
+ * @brief [ConfigManagerTest] 이미 읽은 엔진 설정을 덮는 길(품질 단계 바꾸기 · 파일 다시 읽기)은 울타리(엔진 렌더러의 "받은 패킷을 모두 끝낸다")를 지난 뒤에만 새 값이 보인다
  * @details 울타리 안에서 본 값은 옛 값이다 — 렌더 스레드가 앞 패킷을 끝내기 전에는 새 값이 쓰이지 않는다. 첫 읽기와 읽지 못한 다시 읽기는 덮지 않으므로 울타리를 부르지 않는다.
  */
 SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
