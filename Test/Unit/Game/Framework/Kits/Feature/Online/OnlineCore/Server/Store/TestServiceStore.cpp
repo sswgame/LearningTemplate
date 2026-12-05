@@ -85,7 +85,7 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
 {
     sw::MemoryServiceDatabase database;
     sw::vector<uint8>         reply;
-    constexpr uint64          kRequestHash = 0x1234;
+    static constexpr uint64   kRequestHash = 0x1234; // static — 캡처 없는 `write` 안의 람다가 쓴다(지역 constexpr 는 컴파일러마다 캡처 판정이 갈린다)
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, "a1", 7, 9, kRequestHash, reply ) == sw::ServiceStoreResult::NotFound );
 
     const auto write = []( sw::IServiceStoreConnection& connection, const utf8* pEffect, const utf8* pReply ) -> sw::ServiceStoreResult

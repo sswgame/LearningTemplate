@@ -23,8 +23,8 @@ namespace sw
     /**
      * @brief 패치 목록에 서명하는 입력입니다. 제공자가 없으면 서명하지 않습니다(서명 없는 패치 — 스토어가 무결성을 맡는 채널).
      * @details 개인 키 PEM 은 저장소에 없고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다. 이 구조체는 디스크에 쓰지 않는다.
-     *          키는 `SecretText` 로 든다: 로그 서식 · 글 직렬화로 나가지 않고, 옮기기가 없어 옮긴 뒤 원본 버퍼에 키가 남지 않으며, 사라지거나 덮일 때 지운다.
-     *          서명자 자체도 복사하지 않는다(키 사본을 늘리지 않는다).
+     *          키는 `SecretText` 로 든다(로그 서식 · 글 직렬화로 나가지 않고 사라지거나 덮일 때 지운다).
+     *          서명자는 복사도 옮기기도 하지 않는다. `SecretText` 에는 옮기기가 없어 기본 옮기기가 키를 복사하므로, 부르는 쪽이 제자리에서 채운다.
      */
     struct PackPatchSigner
     {
@@ -34,7 +34,8 @@ namespace sw
         PackPatchSigner()                                    = default;
         PackPatchSigner( const PackPatchSigner& )            = delete;
         PackPatchSigner& operator=( const PackPatchSigner& ) = delete;
-        PackPatchSigner( PackPatchSigner&& )                 = default; // `SecretText` 는 복사로 옮기고 원본이 사라질 때 지운다
+        PackPatchSigner( PackPatchSigner&& )                 = delete;
+        PackPatchSigner& operator=( PackPatchSigner&& )      = delete;
     };
 } // namespace sw
 
