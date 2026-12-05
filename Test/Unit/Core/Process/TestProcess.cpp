@@ -499,7 +499,12 @@ SW_TEST_CASE( ProcessTest, LaunchURLRefusesAnythingButPlainHTTP )
     SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/\"quoted\"" ) );
     SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/$(whoami)" ) );
     SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/a b" ) );
-    SW_EXPECT_FALSE( sw::Process::isOpenableURL( sw::string( "https://example.com/" ) + sw::string( 9000, 'a' ) ) );
+    sw::string longURL{ "https://example.com/" };
+    for ( int32 index = 0; index < 9000; ++index )
+    {
+        longURL.push_back( 'a' );
+    }
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( longURL ) );
 
     SW_EXPECT_LOG( "Process.RefusedURL" );
     SW_EXPECT_FALSE( sw::Process::launchURL( "file:///etc/passwd" ) ); // 처리기에 닿기 전에 진다 — 아무것도 뜨지 않는다
