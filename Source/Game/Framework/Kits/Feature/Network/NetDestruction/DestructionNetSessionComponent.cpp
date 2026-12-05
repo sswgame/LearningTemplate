@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -225,7 +226,9 @@ namespace sw
         {
             _client.update();
         }
-        recordChangedHashes();
+        // 해시 로그는 교차 플랫폼 비교 도구의 몫이다 — 검사가 꺼진 구성(Shipping)은 오브젝트마다 해시를 계산하지 않는다.
+        if constexpr ( kDoChecks )
+            recordChangedHashes();
     }
 
     const DestructionReplicationStats& DestructionNetSession::getStats() const
@@ -288,6 +291,8 @@ namespace sw
                 continue;
             entry._loggedCount = eventCount;
             const DestructionHashRecord record{ state.computeStateHash(), entry._netID, eventCount };
+            if ( _listRecord.size() >= kMaxHashRecordCount )
+                _listRecord.erase( _listRecord.begin(), _listRecord.begin() + static_cast<std::ptrdiff_t>( kMaxHashRecordCount / 2 ) );
             _listRecord.push_back( record );
             SW_LOG_INFO_ID( "DestructionNetSession.HashLine", "%#", formatHashLine( _side, record, entry._name ).c_str() );
         }

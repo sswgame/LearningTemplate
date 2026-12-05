@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Destruction/Fracture/FractureComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -180,6 +181,45 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonF
     }
     writer.writeBool( false );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
+}
+
+/**
+ * @brief [DestructionReplicationTest] 결함: 앞선 사건 · 해시 비교가 서버가 보내는 만큼 끝없이 쌓였다 — 해시는 최근 것만 남기고, 앞선 사건이 넘치면 버리고 스냅숏을 요청한다
+ */
+SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
+{
+    GameObjectManager            manager;
+    FractureComponent*           pFracture = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<FractureComponent>();
+    DestructionReplicationClient client;
+    client.registerObject( 42, *pFracture );
+
+    DestructionHashBody hash;
+    hash._netID = 42;
+    NetMessageWriter writer;
+    for ( uint32 index = 0; index < DestructionReplicationClient::kMaxHashCheckCount + 12; ++index )
+    {
+        hash._eventCount = index + 100; // 아직 오지 않은 사건 수 — 비교가 줄에서 기다린다
+        SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Hash>( hash ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, writer.getBytes() ) );
+    }
+    SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
+
+    // 0 번을 잃은 채 1 번부터 오는 사건은 앞선 사건으로 쌓인다 — 상한을 넘는 사건에서 다 버리고 스냅숏을 기다린다.
+    const DestructionEventNetState eventState;
+    for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
+    {
+        BitWriter event;
+        event.writeBits( NetDestructionMessage::kEvent, 8 );
+        event.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
+        event.writeVarUint( 42u );
+        event.writeVarUint( 3u ); // 틱
+        event.writeVarUint( index );
+        SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( eventState, event ) );
+        event.writeBool( false ); // 덩어리 자세 없음
+        SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, event.getBytes() ) );
+    }
+    SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
 }
 
 #include "TestDestructionNetSessionComponent.cpp.gen.inl"

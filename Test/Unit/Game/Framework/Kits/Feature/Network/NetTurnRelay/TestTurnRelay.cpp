@@ -18,7 +18,8 @@ namespace
     /** @brief 서버 하나와 클라이언트 여럿을 가짜 상대로 잇습니다. 연결 번호는 클라이언트 순번입니다. */
     struct TurnRelayTest
     {
-        static constexpr uint64 kTokenSeed = 1234;
+        static constexpr uint64 kTokenSeed      = 1234;
+        static constexpr uint64 kFirstPrincipal = 1000; ///< 클라이언트 순번 n 의 계정은 이 값 + n 이다. 계정 없는 연결은 방을 만들지 못한다
 
         struct Client
         {
@@ -45,7 +46,8 @@ namespace
             _listClient.push_back( make_unique<Client>() );
             _listClient.back()->_relay.initialize( &_listClient.back()->_peers );
             _listClient.back()->_peers.connect( 0 );
-            _serverPeers.connect( static_cast<int32>( _listClient.size() ) - 1 );
+            const int32 connectionID = static_cast<int32>( _listClient.size() ) - 1;
+            _serverPeers.connect( connectionID, kFirstPrincipal + static_cast<uint64>( connectionID ) );
             return *_listClient.back();
         }
 
@@ -516,6 +518,66 @@ SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
     SW_EXPECT_TRUE( bHistoryFull );
 }
 
+// 결함: 아무 접속이나 방 번호를 바꿔 가며 방을 만들 수 있었다 - 계정 없는 연결은 만들지 못하고, 계정 하나는 방 하나만 가진다.
+SW_TEST_CASE_F( TurnRelayTest, RoomFloodIsRefused )
+{
+    Client& anonymous = addClient();
+    _serverPeers.connect( 0, 0 );
+    anonymous._relay.join( 1 );
+    poll();
+    SW_EXPECT_TRUE( _server.findRoom( 1 ) == nullptr );
+    vector<TurnRelayEvent> listEvent = pollAll( anonymous._relay );
+    SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( listEvent[0]._reason == TurnRejectReason::CreateDenied );
+
+    addClient()._relay.join( 2 );
+    poll();
+    SW_REQUIRE_NOT_NULL( _server.findRoom( 2 ) );
+    Client& sameAccount = addClient();
+    _serverPeers.connect( 2, kFirstPrincipal + 1 ); // 방 2 를 만든 계정의 둘째 연결
+    for ( uint32 roomID = 3; roomID < 10; ++roomID )
+    {
+        sameAccount._relay.join( roomID );
+        poll();
+        SW_EXPECT_TRUE( _server.findRoom( roomID ) == nullptr );
+    }
+    listEvent = pollAll( sameAccount._relay );
+    SW_REQUIRE_FALSE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.back()._reason == TurnRejectReason::CreateDenied );
+}
+
+// 결함: 방당 · 서버 전체 바이트 상한이 없어 방 수 × 행동 수 × 8 KB 까지 쌓였다 - 바이트 상한을 넘는 행동은 거절한다.
+SW_TEST_CASE( TurnRelayPolicyTest, ActionBytesAreCappedPerRoomAndInTotal )
+{
+    TurnRelayTest rig;
+    TurnRelayDesc config;
+    config._seatCount             = 1;
+    config._maxActionBytesPerRoom = 5;
+    config._maxTotalActionBytes   = 7;
+    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
+    rig.addClient()._relay.join( 1 );
+    rig.addClient()._relay.join( 2 );
+    rig.poll();
+    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)TurnRelayTest::pollAll( rig.relay( 1 ) );
+
+    const vector<uint8> threeBytes{ 1, 2, 3 };
+    (void)rig.relay( 0 ).submitAction( threeBytes );
+    (void)rig.relay( 0 ).submitAction( threeBytes ); // 방 1 은 6 바이트가 되므로 거절
+    rig.poll();
+    SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_listAction.size(), size_t{ 1 } );
+    vector<TurnRelayEvent> listEvent = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    SW_REQUIRE_FALSE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.back()._kind == TurnRelayEvent::Kind::ActionRejected && listEvent.back()._reason == TurnRejectReason::HistoryFull );
+
+    (void)rig.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
+    rig.poll();
+    SW_EXPECT_TRUE( rig._server.findRoom( 2 )->_listAction.empty() );
+    listEvent = TurnRelayTest::pollAll( rig.relay( 1 ) );
+    SW_REQUIRE_FALSE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.back()._reason == TurnRejectReason::ServerFull );
+}
+
 // 설정이 범위 밖이면 시작을 거절하고, 거절된 중계기는 메시지를 처리하지 않는다.
 SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
 {
@@ -562,7 +624,7 @@ SW_TEST_CASE_F( TurnRelayTest, UnknownRejectReasonIsMalformed )
     writer.writeVarUint( 7u );    // 방
     writer.writeVarUint( 1u );    // 세대
     writer.writeVarInt( 0 );      // 행동 번호
-    writer.writeBits( 0xFFu, 8 ); // 열거자 범위(10 개) 밖
+    writer.writeBits( 0xFFu, 8 ); // 열거자 범위(11 개) 밖
     SW_EXPECT_TRUE( client._relay.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( pollAll( client._relay ).empty() );
 }

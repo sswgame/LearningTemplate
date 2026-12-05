@@ -522,7 +522,7 @@ namespace sw
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
         int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수
-        EventBuffer<MMOClientEvent>            _eventBuffer{};
+        NotificationBuffer<MMOClientEvent>     _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
         DevCounter                             _staleUpdateCount;
         NetObjectTypeSet                       _acceptedTypes; ///< 새로 보임이 받는 타입 번호(와이어 경계)
     };

@@ -86,13 +86,13 @@ namespace sw
         void releaseTarget( uint64 registrationID );
 
     private:
-        RemoteCallTargets                         _targets;
-        EventBuffer<RemoteCallRejectNotification> _rejections;
-        NetMessageWriter                          _messageWriter;
-        INetPeers*                                _pPeers;
-        const NetMessageRouter*                   _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        uint64                                    _invokedCount;
-        IDAllocator<uint32>                       _sequenceAllocator;
-        SubscriptionList<>                        _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        RemoteCallTargets                                _targets;
+        NotificationBuffer<RemoteCallRejectNotification> _rejections; ///< 게임이 꺼내지 않아도 상한에서 오래된 것을 버린다
+        NetMessageWriter                                 _messageWriter;
+        INetPeers*                                       _pPeers;
+        const NetMessageRouter*                          _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
+        uint64                                           _invokedCount;
+        IDAllocator<uint32>                              _sequenceAllocator;
+        SubscriptionList<>                               _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

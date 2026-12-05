@@ -94,7 +94,7 @@ namespace sw
     /**
      * @brief 피해 이벤트(`NetDestructionMessage::Event`) 하나의 바이트입니다. 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`).
      * @details 실수는 범위만 적고 양자화하지 않는다(비트 그대로) — 같은 이벤트열이 같은 상태를 만들어야 한다(`DestructionState::computeStateHash`).
-     *          범위는 NaN · 무한대를 거절하는 경계다. 예전에는 쓰기 · 읽기 짝을 손으로 맞췄다. 칸을 바꾸면 `Event` 의 본문 판을 올린다(손 본문이라 판이 스키마 해시를 따라가지 않는다).
+     *          범위는 NaN · 무한대를 거절하는 경계다. 칸을 바꾸면 `Event` 의 본문 판을 올린다(손 본문이라 판이 스키마 해시를 따라가지 않는다).
      */
     REFLECT()
     struct DestructionEventNetState
@@ -190,6 +190,7 @@ namespace sw
     {
         Duration _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) };       ///< 서버가 상태 해시를 보내는 간격
         Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 클라이언트가 덩어리 자세를 그리는 과거 시점의 최솟값. 실제 값은 이 값과 (가장 긴 자세 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이다
+        Duration _snapshotIntervalSeconds{ Duration::fromSeconds( 1.0 ) };   ///< 한 연결에 같은 오브젝트의 스냅숏(최대 64 KB)을 다시 보내기까지의 최소 간격. 그 사이 요청은 줄에서 기다린다
     };
 } // namespace sw
 
@@ -211,6 +212,7 @@ namespace sw
         uint32 _staleEventCount{ 0 };     ///< 클라이언트가 버린 이벤트 수. 스냅숏이 이미 담은 앞 번호의 이벤트이다
         uint32 _sendRejectedCount{ 0 };   ///< 서버의 메시지를 연결이 거절한 횟수. 신뢰 창이 찼거나 스냅숏이 64 KB를 넘은 경우이다. 이벤트는 해시 비교와 스냅숏으로 복구하고, 스냅숏은 다음 update 에서 다시 보낸다
         uint32 _outOfRangePoseCount{ 0 }; ///< 자세가 선언 범위 밖이라 보내지 않은 횟수 — 움직이는 자세는 양자화 범위(`DestructionMovingPoseNetState::kPositionRange`, 멈추면 비트 그대로 보낸다), 멈춘 자세는 유한하지 않은 값
+        uint32 _overflowCount{ 0 };       ///< 클라이언트가 상한(앞선 사건 · 해시 · 덩어리 트랙)에 걸려 버린 수. 앞선 사건이 넘치면 스냅숏으로 맞춘다
     };
 } // namespace sw
 
@@ -269,7 +271,18 @@ namespace sw
             NetObjectID _netID{ 0 };
         };
 
+        /** @brief (연결, 오브젝트)에 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotIntervalSeconds`)을 둔다. */
+        struct SentSnapshot
+        {
+            int32       _connectionID{ constant::invalid_index::kInt32 };
+            NetObjectID _netID{ 0 };
+            uint32      _tick{ 0 };
+        };
+
         FractureBaseComponent* resolve( const Entry& entry ) const;
+        /** @brief 그 (연결, 오브젝트)에 간격 안에 스냅숏을 보냈으면 true 입니다. */
+        bool isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const;
+        void recordSnapshotSent( const Request& request, uint32 serverTick );
         /** @brief 스냅숏 요청을 줄에 넣습니다. 같은 (연결, netID) 가 이미 있으면 넣지 않는다. */
         void   queueRequest( int32 connectionID, NetObjectID netID );
         Entry* findEntry( NetObjectID netID );
@@ -291,7 +304,8 @@ namespace sw
 
     private:
         vector<Entry>               _listEntry;
-        vector<Request>             _listRequest; ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        vector<Request>             _listRequest;      ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
+        vector<SentSnapshot>        _listSentSnapshot; ///< (연결, netID) 하나에 하나. 연결이 월드를 떠나면 지운다
         DestructionReplicationDesc  _settings;
         DestructionReplicationStats _stats;
         NetMessageWriter            _writer;
@@ -317,6 +331,11 @@ namespace sw
     class SW_KIT_API DestructionReplicationClient : public NetTableHandler<DestructionReplicationClient, NetDestructionMessage::Table, NetDestructionMessage::Event, NetDestructionMessage::Snapshot, NetDestructionMessage::Pose, NetDestructionMessage::Hash>
     {
     public:
+        // 서버가 보낸 값마다 쌓이는 목록의 상한이다. 손실 · 어긋남 · 조작된 서버에서 끝없이 늘지 않게 한다.
+        static constexpr size_t kMaxFutureEventCount = 256;  ///< 넘치면 쌓인 사건을 버리고 스냅숏으로 맞춘다
+        static constexpr size_t kMaxHashCheckCount   = 8;    ///< 넘치면 가장 오래된 비교를 버린다
+        static constexpr size_t kMaxChunkTrackCount  = 4096; ///< 넘는 새 그룹의 자세는 버린다. 쇼케이스 잎 312 개보다 넉넉하다
+
         DestructionReplicationClient();
 
         /** @brief @p worldClock 은 월드의 서버 시계입니다(`SceneNetLinkSubsystem::getServerClock`) — 사건 · 자세의 틱을 알리고 덩어리를 그리는 시각이 따라간다. */
@@ -385,8 +404,8 @@ namespace sw
         /** @brief 오브젝트 id 를 읽어 그 항목을 찾습니다. 깨졌으면 Malformed, 이 클라이언트에 없으면 Handled(소비하고 버린다)를 @p outEarly 에 두고 nullptr 입니다. */
         Entry* readEntry( BitReader& reader, NetHandleResult& outEarly );
         void   handleEvent( Entry& entry, const BufferedEvent& received );
-        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관합니다. */
-        static void bufferEvent( Entry& entry, const BufferedEvent& received );
+        /** @brief 번호가 앞선 이벤트를 쌓아 둡니다. 같은 번호는 한 번만 보관하고, 상한(`kMaxFutureEventCount`)이면 쌓인 것을 버리고 스냅숏을 요청합니다. */
+        void        bufferEvent( Entry& entry, const BufferedEvent& received );
         static void applyToComponent( FractureBaseComponent& component, const BufferedEvent& buffered );
         /** @brief 스냅숏 하나를 적용합니다. */
         void handleSnapshot( Entry& entry, const DestructionSnapshotBody& body );

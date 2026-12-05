@@ -79,10 +79,13 @@ namespace sw
         , _tokenCount{ 0 }
         , _finishedRoom{}
         , _abandonedRoom{}
+        , _totalActionBytes{ 0 }
         , _lastGeneration{ 0 }
         , _seatCount{ 2 }
         , _maxRoomCount{ 0 }
         , _maxActionsPerRoom{ 0 }
+        , _maxActionBytesPerRoom{ 0 }
+        , _maxTotalActionBytes{ 0 }
         , _messageWriter{}
     {
     }
@@ -93,14 +96,17 @@ namespace sw
         _pHost = nullptr;
         if ( ConfigRangeUtil::acceptRanges( settings, "TurnRelayServer" ) == false )
             return false;
-        _pHost             = pHost;
-        _seatCount         = settings._seatCount;
-        _maxRoomCount      = settings._maxRoomCount;
-        _maxActionsPerRoom = settings._maxActionsPerRoom;
-        _pPolicy           = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
-        _tokenKey          = TurnRelayInternal::makeTokenKey( tokenSeed );
-        _tokenCount        = 0;
-        _lastGeneration    = 0;
+        _pHost                 = pHost;
+        _seatCount             = settings._seatCount;
+        _maxRoomCount          = settings._maxRoomCount;
+        _maxActionsPerRoom     = settings._maxActionsPerRoom;
+        _maxActionBytesPerRoom = settings._maxActionBytesPerRoom;
+        _maxTotalActionBytes   = settings._maxTotalActionBytes;
+        _pPolicy               = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
+        _tokenKey              = TurnRelayInternal::makeTokenKey( tokenSeed );
+        _tokenCount            = 0;
+        _lastGeneration        = 0;
+        _totalActionBytes      = 0;
 
         _finishedRoom  = settings._finishedRoomSeconds;
         _abandonedRoom = settings._abandonedRoomSeconds;
@@ -284,6 +290,7 @@ namespace sw
                 ++keepCount;
                 continue;
             }
+            _totalActionBytes -= room._actionByteCount;
             TurnRoomBody body;
             body._roomID     = room._roomID;
             body._generation = room._generation;
@@ -352,14 +359,22 @@ namespace sw
         }
         if ( pRoom == nullptr )
         {
+            // 계정 있는 주체는 방을 하나만 가진다 — 연결을 여럿 열어 방 수 상한을 혼자 채우지 못하게 한다.
+            const bool bOwnsRoom = principalID != 0 && VectorUtil::findBy<&TurnRoom::_ownerPrincipalID>( _listRoom, principalID ) != nullptr;
+            if ( _pPolicy->canCreateRoom( roomID, principalID ) == false || bOwnsRoom )
+            {
+                sendDenied( connectionID, roomID, TurnRejectReason::CreateDenied );
+                return;
+            }
             if ( static_cast<int32>( _listRoom.size() ) >= _maxRoomCount )
             {
                 sendDenied( connectionID, roomID, TurnRejectReason::ServerFull );
                 return;
             }
             TurnRoom room;
-            room._roomID     = roomID;
-            room._generation = ++_lastGeneration;
+            room._roomID           = roomID;
+            room._ownerPrincipalID = principalID;
+            room._generation       = ++_lastGeneration;
             room._listSeat.resize( static_cast<size_t>( _seatCount ) );
             _listRoom.push_back( room );
             pRoom = &_listRoom.back();
@@ -439,12 +454,13 @@ namespace sw
 
     void TurnRelayServer::handleAction( int32 connectionID, const TurnActionBody& body )
     {
-        const uint32     roomID       = body._roomID;
-        const uint32     submitID     = body._submitID;
-        vector<uint8>    actionBuffer = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnRelayLimit::kMaxActionBytes`)
-        TurnRoom*        pRoom        = findRoomMutable( roomID );
-        int32            seat         = constant::invalid_index::kInt32;
-        TurnRejectReason reason       = TurnRejectReason::UnknownRoom;
+        const uint32     roomID          = body._roomID;
+        const uint32     submitID        = body._submitID;
+        vector<uint8>    actionBuffer    = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnRelayLimit::kMaxActionBytes`)
+        const int64      actionByteCount = static_cast<int64>( actionBuffer.size() );
+        TurnRoom*        pRoom           = findRoomMutable( roomID );
+        int32            seat            = constant::invalid_index::kInt32;
+        TurnRejectReason reason          = TurnRejectReason::UnknownRoom;
         if ( pRoom != nullptr && pRoom->_generation != body._generation )
         {
             reason = TurnRejectReason::RoomClosed; // 같은 번호를 다시 쓴 방이다 — 지난 판의 늦은 행동은 닿지 않는다
@@ -472,12 +488,18 @@ namespace sw
             {
                 reason = seat != pRoom->_currentSeat ? TurnRejectReason::NotYourTurn : TurnRejectReason::InvalidAction;
             }
-            else if ( static_cast<int32>( pRoom->_listAction.size() ) >= _maxActionsPerRoom )
+            else if ( static_cast<int32>( pRoom->_listAction.size() ) >= _maxActionsPerRoom || pRoom->_actionByteCount + actionByteCount > _maxActionBytesPerRoom )
             {
                 reason = TurnRejectReason::HistoryFull;
             }
+            else if ( _totalActionBytes + actionByteCount > _maxTotalActionBytes )
+            {
+                reason = TurnRejectReason::ServerFull;
+            }
             else
             {
+                pRoom->_actionByteCount += actionByteCount;
+                _totalActionBytes += actionByteCount;
                 pRoom->_listAction.push_back( TurnAction{ actionBuffer, seat } );
                 _pPolicy->applyAction( *pRoom, seat, actionBuffer );
                 pRoom->_bFinished = _pPolicy->isRoomFinished( *pRoom ) ? SW_TRUE : SW_FALSE;

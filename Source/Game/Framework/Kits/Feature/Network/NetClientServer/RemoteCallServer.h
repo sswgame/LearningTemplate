@@ -115,6 +115,7 @@ namespace sw
         uint64 _violationCount{ 0 };        ///< 주인 아님 · 역할 · 채널을 어겨 연결을 끊은 호출
         uint64 _deliveryFailedCount{ 0 };   ///< 클라이언트가 대상을 기다리다 부르지 못했다고 알려 온 신뢰 호출
         uint64 _rateLimitedCount{ 0 };      ///< 호출률 상한(연결 · 함수)을 넘어 거절한 호출(`_rejectedCount` 에도 든다)
+        uint64 _rejectSuppressedCount{ 0 }; ///< 거절 알림 비율(호출률과 같다)을 넘어 알림 없이 센 거절(`_rejectedCount` 에도 든다)
     };
 
     /** @brief 서버의 호출률 상한입니다. 기본값이 없다 — 게임 데이터가 정하고, 0 이하면 `RemoteCallServer::initialize` 가 오류로 멈춘다. */
@@ -243,12 +244,13 @@ namespace sw
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
         [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArgument );
-        /** @brief 거절 알림을 보내고 셉니다. */
+        /** @brief 거절을 셉니다. 연결의 거절 알림 버킷이 비지 않았으면 알림도 보냅니다. */
         void sendRejected( int32 connectionID, uint32 sequence, RemoteCallError error );
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
         void disconnectViolator( int32 connectionID, uint32 functionID, const utf8* pWhy );
-        /** @brief 연결의 호출 버킷에서 하나를 씁니다. 비었으면 false 입니다. */
-        [[nodiscard]] bool tryConsumeCall( int32 connectionID, MonotonicNanoseconds now );
+        using CallBucket = TokenBucket<MonotonicNanoseconds>;
+        /** @brief @p mapBucket 에서 연결의 버킷(없으면 호출률 설정으로 만든다)을 하나 씁니다. 비었으면 false 입니다. */
+        [[nodiscard]] bool tryConsumeBucket( unordered_map<int32, CallBucket>& mapBucket, int32 connectionID, MonotonicNanoseconds now );
         /** @brief 함수에 `MaxCallsPerSecond` 가 있으면 그 연결 · 그 함수의 버킷에서 하나를 씁니다. 없으면 늘 true(연결 상한만 받는다), 비었으면 false 입니다. */
         [[nodiscard]] bool tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now );
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */
@@ -257,11 +259,10 @@ namespace sw
         void releaseSessionTarget( uint64 registrationID );
 
     private:
-        using CallBucket = TokenBucket<MonotonicNanoseconds>;
-
         RemoteCallTargets                               _targets;
         unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
         unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
+        unordered_map<int32, CallBucket>                _mapRejectBucket;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
         unordered_map<uint64, CallBucket>               _mapFunctionCallBucket; ///< (연결 << 32 | 함수 번호)마다 함수 호출률 버킷. 연결이 닫히면 지운다
         RemoteCallServerDesc                            _config;
         RemoteCallStats                                 _stats;

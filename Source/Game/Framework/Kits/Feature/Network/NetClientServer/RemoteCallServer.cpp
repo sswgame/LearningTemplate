@@ -140,6 +140,7 @@ namespace sw
         : _targets{}
         , _mapSession{}
         , _mapCallBucket{}
+        , _mapRejectBucket{}
         , _mapFunctionCallBucket{}
         , _config{}
         , _stats{}
@@ -171,6 +172,7 @@ namespace sw
         _pRouter = pRouter;
         _config  = config;
         _mapCallBucket.clear();
+        _mapRejectBucket.clear();
         _mapFunctionCallBucket.clear();
         return true;
     }
@@ -193,14 +195,14 @@ namespace sw
         return bucketIt->second.tryConsume( now );
     }
 
-    bool RemoteCallServer::tryConsumeCall( int32 connectionID, MonotonicNanoseconds now )
+    bool RemoteCallServer::tryConsumeBucket( unordered_map<int32, CallBucket>& mapBucket, int32 connectionID, MonotonicNanoseconds now )
     {
-        auto bucketIt = _mapCallBucket.find( connectionID );
-        if ( bucketIt == _mapCallBucket.end() )
+        auto bucketIt = mapBucket.find( connectionID );
+        if ( bucketIt == mapBucket.end() )
         {
             CallBucket bucket;
             bucket.initialize( _config._callBurstCount, _config._callRefillInterval, now );
-            bucketIt = _mapCallBucket.emplace( connectionID, bucket ).first;
+            bucketIt = mapBucket.emplace( connectionID, bucket ).first;
         }
         return bucketIt->second.tryConsume( now );
     }
@@ -303,7 +305,7 @@ namespace sw
             return NetHandleResult::Malformed;
         // 상한은 대상 · 함수 찾기 앞에서 본다 — 없는 대상 · 함수를 쏟아붓는 호출도 같은 버킷을 쓴다.
         const MonotonicNanoseconds now = _pClock();
-        if ( tryConsumeCall( context._connectionID, now ) == false )
+        if ( tryConsumeBucket( _mapCallBucket, context._connectionID, now ) == false )
         {
             ++_stats._rateLimitedCount;
             sendRejected( context._connectionID, call._sequence, RemoteCallError::RateLimited );
@@ -390,6 +392,7 @@ namespace sw
         _mapSession.erase( connectionID );
         _sessionSubscriptions.detach( RemoteCallWire::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
         _mapCallBucket.erase( connectionID );
+        _mapRejectBucket.erase( connectionID );
         for ( auto iter = _mapFunctionCallBucket.begin(); iter != _mapFunctionCallBucket.end(); )
         {
             if ( static_cast<uint32>( iter->first >> 32 ) == static_cast<uint32>( connectionID ) )
@@ -414,6 +417,12 @@ namespace sw
         ++_stats._rejectedCount;
         if ( _pPeers == nullptr )
             return;
+        // 거절 알림은 신뢰 채널을 쓰므로 작은 요청을 쏟아 신뢰 창을 채우는 증폭이 된다 — 호출과 같은 비율로만 답하고 넘치면 센다.
+        if ( tryConsumeBucket( _mapRejectBucket, connectionID, _pClock() ) == false )
+        {
+            ++_stats._rejectSuppressedCount;
+            return;
+        }
         RemoteCallRejectedBody body;
         body._sequence = sequence;
         body._error    = error;
