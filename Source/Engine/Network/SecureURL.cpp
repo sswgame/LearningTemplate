@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {
@@ -165,9 +166,7 @@ namespace sw
         SecureURL result;
         if ( HTTPAddress::parse( url, result._address ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
-        const string& host      = result._address._host;
-        const bool    bLoopback = host == "127.0.0.1" || host == "::1" || host == "localhost";
-        if ( result._address._bSecure == SW_FALSE && bLoopback == false )
+        if ( result._address._bSecure == SW_FALSE && TransportSecurity::isLocalHost( result._address._host ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a plain http URL is only taken for a loopback host in a development build", url } );
         result._text = string( url );
         return result;

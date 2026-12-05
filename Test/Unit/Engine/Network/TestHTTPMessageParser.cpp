@@ -222,11 +222,12 @@ SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
     SW_EXPECT_EQUAL( sw::string( "api.test" ), secure->getAddress()._host );
 
     SW_EXPECT_TRUE( sw::SecureURL::parseFromConfig( "https://api.test/v1" ).has_value() );
-    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000" } )
+    // 루프백 판정은 저장소 드라이버와 같은 `TransportSecurity::isLocalHost` 다. 대문자 호스트는 `HTTPAddress::parse` 가 소문자로 맞춘다.
+    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000", "http://LOCALHOST:9000" } )
     {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pLoopback ).has_value(), pLoopback );
     }
-    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/" } )
+    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/", "http://localhost.example/" } )
     {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pRemote ).has_value() == false, pRemote );
     }
