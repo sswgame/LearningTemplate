@@ -2,8 +2,7 @@
 
 #include "Core/Base/Macros.h"
 
-#include "Core/Base/AssertDialogSlot.h"
-#include "Core/Base/LowLevelReporterSlot.h"
+#include "Core/Base/ObserverSlot.h"
 
 #include <array>
 #include <atomic>

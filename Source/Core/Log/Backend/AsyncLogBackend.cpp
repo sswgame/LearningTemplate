@@ -5,7 +5,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Log/LogContext.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"
 #include "Core/Log/Output/ILogOutput.h"

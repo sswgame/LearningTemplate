@@ -40,7 +40,7 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    형식으로 못 막는 까닭: 리터럴 암시적 생성은 정상 코드이고, 자리마다 한 번 만드는 형식(C++20 고정 문자열 템플릿 인자)은 표준이 C++17 이라 미뤘다(2026-11-12).
 11. 비우고 읽기: 읽기 함수(`load…` · `read…` · `parse…`) 안의 `*this = T{}` · `*this = {}`, 자기 `clear()` · `reset()` 부르기, 서로 다른 멤버 칸 둘 이상의
    `_x.clear()`(칸을 하나씩 비우는 꼴. 하나뿐이면 흐름 읽기의 버퍼 비우기와 가리지 못해 보지 않는다). 앞에서 비우면 진 다시 읽기가 쓰던 값을 지우고, 실패 자리에서 비우면
-   대상이 부르기 전 값이 아니다. 새 값에 읽고 통과할 때만 옮기는 `StagedRead::into`(Core/Base/StagedRead.h)나 지역 값에 읽고 끝에서 옮기는 꼴로 쓴다
+   대상이 부르기 전 값이 아니다. 새 값에 읽고 통과할 때만 옮기는 `StagedRead::into`(Core/Base/ReadResult.h)나 지역 값에 읽고 끝에서 옮기는 꼴로 쓴다
    (언리얼 재가져오기가 실패하면 옛 에셋을 두는 것과 같다). 예외 열쇠는 `경로|형식::함수`, 대상이 부르기 전 값을 지킬 수 없는 자리(바이트 보관 버퍼 · 정점 짓기)만 까닭과 함께.
    형식으로 못 막는 까닭: 기본값 대입은 리셋 함수(`reset` · `clear`)의 정상 코드이고, 걸리는 것은 그 대입이 읽기 함수 안에 있는지다.
 12. 위젯 밖 DPI 배율 곱: `EditorThemeUtil::getDPIScale(` 을 테마 · 위젯 안(예외 표) 밖에서 부르는 꼴. 크기는 `EditorPx` · `EditorWidth` · `EditorHeight` · `EditorSize` 가

@@ -30,7 +30,6 @@
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
 

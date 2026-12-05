@@ -29,7 +29,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Log/LogContext.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"

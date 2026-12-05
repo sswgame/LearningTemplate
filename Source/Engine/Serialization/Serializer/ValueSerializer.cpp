@@ -3,7 +3,7 @@
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/InlineAllocator.h"
+#include "Core/Container/vector.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
