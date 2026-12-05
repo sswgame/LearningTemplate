@@ -8,7 +8,7 @@
  *          표는 `loadRoot` 안의 `static constexpr` 배열로 둔다. 멤버 함수 안이라 비공개 칸의 멤버 포인터를 적을 수 있고, 클래스 안의 정적 초기화는 완전한 클래스 문맥이 아니라 쓸 수 없다.
  *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/settings/datacataloginheritance.xml`)으로 대신하지 않는다 — 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
  * @code
- *     uint32 GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+ *     CatalogReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
  *     {
  *         using Element = XMLCatalogElement<GhostCatalog>;
  *         static constexpr Element kArrElement[] = {
@@ -17,8 +17,7 @@
  *             Element::of<&GhostCatalog::_rules, &Rules::_hook>( "Hook" ), // 칸 안의 칸
  *             Element::of<&GhostCatalog::loadRoom>( "Room" ),             // 손 읽기
  *         };
- *         const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
- *         return result._loadedCount;
+ *         return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 원소가 하나라도 있으면 로드 실패
  *     }
  * @endcode
  */
@@ -85,6 +84,12 @@ namespace sw
             reportIfEmpty( root._node, context, result, arrElement );
             return result;
         }
+
+        /**
+         * @brief 루트 읽기가 돌려줄 결과입니다. 로더는 틀린 원소가 하나라도 있으면 로드 실패로 본다(`CatalogReadResult::isLoaded`).
+         * @details shortcut: 수가 공개인 이 형식은 옛 `return result._loadedCount;` 를 위해 남았다. 물결 1S 가 읽기 두 함수의 반환을 `CatalogReadResult` 로 바꾸면 이 변환은 지운다.
+         */
+        operator CatalogReadResult() const { return CatalogReadResult{ _loadedCount, _failedCount }; }
 
     private:
         template <typename TCatalog, size_t Count>

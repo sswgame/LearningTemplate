@@ -41,7 +41,7 @@ namespace sw
          * @code
          *     bool CropCatalog::loadFromAsset( const AssetID& assetID ) { const string_view path = assetID.view(); return GameDataXML::loadFromAsset( *this, &CropCatalog::loadRoot, path, "CropCatalog" ); }
          * @endcode
-         *          루트 읽기는 읽은 항목 수(`uint32`, 0 이면 실패)나 성공 여부(`bool`)를 반환한다.
+         *          루트 읽기의 반환과 성공 판정은 `XMLCatalog` 과 같다(`XMLCatalogLoader::isLoaded`).
          *          멤버 포인터를 카탈로그 안에서 넘기므로 루트 읽기는 비공개로 둘 수 있다.
          *          새 @p TLoader 에 읽고 통과해야 @p loader 로 옮긴다(`StagedRead`). 실패하면 @p loader 는 부르기 전 값 그대로라 부르는 쪽이 먼저 비우거나 사본을 들지 않는다.
          */
