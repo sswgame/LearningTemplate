@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
@@ -225,7 +226,11 @@ namespace sw
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - no patch is written" );
                         return false;
                     }
-                    if ( FileUtil::readTextFile( signKeyPath, params._signer._privateKeyPem ).has_value() == false || params._signer._privateKeyPem.empty() )
+                    string     keyPem;
+                    const bool bKeyRead           = FileUtil::readTextFile( signKeyPath, keyPem ).has_value();
+                    params._signer._privateKeyPem = SecretText( keyPem );
+                    StringUtil::wipeSecret( keyPem ); // 읽은 그릇은 비밀 형식으로 옮긴 뒤 지운다
+                    if ( bKeyRead == false || params._signer._privateKeyPem.empty() )
                     {
                         SW_LOG_ERROR_ID( "Headless.PatchSignKeyFile", "-patch-sign-key file '%#' could not be read or is empty - no patch is written", signKeyPath.str() );
                         return false;

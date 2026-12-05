@@ -65,14 +65,14 @@ namespace sw
 
             static constexpr ConfigFileID<RetentionSettings> kConfigFile{ kDevConfigFile, "_savedCleanup" };
 
-            PROPERTY( Required )
-            int64 _minAgeSeconds{ 0 }; ///< 이보다 최근에 바뀐 것은 지우지 않는다 — 나란히 도는 프로세스의 것일 수 있다
+            PROPERTY( Required, Min = 0 )
+            int64 _minAgeSeconds{ 0 }; ///< 이보다 최근에 바뀐 것은 지우지 않는다 — 나란히 도는 프로세스의 것일 수 있다. 음수면 방금 쓴 것까지 지운다
             PROPERTY( Required )
             string _trashFolder; ///< 버릴 것을 먼저 옮기는 자리 — 지우기는 뒤에서, 다음 기동이 남은 것을 이어 지운다
             PROPERTY( Required )
             vector<RetentionRule> _listRule;
 
-            /** @brief 폴더 이름이 비지 않았는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+            /** @brief 폴더가 모두 `Saved` 아래 한 층 이상 아래인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
             void validate( ValidationContext& context ) const;
         };
 

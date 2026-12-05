@@ -16,25 +16,25 @@
 
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 namespace sw
 {
     /**
      * @brief 패치 목록에 서명하는 입력입니다. 제공자가 없으면 서명하지 않습니다(서명 없는 패치 — 스토어가 무결성을 맡는 채널).
      * @details 개인 키 PEM 은 저장소에 없고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다. 이 구조체는 디스크에 쓰지 않는다.
+     *          키는 `SecretText` 로 든다: 로그 서식 · 글 직렬화로 나가지 않고, 옮기기가 없어 옮긴 뒤 원본 버퍼에 키가 남지 않으며, 사라지거나 덮일 때 지운다.
+     *          서명자 자체도 복사하지 않는다(키 사본을 늘리지 않는다).
      */
     struct PackPatchSigner
     {
         INetSecurityProvider* _pProvider{ nullptr };
-        string                _privateKeyPem{}; ///< ES256(P-256) PKCS#8 PEM
+        SecretText            _privateKeyPem{}; ///< ES256(P-256) PKCS#8 PEM
 
-        /** @brief 개인 키를 지웁니다(`Memory::secureZero`) — 패치 만들기가 중간에 실패해 돌아가도 키가 남지 않는다. */
-        ~PackPatchSigner();
-        PackPatchSigner()                                        = default;
-        PackPatchSigner( const PackPatchSigner& )                = default;
-        PackPatchSigner( PackPatchSigner&& ) noexcept            = default;
-        PackPatchSigner& operator=( const PackPatchSigner& )     = default;
-        PackPatchSigner& operator=( PackPatchSigner&& ) noexcept = default;
+        PackPatchSigner()                                    = default;
+        PackPatchSigner( const PackPatchSigner& )            = delete;
+        PackPatchSigner& operator=( const PackPatchSigner& ) = delete;
+        PackPatchSigner( PackPatchSigner&& )                 = default; // `SecretText` 는 복사로 옮기고 원본이 사라질 때 지운다
     };
 } // namespace sw
 

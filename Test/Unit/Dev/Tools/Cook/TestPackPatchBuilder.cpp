@@ -14,6 +14,10 @@
 
 using namespace sw;
 
+// 패치 서명 개인 키는 비밀 형식이다: 서명자를 복사해 키 사본을 늘리지 못하고, 글로 바꿔 로그 서식에 넘기지 못한다
+static_assert( std::is_copy_constructible_v<PackPatchSigner> == false && std::is_copy_assignable_v<PackPatchSigner> == false );
+static_assert( std::is_same_v<decltype( PackPatchSigner::_privateKeyPem ), SecretText> );
+
 namespace
 {
     struct PackPatchBuilderTestUtil
