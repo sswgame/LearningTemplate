@@ -6,7 +6,6 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/TimeRolloverUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -29,7 +28,7 @@ namespace sw
             static constexpr float32 kMaxUnitExtent       = 4.5f; ///< 버킷 조회에 더하는 몸 크기의 상한(건물 한 변의 절반)
             static constexpr uint32  kMinUnitStateBytes   = 128;  ///< 유닛 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
             static constexpr uint32  kMinOrderStateBytes  = 34;   ///< 명령 하나의 상태가 최소한 차지하는 바이트 수
-            static constexpr uint32  kMinPlayerStateBytes = 30;   ///< 플레이어 하나의 상태가 최소한 차지하는 바이트 수
+            static constexpr uint32  kMinPlayerStateBytes = 27;   ///< 플레이어 하나의 최소 바이트 — 시작 위치(12) + 보급(8) + 팀(4) + 알림 걸음 있음(1) + 깃발(2)
 
             static void serializeUnitID( StateIO& io, RTSUnitID& unitID )
             {
@@ -121,7 +120,7 @@ namespace sw
                 io.value( player._supplyUsed );
                 io.value( player._supplyCap );
                 io.value( player._team );
-                io.value( player._nextUnderAttackTime );
+                io.value( player._lastUnderAttackAlert );
                 io.value( player._bDefeated );
                 io.value( player._bHadBuilding );
             }
@@ -160,11 +159,12 @@ namespace sw
                 return true;
             }
 
-            /** @brief 읽은 플레이어 하나를 봅니다. 팀은 시야 표(`FogOfWar::reveal`)를 바로 찌르는 번호입니다. */
-            [[nodiscard]] static bool isPlayerValid( const RTSPlayer& player, int32 teamCount )
+            /** @brief 읽은 플레이어 하나를 봅니다. 팀은 시야 표(`FogOfWar::reveal`)를 바로 찌르는 번호이고, 마지막 알림 걸음은 지금 걸음 @p now 보다 뒤일 수 없습니다. */
+            [[nodiscard]] static bool isPlayerValid( const RTSPlayer& player, int32 teamCount, RTSStep now )
             {
-                const bool bTeamValid = 0 <= player._team && player._team < teamCount;
-                return bTeamValid && 0 <= player._supplyUsed && 0 <= player._supplyCap && 0.0f <= player._nextUnderAttackTime && player._bDefeated <= SW_TRUE && player._bHadBuilding <= SW_TRUE;
+                const bool bTeamValid  = 0 <= player._team && player._team < teamCount;
+                const bool bAlertValid = player._lastUnderAttackAlert.has_value() == false || *player._lastUnderAttackAlert <= now;
+                return bTeamValid && bAlertValid && 0 <= player._supplyUsed && 0 <= player._supplyCap && player._bDefeated <= SW_TRUE && player._bHadBuilding <= SW_TRUE;
             }
         };
 
@@ -203,7 +203,7 @@ namespace sw
         , _pCatalog{ nullptr }
         , _settings{}
         , _stepTimer{}
-        , _time{ 0.0f }
+        , _stepCount{}
         , _land{}
         , _winningTeam{ kNoTeam }
         , _landRevision{ 0 }
@@ -235,7 +235,7 @@ namespace sw
         _flowParams.clear();
         _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );
         _stepTimer   = FixedStepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _time        = 0.0f;
+        _stepCount   = RTSStep{};
         _winningTeam = kNoTeam;
         _bMatchOver  = SW_FALSE;
         return true;
@@ -483,8 +483,18 @@ namespace sw
     // ------------------------------------------------------------------------------
     float32 RTSSimulation::update( GameSeconds frameTime, float32 timeScale )
     {
+        const int32 stepCount = beginFrame( frameTime, timeScale );
+        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
+        {
+            stepOnce();
+        }
+        return static_cast<float32>( stepCount ) * _stepTimer.getStep().count();
+    }
+
+    int32 RTSSimulation::beginFrame( GameSeconds frameTime, float32 timeScale )
+    {
         if ( _pCatalog == nullptr )
-            return 0.0f;
+            return 0;
         // 다른 키트가 땅을 얻거나 반납했으면 땅 격자를 다시 칠한다. 흐름장은 격자 리비전이 바뀌면 스스로 다시 구한다.
         if ( _land.isBound() && _land.getRevision() != _landRevision )
         {
@@ -492,12 +502,12 @@ namespace sw
             _landRevision = _land.getRevision();
         }
         constexpr int32 kMaxStepsPerFrame = 256; // 배속 상한 × 한 프레임 상한(0.25 초)이 내는 걸음의 몇 배다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 자른다
-        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
-        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
-        {
-            stepFixed( _stepTimer.getStep() );
-        }
-        return static_cast<float32>( stepCount ) * _stepTimer.getStep().count();
+        return _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
+    }
+
+    void RTSSimulation::stepOnce()
+    {
+        stepFixed( _stepTimer.getStep() );
     }
 
     void RTSSimulation::pollEvents( const ConsumerLease& lease, vector<RTSEvent>& outListEvent )
@@ -507,16 +517,7 @@ namespace sw
 
     void RTSSimulation::stepFixed( StepSeconds step )
     {
-        const float32 deltaTime = step.count();
-        _time += deltaTime;
-        // 시각은 알림 간격(차이)만 본다 — float32 걸음을 지키려 기준을 옮기고, 비교하는 알림 시각도 같이 옮긴다(감사 K-5).
-        if ( TimeRolloverUtil::rebase( _time ) )
-        {
-            for ( RTSPlayer& player : _listPlayer )
-            {
-                player._nextUnderAttackTime = MathUtil::max( player._nextUnderAttackTime - TimeRolloverUtil::kRebaseSeconds, 0.0f );
-            }
-        }
+        _stepCount.advance();
         _flowParams.refreshStale( _grid );
         computeSupply();
         rebuildBuckets();
@@ -1730,10 +1731,12 @@ namespace sw
         const bool    bDepleted = DepletingValue::take( target._hp, damage )._bDepleted == SW_TRUE;
         if ( target._owner != kNoOwner )
         {
-            RTSPlayer& owner = _listPlayer[static_cast<size_t>( target._owner )];
-            if ( _time >= owner._nextUnderAttackTime )
+            RTSPlayer& owner        = _listPlayer[static_cast<size_t>( target._owner )];
+            const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
+                                      _stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _stepTimer.getStep() ).count() >= _settings._underAttackCooldownSeconds.toSecondsFloat32();
+            if ( bAlertCooled )
             {
-                owner._nextUnderAttackTime = _time + _settings._underAttackCooldownSeconds.toSecondsFloat32();
+                owner._lastUnderAttackAlert = _stepCount;
                 pushEvent( RTSEvent::Kind::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
             }
         }
@@ -1901,20 +1904,20 @@ namespace sw
         FogOfWar& vision = io.isWriting() ? _vision : restoredVision;
         io.value( vision );
         FixedStepTimer stepTimer   = _stepTimer;
-        float32        time        = _time;
+        RTSStep        stepCount   = _stepCount;
         int32          winningTeam = _winningTeam;
         uint8          bMatchOver  = _bMatchOver;
         io.value( stepTimer );
-        io.value( time );
+        io.value( stepCount );
         io.value( winningTeam );
         io.value( bMatchOver );
         if ( io.isWriting() || io.isOk() == false )
             return;
         const int32 teamCount = vision.getTeamCount();
-        io.check( 0.0f <= time && bMatchOver <= SW_TRUE && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) ) );
+        io.check( bMatchOver <= SW_TRUE && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) ) );
         for ( const RTSPlayer& player : listPlayer )
         {
-            io.check( Internal::isPlayerValid( player, teamCount ) );
+            io.check( Internal::isPlayerValid( player, teamCount, stepCount ) );
         }
         if ( io.isOk() == false )
             return;
@@ -1928,7 +1931,7 @@ namespace sw
         _eventBuffer.clear();
         _flowParams.clear();
         _stepTimer   = stepTimer;
-        _time        = time;
+        _stepCount   = stepCount;
         _winningTeam = winningTeam;
         _bMatchOver  = bMatchOver;
 

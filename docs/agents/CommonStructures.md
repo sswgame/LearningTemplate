@@ -11,7 +11,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
-| 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
+| 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 | 길이를 아는 글 | `fixed_string`(`assignFormat` · `appendFormat`, 넘치면 멈춤) | Core/String/fixed_string.h | `formatstring( x.data(), x.capacity() + 1, … )` 용량 짝짓기, 래퍼 함수, 길이를 아는데 `StringBuilder` |

@@ -154,8 +154,8 @@ namespace sw
     float32 ActionCombatRoom::getDashFill() const
     {
         if ( _dashCooldown.isActive() == false )
-            return 1.0f;
-        return MathUtil::saturate( 1.0f - ( _dashCooldown.getRemaining() / _settings._dashCooldownSeconds.toSecondsFloat32() ) );
+            return 1.0f; // 걸려 있지 않으면 길이를 보지 않는다(0 초 쿨다운이면 `getProgress` 가 멈춘다)
+        return _dashCooldown.getProgress( _settings._dashCooldownSeconds );
     }
 
     float32 ActionCombatRoom::getBossHPFill() const

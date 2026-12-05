@@ -145,7 +145,7 @@ namespace
     {
         Digest                   digest;
         const sw::RTSSimulation& world = match._world;
-        digest.add( world.getTime() );
+        digest.add( world.getStepCount().getTicks() );
         digest.add( world.getWinningTeam().value_or( sw::kNoTeam ) ); // 요약은 상태 값을 그대로 섞는다. 끝나지 않은 판의 칸 값은 팀 정본의 kNoTeam 이다
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
@@ -200,8 +200,8 @@ namespace
         float32                       _buildProgress{ 1.0f };
         float32                       _gatherTimer{ 0.0f };
         float32                       _arriveRadius{ 0.0f };
-        float32                       _nextUnderAttackTime{ 0.0f };
-        float32                       _time{ 0.0f };
+        sw::optional<uint64>          _lastUnderAttackAlert{};
+        uint64                        _stepTicks{ 10 };
         int32                         _owner{ 0 };
         int32                         _resourceLeft{ 0 };
         int32                         _cargoAmount{ 0 };
@@ -291,14 +291,16 @@ namespace
             written << _supplyUsed;
             written << static_cast<int32>( 0 );
             written << _team;
-            written << _nextUnderAttackTime;
+            written << static_cast<uint8>( _lastUnderAttackAlert.has_value() ? SW_TRUE : SW_FALSE );
+            if ( _lastUnderAttackAlert.has_value() )
+                written << *_lastUnderAttackAlert;
             written << static_cast<uint8>( SW_FALSE );
             written << static_cast<uint8>( SW_FALSE );
             written << static_cast<uint32>( 1 );
             written << sw::vector<uint8>( kSize * kSize, _visibility );
             written << 0.0f;
             sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{ 0.05f, 0.25f } );
-            written << _time;
+            written << _stepTicks;
             written << _winningTeam;
             written << _bMatchOver;
             sw::Archive reading( written.getData(), written.getSize() );
@@ -525,7 +527,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
 }
 
 /**
- * @brief [RTSSimulationTest] 결함: 유닛과 명령의 값 범위를 보지 않았다. 최대를 넘거나 음수인 체력 · 진행 · 양, 격자 밖 건물, 없는 정의, 상한을 넘는 생산 줄, 깨진 안개 · 지형 · 표시, 음수 시각을 거절하고 월드를 둔다
+ * @brief [RTSSimulationTest] 결함: 유닛과 명령의 값 범위를 보지 않았다. 최대를 넘거나 음수인 체력 · 진행 · 양, 격자 밖 건물, 없는 정의, 상한을 넘는 생산 줄, 깨진 안개 · 지형 · 표시, 지금 걸음보다 뒤의 공격 알림 걸음을 거절하고 월드를 둔다
  */
 SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
 {
@@ -613,13 +615,13 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeValues )
     supplyUsedNegative._supplyUsed = -1;
     SW_EXPECT_FALSE( supplyUsedNegative.readInto( world ) );
 
-    RTSFixture timeNegative = valid;
-    timeNegative._time      = -1.0f;
-    SW_EXPECT_FALSE( timeNegative.readInto( world ) );
+    RTSFixture alertNow            = valid;
+    alertNow._lastUnderAttackAlert = alertNow._stepTicks;
+    SW_EXPECT_TRUE( alertNow.readInto( world ) );
 
-    RTSFixture attackTimeNegative           = valid;
-    attackTimeNegative._nextUnderAttackTime = -1.0f;
-    SW_EXPECT_FALSE( attackTimeNegative.readInto( world ) );
+    RTSFixture alertLater            = valid;
+    alertLater._lastUnderAttackAlert = alertLater._stepTicks + 1; // 지금 걸음보다 뒤에 알렸을 수 없다
+    SW_EXPECT_FALSE( alertLater.readInto( world ) );
 
     const sw::RTSUnit* pUnit = world.findUnit( sw::RTSUnitID::make( 0, 1 ) );
     SW_REQUIRE_TRUE( pUnit != nullptr );
@@ -641,8 +643,8 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
         advanced += world.update( sw::GameSeconds{ 1.0f / 30.0f }, 8.0f );
     }
     const float32 step = world.getSettings()._fixedStep;
-    SW_EXPECT_NEAR( 8.0f, world.getTime(), step + 1.0e-3f );
-    SW_EXPECT_NEAR( world.getTime(), advanced, 1.0e-3f );
+    SW_EXPECT_NEAR( 8.0f, world.getElapsed().count(), step + 1.0e-3f );
+    SW_EXPECT_NEAR( world.getElapsed().count(), advanced, 1.0e-3f );
 }
 
 /** @brief [RTSSimulationTest] 규칙(`<Rules>`) 없는 유닛 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 월드가 C++ 기본값으로 열리지 않는다(감사 K-4) */

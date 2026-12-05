@@ -36,30 +36,6 @@ SW_TEST_CASE( TimeTest, ShaderTimeFoldKeepsMillisecondsAfterTenHours )
     SW_EXPECT_NEAR( 3599.0f, sw::TimeRolloverUtil::fold( -1.0, kRollover ), 1e-3f );
 }
 
-/**
- * @brief [TimeTest] 차이만 뜻이 있는 float32 시뮬레이션 시각은 기준을 옮겨 0.25 초 걸음을 잃지 않는다(감사 K-5 — 옮기지 않으면 2^22 초에서 멈춘다)
- */
-SW_TEST_CASE( TimeTest, SimulationTimeRebaseKeepsQuarterSecondSteps )
-{
-    float32 stalled = 4194304.0f; // 2^22 초
-    stalled += 0.25f;
-    SW_EXPECT_TRUE_MSG( stalled == 4194304.0f, "an unrebased float32 clock stops at 2^22 s (the defect)" );
-
-    float32 time        = 0.0f;
-    float64 total       = 0.0;
-    uint32  rebaseCount = 0;
-    for ( uint32 step = 0; step < 40000; ++step )
-    {
-        time += 0.25f;
-        total += 0.25;
-        if ( sw::TimeRolloverUtil::rebase( time ) )
-            ++rebaseCount;
-    }
-    SW_EXPECT_EQUAL( 2u, rebaseCount );
-    SW_EXPECT_TRUE( time < sw::TimeRolloverUtil::kRebaseSeconds );
-    SW_EXPECT_NEAR( total - 2.0 * sw::TimeRolloverUtil::kRebaseSeconds, static_cast<float64>( time ), 1e-9 );
-}
-
 // 결함(ScopedTimer): 경과를 읽을 때마다 프레임 타이머의 기준을 옮겨 두 번째 읽기가 0 이었다. 읽기는 const 라 기준을 옮기는 꼴이 컴파일되지 않는다.
 static_assert( std::is_invocable_v<decltype( &sw::ScopedTimer::getElapsed ), const sw::ScopedTimer&>, "reading a scoped timer must not move its start" );
 

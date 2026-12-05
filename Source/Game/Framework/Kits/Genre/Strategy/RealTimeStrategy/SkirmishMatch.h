@@ -162,7 +162,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
-        /** @brief 월드를 배속 @p timeScale 로 돌리고 AI 는 월드가 진행한 시간만큼 돌려 알림을 넘깁니다. 상태는 30 초마다, 승패는 한 번 로그로 남깁니다. */
+        /** @brief 월드를 배속 @p timeScale 로 걸음마다 돌리고, 걸음마다 AI 를 돌려 알림을 넘기고 사냥을 판정합니다. 상태는 간격마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
         /** @brief 이번까지 쌓인 월드 알림(화면용 사본)을 꺼냅니다. */
         void pollEvents( vector<RTSEvent>& outListEvent );
@@ -210,6 +210,8 @@ namespace sw
         void sendWorkersToMinerals( int32 player );
         /** @brief 적 @p enemy 의 시작 지점에 닿아 놀고 있는 @p player 의 병력을 그 적의 가장 가까운 남은 건물로 보냅니다(멀리 지은 보급고가 남아 판이 끝나지 않는 일을 막는다). */
         void huntRemaining( int32 player, int32 enemy );
+        /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
+        void updateAfterWorldStep( GameSeconds worldDelta );
 
     private:
         SW_CODEC_STATE RTSSimulation _world;
