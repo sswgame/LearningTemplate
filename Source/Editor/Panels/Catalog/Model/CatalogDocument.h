@@ -10,8 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Catalog/Model/CatalogInheritanceView.h"

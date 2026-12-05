@@ -17,7 +17,6 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
