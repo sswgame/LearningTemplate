@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -64,6 +65,11 @@ namespace
             , _spec{}
             , _resolved{}
         {
+            // 데이터가 쓰는 테스트 전용 태그다 — 엔진 태그 표에 없으므로 읽기 전에 선언한다.
+            for ( const utf8* pTag : { "Weapon.Rifle", "Weapon.Shield", "Faction.Army", "Tidy" } )
+            {
+                (void)test::declareTestTag( pTag );
+            }
             load( kSlotsXML );
             load( kVisualsXML );
             _spec._bodyVisual = hashed_string( "body" );
@@ -200,7 +206,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, RuleConditionsAllHaveToMatch )
     </AppearanceRuleCatalog>)" );
     equip( "Head", "helmet" );
     _spec._bodyType = hashed_string( "Dwarf" );
-    _spec._tags.addTag( TagID::request( "Faction.Army" ) );
+    _spec._tags.addTag( "Faction.Army"_tag );
     resolve();
 
     const auto isHidden = [this]( const utf8* pRegion )
@@ -273,7 +279,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, VariantOrderIsRuleThenDamageThenCustomiz
     SW_EXPECT_TRUE( findPart( "Torso", "Plate" )->_damageStage == hashed_string( "Scuffed" ) );
     SW_EXPECT_TRUE( findPart( "Torso", "Strap" )->_variant.empty() );
 
-    _spec._tags.addTag( TagID::request( "Tidy" ) );
+    _spec._tags.addTag( "Tidy"_tag );
     resolve();
     const ResolvedPart* pPlate = findPart( "Torso", "Plate" );
     SW_EXPECT_TRUE( pPlate->_variant == hashed_string( "Clean" ) );
@@ -614,7 +620,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, PartHideRulesIgnoreWearOrderAndReleaseOn
     const uint64 plainMeshHash = _resolved._meshHash;
 
     // 캐릭터 조건
-    _spec._tags.addTag( TagID::request( "Build.Slim" ) );
+    _spec._tags.addTag( "Build.Slim"_tag );
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Rivet" ) == nullptr );
     SW_EXPECT_TRUE( _resolved.findHidingRule( torso, hashed_string( "Rivet" ) ) == hashed_string( "SlimHidesRivet" ) );

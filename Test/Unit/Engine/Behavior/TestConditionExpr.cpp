@@ -75,13 +75,9 @@ namespace
         }
 
         /** @brief 시험 식이 그냥 이름으로 읽는 값입니다(`testName` 이 읽는다). */
-        static const vector<hashed_string>& getDeclaredNames()
-        {
-            static const vector<hashed_string> s_listName{ hashed_string( "x" ), hashed_string( "y" ) };
-            return s_listName;
-        }
+        static bool isDeclaredName( string_view name ) { return name == "x" || name == "y"; }
 
-        static ConditionNameResolver getNames() { return ConditionNameResolver::declared( "testName", getDeclaredNames() ); }
+        static ConditionNameResolver getNames() { return ConditionNameResolver::declared( "testName", &isDeclaredName ); }
 
         static bool run( string_view text, const GameplayContext& context )
         {

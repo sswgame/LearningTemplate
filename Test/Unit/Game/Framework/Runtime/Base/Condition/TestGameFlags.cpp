@@ -2,11 +2,13 @@
 #include "pch.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 #include <limits>
 
@@ -16,19 +18,15 @@ namespace
 {
     struct XTestUtil
     {
-        /** @brief 시험 식이 읽는 플래그 선언입니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */
-        static const vector<hashed_string>& getDeclaredFlags()
-        {
-            static const vector<hashed_string> s_listFlag{ hashed_string( "hasKey" ), hashed_string( "count" ), hashed_string( "goal" ), hashed_string( "ns:name.part_1" ),
-                                                           hashed_string( "unknown" ), hashed_string( "a" ) };
-            return s_listFlag;
-        }
+        /** @brief 시험 식이 읽는 플래그를 선언합니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */
+        static void declareFlags() { test::declareTestFlags( { "hasKey", "count", "goal", "ns:name.part_1", "unknown", "a" } ); }
 
         /** @brief 글을 컴파일해 @p flags 로 평가합니다. 틀린 글이면 false 입니다. */
         static bool check( const GameFlags& flags, string_view text )
         {
+            declareFlags();
             ConditionExpr expr;
-            return ConditionExpr::compile( text, "test", expr, GameFlags::makeNameResolver( getDeclaredFlags() ) ) && flags.evaluate( expr );
+            return ConditionExpr::compile( text, "test", expr, GameFlags::makeNameResolver() ) && flags.evaluate( expr );
         }
     };
 } // namespace
@@ -102,11 +100,11 @@ SW_TEST_CASE( GameFlagsTest, InvalidConditionsFailToCompile )
     for ( const utf8* pBad : { "(a", "a)", "a &&", "|| a", "a >", "> 1", "a b", "()", "-", "-a", "3a", "99999999999", "a = 1", "a & a", "!" } )
     {
         ConditionExpr expr;
-        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, GameFlags::makeNameResolver( XTestUtil::getDeclaredFlags() ) ) );
+        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, GameFlags::makeNameResolver() ) );
     }
 }
 
-/** @brief [GameFlagsTest] 그냥 이름은 선언한 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류이고, `flag( … )` 호출은 선언과 상관없이 읽는다 */
+/** @brief [GameFlagsTest] 게임 플래그 이름 표는 그냥 이름도 `flag( … )` 호출도 선언된 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류다 */
 SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
 {
     GameFlags flags;
@@ -116,10 +114,36 @@ SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "!hasKye" ) ); // 오타를 0 으로 읽으면 참이 된다
     SW_EXPECT_FALSE( XTestUtil::check( flags, "other" ) );
-    SW_EXPECT_TRUE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "!flag(hasKye)" ) );
+    SW_EXPECT_TRUE( XTestUtil::check( flags, "flag(hasKey) && !flag(unknown)" ) );
 
     ConditionExpr expr;
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "hasKey", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "flag(other)", expr, ConditionNameResolver::none() ).has_value() ); // 게임 플래그 이름 표를 받지 않은 식(엔진 층)은 대조하지 않는다
+}
+
+/** @brief [GameFlagsTest] `tag( … )` 의 인자는 태그 등록 표에 선언된 태그다. 오타는 빈 태그(늘 거짓)가 아니라 컴파일 오류다 — 선언 칸이 없는 실행기(`none`)도 같다 */
+SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
+{
+    ConditionExpr expr;
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "tag(Ammo.Rifle)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "tag(Ammo.Arow)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver() ).has_value() );
+}
+
+/** @brief [GameFlagsTest] 쓰는 동작(`flag.set` · `flag.add`)도 읽는 조건식처럼 선언된 플래그만 받는다(칸이 `FlagName`). 오타를 쓰면 아무 조건도 읽지 않는 플래그가 켜진다 */
+SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
+{
+    XTestUtil::declareFlags();
+    GameActionCall call;
+    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.set(hasKey)", call ).has_value() );
+    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.set(hasKye)", call ).has_value() );
+    SW_EXPECT_FALSE( call.isValid() );
+    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );
 }
 
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */

@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -18,7 +19,7 @@ namespace
     vector<GameObject*> findSorted( const GameObjectManager& manager, const utf8* pTag )
     {
         vector<GameObject*> listObject;
-        manager.getTagIndex().findObjectsWithTags( TagContainer{ TagID::request( pTag ) }, listObject );
+        manager.getTagIndex().findObjectsWithTags( TagContainer{ test::declareTestTag( pTag ) }, listObject );
         VectorUtil::sort( listObject );
         return listObject;
     }
@@ -38,27 +39,27 @@ SW_TEST_CASE( TagIndexTest, SnapshotSharesUntouchedBucketsAndRefreshesChangedOne
     GameObject*       pSecond = manager.createGameObject( hashed_string( "Second" ) );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
-    pFirst->addTag( TagID::request( "Enemy" ) );
-    pSecond->addTag( TagID::request( "Ally" ) );
+    pFirst->addTag( "Enemy"_tag );
+    pSecond->addTag( "Ally"_tag );
 
     SW_EXPECT_TRUE( findSorted( manager, "Enemy" ) == vector<GameObject*>{ pFirst } );
     SW_EXPECT_TRUE( findSorted( manager, "Ally" ) == vector<GameObject*>{ pSecond } );
 
     // Enemy 칸만 바꾼다 — Ally 칸은 지난 스냅샷의 것을 그대로 받는다.
-    pSecond->addTag( TagID::request( "Enemy" ) );
+    pSecond->addTag( "Enemy"_tag );
     SW_EXPECT_TRUE( findSorted( manager, "Enemy" ) == sorted( { pFirst, pSecond } ) );
     SW_EXPECT_TRUE( findSorted( manager, "Ally" ) == vector<GameObject*>{ pSecond } );
 
     // 칸을 비우면 스냅샷에서도 빠진다.
-    pFirst->removeTag( TagID::request( "Enemy" ) );
-    pSecond->removeTag( TagID::request( "Enemy" ) );
+    pFirst->removeTag( "Enemy"_tag );
+    pSecond->removeTag( "Enemy"_tag );
     SW_EXPECT_TRUE( findSorted( manager, "Enemy" ).empty() );
     SW_EXPECT_TRUE( findSorted( manager, "Ally" ) == vector<GameObject*>{ pSecond } );
 
     // 옛 스냅샷을 놓은 뒤에도 나눠 가진 칸은 지금 스냅샷이 쥐고 있다.
     manager.getTagIndex().releaseRetiredSnapshots();
     SW_EXPECT_TRUE( findSorted( manager, "Ally" ) == vector<GameObject*>{ pSecond } );
-    pFirst->addTag( TagID::request( "Enemy" ) );
+    pFirst->addTag( "Enemy"_tag );
     SW_EXPECT_TRUE( findSorted( manager, "Enemy" ) == vector<GameObject*>{ pFirst } );
 }
 
@@ -68,9 +69,9 @@ SW_TEST_CASE( TagIndexTest, AncestorBucketsRefreshWithTheChild )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Unit" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    pObject->addTag( TagID::request( "Faction.Player" ) );
+    pObject->addTag( "Faction.Player"_tag );
     SW_EXPECT_TRUE( findSorted( manager, "Faction" ) == vector<GameObject*>{ pObject } );
-    pObject->removeTag( TagID::request( "Faction.Player" ) );
+    pObject->removeTag( "Faction.Player"_tag );
     SW_EXPECT_TRUE( findSorted( manager, "Faction" ).empty() );
 }
 
@@ -79,12 +80,12 @@ SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
 {
     GameObjectManager manager;
     GameObject*       pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
-    pEnemy->addTag( TagID::request( "State.Test" ) );
+    pEnemy->addTag( "State.Test"_tag );
     TagComponent* pTags = pEnemy->getComponent<TagComponent>();
     SW_REQUIRE_NOT_NULL( pTags );
     SW_EXPECT_TRUE( pTags->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_EXPECT_FALSE( pEnemy->hasTag( TagID::request( "State.Test" ) ) );
+    SW_EXPECT_FALSE( pEnemy->hasTag( "State.Test"_tag ) );
     SW_EXPECT_TRUE( findSorted( manager, "State.Test" ).empty() ); // 색인도 맞췄다
-    pEnemy->addTag( TagID::request( "State.Test" ) );
-    SW_EXPECT_TRUE( pEnemy->hasTag( TagID::request( "State.Test" ) ) );
+    pEnemy->addTag( "State.Test"_tag );
+    SW_EXPECT_TRUE( pEnemy->hasTag( "State.Test"_tag ) );
 }

@@ -5,7 +5,7 @@
  *          산술은 수치 칸(지역 프로필의 피해 · 배율 · 세기)이 조건과 같은 문법 · 문맥으로 값을 내려고 있다 — `20 * (1 - target.FireResist)`, `5 + timeInside * 2`.
  *          0 으로 나누면 값이 없음(NaN)이다. 피연산자는 다음 넷이다.
  *          - 수: `3`, `-2`, `0.5`
- *          - 호출: `weather(rain, storm)`, `tag(Quest.Done)` — 등록되지 않은 이름은 오류다
+ *          - 호출: `weather(rain, storm)`, `tag(Quest.Done)` — 등록되지 않은 조건은 오류다. 인자는 칸 형식이 읽는다(태그 칸은 태그 등록 표에 없는 이름을 거절한다)
  *          - 인자 없는 등록 이름: `affinity >= 4`
  *          - 그 밖의 이름: 컴파일하는 쪽이 넘긴 이름 표(`ConditionNameResolver`)에 있으면 표가 정한 조건에 인자로 넘긴다. 표에 없으면 컴파일 오류다
  *          빈 식은 참이다. 값이 없음(NaN, 예: 없는 블랙보드 키)은 어떤 비교에도 거짓이고 참거짓으로 보면 거짓이다.
@@ -82,13 +82,15 @@ namespace sw
      */
     struct ConditionNameResolver
     {
-        const utf8*                  _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
-        const vector<hashed_string>* _pListDeclared{ nullptr }; ///< 받는 이름. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`)
+        using IsDeclaredFunction = bool ( * )( string_view name );
+
+        const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
+        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 이름인가. 같은 조건의 명시 호출(`flag(x)`) 인자도 이것과 대조한다. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`)
 
         /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
         static ConditionNameResolver none() { return {}; }
-        /** @brief @p listDeclared 에 있는 이름만 조건 @p pCondition 이 읽습니다. 목록은 컴파일하는 동안 살아 있어야 합니다. */
-        static ConditionNameResolver declared( const utf8* pCondition, const vector<hashed_string>& listDeclared ) { return ConditionNameResolver{ pCondition, &listDeclared }; }
+        /** @brief @p pfnIsDeclared 가 받는 이름만 조건 @p pCondition 이 읽습니다. 게임 플래그는 `GameFlags::makeNameResolver`(팩의 플래그 표)다. */
+        static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared ) { return ConditionNameResolver{ pCondition, pfnIsDeclared }; }
         /** @brief 그냥 이름을 모두 조건 @p pCondition 에 넘깁니다. 컴파일한 뒤 `forEachCall` 로 그 조건의 인자를 모두 대조하는 쪽만 씁니다(`AssetTags::compileTest`). */
         static ConditionNameResolver checkedByCaller( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr }; }
     };

@@ -134,7 +134,7 @@ namespace sw
         uint32 _speaker{ kDialogueNoSpeaker };
         PROPERTY( Tooltip = "Line text or localization key" )
         string _text;
-        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); bare names must be listed in the graph's flags" )
+        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); flags must be declared in the pack's data/flags.xml" )
         string _condition;
         PROPERTY( Tooltip = "Registered action the Action node calls, for example flag.set(hasKey, 1)" )
         string _actionCommand;
@@ -238,9 +238,6 @@ namespace sw
         /** @brief 화자 목록입니다. 노드의 `_speaker` 가 이 id 를 가리킨다. */
         PROPERTY( Tooltip = "Speakers the nodes refer to by id" )
         vector<DialogueSpeaker> _listSpeaker;
-        /** @brief Branch 조건이 그냥 이름으로 읽는 게임 플래그입니다. 여기 없는 그냥 이름은 러너가 그래프를 읽을 때 오류다(`DialogueRunnerComponent::compileGraph`). */
-        PROPERTY( Tooltip = "Game flags the Branch conditions read by bare name; any other bare name fails to load" )
-        vector<string> _listFlag;
         PROPERTY( Tooltip = "Nodes of the graph" )
         vector<DialogueAssetNode> _listNode;
         PROPERTY( Tooltip = "Links between node pins" )

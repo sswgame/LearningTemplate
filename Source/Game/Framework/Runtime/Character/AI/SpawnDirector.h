@@ -11,6 +11,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
@@ -41,7 +42,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "tags" )
-        vector<hashed_string> _listTag{}; ///< 비면 태그 거르기와 상관없이 늘 낸다(`tags="a,b"` 는 손으로 푼다)
+        vector<TagID> _listTag{}; ///< 비면 태그 거르기와 상관없이 늘 낸다. 태그 등록 표에 선언된 태그만 읽힌다
         PROPERTY( Min = 0.0 )
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -54,7 +55,8 @@ namespace sw
         PROPERTY( Min = -1 )
         int32 _max{ kUnlimitedAlive }; ///< 동시에 살아 있는 상한(`kUnlimitedAlive` 이면 없음)
 
-        bool hasAnyTag( const vector<hashed_string>& listTag ) const;
+        /** @brief @p listTagName(태그 등록 표의 철자) 가운데 하나를 가지면 true 입니다. */
+        bool hasAnyTag( const vector<hashed_string>& listTagName ) const;
         /** @brief 살아 있는 수 @p aliveCount 에서 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 aliveCount ) const { return _max == kUnlimitedAlive || aliveCount < _max; }
     };
@@ -236,7 +238,7 @@ namespace sw
          */
         void rebindTable( const SpawnTable& table );
         /** @brief 이 태그 중 하나를 가진 항목과 태그 없는 항목만 냅니다. 비우면 모두 냅니다. */
-        void setAllowedTags( const vector<hashed_string>& listTag );
+        void setAllowedTags( const vector<TagID>& listTag );
         /** @brief 죽은 개체의 비용을 예산으로 돌려줄지 정합니다. 테이블 기본값을 덮어씁니다. */
         void setRefundOnDespawn( bool bRefund ) { _bRefundOnDespawn = bRefund ? SW_TRUE : SW_FALSE; }
         /**
@@ -288,7 +290,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listAllowedTag{};
+        vector<hashed_string> _listAllowedTagName{}; ///< 등록 표 철자. TagID 는 상태 직렬화 역할이 없어 상태 칸은 이름을 싣는다(setAllowedTags 가 TagID 로만 받는다)
         SW_TRANSIENT NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*                           _pTable;
         SW_CODEC_STATE GameRandom                   _random;

@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 // 유령 사냥 키트의 규칙: 카탈로그, 손전등 원뿔과 스트로브, 청소기 줄다리기와 서지, 저택(불 켜기, 열쇠 문, 가구, 부), 상태 왕복과 꾸민 바이트 거절. 키트 GF_GhostHunt(nogpu).
@@ -45,10 +46,17 @@ namespace
 
     constexpr const utf8* kGhostHuntLootXML = R"(<LootCatalog><Table id="dresserLoot"><Always item="gold" chance="1"/></Table></LootCatalog>)";
 
-    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Flags names="doorParlor"/><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
+    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
     constexpr float32 kGhostTolerance = 1.0e-3f;
+
+    /** @brief `kGhostHuntXML` 을 읽습니다. 방의 불 · 문의 플래그 칸과 그래프 조건이 읽는 플래그를 먼저 선언한다. */
+    bool loadGhostCatalog( GhostCatalog& catalog, const utf8* pSourceName )
+    {
+        sw::test::declareTestFlags( { "lit.foyer", "lit.parlor", "lit.hall", "doorParlor", "doorOpen" } );
+        return catalog.loadFromDetachedText( kGhostHuntXML, pSourceName );
+    }
 
     /** @brief 싸움의 상태 바이트를 손으로 씁니다. 기본값은 숨은 유령 하나인 정상 상태입니다. */
     struct GhostFixtureEncounter
@@ -129,7 +137,7 @@ namespace
 
         GhostHuntTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kGhostHuntXML, "GhostHuntTest" ) );
+            SW_REQUIRE_TRUE( loadGhostCatalog( _catalog, "GhostHuntTest" ) );
             SW_REQUIRE_TRUE( _encounter.initialize( _catalog, 3u ) );
         }
 
@@ -174,7 +182,7 @@ namespace
 
         GhostHuntRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kGhostHuntXML, "GhostHuntRulesTest" ) );
+            SW_REQUIRE_TRUE( loadGhostCatalog( _catalog, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
@@ -291,10 +299,29 @@ SW_TEST_CASE( GhostHuntTest, CatalogEmptyRootFails )
 SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateRoom )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    const FlagName first = sw::test::declareTestFlag( "first" );
+    sw::test::declareTestFlags( { "second" } );
     GhostCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findRoom( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findRoom( "a" )->_lightFlag == hashed_string( "first" ) );
+    SW_EXPECT_TRUE( catalog.findRoom( "a" )->_lightFlag == first );
+}
+
+/**
+ * @brief [GhostHuntTest] 방의 불 플래그(`FlagName` 칸)는 플래그 표에 선언된 이름만 읽힌다. 오타는 빈 칸이 아니라 로드 오류다
+ */
+SW_TEST_CASE( GhostHuntTest, CatalogRefusesUndeclaredLightFlag )
+{
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    sw::test::declareTestFlags( { "ghostHuntTest.lit" } );
+    GhostCatalog typo;
+    SW_EXPECT_FALSE( typo.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="ghostHuntTest.litt"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( typo.findRoom( "a" ) == nullptr );
+    GhostCatalog declared;
+    SW_REQUIRE_TRUE( declared.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="ghostHuntTest.lit"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_REQUIRE_TRUE( declared.findRoom( "a" ) != nullptr );
+    SW_EXPECT_TRUE( declared.findRoom( "a" )->_lightFlag.getName() == hashed_string( "ghostHuntTest.lit" ) );
 }
 
 /**
@@ -348,6 +375,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    sw::test::declareTestFlags( { "f" } );
     GhostCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" ghosts="later,nobody" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
     GhostCatalog clean;

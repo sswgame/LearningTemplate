@@ -11,6 +11,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Dev/Engine/Reflection/PropertyNameSource.h"
@@ -436,7 +437,16 @@ namespace sw::editor
             string textBuffer{ value.isValid() ? value.getString() : "" };
             if ( EditorWidgets::inputText( id, textBuffer, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
-            value = textBuffer.empty() ? TagID{} : TagID::request( textBuffer.c_str() );
+            if ( textBuffer.empty() )
+            {
+                value = TagID{};
+                return true;
+            }
+            // 선언되지 않은 이름은 값을 바꾸지 않는다 — 까닭은 로그(`TagRegistry.Undeclared`)가 남긴다.
+            const expected<TagID> tag = TagRegistry::resolve( textBuffer, "property grid" );
+            if ( tag.has_value() == false )
+                return false;
+            value = *tag;
             return true;
         }
 

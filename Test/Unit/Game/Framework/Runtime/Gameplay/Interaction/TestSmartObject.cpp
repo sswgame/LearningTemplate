@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectScheduleLocator.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -28,14 +29,14 @@ namespace
             SmartObjectSlotDef left;
             left._id     = hashed_string( "Left" );
             left._offset = float3{ -0.5f, 0.0f, 0.0f };
-            left._tags.addTag( TagID::request( "Activity.Sit" ) );
+            left._tags.addTag( "Activity.Sit"_tag );
             SmartObjectSlotDef right = left;
             right._id                = hashed_string( "Right" );
             right._offset            = float3{ 0.5f, 0.0f, 0.0f };
             SmartObjectSlotDef craft;
             craft._id     = hashed_string( "Craft" );
             craft._offset = float3{ 0.0f, 0.0f, 1.0f };
-            craft._tags.addTag( TagID::request( "Activity.Craft" ) );
+            craft._tags.addTag( "Activity.Craft"_tag );
             def._id = hashed_string( pID );
             def._listSlot.push_back( left );
             def._listSlot.push_back( right );
@@ -46,7 +47,7 @@ namespace
         static TagContainer makeTags( const utf8* pTag )
         {
             TagContainer tags;
-            tags.addTag( TagID::request( pTag ) );
+            tags.addTag( test::declareTestTag( pTag ) );
             return tags;
         }
 

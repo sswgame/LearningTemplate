@@ -34,7 +34,6 @@ namespace sw
 
     AreaGraph::AreaGraph()
         : _catalog{}
-        , _listFlag{}
         , _listLink{}
         , _listAdjacency{}
         , _listVisited{}
@@ -45,10 +44,9 @@ namespace sw
 
     XMLElementReadResult AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역과 플래그 선언을 가리키므로 둘을 먼저 다 읽는다.
+        // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<AreaGraph>;
         static constexpr Element kArrElement[] = {
-            Element::of<&AreaGraph::loadFlags>( "Flags" ).uncounted(),
             Element::of<&AreaGraph::loadArea>( "Area" ),
             Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
         };
@@ -58,16 +56,6 @@ namespace sw
         const bool bConditionInvalid = VectorUtil::containsIf( _listLink, []( const AreaLink& link )
         { return link._bInvalidCondition == SW_TRUE; } );
         return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
-    }
-
-    bool AreaGraph::loadFlags( const XMLNode& node, ValidationContext& context )
-    {
-        auto [declaration, bRead] = XMLFields::readProperties<GameFlagDeclaration>( node, context );
-        for ( const hashed_string& name : declaration._listName )
-        {
-            VectorUtil::addUnique( _listFlag, name );
-        }
-        return bRead;
     }
 
     bool AreaGraph::loadArea( const XMLNode& node, ValidationContext& context )
@@ -105,7 +93,7 @@ namespace sw
             context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
         }
-        context.addError( "AreaGraph.LinkConditionInvalid", "link '%#' -> '%#' has an invalid condition '%#': %# (bare names must be declared in <Flags names=\"...\"/>)", from.c_str(), to.c_str(),
+        context.addError( "AreaGraph.LinkConditionInvalid", "link '%#' -> '%#' has an invalid condition '%#': %# (flags must be declared in the pack's data/flags.xml)", from.c_str(), to.c_str(),
                           link._requires.c_str(), added.error().detail() );
         return false;
     }
@@ -113,7 +101,6 @@ namespace sw
     void AreaGraph::clear()
     {
         _catalog.clear();
-        _listFlag.clear();
         _listLink.clear();
         _listAdjacency.clear();
         resetState();
@@ -149,7 +136,7 @@ namespace sw
         link._toIndex   = *toIndex;
         link._bOneWay   = bOneWay ? SW_TRUE : SW_FALSE;
         // 틀린 조건은 부르는 쪽이 어느 연결인지 함께 알린다
-        const expected<void> compiled = ConditionExpr::tryCompile( condition, link._requires, GameFlags::makeNameResolver( _listFlag ) );
+        const expected<void> compiled = ConditionExpr::tryCompile( condition, link._requires, GameFlags::makeNameResolver() );
         link._bInvalidCondition       = compiled.has_value() ? SW_FALSE : SW_TRUE;
         const int32 linkIndex         = static_cast<int32>( _listLink.size() );
         _listAdjacency[static_cast<size_t>( link._fromIndex )].push_back( linkIndex );

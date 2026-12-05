@@ -401,7 +401,7 @@ namespace sw
         for ( const ReputationTier& tier : pHonor->_listTier )
         {
             const WesternHonorTierDef* pEffect = _pCatalog->findHonorTier( tier._name );
-            if ( pEffect == nullptr || pEffect->_dialogueFlag.empty() )
+            if ( pEffect == nullptr || pEffect->_dialogueFlag.isValid() == false )
                 continue;
             if ( tier._name == current )
                 inoutFlags.setFlag( pEffect->_dialogueFlag, 1 );

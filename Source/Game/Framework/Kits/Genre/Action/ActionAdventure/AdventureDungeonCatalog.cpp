@@ -150,7 +150,8 @@ namespace sw
                 (void)context.report();
                 continue;
             }
-            GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag );
+            if ( GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag ) == false )
+                runtime._circuit.clear(); // 까닭은 collect 가 남겼다. 쓰지 못하는 플래그를 반쯤 묶은 장치로 돌지 않는다(위 populate 실패와 같다)
         }
     }
 

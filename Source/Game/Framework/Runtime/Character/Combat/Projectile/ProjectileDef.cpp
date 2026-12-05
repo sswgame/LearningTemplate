@@ -10,6 +10,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -200,7 +201,7 @@ namespace sw
         bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
             auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
-            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ConditionNameResolver::none() ) &&
+            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, GameFlags::makeNameResolver() ) &&
                    GameActionCall::compileText( text._call, context.getSourceLabel(), outAction._call );
         } ) && bValid;
         if ( projectile._id.empty() || bValid == false )

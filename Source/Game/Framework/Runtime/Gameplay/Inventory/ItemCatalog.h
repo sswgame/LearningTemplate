@@ -134,7 +134,7 @@ namespace sw
         PROPERTY()
         string _description{}; ///< 툴팁 설명(현지화 키이거나 원문). 비면 툴팁은 이름과 수치만 보인다
         PROPERTY( Name = "tags" )
-        vector<hashed_string>      _listTag{};
+        vector<TagID>              _listTag{}; ///< 태그 등록 표에 선언된 태그만 읽힌다(`Armor.Heavy`)
         StatBlock                  _stats{};
         vector<EquipmentCondition> _listEquipCondition{}; ///< 끼려면 모두 맞아야 하는 조건(`<Requires>`)
         PROPERTY( Min = 0.0 )
@@ -163,7 +163,6 @@ namespace sw
             }
             return nullptr;
         }
-        bool hasTag( const hashed_string& tag ) const;
         /** @brief 태그 중 하나가 @p parentTag 이거나 그 하위 태그이면 true 입니다(`Armor.Heavy` 는 `Armor` 의 하위). */
         bool hasTagUnder( TagID parentTag ) const;
         bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }

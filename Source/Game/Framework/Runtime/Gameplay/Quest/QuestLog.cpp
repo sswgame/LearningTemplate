@@ -59,7 +59,8 @@ namespace sw
         return pProgress != nullptr && pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
     }
 
-    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const
+    template <typename TMatch>
+    bool QuestLog::isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
         const QuestStage*    pStage    = findCurrentStage( questID );
@@ -71,10 +72,22 @@ namespace sw
         for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
         {
             const QuestObjective& objective = pStage->_listObjective[index];
-            if ( objective.matches( kind, target ) && pProgress->_listCount[index] < objective._count )
+            if ( matchObjective( objective ) && pProgress->_listCount[index] < objective._count )
                 return true;
         }
         return false;
+    }
+
+    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const
+    {
+        return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
+        { return objective.matches( kind, target ); } );
+    }
+
+    bool QuestLog::isTagObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const TagID tag ) const
+    {
+        return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
+        { return objective.matchesTag( kind, tag ); } );
     }
 
     QuestStartResult QuestLog::evaluateStart( const hashed_string& questID, int32 level ) const
@@ -140,7 +153,7 @@ namespace sw
                 fixed_string<constant::buffer::kMax64> value;
                 value.assignFormat( "%#/%#%#", count, objective._count, count >= objective._count ? " done" : ( objective._bOptional ? " optional" : "" ) );
                 fixed_string<constant::buffer::kMax256> label;
-                label.assignFormat( "  %# %#", objective._kind.c_str(), objective._target.c_str() );
+                label.assignFormat( "  %# %#", objective._kind.c_str(), objective._tag.isValid() ? objective._tag.getString() : objective._target.c_str() );
                 add( label.view(), value.view() );
             }
         }
@@ -308,7 +321,7 @@ namespace sw
             enterStage( progress._questID, *pQuest, pStage->_nextStage, 0 );
     }
 
-    int32 QuestLog::applyNotify( const hashed_string& kind, const hashed_string& target, int32 value, bool bAbsolute )
+    int32 QuestLog::applyNotify( const hashed_string& kind, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
     {
         int32 advancedCount = 0;
         // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
@@ -324,7 +337,8 @@ namespace sw
             for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
             {
                 const QuestObjective& objective = pStage->_listObjective[index];
-                if ( objective.matches( kind, target ) == false )
+                const bool            bMatches  = tag.isValid() ? objective.matchesTag( kind, tag ) : objective.matches( kind, target );
+                if ( bMatches == false )
                     continue;
                 const int32 before = progress._listCount[index];
                 const int32 after  = MathUtil::clamp( bAbsolute ? value : before + value, 0, objective._count );
@@ -345,12 +359,17 @@ namespace sw
 
     int32 QuestLog::notify( const hashed_string& kind, const hashed_string& target, int32 amount )
     {
-        return amount > 0 ? applyNotify( kind, target, amount, false ) : 0;
+        return amount > 0 ? applyNotify( kind, target, TagID{}, amount, false ) : 0;
+    }
+
+    int32 QuestLog::notifyTag( const hashed_string& kind, const TagID tag, int32 amount )
+    {
+        return amount > 0 && tag.isValid() ? applyNotify( kind, hashed_string{}, tag, amount, false ) : 0;
     }
 
     int32 QuestLog::notifyCount( const hashed_string& kind, const hashed_string& target, int32 count )
     {
-        return applyNotify( kind, target, count, true );
+        return applyNotify( kind, target, TagID{}, count, true );
     }
 
     bool QuestLog::choose( const hashed_string& questID, const hashed_string& choice )

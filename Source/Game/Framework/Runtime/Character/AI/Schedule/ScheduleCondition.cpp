@@ -390,13 +390,13 @@ namespace sw
         }
         addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 
-        // `flags` 만 데이터가 적은 식 그대로다. 그냥 이름은 이름 표(`<Calendar flags="…">`)에 선언한 플래그만 읽는다.
+        // `flags` 만 데이터가 적은 식 그대로다. 팩의 플래그 표에 선언한 플래그만 읽는다.
         const string_view flags = node.getAttributeText( "flags" );
         if ( StringUtil::trim( flags ).empty() == false )
         {
             ScheduleConditionClauseExpr entry;
             entry._clause = ScheduleConditionClause::Flags;
-            if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr, GameFlags::makeNameResolver( conditionSchema._listFlag ) ) )
+            if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr, GameFlags::makeNameResolver() ) )
             {
                 _listClause.push_back( std::move( entry ) );
             }

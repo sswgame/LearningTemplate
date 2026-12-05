@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -85,7 +86,9 @@ namespace sw
         static void readShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName );
         /** @brief @p pSocketAttribute 의 소켓 후보 목록과 `offset`, `rotation` 을 읽습니다. 적지 않은 `offset` · `rotation` 은 0 이고, 틀리게 적으면 @p context 에 오류를 더합니다. */
         static void readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, string_view sourceName );
-        /** @brief 쉼표로 나뉜 계층 태그를 추가합니다(`Helmet.FullFace, Armor.Heavy`). */
-        static void readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags );
+        /** @brief 태그 등록 표의 태그 @p name 입니다. 선언되지 않았으면 @p context 에 오류(`Appearance.TagUndeclared`)를 더하고 비었습니다. */
+        [[nodiscard]] static optional<TagID> findTag( string_view name, ValidationContext& context, string_view sourceName );
+        /** @brief 쉼표로 나뉜 계층 태그를 추가합니다(`Helmet.FullFace, Armor.Heavy`). 선언되지 않은 태그는 `findTag` 처럼 오류입니다. */
+        static void readTags( const XMLNode& node, const utf8* pAttribute, TagContainer& outTags, ValidationContext& context, string_view sourceName );
     };
 } // namespace sw

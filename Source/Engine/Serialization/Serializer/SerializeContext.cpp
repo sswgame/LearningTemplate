@@ -13,11 +13,13 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -135,29 +137,67 @@ namespace sw
                 return true;
             }
 
-            static void writeTagIDBinary( const void* pPointer, vector<uint8>& listBuffer )
+            /**
+             * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 글을 @p TName 으로 풉니다. 빈 글은 빈 이름이고, 선언되지 않은 이름은 실패다.
+             * @details 빈 이름으로 읽으면 오타가 "없음" 으로 조용히 남는다. 그 형식의 표(`TName::Registry`)의 `resolve` 가 이름과 함께 오류를 남긴다.
+             */
+            template <typename TName>
+            [[nodiscard]] static bool tryResolveDeclaredName( string_view text, string_view sourceName, TName& outName )
             {
-                const TagID& tag  = *static_cast<const TagID*>( pPointer );
-                const utf8*  pStr = tag._pString != nullptr ? tag._pString : "";
-                ByteWriter   writer{ listBuffer };
-                writer.writeString( pStr );
+                if ( text.empty() )
+                {
+                    outName = TName{};
+                    return true;
+                }
+                const expected<TName> declared = TName::Registry::resolve( text, sourceName );
+                if ( declared.has_value() == false )
+                    return false;
+                outName = *declared;
+                return true;
             }
 
-            [[nodiscard]] static bool readTagIDBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
+            template <typename TName>
+            static void writeDeclaredNameBinary( const void* pPointer, vector<uint8>& listBuffer )
+            {
+                const TName& name = *static_cast<const TName*>( pPointer );
+                ByteWriter   writer{ listBuffer };
+                writer.writeString( name.isValid() ? name.getString() : "" );
+            }
+
+            template <typename TName>
+            [[nodiscard]] static bool readDeclaredNameBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 ByteReader reader{ pData, size };
                 if ( reader.skipBytes( offset ) == false )
                     return false;
-                string_view text;
-                text = reader.readStringView();
-                if ( reader.hasFailed() )
+                const string_view text = reader.readStringView();
+                if ( reader.hasFailed() || tryResolveDeclaredName<TName>( text, "binary name field", *static_cast<TName*>( pPointer ) ) == false )
                     return false;
-                if ( text.empty() )
-                    *static_cast<TagID*>( pPointer ) = TagID{};
-                else
-                    *static_cast<TagID*>( pPointer ) = TagID::request( text );
                 offset = reader.getOffset();
                 return true;
+            }
+
+            template <typename TName>
+            static string writeDeclaredNameText( const void* pPointer )
+            {
+                const TName& name = *static_cast<const TName*>( pPointer );
+                return name.isValid() ? string( name.getString() ) : string{};
+            }
+
+            template <typename TName>
+            [[nodiscard]] static bool readDeclaredNameText( void* pPointer, string_view stringView )
+            {
+                return tryResolveDeclaredName<TName>( unquote( stringView ), "name field", *static_cast<TName*>( pPointer ) );
+            }
+
+            /** @brief 선언된 이름 형식 @p TName 의 글 · 바이너리 처리기를 @p typeName 으로 둡니다. 태그와 플래그가 같은 읽기 규칙을 쓴다. */
+            template <typename TName>
+            static void registerDeclaredNameHandlers( SerializeContext& context, const hashed_string& typeName )
+            {
+                context.registerBinaryHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, &writeDeclaredNameBinary<TName> ),
+                                               SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, &readDeclaredNameBinary<TName> ) );
+                context.registerTextHandler( typeName, SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, &writeDeclaredNameText<TName> ),
+                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readDeclaredNameText<TName> ) );
             }
 
             static string writeBoolText( const void* pPointer ) { return *static_cast<const bool*>( pPointer ) ? "true" : "false"; }
@@ -225,26 +265,6 @@ namespace sw
             {
                 context.registerTextHandler( ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex ), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, &writeTimePointText<T> ),
                                              SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readTimePointText<T> ) );
-            }
-
-            static string writeTagIDText( const void* pPointer )
-            {
-                const TagID& tag = *static_cast<const TagID*>( pPointer );
-                return tag._pString != nullptr ? string( tag._pString ) : string{};
-            }
-
-            [[nodiscard]] static bool readTagIDText( void* pPointer, string_view stringView )
-            {
-                string_view text = StringUtil::trim( stringView );
-                if ( StringUtil::startsWith( text, "str:" ) )
-                    text.remove_prefix( 4 );
-                if ( text.empty() )
-                {
-                    *static_cast<TagID*>( pPointer ) = TagID{};
-                    return true;
-                }
-                *static_cast<TagID*>( pPointer ) = TagID::request( text );
-                return true;
             }
 
             /**
@@ -690,8 +710,6 @@ namespace sw
                                        SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readHashedStringBinary ) );
         context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeAtomicBoolBinary ),
                                        SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readAtomicBoolBinary ) );
-        context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_TagID ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeTagIDBinary ),
-                                       SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readTagIDBinary ) );
 
 #define SW_BUILTIN_TEXT_none( Canon, CppType )
 #define SW_BUILTIN_TEXT_stoi( Canon, CppType )   SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
@@ -721,8 +739,8 @@ namespace sw
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readBoolText ) );
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_atomic_bool ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeAtomicBoolText ),
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readAtomicBoolText ) );
-        context.registerTextHandler( hashed_string( PredefinedNameType::NameType_TagID ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeTagIDText ),
-                                     SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readTagIDText ) );
+        Internal::registerDeclaredNameHandlers<TagID>( context, hashed_string( PredefinedNameType::NameType_TagID ) );
+        Internal::registerDeclaredNameHandlers<FlagName>( context, hashed_string( FlagName::kTypeName ) );
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeStringText ),
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readStringText ) );
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_hashed_string ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeHashedStringText ),

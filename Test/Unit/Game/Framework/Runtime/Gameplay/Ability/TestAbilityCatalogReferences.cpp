@@ -15,7 +15,7 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, CleanLinksLoad )
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilitySet id="AS_Start"><Ability id="GA_Strike"/><Effect id="GE_Buff"/></AbilitySet>
   <Ability id="GA_Strike" class="ApplyEffects" cooldown="GE_Cooldown"/>
-  <AbilityEffect id="GE_Cooldown" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Strike"/></AbilityEffect>
+  <AbilityEffect id="GE_Cooldown" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Melee"/></AbilityEffect>
   <AbilityEffect id="GE_Buff" durationPolicy="Infinite"><GrantAbility id="GA_Strike"/></AbilityEffect>
 </AbilityCatalog>)",
                                                   "AbilityCatalogReferencesTest" ) );
@@ -77,7 +77,7 @@ SW_TEST_CASE( AbilityCatalogTest, CooldownEffectWithoutGrantedTagIsRejected )
     AbilityCatalog catalog;
     (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_NoTag" durationPolicy="HasDuration" durationSeconds="1"/>
-  <AbilityEffect id="GE_Tagged" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Good"/></AbilityEffect>
+  <AbilityEffect id="GE_Tagged" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Skill.Heal"/></AbilityEffect>
   <Ability id="GA_Spam" class="ApplyEffects" cooldown="GE_NoTag"/>
   <Ability id="GA_Good" class="ApplyEffects" cooldown="GE_Tagged"/>
 </AbilityCatalog>)",

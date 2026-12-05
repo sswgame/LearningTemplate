@@ -310,7 +310,7 @@ namespace sw
 
             [[nodiscard]] static bool initializeFlag( GimmickNodeContext& context )
             {
-                return context.getText( 0 ).empty() == false || failParam( context, "flag needs a game flag name" );
+                return context.getFlag( 0 ).isValid() || failParam( context, "flag needs a game flag name" );
             }
 
             /** @brief Flag 의 출력 On 은 입력 In 그대로다. 회로를 돌리는 쪽이 On 이 바뀔 때 게임 플래그 `flag` 를 1 · 0 으로 쓴다(소스 엔진 env_global 자리). */
@@ -869,7 +869,7 @@ namespace sw
             Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeParam( "sound", "", kT ) }, 0, 0, nullptr, &Internal::stepSound ),
             Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
                                         &Internal::stepEnable ),
-            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", kT ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
+            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
         for ( const GimmickNodeKind& kind : arrKind )
         {

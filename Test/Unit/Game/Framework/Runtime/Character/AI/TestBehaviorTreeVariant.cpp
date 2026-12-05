@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 using namespace sw;
 
@@ -44,6 +45,9 @@ namespace
 
     struct XTestUtil
     {
+        /** @brief 트리의 `flag.set` 잎이 쓰는 플래그를 선언합니다(선언되지 않은 이름은 읽기 오류다). */
+        static void declareFlags() { test::declareTestFlags( { "rested", "shouted", "slept", "fought" } ); }
+
         static constexpr const utf8* kBaseTree = R"XML(<BehaviorTree>
   <Selector id="root" name="Root">
     <Sequence id="idle">
@@ -71,6 +75,7 @@ namespace
 /** @brief [BehaviorTreeVariantTest] 데이터 트리의 조건 잎과 작업 잎은 공통 조건 · 동작다 — 같은 플래그 표를 읽고 쓴다 */
 SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 {
+    XTestUtil::declareFlags();
     XTestSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kBaseTree, "base.bt.xml", source ) );
@@ -87,6 +92,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
 /** @brief [BehaviorTreeVariantTest] `_base` 트리에서 `id` 가 같은 노드만 바꾸고 새 가지를 앞에 끼운다. 모르는 동작은 로드 오류다 */
 SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
 {
+    XTestUtil::declareFlags();
     XTestSource source;
     source._listFile.push_back( { "base.bt.xml", XTestUtil::kBaseTree } );
     constexpr const utf8* kChild = R"XML(<BehaviorTree _base="base.bt.xml">
@@ -112,6 +118,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
 /** @brief [BehaviorTreeVariantTest] `<SubTree tree>` 는 읽을 때 펼치고 자기 자신을 넣으면 오류다. `<SubTree slot>` 은 러너가 채운 트리를 돌린다 */
 SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
 {
+    XTestUtil::declareFlags();
     XTestSource source;
     source._listFile.push_back( { "rest.bt.xml", R"(<BehaviorTree><Action task="flag.set" flag="rested"/></BehaviorTree>)" } );
     source._listFile.push_back( { "loop.bt.xml", R"(<BehaviorTree><Sequence><SubTree tree="loop.bt.xml"/></Sequence></BehaviorTree>)" } );

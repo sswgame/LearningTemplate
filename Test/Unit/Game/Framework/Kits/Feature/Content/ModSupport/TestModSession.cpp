@@ -2,9 +2,13 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Behavior/FlagRegistry.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Engine/Asset/AssetManager.h"
@@ -125,6 +129,34 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
     SW_EXPECT_EQUAL( string( "<missing>" ), Internal::read( "mods/lantern/data/lamp.txt" ) );
+}
+
+/**
+ * @brief [ModSessionTest] 모드 팩의 선언 표(`mods/<id>/data/tags.xml` · `flags.xml`)는 켜는 동안만 선언된다. 기본 팩이 이미 선언한 이름은 내려도 남는다
+ */
+SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
+    const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
+    const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
+    SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
+    const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ), R"(<Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/tags.xml" ), R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
+    (void)test::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
+
+    {
+        ModSession session( engine::getSubsystem<AssetManager>() );
+        SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+        SW_EXPECT_TRUE( FlagRegistry::isDeclared( "modSessionTest.lit" ) );
+        SW_EXPECT_TRUE( TagRegistry::find( "ModSessionTest.Glow" ).has_value() );
+    }
+    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "modSessionTest.lit" ) );
+    SW_EXPECT_FALSE( TagRegistry::find( "ModSessionTest.Glow" ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::find( "ModSessionTest" ).has_value() );
+    SW_EXPECT_TRUE( FlagRegistry::isDeclared( "modSessionTest.shared" ) );
 }
 
 // 같은 내용이면 소스 모드와 묶은 모드가 같은 구성 해시다 — 서버(묶은 팩)와 제작자(소스 폴더)가 대조된다.

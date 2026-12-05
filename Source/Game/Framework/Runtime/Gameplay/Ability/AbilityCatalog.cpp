@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -32,7 +33,13 @@ namespace sw
                     auto [params, bParamsRead] = XMLFields::readProperties<AbilityTagParams>( child, context );
                     if ( bParamsRead == false || params._tag.empty() )
                         continue;
-                    outTags.addTag( TagID::request( string_view( params._tag ) ) );
+                    const optional<TagID> tag = TagRegistry::find( params._tag );
+                    if ( tag.has_value() == false )
+                    {
+                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml)", pChildName, params._tag.c_str() );
+                        continue;
+                    }
+                    outTags.addTag( *tag );
                 }
             }
 
@@ -253,7 +260,7 @@ namespace sw
 
     expected<void> AbilityCatalog::addCue( const AbilityPresentationDef& def )
     {
-        return AbilityCatalogInternal::addUnique( _mapCue, def._cueTag._id, def._cueTag.isValid() == false, def._cueTag.getString(), def );
+        return AbilityCatalogInternal::addUnique( _mapCue, def._cueTag.getID(), def._cueTag.isValid() == false, def._cueTag.getString(), def );
     }
 
     void AbilityCatalog::clearDefinitions()
@@ -268,20 +275,10 @@ namespace sw
     {
         if ( cueTag.isValid() == false || _mapCue.empty() )
             return nullptr;
-        // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation"). 조상 id 는 intern 하지 않고 해시만 구한다.
-        const utf8* pTagText = cueTag.getString();
-        if ( pTagText == nullptr )
+        // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation").
+        for ( TagID tag = cueTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapCue.find( cueTag._id );
-            return mapIter != _mapCue.end() ? &mapIter->second : nullptr;
-        }
-        const size_t tagLength = StringUtil::strlen( pTagText );
-        for ( size_t charIndex = tagLength; charIndex > 0; --charIndex )
-        {
-            const bool bBoundary = charIndex == tagLength || pTagText[charIndex] == '.';
-            if ( bBoundary == false )
-                continue;
-            const auto mapIter = _mapCue.find( TagID::computeID( pTagText, charIndex ) );
+            const auto mapIter = _mapCue.find( tag.getID() );
             if ( mapIter != _mapCue.end() )
                 return &mapIter->second;
         }
@@ -428,16 +425,22 @@ namespace sw
             context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityPresentation tag=\"%#\"> has invalid fields - skipped", params._tag );
             return false;
         }
-        const utf8* const pTag = params._tag.c_str();
-        outDef._cueTag         = TagID::request( string_view( params._tag ) );
-        outDef._prefab         = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
-        outDef._soundEvent     = params._sound;
-        outDef._offset         = params._offset;
-        outDef._bOnRemoved     = params._bOnRemoved ? SW_TRUE : SW_FALSE;
-        outDef._bPositional    = params._bPositional ? SW_TRUE : SW_FALSE;
-        outDef._shake          = params._shake;
-        outDef._shakeSeconds   = params._shakeSeconds;
-        outDef._shakeRadius    = params._shakeRadius;
+        const utf8* const     pTag   = params._tag.c_str();
+        const optional<TagID> cueTag = TagRegistry::find( params._tag );
+        if ( cueTag.has_value() == false )
+        {
+            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml) - skipped", pTag );
+            return false;
+        }
+        outDef._cueTag       = *cueTag;
+        outDef._prefab       = params._prefab.key(); // 둘 중 하나는 아래에서 필수로 확인한다
+        outDef._soundEvent   = params._sound;
+        outDef._offset       = params._offset;
+        outDef._bOnRemoved   = params._bOnRemoved ? SW_TRUE : SW_FALSE;
+        outDef._bPositional  = params._bPositional ? SW_TRUE : SW_FALSE;
+        outDef._shake        = params._shake;
+        outDef._shakeSeconds = params._shakeSeconds;
+        outDef._shakeRadius  = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )
         {

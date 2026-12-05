@@ -96,8 +96,8 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 조건이 쓰는 이름의 목록입니다(`<Calendar days="…" seasons="…" weathers="…" flags="…"/>`). 요일 · 계절 · 날씨 목록이 비면 그 종류의 이름은 검사하지 않고 경고도 없습니다.
-     * @details 플래그는 다르다. `flags` 식의 그냥 이름은 `_listFlag` 에 있어야 읽고 없으면 읽기 오류다(`GameFlags::makeNameResolver`) — 오타를 플래그 0 으로 읽지 않는다.
+     * @brief 조건이 쓰는 이름의 목록입니다(`<Calendar days="…" seasons="…" weathers="…"/>`). 목록이 비면 그 종류의 이름은 검사하지 않고 경고도 없습니다.
+     * @details 플래그는 여기 적지 않는다. `flags` 식은 팩의 플래그 표에 선언된 플래그만 읽고 없으면 읽기 오류다(`GameFlags::makeNameResolver`).
      */
     REFLECT()
     struct ScheduleConditionSchema
@@ -110,8 +110,6 @@ namespace sw
         vector<hashed_string> _listSeason{};
         PROPERTY( Name = "weathers" )
         vector<hashed_string> _listWeather{};
-        PROPERTY( Name = "flags" )
-        vector<hashed_string> _listFlag{};
     };
 } // namespace sw
 

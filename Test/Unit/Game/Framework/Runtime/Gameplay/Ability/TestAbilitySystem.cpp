@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 

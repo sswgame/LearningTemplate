@@ -542,7 +542,7 @@ namespace sw
             {
                 // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
                 (void)AppearanceXMLUtil::overlayProperties( node, outVisual, context, source._path, { "id", "tags" } );
-                AppearanceXMLUtil::readTags( node, "tags", outVisual._tags );
+                AppearanceXMLUtil::readTags( node, "tags", outVisual._tags, context, source._path );
                 // 부품을 먼저 모두 읽는다(표 순서). 상태와 피해 단계가 파일 안의 순서와 상관없이 부품을 가리킬 수 있게 하기 위해서다.
                 using Element                          = XMLCatalogElement<VisualReader>;
                 static constexpr Element kArrElement[] = {

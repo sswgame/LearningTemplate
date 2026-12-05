@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -13,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -53,9 +55,13 @@ namespace sw
                     const bool        bEquipped = params._equippedTag.has_value();
                     const string_view tagText   = bEquipped ? string_view( *params._equippedTag ) : string_view( *params._characterTag );
                     outCondition._kind          = bEquipped ? EquipmentConditionKind::EquippedTag : EquipmentConditionKind::CharacterTag;
-                    outCondition._tag           = TagID::request( tagText );
-                    if ( outCondition._tag.isValid() == false )
+                    const optional<TagID> tag   = TagRegistry::find( tagText );
+                    if ( tag.has_value() == false )
+                    {
+                        context.addError( "ItemCatalog.TagUndeclared", "item '%#' <Requires> tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", pItemID, tagText );
                         return false;
+                    }
+                    outCondition._tag = *tag;
                     text.appendFormat( "%#(%#)", bEquipped ? "equippedTag" : "tag", tagText );
                 }
                 else
@@ -73,7 +79,7 @@ namespace sw
                         return false;
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, ConditionNameResolver::none() );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );
             }
 
             /**
@@ -176,15 +182,10 @@ namespace sw
     /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
     SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
 
-    bool ItemDef::hasTag( const hashed_string& tag ) const
-    {
-        return VectorUtil::contains( _listTag, tag );
-    }
-
     bool ItemDef::hasTagUnder( TagID parentTag ) const
     {
-        return VectorUtil::containsIf( _listTag, [&]( const hashed_string& ownTag )
-        { return TagID::request( ownTag.view() ).isSubtagOf( parentTag ); } );
+        return VectorUtil::containsIf( _listTag, [&]( const TagID& ownTag )
+        { return ownTag.isSubtagOf( parentTag ); } );
     }
 
     int32 ItemCatalog::getMaxStack( const hashed_string& id ) const

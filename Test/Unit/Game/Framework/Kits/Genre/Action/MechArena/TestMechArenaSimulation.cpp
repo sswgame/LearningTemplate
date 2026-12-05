@@ -22,14 +22,14 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kMechWeaponXML = R"xml(<WeaponCatalog>
-  <Weapon id="rifle" projectile="beam" accepts="tag(Ammo.Beam)" fireIntervalSeconds="0.1" reloadTimeSeconds="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
+  <Weapon id="rifle" projectile="beam" accepts="tag(Ammo.MechBeam)" fireIntervalSeconds="0.1" reloadTimeSeconds="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
 </WeaponCatalog>)xml";
 
     // 주무기의 탄(무기와 탄은 따로 적고 무기가 받음 조건으로 고른다)과 특수기의 탄(슬롯이 `projectile` 로 가리킨다). 광선 · 미사일은 중력을 받지 않는다. `flat` 은 사거리가 없어 특수기가 받지 않는다.
     constexpr const utf8* kMechProjectileXML = R"(<ProjectileCatalog>
-  <Projectile id="beam" tags="Ammo.Beam" damage="10" range="100" speed="0" gravityScale="0"/>
-  <Projectile id="missile" tags="Ammo.Missile" damage="20" range="100" speed="10" gravityScale="0"/>
-  <Projectile id="flat" tags="Ammo.Missile" damage="20" range="0" speed="10" gravityScale="0"/>
+  <Projectile id="beam" tags="Ammo.MechBeam" damage="10" range="100" speed="0" gravityScale="0"/>
+  <Projectile id="missile" tags="Ammo.MechMissile" damage="20" range="100" speed="10" gravityScale="0"/>
+  <Projectile id="flat" tags="Ammo.MechMissile" damage="20" range="0" speed="10" gravityScale="0"/>
 </ProjectileCatalog>)";
 
     constexpr const utf8* kMechMoveXML = R"(<MoveCatalog>

@@ -14,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 
@@ -196,14 +197,14 @@ namespace sw
                 {
                     const BehaviorConditionDecoratorParams* pParams = data._params.find<BehaviorConditionDecoratorParams>();
                     ConditionExpr                           condition;
-                    if ( ConditionExpr::compile( pParams->_test, _context.getSourceLabel(), condition, ConditionNameResolver::none() ) )
+                    if ( ConditionExpr::compile( pParams->_test, _context.getSourceLabel(), condition, GameFlags::makeNameResolver() ) )
                         return _tree.addConditionDecorator( parent, name.c_str(), condition, pParams->_abort );
                     break;
                 }
                 case BehaviorNodeKind::Condition:
                 {
                     ConditionExpr condition;
-                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition, ConditionNameResolver::none() ) )
+                    if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition, GameFlags::makeNameResolver() ) )
                         return _tree.addCondition( parent, name.c_str(), condition );
                     break;
                 }

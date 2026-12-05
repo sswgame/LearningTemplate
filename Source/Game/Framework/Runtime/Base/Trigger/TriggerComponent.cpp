@@ -108,8 +108,8 @@ namespace sw
         }
         const GameObjectManager& manager = context.getManager();
         if ( _bIgnoreSpawnInside )
-            _spawnWindow.advance( manager );                                              // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
-        const bool bSpentHere        = _bOnce && _progressFlag.empty() && _fireCount > 0; // 플래그로 적는 볼륨은 활성자마다 다를 수 있어(플레이어별 기록) 계속 잰다
+            _spawnWindow.advance( manager );                                                         // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
+        const bool bSpentHere        = _bOnce && _progressFlag.isValid() == false && _fireCount > 0; // 플래그로 적는 볼륨은 활성자마다 다를 수 있어(플레이어별 기록) 계속 잰다
         const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
         if ( bNothingToMeasure )
             return;
@@ -248,21 +248,21 @@ namespace sw
     {
         if ( _fireCount > 0 )
             return true;
-        const GameFlags* pFlags = _progressFlag.empty() ? nullptr : findProgressFlags( nullptr );
+        const GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( nullptr ) : nullptr;
         return pFlags != nullptr && pFlags->hasFlag( _progressFlag );
     }
 
     bool TriggerComponent::activate( const GameObject* pActivator )
     {
         // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(플레이어별 기록이면 활성자마다 따로).
-        if ( pActivator == nullptr || ( _bOnce && _progressFlag.empty() && _fireCount > 0 ) || hasActivationAuthority() == false )
+        if ( pActivator == nullptr || ( _bOnce && _progressFlag.isValid() == false && _fireCount > 0 ) || hasActivationAuthority() == false )
             return false;
         if ( _bEnterActionsBroken || _cooldownLeft > 0.0f )
             return false;
         if ( hasActivatorTag( *pActivator ) == false )
             return false;
-        GameFlags* pFlags = _progressFlag.empty() ? nullptr : findProgressFlags( pActivator );
-        if ( _progressFlag.empty() == false && pFlags == nullptr )
+        GameFlags* pFlags = _progressFlag.isValid() ? findProgressFlags( pActivator ) : nullptr;
+        if ( _progressFlag.isValid() && pFlags == nullptr )
             return false; // 오류는 찾기가 남겼다 — 진행을 적을 곳이 없으면 일하지 않는다(볼륨의 발동 수로 대신하지 않는다)
         if ( _bOnce && pFlags != nullptr && pFlags->hasFlag( _progressFlag ) )
             return false; // 이미 지난 진행(세이브에서 돌아온 플래그 · 같은 플래그의 다른 볼륨)
@@ -317,7 +317,7 @@ namespace sw
         if ( pFlags == nullptr )
         {
             SW_LOG_ERROR_ID( "Trigger.ProgressFlagNoSession", "Trigger '%#' records progress flag '%#' but the scene has no open GameStateComponent - it does nothing",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", _progressFlag.c_str() );
+                             pOwner != nullptr ? pOwner->getName().c_str() : "?", _progressFlag.getString() );
         }
         return pFlags;
     }

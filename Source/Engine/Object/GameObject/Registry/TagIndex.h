@@ -8,8 +8,8 @@
  * 질의는 요구 태그 중 가장 작은 칸 하나만 돕니다.
  *
  * [계층 태그]
- * `hasTag( tag, TagMatch::Hierarchy )` 는 `Faction` 으로 `Faction.Player` 도 찾는다. 색인은 오브젝트의 태그마다 자기와 모든 조상(점 앞 접두어)의 id 칸에
- * 오브젝트를 넣어 같은 답을 낸다. id 는 `TagID::computeID` 하나로 구하므로 대소문자 무시도 같다.
+ * `hasTag( tag, TagMatch::Hierarchy )` 는 `Faction` 으로 `Faction.Player` 도 찾는다. 색인은 오브젝트의 태그마다 자기와 모든 조상(태그 등록 표의 부모 사슬)의
+ * id 칸에 오브젝트를 넣어 같은 답을 낸다.
  *
  * [세대 스냅샷]
  * 질의는 잠그지 않고 마지막에 낸 스냅샷(칸 표의 사본과 그 세대)을 읽는다. 쓰기는 잠금 아래 작업 표를 고치고 세대를 올리며, 세대가 지난 스냅샷을 본 첫 질의가
@@ -29,12 +29,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/ObjectFwd.h"
 
 namespace sw
 {
     class TagComponent;
+    class TagContainer;
 
     /**
      * @class TagIndex

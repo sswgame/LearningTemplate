@@ -14,10 +14,12 @@
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/Object/Component/DeclarationTableSubsystem.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
@@ -317,6 +319,45 @@ namespace sw
                         }
                         _setIncluded.insert( assetID );
                         ++rootCount;
+                    }
+                    return rootCount;
+                }
+
+                /**
+                 * @brief 굽는 도메인마다 태그 · 플래그 선언 표를 담습니다. 뿌리 수를 돌려준다.
+                 * @details 기동 단계(`DeclarationTableSubsystem`)가 마운트된 팩에서 이름으로 읽고 아무 참조도 표를 가리키지 않는다. 빠지면 배포본이 그 팩의 태그를 몰라 데이터 로드가 멈춘다.
+                 *          언리얼 쿠커가 플러그인의 `Config/Tags/*.ini` 를 늘 싣는 자리다. 엔진 팩의 필수 표가 없거나, 있는 표를 제외 규칙이 빼면 쿠킹 오류다.
+                 */
+                uint32 addDeclarationTableRoots()
+                {
+                    uint32 rootCount = 0;
+                    for ( const string& domain : _graph.getFiles()._listDomain )
+                    {
+                        for ( const DeclarationTableFile& file : DeclarationTableSubsystem::kArrTableFile )
+                        {
+                            StringBuilder<constant::buffer::kMax512> path;
+                            path.appendFormat( "%#/%#", domain, file._pPath );
+                            const string tableID   = PathText::normalizePath( path.view() ).str();
+                            const bool   bRequired = file._bRequiredInEnginePack && domain == constant::path::kEnginePack;
+                            if ( ContainerUtil::contains( _graph.getFiles()._setExisting, tableID ) == false )
+                            {
+                                if ( bRequired )
+                                {
+                                    SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack has no declaration table '%#' - a shipped build stops at startup", tableID );
+                                    _bFailed = true;
+                                }
+                                continue;
+                            }
+                            if ( ContainerUtil::contains( _graph.getFiles()._setPackable, tableID ) == false )
+                            {
+                                SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
+                                                 tableID );
+                                _bFailed = true;
+                                continue;
+                            }
+                            include( tableID, PackCatalogReach::Whole );
+                            ++rootCount;
+                        }
                     }
                     return rootCount;
                 }
@@ -723,6 +764,7 @@ namespace sw
         outResult._rootCount += traversal.addAlwaysCookRoots();
         outResult._rootCount += traversal.addRequiredDataRoots();
         outResult._rootCount += traversal.addRedirectTableRoots();
+        outResult._rootCount += traversal.addDeclarationTableRoots();
         outResult._rootCount += traversal.addLayerRoots();
         traversal.run();
         return traversal._bFailed == SW_FALSE;

@@ -148,7 +148,7 @@ namespace sw
     bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
         auto [enemy, bValid] = XMLFields::readProperties<MetroidvaniaEnemyDef>( node, context );
-        if ( enemy._bBoss && enemy._flag.empty() )
+        if ( enemy._bBoss && enemy._flag.isValid() == false )
         {
             context.addError( "MetroidvaniaCatalog.BossNeedsFlagSet", "boss '%#' needs flag=\"...\" (set when it is defeated)", enemy._id.c_str() );
             bValid = false;

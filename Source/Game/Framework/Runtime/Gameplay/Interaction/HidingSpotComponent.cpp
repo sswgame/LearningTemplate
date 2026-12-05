@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/TagContainer.h"
@@ -21,9 +22,11 @@ namespace sw
     {
         struct HidingSpotComponentInternal
         {
-            // 리터럴 태그다 — 스텝마다 부르는 곳에서 문자열을 intern 하지 않는다.
-            static TagID           getHiddenTag() { return TargetFilter::getHiddenTag(); }
-            static constexpr TagID getHideActivityTag() { return "Activity.Hide"_tag; }
+            static TagID getHiddenTag() { return TargetFilter::getHiddenTag(); }
+            static TagID getHideActivityTag()
+            {
+                return TagRegistry::requireNative( "Activity.Hide" );
+            }
             /** @brief 상호작용이 닿는 거리의 이 배율 밖이면 걸어 나간 것이다(진행 중 상호작용의 유지 배율과 같은 값 — `InteractorComponent`). */
             static constexpr float32 kKeepDistanceScale = 1.25f;
         };

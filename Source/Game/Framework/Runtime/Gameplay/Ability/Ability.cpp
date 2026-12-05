@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -305,7 +306,10 @@ namespace sw
             inoutTags.clear();
             for ( const hashed_string& name : listName )
             {
-                inoutTags.addTag( TagID::request( name.view() ) );
+                const expected<TagID> tag = TagRegistry::resolve( name.view(), "ability state" );
+                if ( io.check( tag.has_value() ) == false )
+                    return;
+                inoutTags.addTag( *tag );
             }
         };
         hashed_string eventTag = inoutEvent._eventTag.isValid() ? hashed_string( inoutEvent._eventTag.getString() ) : hashed_string{};
@@ -322,7 +326,14 @@ namespace sw
         io.flag( bTarget );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        inoutEvent._eventTag   = eventTag.empty() ? TagID{} : TagID::request( eventTag.view() );
+        inoutEvent._eventTag = TagID{};
+        if ( eventTag.empty() == false )
+        {
+            const expected<TagID> declared = TagRegistry::resolve( eventTag.view(), "ability state" );
+            if ( io.check( declared.has_value() ) == false )
+                return;
+            inoutEvent._eventTag = *declared;
+        }
         inoutEvent._instigator = bInstigator == SW_TRUE ? owner : GameObjectHandle{};
         inoutEvent._target     = bTarget == SW_TRUE ? owner : GameObjectHandle{};
     }

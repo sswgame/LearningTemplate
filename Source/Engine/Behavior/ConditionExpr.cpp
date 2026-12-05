@@ -118,7 +118,20 @@ namespace sw
                 fail( textBuilder.view() );
                 return;
             }
-            emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
+            const vector<string_view> listToken = InstancedStructText::splitList( argumentText, ',' );
+            // 이름 표가 선언을 든 조건(`flag`)은 명시 호출의 인자도 그 선언과 대조한다 — `flag(redDorOpen)` 이 그냥 이름 `redDorOpen` 과 같은 판정을 받는다.
+            const ConditionNameResolver& names     = *_pNames;
+            const bool                   bDeclared = names._pfnIsDeclared != nullptr && names._pCondition != nullptr && ConditionRegistry::find( names._pCondition ) == pEntry;
+            for ( size_t index = 0; bDeclared && index < listToken.size(); ++index )
+            {
+                if ( names._pfnIsDeclared( StringUtil::trim( listToken[index] ) ) )
+                    continue;
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "'%#(%#)': '%#' is not declared for this expression", name, argumentText, listToken[index] );
+                fail( textBuilder.view() );
+                return;
+            }
+            emitCall( *pEntry, listToken );
         }
 
         /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 이름 표가 정한 조건에 이름을 넘깁니다. 표에 없으면 오류입니다. */
@@ -131,7 +144,7 @@ namespace sw
                 return;
             }
             const ConditionNameResolver& names     = *_pNames;
-            const bool                   bDeclared = names._pCondition != nullptr && ( names._pListDeclared == nullptr || VectorUtil::contains( *names._pListDeclared, hashed_string( name ) ) );
+            const bool                   bDeclared = names._pCondition != nullptr && ( names._pfnIsDeclared == nullptr || names._pfnIsDeclared( name ) );
             const ConditionEntry*        pBare     = bDeclared ? ConditionRegistry::find( names._pCondition ) : nullptr;
             if ( pBare == nullptr )
             {

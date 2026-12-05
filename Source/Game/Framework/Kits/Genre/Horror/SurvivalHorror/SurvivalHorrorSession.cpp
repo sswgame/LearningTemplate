@@ -174,7 +174,8 @@ namespace sw
             }
             runtime._donePort = *donePort;
             runtime._stepPort = *stepPort;
-            GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag );
+            if ( GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag ) == false )
+                return false; // 까닭은 collect 가 남겼다
         }
         _pCatalog   = &catalog;
         _pAreaGraph = &areaGraph;
@@ -454,7 +455,7 @@ namespace sw
         }
         if ( bDone == false )
             return SurvivalHorrorPuzzleResult::Progress;
-        (void)markSolved( puzzleID, hashed_string{} ); // 풀린 플래그는 회로의 Flag 노드가 위에서 썼다
+        (void)markSolved( puzzleID, FlagName{} ); // 풀린 플래그는 회로의 Flag 노드가 위에서 썼다
         pushEvent( SurvivalHorrorEvent::Kind::PuzzleSolved, puzzleID );
         return SurvivalHorrorPuzzleResult::Solved;
     }
@@ -684,9 +685,9 @@ namespace sw
         pushEvent( bNow ? SurvivalHorrorEvent::Kind::HallucinationStarted : SurvivalHorrorEvent::Kind::HallucinationEnded, hashed_string() );
     }
 
-    bool SurvivalHorrorSession::markSolved( const hashed_string& puzzleID, const hashed_string& flag )
+    bool SurvivalHorrorSession::markSolved( const hashed_string& puzzleID, const FlagName& flag )
     {
-        if ( flag.empty() == false )
+        if ( flag.isValid() )
             _pFlags->setFlag( flag, 1 );
         return _uniqueSolvedPuzzle.insert( puzzleID ).second;
     }

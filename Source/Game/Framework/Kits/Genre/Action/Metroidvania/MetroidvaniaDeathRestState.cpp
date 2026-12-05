@@ -163,7 +163,7 @@ namespace sw
         if ( pEnemy->_bBoss )
         {
             flags.setFlag( pEnemy->_flag, 1 );
-            pushEvent( MetroidvaniaDeathRestEventKind::BossDefeated, pEnemy->_flag, 0 );
+            pushEvent( MetroidvaniaDeathRestEventKind::BossDefeated, pEnemy->_flag.getName(), 0 );
         }
         return pEnemy->_currency;
     }

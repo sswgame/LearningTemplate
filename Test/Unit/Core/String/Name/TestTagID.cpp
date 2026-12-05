@@ -1,51 +1,52 @@
-// TagIDTest: 태그 id 규칙. 리터럴 · 런타임 요청이 같은 id(대소문자 무시), 점 계층의 조상 판정 경계, id 만 든 태그의 이름 역조회.
+// TagIDTest: 태그 등록 표 규칙. 선언된 이름만 태그가 되고(대소문자 무시), 부모 판정은 표의 부모 링크로 한다. 표 파일 읽기는 TagTableTest 가 본다.
 // 이름 풀(hashed_string) 자체의 규칙은 StringTest.HashedStringFollowsFNameRules 가 본다.
 #include "pch.h"
 
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
-/** @brief [TagIDTest] 리터럴과 런타임 요청은 같은 함수로 id 를 내고, 대소문자만 다른 철자는 같은 태그다 */
-SW_TEST_CASE( TagIDTest, LiteralAndRequestShareOneCaseInsensitiveID )
+/** @brief [TagIDTest] 선언된 이름은 대소문자와 상관없이 같은 태그이고, 선언되지 않은 이름은 태그가 되지 못한다(찾기는 비고, 요구는 오류 로그와 실패) */
+SW_TEST_CASE( TagIDTest, OnlyDeclaredNamesBecomeTags )
 {
-    // 틀리면: 리터럴 · 요청이 다른 해시를 쓰거나 한쪽만 대소문자를 구별하면 같음 단언이, 빈 태그가 유효하면 isValid 단언이 진다.
-    constexpr TagID literal = "weapon.rifle"_tag;
-    SW_EXPECT_TRUE( literal == TagID::request( "weapon.rifle" ) );
-    SW_EXPECT_TRUE( literal == TagID::request( "Weapon.Rifle" ) );
-    SW_EXPECT_TRUE( literal != TagID::request( "weapon.rifle2" ) );
-    SW_EXPECT_TRUE( literal.isValid() );
+    // 틀리면: 선언 없이 태그를 지어내면 오타 단언이, 대소문자를 구별하면 철자 단언이, 빈 태그가 유효하면 isValid 단언이 진다.
+    const TagID rifle = test::declareTestTag( "TagIDTest.Weapon.Rifle" );
+    SW_REQUIRE_TRUE( rifle.isValid() );
+    SW_EXPECT_TRUE( TagRegistry::find( "TagIDTest.Weapon.Rifle" ) == rifle );
+    SW_EXPECT_TRUE( TagRegistry::find( "tagidtest.weapon.RIFLE" ) == rifle );
+    SW_EXPECT_EQUAL( string( "TagIDTest.Weapon.Rifle" ), string( rifle.getString() ) );
     SW_EXPECT_FALSE( TagID{}.isValid() );
+
+    SW_EXPECT_FALSE( TagRegistry::find( "TagIDTest.Weapon.Rifel" ).has_value() );
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( TagRegistry::resolve( "TagIDTest.Weapon.Rifel", "TagIDTest" ).has_value() );
 }
 
-/** @brief [TagIDTest] 조상은 '.' 경계에서만이다: 자신 · 부모 · 조부모는 참, 이름 앞부분만 같거나 더 긴 부모는 거짓, 대소문자는 무시한다 */
-SW_TEST_CASE( TagIDTest, SubtagStopsAtDotBoundaries )
+/** @brief [TagIDTest] 조상 판정은 표의 부모 링크로 한다: 자신 · 부모 · 조부모는 참, 이름 앞부분만 같은 형제(`Weapons`)와 자식 쪽은 거짓이다 */
+SW_TEST_CASE( TagIDTest, SubtagFollowsParentLinks )
 {
-    // 틀리면: '.' 경계를 보지 않으면 "weapon.rifleman" 단언이, 부모가 더 길 때 끝을 넘으면 "weapon" 의 자식 단언이, 대소문자를 구별하면 "Weapon" 단언이 진다.
-    const TagID rifle = TagID::request( "weapon.rifle.scoped" );
-    SW_EXPECT_TRUE( rifle.isSubtagOf( rifle ) );
-    SW_EXPECT_TRUE( rifle.isSubtagOf( TagID::request( "weapon.rifle" ) ) );
-    SW_EXPECT_TRUE( rifle.isSubtagOf( TagID::request( "weapon" ) ) );
-    SW_EXPECT_TRUE( rifle.isSubtagOf( TagID::request( "Weapon" ) ) );
-    SW_EXPECT_FALSE( TagID::request( "weapon.rifleman" ).isSubtagOf( TagID::request( "weapon.rifle" ) ) );
-    SW_EXPECT_FALSE( TagID::request( "weapon" ).isSubtagOf( TagID::request( "weapon.rifle" ) ) );
-    SW_EXPECT_FALSE( TagID::request( "weapons" ).isSubtagOf( TagID::request( "weapon" ) ) );
+    // 틀리면: 이름 글자의 접두로 가르면 `Weapons` 단언이, 부모 링크를 거꾸로 따라가면 부모 → 자식 단언이 진다.
+    const TagID scoped   = test::declareTestTag( "TagIDTest.Weapon.Rifle.Scoped" );
+    const TagID rifle    = test::declareTestTag( "TagIDTest.Weapon.Rifle" );
+    const TagID weapon   = test::declareTestTag( "TagIDTest.Weapon" );
+    const TagID weapons  = test::declareTestTag( "TagIDTest.Weapons" );
+    SW_EXPECT_TRUE( scoped.isSubtagOf( scoped ) );
+    SW_EXPECT_TRUE( scoped.isSubtagOf( rifle ) );
+    SW_EXPECT_TRUE( scoped.isSubtagOf( weapon ) );
+    SW_EXPECT_FALSE( weapon.isSubtagOf( rifle ) );
+    SW_EXPECT_FALSE( weapons.isSubtagOf( weapon ) );
+    SW_EXPECT_TRUE( TagRegistry::getParent( rifle ) == weapon );
+    SW_EXPECT_FALSE( TagRegistry::getParent( TagRegistry::getParent( weapon ) ).isValid() );
 }
 
-/** @brief [TagIDTest] id 만 든 태그(저장된 id)는 요청된 적이 있으면 이름을 되찾고, 모르는 id 는 이름도 조상도 없다 */
-SW_TEST_CASE( TagIDTest, IDOnlyTagFindsItsNameThroughTheRegistry )
+/** @brief [TagIDTest] 선언 한 칸은 비지 않고 점을 담지 못한다 — 계층은 이름 글자가 아니라 선언의 나무(부모 태그)로 적는다 */
+SW_TEST_CASE( TagIDTest, DeclarationNeedsPlainPart )
 {
-    // 틀리면: 요청이 등록하지 않으면 getString 이 nullptr 이라 REQUIRE 가, 모르는 id 에 이름을 지어내면 nullptr 단언이 진다.
-    const TagID requested = TagID::request( "tagidtest.burning" );
-    const TagID idOnly{ requested._id };
-    const utf8* pName = idOnly.getString();
-    SW_REQUIRE_TRUE( pName != nullptr );
-    SW_EXPECT_EQUAL( string( "tagidtest.burning" ), string( pName ) );
-    SW_EXPECT_TRUE( idOnly.isSubtagOf( TagID::request( "tagidtest" ) ) );
-
-    const TagID unknown{ TagID::computeID( "never.requested.tag", 19 ) };
-    SW_EXPECT_TRUE( unknown.getString() == nullptr );
-    SW_EXPECT_FALSE( unknown.isSubtagOf( TagID::request( "never" ) ) );
+    SW_EXPECT_FALSE( TagRegistry::declare( TagID{}, "TagIDTestDotted.Part" ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::declare( TagID{}, "" ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::find( "TagIDTestDotted.Part" ).has_value() );
 }

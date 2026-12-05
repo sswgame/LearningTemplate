@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -54,12 +55,18 @@ namespace sw
         vector<AdventureSpawnDef> _listHallSpawn{};
         vector<AdventureSpawnDef> _listBossSpawn{};
         vector<hashed_string>     _listStartQuest{}; ///< 들어설 때마다 받기를 시도하는 퀘스트(조건이 맞을 때 받는다)
+        FlagName                  _visitedFlag{};    ///< 처음 들어서면 켠다
+        FlagName                  _beaconFlag{};     ///< 봉화를 켜면 켠다(봉화가 있는 지역만)
+        FlagName                  _clearedFlag{};    ///< 전투를 깨면 켠다(전투가 있는 지역만)
 
         bool contains( const float2& position ) const { return _min._x <= position._x && position._x <= _max._x && _min._y <= position._y && position._y <= _max._y; }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
     };
 
-    /** @brief `<Region id name min max respawn startQuest>` 속성의 스키마입니다(`XMLFields::readProperties`). 이름이 비면 id 를 쓴다. */
+    /**
+     * @brief `<Region id name min max respawn startQuest visitedFlag beaconFlag clearedFlag>` 속성의 스키마입니다(`XMLFields::readProperties`). 이름이 비면 id 를 쓴다.
+     * @details 깃발은 판 상태에 남는 선언된 플래그다. 봉화가 있는 지역은 `beaconFlag`, 전투가 있는 지역은 `clearedFlag` 가 있어야 한다(`AdventureRegionCatalog::loadRegion`).
+     */
     REFLECT()
     struct AdventureRegionAttributeDef
     {
@@ -77,6 +84,12 @@ namespace sw
         float2 _respawn{};
         PROPERTY()
         string _startQuest; ///< 받기를 시도하는 퀘스트 id 목록(`a, b`)
+        PROPERTY( Required )
+        FlagName _visitedFlag;
+        PROPERTY()
+        FlagName _beaconFlag;
+        PROPERTY()
+        FlagName _clearedFlag;
     };
 
     /** @brief `<Camp id at/>` · `<Beacon id at/>` 의 스키마입니다. */
@@ -108,8 +121,8 @@ namespace sw
 {
     /**
      * @class AdventureRegionCatalog
-     * @brief `<AdventureRegionCatalog><Region id min max respawn startQuest><Camp id at/><Beacon id at/><Hall monster at/><Boss monster at/></Region></AdventureRegionCatalog>` 를 읽습니다.
-     * @details 경계 · 일어설 자리는 필수이고 일어설 자리는 경계 안이어야 한다. 야영지 · 봉화 · 전투 자리도 경계 안이다. 틀린 지역은 넣지 않고 오류다.
+     * @brief `<AdventureRegionCatalog><Region id min max respawn startQuest visitedFlag beaconFlag clearedFlag><Camp id at/><Beacon id at/><Hall monster at/><Boss monster at/></Region></AdventureRegionCatalog>` 를 읽습니다.
+     * @details 경계 · 일어설 자리 · 방문 깃발은 필수이고 일어설 자리는 경계 안이어야 한다. 야영지 · 봉화 · 전투 자리도 경계 안이다. 봉화 · 전투가 있으면 그 깃발도 필수다. 틀린 지역은 넣지 않고 오류다.
      */
     class SW_KIT_API AdventureRegionCatalog : public GameCatalog<AdventureRegionDef, XMLCatalog<AdventureRegionCatalog>>
     {

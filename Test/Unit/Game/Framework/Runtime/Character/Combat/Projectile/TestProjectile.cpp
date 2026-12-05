@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+#include "Framework/TestTags.h"
 
 // ProjectileTest — 무기 · 탄 · 수정자 조합이 결과를 바꾸는지(받음 조건 · 합치는 순서 · 맞음 표 · 맞음 동작)와 단일 발사체 시뮬레이션의 규칙(관통 · 튕김 · 유도 · 사거리 · 수명 · 평면 · 상태 왕복). nogpu.
 
@@ -25,7 +27,7 @@ namespace
     constexpr const utf8* kProjectileXML = R"xml(<ProjectileCatalog>
   <Projectile id="rifle_round" tags="Ammo.Rifle" damage="10" speed="0" range="90"/>
   <Projectile id="incendiary" tags="Ammo.Rifle,Ammo.Incendiary" damage="8" speed="0" range="90">
-    <OnHit when="tag(Enemy.Armored)" call="flag.add(armorBurns, 1)"/>
+    <OnHit when="tag(Armor.Heavy)" call="flag.add(armorBurns, 1)"/>
     <OnHit call="flag.add(burns, 1)"/>
   </Projectile>
   <Projectile id="shell" tags="Ammo.Shell" damage="60" speed="40" range="200"/>
@@ -127,6 +129,7 @@ namespace
 /** @brief [ProjectileTest] 같은 무기에 다른 탄을 넣으면 피해 · 탄속 · 사거리가 탄을 따른다(조합이 결과를 바꾼다) */
 SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 {
+    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "" );
@@ -147,6 +150,7 @@ SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 /** @brief [ProjectileTest] 받음 조건은 탄 태그에 대한 식이다 — 소총탄 · 소이탄은 받고 포탄은 거절한다(거절하면 조합이 그대로다) */
 SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
 {
+    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "tag(Ammo.Rifle)" );
@@ -199,6 +203,7 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */
 SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
 {
+    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     const ResolvedShot shot = ResolvedShot::resolve( *catalog.find( hashed_string( "incendiary" ) ), {}, {} );
@@ -208,7 +213,7 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     TagContainer  plainTarget;
     TagContainer  armoredTarget;
     ActionContext context;
-    armoredTarget.addTag( TagID::request( "Enemy.Armored" ) );
+    armoredTarget.addTag( "Armor.Heavy"_tag );
     context._world.set<GameFlagsWriteSlot>( &flags );
     context._world.set<SubjectTagsSlot>( &plainTarget );
     ProjectileDef::runHitActions( shot._listHitAction, context );

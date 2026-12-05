@@ -1,8 +1,5 @@
 <?asset guid="883ed51b3a307f70f11bdecf4ccde7df"?>
 <DialogueGraphAsset>
-	<_listFlag>
-		<item>visits</item>
-	</_listFlag>
 	<_listNode>
 		<DialogueAssetNode _id="1" _type="Start" _position="40,40" />
 		<DialogueAssetNode _id="2" _type="Branch" _condition="flag(alarm) &amp;&amp; visits &gt;= 1" _position="240,40" />

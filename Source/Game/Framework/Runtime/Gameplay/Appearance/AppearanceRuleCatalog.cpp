@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -44,15 +45,15 @@ namespace sw
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
                     return false;
                 }
-                if ( params._tag.has_value() )
+                if ( params._tag.has_value() || params._characterTag.has_value() )
                 {
-                    outCondition._kind = outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag;
-                    outCondition._tag  = TagID::request( *params._tag );
-                }
-                else if ( params._characterTag.has_value() )
-                {
-                    outCondition._kind = AppearanceRuleConditionKind::CharacterTag;
-                    outCondition._tag  = TagID::request( *params._characterTag );
+                    const bool            bCharacter = params._characterTag.has_value();
+                    const optional<TagID> tag        = AppearanceXMLUtil::findTag( bCharacter ? *params._characterTag : *params._tag, context, sourceName );
+                    if ( tag.has_value() == false )
+                        return false;
+                    outCondition._tag  = *tag;
+                    outCondition._kind = bCharacter ? AppearanceRuleConditionKind::CharacterTag
+                                                    : ( outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag );
                 }
                 else if ( params._occupied.has_value() )
                 {
@@ -108,7 +109,7 @@ namespace sw
                 }
                 if ( outCondition._kind == AppearanceRuleConditionKind::Occupied && outCondition._target.empty() )
                     return false; // 빈 슬롯 이름은 위에서 알렸다
-                if ( ConditionExpr::compile( text.view(), sourceName, outCondition._expr, ConditionNameResolver::none() ) == false )
+                if ( ConditionExpr::compile( text.view(), sourceName, outCondition._expr, GameFlags::makeNameResolver() ) == false )
                 {
                     context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", sourceName, ruleID.c_str() );
                     return false;
@@ -141,8 +142,11 @@ namespace sw
                 }
                 if ( bItemTag )
                 {
+                    const optional<TagID> tag = AppearanceXMLUtil::findTag( *params._itemTag, context, sourceName );
+                    if ( tag.has_value() == false )
+                        return false;
                     outAction._kind = AppearanceRuleActionKind::HideItemTag;
-                    outAction._tag  = TagID::request( *params._itemTag );
+                    outAction._tag  = *tag;
                 }
                 else if ( bRegion )
                 {

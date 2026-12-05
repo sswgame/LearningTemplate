@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/GrabberComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -65,7 +66,7 @@ namespace
         /** @brief 저작 값(버튼 Carry · 태그 Test.Grabbable · 닿는 거리 2 m · 던지는 속도 4)을 든 집는 쪽을 원점에 둡니다. 값은 씬 데이터와 같은 길로 읽는다. */
         static GrabberComponent* spawnButtonGrabber( GameObjectManager& manager )
         {
-            (void)TagID::request( "Test.Grabbable" );
+            (void)"Test.Grabbable"_tag;
             GameObject* pHolder = manager.createGameObject( hashed_string( "Holder" ) );
             const bool  bLoaded = ObjectStateSerializer::load( pHolder,
                                                                R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
@@ -239,7 +240,7 @@ SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
     GameObjectManager     manager;
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );
     SW_REQUIRE_NOT_NULL( pGrabber );
-    const TagID grabbable = TagID::request( "Test.Grabbable" );
+    const TagID grabbable = "Test.Grabbable"_tag;
     (void)Util::spawnAt( manager, "Untagged", float3{ 0.2f, 0.0f, 0.0f } );
     GameObject* pFar = Util::spawnAt( manager, "Far", float3{ 5.0f, 0.0f, 0.0f } );
     pFar->addTag( grabbable );
@@ -271,7 +272,7 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
     GameObjectManager     manager;
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );
     SW_REQUIRE_NOT_NULL( pGrabber );
-    Util::spawnAt( manager, "Crate", float3{ 1.0f, 0.0f, 0.0f } )->addTag( TagID::request( "Test.Grabbable" ) );
+    Util::spawnAt( manager, "Crate", float3{ 1.0f, 0.0f, 0.0f } )->addTag( "Test.Grabbable"_tag );
     PawnComponent* pPawn = pGrabber->getOwner()->getComponent<PawnComponent>();
     SW_REQUIRE_NOT_NULL( pPawn );
     RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( manager, hashed_string( "Remote" ), 0, *pPawn );

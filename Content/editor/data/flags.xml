@@ -1,0 +1,8 @@
+<?asset guid="08e425897b8f4dc5a5f12c9425dabf8c"?>
+<!--
+	에디터 팩의 플래그 표 — 에디터가 새 노드에 채우는 기본 본문이 읽는 플래그다(대화 Branch 노드의 flag(visited) == 1). DeclarationTableSubsystem 이 기동 때 읽는다.
+	배포 게임에는 이 팩이 없다. 기본 본문을 그대로 둔 대화를 싣는 게임은 제 팩 표에 visited 를 선언한다.
+-->
+<Flags>
+	<Flag name="visited" />
+</Flags>

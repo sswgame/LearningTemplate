@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -101,7 +102,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Name = "flag" )
-        hashed_string _dialogueFlag{}; ///< 이 단계에서 켜지는 플래그(대사 분기에 쓰며 `GameFlags` 에 켠다)
+        FlagName _dialogueFlag{}; ///< 이 단계에서 켜지는 플래그(대사 분기에 쓰며 `GameFlags` 에 켠다)
         PROPERTY( Name = "discount", Min = -1.0, Max = 1.0 )
         float32 _shopDiscount{ 0.0f }; ///< 상점 값 할인 비율(음수면 웃돈)
     };

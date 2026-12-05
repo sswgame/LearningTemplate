@@ -18,6 +18,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Object/Component/DeclarationTableSubsystem.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
@@ -68,7 +70,11 @@ namespace sw
          */
         [[nodiscard]] bool applyForGame( const ContentPreparationToken& token, string_view packRoot );
 
-        /** @brief 더한 층을 되돌리고 올린 모드 팩을 내리고, 덮어썼거나 층을 얹었던 에셋을 쥔 캐시를 다시 읽힙니다. 올린 것이 없으면 아무것도 하지 않는다. */
+        /**
+         * @brief 모드가 선언한 태그 · 플래그를 빼고, 더한 층을 되돌리고 올린 모드 팩을 내리고, 덮어썼거나 층을 얹었던 에셋을 쥔 캐시를 다시 읽힙니다. 올린 것이 없으면 아무것도 하지 않는다.
+         * @details 이미 그 이름을 든 값(이번 세션의 플래그 · 태그 칸)이 있어도 내리기를 거절하지 않는다. 세션이 끝나며 함께 버려지고, 글자는 이름 풀에 남아 읽어도 깨지지 않는다.
+         *          모드를 끈 다음 세션이 그 이름을 데이터에서 새로 읽으면 선언되지 않은 이름으로 로드 오류다(세이브의 플래그 값은 이름 표와 대조하지 않아 그대로 남는다).
+         */
         void release();
 
         /** @brief 지금 켠 구성입니다(켜지 않았으면 빈 구성). */
@@ -115,6 +121,7 @@ namespace sw
         vector<string>         _listOverridePath;      ///< 켠 모드가 덮어쓴 기본 에셋 id
         vector<string>         _listLayerPath;         ///< 켠 모드가 층을 얹은 기본 에셋 id
         vector<string>         _listPreviousLayerRoot; ///< 모드 층을 더하기 전의 엔진 층 목록(`AssetLayers` — 내릴 때 되돌린다)
+        DeclaredNameSet        _declaredNames;         ///< 켠 모드의 선언 표(`mods/<id>/data/tags.xml` · `flags.xml`)가 새로 더한 태그 · 플래그(내릴 때 뺀다)
         ModSetDigest           _digest;
         uint8                  _bApplied   : 1; ///< `apply` 를 불렀다(성공 여부와 상관없이 세션마다 한 번)
         uint8                  _bLayersSet : 1; ///< 이 세션이 엔진 층 목록에 모드 층을 더했다

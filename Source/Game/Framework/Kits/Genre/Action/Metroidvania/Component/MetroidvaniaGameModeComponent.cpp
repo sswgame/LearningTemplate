@@ -63,7 +63,7 @@ namespace sw
         const bool bEnemyMatch  = _listEnemyKind.size() == _listEnemyPosition.size();
         const bool bPickupMatch = _listPickup.size() == _listPickupPosition.size();
         const bool bSiteMatch   = _listSite.size() == _listSitePosition.size();
-        if ( bEnemyMatch == false || bPickupMatch == false || bSiteMatch == false || _goalFlag.empty() )
+        if ( bEnemyMatch == false || bPickupMatch == false || bSiteMatch == false || _goalFlag.isValid() == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.LayoutMismatch", "Metroidvania game mode: id and position lists differ in length (enemies %# / %#, pickups %# / %#, sites %# / %#) or the goal flag is empty - the game does not open",
                              _listEnemyKind.size(), _listEnemyPosition.size(), _listPickup.size(), _listPickupPosition.size(), _listSite.size(), _listSitePosition.size() );
@@ -422,7 +422,7 @@ namespace sw
             return;
         finishMatch( MatchResult::Win );
         getSoundQueue().queueEvent( _wonSound );
-        SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.c_str(), getCurrency(), _mapState.computeCompletionPercent() );
+        SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.getString(), getCurrency(), _mapState.computeCompletionPercent() );
     }
 
     void MetroidvaniaGameModeComponent::settle()

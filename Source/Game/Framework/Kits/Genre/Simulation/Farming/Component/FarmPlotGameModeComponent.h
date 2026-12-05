@@ -13,6 +13,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -76,7 +77,7 @@ namespace sw
         PROPERTY( Required, Category = "Data", DisplayName = "Crop", Tooltip = "Crop id planted on every field tile" )
         CatalogKey<CropDef> _crop{};
         PROPERTY( Required, Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
-        hashed_string _harvestedFlag{};
+        FlagName _harvestedFlag{};
         PROPERTY( Category = "World", DisplayName = "State Settings", Tooltip = "Settings the shared state opens with (clock, seasons, land); the land cell size must match the cell size of the housing part catalog" )
         GameStateDesc _stateSettings{};
         PROPERTY( Category = "Field", DisplayName = "Field Width", Min = 1, Tooltip = "Tiles along X" )

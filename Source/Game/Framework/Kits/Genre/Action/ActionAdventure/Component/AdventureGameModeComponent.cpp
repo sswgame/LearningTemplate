@@ -74,7 +74,7 @@ namespace sw
         if ( pPlayerState == nullptr || PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuests ) == nullptr ||
              PlayerComponentUtil::requireOn<WalletComponent>( *pPlayerState ) == nullptr )
             return false; // 까닭은 찾기가 남겼다
-        if ( _campaign.initialize( _vitalsSettings, _startRegion.key(), _flagPrefix ) == false )
+        if ( _campaign.initialize( _vitalsSettings, _startRegion.key() ) == false )
             return false;
         _playerPosition   = pStart->_respawn;
         _commandMove      = float2{ 0.0f, 0.0f };

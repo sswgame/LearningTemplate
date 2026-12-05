@@ -128,7 +128,6 @@
 					                            _bActive="true"
 					                            _playerState="11"
 					                            _startRegion="hearth"
-					                            _flagPrefix="velmora"
 					                            _moveSpeed="6"
 					                            _useRadius="1.5" _coinSound="AdventureCoin" _questSound="AdventureQuest">
 						<_arrEventSound>

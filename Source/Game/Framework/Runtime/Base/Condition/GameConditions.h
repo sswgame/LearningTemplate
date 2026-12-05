@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/GameActionCall.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -141,7 +142,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Value; 0 clears the flag" )
         int32 _value{ 1 };
     };
@@ -153,7 +154,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Amount to add" )
         int32 _delta{ 1 };
     };

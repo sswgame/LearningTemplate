@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "_flagPrefix": "AdventureRegionDef 의 visitedFlag · beaconFlag · clearedFlag(FlagName) — 지역 깃발은 지역 표가 선언된 플래그로 적는다. 접두로 플래그 이름을 지어 선언과 대조하지 못했다",
+    "readTagIDBinary": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
+    "readTagIDText": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
+    "validateDeclaredFlag": "FlagName(Engine/Behavior/FlagRegistry.h) — 플래그 이름 칸은 형식이 선언 표와 대조한다(직렬화 처리기가 FlagRegistry::resolve). 읽기 검사로 hashed_string 칸을 따로 대조하던 길",
+    "writeTagIDBinary": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
+    "writeTagIDText": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
     "kBareFlag": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
     "kBareTag": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
     "pBareCondition": "ConditionNameResolver(Engine/Behavior/ConditionExpr.h) — 조건식의 그냥 이름은 부르는 쪽이 넘긴 이름 표로만 읽는다(선언 목록은 GameFlags::makeNameResolver, 없으면 ConditionNameResolver::none). 모든 이름을 한 조건에 넘기는 기본값은 오타를 플래그 0 으로 읽었다",
@@ -7415,6 +7421,9 @@
     "ChatWhisperSweepRecord": "탈퇴 훅 다시 돌기의 진행은 계정 키트의 account_after_delete_replay 표 하나이고 그 줄은 판 있는 백필 진행 ServiceTTLBackfillRecord 다",
     "ChatWhisperSweepReport": "LoginStoreLogic::replayAfterDeleteAccount 의 끝 표지(outbDone) — 키트마다 소급 정리 결과 형식을 두지 않는다",
     "readAccountDeleted": "다른 키트는 원장 묘비로 탈퇴를 판정하지 않고 판 있는 탈퇴 훅(IAfterDeleteAccount)으로 받는다. 묘비 목록은 계정 키트만 Ledger::readDeletedAccounts 로 읽는다",
+    "computeID": "TagRegistry::find(Core/String/Name/TagRegistry.h) — 이름 → 태그는 태그 등록 표 조회 하나로만 만든다(선언은 팩마다 data/tags.xml). 이름 해시로 태그를 바로 지으면 오타가 빈 태그로 조용히 읽혔다",
+    "TagTableSubsystem": "DeclarationTableSubsystem(Engine/Object/Component/DeclarationTableSubsystem.h) — 태그 · 플래그 선언 표는 마운트된 팩마다 둔다(<팩>/data/tags.xml · flags.xml). 엔진 표 하나에 게임 태그가 들면 층이 어긋났다",
+    "GameFlagDeclaration": "FlagTable(Engine/Object/Component/FlagTable.h) — 플래그 선언은 팩의 data/flags.xml 하나다(GameFlags::makeNameResolver). 실행기마다 둔 선언 칸(<Flags> · <Calendar flags> · 대화 _listFlag)은 명시 호출 flag(x) 를 대조하지 못했다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
