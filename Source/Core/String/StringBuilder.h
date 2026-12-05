@@ -76,22 +76,16 @@ namespace sw
         }
 
         /**
-         * @brief 힙 버퍼를 할당하거나 용량을 늘립니다(두 배씩 늘립니다).
-         * @return 요청한 만큼 담을 수 있으면 true. false 면 버퍼는 손대지 않은 그대로입니다.
-         * @details 할당이 실패하면(nullptr) 아무것도 바꾸지 않습니다 — 결과를 확인하지 않고 복사하면 `_pBuffer` 가 nullptr 인 채로
-         *          `_capacity` 만 커져서 그 뒤의 모든 append 가 nullptr 에 씁니다. 지금까지 쌓은 내용이 그대로 남고,
-         *          호출하는 쪽은 잘린 문자열을 보게 됩니다.
-         *
-         *          여기서 로그를 남기지 않는 이유는 로거 자신이 이 클래스를 쓰기 때문입니다(`formatString.h` 가 stderr 로 직접
-         *          출력하는 것과 같은 이유입니다).
+         * @brief 뒤에 @p additionalSize 바이트를 더 담을 칸을 잡습니다(모자라면 힙으로 두 배씩 늘립니다).
+         * @details 늘리지 못하면(할당 실패 · 4 GiB 넘음) 멈춘다. 잘린 글을 돌려주면 로그 · 경로 · 키가 조용히 틀린 값이 된다
+         *          (언리얼 `TStringBuilder` 도 자르지 않고 늘리며, 할당 실패는 메모리 부족 크래시다).
          *          빠른 길(비교 하나)은 인라인이고 늘리는 길만 `growCapacity` 를 부른다. 통째로 인라인하지 않으면 스택 버퍼 안의 append 마다 함수 호출이다.
          */
-        [[nodiscard]] SW_INLINE bool ensureCapacity( uint32 additionalSize )
+        SW_INLINE void ensureCapacity( size_t additionalSize )
         {
-            const uint32 requiredCapacity = _length + additionalSize + 1;
-            if ( requiredCapacity <= _capacity )
-                return true;
-            return growCapacity( requiredCapacity );
+            const size_t requiredCapacity = static_cast<size_t>( _length ) + additionalSize + 1;
+            if ( requiredCapacity > _capacity )
+                growCapacity( requiredCapacity );
         }
 
         /** @brief string_view 문자열을 뒤에 이어 붙입니다. */
@@ -100,13 +94,12 @@ namespace sw
             if ( sv.empty() )
                 return *this;
 
-            const uint32 svSize = static_cast<uint32>( sv.size() );
             // 자기 내용을 이어 붙이면(`sb.append( sb.view() )`) 늘리는 순간 원본이 해제된다. 위치를 떠 뒀다가 새 버퍼에서 다시 가리킨다.
             const utf8*  pSource      = sv.data();
             const bool   bInside      = ( _pBuffer <= pSource ) && ( pSource < _pBuffer + _capacity );
             const size_t sourceOffset = bInside ? static_cast<size_t>( pSource - _pBuffer ) : 0;
-            if ( ensureCapacity( svSize ) == false )
-                return *this;
+            ensureCapacity( sv.size() );
+            const uint32 svSize = static_cast<uint32>( sv.size() ); // 위에서 4 GiB 아래로 잡혔다
             if ( bInside )
                 pSource = _pBuffer + sourceOffset;
 
@@ -135,8 +128,7 @@ namespace sw
             // `append( string_view )` 와 같은 이유로 자기 버퍼를 가리키면 늘린 뒤 다시 가리킨다.
             const bool   bInside      = ( _pBuffer <= pStr ) && ( pStr < _pBuffer + _capacity );
             const size_t sourceOffset = bInside ? static_cast<size_t>( pStr - _pBuffer ) : 0;
-            if ( ensureCapacity( strLength ) == false )
-                return *this;
+            ensureCapacity( strLength );
             if ( bInside )
                 pStr = _pBuffer + sourceOffset;
 
@@ -149,9 +141,7 @@ namespace sw
         /** @brief 문자 하나를 뒤에 붙입니다. */
         SW_INLINE StringBuilder& append( const utf8 c )
         {
-            if ( ensureCapacity( 1 ) == false )
-                return *this;
-
+            ensureCapacity( 1 );
             _pBuffer[_length++] = c;
             _pBuffer[_length]   = '\0';
             return *this;
@@ -162,9 +152,7 @@ namespace sw
          */
         SW_INLINE StringBuilder& append( const int32 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax16 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax16 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -174,9 +162,7 @@ namespace sw
          */
         SW_INLINE StringBuilder& append( const uint32 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax16 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax16 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -186,9 +172,7 @@ namespace sw
          */
         SW_INLINE StringBuilder& append( const int64 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax32 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax32 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -198,9 +182,7 @@ namespace sw
          */
         SW_INLINE StringBuilder& append( const uint64 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax32 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax32 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -208,9 +190,7 @@ namespace sw
         /** @brief 32비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
         SW_INLINE StringBuilder& append( const float32 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax32 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax32 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -218,9 +198,7 @@ namespace sw
         /** @brief 64비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
         SW_INLINE StringBuilder& append( const float64 value )
         {
-            if ( ensureCapacity( constant::buffer::kMax64 ) == false )
-                return *this;
-
+            ensureCapacity( constant::buffer::kMax64 );
             _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
@@ -232,41 +210,19 @@ namespace sw
             if ( format.empty() )
                 return *this;
 
-            uint32 available = _capacity - _length;
-            if ( available < 2 )
+            // 모자라면 같은 인자 팩을 한 번 더 넘기므로 forward 하지 않는다(옮긴 인자는 두 번째에 빈 값이 된다).
+            // 첫 쓰기가 다 쓰는 데 드는 길이를 알려 주므로 그만큼 늘려 한 번만 다시 쓴다(언리얼 `TStringBuilder::Appendf` 는 두 배씩 늘려 되풀이한다).
+            const FormatResult result = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
+            if ( result.isTruncated() == false )
             {
-                if ( ensureCapacity( 256 ) == false )
-                    return *this;
-
-                available = _capacity - _length;
+                _length += result.getLength();
+                return *this;
             }
 
-            for ( ;; )
-            {
-                // 재시도 루프라서 forward 하지 않는다. std::forward 는 한 번만 쓰기로 한 약속인데, 여기서는 버퍼가 모자라면
-                // 같은 인자 팩을 다시 넘긴다. formatstring 이 인자를 읽기만 해서 문제가 없지만, 인자를 옮길 여지가 생기는
-                // 순간 두 번째 시도가 빈 값을 출력한다.
-                formatstring( _pBuffer + _length, available, format, args... );
-                const uint32 written = StringUtil::strlen( _pBuffer + _length );
-
-                // formatstring 이 available - 1 근처까지 채웠다면 버퍼가 모자랐을 수 있으므로, 늘린 뒤 다시 시도한다. 잘릴 때 UTF-8 글자 시작까지
-                // 최대 3 바이트 물러나 끝까지 채우지 않으므로 그 여유만큼 먼저 본다 — 예전에는 한글이 경계에 걸려 잘린 출력을 다 들어갔다고 봤다(감사 C-10).
-                constexpr uint32 kMaxUTF8BackOffBytes = 3;
-                if ( written + kMaxUTF8BackOffBytes < available - 1 )
-                {
-                    _length += written;
-                    return *this;
-                }
-
-                _pBuffer[_length] = '\0';
-
-                // 늘리지 못하면 여기서 끝낸다. 실패를 확인하지 않으면 `available` 이 그대로라, 같은 크기로 다시 포맷하고
-                // 다시 늘리려는 루프가 끝없이 돈다.
-                if ( ensureCapacity( available ) == false )
-                    return *this;
-
-                available = _capacity - _length;
-            }
+            ensureCapacity( result.getRequiredLength() );
+            const FormatResult retried = formatInto( _pBuffer + _length, _capacity - _length, format, args... );
+            _length += retried.getLength();
+            return *this;
         }
 
         /** @brief 널 종료 C 문자열 포인터를 반환합니다. */
@@ -289,25 +245,33 @@ namespace sw
         }
 
     private:
-        /** @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다). 할당이 실패하면 false 이고 버퍼는 그대로입니다. */
-        [[nodiscard]] SW_NOINLINE bool growCapacity( uint32 requiredCapacity )
+        /**
+         * @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다).
+         * @details 길이가 `uint32` 라 4 GiB 를 넘거나 할당이 실패하면 멈춘다. 멈춤 보고는 stderr 에 먼저 쓰므로, 로거가 이 클래스를 다시 써서
+         *          또 실패해도 첫 줄은 남는다.
+         */
+        SW_NOINLINE void growCapacity( size_t requiredCapacity )
         {
-            uint32 newCapacity = MathUtil::max( _capacity * 2, 32u );
+            constexpr size_t kMaxCapacity = std::numeric_limits<uint32>::max();
+            if ( requiredCapacity > kMaxCapacity )
+                SW_LOW_LEVEL_FATAL( "StringBuilder: %zu bytes exceed the uint32 length limit", requiredCapacity );
+
+            size_t newCapacity = MathUtil::max( static_cast<size_t>( _capacity ) * 2, size_t{ 32 } );
             while ( newCapacity < requiredCapacity )
             {
                 newCapacity *= 2;
             }
+            newCapacity = MathUtil::min( newCapacity, kMaxCapacity );
 
             MemoryBlock newBuffer = MemoryBlock::allocate( newCapacity * sizeof( utf8 ) );
             if ( newBuffer.isValid() == false )
-                return false;
+                SW_LOW_LEVEL_FATAL( "StringBuilder: failed to allocate %zu bytes", newCapacity );
 
             Memory::copy( newBuffer.get(), _pBuffer, _length + 1 );
 
             _dynamicBuffer = std::move( newBuffer ); // 옛 힙 버퍼는 여기서 풀린다
             _pBuffer       = _dynamicBuffer.getAs<utf8>();
-            _capacity      = newCapacity;
-            return true;
+            _capacity      = static_cast<uint32>( newCapacity );
         }
 
         /**

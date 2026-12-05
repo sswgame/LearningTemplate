@@ -13,8 +13,11 @@
 | 게임 시간 쿨다운 · 지속 · 반복 간격 | `Countdown` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown` | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 초당 분수 비율 → 정수 발생 | `RateAccumulator` | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 1 ) x -= 1` |
-| 길이를 아는 글 | `fixed_string` + `formatstring` | Core/String/fixed_string.h | 래퍼 함수, 길이를 아는데 `StringBuilder` |
-| 길이를 모르는 글 · 정체성 글 | `StringBuilder` | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기 |
+| 길이를 아는 글 | `fixed_string`(`assignFormat` · `appendFormat`, 넘치면 멈춤) | Core/String/fixed_string.h | `formatstring( x.data(), x.capacity() + 1, … )` 용량 짝짓기, 래퍼 함수, 길이를 아는데 `StringBuilder` |
+| 잘라도 되는 글(로그 백엔드처럼 경고가 재귀하는 곳) | `fixed_string::assignTruncated` · `appendTruncated` | Core/String/fixed_string.h | 기본 대입 · 이어 붙이기의 잘림에 기대기 |
+| 버퍼에 서식 쓰기 | `formatInto` → `[[nodiscard]] FormatResult`(쓴 길이 · 드는 길이 · 잘림) | Core/String/formatString.h | 결과를 버리는 `formatstring`, 쓰고 나서 `strlen` 으로 길이 다시 재기 |
+| UTF-8 글자 경계에서 자르기 | `StringUtil::floorToUTF8Boundary` | Core/String/StringUtil.h | 이어지는 바이트(10xxxxxx)를 세는 손 루프 |
+| 길이를 모르는 글 · 정체성 글 | `StringBuilder`(힙으로 자람, 늘리기 실패는 멈춤) | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기 |
 | 글 나누기 · 잇기 | `StringUtil`(`takeToken` · `trySplitOnce` · `join`) | Core/String/StringUtil.h | 파일마다 손 파서 |
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |

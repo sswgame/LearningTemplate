@@ -56,7 +56,7 @@
     "Source/Core/Serialization/VarIntUtil.h": {"integer": 2, "hex": 5},
     "Source/Core/Spatial/BVHTree3D.cpp": {"minus-one": 1},
     "Source/Core/Spatial/SpatialHashGrid2D.h": {"minus-one": 2},
-    "Source/Core/String/StringBuilder.h": {"integer": 3},
+    "Source/Core/String/StringBuilder.h": {"integer": 2},
     "Source/Core/String/StringUtil.cpp": {"minus-one": 4, "integer": 7, "hex": 36},
     "Source/Core/String/StringUtil.h": {"minus-one": 2, "integer": 4, "hex": 10},
     "Source/Core/String/fixed_string.h": {"hex": 2},

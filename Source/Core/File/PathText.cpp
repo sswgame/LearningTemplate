@@ -163,7 +163,7 @@ namespace sw
         }
 
         StringBuilder<constant::buffer::kMax512> sb;
-        (void)sb.ensureCapacity( static_cast<uint32>( r.size() + 1 + rel.size() ) ); // 미리 잡기일 뿐이다 — 못 잡으면 append 가 저마다 다시 잡는다
+        sb.ensureCapacity( r.size() + 1 + rel.size() );
         for ( const utf8 ch : r )
         {
             sb.append( ( ch == '\\' ) ? '/' : ch );
