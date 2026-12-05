@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

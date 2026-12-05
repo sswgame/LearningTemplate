@@ -10,7 +10,7 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreChannel.h"

@@ -10,7 +10,7 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Scene/SceneSubsystem.h"

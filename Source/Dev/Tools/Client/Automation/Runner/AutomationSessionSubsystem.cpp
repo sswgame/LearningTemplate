@@ -30,6 +30,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/RHI/RHI.h"
@@ -37,7 +38,6 @@
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/IGameRestarter.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"

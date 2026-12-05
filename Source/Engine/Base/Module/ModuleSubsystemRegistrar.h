@@ -1,5 +1,5 @@
 /**
- * @file Engine/Module/ModuleSubsystemRegistrar.h
+ * @file ModuleSubsystemRegistrar.h
  * @brief 모듈 이미지가 범위가 서기 전에(정적 초기화) 미리 적어 두는 서브시스템 등록입니다 — 모듈을 올릴 때 그 모듈의 자식 범위에 서고, 내리기 전에 함께 걷힙니다.
  * @details 언리얼은 모듈이 올라오면 그 모듈의 `UEngineSubsystem` · `UGameInstanceSubsystem` 클래스를 훑어 컬렉션에 더하고, 내릴 때 뺀다. 여기서는 클래스 순회 대신
  *          링크 때 목록(`getChain`)에 달린 등록자를 모듈을 올린 쪽(`engine::registerModuleTypes`)이 걷어 `ModuleRegistrationHostSubsystem` 에 넘긴다 — 타입 ·

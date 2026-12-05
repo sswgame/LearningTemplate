@@ -8,8 +8,8 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
