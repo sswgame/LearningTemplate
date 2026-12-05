@@ -10,9 +10,9 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 게임 시간 쿨다운 · 지속 · 반복 간격 | `Countdown` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프 |
+| 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
-| 실제 시간 간격(입력 · UI) | `RealCountdown` | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
+| 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 초당 분수 비율 → 정수 발생 | `RateAccumulator` | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 1 ) x -= 1` |
 | 길이를 아는 글 | `fixed_string` + `formatstring` | Core/String/fixed_string.h | 래퍼 함수, 길이를 아는데 `StringBuilder` |
 | 길이를 모르는 글 · 정체성 글 | `StringBuilder` | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기 |
