@@ -7,6 +7,7 @@ cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
-from lint.rules.cpp_style import (find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+from lint.rules.cpp_style import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                   find_loop_brace_problems, find_range_check_problems, find_statement_end)
 from lint.rules.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
                                   find_property_ctor_problems, inspect_property_ctor_constants)
@@ -233,6 +234,24 @@ class FacilityBanTest(unittest.TestCase):
                           "        key = tpl.substr( keyEnd, close - keyEnd );\n        keyEnd = close + 1;\n    }\n"
                           "    for ( const string_view line : StringUtil::split( text, \"\\n\" ) )\n    {\n        use( line );\n    }\n    sw::optional<int32> o;\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
+    def test_banned_call_first_letter_filter_matches_plain_pattern(self) -> None:
+        # 첫 글자로 거른 BANNED_CALL 이 거르기 전 꼴과 같은 자리 · 갈래를 내는가. 겹칠 만한 이름(std:: 뒤 C 함수, 멤버 호출, 붙은 낱말)을 섞는다.
+        plain = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+                           r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
+                           r"|(?P<async>async\b)|(?P<optional>optional\b)"
+                           r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
+                           r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()"
+                           r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
+                           r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
+                           r"|(?P<new>new\s+(?!\()[A-Za-z_:]))")
+        code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
+                " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f );"
+                " LoadLibraryW( n ); dlsym( h ); calloc( 1, 2 ); new Foo; new ( p ) Foo; renew Foo; assert( x ); secure_getenv( \"B\" ); atoll( s );"
+                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::async( f ); std::scoped_lock l; mystd::list<int> q;")
+        list_expected = [(match.start(), match.lastgroup) for match in plain.finditer(code)]
+        self.assertEqual([(match.start(), match.lastgroup) for match in BANNED_CALL.finditer(code)], list_expected)
+        self.assertGreater(len(list_expected), 20)
 
 
 if __name__ == "__main__":

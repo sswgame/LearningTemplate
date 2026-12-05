@@ -81,12 +81,12 @@ from __future__ import annotations
 import functools
 import re
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Iterable, Iterator, Mapping
 
 from common.git import search_tracked_files
 from common.paths import is_test_path, to_source_form
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
-from lint.class_members import ClassInfo, collect_classes
+from lint.class_members import ClassInfo, collect_classes, is_constructor_head
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope
@@ -195,6 +195,23 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative:
     return problems
 
 
+def find_after_word(text: str, word: str, tail: re.Pattern[str], excluded_before: str = "") -> Iterator[re.Match[str]]:
+    """
+    @p text 에서 낱말 머리의 @p word(앞 글자가 낱말 글자도 @p excluded_before 도 아니다) 바로 뒤에 @p tail 이 맞는 자리마다 tail 의 매치를 앞에서부터 겹치지 않게 낸다.
+    `re.finditer(r"\b" + re.escape(word) + 꼬리)` 와 같은 자리다. 이름마다 정규식을 지으면 파일당 6 번쯤 컴파일한다.
+    """
+    start = text.find(word)
+    while start >= 0:
+        before = text[start - 1] if start > 0 else ""
+        match = None if before and (before.isalnum() or before == "_" or before in excluded_before) else tail.match(text, start + len(word))
+        if match is not None:
+            yield match
+        start = text.find(word, match.end() if match is not None else start + 1)
+
+
+BIT_WIDTH_TAIL = re.compile(r"\s*:\s*\d")
+DEFAULT_VALUE_TAIL = re.compile(r"\s*(?:\{(.*)\}|=(.*))\s*$")
+CALL_TAIL = re.compile(r"\s*\(")
 CONSTANT_PART = re.compile(r"\b\d[\w.']*|\"[^\"\n]*\"|\b(?:\w+::)+\w+\b|\b(?:static_cast|reinterpret_cast)\s*<[^<>]*>|\b(?:true|false|nullptr|SW_TRUE|SW_FALSE)\b")
 INIT_ENTRY = re.compile(r"\s*([\w:]+(?:<[^<>;{}]*>)?)\s*([{(])")
 
@@ -213,9 +230,9 @@ def find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
             continue
         declaration = strip_member_prefix(statement)
         name = public_field_name(declaration)
-        if name is None or re.search(r"\b" + re.escape(name) + r"\s*:\s*\d", declaration):
+        if name is None or next(find_after_word(declaration, name, BIT_WIDTH_TAIL), None):
             continue
-        default = re.search(r"\b" + re.escape(name) + r"\s*(?:\{(.*)\}|=(.*))\s*$", declaration)
+        default = next(find_after_word(declaration, name, DEFAULT_VALUE_TAIL), None)
         fields[name] = None if default is None else (default.group(1) if default.group(1) is not None else default.group(2))
     return fields
 
@@ -247,7 +264,7 @@ def find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConst
     """생성자 초기화 목록이 칸에 상수를 넣는 자리. `.cpp` 의 `X::X(` 와 @p class_names(이 파일의 클래스)의 `X(` 를 본다."""
     list_open = [(match.group(1), match.end()) for match in QUALIFIED_CTOR.finditer(code)]
     for name in class_names:
-        list_open += [(name, match.end()) for match in re.finditer(r"(?<![\w~.>:])" + re.escape(name) + r"\s*\(", code)]
+        list_open += [(name, match.end()) for match in find_after_word(code, name, CALL_TAIL, "~.>:")]
     result: list[CtorConstant] = []
     for name, open_end in list_open:
         colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
@@ -324,6 +341,7 @@ def find_anonymous_namespace_problems(code: str) -> list[tuple[int, str]]:
     return problems
 
 
+STATIC_TYPE_CTOR_PREFIX = re.compile(r"(?:explicit\s+|constexpr\s+)*~?")
 TYPE_OPEN = re.compile(r"(?<![\w<,])(class|struct)\s+(?:SW_\w+\s+)?(\w+)\s*(?:final\s*)?(?::(?!:)[^{;]*)?\{")
 
 
@@ -372,7 +390,7 @@ def collect_static_only_types(code: str) -> tuple[dict[str, tuple[int, list[str]
                 continue
             if text.startswith(("constexpr", "inline constexpr", "struct ", "class ", "union ")):
                 continue
-            if re.match(r"(?:explicit\s+|constexpr\s+)*~?" + re.escape(name) + r"\s*\(", text) or "= delete" in text or re.match(r"[A-Z][A-Z0-9_]+\s*\(", text):
+            if is_constructor_head(text, name, STATIC_TYPE_CTOR_PREFIX) or "= delete" in text or re.match(r"[A-Z][A-Z0-9_]+\s*\(", text):
                 continue
             is_static_only = False
             break
@@ -722,14 +740,16 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 
 
 # 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
-BANNED_CALL = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+# 머리의 앞보기는 갈래들의 첫 글자 모음이다. 자리마다 뒤보기 갈래를 다 돌기 전에 한 글자로 걸러 파일당 5.7 -> 0.5 ms 다. 갈래를 더하면 첫 글자도 넣는다
+# (`test_cpp_style` 이 옛 꼴과 결과를 견준다).
+BANNED_CALL = re.compile(r"(?=[acdfgLmnprsvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
                          r"|(?P<async>async\b)|(?P<optional>optional\b)"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
-                         r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()"
-                         r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
+                         r"|(?<![\w.>])(?:(?P<getenv>(?:secure_)?getenv\s*\()|(?P<atoi>ato(?:i|l|ll|f)\s*\()"
+                         r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
-                         r"|(?P<new>new\s+(?!\()[A-Za-z_:]))")
+                         r"|(?P<new>new\s+(?!\()[A-Za-z_:])))")
 BANNED_FACILITY = {
     "function": ("std::function", "Delegate · MulticastDelegate"),
     "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
