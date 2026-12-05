@@ -82,6 +82,10 @@ namespace sw
         if ( listSource.empty() )
             return {};
         const uint32 skeletonID = listSource[0]._skeletonID;
+        // 소켓 부품은 `prepareSource` 가 소켓 본 가중치 1 로 묶으므로 스킨이 있는 쪽이다.
+        const auto isSkinned = []( const MeshMergeSource& source )
+        { return source._socketBone.has_value() || source._pGeometry->_listSkin.empty() == false; };
+        bool bFirstSkinned = false;
         for ( const MeshMergeSource& source : listSource )
         {
             if ( source._pGeometry == nullptr || source._pGeometry->isValid() == false )
@@ -89,6 +93,11 @@ namespace sw
             // 애니메이션 단위가 다르면 포즈 버퍼가 다르므로 한 형상으로 그릴 수 없다.
             if ( source._skeletonID != skeletonID )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a merge part belongs to another skeleton (animation unit); parts merge within one unit only", source._name.c_str() } );
+            // 섞으면 `appendGeometry` 가 스킨 없는 부품에 가중치 0 을 채워 그 정점이 스키닝에서 원점으로 접힌다(`CharacterMeshUtil::mergeMeshes` 와 같은 거절).
+            if ( &source == &listSource[0] )
+                bFirstSkinned = isSkinned( source );
+            else if ( isSkinned( source ) != bFirstSkinned )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "merge parts mix skinned and unskinned geometry", source._name.c_str() } );
         }
         outMerged._skeletonID = skeletonID;
 

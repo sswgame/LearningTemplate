@@ -53,7 +53,7 @@ namespace sw
          *          몇 바이트짜리 망가진 입력이 수백 MB 를 잡고 초기화하게 만들지 못합니다(야간 퍼저 `Compression` 대상의 타임아웃:
          *          81 바이트 입력이 620 MB 를 요구했다). 팽창률은 포맷마다 달라서 코덱만 답할 수 있으므로 순수 가상입니다 —
          *          "모르면 무한대" 같은 기본 구현을 두면 그 코덱으로 적힌 스트림은 다시 헤더 값을 그대로 믿게 됩니다.
-         *          compressedSize 는 메모리에 올라온 버퍼의 크기라 팽창률(최대 2^15)을 곱해도 64 비트를 넘지 않습니다.
+         *          팽창률을 곱하는 구현은 `scaleBound` 를 쓴다. size_t 가 32 비트인 대상(Android armv7 · 웹)에서는 압축 몇 MB 에 곱이 감겨 작은 상한이 나온다.
          */
         virtual size_t decompressBound( size_t compressedSize ) const = 0;
 
@@ -88,5 +88,9 @@ namespace sw
                                  void*       pDestination,
                                  size_t      destinationCapacity,
                                  size_t&     outUncompressedSize ) = 0;
+
+    protected:
+        /** @brief @p count * @p ratio 입니다. size_t 를 넘으면 size_t 최댓값으로 멈춥니다(상한이 감겨 작아지면 그 상한을 믿는 할당 · 검사가 틀린다). */
+        static constexpr size_t scaleBound( size_t count, size_t ratio ) { return ratio != 0 && count > ~size_t{ 0 } / ratio ? ~size_t{ 0 } : count * ratio; }
     };
 } // namespace sw

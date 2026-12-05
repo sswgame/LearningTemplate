@@ -108,24 +108,24 @@ namespace sw
         }
     } // namespace
 
-    bool MeleeSweepHistory::containsSphere( const SweepRecord& record, const float3& center, float32 radius )
+    bool MeleeSweepHistory::tryFindCoveringSegment( const SweepRecord& record, const float3& center, float32 radius, float3& outFrom, float3& outTo )
     {
         const float32 reach        = record._params._radius + radius + kClaimToleranceMeters;
         const float32 reachSquared = reach * reach;
-        if ( record._listPrevious.size() == record._listCurrent.size() )
+        bool          bFound       = false;
+        MeleeHit::forEachBladeSegment( record._listPrevious, record._listCurrent, [&]( const float3& from, const float3& to )
         {
-            for ( size_t pointIndex = 0; pointIndex < record._listCurrent.size(); ++pointIndex )
-            {
-                if ( computeDistanceSquaredToSegment( center, record._listPrevious[pointIndex], record._listCurrent[pointIndex] ) <= reachSquared )
-                    return true;
-            }
-        }
-        if ( record._listCurrent.size() >= 2 )
-            return computeDistanceSquaredToSegment( center, record._listCurrent.front(), record._listCurrent.back() ) <= reachSquared;
-        return false;
+            if ( bFound || computeDistanceSquaredToSegment( center, from, to ) > reachSquared )
+                return;
+            bFound  = true;
+            outFrom = from;
+            outTo   = to;
+        } );
+        return bFound;
     }
 
-    MeleeClaimResult MeleeSweepHistory::verify( uint64 attackerID, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius, MeleeHitParams* pOutParams ) const
+    const MeleeSweepHistory::SweepRecord* MeleeSweepHistory::findMatchingRecord( uint64 attackerID, const MeleeHitClaim& claim, const float3& targetCenter,
+                                                                                 float32 targetRadius, MeleeClaimResult& outResult ) const
     {
         bool bAnySweep = false;
         for ( const SweepRecord& record : _listRecord )
@@ -134,33 +134,63 @@ namespace sw
             if ( record._attackerID != attackerID || distance > kClaimSlackSteps )
                 continue;
             bAnySweep = true;
-            if ( containsSphere( record, targetCenter, targetRadius ) == false )
+            float3 from;
+            float3 to;
+            if ( tryFindCoveringSegment( record, targetCenter, targetRadius, from, to ) == false )
                 continue;
-            if ( pOutParams != nullptr )
-                *pOutParams = record._params;
-            return MeleeClaimResult::Confirmed;
+            outResult = MeleeClaimResult::Confirmed;
+            return &record;
         }
-        return bAnySweep ? MeleeClaimResult::OutOfBlade : MeleeClaimResult::NoSweep;
+        outResult = bAnySweep ? MeleeClaimResult::OutOfBlade : MeleeClaimResult::NoSweep;
+        return nullptr;
+    }
+
+    MeleeClaimResult MeleeSweepHistory::verify( uint64 attackerID, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius, MeleeHitParams* pOutParams ) const
+    {
+        MeleeClaimResult         result  = MeleeClaimResult::NoSweep;
+        const SweepRecord* const pRecord = findMatchingRecord( attackerID, claim, targetCenter, targetRadius, result );
+        if ( pRecord != nullptr && pOutParams != nullptr )
+            *pOutParams = pRecord->_params;
+        return result;
     }
 
     MeleeClaimResult MeleeSweepHistory::claimHit( GameObject& attacker, GameObject& target, const MeleeHitClaim& claim, const float3& targetCenter, float32 targetRadius,
                                                   vector<GameObjectHandle>& inoutListHitTarget ) const
     {
-        MeleeHitParams         params;
-        const MeleeClaimResult result = verify( attacker.getObjectID(), claim, targetCenter, targetRadius, &params );
-        if ( result != MeleeClaimResult::Confirmed )
+        MeleeClaimResult         result  = MeleeClaimResult::NoSweep;
+        const SweepRecord* const pRecord = findMatchingRecord( attacker.getObjectID(), claim, targetCenter, targetRadius, result );
+        if ( pRecord == nullptr )
             return result;
         const GameObjectHandle handle = target.getHandle();
         if ( VectorUtil::contains( inoutListHitTarget, handle ) )
             return result; // 창에서 이미 맞았다 — 서버 스윕이 먼저 닿았다
         inoutListHitTarget.push_back( handle );
-        HitInfo hit;
-        hit._pInstigator = &attacker;
-        hit._kind        = params._kind;
-        hit._point       = targetCenter;
-        hit._damage      = params._damage;
-        hit._impulse     = params._impulse;
-        hit._bIs2D       = params._bIs2D;
+
+        const MeleeHitParams& params = pRecord->_params;
+        float3                from;
+        float3                to;
+        (void)tryFindCoveringSegment( *pRecord, targetCenter, targetRadius, from, to ); // 인정한 기록이라 덮는 토막이 있다
+        // 맞음은 스윕과 같이 `makeHitInfo` 가 만든다(히트 존 · 배율 · 방향). 바디는 덮은 토막을 지금 씬에 다시 쓸어 표적의 것을 고르고,
+        // 되감은 자리와 지금 바디가 어긋나 못 찾으면 바디 없는 맞음이다(존 없음, 배율 1).
+        CharacterRayHit rayHit;
+        rayHit._pObject = &target;
+        rayHit._point   = targetCenter;
+        rayHit._bIs2D   = params._bIs2D;
+        if ( const GameObjectManager* pManager = attacker.getManager() )
+        {
+            vector<CharacterRayHit> listRayHit;
+            (void)CharacterRayHit::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, listRayHit );
+            for ( const CharacterRayHit& swept : listRayHit )
+            {
+                if ( swept._pObject == &target )
+                {
+                    rayHit = swept;
+                    break;
+                }
+            }
+        }
+        HitInfo hit = CharacterRayHit::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
+        hit._kind   = params._kind;
         CharacterRayHit::deliverHit( target, hit );
         return result;
     }

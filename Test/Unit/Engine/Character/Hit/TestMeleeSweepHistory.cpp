@@ -1,9 +1,11 @@
 #include "pch.h"
 
+#include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -115,6 +117,44 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitAddsTheTargetOncePerWindow )
     vector<GameObjectHandle> listOther;
     SW_EXPECT_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 9.0f, 0.0f }, 0.4f, listOther ) == MeleeClaimResult::OutOfBlade );
     SW_EXPECT_TRUE( listOther.empty() );
+}
+
+/**
+ * @brief [MeleeSweepHistoryTest] 인정된 주장의 맞음은 스윕과 같은 `makeHitInfo` 로 만든다(덮은 토막의 방향 · 히트 존 · 기록의 이름과 피해)
+ * @details 물리 씬이 없어 바디를 못 찾으므로 존은 비고 배율은 1 이다. 변이: `claimHit` 이 `HitInfo` 를 손으로 채우면 방향이 0 이라 진다.
+ */
+SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
+{
+    MeleeSweepHistoryTestRig rig;
+    GameObject*              pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
+    GameObject*              pTarget   = rig._manager.createGameObject( hashed_string( "Target" ) );
+    MeleeHitParams           params;
+    params._kind   = hashed_string( "Slash" );
+    params._radius = 0.2f;
+    params._damage = 7.0f;
+    params._step   = MeleeSweepHistoryTestRig::kStep;
+    const vector<float3> listPrevious;
+    vector<float3>       listCurrent;
+    listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
+    listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
+    rig._ledger.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
+
+    HitInfo            received;
+    uint32             hitCount = 0;
+    const Subscription subscription = pTarget->getOrCreateEvents()._hitReceived.add( [&received, &hitCount]( const HitInfo& hit )
+    {
+        received = hit;
+        ++hitCount;
+    } );
+    vector<GameObjectHandle> listHitTarget;
+    const MeleeHitClaim      claim{ MeleeSweepHistoryTestRig::kStep, 3 };
+    SW_REQUIRE_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_REQUIRE_EQUAL( 1u, hitCount );
+    SW_EXPECT_TRUE( received._pInstigator == pAttacker );
+    SW_EXPECT_TRUE( received._kind == hashed_string( "Slash" ) );
+    SW_EXPECT_NEAR( 7.0f, received._damage, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, received._direction._x, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, received._damageMultiplier, 1e-5f );
 }
 
 /** @brief [MeleeSweepHistoryTest] 주장의 전송 형식이 값을 그대로 옮기고, 모자란 바이트는 거절한다. */

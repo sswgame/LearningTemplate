@@ -123,6 +123,24 @@ SW_TEST_CASE( CompressionCodecTest, CodecsRejectSizesTheirLibraryCannotHold )
 }
 
 /**
+ * @brief [CompressionCodecTest] 해제 상한은 size_t 를 넘으면 최댓값으로 멈추고 감기지 않는다
+ * @details 32 비트 size_t 대상(Android armv7 · 웹)에서는 압축 몇 MB 에 곱이 넘친다. 이 호스트의 size_t 끝 근처 크기로 같은 넘침을 만든다.
+ *          변이: `decompressBound` 가 `scaleBound` 대신 그냥 곱하면 감긴 작은 값이 나와 진다.
+ */
+SW_TEST_CASE( CompressionCodecTest, DecompressBoundSaturatesInsteadOfWrapping )
+{
+    sw::LZ4CompressionCodec  lz4;
+    sw::ZstdCompressionCodec zstd;
+    sw::ZlibCompressionCodec zlib;
+    const size_t             maxSize = ~size_t{ 0 };
+    for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &lz4 ), static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
+    {
+        SW_EXPECT_TRUE_MSG( pCodec->decompressBound( maxSize / 2 ) == maxSize, pCodec->getCodecName() );
+        SW_EXPECT_TRUE_MSG( pCodec->decompressBound( 1024 ) >= 1024, pCodec->getCodecName() );
+    }
+}
+
+/**
  * @brief [CompressionCodecTest] zlib 은 잘린 입력 · 모자란 대상 버퍼 · 모자란 압축 버퍼를 실패로 알린다
  * @details 코덱은 `compress2` · `uncompress` 대신 같은 일을 `z_stream` 으로 한다(할당 함수를 sw 할당자로 주기 위해). 두 함수가 실패로 알리던 경우가
  *          그대로 실패여야 한다 — 잘린 팩 항목을 성공으로 읽으면 뒷부분이 0 인 자산이 올라온다.

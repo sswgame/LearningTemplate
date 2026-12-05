@@ -502,8 +502,14 @@ namespace sw
 
     void ConditionExpr::appendCompare( CompareOp op, float64 number )
     {
+        // 빈 식은 스택에 값이 없다. 평가가 빈 식에 주는 값(1)을 먼저 올려야 비교가 스택 밑을 읽지 않는다.
         ConditionInstruction push;
         push._opCode = ConditionOpCode::PushNumber;
+        if ( _listInstruction.empty() )
+        {
+            push._number = 1.0;
+            _listInstruction.push_back( push );
+        }
         push._number = number;
         _listInstruction.push_back( push );
         ConditionInstruction compare;
