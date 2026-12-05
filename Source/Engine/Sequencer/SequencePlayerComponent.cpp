@@ -33,7 +33,7 @@ namespace sw
     {
         struct SequencePlayerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SEQP" };
+            static constexpr FormatDesc kStateFormat{ "SEQP", 1 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`)
             /** @brief 되돌릴 값 하나의 가장 작은 바이트입니다(채널 값 · 번호 · 깃발 둘). */
             static constexpr uint32 kMinRestoreEntryBytes = static_cast<uint32>( sizeof( float32 ) * kSequenceMaxChannelCount + sizeof( uint32 ) + 2 );
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
@@ -55,7 +55,8 @@ namespace sw
         , _bAllowFastForward{ SW_FALSE }
         , _bFastForwardHeld{ SW_FALSE }
         , _bTimelineOnly{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bRemoteDriven{ SW_FALSE }
+        , _bSkipRequested{ SW_FALSE }
         , _hudHide{}
         , _cutsceneLayer{}
         , _cutsceneBlock{}
@@ -125,14 +126,13 @@ namespace sw
         if ( _player.isPlaying() == false )
             return;
         // 시작과 같은 검사다. 지면 틀지 않는다(바인딩이 빈 채 잇는 길은 없다).
-        if ( validateBindings() == false || _player.setPlayRate( _playRate ) == false || validateConfine() == false )
+        if ( validateBindings() == false || _player.setPlayRate( _playRate ) == false || _player.setFramesPerSecond( _framesPerSecond ) == false || validateConfine() == false )
         {
             _player.stop();
             _state._listRestore.clear();
             _state._bRestoreCaptured = SW_FALSE;
             return;
         }
-        _player.setFramesPerSecond( _framesPerSecond );
         _player.setLoopMode( _loopMode );
         acquireCutsceneParams();
         // 구간 없는 시작 갱신이다. 지난 이벤트는 키 전에 이미 쐈으니 다시 쏘지 않고, 덮는 컷 · 구간 · 스폰은 지금 프레임으로 다시 세운다.
@@ -165,10 +165,15 @@ namespace sw
     {
         if ( _sequencePath.empty() )
             return;
-        // 쥔 것(스폰 · 구간)은 지금 시퀀스의 항목 번호로 기억했다 — 시퀀스를 바꾸기 전에 거둔다.
-        endPlayback( SequenceHistoryKind::Stopped );
-        if ( _player.loadFromAsset( AssetID{ _sequencePath } ) == false )
-            SW_LOG_WARNING_ID( "SequencePlayer.SequenceCouldNotLoaded", "Sequence '%#' could not be loaded - '%#' plays nothing", _sequencePath.c_str(), getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+        // 못 읽으면 지금 시퀀스와 재생을 그대로 둔다(읽기 실패가 도는 재생을 끊지 않는다).
+        SequenceAsset asset;
+        if ( asset.loadFromAsset( AssetID{ _sequencePath } ) == false )
+        {
+            SW_LOG_WARNING_ID( "SequencePlayer.SequenceCouldNotLoaded", "Sequence '%#' could not be loaded - '%#' keeps its current sequence", _sequencePath.c_str(),
+                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+            return;
+        }
+        setSequence( asset ); // 쥔 것(스폰 · 구간)은 지금 시퀀스의 항목 번호로 기억했으니 바꾸기 전에 끝낸다
     }
 
     void SequencePlayerComponent::onEndPlay()
@@ -230,10 +235,9 @@ namespace sw
         endPlayback( SequenceHistoryKind::Stopped );
         if ( _bTimelineOnly == SW_FALSE && validateBindings() == false )
             return;
-        // 속도 0 은 데이터 결함이다 — 오류를 남기고 틀지 않는다(1 배속으로 돌아가는 길은 없다).
-        if ( _player.setPlayRate( _playRate ) == false || validateConfine() == false )
+        // 속도 · fps 가 0 이하면 데이터 결함이다. 오류를 남기고 틀지 않는다(기본값으로 도는 길은 없다).
+        if ( _player.setPlayRate( _playRate ) == false || _player.setFramesPerSecond( _framesPerSecond ) == false || validateConfine() == false )
             return;
-        _player.setFramesPerSecond( _framesPerSecond );
         _player.setLoopMode( _loopMode );
         if ( _bTimelineOnly == SW_FALSE )
             acquireCutsceneParams();
@@ -264,6 +268,23 @@ namespace sw
         applyTimeline( _player.skipToEnd() );
         endPlayback( SequenceHistoryKind::Finished );
         return true;
+    }
+
+    bool SequencePlayerComponent::requestSkip()
+    {
+        if ( _player.isPlaying() == false )
+            return false;
+        if ( _bRemoteDriven == SW_FALSE )
+            return skipToEnd();
+        _bSkipRequested = SW_TRUE;
+        return true;
+    }
+
+    bool SequencePlayerComponent::consumeSkipRequest()
+    {
+        const bool bRequested = _bSkipRequested == SW_TRUE;
+        _bSkipRequested       = SW_FALSE;
+        return bRequested;
     }
 
     bool SequencePlayerComponent::setPlayRate( float32 playRate )
@@ -359,7 +380,14 @@ namespace sw
             bHeld = bHeld || pInputMap->isActionDown( hashed_string( SequencePlayerComponentInternal::kFastForwardAction ) );
         }
         if ( _bSkippable == SW_TRUE && bSkip )
-            return true;
+        {
+            if ( _bRemoteDriven == SW_FALSE )
+                return true;
+            _bSkipRequested = SW_TRUE;
+        }
+        // 원격 재생의 상태는 서버 것이다. 로컬 입력은 건너뛰기 요청만 남기고 속도를 바꾸지 않는다(언리얼 컷씬 스킵도 서버 권한 RPC 다).
+        if ( _bRemoteDriven == SW_TRUE )
+            return false;
         bHeld = bHeld && _bAllowFastForward == SW_TRUE;
         if ( bHeld == ( _bFastForwardHeld == SW_TRUE ) )
             return false;
@@ -427,6 +455,7 @@ namespace sw
         const bool bWasPlaying = _player.isPlaying() || kind == SequenceHistoryKind::Finished;
         const bool bHoldsState = _state._listSpawned.empty() == false || _state._listSpan.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
                                  _hudHide.isActive() || _state._cameraCut.isActive();
+        _bSkipRequested = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
         if ( bWasPlaying == false && bHoldsState == false )
             return;
         if ( _bTimelineOnly == SW_TRUE )
@@ -468,7 +497,7 @@ namespace sw
         // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
         if ( kind != SequenceHistoryKind::Finished )
             _player.stop();
-        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _framesPerSecond, _state._listSpan );
+        SequenceTimelineUtil::releaseSpans( pManager, asset, view, _player.getFramesPerSecond(), _state._listSpan );
         SequenceTimelineUtil::releaseSpawns( pManager, _state._listSpawned );
         // 카메라 컷은 컷 구간이 끝나야 해제되므로, 구간 안에서 끝나면 여기서 해제한다(게임 카메라가 원래 규칙으로 돌아간다).
         _state._cameraCut.reset();
@@ -565,7 +594,7 @@ namespace sw
     {
         if ( inoutListSignal.empty() )
             return;
-        const float32             secondsPerFrame = _framesPerSecond > 0.0f ? 1.0f / _framesPerSecond : 0.0f;
+        const float32             secondsPerFrame = 1.0f / _player.getFramesPerSecond(); // 플레이어는 0 이하 fps 를 받지 않는다
         const SequenceBindingView view            = makeBindingView();
         const int32               frame           = _player.getCurrentFrame();
         for ( SequenceCameraSignal& signal : inoutListSignal )
@@ -601,7 +630,7 @@ namespace sw
         SequenceTimelineUtil::applyPlayback( pManager, _player.getAsset(), step, view, _state._cameraCut, &listCrossed );
         SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), *this, _state._listSpawned );
         vector<const SequenceTrackItem*> listEnteredSpan;
-        SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _framesPerSecond, _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
+        SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _player.getFramesPerSecond(), _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
         for ( const SequenceTrackItem* pItem : listEnteredSpan )
         {
             _history.record( SequenceHistoryKind::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );

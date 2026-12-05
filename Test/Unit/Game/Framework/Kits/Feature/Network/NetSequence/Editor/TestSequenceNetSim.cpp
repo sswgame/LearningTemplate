@@ -225,7 +225,8 @@ SW_TEST_CASE( SequenceNetSimTest, ActivatorPlaysRunSideBySide, ._timeout = Durat
     SW_REQUIRE_NOT_NULL( pSecond );
     SequencePlayerComponent* pSecondPlayer = SequenceNetSimGame::findDirector( *pSecond, SequenceNetSimGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pSecondPlayer );
-    SW_EXPECT_TRUE( pSecondPlayer->skipToEnd() );
+    SW_EXPECT_TRUE( pSecondPlayer->requestSkip() ); // 로컬 건너뛰기 입력과 같은 길 — 서버가 끝을 보내야 끝난다
+    SW_EXPECT_TRUE( pSecondPlayer->isPlaying() );
     for ( uint32 tick = 0; tick < 30 && pServerNet->getServer().getActivePlayCount() > 1u; ++tick )
     {
         harness.step();
@@ -270,7 +271,7 @@ SW_TEST_CASE( SequenceNetSimTest, SkipRequestIsCheckedAgainstTheOwningConnection
     // 그 플레이어의 로컬 건너뛰기 — 클라이언트가 요청하고 서버가 소유 연결을 확인해 끝낸다.
     SequencePlayerComponent* pFirstPlayer = SequenceNetSimGame::findDirector( *pFirst, SequenceNetSimGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
-    SW_EXPECT_TRUE( pFirstPlayer->skipToEnd() );
+    SW_EXPECT_TRUE( pFirstPlayer->requestSkip() );
     for ( uint32 tick = 0; tick < 30 && SequenceNetSimGame::isTriggerPlaying( harness.getServer(), SequenceNetSimGame::kPlayerTrigger ); ++tick )
     {
         harness.step();
