@@ -1,5 +1,5 @@
 // 문자열 — StringUtil(대소문자 · 비교 · 분할 · 트림 · UTF-8 검증 · 변환 · CRC32 · 정수 · 실수 · 불리언 · 키=값 파서 · 줄과 열), hashed_string(FName 규칙 · intern 테이블),
-// fixed_string(잘림 · 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 잘림 경고 재진입), StringBuilder(성장 · 이동 · 자기 참조), formatstring(서식 · 자리표 · 큰 실수 · 용량 0).
+// fixed_string(잘림 · 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 잘림 경고 재진입), StringBuilder(성장 · 이동 · 자기 참조), formatstring · formatInto(서식 · 자리표 · 큰 실수 · 용량 0 · 쓴 길이와 잘림).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -770,10 +770,10 @@ SW_TEST_CASE( StringTest, FixedStringComparisonAndOperators )
     sw::fixed_string<64> sum1 = strA + strB;
     SW_EXPECT_EQUAL( sw::string_view( "AlphaBeta" ), sw::string_view( sum1.c_str() ) );
 
-    sw::fixed_string<64> sum2 = strA + "Gamma";
+    const sw::fixed_string<64> sum2{ strA + "Gamma" };
     SW_EXPECT_EQUAL( sw::string_view( "AlphaGamma" ), sw::string_view( sum2.c_str() ) );
 
-    sw::fixed_string<64> sum3 = "Prefix" + strA;
+    const sw::fixed_string<64> sum3{ "Prefix" + strA };
     SW_EXPECT_EQUAL( sw::string_view( "PrefixAlpha" ), sw::string_view( sum3.c_str() ) );
 
     sw::fixed_string<64> mutStr( "Base" );
@@ -1316,26 +1316,93 @@ SW_TEST_CASE( StringTest, FixedStringEraseWithHugeLengthDoesNotWrap )
 }
 
 /**
- * @brief [StringTest] 용량 0 으로 부른 formatstring 이 버퍼 밖에 쓰지 않는지 검증
- * @details 입구의 `SW_ASSERT( capacity > 0 )` 는 Debug 밖에서는 통째로 사라진다.
- *          `capacity` 는 어디서나 `capacity - 1` 로 쓰이므로(남은 자리 계산, 종결자 위치)
- *          가드가 없으면 0 에서 그 뺄셈이 뒤집혀 4,294,967,295 가 되고, 길이 제한 없이 복사한다.
+ * @brief [StringTest] 용량 0 이면 버퍼에 아무것도 쓰지 않고 길이만 잰다(`snprintf( nullptr, 0, … )`)
+ * @details `capacity - 1` 이 0 에서 뒤집히면 4,294,967,295 칸으로 보고 길이 제한 없이 복사한다. 한 칸짜리 힙 버퍼라 넘치면 ASAN 이 잡는다.
  */
 SW_TEST_CASE( StringTest, FormatStringWithZeroCapacityWritesNothing )
 {
-    // 한 칸이면 종결자만 들어간다 — 이쪽은 어느 빌드에서나 측정한다.
-    sw::vector<utf8> oneBuffer( 1, utf8{ 'Z' } );
-    sw::formatstring( oneBuffer.data(), 1, "hello" );
+    sw::vector<utf8>         oneBuffer( 1, utf8{ 'Z' } );
+    const sw::FormatResult oneResult = sw::formatInto( oneBuffer.data(), 1, "hello" );
     SW_EXPECT_EQUAL( utf8{ 0 }, oneBuffer[0] );
+    SW_EXPECT_EQUAL( 0u, oneResult.getLength() );
+    SW_EXPECT_EQUAL( 5u, oneResult.getRequiredLength() );
 
-    // 용량 0 은 Debug 에서 `SW_ASSERT` 가 먼저 울린다 — 단언 가로채기 안에서 불러 그 뒤의 가드까지 지나가게 한다.
-    // 딱 한 칸짜리 힙 버퍼 — 넘치면 ASAN 이 그 자리에서 잡고, 값으로도 드러난다.
-    test::ScopedAssertCapture assertCapture;
-    sw::vector<utf8>          tinyBuffer( 1, utf8{ 'Z' } );
-    sw::formatstring( tinyBuffer.data(), 0, "hello world %#", 42 );
+    sw::vector<utf8>         tinyBuffer( 1, utf8{ 'Z' } );
+    const sw::FormatResult zeroResult = sw::formatInto( tinyBuffer.data(), 0, "hello world %#", 42 );
     SW_EXPECT_EQUAL( utf8{ 'Z' }, tinyBuffer[0] );
-    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
-        SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+    SW_EXPECT_TRUE( zeroResult.isTruncated() );
+    SW_EXPECT_EQUAL( 14u, zeroResult.getRequiredLength() );
+
+    const sw::FormatResult measured = sw::formatInto( nullptr, 0, "%#-%5d", "ab", 7 );
+    SW_EXPECT_EQUAL( 0u, measured.getLength() );
+    SW_EXPECT_EQUAL( 8u, measured.getRequiredLength() );
+}
+
+/**
+ * @brief [StringTest] `formatInto` 결과 — 들어가면 쓴 길이 = 드는 길이, 넘치면 잘림과 다 쓰는 데 드는 길이, 빈 결과는 잘림이 아니다
+ * @details 드는 길이 + 1 칸으로 다시 쓰면 한 번에 다 들어가야 한다(`StringBuilder` 가 이것으로 한 번만 다시 쓴다).
+ *          한 번 잘린 뒤 짧은 값이 남은 몇 바이트에 들어가면 가운데가 빠진 글이 된다 — 잘린 뒤로는 쓰지 않는다.
+ */
+SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
+{
+    sw::fixed_string<sw::constant::buffer::kMax16> text;
+    const sw::FormatResult fitResult = sw::formatInto( text.data(), text.capacity() + 1, "id=%# %#", 42, "ok" );
+    SW_EXPECT_FALSE( fitResult.isTruncated() );
+    SW_EXPECT_EQUAL( 8u, fitResult.getLength() );
+    SW_EXPECT_EQUAL( 8u, fitResult.getRequiredLength() );
+    SW_EXPECT_EQUAL( sw::string_view( "id=42 ok" ), text.view() );
+
+    // 종료 문자를 뺀 칸에 꼭 맞으면 잘림이 아니다.
+    utf8                   arrExact[4]{};
+    const sw::FormatResult exactResult = sw::formatInto( arrExact, 4, "%#", "abc" );
+    SW_EXPECT_FALSE( exactResult.isTruncated() );
+    SW_EXPECT_EQUAL( 3u, exactResult.getLength() );
+
+    const sw::FormatResult emptyResult = sw::formatInto( arrExact, 4, "" );
+    SW_EXPECT_FALSE( emptyResult.isTruncated() );
+    SW_EXPECT_EQUAL( 0u, emptyResult.getLength() );
+    SW_EXPECT_EQUAL( utf8{ 0 }, arrExact[0] );
+
+    // "가"(3 바이트) 가 끝에 걸려 빠지고, 남은 두 바이트에 뒤의 "x" 가 들어가면 안 된다.
+    utf8                   arrSmall[5]{};
+    const sw::FormatResult cutResult = sw::formatInto( arrSmall, 5, "ab%#%#%5d", "가", "x", 7 );
+    SW_EXPECT_TRUE( cutResult.isTruncated() );
+    SW_EXPECT_EQUAL( 2u, cutResult.getLength() );
+    SW_EXPECT_EQUAL( 11u, cutResult.getRequiredLength() );
+    SW_EXPECT_EQUAL( sw::string_view( "ab" ), sw::string_view( arrSmall ) );
+
+    sw::vector<utf8>       retryBuffer( cutResult.getRequiredLength() + 1, utf8{ 0 } );
+    const sw::FormatResult retryResult = sw::formatInto( retryBuffer.data(), static_cast<uint32>( retryBuffer.size() ), "ab%#%#%5d", "가", "x", 7 );
+    SW_EXPECT_FALSE( retryResult.isTruncated() );
+    SW_EXPECT_EQUAL( sw::string_view( "ab가x    7" ), sw::string_view( retryBuffer.data(), retryResult.getLength() ) );
+}
+
+/**
+ * @brief [StringTest] `fixed_string::assignFormat` · `appendFormat` 은 용량 짝짓기 없이 쓰고, 꼭 맞는 길이까지 담는다. `*Truncated` 는 글자 경계에서 자른다
+ * @details 대입은 앞 글보다 짧아도 꼬리를 0 으로 채운다(`data()` 로 직접 쓴 뒤 `size()` 가 맞아야 한다). 넘치는 서식은 멈추므로 여기서 부르지 않는다.
+ */
+SW_TEST_CASE( StringTest, FixedStringFormatAndTruncatedNames )
+{
+    sw::fixed_string<8> text;
+    text.assignFormat( "%#-%#", 1234, "xyz" );
+    SW_EXPECT_EQUAL( sw::string_view( "1234-xyz" ), text.view() );
+
+    text.assignFormat( "%#", 7 );
+    SW_EXPECT_EQUAL( sw::string_view( "7" ), text.view() );
+    SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[2] );
+
+    text.appendFormat( "/%#", 8 );
+    text.appendFormat( "%03d", 5 );
+    SW_EXPECT_EQUAL( sw::string_view( "7/8005" ), text.view() );
+
+    // "가나다" 는 9 바이트 — 8 칸에는 "가나"(6 바이트)까지만 든다.
+    sw::fixed_string<8> cut;
+    cut.assignTruncated( "가나다" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나" ), cut.view() );
+    cut.appendTruncated( "abc" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나ab" ), cut.view() );
+    cut.appendTruncated( "z" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나ab" ), cut.view() );
 }
 
 /**
@@ -1597,13 +1664,13 @@ SW_TEST_CASE( StringTest, FixedStringAndBuilderSelfReference )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> source;
     sw::Memory::copy( source.data(), "hello", 6 ); // ImGui 입력칸처럼 버퍼에 직접 쓴다
-    sw::fixed_string<sw::constant::buffer::kMax64> target = "world";
+    sw::fixed_string<sw::constant::buffer::kMax64> target{ "world" };
     target                                                = source;
     SW_EXPECT_EQUAL( sw::string_view( "hello" ), sw::string_view( target.c_str() ) );
     const sw::fixed_string<sw::constant::buffer::kMax64> copied( source );
     SW_EXPECT_EQUAL( sw::string_view( "hello" ), sw::string_view( copied.c_str() ) );
 
-    sw::fixed_string<sw::constant::buffer::kMax64> selfInsert = "abc";
+    sw::fixed_string<sw::constant::buffer::kMax64> selfInsert{ "abc" };
     selfInsert.insert( 1, selfInsert.c_str() );
     SW_EXPECT_EQUAL( sw::string_view( "aabcbc" ), sw::string_view( selfInsert.c_str() ) );
 
@@ -1710,7 +1777,7 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesOnCharacterBoundary )
  */
 SW_TEST_CASE( StringTest, FixedStringAssignFromItsOwnInterior )
 {
-    sw::fixed_string<sw::constant::buffer::kMax32> text = "abcdef";
+    sw::fixed_string<sw::constant::buffer::kMax32> text{ "abcdef" };
     text                                                = text.c_str() + 2;
     SW_EXPECT_EQUAL( sw::string_view( "cdef" ), sw::string_view( text.c_str() ) );
 
@@ -1771,7 +1838,7 @@ SW_TEST_CASE( StringTest, FixedStringSizeAfterWritingThroughData )
     SW_EXPECT_EQUAL( 4u, text.size() );
 
     text                              = "abcdefgh";
-    const sw::fixed_string<4> shorter = "wx"; // 다른 용량에서 대입
+    const sw::fixed_string<4> shorter{ "wx" }; // 다른 용량에서 대입
     text                              = shorter;
     sw::Memory::copy( text.data(), "12345", 5 );
     SW_EXPECT_EQUAL( 5u, text.size() );
