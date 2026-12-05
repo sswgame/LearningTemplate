@@ -2409,13 +2409,18 @@ namespace sw
 
     void D3D12RHIDevice::writeConstantBufferSlot( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
     {
-        const BufferRecord* const pRecord                     = findBufferRecord( buffer );
-        const uint32              alignedSize                 = pRecord != nullptr ? pRecord->_constantAlignedSize : 0u;
-        const bool                bCannotUpdateConstantBuffer = pRecord == nullptr || pRecord->_pConstantMapped == nullptr || pData == nullptr || offset >= alignedSize;
-        if ( bCannotUpdateConstantBuffer )
+        const BufferRecord* const pRecord = findBufferRecord( buffer );
+        if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr || pRecord->_resource == nullptr || pData == nullptr )
             return;
-        const uint32 copyBytes = MathUtil::min( size, alignedSize - offset ); // 페이지 구간이면 그 칸 안에서 자른다
-        Memory::copy( static_cast<uint8*>( pRecord->_pConstantMapped ) + static_cast<size_t>( slot ) * alignedSize + offset, pData, copyBytes );
+        // 칸 밖 쓰기는 자르지 않고 거절한다(Vulkan 과 같은 검사). 잘라 쓰면 상수 일부만 갱신된 채 그려진다.
+        uint64 writeOffset{ 0 };
+        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_constantAlignedSize, slot, offset, size, pRecord->_resource->GetDesc().Width, writeOffset ) == false )
+        {
+            SW_LOG_ERROR_ID( "D3D12RHIDevice.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes)", slot, offset, size,
+                             pRecord->_constantAlignedSize );
+            return;
+        }
+        Memory::copy( static_cast<uint8*>( pRecord->_pConstantMapped ) + writeOffset, pData, size );
     }
 
     void D3D12RHIDevice::fillConstantBufferSlot()

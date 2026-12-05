@@ -96,6 +96,22 @@ namespace sw
         /** @brief 아직 채울 슬롯이 남은 (버퍼, 오프셋) 수를 반환합니다. */
         uint32 getPendingBufferCount() const;
 
+        /**
+         * @brief 링 칸 @p slot 의 [@p offset, @p offset + @p size) 가 칸(@p slotBytes) 안이고 버퍼(@p bufferBytes) 안이면 버퍼 앞에서의 바이트 위치를 @p outWriteOffset 에 답합니다.
+         * @details 넘으면 자르지 않고 false 다. 자르면 상수 일부만 갱신된 채 그려진다. 입구(`RHICheckedBufferWrite`)가 칸 크기를 봤어도 칸 번호 · 버퍼 크기는 백엔드만 안다.
+         */
+        [[nodiscard]] static constexpr bool tryFindSlotWriteOffset( uint64 slotBytes, uint32 slot, uint32 offset, uint32 size, uint64 bufferBytes, uint64& outWriteOffset ) noexcept
+        {
+            const bool bInsideSlot = size != 0 && offset < slotBytes && size <= slotBytes - offset;
+            if ( bInsideSlot == false || slot >= constant::render::kMaxFrameCountInFlight )
+                return false;
+            const uint64 writeOffset = static_cast<uint64>( slot ) * slotBytes + offset;
+            if ( writeOffset > bufferBytes || size > bufferBytes - writeOffset )
+                return false;
+            outWriteOffset = writeOffset;
+            return true;
+        }
+
     private:
         /** @brief 쓰는 자리입니다 — 버퍼와 그 안의 오프셋(페이지 구간). */
         struct Key

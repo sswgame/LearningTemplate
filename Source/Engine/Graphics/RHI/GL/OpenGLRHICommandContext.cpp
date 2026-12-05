@@ -224,7 +224,9 @@ namespace sw
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
         beginRecording();
-        (void)_pDevice->bindGraphicsContext(); // 못 잡으면 디바이스가 시한이 지난 뒤 오류로 남긴다(acquireGraphicsContextBlocking)
+        // 시한 안에 못 잡으면 이 리스트의 GL 호출이 모두 무시된다. 기록을 이어 성공처럼 내지 않고 장치 손실로 둔다(이후 제출은 거절된다).
+        if ( _pDevice->bindGraphicsContext() == false )
+            _pDevice->reportDeviceLost( "beginCommandList: the GL context could not be acquired" );
     }
 
     void OpenGLRHICommandContext::writeTimestamp( uint32 slotIndex )

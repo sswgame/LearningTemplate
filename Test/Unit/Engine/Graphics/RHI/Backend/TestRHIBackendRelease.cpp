@@ -763,6 +763,24 @@ SW_TEST_CASE( RHIConstantBufferMirrorTest, KeepsPageSlicesApart )
 }
 
 /**
+ * @brief [RHIConstantBufferMirrorTest] 칸 쓰기는 칸 · 버퍼 끝에 딱 맞으면 받고, 1 바이트라도 넘거나 칸 번호가 링 밖이면 자르지 않고 거절한다
+ * @details 변이: 칸 크기로 잘라 쓰면(옛 Vulkan) 둘째 단언이, 칸 번호를 보지 않으면 셋째 단언이, 버퍼 크기를 보지 않으면 넷째 단언이 진다.
+ */
+SW_TEST_CASE( RHIConstantBufferMirrorTest, SlotWriteMustFitSlotAndBuffer )
+{
+    constexpr uint32 kSlotCount  = constant::render::kMaxFrameCountInFlight;
+    constexpr uint64 kSlotBytes  = 256;
+    constexpr uint64 kTotalBytes = kSlotBytes * kSlotCount;
+    uint64           writeOffset{ 0 };
+    SW_REQUIRE_TRUE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 192, 64, kTotalBytes, writeOffset ) );
+    SW_EXPECT_EQUAL( kSlotBytes * ( kSlotCount - 1u ) + 192u, writeOffset );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 196, 64, kTotalBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount, 0, 4, kTotalBytes * 2u, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, kSlotCount - 1u, 0, 4, kSlotBytes, writeOffset ) );
+    SW_EXPECT_FALSE( RHIConstantBufferMirror::tryFindSlotWriteOffset( kSlotBytes, 0, 0, 0, kTotalBytes, writeOffset ) );
+}
+
+/**
  * @brief [RHITrackedStateTest] 같은 상태로의 전이는 한 번만 이기고, 이긴 쪽이 옛 상태를 받는다
  */
 SW_TEST_CASE( RHITrackedStateTest, TransitionReportsBeforeOnce )

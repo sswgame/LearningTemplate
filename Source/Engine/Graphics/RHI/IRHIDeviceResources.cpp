@@ -281,8 +281,11 @@ namespace sw
             }
             case RHIBufferKind::Readback:
             {
-                return Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Readback )
-                                                                                                                    : RHIBufferHandle{ 0 };
+                if ( Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" ) == false )
+                    return RHIBufferHandle{ 0 };
+                // 백엔드는 원소 곱을 다시 하지 않고 검사한 `_sizeBytes` 만 읽는다(백엔드마다 uint32 · uint64 로 갈려 곱하면 넘침 검사가 한 곳에 모이지 않는다).
+                const uint32 readbackBytes = desc._elementSize * desc._elementCount;
+                return trackCreated( createBufferNative( Internal::withContent( desc, nullptr, readbackBytes ) ), RHIBufferKind::Readback );
             }
         }
         SW_LOG_ERROR_ID( "RHI.BufferDescUnknownKind", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._kind ) );

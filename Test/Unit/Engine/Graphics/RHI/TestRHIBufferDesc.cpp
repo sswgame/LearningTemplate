@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Engine/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIDeviceDesc.h"
 
@@ -80,6 +81,25 @@ SW_TEST_CASE( RHIBufferDescTest, ValidDescCreatesTheExactStructuredBuffer )
     SW_EXPECT_NOT_EQUAL( RHIBufferHandle{ 0 }, factory.createBufferNative( desc ) );
     SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
     SW_EXPECT_EQUAL( 4u, factory._lastStructuredElementCount );
+}
+
+/**
+ * @brief [RHIBufferDescTest] 되읽기 버퍼는 입구가 원소 곱을 검사해 `_sizeBytes` 로 채워 백엔드에 넘기고, 32비트를 넘는 곱은 백엔드에 닿기 전에 거절한다
+ * @details 백엔드(DX12 · GL)는 원소 곱을 다시 하지 않고 `_sizeBytes` 만 읽는다. 변이: 입구가 `_sizeBytes` 를 채우지 않으면 첫 단언이 0 으로, 넘침 검사를 빼면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( RHIBufferDescTest, ReadbackSizeIsCheckedOnceAtTheFront )
+{
+    test::FakeRHIDevice device;
+    AsyncBufferReadback readback;
+    SW_REQUIRE_TRUE( readback.initialize( &device, 12, 5 ) );
+    SW_EXPECT_EQUAL( 60u, device._lastReadbackBytes );
+    readback.shutdown();
+
+    SW_EXPECT_LOG( "RHI.BufferSizeOverflow" );
+    SW_EXPECT_LOG( "AsyncBufferReadback.FailedCreateReadbackBuffer" );
+    device._lastReadbackBytes = 0;
+    SW_EXPECT_FALSE( readback.initialize( &device, 0x10000u, 0x10001u ) );
+    SW_EXPECT_EQUAL( 0u, device._lastReadbackBytes );
 }
 
 /**

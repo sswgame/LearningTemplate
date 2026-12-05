@@ -87,7 +87,9 @@ namespace sw
             return false;
 
         // 확장 값은 KB 단위이고, 다른 프로세스가 쓰는 양까지 포함한 디바이스 전체 값이다. 그래서 추적기를 빼 "엔진 밖"을 내지 않는다(Scope Device).
-        ScopedOpenGLContext contextScope( this );
+        const ScopedOpenGLContext contextScope( this );
+        if ( contextScope.isHeld() == false )
+            return false;
         outBudget._scope = RHIMemoryScope::Device;
         if ( _bNvxMemoryInfo == SW_TRUE )
         {
@@ -1372,7 +1374,9 @@ namespace sw
 
         bool bIdle = false;
         {
-            ScopedOpenGLContext contextScope( this );
+            const ScopedOpenGLContext contextScope( this );
+            if ( contextScope.isHeld() == false )
+                return false; // 펜스를 못 달아 GPU 가 쉬는지 모른다. 낸 프레임 펜스도 그대로 둔다
             // glFinish 는 시한을 받지 않는다. 펜스는 앞선 모든 명령 뒤에 신호하므로 그 펜스를 공통 GPU 대기로 기다리면 같은 지점이다.
             void* pIdleSync = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
             if ( pIdleSync == nullptr )
@@ -1482,9 +1486,9 @@ namespace sw
                                                        const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
-        ScopedOpenGLContext contextScope( this );
-        const uint64        sizeBytes = span.getSizeBytes();
-        if ( isGraphicsContextCurrent() == false )
+        const ScopedOpenGLContext contextScope( this );
+        const uint64              sizeBytes = span.getSizeBytes();
+        if ( contextScope.isHeld() == false )
         {
             ring.free( std::move( span ) );
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
@@ -1576,7 +1580,13 @@ namespace sw
 
     void OpenGLRHIDevice::retireFrameOnGPU()
     {
-        ScopedOpenGLContext contextScope( this );
+        const ScopedOpenGLContext contextScope( this );
+        if ( contextScope.isHeld() == false )
+        {
+            // 펜스를 달 수 없으면 이 프레임이 끝났는지 알 길이 없다. 끝난 것으로 치지 않고 장치 손실로 둔다(endTransfer 의 펜스 없음과 같다).
+            reportDeviceLost( "endFrame: the GL context could not be acquired to fence the frame" );
+            return;
+        }
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {

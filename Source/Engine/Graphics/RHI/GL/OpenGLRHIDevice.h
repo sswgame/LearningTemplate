@@ -661,25 +661,34 @@ namespace sw
      * @details 컨텍스트가 이미 이 스레드에 current 면 아무것도 하지 않는다. 주의: 무조건 바인딩하고 무조건
      *          해제하면 렌더 스레드(또는 디바이스를 초기화한 스레드)가 잡아 둔 바인딩을 가드 하나가 지워, 뒤이은 가드 없는
      *          glGen* 이 0 을 받는다. 앱에서는 beginFrame 이 매 프레임 다시 바인딩해 가려지고 RHITest 에서만 드러난다.
+     *          시한 안에 못 잡으면 본문의 GL 호출은 모두 무시된다(wglMakeCurrent 없이 부른 GL 호출). 그래서 가드를 만든 쪽은 GL 을 부르기 전에 `isHeld` 를 보고
+     *          false 면 실패로 돌린다(언리얼 OpenGLDrv 는 모든 GL 호출을 한 스레드로 넘겨 이 경우가 없다).
      */
     struct ScopedOpenGLContext
     {
         OpenGLRHIDevice* const _pDevice; ///< 생성자에서 받는다
         uint8                  _bNeedsUnbind : 1;
+        uint8                  _bHeld        : 1;
 
         explicit ScopedOpenGLContext( OpenGLRHIDevice* pDevice )
             : _pDevice{ pDevice }
             , _bNeedsUnbind{ SW_FALSE }
+            , _bHeld{ SW_FALSE }
         {
-            const bool bNeedsContextAcquire = _pDevice != nullptr && _pDevice->isGraphicsContextCurrent() == false; // GL 은 늘 배타 컨텍스트 스레드다
-            if ( bNeedsContextAcquire )
+            if ( _pDevice == nullptr )
+                return;
+            if ( _pDevice->isGraphicsContextCurrent() ) // GL 은 늘 배타 컨텍스트 스레드다
             {
-                // 기다려서 가져온다. 한 번 시도하고 포기하면 `_bNeedsUnbind` 만 false 가 되고 본문은
-                // 그대로 실행되어, 컨텍스트 없이 glGen* 이 나가 리소스가 조용히 만들어지지 않는다.
-                // 렌더 워커가 프레임 끝마다 놓으므로 차례를 기다리는 편이 맞다.
-                _bNeedsUnbind = _pDevice->acquireGraphicsContextBlocking();
+                _bHeld = SW_TRUE;
+                return;
             }
+            // 렌더 워커가 프레임 끝마다 놓으므로 한 번 시도하고 포기하지 않고 차례를 기다린다. 시한을 넘기면 장치가 오류를 남긴다.
+            _bNeedsUnbind = _pDevice->acquireGraphicsContextBlocking();
+            _bHeld        = _bNeedsUnbind;
         }
+
+        /** @brief 이 가드가 사는 동안 컨텍스트가 이 스레드에 걸려 있으면 true 입니다. false 면 GL 을 부르지 않고 실패로 돌린다. */
+        [[nodiscard]] bool isHeld() const { return _bHeld != SW_FALSE; }
 
         ~ScopedOpenGLContext()
         {
