@@ -67,27 +67,26 @@ namespace sw
         return pDef == nullptr || pDef->_bPaid == false;
     }
 
-    uint32 CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    bool CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
+        // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
+        // 행 하나라도 틀리면 파일째 받지 않는다. 틀린 행만 빼고 뜨면 빠진 유료 화폐가 정의 없는 자산이 되어 이전 가능 · 상한 없음(`isTransferable` · `getBalanceCap`)으로 읽힌다.
         using Element                          = XMLCatalogElement<CurrencyCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&CurrencyCatalog::loadCurrency>( "Currency" ),
         };
-        uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        bool                       bClean = result.isClean() && result._loadedCount > 0;
         // 가상 화폐의 재원은 정의된 비가상 화폐여야 한다. 적힌 순서와 상관없이 모두 읽은 뒤에 확인한다.
-        for ( size_t defIndex = 0; defIndex < _listCurrency.size(); )
+        for ( const CurrencyDef& def : _listCurrency )
         {
-            if ( hasValidFunding( *this, _listCurrency[defIndex] ) == false )
+            if ( hasValidFunding( *this, def ) == false )
             {
-                context.addError( "CurrencyCatalog.VirtualCurrencyFundsUnknown", "virtual currency '%#' funds from an unknown or virtual currency - skipped", _listCurrency[defIndex]._id );
-                _listCurrency.erase( _listCurrency.begin() + static_cast<ptrdiff_t>( defIndex ) );
-                loadedCount = loadedCount > 0 ? loadedCount - 1 : 0;
-                continue;
+                context.addError( "CurrencyCatalog.VirtualCurrencyFundsUnknown", "virtual currency '%#' funds from an unknown or virtual currency", def._id );
+                bClean = false;
             }
-            ++defIndex;
         }
-        return loadedCount;
+        return bClean;
     }
 
     bool CurrencyCatalog::loadCurrency( const XMLNode& node, ValidationContext& context )

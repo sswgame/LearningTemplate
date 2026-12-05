@@ -236,8 +236,8 @@ namespace
 
         ReceiptValidationResult validate( string_view storeName, string_view payload )
         {
-            const uint64 ticket = _registry.submitValidation( storeName, payload, kBuyer, WallClock::nowUnixMilliseconds() );
-            SW_EXPECT_TRUE( ticket != 0 );
+            uint64 ticket = 0;
+            SW_EXPECT_TRUE( _registry.submitValidation( storeName, payload, kBuyer, WallClock::nowUnixMilliseconds(), ticket ) == ReceiptSubmitStatus::Submitted );
             vector<ReceiptValidationResult> listResult;
             const bool                      bDone = test::pollUntil( [this]()
             { poll(); }, [this, &listResult]()

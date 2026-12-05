@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 
 namespace sw
@@ -29,6 +31,7 @@ namespace sw
 {
     ReceiptValidatorRegistry::ReceiptValidatorRegistry()
         : _listValidator{}
+        , _listPending{}
         , _ticketAllocator{}
     {
     }
@@ -77,18 +80,28 @@ namespace sw
         return false;
     }
 
-    uint64 ReceiptValidatorRegistry::submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now )
+    ReceiptSubmitStatus ReceiptValidatorRegistry::submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket )
     {
+        outTicket                     = 0;
         IReceiptValidator* pValidator = findValidator( storeName );
         if ( pValidator == nullptr )
-            return 0;
+            return ReceiptSubmitStatus::UnknownStore;
+        int32 accountPending = 0;
+        for ( const PendingTicket& pending : _listPending )
+        {
+            accountPending += pending._accountID == accountID ? 1 : 0;
+        }
+        if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _listPending.size() ) >= kMaxPending )
+            return ReceiptSubmitStatus::Busy;
         ReceiptValidationRequest request;
         request._storeName = string( storeName );
         request._payload   = string( payload );
         request._accountID = accountID;
         request._ticket    = _ticketAllocator.allocate();
+        _listPending.push_back( PendingTicket{ request._ticket, accountID } ); // 제공자가 결과를 바로 쌓을 수 있어 맡기기 전에 센다
         pValidator->submitValidation( request, now );
-        return request._ticket;
+        outTicket = request._ticket;
+        return ReceiptSubmitStatus::Submitted;
     }
 
     void ReceiptValidatorRegistry::update( UnixMilliseconds now )
@@ -101,9 +114,16 @@ namespace sw
 
     void ReceiptValidatorRegistry::pollCompletions( vector<ReceiptValidationResult>& outListResult )
     {
+        const size_t firstNew = outListResult.size();
         for ( IReceiptValidator* pValidator : _listValidator )
         {
             pValidator->pollCompletions( outListResult );
+        }
+        for ( size_t index = firstNew; index < outListResult.size(); ++index )
+        {
+            const uint64 ticket = outListResult[index]._ticket;
+            (void)VectorUtil::removeIf( _listPending, [ticket]( const PendingTicket& pending )
+            { return pending._ticket == ticket; } );
         }
     }
 

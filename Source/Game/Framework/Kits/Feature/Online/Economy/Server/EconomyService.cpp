@@ -418,10 +418,16 @@ namespace sw
             }
             case EconomyServiceInternal::kRedeemIndex:
             {
-                const uint64 ticket = _settings._pReceiptRegistry != nullptr
-                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._now )
-                                        : 0;
-                if ( ticket == 0 )
+                uint64                    ticket    = 0;
+                const ReceiptSubmitStatus submitted = _settings._pReceiptRegistry != nullptr
+                                                        ? _settings._pReceiptRegistry->submitValidation( call._redeem._storeName, call._redeem._payload, accountID, call._now, ticket )
+                                                        : ReceiptSubmitStatus::UnknownStore;
+                if ( submitted == ReceiptSubmitStatus::Busy )
+                {
+                    failCallByID( callID, OnlineError::kBusy ); // 영수증은 그대로 두고 다시 한다
+                    return;
+                }
+                if ( submitted != ReceiptSubmitStatus::Submitted )
                 {
                     EconomyRedeemReply invalid;
                     invalid._result = EconomyResult::ReceiptInvalid;
