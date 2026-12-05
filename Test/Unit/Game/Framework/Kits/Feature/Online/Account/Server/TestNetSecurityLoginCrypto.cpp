@@ -44,6 +44,13 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, KeyedHashMatchesRfc5869 )
     }
 }
 
+/** @brief [NetSecurityLoginCryptoTest] 해시를 못 하는 구성(제공자 없음)은 기동 확인이 false 라 계정 키트가 뜨지 않는다. 그냥 뜨면 가입 · 로그인이 모두 kUnavailable 이 된다 */
+SW_TEST_CASE( NetSecurityLoginCryptoTest, StartupCheckFailsWithoutArgon2id )
+{
+    NetSecurityPasswordHasher withoutProvider{ nullptr };
+    SW_EXPECT_FALSE( withoutProvider.isPasswordHashSupported( NetSecurityLoginCryptoTestUtil::makeSmallParams() ) );
+}
+
 /** @brief [NetSecurityLoginCryptoTest] Argon2id 는 같은 암호 · 솔트면 같은 해시, 솔트가 다르면 다른 해시다. 기동 확인(`isPasswordHashSupported`)도 통과한다. */
 SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
 {

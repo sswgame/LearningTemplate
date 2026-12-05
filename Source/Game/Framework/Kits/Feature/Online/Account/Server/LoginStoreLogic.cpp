@@ -279,21 +279,16 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 표시 이름 끝에 붙이는 계정 id 꼬리입니다. 16진 문자열의 뒤쪽 @p digitCount 글자입니다. */
-            static string makeIDSuffix( uint64 accountID, int32 digitCount )
-            {
-                const string hex = ServiceKeyUtil::makeHex64( accountID );
-                return hex.substr( hex.size() - static_cast<size_t>( digitCount ) );
-            }
-
+            // 생성한 표시 이름의 꼬리는 계정 id 16진 16 자리 전체다. 뒤 4 · 6 자리만 쓰면 수백 명에서 이름이 겹쳐 이름 키를 쓰는 접속 맵 · 귓속말이 다른 계정으로 간다.
+            // 계정 id 는 겹치지 않고 로그인 이름에는 `-` 가 없어 생성한 이름끼리도, 정식 계정 이름과도 겹치지 않는다. 가장 긴 이름(힌트 12 + 1 + 16)도 표시 이름 상한 32 안이다.
             static string makeGuestDisplayName( uint64 accountID )
             {
                 StringBuilder<constant::buffer::kMax64> name;
-                name.appendFormat( "%#%#", kGuestNamePrefix, makeIDSuffix( accountID, 6 ) );
+                name.appendFormat( "%#%#", kGuestNamePrefix, ServiceKeyUtil::makeHex64( accountID ) );
                 return string( name.view() );
             }
 
-            /** @brief 제공자가 준 이름에서 ASCII 영숫자와 `_` 만 12자까지 남기고, "-" 와 계정 id 꼬리 4자리를 붙입니다. 이름이 없으면 "Player" 를 씁니다. */
+            /** @brief 제공자가 준 이름에서 ASCII 영숫자와 `_` 만 12자까지 남기고, "-" 와 계정 id 16진을 붙입니다. 이름이 없으면 "Player" 를 씁니다. */
             static string makePlatformDisplayName( string_view hint, uint64 accountID )
             {
                 string name;
@@ -310,7 +305,7 @@ namespace sw
                 if ( name.empty() )
                     name = kPlayerNamePrefix;
                 name.push_back( '-' );
-                name += makeIDSuffix( accountID, 4 );
+                name += ServiceKeyUtil::makeHex64( accountID );
                 return name;
             }
 
@@ -467,11 +462,7 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        if ( account._lockedUntil > now )
-        {
-            outGrant._retryAfterMs = account._lockedUntil - now;
-            return LoginResult::AccountLocked; // 잠긴 계정에는 해시를 치르지 않는다(지금과 같다)
-        }
+        // 잠긴 계정도 해시를 치른다. 여기서 먼저 답하면 없는 이름(가짜 해시)과 답 · 걸린 시간이 달라 계정 열거가 된다. 잠금은 커밋 단계가 맞는 비밀번호에만 알린다.
         outChallenge._params = account.getHashParams();
         Memory::copy( outChallenge._arrSalt, account._arrSalt, LoginConstant::kSaltSize );
         outChallenge._bKnownAccount = SW_TRUE;
@@ -507,13 +498,13 @@ namespace sw
                 outbHashStale = true;
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             }
+            if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
+                return recordFailure( nameKey, account, accountRaw._version, now );
             if ( account._lockedUntil > now )
             {
-                outGrant._retryAfterMs = account._lockedUntil - now;
+                outGrant._retryAfterMs = account._lockedUntil - now; // 맞는 비밀번호를 가진 쪽만 잠금을 안다
                 return LoginResult::AccountLocked;
             }
-            if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
-                return recordFailure( nameKey, account, accountRaw._version, now, outGrant );
 
             const LoginServiceResult sanction = evaluateSanction( account._accountID, now, outGrant );
             if ( sanction != LoginResult::Ok )
@@ -1332,35 +1323,30 @@ namespace sw
         return readIdentity( connection, account._accountID, outIdentity );
     }
 
-    LoginServiceResult LoginStoreLogic::recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now )
     {
         using Internal                  = LoginStoreLogicInternal;
         Internal::AccountRecord current = readAccount;
         uint64                  version = accountVersion;
         // 틀린 시도가 동시에 겹치면(워커 여럿 · 서버 여럿) 조건부 쓰기가 Conflict 다 — 다시 읽어 센다. 버리면 겹친 만큼 덜 세어 잠금을 비켜 간다(감사 O-14).
         // 주소마다의 시도 버킷은 프로세스 메모리라 서버 여럿에서는 이 계정 단위 셈이 유일한 막이다.
+        // 답은 늘 WrongCredentials 다. 잠금을 알리면 없는 이름은 잠기지 않으니 계정 열거가 된다.
         const LoginServiceResult counted = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RecordFailure", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             Internal::AccountRecord account = current;
             if ( account._lockedUntil > now )
-            {
-                outGrant._retryAfterMs = account._lockedUntil - now; // 겹친 시도가 먼저 잠갔다
-                return LoginResult::AccountLocked;
-            }
+                return LoginResult::WrongCredentials; // 잠금 중의 실패는 세지 않는다(잠금을 늘리지 않는다)
             ++account._failedCount;
-            LoginServiceResult result = LoginResult::WrongCredentials;
             if ( account._failedCount >= _settings._maxFailedCount )
             {
-                account._failedCount   = 0;
-                account._lockedUntil   = now + _settings._lockoutMs;
-                outGrant._retryAfterMs = _settings._lockoutMs;
-                result                 = LoginResult::AccountLocked;
+                account._failedCount = 0;
+                account._lockedUntil = now + _settings._lockoutMs;
             }
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountTable(), nameKey, account, version );
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed != ServiceStoreResult::Conflict )
-                return result; // 저장소 장애면 세지 못했어도 같은 답이다 — 있는 계정만 다른 답을 내면 계정 열거가 된다
+                return LoginResult::WrongCredentials; // 저장소 장애로 세지 못했어도 같은 답이다
             const ServiceStoreResult reread = Internal::getAccountTable().read( _connection, nameKey, current, &version );
             if ( reread != ServiceStoreResult::Ok )
                 return LoginResult::WrongCredentials; // 지워졌거나 읽지 못했다 — 없는 계정과 같은 답이다

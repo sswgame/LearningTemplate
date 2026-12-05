@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
@@ -160,11 +161,37 @@ SW_TEST_CASE( LoginStoreLogicTest, FailuresLockTheAccount )
     LoginGrant grant;
     for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
     {
-        (void)fixture.login( "Dave_05", "wrong horse!", grant );
+        SW_EXPECT_TRUE( fixture.login( "Dave_05", "wrong horse!", grant ) == LoginResult::WrongCredentials );
     }
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::AccountLocked );
     SW_EXPECT_TRUE( grant._retryAfterMs > sw::Duration::zero() );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNow + fixture.settings._lockoutMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::Ok );
+}
+
+/** @brief [LoginStoreLogicTest] 잠긴 계정에 틀린 비밀번호를 넣은 답은 없는 이름의 답과 같고(결과 · 다시 시도 시각) 해시도 똑같이 한 번 치른다. 다르면 잠금으로 계정이 있는지 알 수 있다 */
+SW_TEST_CASE( LoginStoreLogicTest, LockedAccountAnswersLikeUnknownAccount )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Dave_05", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount; ++attempt )
+    {
+        (void)fixture.login( "Dave_05", "wrong horse!", grant );
+    }
+    LoginStoreResult      result;
+    LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    PasswordHashChallenge lockedChallenge;
+    PasswordHashChallenge unknownChallenge;
+    LoginGrant            lockedGrant;
+    LoginGrant            unknownGrant;
+    SW_EXPECT_TRUE( logic.readLoginChallenge( "Dave_05", kNow, lockedChallenge, lockedGrant ) == LoginResult::Ok ); // 읽기 단계는 잠금을 알리지 않고 해시로 넘긴다
+    SW_EXPECT_TRUE( logic.readLoginChallenge( "Nobody_04", kNow, unknownChallenge, unknownGrant ) == LoginResult::Ok );
+    bool                     bHashStale = false;
+    const LoginServiceResult locked     = logic.passwordLogin( lockedChallenge, fixture.hashChallenge( lockedChallenge, "wrong horse!" ), kNow, lockedGrant, bHashStale );
+    const LoginServiceResult unknown    = logic.passwordLogin( unknownChallenge, fixture.hashChallenge( unknownChallenge, "wrong horse!" ), kNow, unknownGrant, bHashStale );
+    SW_EXPECT_TRUE( locked == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( unknown == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( lockedGrant._retryAfterMs == unknownGrant._retryAfterMs );
 }
 
 /** @brief [LoginStoreLogicTest] 받은 토큰으로 세션을 이어 받고, 로그아웃한 토큰은 더 쓰지 못한다 */
@@ -231,6 +258,21 @@ SW_TEST_CASE( LoginStoreLogicTest, LastLoginMethodStays )
     AccountLinkSummary summary;
     SW_REQUIRE_TRUE( logic.listLinks( grant._token, kNow + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
     SW_EXPECT_TRUE( summary._listProvider.empty() );
+}
+
+/** @brief [LoginStoreLogicTest] 생성한 표시 이름의 꼬리는 계정 id 전체(16진 16 자리)라 계정마다 다르다. 뒤 4 · 6 자리만 쓰면 수백 명에서 겹쳐 이름 찾기 · 귓속말이 다른 계정으로 간다 */
+SW_TEST_CASE( LoginStoreLogicTest, GeneratedDisplayNamesCarryTheWholeAccountID )
+{
+    Fixture          fixture;
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    LoginGrant       first;
+    LoginGrant       second;
+    SW_REQUIRE_TRUE( logic.platformLogin( "apple", "subject-1", "", nullptr, kNow, first ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.platformLogin( "apple", "subject-2", "", nullptr, kNow, second ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( "Player-" + ServiceKeyUtil::makeHex64( first._identity._accountID ), first._identity._displayName );
+    SW_EXPECT_EQUAL( "Player-" + ServiceKeyUtil::makeHex64( second._identity._accountID ), second._identity._displayName );
+    SW_EXPECT_TRUE( static_cast<int32>( first._identity._displayName.size() ) <= LoginConstant::kMaxDisplayNameSize );
 }
 
 /** @brief [LoginStoreLogicTest] 연동 조회: 그 계정 · 그 제공자 · 그 주체일 때만 true 다. 연동이 없거나 틀린 제공자 이름도 저장소 오류가 아니라 false 이고, 떼면 false 가 된다(영수증 구매자 대조가 쓴다) */
@@ -459,7 +501,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RacingFailuresAreAllCounted )
     SW_REQUIRE_TRUE( logic.readLoginChallenge( "Erin_06", kNow, challenge, grant ) == LoginResult::Ok );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "wrong horse!" );
     bool                     bHashStale = false;
-    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::AccountLocked ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
+    SW_EXPECT_TRUE( logic.passwordLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::WrongCredentials ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
     SW_EXPECT_TRUE( fixture.login( "Erin_06", "correct horse", grant ) == LoginResult::AccountLocked );
 }
 

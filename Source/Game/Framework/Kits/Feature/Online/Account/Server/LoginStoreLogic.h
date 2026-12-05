@@ -200,7 +200,8 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity );
 
     private:
-        LoginServiceResult recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now, LoginGrant& outGrant );
+        /** @brief 틀린 비밀번호를 세고 상한에 닿으면 잠급니다. 답은 늘 WrongCredentials(없는 계정과 같다)이고 잠금은 맞는 비밀번호에만 알립니다. */
+        LoginServiceResult recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now );
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */

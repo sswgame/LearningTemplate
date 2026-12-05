@@ -580,6 +580,21 @@ SW_TEST_CASE( AppleLoginProviderTest, SplitsTheTicket )
     SW_EXPECT_TRUE( nonce.empty() && code.empty() );
 }
 
+/** @brief [AppleLoginProviderTest] nonce 를 요구하면 가운데 칸만 서버 nonce 로 내놓는다. 로그인 서비스가 그 nonce 를 한 번 지워야 훔친 토큰 + nonce 재사용을 거절한다 */
+SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
+{
+    AppleFixture      rig;
+    const SecretBytes fullTicket( "T|N|C", 5 );
+    string            nonce;
+    SW_EXPECT_FALSE( rig._pProvider->findServerNonce( fullTicket, nonce ) ); // 설정이 nonce 를 요구하지 않는다
+    rig._settings._bRequireNonce = SW_TRUE;
+    const AppleLoginProvider withNonce( rig._settings, SecretText( rig._clientKeyPem ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
+    SW_EXPECT_TRUE( withNonce.findServerNonce( fullTicket, nonce ) );
+    SW_EXPECT_EQUAL( string( "N" ), nonce ); // `N|C` 면 서버 nonce 와 맞지 않아 지울 키가 틀린다
+    SW_EXPECT_TRUE( withNonce.findServerNonce( SecretBytes( "T||C", 4 ), nonce ) );
+    SW_EXPECT_TRUE( nonce.empty() );
+}
+
 /** @brief [AppleLoginProviderTest] client secret 은 ES256 JWT(kid = 서명 키 id, iss = 팀 id, sub = 첫 client id, aud = appleid, 수명 24 시간)이고 만료 1 시간 전까지 다시 쓴다 */
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
