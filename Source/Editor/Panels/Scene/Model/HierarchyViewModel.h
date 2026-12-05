@@ -16,7 +16,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
 #include "Engine/Input/RawInputEvent.h"
