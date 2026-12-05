@@ -390,6 +390,8 @@ namespace sw
 
     bool Component::unregisterSubTick( uint32 subTickID )
     {
+        if ( subTickID == 0 )
+            return false; // id 0 칸은 주 틱 선행 조건이다(`removeTickPrerequisite`)
         // 실행 여부는 바로 내린다 — 이번 틱의 남은 항목이 곧바로 건너뛴다(원자라 틱 중에 바꿔도 된다). 목록에서 빼는 것은 틱 뒤로.
         setSubTickRunnable( subTickID, false );
         if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID]( Component& self )
@@ -405,14 +407,15 @@ namespace sw
         return true;
     }
 
-    bool Component::addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
+    bool Component::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
     {
-        if ( subTickID == 0 || prerequisiteHandle.isValid() == false )
+        if ( prerequisiteHandle.isValid() == false )
             return false;
         if ( prerequisiteHandle._objectID == 0 )
         {
-            SW_LOG_WARNING_ID( "Component.SubTickPrerequisiteNames", "Sub-tick %# prerequisite names component %# without its object - take the handle after the component is added to an object",
-                               subTickID, prerequisiteHandle._componentID );
+            SW_LOG_WARNING_ID( "Component.SubTickPrerequisiteNames",
+                               "Tick %# (0 is the main tick) prerequisite names component %# without its object - take the handle after the component is added to an object", subTickID,
+                               prerequisiteHandle._componentID );
             return false;
         }
 
@@ -420,12 +423,18 @@ namespace sw
         if ( prerequisiteHandle._componentID == _componentID && prerequisiteHandle._subTickID == subTickID )
             return false;
         if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle, kind]( Component& self )
-        { (void)self.addSubTickPrerequisite( subTickID, prerequisiteHandle, kind ); } ) ) )
+        { (void)self.addPrerequisite( subTickID, prerequisiteHandle, kind ); } ) ) )
             return true;
 
         SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
         if ( pInfo == nullptr )
-            return false;
+        {
+            if ( subTickID != 0 )
+                return false;
+            // 주 틱 칸은 맨 앞에 둔다. `forEachSubTick` · `hasTickJobs` 가 앞 한 칸만 보고 건너뛴다.
+            _listSubTick.insert( _listSubTick.begin(), SubTickInfo{} );
+            pInfo = &_listSubTick.front();
+        }
         for ( SubTickPrerequisite& prerequisite : pInfo->_listPrerequisite )
         {
             if ( prerequisite._handle != prerequisiteHandle )
@@ -443,12 +452,12 @@ namespace sw
         return true;
     }
 
-    bool Component::removeSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
+    bool Component::removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
     {
-        if ( subTickID == 0 || prerequisiteHandle.isValid() == false )
+        if ( prerequisiteHandle.isValid() == false )
             return false;
         if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle]( Component& self )
-        { (void)self.removeSubTickPrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
+        { (void)self.removePrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
             return true;
 
         for ( SubTickInfo& info : _listSubTick )
@@ -487,6 +496,12 @@ namespace sw
             if ( _pOwner != nullptr )
                 _pOwner->markTickOrderDirty();
         }
+    }
+
+    const vector<SubTickPrerequisite>* Component::findTickPrerequisites( uint32 subTickID ) const
+    {
+        const SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
+        return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
     }
 
     bool Component::isSubTickActiveSlow( uint32 subTickID ) const

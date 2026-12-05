@@ -2,8 +2,8 @@
  * @file FixedStepContext.h
  * @brief 물리 고정 스텝 그룹(`FixedStepGroup`)과 그 훅이 받는 문맥(`FixedStepContext`)입니다 — 프레임 틱 그룹(`TickGroup`)과 나란한 두 번째 주기입니다.
  * @details 프레임 틱은 한 프레임에 한 번, 고정 스텝 훅은 물리 프레임 안에서 돈다(스텝 훅은 한 프레임 0..N 번). 주기는 나누고 스케줄링은 틱 시스템 하나가 한다 —
- *          컴포넌트가 등록 자리(`onRegister`)에서 멤버 함수 포인터로 명시 등록하고(`FixedStepTickList::add<&T::메서드>` — 프레임 틱 `registerSubTick` ·
- *          사건 `GameObjectEvents::listen<&T::메서드>` 와 같은 모양), 구성원 · 일괄 구간은 틱 스케줄러의 고정 스텝 목록, 디스패치는 같은 스케줄러
+ *          컴포넌트가 등록 자리(`onRegister`)에서 멤버 함수 포인터로 명시 등록하고(`FixedStepTickList::add<&T::메서드>`, 사건
+ *          `GameObjectEvents::listen<&T::메서드>` 와 같은 모양. 프레임 서브틱 `registerSubTick` 은 아직 정수 id 와 `onSubTick` 분기다), 구성원 · 일괄 구간은 틱 스케줄러의 고정 스텝 목록, 디스패치는 같은 스케줄러
  *          (`SceneTickScheduler::tickFixedStepGroup`)다. 유니티 `Update` 대 `FixedUpdate`, Godot `_process` 대 `_physics_process`(같은 우선순위 장치),
  *          언리얼 틱 그룹 대 물리 서브스텝 콜백과 같은 나눔이다.
  */
