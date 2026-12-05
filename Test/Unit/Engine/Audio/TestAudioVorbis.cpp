@@ -32,15 +32,15 @@ SW_TEST_CASE( AudioVorbisTest, DecodesARealOggFile )
 
 /**
  * @brief [AudioVorbisTest] 디코드 출력 상한은 경계까지 받고 넘는 첫 바이트부터 거절하며, 더하기가 넘쳐 감겨도 거절한다
- * @details 디코드 루프(OGG · Media Foundation)와 `AudioClipData::convertPCM` 이 이 판정 하나를 쓴다. 변이: 덧셈으로 비교하면 마지막 단언이 진다.
+ * @details 디코드 루프(OGG · Media Foundation)가 이 판정을, `AudioClipData::convertPCM` 이 같은 상한(`AudioPCM::kDecodeLimits`)을 쓴다. 변이: 덧셈으로 비교하면 마지막 단언이 진다.
  */
 SW_TEST_CASE( AudioVorbisTest, DecodeOutputLimitRejectsTheFirstByteOver )
 {
-    constexpr size_t kLimit = sw::AudioPCM::kMaxDecodedBytes;
-    static_assert( kLimit <= sw::MathUtil::kMaxUInt32, "8 비트 모노(프레임당 1 바이트)라도 상한 안의 PCM 은 uint32 프레임 수에 든다" );
-    SW_EXPECT_TRUE( sw::AudioPCM::isWithinDecodeLimit( 0, kLimit ) );
-    SW_EXPECT_TRUE( sw::AudioPCM::isWithinDecodeLimit( kLimit - 4, 4 ) );
-    SW_EXPECT_FALSE( sw::AudioPCM::isWithinDecodeLimit( kLimit - 4, 5 ) );
-    SW_EXPECT_FALSE( sw::AudioPCM::isWithinDecodeLimit( kLimit + 1, 0 ) );
-    SW_EXPECT_FALSE( sw::AudioPCM::isWithinDecodeLimit( 16, static_cast<size_t>( -8 ) ) );
+    constexpr sw::ReadLimits kLimits = sw::AudioPCM::kDecodeLimits;
+    constexpr uint64         kLimit  = kLimits._maxByteCount;
+    SW_EXPECT_TRUE( kLimits.allowsAppendedBytes( 0, kLimit ) );
+    SW_EXPECT_TRUE( kLimits.allowsAppendedBytes( kLimit - 4, 4 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( kLimit - 4, 5 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( kLimit + 1, 0 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( 16, static_cast<uint64>( -8 ) ) );
 }

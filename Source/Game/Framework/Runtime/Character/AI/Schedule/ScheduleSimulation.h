@@ -314,7 +314,8 @@ namespace sw
 
         void fillNetSummary( vector<ScheduleNetSummary>& outListSummary ) const;
         /** @brief 요약을 바이트로 씁니다. 머리에 분(int32)과 수(uint16)를 쓰고, 그 뒤에 NPC 마다 고정 크기를 리틀 엔디언으로 씁니다. */
-        static void               encodeNetSummary( int32 minute, const vector<ScheduleNetSummary>& listSummary, vector<uint8>& outBytes );
+        static void encodeNetSummary( int32 minute, const vector<ScheduleNetSummary>& listSummary, vector<uint8>& outBytes );
+        /** @brief `encodeNetSummary` 의 바이트를 읽습니다. 길이가 수와 맞지 않거나, 자리가 유한하지 않거나, 칸 번호 · 상태가 범위 밖이면 false 이고 @p outListSummary 는 빕니다. */
         [[nodiscard]] static bool decodeNetSummary( const vector<uint8>& bytes, int32& outMinute, vector<ScheduleNetSummary>& outListSummary );
         /** @brief 상태 해시입니다. 같은 데이터, 씨앗, 입력이면 같은 값이 나오므로 결정성 확인과 동기 어긋남 감지에 씁니다. */
         uint64 computeStateHash() const;

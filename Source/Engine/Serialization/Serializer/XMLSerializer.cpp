@@ -257,7 +257,8 @@ namespace sw
                     SW_LOG_WARNING_ID( "Serialization.ElementDropped", "'%#' has more elements than it can hold - element %# dropped", _propForOrphan._name.c_str(), elementIndex );
                     string droppedText;
                     (void)_backend.readText( droppedText ); // 구조체 원소면 비어 있다 — 실패로 알리는 것이 목적이다
-                    _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( droppedText ) ) );
+                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( droppedText ) ) ) == false )
+                        return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::FieldFailed;
                 }
 
@@ -267,7 +268,8 @@ namespace sw
                 {
                     if ( parseTextValueCoerced( value, typeName, _shape.findBinding( typeName ), text, _context ) )
                         return ContainerReadResult::Read;
-                    _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, text ) );
+                    if ( _ownerSession.keepOrphan( SchemaOrphanValue::makeUnreadableText( _propForOrphan, text ) ) == false )
+                        return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::FieldFailed;
                 }
 
@@ -377,8 +379,8 @@ namespace sw
                                                                             vector<SchemaOrphanValue>* pOutListOrphan, vector<RestoredPropertyValue>* pOutListRestored )
             {
                 const FieldReadResult propertiesResult = readXMLIntoInstance( instance, typeInfo, backend, context, pOutListOrphan, pOutListRestored );
-                if ( pOutListOrphan != nullptr )
-                    appendUnknownXMLChildOrphans( backend.getCurrentNode(), typeInfo, context, pOutListOrphan, typeInfo._name.c_str() );
+                if ( appendUnknownXMLChildOrphans( backend.getCurrentNode(), typeInfo, context, pOutListOrphan, typeInfo._name.c_str() ) == false )
+                    return FieldReadResult::ObjectRejected;
                 return propertiesResult;
             }
 
@@ -386,7 +388,7 @@ namespace sw
              * @brief 소프트 읽기가 읽기 전 값으로 되돌린 컨테이너 칸의 원문 전체를 orphan 하나로 남깁니다. 지금 노드는 그 칸의 원소입니다.
              * @details 되돌리면 읽힌 원소도 버려지므로 실패한 원소만 적은 orphan(원소 읽기가 남긴 것)은 버린 값을 다 말하지 못한다. 그래서 이 칸을 읽는 동안
              *          쌓인 orphan 을 지우고 칸 원문 하나로 바꾼다(바이너리 · JSON 이 칸 페이로드 하나를 orphan 으로 남기는 것과 같다).
-             * @return 칸 원문을 읽지 못하면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
+             * @return 칸 원문을 읽지 못하거나 orphan 상한(`ObjectReadSession::appendOrphan`)을 넘으면 오류를 남기고 false 입니다. 세션이 객체째 실패로 표시한다.
              */
             [[nodiscard]] static bool keepContainerFieldOrphan( const PropertyInfo& prop, IXMLBackend& backend, size_t orphanCountBefore, vector<SchemaOrphanValue>& outListOrphan )
             {
@@ -397,8 +399,7 @@ namespace sw
                     return false;
                 }
                 outListOrphan.erase( outListOrphan.begin() + static_cast<ptrdiff_t>( orphanCountBefore ), outListOrphan.end() );
-                outListOrphan.push_back( SchemaOrphanValue::makeUnreadableText( prop, std::move( fieldXML ) ) );
-                return true;
+                return ObjectReadSession::appendOrphan( outListOrphan, SchemaOrphanValue::makeUnreadableText( prop, std::move( fieldXML ) ) );
             }
 
             /**
@@ -485,10 +486,7 @@ namespace sw
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
-                    {
-                        _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, stringValue ) );
-                        return true;
-                    } );
+                    { return _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, stringValue ) ); } );
                 }
             };
 
@@ -562,23 +560,24 @@ namespace sw
                 } );
             }
 
-            /** @brief 파일에 적힌 모르는 이름 하나를 orphan 으로 남깁니다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙입니다. */
-            static void appendUnknownNameOrphan( const utf8* pWrittenName, const utf8* pText, const utf8* pOwnerTypeName,
-                                                 vector<SchemaOrphanValue>& outListOrphan )
+            /** @brief 파일에 적힌 모르는 이름 하나를 orphan 으로 남깁니다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙입니다. orphan 상한을 넘으면 false 입니다. */
+            [[nodiscard]] static bool appendUnknownNameOrphan( const utf8* pWrittenName, const utf8* pText, const utf8* pOwnerTypeName,
+                                                               vector<SchemaOrphanValue>& outListOrphan )
             {
-                outListOrphan.push_back( SchemaOrphanValue::makeUnknownName( string_view{ pWrittenName }, pOwnerTypeName, pText != nullptr ? pText : "" ) );
+                return ObjectReadSession::appendOrphan( outListOrphan, SchemaOrphanValue::makeUnknownName( string_view{ pWrittenName }, pOwnerTypeName, pText != nullptr ? pText : "" ) );
             }
 
             /**
              * @brief 원소 @p node 의 속성 · 자식 가운데 읽기가 보지 않는 것을 orphan 으로 남깁니다 — 타입이 모르는 이름, 되풀이된 자식, 자리가 틀린 칸(속성이어야 할 값을 원소로, 또는 거꾸로).
              * @details 칸은 자리(`isElementProperty`)마다 첫 것만 읽는다. 남기지 않으면 적은 값이 알림 없이 사라지고 칸은 초기값이 된다 — 속성의 되풀이는 파싱이 거절한다(`XMLDocument`).
              * @param pOwnerTypeName 안쪽 원소면 그 타입 이름(경고에 붙는다), 루트면 nullptr 입니다.
+             * @return orphan 상한을 넘으면 false 입니다(모을 곳이 없으면 아무것도 하지 않고 true).
              */
-            static void appendUnknownXMLChildOrphans( XMLNode node, const TypeInfo& typeInfo, const SerializeContext& context,
-                                                      vector<SchemaOrphanValue>* pOutListOrphan, const utf8* pOwnerTypeName = nullptr )
+            [[nodiscard]] static bool appendUnknownXMLChildOrphans( XMLNode node, const TypeInfo& typeInfo, const SerializeContext& context,
+                                                                    vector<SchemaOrphanValue>* pOutListOrphan, const utf8* pOwnerTypeName = nullptr )
             {
                 if ( pOutListOrphan == nullptr || node.isValid() == false )
-                    return;
+                    return true;
 
                 // 이름은 대소문자를 무시해 맞춘다(`XMLNode::isSameName`) — 대소문자만 다른 태그 · 속성은 그 칸으로 읽혔고 경고가 남았다.
                 for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
@@ -592,14 +591,15 @@ namespace sw
                     if ( pChildProperty != nullptr && isElementProperty( *pChildProperty, context ) )
                     {
                         const XMLNode repeated = child.findNextSibling( pChildName );
-                        if ( repeated.isValid() )
-                            appendUnknownNameOrphan( pChildName, repeated.getText(), pOwnerTypeName, *pOutListOrphan );
+                        if ( repeated.isValid() && appendUnknownNameOrphan( pChildName, repeated.getText(), pOwnerTypeName, *pOutListOrphan ) == false )
+                            return false;
                         continue;
                     }
                     const utf8* pNameAttribute = child.findAttribute( kXMLPropertyNameAttribute );
                     if ( pNameAttribute != nullptr && isNameKnown( typeInfo, pNameAttribute ) )
                         continue;
-                    appendUnknownNameOrphan( pChildName, child.getText(), pOwnerTypeName, *pOutListOrphan );
+                    if ( appendUnknownNameOrphan( pChildName, child.getText(), pOwnerTypeName, *pOutListOrphan ) == false )
+                        return false;
                 }
 
                 for ( XMLAttribute attr = node.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
@@ -612,8 +612,10 @@ namespace sw
                     const PropertyInfo* pAttributeProperty = typeInfo.findPropertyByNameText( pAttributeName );
                     if ( pAttributeProperty != nullptr && isElementProperty( *pAttributeProperty, context ) == false )
                         continue;
-                    appendUnknownNameOrphan( pAttributeName, attr.getValue(), pOwnerTypeName, *pOutListOrphan );
+                    if ( appendUnknownNameOrphan( pAttributeName, attr.getValue(), pOwnerTypeName, *pOutListOrphan ) == false )
+                        return false;
                 }
+                return true;
             }
 
             /**
@@ -649,8 +651,8 @@ namespace sw
                 vector<RestoredPropertyValue> listRestored;
                 const bool                    bPropertiesRead = readXMLIntoInstance( MutableObjectAddress{ pInstance }, typeInfo, backend, context, pOutListOrphan, &listRestored ) == FieldReadResult::Read;
 
-                if ( pOutListOrphan != nullptr )
-                    appendUnknownXMLChildOrphans( root, typeInfo, context, pOutListOrphan );
+                if ( appendUnknownXMLChildOrphans( root, typeInfo, context, pOutListOrphan ) == false )
+                    return SerializeReadResult::Rejected;
 
                 // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다). 되돌린 칸은 파일 값이 아니라 뺀다.
                 const bool bWithinRange = PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored );

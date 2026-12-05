@@ -272,7 +272,7 @@ namespace sw
         float32         _elapsedTime{ 0.0f };
         int32           _tickCount{ 0 };
 
-        /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나 깃발이 0 · 1 이 아니면 거절한다. */
+        /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나, 깃발이 0 · 1 이 아니거나, 커서 · 반복 수 · 틱 수가 음수면 거절한다. 실수는 `Archive` 가 유한 검사를 한다. */
         void serializeState( StateIO& io );
     };
 

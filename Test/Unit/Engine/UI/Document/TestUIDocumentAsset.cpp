@@ -116,6 +116,14 @@ SW_TEST_CASE( UIDocumentTest, RefusesTooDeepNesting )
     expectRefused( xml.c_str(), "nested deeper than" );
 }
 
+/** @brief [UIDocumentTest] 읽기: 문서 바이트 상한(4 MiB)을 넘는 글은 XML 을 파싱하기 전에 거절한다 */
+SW_TEST_CASE( UIDocumentTest, RefusesOversizedDocument )
+{
+    string xml = makeDocument( "<BoxPanel/>" );
+    xml.append( ( size_t{ 4 } << 20 ) + 1, ' ' );
+    expectRefused( xml.c_str(), "document byte limit" );
+}
+
 /** @brief [UIDocumentTest] 읽기: 화면 서술 · 스타일 시트 · 애니메이션 · 노드 트리가 담기고 바인딩 식은 값이 아니라 따로 분리된다 */
 SW_TEST_CASE( UIDocumentTest, ParsesEverything )
 {

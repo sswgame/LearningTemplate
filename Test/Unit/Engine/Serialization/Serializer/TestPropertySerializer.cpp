@@ -13,6 +13,7 @@
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -834,6 +835,32 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SerializerSampleGroup group;
     SW_EXPECT_FALSE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ).isRead() );
+}
+
+/** @brief [XMLSerializerPropertyTest] 읽기 한 번의 orphan 은 개수 상한(`ObjectReadSession::kOrphanLimits`)까지 받고, 하나라도 넘으면 객체째 거절한다 */
+SW_TEST_CASE( XMLSerializerPropertyTest, OrphanCountLimitRejectsTheObject )
+{
+    const auto makeText = []( const uint64 unknownCount )
+    {
+        string text = "<SerializerSampleGroup>";
+        for ( uint64 index = 0; index < unknownCount; ++index )
+        {
+            text += "<_unknown />";
+        }
+        text += "</SerializerSampleGroup>";
+        return text;
+    };
+    const uint64 maxCount = ObjectReadSession::kOrphanLimits._maxCount;
+
+    SerializerSampleGroup     atLimit;
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &atLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( maxCount, static_cast<uint64>( listOrphan.size() ) );
+
+    SW_EXPECT_LOG( "Serialization.TooManyOrphans" );
+    SerializerSampleGroup overLimit;
+    listOrphan.clear();
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &overLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount + 1 ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Rejected );
 }
 
 /**

@@ -381,8 +381,8 @@ namespace sw
                     if ( _pOutListOrphan == nullptr )
                         return ContainerReadResult::FieldFailed;
                     optional<string> text = JSONSerializerInternal::dumpOrphanText( element, _propForOrphan._name.c_str() );
-                    if ( text.has_value() )
-                        _pOutListOrphan->push_back( SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( *text ) ) );
+                    if ( text.has_value() && ObjectReadSession::appendOrphan( *_pOutListOrphan, SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( *text ) ) ) == false )
+                        return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::Read;
                 }
 
@@ -728,8 +728,8 @@ namespace sw
                     continue;
                 }
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, keyRaw );
-                if ( text.has_value() )
-                    session.keepOrphan( SchemaOrphanValue::makeUnknownName( keyRaw, nullptr, std::move( *text ) ) );
+                if ( text.has_value() && session.keepOrphan( SchemaOrphanValue::makeUnknownName( keyRaw, nullptr, std::move( *text ) ) ) == false )
+                    return FieldReadResult::ObjectRejected;
                 continue;
             }
             // 저작 파일의 런타임 상태는 로드 오류다. 이 목적이 다루지 않는 그 밖의 필드(옵트인 세이브의 나머지)는 지금 값 그대로 둔다.
@@ -748,9 +748,7 @@ namespace sw
             session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]()
             {
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
-                if ( text.has_value() )
-                    session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, std::move( *text ) ) );
-                return true;
+                return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, std::move( *text ) ) );
             } );
             if ( session.isRejected() )
                 return FieldReadResult::ObjectRejected;

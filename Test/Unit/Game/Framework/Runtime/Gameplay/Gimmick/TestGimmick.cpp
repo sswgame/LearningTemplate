@@ -759,6 +759,22 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
     SW_EXPECT_EQUAL( 0, rig.getProgress() );
 }
 
+/** @brief [GimmickTest] 결함: 사건 트리거(Interaction · Damage)가 저장 상태의 쌓인 사건 수에 그대로 더해 int32 가 넘쳤다. 상한 밖 값은 옮기지 않는다 */
+SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickState       saved;
+    rig._circuit.saveState( saved );
+    for ( GimmickNodeState& node : saved._listNode )
+    {
+        if ( node._id == hashed_string( "a" ).getHash() )
+            node._listIntState[1] = MathUtil::kMaxInt32;
+    }
+    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
+    SW_EXPECT_FALSE( result._bApplied );
+}
+
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {

@@ -534,12 +534,12 @@ namespace sw
         const size_t nodeCount   = _listActive.size();
         const bool   bSameLength = _listCursor.size() == nodeCount && _listTimer.size() == nodeCount && _listCooldownUntil.size() == nodeCount && _listCounter.size() == nodeCount &&
                                  _listLastCondition.size() == nodeCount && _listMoveTarget.size() == nodeCount && _listMoveSerial.size() == nodeCount;
-        bool bFlagsInRange = true;
+        bool bInRange = _tickCount >= 0;
         for ( size_t index = 0; bSameLength && index < nodeCount; ++index )
         {
-            bFlagsInRange = bFlagsInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE;
+            bInRange = bInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE && _listCursor[index] >= 0 && _listCounter[index] >= 0;
         }
-        (void)io.check( bSameLength && bFlagsInRange );
+        (void)io.check( bSameLength && bInRange );
     }
 
     const utf8* BehaviorTreeRunner::getActiveLeafName() const
@@ -561,8 +561,9 @@ namespace sw
         world.set<BlackboardSlot>( &blackboard );
         world.set<BlackboardWriteSlot>( &blackboard );
         world.setSeed( GameConditions::makeSeed( _tickCount, 0 ) );
+        // 시간이 멈춘 틱을 세면 로딩 · 일시 정지 길이에 따라 확률 조건이 달라진다. 씨앗 재료라 끝에서 0 으로 감는다(int32 넘침 없이).
         if ( deltaTime > 0.0f )
-            ++_tickCount; // 시간이 멈춘 틱을 세면 로딩 · 일시 정지 길이에 따라 확률 조건이 달라진다
+            _tickCount = _tickCount < MathUtil::kMaxInt32 ? _tickCount + 1 : 0;
         _actionContext._world     = world;
         _actionContext._pOwner    = pOwner;
         _actionContext._deltaTime = deltaTime;
@@ -723,7 +724,9 @@ namespace sw
                     break;
                 }
                 int32& counter = _listCounter[static_cast<size_t>( index )];
-                ++counter;
+                // 끝없는 반복(count 0)은 세지 않는다 — 세이브에서 읽은 수에 더해 int32 가 넘치지 않게 count 에서 멈춘다.
+                if ( counter < node._count )
+                    ++counter;
                 // 한 틱에 한 번만 — 바로 끝나는 자식이 한 틱 안에서 끝없이 돌지 않게.
                 status = ( node._count > 0 && counter >= node._count ) ? ActionResult::Succeeded : ActionResult::Running;
                 break;

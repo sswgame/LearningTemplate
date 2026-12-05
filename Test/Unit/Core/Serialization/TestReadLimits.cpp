@@ -26,8 +26,14 @@ SW_TEST_CASE( ReadLimitsTest, CraftedCountsAreRefused )
     SW_EXPECT_FALSE( kLimits.allowsCount( 101, 1, 1000 ) );           // 남은 크기는 되지만 상한을 넘는다
     SW_EXPECT_FALSE( kLimits.allowsCount( 50, 4, 100 ) );             // 상한 안이지만 남은 바이트에 담기지 않는다
     SW_EXPECT_FALSE( kLimits.allowsCount( 0xFFFFFFFFu, 1, ~uint64{ 0 } ) ); // 위조 개수
+    SW_EXPECT_TRUE( kLimits.allowsCounted( 100 ) );
+    SW_EXPECT_FALSE( kLimits.allowsCounted( 101 ) );
     SW_EXPECT_TRUE( kLimits.allowsByteCount( 4096 ) );
     SW_EXPECT_FALSE( kLimits.allowsByteCount( 4097 ) );
+    SW_EXPECT_TRUE( kLimits.allowsAppendedBytes( 4092, 4 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( 4092, 5 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( 4097, 0 ) );
+    SW_EXPECT_FALSE( kLimits.allowsAppendedBytes( 16, ~uint64{ 0 } - 8 ) ); // 더하면 넘쳐 작은 수가 될 값
     SW_EXPECT_TRUE( kLimits.allowsDepth( 8 ) );
     SW_EXPECT_FALSE( kLimits.allowsDepth( 9 ) );
 }

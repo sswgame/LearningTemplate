@@ -173,9 +173,14 @@ namespace sw
                     if ( state._strictness == ReadStrictness::Strict && state._context.shouldSkipUnknownProperties() == false )
                         return FieldReadResult::FieldFailed;
                     if ( state._strictness == ReadStrictness::Soft )
-                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( {}, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    {
+                        if ( state._session.keepOrphan( SchemaOrphanValue::makeBinary( {}, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) ) == false )
+                            return FieldReadResult::ObjectRejected;
+                    }
                     else
+                    {
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
+                    }
                     outStop = false;
                     return FieldReadResult::Read;
                 }
@@ -212,10 +217,9 @@ namespace sw
                 // 읽다 만 값은 세션이 읽기 전 값으로 되돌린다. 되돌릴 수 없거나(소유 포인터 목록, 코덱 결함) 안쪽에 금지된 필드가 있으면 객체째 실패다.
                 state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]()
                 {
-                    if ( state._strictness == ReadStrictness::Strict )
-                        warnUnreadableFieldOnce( state._typeInfo, prop );
-                    else
-                        state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    if ( state._strictness == ReadStrictness::Soft )
+                        return state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );
+                    warnUnreadableFieldOnce( state._typeInfo, prop );
                     return true;
                 } );
                 if ( state._session.isRejected() )

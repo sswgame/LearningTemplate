@@ -302,14 +302,19 @@ namespace sw
         io.value( _intervalTimer );
         if ( io.isReading() == false )
             return;
-        // 칸 사이 검사 — 항목 번호는 표 안이고, 살아 있는 수는 표의 동시 상한을 넘지 않는다
-        io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount );
+        // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
+        if ( io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount ) == false )
+            return;
         const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
         io.check( maxAlive == SpawnEntryDef::kUnlimitedAlive || getTotalAliveCount() <= maxAlive );
+        vector<int32> listCounted( _listAliveCount.size(), 0 );
         for ( const SpawnAlive& alive : _listAlive )
         {
-            io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount );
+            if ( io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount ) == false )
+                return;
+            ++listCounted[static_cast<size_t>( alive._entryIndex )];
         }
+        io.check( listCounted == _listAliveCount );
         _eventBuffer.clear();
     }
 
