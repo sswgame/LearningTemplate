@@ -331,11 +331,10 @@ namespace sw
             if ( bShareable && pShared == nullptr )
                 _mapStoredPayload.emplace( storedHash, payload ); // 해시가 겹친 다른 바이트면 처음 것이 남는다 — 이 페이로드는 나눠 쓰이지 않을 뿐이다
 
-            if ( dataOffset > PackFileEntryOnDisk::kMaxDataOffset )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
             PackFileEntryOnDisk diskEntry{};
             diskEntry._pathHash = entry._pathHash;
-            diskEntry.setPlacement( dataOffset, entry._storage );
+            if ( diskEntry.trySetPlacement( dataOffset, entry._storage ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
             diskEntry._compressedSize   = static_cast<uint32>( storedSize );
             diskEntry._uncompressedSize = static_cast<uint32>( entry._bytes.size() );
             diskEntry._firstBlock       = static_cast<uint32>( _listBlock.size() );
@@ -553,7 +552,8 @@ namespace sw
                 if ( appended.has_value() == false )
                     return unexpected( appended.error() );
             }
-            diskEntry.setPlacement( newOffset, storage );
+            if ( diskEntry.trySetPlacement( newOffset, storage ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "compacted pack payload offset does not fit the 56-bit placement field", _packPath.str() } );
         }
         _payloadEnd = _file.getSize();
         return writeIndexAndCommit();

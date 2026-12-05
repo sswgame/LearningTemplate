@@ -29,6 +29,9 @@ namespace sw
     {
         string _path{};
         uint64 _contentHash{ 0 };
+
+        /** @brief 같은 항목인지 견줄 경로 키입니다. 런타임 팩 조회(`PackStreamWriter::makePathHash`)처럼 대소문자 · 구분자를 접어 `A.xml` 과 `a.xml` 을 한 항목으로 본다. */
+        static string makePathKey( string_view path );
     };
 } // namespace sw
 

@@ -245,7 +245,7 @@ namespace sw
                                  Hash::kTextDigitCount );
                 return false;
             }
-            if ( mapPathToHash.emplace( content._path, content._contentHash ).second == false )
+            if ( mapPathToHash.emplace( PackContentEntry::makePathKey( content._path ), content._contentHash ).second == false )
             {
                 SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build record %# lists '%#' twice - cannot tell which content is right", sourceName, entryParams._path );
                 return false;
