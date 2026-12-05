@@ -73,6 +73,28 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, MissedBatchHealsWithFullUpload )
 }
 
 /**
+ * @brief [CanvasGlyphAtlasTextureTest] 페이지 번호가 아틀라스 상한(`GlyphAtlasLayout::kMaxPageCount`) 이상인 업로드는 버린다
+ * @details 변이: 번호만큼 미러를 늘리면 패킷 값 하나(최대 65535)로 페이지 목록이 그만큼 커진다.
+ */
+SW_TEST_CASE( CanvasGlyphAtlasTextureTest, UploadBeyondMaxPageCountIsSkipped )
+{
+    SW_EXPECT_LOG( "Canvas.GlyphAtlasUploadX" );
+    sw::GlyphAtlasUpload upload{};
+    upload._page          = static_cast<uint16>( sw::GlyphAtlasLayout::kMaxPageCount );
+    upload._pageSize      = static_cast<uint16>( sw::GlyphAtlasLayout::kMinPageSize );
+    upload._bytesPerTexel = 1;
+    upload._bWholePage    = SW_TRUE;
+    upload._bFullUpload   = SW_TRUE;
+    upload._sequence      = 1;
+    sw::vector<sw::GlyphAtlasUpload> listUpload;
+    listUpload.push_back( upload );
+
+    sw::CanvasGlyphAtlasTexture texture;
+    texture.applyUploads( listUpload, nullptr );
+    SW_EXPECT_EQUAL( 0u, texture.getPageCount() );
+}
+
+/**
  * @brief [CanvasGlyphAtlasTextureTest] 아직 GPU 에 가지 않은 페이지는 기다리는 페이지다 — 월드 위젯은 그 글을 그린 것으로 치지 않고 다음 프레임에 다시 그린다
  * @details 변이: 미러에 바이트가 있다는 것만으로 다 왔다고 하면, 새 아틀라스 페이지를 처음 쓴 월드 위젯의 글이 내용이 바뀔 때까지 빈 채 굳는다.
  */

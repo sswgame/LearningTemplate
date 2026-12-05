@@ -23,13 +23,20 @@ namespace sw
 {
     SceneRHISubsystem::SceneRHISubsystem( const RHISubsystem& rhiSubsystem )
         : _rhiSubsystem{ rhiSubsystem }
-        , _renderBinding{ rhiSubsystem }
+        , _renderBinding{}
     {
     }
 
     SubsystemInitResult SceneRHISubsystem::initializeSubsystem()
     {
-        IRHIDevice* const pDevice = &_rhiSubsystem.findRHI()->getDevice();
+        RHI* const pRHI = _rhiSubsystem.findRHI();
+        if ( pRHI == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SceneRHI.NoRHIDevice", "SceneRHI needs a ready RHI device" );
+            return SubsystemInitResult::Failed;
+        }
+        IRHIDevice* const pDevice = &pRHI->getDevice();
+        _renderBinding.linkDevice( pDevice );
         engine::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
         linkAssetCaches( pDevice );
         engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensureStandInTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensureStandInTextures)
@@ -48,12 +55,13 @@ namespace sw
     void SceneRHISubsystem::shutdownSubsystem()
     {
         engine::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
+        _renderBinding.linkDevice( nullptr );
         linkAssetCaches( nullptr );
     }
 
     void SceneRHISubsystem::SceneRenderBinding::flushRenderThread()
     {
-        _rhiSubsystem.findRHI()->getDevice().flushRenderThread();
+        _pDevice->flushRenderThread();
     }
 
     void SceneRHISubsystem::SceneRenderBinding::applySceneDefaults( Scene& scene )
@@ -76,7 +84,7 @@ namespace sw
             if ( bNeedsDefaultMaterial )
                 pMeshComp->setMaterial( pDefaultMaterial );
         } );
-        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( &_rhiSubsystem.findRHI()->getDevice() );
+        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( _pDevice );
         pObjectManager->flushSceneTransforms();
     }
 

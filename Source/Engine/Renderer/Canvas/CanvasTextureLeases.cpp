@@ -31,7 +31,8 @@ namespace sw
         for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
             CanvasTargetLease* pState = findTarget( target._targetPath );
-            if ( pState == nullptr )
+            const bool         bNew   = pState == nullptr;
+            if ( bNew )
             {
                 pState        = &_listTarget.emplace_back();
                 pState->_path = target._targetPath;
@@ -39,13 +40,22 @@ namespace sw
             pState->_bSeen = SW_TRUE;
             if ( bServices == false )
                 continue;
-            const uint32  width    = static_cast<uint32>( target._list._targetSize._x );
-            const uint32  height   = static_cast<uint32>( target._list._targetSize._y );
+            uint32 width  = 0;
+            uint32 height = 0;
+            if ( toTargetExtent( target._list._targetSize._x, target._list._targetSize._y, width, height ) == false )
+            {
+                if ( bNew ) // 대상마다 한 번만 남긴다. 크기가 맞을 때까지 빌리지도 그리지도 않는다
+                {
+                    SW_LOG_ERROR_ID( "Canvas.CanvasTargetSizeInvalid", "Canvas target '%#' has size %#x%# outside 1..%# - it is not drawn", target._targetPath.c_str(),
+                                     target._list._targetSize._x, target._list._targetSize._y, kMaxTargetExtent );
+                }
+                continue;
+            }
             TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             if ( pState->_pTexture != nullptr )
             {
                 // 위젯이 그리기 크기를 바꿨으면 텍스처를 그 크기로 다시 만든다(같은 객체, 새 GPU 자원). 다시 만든 텍스처는 비어 있으므로 다시 그린다.
-                const bool bResized = width > 0 && height > 0 && ( pState->_pTexture->getWidth() != width || pState->_pTexture->getHeight() != height );
+                const bool bResized = pState->_pTexture->getWidth() != width || pState->_pTexture->getHeight() != height;
                 if ( bResized && textures.resizeRenderTarget( target._targetPath.view(), width, height, &device ) )
                     pState->_drawnRevision = 0;
                 continue;
@@ -95,6 +105,19 @@ namespace sw
                 _pathTextures.request( path );
             }
         }
+    }
+
+    bool CanvasTextureLeases::toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight )
+    {
+        // 이 꼴의 비교는 NaN 이면 false 라 NaN 도 함께 걸러진다.
+        constexpr float32 kMax         = static_cast<float32>( kMaxTargetExtent );
+        const bool        bWidthValid  = 1.0f <= width && width <= kMax;
+        const bool        bHeightValid = 1.0f <= height && height <= kMax;
+        if ( bWidthValid == false || bHeightValid == false )
+            return false;
+        outWidth  = static_cast<uint32>( width );
+        outHeight = static_cast<uint32>( height );
+        return true;
     }
 
     CanvasTargetLease* CanvasTextureLeases::findTarget( const hashed_string& path )

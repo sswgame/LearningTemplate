@@ -41,8 +41,17 @@ namespace sw
     class SW_API CanvasTextureLeases
     {
     public:
+        /** @brief 렌더 텍스처 대상 한 변의 상한(픽셀)입니다. D3D11 · D3D12 의 2D 텍스처 한 변 상한과 같다. */
+        static constexpr uint32 kMaxTargetExtent = 16384;
+
         CanvasTextureLeases();
         ~CanvasTextureLeases();
+
+        /**
+         * @brief 위젯이 준 대상 크기(float 픽셀)를 텍스처 크기로 바꿉니다. 둘 다 1 ~ `kMaxTargetExtent` 일 때만 true 이고, 소수는 버립니다.
+         * @details 음수 · NaN · 큰 float 를 정수로 바로 바꾸면 미정의 동작이고, 0 크기 대상은 캐시가 말없이 버린다.
+         */
+        [[nodiscard]] static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
 
         CanvasTextureLeases( const CanvasTextureLeases& )            = delete;
         CanvasTextureLeases& operator=( const CanvasTextureLeases& ) = delete;
