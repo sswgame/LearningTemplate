@@ -40,7 +40,12 @@ namespace sw
         Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다
     };
 
-    /** @brief 임포트 산출물 폴더 하나입니다 — 산출물은 커밋하지 않고 같은 자리의 원본 폴더에서 만든다(`models_raw/x.glb` → `models/x.mesh` · `models/x/…`). */
+    /**
+     * @brief 임포트 산출물 폴더 하나입니다 — 산출물은 커밋하지 않고 원본에서 만든다.
+     * @details 원본은 원본 도메인(`raw`, 디스크 `Content_Raw/`)의 같은 상대 경로에 있다(`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`).
+     *          원본이 곧 런타임 에셋인 줄(음성)만 콘텐츠 트리의 이웃 폴더(`_packedSourceFolder`)에 원본을 두고 팩에 담는다.
+     *          언리얼은 원본 아트를 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다. 음성 줄이 유니티 쪽 자리다.
+     */
     REFLECT()
     struct SW_API AssetImportedFolder
     {
@@ -49,19 +54,24 @@ namespace sw
         PROPERTY( Required )
         string _folder;
         PROPERTY( Required )
-        string _sourceFolder;
-        PROPERTY( Required )
         vector<string> _listSourceExtension;
         PROPERTY( Required )
         vector<string> _listOutputSuffix; ///< 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 글)는 이 폴더에서 풀리지 않는다
         PROPERTY( Required )
         bool _bGeneratedReferrers{ false }; ///< 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다. 임포터의 몫이다 NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        PROPERTY( Required )
-        bool _bSourcePacked{ false }; ///< 원본 자신도 런타임 에셋이라 팩에 담는다(음성 → 비즘 트랙). 원본 확장자 파일만 담고 장부 같은 나머지는 뺀다 NOLINT(sw-bool-flag): 위 칸과 같다
-
         /**
-         * @brief 원본 폴더 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 폴더는 통째로 빼고, 팩 포함 폴더(`_bSourcePacked`)만 원본 확장자 파일을 담는다.
-         * @details 언리얼은 임포트 원본을 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다. 음성처럼 원본이 곧 재생 에셋인 폴더가 유니티 쪽 자리다.
+         * @brief 비었으면 원본은 원본 도메인의 같은 경로에 있고 팩에 들지 않는다. 있으면 원본이 콘텐츠 트리의 이 이웃 폴더(`voice`)에 있고 원본 확장자 파일을 팩에 담는다.
+         * @details 원본 폴더 이름과 "팩에 담는가" 를 칸 하나로 든다. 따로 두면 "원본 도메인인데 팩에 담는다" 같은 쓸 수 없는 짝이 데이터에 생긴다.
+         *          맨 뒤 칸이다 — 옛 집합체 초기화(`{ 폴더, 원본 폴더, 확장자, … }`)가 둘째 칸에 글을 넣어 뜻이 조용히 바뀌지 않고 컴파일 오류가 되게.
+         */
+        PROPERTY()
+        string _packedSourceFolder;
+
+        /** @brief 원본이 놓이는 폴더 이름입니다. 원본 도메인 줄은 산출물 폴더와 같은 이름(`textures`), 팩 포함 줄은 `_packedSourceFolder`(`voice`)다. */
+        [[nodiscard]] string_view getSourceFolder() const { return _packedSourceFolder.empty() ? string_view{ _folder } : string_view{ _packedSourceFolder }; }
+        /**
+         * @brief 팩 포함 원본 폴더(`_packedSourceFolder`) 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 확장자 파일만 담고 장부(`import.stamp`) 같은 나머지는 뺀다.
+         * @details 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없다(false).
          */
         [[nodiscard]] bool isExcludedFromPack( string_view fileName ) const;
     };
@@ -69,7 +79,7 @@ namespace sw
     /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */
     struct AssetImportedSource
     {
-        string _sourceID;   ///< 원본 에셋 id(`common/models_raw/a/b.glb`)
+        string _sourceID;   ///< 원본 에셋 id(`raw/common/models/a/b.glb`, 팩 포함 줄은 `common/voice/a.wav`)
         string _outputName; ///< 원본 안의 산출물 이름 — 산출물 id 에서 원본 줄기를 뺀 나머지(`.mesh` · `/materials/mi_eyes.material`)
     };
 
@@ -111,14 +121,17 @@ namespace sw
          * @details 임포터와 에디터의 종류 판정이 원본 확장자(`isImportSource`)를 물을 때 쓴다. 워커 · 정적 규칙 표에서도 물어 서비스 범위를 찾지 않는다. 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
          */
         [[nodiscard]] static const AssetIdentityRules& getProjectRules();
-        /** @brief 원본 폴더 이름이 @p sourceFolder 인 줄들의 원본 확장자(`.png`)를 하나씩 @p func 에 넘깁니다(줄이 겹치면 같은 확장자가 다시 나온다). 그런 줄이 없으면 단언입니다(임포터의 폴더 이름과 규칙이 어긋났다). */
+        /**
+         * @brief 원본 폴더 이름(`AssetImportedFolder::getSourceFolder` — `textures` · `voice`)이 @p sourceFolder 인 줄들의 원본 확장자(`.png`)를 하나씩 @p func 에 넘깁니다(줄이 겹치면 같은 확장자가 다시 나온다).
+         *        그런 줄이 없으면 단언입니다(임포터의 폴더 이름과 규칙이 어긋났다).
+         */
         template <typename Func>
         void forEachSourceExtension( string_view sourceFolder, Func&& func ) const
         {
             bool bFound = false;
             for ( const AssetImportedFolder& imported : _listImportedFolder )
             {
-                if ( string_view{ imported._sourceFolder } != sourceFolder )
+                if ( imported.getSourceFolder() != sourceFolder )
                     continue;
                 bFound = true;
                 for ( const string& extension : imported._listSourceExtension )
@@ -129,7 +142,7 @@ namespace sw
             assertSourceFolder( bFound, sourceFolder );
         }
         /**
-         * @brief @p path 의 확장자가 원본 폴더 @p sourceFolder("textures_raw")에서 임포트하는 원본이면 true 입니다(폴더 자리는 보지 않는다, 대소문자 무시).
+         * @brief @p path 의 확장자가 원본 폴더 @p sourceFolder("textures")에서 임포트하는 원본이면 true 입니다(폴더 자리는 보지 않는다, 대소문자 무시).
          * @details 원본 확장자의 정본이다 — 임포터 · 에디터 종류 판정 · 파일 감시 · 가져오기 대화상자 · 참조 검사 · 파이썬 도구가 같은 목록을 본다.
          */
         [[nodiscard]] bool isImportSource( string_view sourceFolder, string_view path ) const;
@@ -152,16 +165,32 @@ namespace sw
          * @details 산출물 폴더는 커밋하지 않고 통째로 지웠다 다시 뽑는다 — 그 안의 손 글은 git 이 무시해 저장소에 들지 않거나, 산출물로 오인되어 함께 지워진다. 추적된 파일은 `asset-ids`(`kept-in-derived`)가 막는다.
          */
         bool isMisplacedInDerivedFolder( string_view assetID ) const;
+        // ------------------------------------------------------------------------------
+        // 산출물 ↔ 원본 자리 — 원본 도메인(`AssetPaths::kImportSourceDomain`)은 산출물과 같은 상대 경로라 계산은 도메인 앞머리를 붙이고 떼는 것이다.
+        // 임포터 · 에디터 · 쿠커 · 참조 검사가 이 함수들만 쓴다(원본 폴더 이름을 글로 찾지 않는다). 파이썬 거울은 `Scripts/assets/asset_guid.py`.
+        // ------------------------------------------------------------------------------
+        /** @brief 콘텐츠 id @p contentID(`engine/textures/a.png` · 폴더 `engine/textures`)의 원본 id(`raw/engine/textures/a.png`)입니다. 맞출 수 없는 id(빈 글 · `..`)면 빈 글입니다. */
+        [[nodiscard]] static string makeImportSourceID( string_view contentID );
+        /** @brief 원본 id @p sourceID(`raw/engine/textures/a.png`, 대소문자 무시)의 콘텐츠 쪽 같은 자리(`engine/textures/a.png`)입니다. 원본 도메인 아래가 아니면 빈 글입니다. */
+        [[nodiscard]] static string_view findImportSourceContentID( string_view sourceID );
+        /**
+         * @brief 콘텐츠 뿌리 @p contentRoot(`<프로젝트>/Content`)의 원본 뿌리(`<프로젝트>/Content_Raw` — 이웃 폴더)입니다.
+         * @details 프로세스의 뿌리는 `ProcessRoots::_contentRaw` 이고 이 규칙과 같다. 테스트 · 도구처럼 뿌리를 받아 일하는 쪽(`AssetDatabase::scan` · `readIdentity`)이 쓴다.
+         */
+        [[nodiscard]] static AbsolutePath makeImportSourceRoot( const AbsolutePath& contentRoot );
+        /** @brief 원본 id @p sourceID 의 디스크 자리입니다. 원본 도메인 id 는 `makeImportSourceRoot( contentRoot )` 아래, 팩 포함 원본(`common/voice/a.wav`)은 @p contentRoot 아래다. */
+        [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID );
+
         /**
          * @brief 산출물 자리 @p outputID 의 원본 후보를 가까운 것부터 @p outListSource 끝에 더합니다(있는지는 보지 않는다).
-         * @details 원본은 산출물 자리의 어느 조상이다 — `models/a/b/c.mesh` 는 `models_raw/a/b/c.glb` → `a/b.glb` → `a.glb` 순서로 본다(옆 폴더 `a/clips` 도 `a.glb` 의 것).
+         * @details 원본은 산출물 자리의 어느 조상이다 — `models/a/b/c.mesh` 는 `raw/…/models/a/b/c.glb` → `a/b.glb` → `a.glb` 순서로 본다(옆 폴더 `a/clips` 도 `a.glb` 의 것).
          *          그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 원본이 있어도 산출물이 아니다 — 손으로 적은 글이 원본 이름을 빌려 지나가지 않게 한다. 폴더는 접미사를 보지 않는다.
          *          끊어진 참조 검사(`AssetReferenceFields`)와 산출물 정체성이 이 규칙 하나를 쓴다(파이썬 `asset_guid.py` 의 `iterate_imported_sources`).
          */
         void collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const;
         /**
          * @brief 원본 @p sourceID 와 그 `.meta` 산출물 표의 이름 @p outputName 이 가리키는 산출물 자리입니다 — `collectImportedSources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 없음입니다.
-         * @details `<…>/models_raw/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
+         * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
          */
         [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
 
@@ -359,7 +388,7 @@ namespace sw
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**
-         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
+         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 원본 트리(`AssetIdentityRules::makeImportSourceRoot`, 있을 때만 — id 는 `raw/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
         static AssetDatabase scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache = nullptr );

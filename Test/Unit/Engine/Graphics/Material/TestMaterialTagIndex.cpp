@@ -93,7 +93,7 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
 {
     AssetIdentityRules rules;
-    rules._listImportedFolder.push_back( AssetImportedFolder{ "models", "models_raw", { ".glb" }, { ".material" }, true } );
+    rules._listImportedFolder.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
     const string sharedID = "common/models/_shared/materials/1764b6b037118896.material";
 
     const expected<string> sharedReference = rules.makeIdentityReference( sharedID, nullopt );

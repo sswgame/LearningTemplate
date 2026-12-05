@@ -52,6 +52,12 @@ namespace sw
          * @details 폴더는 처음 쓸 때 생긴다(없어도 도메인이다 — 배포 실행이 기동마다 폴더를 만들지 않게).
          */
         [[nodiscard]] static const AbsolutePath& getScratchFolderPath();
+        /**
+         * @brief 임포트 원본 도메인입니다. 소스 트리에서 뜬 프로세스의 `initialize` 가 `ProcessRoots::_contentRaw` 를 이 이름으로 붙인다(`mountDiskDomain`).
+         * @details 원본 id 는 `raw/<산출물과 같은 상대 경로>` 다(`raw/engine/textures/a.png` → `engine/textures/a.dds`). 산출물 ↔ 원본 계산은 `AssetIdentityRules` 한 곳이다.
+         *          배포 패키지에는 원본 폴더가 없어 붙지 않는다. 언리얼 `AssetImportData` 의 원본 경로, Godot 의 `res://` 원본 자리와 같다.
+         */
+        static constexpr const utf8* kImportSourceDomain = "raw";
 
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`kScratchDomain`)은 뺀다.
@@ -100,7 +106,7 @@ namespace sw
         AssetPaths& operator=( const AssetPaths& ) = delete;
 
         /**
-         * @brief 작업 디렉터리에서 위로 올라가며 `Content/` 를 찾고, 도메인 루트와 검색 루트를 채웁니다.
+         * @brief 작업 디렉터리에서 위로 올라가며 `Content/` 를 찾고, 도메인 루트와 검색 루트를 채웁니다. 소스 트리에 `Content_Raw/` 가 있으면 원본 도메인(`kImportSourceDomain`)으로 붙입니다.
          * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
          * @return 프로젝트 루트를 찾으면 true 입니다. 우선순위가 비었거나 루트를 못 찾으면 false 입니다. 이미 성공했으면 다시 찾지 않고 true 입니다.
          * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.
@@ -137,13 +143,13 @@ namespace sw
          */
         [[nodiscard]] optional<DiskPath> toDiskPath( string_view assetID ) const;
         /**
-         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 트리(`Content/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
+         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 트리(`Content/`) · 원본 트리(`Content_Raw/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
          * @return 대문자가 있으면 그 상대 경로가 대상인 오류입니다. 콘텐츠 트리 밖은 늘 통과합니다.
          * @details 엔진 밖에서 넣은 파일은 만들기 규칙을 지나지 않는다 — 대소문자를 가리는 파일 시스템에서 원래 표기로만 찾은 파일(`findLooseFile`)도 이 규칙으로 거절한다.
          */
         [[nodiscard]] static expected<void> validateLowercaseAssetName( string_view diskPath );
         /**
-         * @brief @p diskPath 가 버전 관리 트리(`Content/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
+         * @brief @p diskPath 가 버전 관리 트리(`Content/` · `Content_Raw/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
          * @details `scratch/` 는 추적하지 않는 작업 사본이다. 시나리오가 잠긴(읽기 전용) 원본을 복사하면 속성이 따라오는데, 그 사본의 정리를 막으면 안 된다.
          */
         [[nodiscard]] static bool isUnderSourceControl( string_view diskPath );
