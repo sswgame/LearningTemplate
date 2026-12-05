@@ -80,8 +80,9 @@ namespace sw
         /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`<도메인>/…`)면 true 입니다. 대소문자는 가리지 않고, 도메인 이름뿐인 글은 아래가 아니다. */
         static bool startsWithDomain( string_view path, const vector<string>& listDomain );
         /**
-         * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래다.
-         * @details 작업 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
+         * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래,
+         *        원본 도메인(`kImportSourceDomain`)은 @p contentRoot 의 이웃 `Content_Raw` 아래입니다(도메인 이름만이면 그 폴더 자신).
+         * @details 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 그 밖의 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
          *          서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드)이 쓴다.
          */
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );

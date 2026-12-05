@@ -142,13 +142,12 @@ namespace sw
 
     AbsolutePath AssetIdentityRules::makeImportSourceRoot( const AbsolutePath& contentRoot )
     {
-        return contentRoot.getParent().join( constant::path::kContentRawFolder );
+        return AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain );
     }
 
     AbsolutePath AssetIdentityRules::makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID )
     {
-        const string_view contentID = findImportSourceContentID( sourceID );
-        return contentID.empty() ? contentRoot.join( sourceID ) : makeImportSourceRoot( contentRoot ).join( contentID );
+        return AssetPaths::joinContentPath( contentRoot, sourceID );
     }
 
     bool AssetIdentityRules::isImportSource( string_view sourceFolder, string_view path ) const
