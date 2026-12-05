@@ -163,6 +163,28 @@ namespace sw
         }
     };
 
+    /**
+     * @brief 주 틱에서 앞 고리의 값을 멤버로 읽는 사슬 고리입니다(주 틱 선행 조건 `addTickPrerequisite`).
+     * @details `TickModeChainTestComponent` 와 같은 셈을 주 틱에서 한다. 앞 고리보다 먼저 돌면 지난 프레임 값을 읽어 기대값과 달라진다.
+     */
+    REFLECT( HideInMenu )
+    struct TickModeMainChainTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        TickModeMainChainTestComponent* _pPrevious{ nullptr }; ///< 앞 고리(없으면 사슬의 머리)
+        float32                         _value = 0.0f;
+        float32                         _gain  = 1.0f;
+        uint32                          _frame = 0;
+
+        void onTick( TickContext& context ) override
+        {
+            ++_frame;
+            const float32 previous = _pPrevious != nullptr ? _pPrevious->_value : static_cast<float32>( _frame );
+            _value                 = previous * 0.5f + _gain + context.getDeltaTime().count();
+        }
+    };
+
     /** @brief Main 모드로 등록하는(테스트의 지역 줄) 컴포넌트입니다 — 틱한 스레드를 적는다. */
     REFLECT( HideInMenu )
     struct TickModeMainTestComponent : public Component

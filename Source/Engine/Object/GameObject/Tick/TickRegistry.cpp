@@ -42,7 +42,7 @@ namespace sw
                 uint32                             _objectOrdinal{ 0 }; ///< 후보를 낸 오브젝트의 순번(0 부터, 후보가 있는 오브젝트만)
                 uint64                             _componentID{ 0 };
                 uint32                             _originalIndex{ 0 };
-                const vector<SubTickPrerequisite>* _pListPrerequisite{ nullptr }; ///< 서브틱의 선행 목록
+                const vector<SubTickPrerequisite>* _pListPrerequisite{ nullptr }; ///< 항목(주 틱 · 서브틱)의 선행 목록
                 optional<uint8>                    _externalGroup;                ///< 보통 길에서 도는 선행 조건 중 가장 늦은 그룹. 없으면 비어 있다.
                 optional<uint8>                    _externalWriteGroup;           ///< 그중 쓰기를 보는(`ReadsWrites`) 선행 조건의 가장 늦은 그룹 — 적용을 먼저 할지 가른다
             };
