@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>
@@ -27,13 +27,13 @@ namespace sw
     {
     }
 
-    uint32 BattleRoyaleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult BattleRoyaleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 맵 크기가 깨진 글을 앞의 크기로 읽어 나가지 않는다(자기장 · 비행 경로가 말없이 다른 맵에서 돈다).
         auto [rootDef, bRootDefRead] = root.readProperties<BattleRoyaleCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         _mapSize = rootDef._mapSize;
 
         using Element                          = XMLCatalogElement<BattleRoyaleCatalog>;
@@ -45,10 +45,10 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::loadZone>( "Zone" ),
             Element::of<&BattleRoyaleCatalog::loadSupplyDrop>( "SupplyDrop" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         if ( _zone._listPhase.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
-        return result._loadedCount;
+        return result;
     }
 
     bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )

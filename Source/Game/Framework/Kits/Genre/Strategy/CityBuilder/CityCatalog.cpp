@@ -7,7 +7,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -20,7 +20,6 @@ namespace sw
         , _listHouseLevel{}
         , _roadCost{ CityCatalogRootDef{}._roadCost }
         , _rules{}
-        , _rulesCount{ 0 }
     {
     }
 
@@ -44,11 +43,10 @@ namespace sw
             return false;
         }
         _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
-        ++_rulesCount;
         return true;
     }
 
-    uint32 CityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류이며 파일째 실패다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<CityCatalogRootDef>( context );
@@ -62,33 +60,27 @@ namespace sw
             Element::of<&CityCatalog::_goodCatalog>( "Good" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
-            Element::of<&CityCatalog::loadRules>( "Rules" ).uncounted(),
+            Element::of<&CityCatalog::loadRules>( "Rules" ).uncounted().required(),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( *this, root, context, kArrElement ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
 
-        // 규칙은 데이터에만 있다 — 한 번도 `<Rules>` 를 읽지 못한 카탈로그는 로드 실패다(도시가 C++ 기본값으로 열리지 않는다, 감사 K-4).
-        if ( _rulesCount == 0 )
-        {
-            context.addError( "CityCatalog.RulesMissing", "<CityCatalog> needs one <Rules .../> line (every rule value is data)" );
-            return 0;
-        }
         // 땅이 없으면 칸이 무엇인지 모른다 — 기본 땅을 지어내지 않고 로드 실패로 본다(첫 행이 새 도시의 땅이다).
         const size_t terrainCount = _terrainCatalog.getCount();
         if ( terrainCount == 0 || terrainCount > kMaxTerrainCount )
         {
             context.addError( "CityCatalog.TerrainCount", "%# <Terrain> entries - a city needs 1..%# (the first one is the ground of a new city)", terrainCount, kMaxTerrainCount );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         // 집 단계가 없으면 집이 자랄 곳이 없다 — 기본 단계를 지어내지 않고 로드 실패로 본다.
         if ( _listHouseLevel.empty() )
         {
             context.addError( "CityCatalog.NoHouseLevelEntriesHouses", "no <HouseLevel> entries - houses have no level to live at" );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         if ( findHouseBuilding() == nullptr )
             context.addError( "CityCatalog.NoBuildingKindHouse", "no building has kind=\"House\" - nobody can live in this city" );
         // 틀린 행 하나(빠진 필수 색 · 모르는 땅)는 파일째 실패다 — 그 행만 빼고 열면 건물 하나가 조용히 사라진 도시가 선다. 까닭은 행 읽기가 이미 남겼다.
-        return result.isClean() ? result._loadedCount : 0;
+        return result;
     }
 
     bool CityCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )

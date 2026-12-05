@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -19,7 +19,7 @@ namespace sw
         {
             /**
              * @brief 원소의 속성을 자원 이름과 양으로 읽습니다. 양은 0 이상의 숫자입니다.
-             * @details 모든 속성이 자원이다. `StatBlock::addAttributes` 처럼 숫자가 아닌 값을 건너뛰면 `gold="1O"` 가 공짜 건물이 되고, 음수 비용은 쓸수록 돈을 준다.
+             * @details 모든 속성이 자원이다. 숫자가 아닌 값을 건너뛰면 `gold="1O"` 가 공짜 건물이 되고, 음수 비용은 쓸수록 돈을 준다.
              */
             [[nodiscard]] static bool readResources( const XMLNode& node, ValidationContext& context, StatBlock& outStats )
             {
@@ -79,21 +79,21 @@ namespace sw
     {
     }
 
-    uint32 ConquestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ConquestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ConquestCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&ConquestCatalog::loadRules>( "Rules" ).uncounted(),
+            Element::of<&ConquestCatalog::loadRules>( "Rules" ).uncounted().required(),
             Element::of<&ConquestCatalog::loadStart>( "Start" ).uncounted(),
             Element::of<&ConquestCatalog::loadUnit>( "Unit" ),
             Element::of<&ConquestCatalog::loadBuilding>( "Building" ),
             Element::of<&ConquestCatalog::loadSite>( "Site" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
-        return result._loadedCount;
+        return result;
     }
 
     bool ConquestCatalog::loadRules( const XMLNode& node, ValidationContext& context )

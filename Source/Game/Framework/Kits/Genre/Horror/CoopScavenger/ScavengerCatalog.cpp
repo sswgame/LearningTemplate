@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include <algorithm>
 
@@ -49,7 +49,7 @@ namespace sw
         return _listBuyRate.back()._rate;
     }
 
-    uint32 ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<ScavengerRootDef>( context );
@@ -71,7 +71,7 @@ namespace sw
             Element::of<&ScavengerCatalog::_scrapCatalog>( "Scrap" ),
             Element::of<&ScavengerCatalog::loadMoon>( "Moon" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류이고 뒤의 것을 버린다.
         VectorUtil::sort<SortStability::Stable>( _listBuyRate, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )
@@ -88,7 +88,7 @@ namespace sw
 
         if ( _moonCatalog.isEmpty() )
             context.addError( "ScavengerCatalog.NoMoonsNowhereLand", "no moons - nowhere to land" );
-        return result._loadedCount;
+        return result;
     }
 
     bool ScavengerCatalog::loadMoon( const XMLNode& node, ValidationContext& context )

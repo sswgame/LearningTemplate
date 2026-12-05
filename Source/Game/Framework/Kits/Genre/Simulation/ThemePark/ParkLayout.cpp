@@ -10,13 +10,12 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
     ParkLayout::ParkLayout()
         : _rules{}
-        , _rulesCount{ 0 }
         , _listPlacement{}
         , _gatePosition{}
         , _entryFee{ 0 }
@@ -50,7 +49,7 @@ namespace sw
         return GameDataXML::loadFromDetachedText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
     }
 
-    bool ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
+    CatalogReadResult ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
         // 형식 · 필수 · 범위는 스키마(ParkLayoutRootDef · ParkFlatRideDef · ParkCoasterDef)가 정한다. 여기에는 기본값 리터럴이 없다.
         auto [rootDef, bRoot] = root.readProperties<ParkLayoutRootDef>( context );
@@ -71,17 +70,13 @@ namespace sw
         };
         using Element                          = XMLCatalogElement<ParkElementReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ).uncounted(),
-            Element::of<&ParkElementReader::loadCoaster>( "Coaster" ).uncounted(),
-            Element::of<&ParkElementReader::loadRules>( "Rules" ).uncounted(),
+            Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ),
+            Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
+            Element::of<&ParkElementReader::loadRules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
-        _rulesCount = 0;
-        ParkElementReader reader{ *this, layouts };
-        const bool        bElements = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean();
-        // 공원 규칙은 데이터에만 있다 — 규칙 줄이 없는 배치는 공원을 열지 않는다(C++ 기본값으로 열리지 않는다, 감사 K-4).
-        if ( _rulesCount == 0 )
-            context.addError( "ParkLayout.RulesMissing", "<ParkLayout> needs one <Rules .../> line (every park rule value is data)" );
-        return bRoot && bElements && _rulesCount > 0 && _listPlacement.empty() == false;
+        ParkElementReader       reader{ *this, layouts };
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
+        return bRoot ? result : CatalogReadResult::makeFailed();
     }
 
     bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )
@@ -93,7 +88,6 @@ namespace sw
             return false;
         }
         _rules = rules;
-        ++_rulesCount;
         return true;
     }
 

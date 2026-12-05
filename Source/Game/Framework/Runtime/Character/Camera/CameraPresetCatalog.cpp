@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -181,7 +181,7 @@ namespace sw
                     Element::of<&readDolly>( "Dolly" ).once(),
                     Element::of<&CameraPresetDef::_postProcess>( "PostProcess" ).once(),
                 };
-                return XMLCatalogReadResult::readChildren( inoutDef, node, context, kArrElement, source ).isClean();
+                return XMLElementReadResult::readChildren( inoutDef, node, context, kArrElement, source ).isClean();
             }
         };
     } // namespace
@@ -303,7 +303,7 @@ namespace sw
         return pTarget != nullptr ? pTarget->_blendIn : _defaultBlend;
     }
 
-    uint32 CameraPresetCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CameraPresetCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         /** 프리셋의 섹션 표가 루트의 원문으로 줄을 세도록 원문을 든 읽는 쪽을 둔다. 함수 안의 형식이라 비공개 읽기를 부를 수 있다. */
         struct RootReader
@@ -324,10 +324,10 @@ namespace sw
             Element::of<&RootReader::loadBlendRule>( "Blend" ).uncounted(),
             Element::of<&RootReader::loadContext>( "Context" ).uncounted(),
         };
-        RootReader   reader{ *this, root.getSource() };
-        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement )._loadedCount;
+        RootReader              reader{ *this, root.getSource() };
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement );
         validateContextList( context.getSourceLabel() );
-        return loadedCount;
+        return result;
     }
 
     bool CameraPresetCatalog::loadDefaultBlend( const XMLNode& node, ValidationContext& context )

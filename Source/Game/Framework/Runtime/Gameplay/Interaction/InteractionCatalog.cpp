@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -156,7 +156,7 @@ namespace sw
             Element::of<&Internal::InteractionReader::readStepElement>( "Step" ),
         };
         Internal::InteractionReader reader{ def, rootStep };
-        read._bValid = XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
+        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
         if ( def._listStep.empty() )
             def._listStep.push_back( rootStep );
         for ( const InteractionStepDef& step : def._listStep )
@@ -175,7 +175,7 @@ namespace sw
             Element::of<&Internal::SmartObjectReader::readSlot>( "Slot" ),
         };
         Internal::SmartObjectReader reader{ read._value };
-        read._bValid = XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
+        read._bValid = XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean() && read._bValid;
         return read;
     }
 
@@ -186,7 +186,7 @@ namespace sw
             Element::of<&InteractionCatalog::loadInteraction>( "Interaction" ).uncounted(),
             Element::of<&InteractionCatalog::loadSmartObject>( "SmartObject" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
     }
 
     bool InteractionCatalog::loadInteraction( const XMLNode& node, ValidationContext& context )

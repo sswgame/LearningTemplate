@@ -7,7 +7,7 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 
@@ -80,7 +80,7 @@ namespace sw
                         Element::of<&VariantReader::readPiece>( "Piece" ),
                     };
                     VariantReader reader{ variant, _set._id, _source };
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
                     _set._listVariant.push_back( variant );
                     return true;
                 }
@@ -129,7 +129,7 @@ namespace sw
                     Element::of<&EquipmentSetCatalogInternal::SetReader::readComplete>( "Complete" ).once(),
                 };
                 EquipmentSetCatalogInternal::SetReader reader{ def, _source };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
                 if ( def._listPiece.empty() )
                     context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", _source._path, def._id.c_str() );
                 for ( const EquipmentSetVariantDef& variant : def._listVariant )
@@ -154,7 +154,7 @@ namespace sw
             Element::of<&CatalogReader::readSet>( "Set" ),
         };
         CatalogReader reader{ *this, source };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

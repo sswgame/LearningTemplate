@@ -648,7 +648,7 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 /** @brief [RTSSimulationTest] 규칙(`<Rules>`) 없는 유닛 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 월드가 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
 {
-    SW_EXPECT_LOG( "RTSCatalog.RulesMissing" );
+    SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "RTSCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;

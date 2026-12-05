@@ -128,7 +128,7 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName           = "AdventureWorld"; ///< 루트 원소(`XMLCatalog`)
         static constexpr uint32      kLandmarkStateMinBytes = 6;                ///< 표지 하나의 상태 최소 바이트 — 이름(4) + 깨움(1) + 마침(1)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context );
         [[nodiscard]] bool           loadTower( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadShrine( const XMLNode& node, ValidationContext& context );

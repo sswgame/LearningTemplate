@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -139,7 +139,7 @@ namespace sw
             Element::of<&DirectorElementReader::loadPool>( "Pool" ).uncounted(),
         };
         DirectorElementReader reader{ *this, {} };
-        bValid = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
+        bValid = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
         bValid = resolveReferences( context ) && bValid;
         return bValid;
     }

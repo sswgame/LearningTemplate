@@ -495,7 +495,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "WesternCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadPeltGrade( const XMLNode& node, ValidationContext& context );
         /** @brief `<Honor>` 를 읽습니다. 범위가 깨졌으면 세력을 넣지 않고, 단계 · 행동의 스키마 오류는 그것만 빼고 false 입니다. */
         [[nodiscard]] bool loadHonor( const XMLNode& node, ValidationContext& context );

@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -97,13 +97,13 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    uint32 PartyRoundSeries::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult PartyRoundSeries::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 승리 점수와 순위 점수는 적지 않으면 기본 설정이다(XMLCatalog 가 새 시리즈에 읽어 옮긴다). 적었으면 모두 읽혀야 한다. 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
         // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
         int32 winScore = _seriesSettings._winScore;
         if ( root.readAttributeInRange( "winScore", Requirement::Optional, 1, MathUtil::kMaxInt32, winScore, context ) == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         const string_view points = root.getAttributeText( "placementPoints" );
         vector<int32>     listPlacementPoint;
         if ( points.empty() == false )
@@ -121,21 +121,21 @@ namespace sw
             if ( bPoints == false )
             {
                 context.addError( "PartyRoundSeries.PlacementPointsNeedsIntegersMore", "<%# placementPoints=\"%#\"> needs integers of 0 or more", root.getName(), points );
-                return 0;
+                return CatalogReadResult::makeFailed();
             }
         }
-        // 틀린 판은 readProperties 가 알리고 그 판만 빠진다.
+        // 틀린 판은 readProperties 가 알리고, 하나라도 있으면 파일째 읽지 않는다.
         using Element                          = XMLCatalogElement<PartyRoundSeries>;
         static constexpr Element kArrElement[] = {
             Element::of<&PartyRoundSeries::_listRound>( "Round" ),
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
-        if ( loadedCount == 0 )
-            return 0;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        if ( result.isLoaded() == false )
+            return result;
         _seriesSettings._winScore = winScore;
         if ( points.empty() == false )
             _seriesSettings._listPlacementPoint = listPlacementPoint;
-        return loadedCount;
+        return result;
     }
 
     void PartyRoundSeries::pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points )

@@ -208,7 +208,7 @@ namespace sw
         };
 
         static constexpr const utf8* kXMLRootName = "PartyItems"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadSpawn( const XMLNode& node, ValidationContext& context );
         void                         place( const SpawnEvent& spawned );
 

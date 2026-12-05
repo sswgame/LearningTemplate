@@ -14,7 +14,7 @@
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -319,7 +319,7 @@ namespace sw
             Element::of<&CatalogReader::readLayer>( "SkinLayer" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         return context.getIssues().size() == errorCountBefore;
     }
 

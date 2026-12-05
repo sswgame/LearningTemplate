@@ -988,26 +988,25 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
 }
 
 /**
- * @brief [ConquestTest] 결함: 겹친 id 가 앞 정의를 말없이 덮어썼다(주석은 "알리고 버린다"). 원소 하나를 넣지 않고 오류다
+ * @brief [ConquestTest] 결함: 겹친 id 가 앞 정의를 말없이 덮어썼다(주석은 "알리고 버린다"). 겹친 id 는 오류이고 파일째 읽지 않는다
  */
-SW_TEST_CASE( ConquestTest, DuplicateIDKeepsTheFirstDefinition )
+SW_TEST_CASE( ConquestTest, DuplicateIDFailsTheLoad )
 {
     sw::ConquestCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
+  <Rules/>
   <Unit id="u" hp="10"/><Unit id="u" hp="20"/>
   <Building id="b" housing="1"/><Building id="b" housing="2"/>
   <Site id="s" x="1"/><Site id="s" x="2"/>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
-    SW_EXPECT_NEAR( 10.0, catalog.findUnit( "u" )->_health, 1.0e-5 );
-    SW_EXPECT_EQUAL( 1, catalog.findBuilding( "b" )->_housing );
-    SW_EXPECT_NEAR( 1.0, catalog.findSite( "s" )->_x, 1.0e-5 );
+    SW_EXPECT_TRUE( catalog.findUnit( "u" ) == nullptr );
 }
 
 /**
  * @brief [ConquestTest] 결함: 비용 · 수입 · 시작 자원의 깨진 값을 건너뛰었다 - `gold="1O"` 는 공짜 건물, 음수 비용은 쓸수록 돈을 줬다. 중립 거점의 주둔군은 판이 만들지 않아 말없이 사라졌다.
- *        사거리 0.5 미만 병종은 성문 앞에서 영원히 때리지 못했다 - 범위 오류다. 그 원소를 넣지 않는다
+ *        사거리 0.5 미만 병종은 성문 앞에서 영원히 때리지 못했다 - 범위 오류다. 틀린 원소가 하나라도 있으면 파일째 읽지 않는다
  */
 SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
 {
@@ -1019,7 +1018,7 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Unit id="good"/>
   <Start gold="abc"/>
   <Unit id="typo"><Cost gold="1O"/></Unit>
@@ -1035,12 +1034,7 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
   <Rules commanderRange="0.2"/>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
-    SW_EXPECT_TRUE( catalog.findUnit( "good" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findUnit( "typo" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findUnit( "refund" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findUnit( "unknownAttribute" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findUnit( "short" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findBuilding( "freeBuilding" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.getUnits().empty() ); // 실패한 읽기는 앞 값(빈 카탈로그)을 그대로 둔다
     SW_EXPECT_TRUE( catalog.getSites().empty() );
 }
 

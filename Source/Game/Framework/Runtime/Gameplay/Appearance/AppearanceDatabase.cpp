@@ -16,7 +16,7 @@
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
@@ -258,7 +258,7 @@ namespace sw
         };
         const XMLSourceText              source{ sourceName, document.getSourceText() };
         Internal::SectionReader<Content> reader{ _content, source };
-        return XMLCatalogReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kArrElement, source ).isClean();
+        return XMLElementReadResult::readElement( reader, document.getRoot(), _content._loadIssues, kArrElement, source ).isClean();
     }
 
     bool AppearanceDatabase::finishLoad( const ItemCatalog* pItemCatalog, const vector<hashed_string>* pListKnownBodyRegion )

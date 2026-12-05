@@ -124,8 +124,8 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "OfferCatalog";
-        /** @brief 틀린 행이 하나라도 있으면 false 입니다(파일째 받지 않는다). */
-        bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        /** @brief 틀린 행이 하나라도 있으면 실패입니다(파일째 받지 않는다). */
+        CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Offer>` 와 그 자식을 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadOffer( const XMLNode& node, ValidationContext& context );
 

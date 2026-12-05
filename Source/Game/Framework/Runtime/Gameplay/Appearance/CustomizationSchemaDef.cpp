@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
@@ -242,9 +242,9 @@ namespace sw
                 };
                 ParameterReader reader{ inoutSchema, param, source };
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrOptionElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source );
                 else
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrDriveElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source );
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
                     (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
@@ -300,7 +300,7 @@ namespace sw
                     Element::of<&PaletteReader::readSwatch>( "Swatch" ),
                 };
                 PaletteReader reader{ palette, source };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
                 if ( palette._id.empty() )
                     return;
                 const bool bRepeated = VectorUtil::containsBy<&CustomizationSchemaCatalog::Palette::_id>( inoutListPalette, palette._id );
@@ -388,7 +388,7 @@ namespace sw
                     Element::of<&MigrationReader::readRemove>( "Remove" ),
                 };
                 MigrationReader reader{ inoutSchema, migration, source };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
                 inoutSchema._listMigration.push_back( migration );
             }
 
@@ -571,7 +571,7 @@ namespace sw
             Element::of<&CatalogReader::readSchema>( "Schema" ),
         };
         CatalogReader reader{ *this, source };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
         for ( CustomizationSchemaDef& schema : _listSchema )
         {

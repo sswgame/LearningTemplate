@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 namespace sw
@@ -312,15 +312,15 @@ namespace sw
     // 카탈로그
     // ------------------------------------------------------------------------------
 
-    uint32 KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 트랙을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<KartTrackCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )

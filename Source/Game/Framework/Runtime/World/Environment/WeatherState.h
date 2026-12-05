@@ -192,7 +192,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "WeatherCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadWeather( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMaterialBinding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSceneBinding( const XMLNode& node, ValidationContext& context );

@@ -3,7 +3,7 @@
  * @brief 원소 아래 자식 원소를 "원소 이름 → 읽기" 표 한 벌로 읽는 형식입니다. 읽는 쪽의 `.cpp` 만 include 합니다.
  * @details 유니티 `[XmlElement]` · 언리얼 `UPROPERTY` 처럼 자식 이름을 칸이나 읽기 함수에 붙인다(`if ( isNamed ) … else if` 사슬을 손으로 적지 않는다).
  *          순회 · 모르는 원소 오류(`Xml.UnknownElement`) · 되풀이 오류(`Xml.RepeatedElement`) · 빠진 필수 원소 오류(`Xml.RequiredElementMissing`) · 읽은 수 세기는 여기 한 곳이다.
- *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`XMLCatalogReadResult`)를 이 위에 둔다.
+ *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`CatalogReadResult`)를 이 위에 둔다.
  * @code
  *     using Element = XMLElementRow<StyleReader>;
  *     static constexpr Element kArrElement[] = {

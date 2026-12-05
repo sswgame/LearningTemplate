@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
@@ -69,7 +69,7 @@ namespace sw
         return false;
     }
 
-    uint32 MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult MonsterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 각 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 몬스터를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<MonsterCatalog>;
@@ -78,10 +78,10 @@ namespace sw
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
         // 텅 빈 카탈로그가 되고, 모든 `findMonster` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
-        const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
-        if ( loadedCount > 0 )
-            SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( loadedCount ), context.getSourceLabel() );
-        return loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        if ( result.isLoaded() )
+            SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( result.getLoadedCount() ), context.getSourceLabel() );
+        return result;
     }
 
     bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
@@ -102,7 +102,7 @@ namespace sw
             Element::of<&Internal::readPrefab>( "Prefab" ).once(),
             Element::of<&Internal::readDrop>( "Drop" ),
         };
-        bValid = XMLCatalogReadResult::readChildren( monsterDef, node, context, kArrElement ).isClean() && bValid;
+        bValid = XMLElementReadResult::readChildren( monsterDef, node, context, kArrElement ).isClean() && bValid;
         // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다).
         if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTimeSeconds <= Duration::zero() )
         {

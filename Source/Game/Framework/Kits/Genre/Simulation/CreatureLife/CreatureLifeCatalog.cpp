@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -149,7 +149,6 @@ namespace sw
         , _listHabitatOrder{}
         , _appeal{}
         , _rules{}
-        , _rulesCount{ 0 }
     {
     }
 
@@ -179,27 +178,21 @@ namespace sw
         } );
     }
 
-    uint32 CreatureLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CreatureLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 종은 능력 · 서식지를 가리키므로 표의 순서대로 읽고, 가리키는 id 는 모두 읽은 뒤 확인한다.
         using Element                          = XMLCatalogElement<CreatureLifeCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CreatureLifeCatalog::loadRules>( "Rules" ),
+            Element::of<&CreatureLifeCatalog::loadRules>( "Rules" ).required(),
             Element::of<&CreatureLifeCatalog::loadHabitat>( "Habitat" ),
             Element::of<&CreatureLifeCatalog::loadAbility>( "Ability" ),
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),
             Element::of<&CreatureLifeCatalog::loadAppeal>( "Appeal" ).uncounted(), // 틀리면 앞의 단계를 그대로 둔다
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
         rebuildHabitatOrder();
-        // 규칙은 데이터에만 있다 — 한 번도 `<Rules>` 를 읽지 못한 카탈로그는 로드 실패다(마을이 C++ 기본값으로 열리지 않는다, 감사 K-4).
-        if ( _rulesCount == 0 )
-        {
-            context.addError( "CreatureLifeCatalog.RulesMissing", "<CreatureLifeCatalog> needs one <Rules .../> line (every rule value is data)" );
-            return 0;
-        }
-        return result._loadedCount;
+        return result;
     }
 
     bool CreatureLifeCatalog::loadHabitat( const XMLNode& node, ValidationContext& context )
@@ -265,7 +258,6 @@ namespace sw
             return false;
         }
         _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
-        ++_rulesCount;
         return true;
     }
 

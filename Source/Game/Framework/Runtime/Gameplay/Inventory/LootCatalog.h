@@ -143,7 +143,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "LootCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
         bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
         void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const;

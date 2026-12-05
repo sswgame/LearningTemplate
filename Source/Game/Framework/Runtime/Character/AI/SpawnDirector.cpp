@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -59,7 +59,7 @@ namespace sw
         _maxIntervalSeconds = maxInterval;
     }
 
-    uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _catalog.clear();
         _curve._listKey.clear();
@@ -76,17 +76,17 @@ namespace sw
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {
-            Element::of<&SpawnTable::loadEntry>( "Entry" ).uncounted(),
+            Element::of<&SpawnTable::loadEntry>( "Entry" ),
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        bValid = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bValid;
-        if ( bValid == false )
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        if ( bValid == false || result.isClean() == false )
         {
             context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );
             _catalog.clear();
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
-        return static_cast<uint32>( _catalog.getCount() );
+        return result;
     }
 
     bool SpawnTable::loadEntry( const XMLNode& node, ValidationContext& context )

@@ -69,7 +69,7 @@ namespace sw
     /**
      * @class ElementChart
      * @brief `<ElementChart><Element id="Fire"/>...<Rule attack="Water" defend="Fire" multiplier="2"/>...<Status element="Fire" status="Burn" chance="0.1"/></ElementChart>`
-     *        를 읽습니다. 규칙이 없는 쌍은 1 배입니다. 선언하지 않은 속성을 쓰는 규칙 · 상태이상은 경고하고 버립니다(오타를 잡는다).
+     *        를 읽습니다. 규칙이 없는 쌍은 1 배입니다. 선언하지 않은 속성을 쓰는 규칙 · 상태이상은 오류이고 파일째 읽지 않습니다(오타를 잡는다).
      */
     class SW_GAME_API ElementChart : public XMLCatalog<ElementChart>
     {
@@ -111,7 +111,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ElementChart"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStatus( const XMLNode& node, ValidationContext& context );

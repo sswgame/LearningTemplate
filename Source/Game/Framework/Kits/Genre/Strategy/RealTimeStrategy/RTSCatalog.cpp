@@ -10,14 +10,13 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
     RTSCatalog::RTSCatalog()
         : _rules{}
         , _supplyMax{ RTSCatalogRootDef{}._supplyMax }
-        , _rulesCount{ 0 }
     {
     }
 
@@ -31,7 +30,7 @@ namespace sw
         }
     }
 
-    uint32 RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<RTSCatalogRootDef>( context );
@@ -39,18 +38,12 @@ namespace sw
             _supplyMax = rootDef._supplyMax;
         using Element                          = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&RTSCatalog::loadRules>( "Rules" ),
+            Element::of<&RTSCatalog::loadRules>( "Rules" ).required(),
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        // 규칙은 데이터에만 있다 — 한 번도 `<Rules>` 를 읽지 못한 카탈로그는 로드 실패다(월드가 C++ 기본값으로 열리지 않는다, 감사 K-4).
-        if ( _rulesCount == 0 )
-        {
-            context.addError( "RTSCatalog.RulesMissing", "<RTSCatalog> needs one <Rules .../> line (every rule value is data)" );
-            return 0;
-        }
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
-        return result._loadedCount;
+        return result;
     }
 
     bool RTSCatalog::loadRules( const XMLNode& node, ValidationContext& context )
@@ -62,7 +55,6 @@ namespace sw
             return false;
         }
         _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
-        ++_rulesCount;
         return true;
     }
 

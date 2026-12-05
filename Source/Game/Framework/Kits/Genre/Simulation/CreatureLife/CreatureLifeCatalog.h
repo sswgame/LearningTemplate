@@ -251,7 +251,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CreatureLifeCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Habitat>` 하나를 스키마와 패턴으로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadHabitat( const XMLNode& node, ValidationContext& context );
         /** @brief `<Ability>` 와 그 `<Rule>` 을 읽습니다. 규칙 하나라도 틀리면 능력 전체를 넣지 않고 false 입니다. */
@@ -271,7 +271,6 @@ namespace sw
         vector<int32>                   _listHabitatOrder;
         TownAppealDef                   _appeal;
         CreatureTownRules               _rules;
-        int32                           _rulesCount; ///< 읽은 `<Rules>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CreatureLifeCatalog>::acquire` 로 한 벌을 받습니다. */

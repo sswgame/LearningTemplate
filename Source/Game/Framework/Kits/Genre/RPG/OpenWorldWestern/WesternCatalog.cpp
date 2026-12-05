@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>
@@ -151,7 +151,7 @@ namespace sw
         return bFragmentRead && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
     }
 
-    uint32 WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<WesternCatalogRootDef>( context );
@@ -175,7 +175,7 @@ namespace sw
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
         VectorUtil::sort<SortStability::Stable>( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
         VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
@@ -190,7 +190,7 @@ namespace sw
             listXPToNext.push_back( MathUtil::max( int64{ 1 }, MathUtil::roundToInt<int64>( gap ) ) );
         }
         _bondCurve.setTable( listXPToNext );
-        return result._loadedCount;
+        return result;
     }
 
     bool WesternCatalog::loadHonor( const XMLNode& node, ValidationContext& context )

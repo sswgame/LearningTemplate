@@ -8,14 +8,14 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
-    void XMLCatalogReadResult::reportNoEntries( ValidationContext& context, const utf8* pRootName )
+    void CatalogReadResult::reportNoEntries( ValidationContext& context, const utf8* pRootName )
     {
         context.addWarning( "XMLCatalog.NoEntries", "<%#> has no entries", pRootName );
     }

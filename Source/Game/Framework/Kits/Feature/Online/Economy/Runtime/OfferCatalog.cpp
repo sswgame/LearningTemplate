@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 
 namespace sw
@@ -118,7 +118,7 @@ namespace sw
         return nullopt;
     }
 
-    bool OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
         // 행 하나라도 틀리면 파일째 받지 않는다. 가격표가 반쯤 뜨면 팔던 상품 · 영수증 지급이 소리 없이 사라진다(화폐 카탈로그와 같은 규칙).
@@ -126,8 +126,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&OfferCatalog::loadOffer>( "Offer" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result.isClean() && result._loadedCount > 0;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )

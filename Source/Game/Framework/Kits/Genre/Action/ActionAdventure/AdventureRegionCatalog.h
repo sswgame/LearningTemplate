@@ -124,7 +124,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureRegionCatalog";
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadRegion( const XMLNode& node, ValidationContext& context );
     };
 

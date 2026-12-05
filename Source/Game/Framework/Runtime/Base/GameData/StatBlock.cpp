@@ -118,29 +118,6 @@ namespace sw
         return bValid;
     }
 
-    uint32 StatBlock::addAttributes( const XMLNode& node, const utf8* pSkipName )
-    {
-        uint32 loadedCount = 0;
-        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            const string_view name( attribute.getName() );
-            bool              bSkip = false;
-            if ( pSkipName != nullptr )
-            {
-                StringUtil::forEachToken( string_view( pSkipName ), ",", [&]( string_view token )
-                {
-                    bSkip = bSkip || StringUtil::equals( token, name, TextCase::IgnoreCase );
-                } );
-            }
-            float32 statValue = 0.0f;
-            if ( bSkip || StringUtil::parseFloat( string_view( attribute.getValue() ), statValue ) == false )
-                continue; // 숫자가 아닌 속성(이름 · 태그)은 능력치가 아니다
-            addValue( hashed_string( attribute.getName() ), statValue );
-            ++loadedCount;
-        }
-        return loadedCount;
-    }
-
     void StatBlock::serializeState( StateIO& io )
     {
         io.reflected( *this );

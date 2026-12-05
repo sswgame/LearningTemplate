@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -24,8 +24,7 @@ namespace sw
             const XMLNode rewardNode = node.findChild( "Reward" );
             if ( rewardNode.isValid() == false )
                 return true;
-            outReward._values.addAttributes( rewardNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 값 보상이 없다
-            bool bValid = true;
+            bool bValid = outReward._values.readAttributes( rewardNode, context ); // 속성이 없으면 값 보상이 없다
             for ( XMLNode item = rewardNode.findChild( "Item" ); item; item = item.findNextSibling( "Item" ) )
             {
                 auto [row, bRowRead] = XMLFields::readProperties<QuestRewardItemRowDef>( item, context );
@@ -50,14 +49,14 @@ namespace sw
         return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
     }
 
-    uint32 QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<QuestCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&QuestCatalog::loadQuest>( "Quest" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool QuestCatalog::loadQuest( const XMLNode& questNode, ValidationContext& context )

@@ -8,7 +8,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -59,13 +59,13 @@ namespace sw
 
 namespace sw
 {
-    uint32 LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<LootCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&LootCatalog::loadTable>( "Table" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         for ( const LootTableDef& table : getAll() )
         {
             for ( const LootEntry& entry : table._listEntry )
@@ -74,7 +74,7 @@ namespace sw
                     context.addWarning( "LootTable.TableRefersUnknownTable", "table '%#' refers to unknown table '%#'", table._id.c_str(), entry._tableID.c_str() );
             }
         }
-        return result._loadedCount;
+        return result;
     }
 
     bool LootCatalog::loadTable( const XMLNode& node, ValidationContext& context )

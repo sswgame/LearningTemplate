@@ -8,7 +8,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/World/Spline/ArcLengthSpan.h"
 
 namespace sw
@@ -416,7 +416,7 @@ namespace sw
     {
     }
 
-    uint32 CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CoasterLayoutCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CoasterLayoutCatalog>;
@@ -425,14 +425,14 @@ namespace sw
             Element::of<&CoasterLayoutCatalog::loadRating>( "Rating" ),
             Element::of<&CoasterLayoutCatalog::loadLayout>( "Layout" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 열차 물리 · 평가 계수는 데이터에만 있다 — 한 번도 읽지 못한 카탈로그는 로드 실패다(열차가 C++ 기본값으로 열리지 않는다, 감사 K-4).
         if ( _physicsCount == 0 || _ratingCount == 0 )
         {
             context.addError( "CoasterLayoutCatalog.PhysicsMissing", "<CoasterLayoutCatalog> needs one <Physics .../> and one <Rating .../> line (every coaster rule value is data)" );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
-        return result._loadedCount;
+        return result;
     }
 
     bool CoasterLayoutCatalog::loadPhysics( const XMLNode& node, ValidationContext& context )

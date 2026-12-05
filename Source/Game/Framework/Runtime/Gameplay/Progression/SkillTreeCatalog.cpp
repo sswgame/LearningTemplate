@@ -14,7 +14,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -63,14 +63,14 @@ namespace sw
     // SkillTreeCatalog
     // ------------------------------------------------------------------------------
 
-    uint32 SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<SkillTreeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SkillTreeCatalog::loadTree>( "Tree" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
@@ -80,7 +80,8 @@ namespace sw
         if ( bHeadRead == false )
             return false;
         SkillTreeDef tree;
-        tree._id = head._id;
+        tree._id        = head._id;
+        bool bTreeValid = true; // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다)
         for ( XMLNode node = treeNode.findChild( "Skill" ); node; node = node.findNextSibling( "Skill" ) )
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
@@ -110,15 +111,20 @@ namespace sw
             if ( bValid == false )
             {
                 context.addError( "SkillTree.SkillInvalidFieldsSkipped", "skill '%#' has invalid fields - skipped", pID );
+                bTreeValid = false;
                 continue;
             }
             const XMLNode statNode = node.findChild( "Stats" );
-            if ( statNode )
-                skill._statsPerRank.addAttributes( statNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 빈 스탯이다
+            if ( statNode && skill._statsPerRank.readAttributes( statNode, context ) == false )
+            {
+                bTreeValid = false;
+                continue;
+            }
             if ( tree.findSkill( skill._id ) != nullptr )
             {
                 // 찾기는 앞의 것만 돌려주어 뒤의 것은 배울 수 없는 칸으로 남는다
                 context.addError( "SkillTree.SkillDuplicateSkipped", "tree '%#' has a duplicate skill '%#' - skipped", tree._id.c_str(), pID );
+                bTreeValid = false;
                 continue;
             }
             tree._listSkill.push_back( skill );
@@ -128,8 +134,7 @@ namespace sw
         {
             context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), tree._id.c_str() );
         }
-        (void)add( tree );
-        return true;
+        return bTreeValid && GameDataXML::addUnique( tree, context, *this );
     }
 
     // ------------------------------------------------------------------------------

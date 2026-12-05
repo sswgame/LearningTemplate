@@ -298,7 +298,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHousesAndRequests )
 /** @brief [CreatureTownReadStateTest] 규칙(`<Rules>`) 없는 생물 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 마을이 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
 {
-    SW_EXPECT_LOG( "CreatureLifeCatalog.RulesMissing" );
+    SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "CreatureLifeCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" ); // 규칙만 빠진 카탈로그는 항목도 없다 — 읽기가 함께 알린다

@@ -295,7 +295,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "JRPGCatalog"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadClass( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadManual( const XMLNode& node, ValidationContext& context );

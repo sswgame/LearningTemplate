@@ -325,7 +325,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "SRPGCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTerrain( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadWeapon( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
@@ -341,7 +341,6 @@ namespace sw
         ExperienceCurve             _pilotCurve;
         ExperienceCurve             _unitCurve;
         SRPGRules                   _rules;
-        int32                       _rulesCount; ///< 읽은 `<Rules>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SRPGCatalog>::acquire` 로 한 벌을 받습니다. */

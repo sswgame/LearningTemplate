@@ -26,6 +26,7 @@
 
 namespace sw
 {
+    class CatalogReadResult;
     class ValidationContext;
     class CoasterLayoutCatalog;
     struct CoasterLayoutDef;
@@ -194,14 +195,13 @@ namespace sw
          * @details 종류의 로더(공유 캐시)만 부른다. 코스터 파일 이름을 다시 적지 않는다 — 같은 팩의 코스터 종류 파일이다(`GamePackDataUtil::tryMakeSiblingKindPath`).
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        CatalogReadResult  loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
         [[nodiscard]] bool loadFlatRide( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
         [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         ThemeParkRules                       _rules;
-        int32                                _rulesCount; ///< 이번 로드에서 읽은 `<Rules>` 줄 수(0 이면 로드 실패)
         vector<ParkRidePlacement>            _listPlacement;
         float3                               _gatePosition;
         int32                                _entryFee;
