@@ -83,6 +83,7 @@
 - 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
 - Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
 - 기계로 바꾼 `assignFormat` 742 곳 가운데 길이에 끝이 없는 글(대기 글 · 이름 · 경로 · 보고)을 고정 버퍼에 쓰는 자리를 `string` · `assignFormatTruncated` 로 가른다(에디터 자체 테스트 대기 글 282 자가 넘쳐 네 백엔드가 멈췄다). 넘침 멈춤 메시지에 서식 글을 함께 적는다.
+- 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 
 ## 3. 단일화
 
