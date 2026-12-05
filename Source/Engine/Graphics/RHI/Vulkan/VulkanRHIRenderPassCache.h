@@ -87,6 +87,37 @@ namespace sw
             uint32        _height{ 0 };
         };
 
+        /**
+         * @brief 합성 프레임버퍼의 크기를 첨부에서 모읍니다. 색 첨부끼리는 크기가 같아야 하고, 깊이는 색보다 작으면 안 된다.
+         * @details Vulkan 은 프레임버퍼 크기가 모든 첨부 이하이기만 요구한다(VUID-VkFramebufferCreateInfo-flags-04533 · 04534,
+         *          https://registry.khronos.org/vulkan/specs/latest/man/html/VkFramebufferCreateInfo.html). 크기가 다른 색 첨부를 받으면 렌더 영역이 작은 첨부를 넘으므로 거절한다.
+         *          색보다 큰 깊이(크기가 다른 타깃이 나눠 쓰는 깊이)는 Vulkan 이 허용하므로 받는다.
+         */
+        struct CompositeExtent
+        {
+            uint32 _width{ 0 }; ///< 0 이면 아직 첨부가 없다(첨부 크기는 밉을 내려도 1 이상이다)
+            uint32 _height{ 0 };
+
+            /** @brief 색 첨부 하나의 크기를 더합니다. 앞 색 첨부와 다르면 false 입니다. */
+            [[nodiscard]] bool addColor( uint32 width, uint32 height )
+            {
+                if ( _width != 0 )
+                    return _width == width && _height == height;
+                _width  = width;
+                _height = height;
+                return true;
+            }
+            /** @brief 깊이 첨부 크기를 더합니다(색 뒤에 부른다). 색이 없으면 깊이가 크기를 정하고, 있으면 깊이가 색보다 작을 때 false 입니다. */
+            [[nodiscard]] bool addDepth( uint32 width, uint32 height )
+            {
+                if ( _width != 0 )
+                    return width >= _width && height >= _height;
+                _width  = width;
+                _height = height;
+                return true;
+            }
+        };
+
         /// @brief PSO 에 연결된 렌더패스 포맷 키입니다. 파이프라인은 이것과 "호환되는" 렌더패스 어디서든 쓰입니다.
         struct PipelineKey
         {
