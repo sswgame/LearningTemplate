@@ -157,8 +157,14 @@ namespace sw
         for ( XMLNode removed = root.findChild( Internal::kRemovedName ); removed.isValid(); removed = removed.findNextSibling( Internal::kRemovedName ) )
         {
             auto [removedProperties, bRemovedPropertiesRead] = XMLFields::readPropertiesAndReport<PackPathFields>( removed, sourceName );
-            if ( bRemovedPropertiesRead == false || removedProperties._hash.empty() == false )
+            if ( bRemovedPropertiesRead == false )
+                return false; // 읽기가 원소 · 속성 이름으로 오류를 남겼다
+            if ( removedProperties._hash.empty() == false )
+            {
+                SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestRemovedHash", "Pack patch manifest %#: removed path '%#' carries hash '%#' - a removed path has no content", sourceName,
+                                 removedProperties._path, removedProperties._hash );
                 return false;
+            }
             outManifest._listRemovedPath.push_back( removedProperties._path );
         }
         return true;

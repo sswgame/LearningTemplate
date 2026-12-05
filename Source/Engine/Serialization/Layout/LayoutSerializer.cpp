@@ -591,13 +591,39 @@ namespace sw
                 result = readChildren( schema, 0, schema._fieldCount, reader, pObject, scope );
                 if ( result != LayoutReadResult::Ok )
                     return result;
-                if ( schema._pReadValidate != nullptr )
+                return runReadValidate( schema, pObject );
+            }
+
+            /** @brief @p schema 자신의 `ReadValidate` 를 부릅니다. 기반 쪽은 부르지 않는다(`readObject` 가 기반을 먼저 읽고 검사한다). */
+            static LayoutReadResult runReadValidate( const LayoutSchema& schema, void* pObject )
+            {
+                if ( schema._pReadValidate == nullptr )
+                    return LayoutReadResult::Ok;
+                ValidationContext context;
+                schema._pReadValidate( pObject, context );
+                return context.hasError() ? LayoutReadResult::ValidateFailed : LayoutReadResult::Ok;
+            }
+
+            /** @brief 필드를 `readObject` 밖에서 채운 객체(마이그레이션)를 기반부터 `readObject` 와 같은 차례로 검사합니다. */
+            static LayoutReadResult validateObject( const LayoutSchema& schema, void* pObject )
+            {
+                if ( schema._pBaseCast != nullptr )
                 {
-                    ValidationContext context;
-                    schema._pReadValidate( pObject, context );
-                    if ( context.hasError() )
-                        return LayoutReadResult::ValidateFailed;
+                    const LayoutReadResult result = validateObject( requireDependency( schema, 0 ), const_cast<void*>( schema._pBaseCast( pObject ) ) );
+                    if ( result != LayoutReadResult::Ok )
+                        return result;
                 }
+                return runReadValidate( schema, pObject );
+            }
+
+            /** @brief 몸통을 다 읽었는지 봅니다. 남은 비트는 마지막 바이트를 채운 0 비트만 받는다. */
+            static LayoutReadResult requireBodyEnd( BitReader& reader )
+            {
+                const int32 bitsRemaining = reader.getBitsRemaining();
+                if ( bitsRemaining >= 8 )
+                    return LayoutReadResult::TrailingData;
+                if ( bitsRemaining > 0 && reader.readBits( bitsRemaining ) != 0 )
+                    return LayoutReadResult::TrailingData;
                 return LayoutReadResult::Ok;
             }
 
@@ -940,9 +966,15 @@ namespace sw
             if ( pMigration == nullptr )
                 return LayoutReadResult::SchemaMismatch;
             const LayoutReadResult result = pMigration->_pFunction( reader, pObject );
-            if ( result == LayoutReadResult::Ok && reader.hasFailed() )
+            if ( reader.hasFailed() )
                 return LayoutReadResult::Truncated;
-            return result;
+            if ( result != LayoutReadResult::Ok )
+                return result;
+            // 옮긴 값도 같은 해시 길(`readBodyWithSchema`)과 같은 끝을 지난다 — 읽기 검증과 남은 바이트 거절.
+            const LayoutReadResult validated = LayoutInterpreter::validateObject( schema, pObject );
+            if ( validated != LayoutReadResult::Ok )
+                return validated;
+            return LayoutInterpreter::requireBodyEnd( reader );
         }
         return readBodyWithSchema( schema, reader, pObject );
     }
@@ -996,13 +1028,7 @@ namespace sw
         const LayoutReadResult result = readPropertiesWithSchema( schema, reader, pObject );
         if ( result != LayoutReadResult::Ok )
             return result;
-
-        const int32 bitsRemaining = reader.getBitsRemaining();
-        if ( bitsRemaining >= 8 )
-            return LayoutReadResult::TrailingData;
-        if ( bitsRemaining > 0 && reader.readBits( bitsRemaining ) != 0 )
-            return LayoutReadResult::TrailingData;
-        return LayoutReadResult::Ok;
+        return LayoutInterpreter::requireBodyEnd( reader );
     }
 
     bool LayoutSerializer::equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB )

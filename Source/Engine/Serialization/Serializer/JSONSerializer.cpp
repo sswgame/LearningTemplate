@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -103,64 +104,64 @@ namespace sw
                 return text;
             }
 
+            /**
+             * @brief 구조체가 아닌 값 하나를 JSON 스칼라로 씁니다. 내장 불리언 · 수 형식만 JSON 불리언 · 수가 되고 나머지는 문자열입니다.
+             * @details 갈래는 형식(`ReflectBuiltinClass`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
+             *          읽을 때 `dump()` 가 다른 글(`100000.0` · `7`)을 돌려줘 왕복이 깨진다.
+             *          8 KiB 글 버퍼는 인라인하지 않는 이 함수에만 둔다. 구조체 재귀(`writeJSONValue` → `writeObject`)의 프레임마다 쌓이지 않게.
+             */
+            SW_NOINLINE static void writeJSONScalar( JSONValue destination, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
+                                                     const ValueSerializer::ValueCodecs& codecs, const SerializeContext& context )
+            {
+                StringBuilder<constant::buffer::kMax8192> text;
+                ValueSerializer::valueToText( text, value, typeName, pBinding, context );
+
+                // 묶음 없이 이름으로 찾은 길은 내장형 자리를 모른다(`findValueCodecs`). 그때만 정규 이름으로 찾는다.
+                const ReflectBuiltinIndex builtinIndex = codecs._builtinIndex != ReflectBuiltinIndex::kNone ? codecs._builtinIndex : ReflectBuiltinInfo::findBuiltinIndex( codecs.getHandlerName() );
+                const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
+                // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
+                if ( builtinClass == ReflectBuiltinClass::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
+                {
+                    bool bValue{ false };
+                    if ( StringUtil::tryParseBool( text.view(), bValue ) )
+                        destination.setBool( bValue );
+                    else
+                        destination.setString( text.view() ); // 읽지 못한 글을 false 로 바꿔 쓰지 않는다. 읽기가 거절하고 알린다
+                    return;
+                }
+                // 시각(Ticks)은 숫자 갈래가 아니지만 글이 int64 칸과 같은 정수라 JSON 수로 쓴다(int64 에서 옮긴 칸의 파일이 그대로 읽힌다).
+                const bool bJSONNumber = builtinClass == ReflectBuiltinClass::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
+                if ( bJSONNumber )
+                {
+                    // JSON 수 문법이 아닌 글(NaN · inf)은 아래에서 문자열로 남는다.
+                    JSONDocument parsed;
+                    if ( parsed.tryParse( text.view() ) && parsed.getRoot().isNumber() )
+                    {
+                        destination.assignFrom( parsed.getRoot() );
+                        return;
+                    }
+                }
+                destination.setString( text.view() );
+            }
+
             // 주소는 값 자체다(프로퍼티 오프셋을 더한 뒤). 객체 주소는 `writeProperty` 가 받는다.
             static void writeJSONValue( JSONValue destination, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
             {
                 if ( destination.isValid() == false )
                     return;
 
-                // 묶음(`pBinding`)이 있으면 처리기 · 열거형 · 구조체를 이름 조회 없이 고른다 — 바이너리와 같은 길(`ValueSerializer::findValueCodecs`).
-                const ValueSerializer::ValueCodecs codecs    = ValueSerializer::findValueCodecs( typeName, pBinding, context );
-                const hashed_string&               resolved  = codecs.getHandlerName();
-                const bool                         bIsString = ( resolved.isPredefinedType( PredefinedNameType::NameType_string ) || resolved.isPredefinedType( PredefinedNameType::NameType_hashed_string ) ||
-                                         resolved.isPredefinedType( PredefinedNameType::NameType_TagID ) );
-                const bool                         bIsBool   = ( resolved.isPredefinedType( PredefinedNameType::NameType_bool ) || resolved.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) );
-                const bool                         bIsEnum   = codecs.findEnum( context ) != nullptr;
-
-                if ( bIsString || bIsEnum )
+                // 묶음(`pBinding`)이 있으면 이름 조회 없이 고른다(`ValueSerializer::findValueCodecs`). 글 처리기 · 열거형이 구조체보다 앞선다(`valueToText` 와 같은 차례).
+                const ValueSerializer::ValueCodecs codecs        = ValueSerializer::findValueCodecs( typeName, pBinding, context );
+                const bool                         bWritesAsText = codecs.findTextWriter( context ) != nullptr || codecs.findEnum( context ) != nullptr;
+                if ( bWritesAsText == false )
                 {
-                    StringBuilder<constant::buffer::kMax8192> text;
-                    ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                    destination.setString( text.view() );
-                    return;
-                }
-
-                if ( bIsBool )
-                {
-                    StringBuilder<constant::buffer::kMax8192> text;
-                    ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                    bool bValue{ false };
-                    if ( StringUtil::tryParseBool( text.view(), bValue ) )
-                        destination.setBool( bValue );
-                    else
-                        destination.setString( text.view() ); // 읽지 못한 글을 false 로 바꿔 쓰지 않는다 — 읽기가 거절하고 알린다
-                    return;
-                }
-
-                if ( codecs.findTextWriter( context ) != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax8192> text;
-                    ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                    JSONDocument parsed;
-                    const bool   bParsedScalar = parsed.tryParse( text.view() ) && parsed.getRoot().isObject() == false && parsed.getRoot().isArray() == false;
-                    if ( bParsedScalar )
+                    if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                     {
-                        destination.assignFrom( parsed.getRoot() );
+                        JSONSerializer::writeObject( destination, value.get(), *pStructInfo, context );
                         return;
                     }
-                    destination.setString( text.view() );
-                    return;
                 }
-
-                if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
-                {
-                    JSONSerializer::writeObject( destination, value.get(), *pStructInfo, context );
-                    return;
-                }
-
-                StringBuilder<constant::buffer::kMax8192> text;
-                ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                destination.setString( text.view() );
+                writeJSONScalar( destination, value, typeName, pBinding, codecs, context );
             }
 
             /** @brief 컨테이너를 자연스러운 JSON 으로 적습니다 — 시퀀스는 배열, 맵은 오브젝트, 소유 포인터 원소만 `{ "TypeName": {...} }` 로 감쌉니다. */
