@@ -49,7 +49,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "levels", Min = 1 )
+        /** @brief 조각 수 상한입니다(`_pieceCount` · 슬라이스 칸 수의 곱). 2D 연결 표 · 셀 자르기가 조각 수의 제곱으로 커진다. */
+        static constexpr uint32 kMaxPieceCount = 4096;
+        /** @brief 클러스터 레벨 수 상한입니다. 노드 깊이(`FractureNode::_depth`, uint8)가 레벨 수 + 1 까지 가므로 그보다 한참 작게 둔다. */
+        static constexpr uint32 kMaxLevelCount = 16;
+
+        PROPERTY( Name = "levels", Min = 1, MaxCount = FractureSettings::kMaxLevelCount )
         vector<uint32> _listLevelCount{}; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
         PROPERTY()
         SRGBColor _interiorColor{ 0.809f, 0.786f, 0.748f, 1.0f }; ///< 안쪽 면의 색이다. 정점 색으로 구울 때 선형으로 푼다.
@@ -65,9 +70,9 @@ namespace sw
         float32 _sliceJitter{ 0.15f }; ///< Slices 에서 셀 크기에 대한 흔들림이다(0..0.5).
         PROPERTY( Min = 1 )
         uint64 _seed{ 1 };
-        PROPERTY( Name = "pieces", Min = 1 )
+        PROPERTY( Name = "pieces", Min = 1, Max = FractureSettings::kMaxPieceCount )
         uint32 _pieceCount{ 16 }; ///< Uniform, Clustered 에서 조각 수다(시드 수이며, 메시 밖 셀은 빠진다).
-        PROPERTY( Name = "slices", Min = 1 )
+        PROPERTY( Name = "slices", Min = 1, Max = FractureSettings::kMaxPieceCount )
         uint32 _arrSliceCount[3]{ 4, 1, 1 }; ///< Slices 에서 축마다 셀 수다.
         PROPERTY( Name = "maxHullPoints", Min = 1 )
         uint32 _maxHullPoint{ 48 }; ///< 조각 껍질 점의 상한이다. 넘으면 고른 방향의 끝점만 남긴다.
@@ -77,5 +82,8 @@ namespace sw
         FractureVolume _volume{ FractureVolume::Mesh }; ///< 부피다(닫히지 않은 모델은 Bounds 나 Hull 을 쓴다).
 
         FractureSettings();
+
+        /** @brief 레벨 수 · 조각 수 · 슬라이스 칸 수의 곱이 상한 안이면 true 입니다. 반사 읽기를 거치지 않고 코드가 채운 설정(`Fracture2DComponent`)도 쪼개기 앞에서 이것으로 막는다. */
+        [[nodiscard]] bool isWithinLimits() const;
     };
 } // namespace sw

@@ -9,10 +9,14 @@
 #include "Engine/Destruction/DestructionProfile.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
+#include "Engine/Destruction/Fracture/FractureSettings.h"
+#include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+
+#include <limits>
 
 using namespace sw;
 
@@ -182,7 +186,45 @@ SW_TEST_CASE( DestructionProfileTest, ReadsEveryElementAndKeepsDefaultsForTheRes
     SW_EXPECT_NEAR( profile._linkStrength, defaults._linkStrength, 1.0e-3f ); // 앞 내용이 남지 않는다
 }
 
-// 깊이가 표보다 깊으면 마지막 값이고, 표가 비면 갈라지지 않는다.
+// 결함: 깊이는 uint8 로 접혀 레벨 255 를 넘으면 돌아가는데 `validate` 가 깊이를 보지 않아 틀린 임계값 인덱스가 읽기 검증을 지나갔다.
+SW_TEST_CASE( FractureGraphTest, ValidateRefusesADepthThatIsNotParentPlusOne )
+{
+    using Util           = DestructionDataTestUtil;
+    FractureGraph  graph = Util::makeLeaves( 4 );
+    vector<uint32> listLeafOrder;
+    FractureGraph::populateHierarchy( graph, {}, listLeafOrder ); // 루트(깊이 0) 아래 잎(깊이 1)
+    SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
+
+    graph._listNode[0]._depth = static_cast<uint8>( graph._listNode[0]._depth + 1 );
+    SW_EXPECT_FALSE( ValidationContext::validateToExpected( graph, {} ).has_value() );
+}
+
+// 결함: 조각 수 · 슬라이스 칸 · 레벨 수에 상한이 없어 2D 쪼개기가 조각 수 제곱 크기의 연결 표를 잡았다. 상한을 넘는 설정은 쪼개기 전에 거절한다.
+SW_TEST_CASE( FractureSettingsTest, FractureRefusesSettingsOverTheLimits )
+{
+    FractureSettings settings;
+    SW_EXPECT_TRUE( settings.isWithinLimits() );
+    settings._pieceCount = FractureSettings::kMaxPieceCount + 1;
+    SW_EXPECT_FALSE( settings.isWithinLimits() );
+    const vector<float2> listBorder{
+        float2{0.0f, 0.0f},
+        float2{1.0f, 0.0f},
+        float2{1.0f, 1.0f}
+    };
+    FractureAsset asset;
+    SW_EXPECT_FALSE( PolygonFractureUtil::fracture( listBorder, settings, asset ).has_value() );
+
+    settings                   = FractureSettings{};
+    settings._arrSliceCount[0] = 100;
+    settings._arrSliceCount[1] = 100;
+    SW_EXPECT_FALSE( settings.isWithinLimits() ); // 칸마다는 상한 안이어도 곱이 넘는다
+
+    settings = FractureSettings{};
+    settings._listLevelCount.assign( FractureSettings::kMaxLevelCount + 1, 2u );
+    SW_EXPECT_FALSE( settings.isWithinLimits() );
+}
+
+// 깊이가 표보다 깊으면 마지막 값이다.
 SW_TEST_CASE( DestructionProfileTest, StrainThresholdFollowsDepth )
 {
     DestructionProfile profile;
@@ -190,8 +232,22 @@ SW_TEST_CASE( DestructionProfileTest, StrainThresholdFollowsDepth )
     SW_EXPECT_NEAR( profile.getStrainThreshold( 0 ), 1.0f, 1.0e-6f );
     SW_EXPECT_NEAR( profile.getStrainThreshold( 1 ), 2.0f, 1.0e-6f );
     SW_EXPECT_NEAR( profile.getStrainThreshold( 200 ), 2.0f, 1.0e-6f );
-    profile._listStrainThreshold.clear();
-    SW_EXPECT_TRUE( profile.getStrainThreshold( 0 ) >= MathUtil::kMaxFloat );
+}
+
+// 토큰이 없는 thresholds 는 무한 임계값(절대 안 깨지는 벽)이 되지 않고 로드 오류다.
+SW_TEST_CASE( DestructionProfileTest, EmptyThresholdsAreAnError )
+{
+    SW_EXPECT_LOG( "Destruction.ThresholdsMissing" );
+    DestructionProfile profile;
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile><Strain thresholds=" "/></DestructionProfile>)", "test" ) );
+    SW_EXPECT_FALSE( profile._listStrainThreshold.empty() ); // 오류면 기본값이다
+}
+
+SW_TEST_CASE( DestructionDamageTest, NonFiniteImpulseMakesNoStrain )
+{
+    const DestructionProfile     profile;
+    const DestructionDamageEvent event = DestructionDamageEvent::makeImpactEvent( profile, float3{}, float3{}, std::numeric_limits<float32>::infinity() );
+    SW_EXPECT_NEAR( event._strain, 0.0f, 1.0e-6f );
 }
 
 SW_TEST_CASE( DestructionProfileTest, RepeatedElementIsAnError )

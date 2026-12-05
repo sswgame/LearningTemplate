@@ -70,7 +70,9 @@ namespace sw
         event._direction = normal;
         event._radius    = profile._impactRadius;
         event._impulse   = 0.0f;
-        event._strain    = impulse > profile._minImpulse ? ( impulse - profile._minImpulse ) * profile._impulseToStrain : 0.0f;
+        // 물리가 낸 비유한 충격량(폭주한 접촉)은 피해로 보지 않는다.
+        const bool bDamaging = MathUtil::isFinite( impulse ) && impulse > profile._minImpulse;
+        event._strain        = bDamaging ? ( impulse - profile._minImpulse ) * profile._impulseToStrain : 0.0f;
         return event;
     }
 } // namespace sw

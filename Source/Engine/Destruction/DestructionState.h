@@ -77,10 +77,11 @@ namespace sw
         DestructionState();
 
         /**
-         * @brief 그래프, 테이블, 앵커로 시작합니다(루트 하나가 활성이고 그룹은 하나). 그래프는 참조만 하므로 이 상태보다 오래 살아야 합니다.
+         * @brief 그래프, 테이블, 중력, 앵커로 시작합니다(루트 하나가 활성이고 그룹은 하나). 그래프는 참조만 하므로 이 상태보다 오래 살아야 합니다.
+         * @param gravity 무너짐 하중에 쓰는 중력 크기(m/s²)입니다. 프로필처럼 시작할 때 얼려 해시 · 스냅숏에 싣는다. 실행 중 물리 설정이 바뀌거나 서버와 클라이언트 설정이 달라도 판정이 갈리지 않는다.
          * @param listAnchoredLeaf 잎마다 0 이 아니면 앵커입니다. 비어 있으면 앵커가 없고 통째로 동적입니다.
          */
-        void initialize( const FractureGraph& graph, const DestructionProfile& profile, vector_reference<const uint8> listAnchoredLeaf );
+        void initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> listAnchoredLeaf );
         /** @brief 처음 상태로 되돌립니다(같은 그래프, 테이블, 앵커). */
         void reset();
         /** @brief 시작했으면 true 입니다. */
@@ -93,7 +94,7 @@ namespace sw
         /** @brief 연결 하나를 끊습니다. 이미 끊겼거나 두 잎이 같은 활성 노드 안이면 false 입니다. */
         bool breakLink( uint32 link, DestructionChange& outChange );
         /**
-         * @brief 피해 사건 하나를 적용합니다(`DestructionDamage.cpp`). 바뀐 것이 있으면 true 입니다.
+         * @brief 피해 사건 하나를 적용합니다. 바뀐 것이 있으면 true 입니다. 위치 · 변형 · 반경이 유한하지 않은 사건은 상태(사건 수 포함)를 건드리지 않고 false 입니다.
          * @details 1) 잎마다 변형을 구한다(`DestructionDamageEvent::computeLeafStrain`).
          *          2) 활성 노드마다 그 잎들의 최대 변형을 쌓고, 깊이별 임계값을 넘으면 묶음을 자식으로 가른다.
          *          이때 넘친 만큼(쌓인 값 - 임계값)의 비율을 자식에게 다시 준다. 그래서 센 피해 한 번은 여러 레벨을 지나고, 약한 피해는 큰 덩어리만 가른다.
@@ -117,6 +118,7 @@ namespace sw
         float32                   getLinkStrain( uint32 link ) const { return _listLinkStrain[link]; }
         const FractureGraph&      getGraph() const { return *_pGraph; }
         const DestructionProfile& getProfile() const { return _profile; }
+        float32                   getGravity() const { return _gravity; }
         /** @brief 그룹의 질량(밀도 × 부피)과 질량 중심(메시 공간)을 반환합니다. */
         float32 computeGroupMass( const DestructionGroup& group, float3& outCenter ) const;
         /** @brief 상태 전체의 해시입니다(변형, 끊김, 그룹). 같은 사건열이면 같은 값입니다. */
@@ -133,7 +135,7 @@ namespace sw
         void writeSnapshot( vector<uint8>& outBytes ) const;
         /**
          * @brief `writeSnapshot` 의 바이트로 상태를 바꿉니다. 같은 그래프로 시작한(`initialize`) 상태여야 합니다.
-         * @return 매직, 버전, 노드, 연결, 잎 수가 맞지 않거나 잘렸거나 그룹이 잎을 다 덮지 않으면 false 를 반환하고 상태는 그대로입니다.
+         * @return 매직, 버전, 중력, 노드, 연결, 잎 수가 맞지 않거나 잘렸거나 그룹이 잎을 다 덮지 않으면 false 를 반환하고 상태는 그대로입니다.
          */
         [[nodiscard]] bool readSnapshot( const uint8* pData, size_t size );
 
@@ -179,6 +181,7 @@ namespace sw
     private:
         const FractureGraph*     _pGraph;
         DestructionProfile       _profile;
+        float32                  _gravity; ///< 시작할 때 받은 중력 크기다(해시 · 스냅숏에 싣는다).
         vector<uint8>            _listInitialAnchor;
         vector<float32>          _listNodeStrain;
         vector<uint8>            _listNodeBroken;

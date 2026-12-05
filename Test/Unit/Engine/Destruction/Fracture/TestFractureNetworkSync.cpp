@@ -61,6 +61,19 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
     SW_EXPECT_EQUAL( listReadPose[1]._position._x, 0.0f ); // 사라진 그룹은 자세를 싣지 않는다
 }
 
+// 결함: 네트워크로 온 스냅샷 크기에 상한이 없어 받은 바이트가 곧 상태 바이트 길이였다. 상한을 넘는 바이트는 머리를 읽기 전에 거절한다.
+SW_TEST_CASE( FractureNetworkSyncTest, SnapshotOverTheByteLimitIsRejected )
+{
+    using Internal                     = TestFractureNetworkSyncInternal;
+    sw::vector<uint8>                 bytes;
+    sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), {}, bytes );
+    bytes.resize( sw::FractureNetworkSync::kMaxSnapshotBytes + 1, 0 );
+    sw::vector<uint8>                 readStateBytes;
+    sw::vector<sw::FractureGroupPose> listReadPose;
+    SW_EXPECT_TRUE( sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid );
+    SW_EXPECT_TRUE( readStateBytes.empty() );
+}
+
 /**
  * @brief [FractureNetworkSyncTest] 매직이 다르거나, 상태 바이트가 없거나, 자세가 잘린 스냅샷은 거절한다. 상태 바이트가 남았는지가 어느 부분에서 졌는지 말한다
  */

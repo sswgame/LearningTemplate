@@ -150,6 +150,19 @@ SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
+// 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 개수 상한에서 멈추고, 가져간 뒤에는 다시 받는다.
+SW_TEST_CASE( LockedSwapQueueTest, PushBoundedStopsAtTheLimit )
+{
+    LockedSwapQueue<int32> queue;
+    SW_EXPECT_TRUE( queue.pushBounded( 1, 2 ) );
+    SW_EXPECT_TRUE( queue.pushBounded( 2, 2 ) );
+    SW_EXPECT_FALSE( queue.pushBounded( 3, 2 ) );
+    vector<int32> listTaken;
+    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
+    SW_EXPECT_TRUE( queue.pushBounded( 4, 2 ) );
+}
+
 // 도장은 잠금 안에서 찍혀 스레드가 여럿이어도 큐 순서와 도장 순서가 같다.
 SW_TEST_CASE( LockedSwapQueueTest, StampsMatchQueueOrderAcrossThreads )
 {

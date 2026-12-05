@@ -249,7 +249,7 @@ namespace sw
          * @details 사건열을 처음부터 다시 돌리지 않는다. 받는 쪽은 `applyNetworkSnapshot` 한 번으로 같은 해시, 같은 그룹, 같은 위치의 덩어리가 된다.
          */
         void makeNetworkSnapshot( vector<uint8>& outBytes ) const;
-        /** @brief 스냅샷을 쌓습니다. 다음 물리 프레임에서 앞서 쌓인 사건 뒤에 적용하며, 바디와 렌더링을 그룹마다 다시 만듭니다. */
+        /** @brief 스냅샷을 쌓습니다. `FractureNetworkSync::kMaxSnapshotBytes` 를 넘으면 버립니다. 다음 물리 프레임에서 앞서 쌓인 사건 뒤에 적용하며, 바디와 렌더링을 그룹마다 다시 만듭니다. */
         void applyNetworkSnapshot( const uint8* pData, size_t size );
         /**
          * @brief 떨어진 그룹 하나의 자세를 네트워크가 정합니다(클라이언트의 덩어리). @p absoluteCenter 는 절대 질량 중심입니다. 그 바디는 키네마틱이 되고 스텝마다 이 자세로 옮겨집니다.
@@ -342,6 +342,8 @@ namespace sw
         void removeDebrisBody( uint32 groupID );
         /** @brief 받는 쪽이면 현재 상태의 (사건 수, 해시)를 최근 해시 테이블에 기록합니다. */
         void recordRecentStateHash();
+        /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. 쌓는 길은 이것 하나다. */
+        void queuePending( FracturePendingDamage&& pending );
 
     private:
         /** @brief 막는 접촉 시작(`GameObjectEvents::_collisionBegin`)의 충격량을 피해 사건으로 쌓습니다. 권한이 있을 때만입니다. */

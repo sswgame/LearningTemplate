@@ -60,8 +60,7 @@ namespace sw
 
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
     {
-        if ( _listStrainThreshold.empty() )
-            return MathUtil::kMaxFloat;
+        SW_ASSERT( _listStrainThreshold.empty() == false && "readRoot refuses an empty threshold table" );
         return _listStrainThreshold[MathUtil::min( static_cast<size_t>( depth ), _listStrainThreshold.size() - 1 )];
     }
 
@@ -117,6 +116,8 @@ namespace sw
                         _listStrainThreshold.push_back( value );
                     }
                 }
+                if ( _listStrainThreshold.empty() )
+                    reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
             }
             else if ( child.isNamed( "Links" ) )
             {
