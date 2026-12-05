@@ -4,12 +4,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameSelection.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
@@ -50,6 +52,25 @@ SW_TEST_CASE( ScenarioFilesTest, DevCommandLineTakesGlobalVariables )
     SW_EXPECT_EQUAL( string( wanted.view() ), *expanded );
     SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_noSuchVariable}" ).has_value() );
     SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_standardInputCommands" ).has_value() );
+}
+
+// `<DevCommand>` 단계는 결과 형식으로만 판정한다 - 실패 문구를 담은 답 글도 성공이고, 실패는 기대가 Failed 일 때만 통과다. 까닭이 빈 실패는 사용법을 적는다.
+SW_TEST_CASE( ScenarioFilesTest, DevCommandStepJudgesByResultType )
+{
+    const DevCommandResult succeeded = DevCommandReply::ok( "camera.preset: no director" );
+    const DevCommandResult failed    = DevCommandFailure::make( "no director" );
+    const DevCommandResult refused   = DevCommandFailure::invalidArguments();
+
+    SW_EXPECT_FALSE( AutomationEnvironmentSteps::findDevCommandMismatch( succeeded, AutomationDevCommandResult::Succeeded, "usage" ).has_value() );
+    SW_EXPECT_TRUE( AutomationEnvironmentSteps::findDevCommandMismatch( succeeded, AutomationDevCommandResult::Failed, "usage" ).has_value() );
+    SW_EXPECT_FALSE( AutomationEnvironmentSteps::findDevCommandMismatch( failed, AutomationDevCommandResult::Failed, "usage" ).has_value() );
+
+    const optional<string> failedMismatch = AutomationEnvironmentSteps::findDevCommandMismatch( failed, AutomationDevCommandResult::Succeeded, "usage" );
+    SW_REQUIRE_TRUE( failedMismatch.has_value() );
+    SW_EXPECT_TRUE( failedMismatch->find( "no director" ) != string::npos );
+    const optional<string> refusedMismatch = AutomationEnvironmentSteps::findDevCommandMismatch( refused, AutomationDevCommandResult::Succeeded, "camera.preset <id>" );
+    SW_REQUIRE_TRUE( refusedMismatch.has_value() );
+    SW_EXPECT_TRUE( refusedMismatch->find( "camera.preset <id>" ) != string::npos );
 }
 
 // `<ExpectImage>` 는 시나리오 끝에서 판정한다 - 같은 파일을 두 번 찍으면 앞 단언이 뒤 그림을 보므로 읽을 때 거절한다.

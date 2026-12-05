@@ -28,6 +28,9 @@ namespace sw
     {
         struct AutomationEnvironmentStepsInternal
         {
+            /** @brief 명령 실패를 알릴 글입니다. 까닭이 비었으면(인자가 잘못됐다) 사용법입니다. */
+            static string_view describeFailure( const DevCommandFailure& failure, string_view usage ) { return failure._reason.empty() ? usage : string_view{ failure._reason }; }
+
             static expected<void> validateDevCommand( const AutomationStep& step )
             {
                 const expected<AutomationDevCommandParams> read = step.readProperties<AutomationDevCommandParams>();
@@ -66,25 +69,14 @@ namespace sw
                     return true;
                 }
                 const vector<string>   listArgument( listToken.begin() + 1, listToken.end() );
-                const DevCommandResult result       = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
-                const bool             bWantFailure = params._expect == AutomationDevCommandResult::Failed;
-                if ( result.has_value() == false )
-                {
-                    const string&     reason = result.error()._reason;
-                    const string_view shown  = reason.empty() ? string_view{ pCommand->_pUsage } : string_view{ reason };
-                    if ( bWantFailure )
-                    {
-                        SW_LOG_INFO_ID( "DevCommand.Refused", "%# -> %#", step.describe(), shown );
-                        return true;
-                    }
-                    StringBuilder<constant::buffer::kMax256> text;
-                    text.appendFormat( "dev command failed: %#", shown );
-                    runner.recordFailure( step, text.view() );
-                    return true;
-                }
-                SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), result->toString() );
-                if ( bWantFailure )
-                    runner.recordFailure( step, "the dev command succeeded but the step expects Failed" );
+                const DevCommandResult result   = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+                const optional<string> mismatch = AutomationEnvironmentSteps::findDevCommandMismatch( result, params._expect, pCommand->_pUsage );
+                if ( mismatch.has_value() )
+                    runner.recordFailure( step, *mismatch );
+                else if ( result.has_value() )
+                    SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), result->toString() );
+                else
+                    SW_LOG_INFO_ID( "DevCommand.Refused", "%# -> %#", step.describe(), describeFailure( result.error(), pCommand->_pUsage ) );
                 return true;
 #else
                 (void)runner;
@@ -149,6 +141,18 @@ namespace sw
         }
         expanded.append( line.substr( position ) );
         return expanded;
+    }
+
+    optional<string> AutomationEnvironmentSteps::findDevCommandMismatch( const DevCommandResult& result, AutomationDevCommandResult expect, string_view usage )
+    {
+        const bool bWantFailure = expect == AutomationDevCommandResult::Failed;
+        if ( result.has_value() && bWantFailure )
+            return string( "the dev command succeeded but the step expects Failed" );
+        if ( result.has_value() || bWantFailure )
+            return nullopt;
+        StringBuilder<constant::buffer::kMax256> text;
+        text.appendFormat( "dev command failed: %#", AutomationEnvironmentStepsInternal::describeFailure( result.error(), usage ) );
+        return string( text.view() );
     }
 
     bool AutomationEnvironmentSteps::isWindowResizeApplied()
