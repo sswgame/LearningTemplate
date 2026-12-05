@@ -4,7 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Log/LogContext.h"
+#include "Core/Log/LogRecord.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"

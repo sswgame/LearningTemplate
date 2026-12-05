@@ -20,7 +20,6 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Task/TaskArgs.h"
-#include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskProfileHook.h"
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Log/LogContext.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Time/IClock.h"
 

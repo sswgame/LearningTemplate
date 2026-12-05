@@ -1,16 +1,25 @@
 /**
  * @file TaskHandle.h
- * @brief 만든 태스크 · 스테이지를 가리키는 핸들과 우선순위 · 실행 스레드 선택을 정의합니다.
+ * @brief 만든 태스크 · 스테이지를 가리키는 핸들, 태스크 본문 델리게이트, 우선순위 · 실행 스레드 선택을 정의합니다.
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Task/TaskDelegate.h"
+#include "Core/Delegate/Delegate.h"
 
 namespace sw
 {
+    /** @brief 매개변수가 없는 기본 태스크 델리게이트입니다. */
+    using TaskDelegate = Delegate<void()>;
+
+    /** @brief 인덱스(0 ~ count-1) 하나를 받는 병렬 태스크 델리게이트입니다. */
+    using ParallelTaskDelegate = Delegate<void( uint32 index )>;
+
+    /** @brief 범위 블록([start, end))을 받는 청크 단위 병렬 태스크 델리게이트입니다. */
+    using ParallelBlockDelegate = Delegate<void( uint32 start, uint32 end )>;
+
     /**
      * @enum TaskThreadAffinity
      * @brief 태스크를 실행할 스레드를 정합니다.

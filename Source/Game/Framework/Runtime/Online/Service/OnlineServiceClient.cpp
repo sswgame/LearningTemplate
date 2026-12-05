@@ -3,7 +3,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/LogContext.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 

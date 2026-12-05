@@ -1,8 +1,7 @@
 #include "pch.h"
 
-#include "Core/Log/LogContext.h"
-
 #include "Core/Base/CharUtil.h"
+#include "Core/Log/LogRecord.h"
 
 namespace sw
 {

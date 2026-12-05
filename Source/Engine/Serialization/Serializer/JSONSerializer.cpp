@@ -2,7 +2,7 @@
 
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 
-#include "Core/Container/InlineAllocator.h"
+#include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
