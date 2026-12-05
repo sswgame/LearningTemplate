@@ -49,7 +49,9 @@ namespace sw
             {
                 // 시계는 도시가 진행한 시간으로 민다 — 따로 곱하면 프레임 상한에 잘린 도시와 어긋난다(감사 K-6). 배속은 디렉터가 쥔다(시계 배율은 1).
                 _clock.update( getMutableCity().update( frameTime, getSpeed().getTimeScale() ) );
-                settleMonths();
+                _listClockEvent.clear();
+                _clock.pollEvents( _listClockEvent );
+                settleMonths( getMutableCity(), _listClockEvent );
             }
         }
         collectStepEvents();
@@ -108,24 +110,6 @@ namespace sw
         settings._startHour        = 0.0f; // 첫 달도 꼭 한 달
         settings._dayLengthSeconds = _monthLengthSeconds;
         return settings;
-    }
-
-    void NileGameModeComponent::settleMonths()
-    {
-        _listClockEvent.clear();
-        _clock.pollEvents( _listClockEvent );
-        for ( size_t index = 0; index < _listClockEvent.size(); ++index )
-        {
-            if ( _listClockEvent[index]._kind != WorldClockEvent::Kind::DayChanged )
-                continue;
-            // 같은 넘김의 알림(다음 날 넘김 전까지)에 해 넘김이 있으면 새 해다.
-            bool bNewYear = false;
-            for ( size_t next = index + 1; next < _listClockEvent.size() && _listClockEvent[next]._kind != WorldClockEvent::Kind::DayChanged; ++next )
-            {
-                bNewYear = bNewYear || _listClockEvent[next]._kind == WorldClockEvent::Kind::YearChanged;
-            }
-            getMutableCity().settleMonth( bNewYear );
-        }
     }
 
     NileCityLayout NileGameModeComponent::makeCityLayout() const

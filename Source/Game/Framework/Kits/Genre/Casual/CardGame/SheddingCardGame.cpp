@@ -414,6 +414,8 @@ namespace sw
             return;
         // 이긴 사람은 손패를 다 낸 사람이다.
         io.check( _winner < 0 || _listHand[static_cast<size_t>( _winner )].isEmpty() );
+        // 비밀 섞기 판의 키는 상태 바이트에 없다. 같은 키로 `initializeSecret` 한 판만 읽어야 하고, 키 없는 판이 읽으면 32 비트 난수 섞기로 이어지므로 거절한다.
+        io.check( ( _shuffleCount != 0 ) == _shuffleKey.has_value() );
         vector<const CardPile*> listPile{ &_drawPile, &_discardPile };
         for ( const CardPile& hand : _listHand )
         {

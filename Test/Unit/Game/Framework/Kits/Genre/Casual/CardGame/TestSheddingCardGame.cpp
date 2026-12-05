@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Serialization/Serializer/Archive.h"
+
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
 
@@ -75,4 +77,25 @@ SW_TEST_CASE( SheddingCardGameTest, GameDeterminism )
         (void)game.drawCard( player );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::SheddingCardGame>( setup, step, 240 ) );
+}
+
+/** @brief [SheddingCardGameTest] 결함: 비밀 섞기 판의 세이브를 키 없는 판이 읽어 약한 난수 섞기로 이어 갔다. 키 없는 판은 거절하고, 같은 키로 연 판은 읽는다. */
+SW_TEST_CASE( SheddingCardGameTest, SecretGameReadsOnlyIntoAKeyedGame )
+{
+    const sw::SheddingCardRules settings;
+    const sw::SipHashKey        key{ 11, 12 };
+    sw::SheddingCardGame        secret;
+    SW_REQUIRE_TRUE( secret.initializeSecret( settings, key, 3 ) );
+    sw::Archive written;
+    secret.writeState( written );
+
+    sw::SheddingCardGame plain;
+    SW_REQUIRE_TRUE( plain.initialize( settings, 7u ) );
+    sw::Archive plainReading( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( plain.readState( plainReading ) );
+
+    sw::SheddingCardGame keyed;
+    SW_REQUIRE_TRUE( keyed.initializeSecret( settings, key, 4 ) );
+    sw::Archive keyedReading( written.getData(), written.getSize() );
+    SW_EXPECT_TRUE( keyed.readState( keyedReading ) );
 }

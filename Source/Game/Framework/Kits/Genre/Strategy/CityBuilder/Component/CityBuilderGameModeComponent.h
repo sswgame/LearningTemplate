@@ -26,6 +26,7 @@
 namespace sw
 {
     class Wallet;
+    struct WorldClockEvent;
 
     /**
      * @class CityBuilderGameModeComponent
@@ -70,6 +71,12 @@ namespace sw
         int32             getPopulation() const { return _city.getPopulation(); }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
+
+        /**
+         * @brief 시계 알림 @p listClockEvent 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
+         * @details 시계는 날 넘김을 해 넘김보다 먼저 알린다. 두 디렉터(공유 시계 · 자기 달력)가 이 함수로 결산해야 한쪽만 해 넘김을 놓치는 일이 없다.
+         */
+        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent );
 
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */

@@ -199,8 +199,9 @@ namespace sw
 
     void SkirmishMatch::update( GameSeconds frameTime, float32 timeScale )
     {
-        // AI 는 월드가 실제로 진행한 시간으로 돈다 — 자르지 않은 델타를 받으면 배속 · 히치에서 AI 시계가 월드보다 앞선다(감사 K-6).
-        const GameSeconds worldDelta{ _world.update( frameTime, timeScale ) }; // 월드가 걸음으로 진행한 게임 시간
+        // AI 와 사냥 · 상태 타이머는 월드가 걸음으로 진행한 시간으로 돈다. 프레임 델타를 받으면 배속 · 히치 · 프레임 길이에 따라 월드보다 앞서고,
+        // 타이머는 체크섬 바이트에 들어 락스텝 두 프로세스가 갈라진다.
+        const GameSeconds worldDelta{ _world.update( frameTime, timeScale ) };
         for ( Player& player : _listPlayer )
         {
             if ( player._pAI != nullptr )
@@ -241,7 +242,7 @@ namespace sw
             }
             return;
         }
-        if ( _huntTimer.updateRepeat( frameTime, _settings._huntIntervalSeconds, true ) )
+        if ( _huntTimer.updateRepeat( worldDelta, _settings._huntIntervalSeconds, true ) )
         {
             for ( int32 player = 0; player < getPlayerCount(); ++player )
             {
@@ -254,7 +255,7 @@ namespace sw
                 }
             }
         }
-        if ( _statusTimer.updateRepeat( frameTime, _settings._statusIntervalSeconds, true ) )
+        if ( _statusTimer.updateRepeat( worldDelta, _settings._statusIntervalSeconds, true ) )
             logStatus();
     }
 

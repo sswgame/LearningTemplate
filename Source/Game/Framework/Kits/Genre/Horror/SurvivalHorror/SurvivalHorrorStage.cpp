@@ -78,4 +78,9 @@ namespace sw
         }
         return bValid;
     }
+
+    bool SurvivalHorrorStage::isDarkArea( const AreaDef& area ) const
+    {
+        return _darkRegion.empty() == false && area._region == _darkRegion;
+    }
 } // namespace sw

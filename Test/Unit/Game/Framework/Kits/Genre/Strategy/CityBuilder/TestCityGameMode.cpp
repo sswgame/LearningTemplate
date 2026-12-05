@@ -1,14 +1,53 @@
-// CityGameModeTest — 도시 디렉터의 명령(짓기 · 허물기 · 시간 · 빨리 감기)은 판이 열린 동안만 받고, 도시 카탈로그가 없으면 판을 열지 않는다(nogpu, 에셋 없음).
+// CityGameModeTest — 도시 디렉터의 명령(짓기 · 허물기 · 시간 · 빨리 감기)은 판이 열린 동안만 받고, 도시 카탈로그가 없으면 판을 열지 않는다. 시계 알림으로 달 · 해를 결산한다(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
+
+/** @brief [CityGameModeTest] 결함: 공유 시계 위 도시는 날 넘김만 보고 해 넘김을 놓쳐 범람이 나지 않았다. 날 넘김 뒤에 해 넘김이 온 결산만 범람을 낸다 */
+SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
+{
+    constexpr const utf8* kCatalogXML = R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Service id="Tax" name="Tax" color="0.95,0.55,0.15,1" tax="true"/>
+  <Good id="grain" name="Grain"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+</CityCatalog>)";
+    CityCatalog    catalog;
+    Wallet         wallet;
+    CitySimulation city;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "CityGameModeTest" ) );
+    SW_REQUIRE_TRUE( city.initialize( catalog, 4, 4, wallet ) );
+    ConsumerLease lease;
+    SW_REQUIRE_TRUE( city.claimEvents( lease ) );
+
+    using Kind                                   = WorldClockEvent::Kind;
+    const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Kind::DayChanged }, WorldClockEvent{ 0, Kind::SeasonChanged }, WorldClockEvent{ 2, Kind::YearChanged },
+                                                     WorldClockEvent{ 2, Kind::DayChanged } };
+    CityBuilderGameModeComponent::settleMonths( city, listClockEvent );
+
+    vector<CityEvent> listEvent;
+    city.pollEvents( lease, listEvent );
+    int32 monthCount = 0;
+    int32 floodCount = 0;
+    for ( const CityEvent& event : listEvent )
+    {
+        monthCount += event._kind == CityEvent::Kind::MonthEnded ? 1 : 0;
+        floodCount += event._kind == CityEvent::Kind::Flood ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 2, monthCount );
+    SW_EXPECT_EQUAL( 1, floodCount ); // 둘째 날 넘김 뒤에는 해 넘김이 없다
+}
 
 /** @brief [CityGameModeTest] 판이 열리기 전의 빨리 감기 명령은 거절한다 — 클라이언트가 먼저 돌아도 판을 바꾸지 않는다 */
 SW_TEST_CASE( CityGameModeTest, FastForwardBeforeTheTownOpensIsRefused )

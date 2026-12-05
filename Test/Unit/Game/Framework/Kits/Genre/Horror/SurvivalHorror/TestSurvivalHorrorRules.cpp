@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorEncounter.h"
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorSession.h"
+#include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorStage.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -1527,4 +1528,18 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterDeterminism )
     const auto step = []( SurvivalHorrorEncounter& encounter, int32 )
     { (void)encounter.playNextTurn(); };
     SW_EXPECT_TRUE( StateBytesTestUtil::isDeterministic<SurvivalHorrorEncounter>( setup, step, 120 ) );
+}
+
+/** @brief [SurvivalHorrorTest] 결함: 화면은 지역만 견주어, 어두운 지역을 적지 않은 집에서 지역 없는 방을 모두 어둡게 그렸다. 어두운 지역이 비면 어떤 방도 어둡지 않다 */
+SW_TEST_CASE( SurvivalHorrorTest,NoDarkRegionMeansNoDarkRoom )
+{
+    AreaDef plain;
+    AreaDef dark;
+    dark._region = "Cellar";
+    SurvivalHorrorStage stage;
+    SW_EXPECT_FALSE( stage.isDarkArea( plain ) );
+    SW_EXPECT_FALSE( stage.isDarkArea( dark ) );
+    stage._darkRegion = "Cellar";
+    SW_EXPECT_FALSE( stage.isDarkArea( plain ) );
+    SW_EXPECT_TRUE( stage.isDarkArea( dark ) );
 }
