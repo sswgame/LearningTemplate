@@ -2,15 +2,19 @@
  * @file TestEditorUIFrameOutput.cpp
  * @brief UI → 게임 값 묶음 계약(`EditorUIFrameOutput`)을 봅니다 — UI 프레임이 쓴 값은 프레임 끝의 넘김(`publishUIFrame`) 뒤에만 게임 스레드 쪽(`getPublishedUIFrame`)에 보이고,
  *        다음 UI 프레임이 쓰는 중인 값은 다음 넘김까지 보이지 않는다.
- * @details 서브시스템은 지역 객체로 만든다(에디터 범위 없음). 렌더 타깃을 만들지 않으므로 RHI · 에셋이 없어도 돈다.
+ * @details 서브시스템은 지역 객체로 만든다. 렌더 타깃 선언 테스트만 에디터 범위의 텍스처 캐시에 가짜 장치를 잠시 건다(텍스처는 올리지 않는다).
  */
 #include "pch.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
+#include "Engine/Asset/AssetManager.h"
+#include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/View/FrameViewports.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -159,4 +163,30 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
     SW_EXPECT_EQUAL( 0u, published._previewCount );
     SW_EXPECT_EQUAL( 0u, published._redrawReasons );
     SW_EXPECT_FALSE( published.isGameInputFocused() );
+}
+
+/**
+ * @brief [EditorRenderViewTargetTest] 미리보기 타깃 크기를 여러 번 바꾸고 놓으면 텍스처 캐시의 렌더 타깃 선언이 처음 수로 돌아온다.
+ *        결함이면 크기마다 새 경로(`rendertarget/editor/view<N>`)를 선언만 하고 지우지 않아 도크 크기를 만질 때마다 선언 표가 자랐다
+ */
+SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
+{
+    test::FakeBindlessFactory device;
+    TextureCache&             textures       = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+    IRHIDevice* const         pPreviousDevice = textures.getBoundDevice();
+    textures.linkDevice( &device );
+    const size_t declaredBefore = textures.getRenderTargetDeclarationCount();
+    {
+        EditorRenderViewSubsystem views;
+        views.setRHIDevice( &device );
+        const uint32 id = views.allocatePreviewTarget();
+        views.ensurePreviewTargetSize( id, 8u, 8u );
+        views.ensurePreviewTargetSize( id, 16u, 16u ); // 앞 요청이 준비되기 전에 크기가 바뀐다
+        views.ensurePreviewTargetSize( id, 24u, 24u );
+        SW_EXPECT_EQUAL( declaredBefore + 1u, textures.getRenderTargetDeclarationCount() );
+        views.freePreviewTarget( id );
+    }
+    const size_t declaredAfter = textures.getRenderTargetDeclarationCount();
+    textures.linkDevice( pPreviousDevice );
+    SW_EXPECT_EQUAL( declaredBefore, declaredAfter );
 }
