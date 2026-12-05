@@ -244,7 +244,7 @@ namespace sw
         {
             Reservation reservation;
             if ( SceneObjectReference::resolveInScene( *_pScene, state._object, reservation._objectID ) != SceneObjectResolveResult::Resolved )
-                continue; // 지운 오브젝트 — 다시 세운 계획이 새 자리를 고른다
+                continue; // 지웠거나 내려간(`ObjectNotLoaded`) 오브젝트다. 예약은 살아 있는 오브젝트 id 로만 들므로 다시 세운 계획이 새 자리를 고른다
             reservation._npc         = state._npc;
             reservation._kind        = state._kind;
             reservation._id          = state._id;

@@ -45,6 +45,15 @@ namespace sw
         void recordUsed( uint64 fileID );
         /** @brief @p fileID 가 넓은 id 라고 알립니다. 걸기(`set`) 앞에 부릅니다. */
         void recordWide( uint64 fileID );
+        /** @brief 오브젝트 없이 든 씬 오브젝트의 파일 id 를 알립니다. 그 id 에 오브젝트를 걸면(`set`) 빠집니다. */
+        void recordHeld( uint64 fileID );
+        /**
+         * @brief 내용을 읽지 않은 셀(색인만 읽음)의 파일 id 상한을 알립니다. 셀 내용을 읽기 전에는 어느 id 가 셀에 있는지 모른다.
+         * @details shortcut: 이 상한 아래의 지운 오브젝트도 내려가 있음으로 답한다. 쿠킹본 셀 색인에 파일 id 목록을 실으면 올린다.
+         */
+        void recordHeldUpTo( uint64 maxFileID );
+        /** @brief 파일 id 가 오브젝트 없이 들려 있으면 true 입니다(`recordHeld` · `recordHeldUpTo`). */
+        bool isHeld( uint64 fileID ) const;
         /** @brief 지금껏 쓴 가장 큰 파일 id 입니다(넓은 id 제외). 없으면 0 입니다. */
         uint64 getMaxUsedFileID() const { return _maxUsedFileID; }
         void   erase( uint64 objectID );
@@ -60,7 +69,9 @@ namespace sw
         ObjectSavedIDMap      _mapObjectIDToFileID;
         ObjectSavedIDMap      _mapFileIDToObjectID;
         unordered_set<uint64> _uniqueWideFileID;
+        unordered_set<uint64> _uniqueHeldFileID;
         uint64                _maxUsedFileID{ 0 };
+        uint64                _maxUnreadFileID{ 0 };
     };
 
     /**
@@ -186,14 +197,21 @@ namespace sw
         /**
          * @brief 오브젝트 없이 들게 된 씬 오브젝트 @p listNode 의 파일 id 를 알립니다(짓지 않은 레이어 묶음 · 스트리밍 셀). 새 오브젝트의 파일 id 가 이와 겹치지 않습니다.
          * @details 겹치면 그 씬 오브젝트가 오를 때 참조가 엉뚱한 오브젝트에 붙는다. 인스턴스 멤버의 넓은 id 는 세지 않는다(`SceneDocument::computeMaxFileID`).
+         *          그 파일 id 들은 오브젝트가 다시 설 때까지 "내려가 있음" 으로 답한다(`isFileIDHeld`).
          */
         void recordHeldFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode );
         /** @brief 파일에 남은(색인만 읽은) 씬 오브젝트의 가장 큰 파일 id 를 알립니다(`SceneDocument::_maxCellFileID`). */
-        void recordHeldFileID( uint64 maxFileID ) { _fileIDTable.recordUsed( maxFileID ); }
+        void recordHeldFileID( uint64 maxFileID )
+        {
+            _fileIDTable.recordUsed( maxFileID );
+            _fileIDTable.recordHeldUpTo( maxFileID );
+        }
         /** @brief 바깥이 정한 넓은 파일 id(하위 레벨 앵커)를 알립니다 — 새 파일 id 셈에서 뺀다. 그 id 로 짓거나 붙이기 앞에 부릅니다. */
         void recordWideFileID( uint64 fileID ) { _fileIDTable.recordWide( fileID ); }
         /** @brief 파일 id 의 살아 있는 오브젝트 id 입니다. 이 씬에 없으면(지운 오브젝트 · 내려간 스트리밍 셀) 0 입니다. */
         [[nodiscard]] uint64 findObjectIDByFileID( uint64 fileID ) const;
+        /** @brief 파일 id 의 씬 오브젝트가 오브젝트 없이 들려 있으면(짓지 않은 레이어 · 내려간 셀 · 짓지 않은 하위 레벨) true 입니다. 지운 오브젝트와 가른다(`SceneObjectReference::resolveInScene`). */
+        [[nodiscard]] bool isFileIDHeld( uint64 fileID ) const { return _fileIDTable.isHeld( fileID ); }
 
         /**
          * @brief 활성 씬의 GameObject 를 병렬로 틱합니다.

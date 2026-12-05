@@ -132,13 +132,11 @@ namespace sw
             {
                 for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
                 {
-                    for ( const string& layer : node._listDataLayer )
-                    {
-                        if ( doc._sceneSettings.findDataLayer( layer ) != nullptr )
-                            continue;
-                        SW_LOG_ERROR_ID( "SceneDocument.DataLayerNotDeclared", "Entity '%#' is on data layer '%#' that <%#> does not declare in %# - the scene is not loaded", node._name, layer, SceneSettings::kElementName, absPath );
-                        return false;
-                    }
+                    const string* pUndeclared = doc._sceneSettings.findUndeclaredDataLayer( node._listDataLayer );
+                    if ( pUndeclared == nullptr )
+                        continue;
+                    SW_LOG_ERROR_ID( "SceneDocument.DataLayerNotDeclared", "Entity '%#' is on data layer '%#' that <%#> does not declare in %# - the scene is not loaded", node._name, *pUndeclared, SceneSettings::kElementName, absPath );
+                    return false;
                 }
                 return true;
             }

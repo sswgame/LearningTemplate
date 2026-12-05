@@ -129,7 +129,7 @@ namespace sw
          * @brief 씬 @p scene 의 셀을 받습니다. 받은 셀은 모두 내려가 있고, 다음 갱신부터 원점 둘레를 올립니다.
          * @param contentPath 셀 내용이 든 쿠킹본의 에셋 id 입니다(`SceneDocument::_sourcePath`). 내용이 메모리에 있는 셀만 받으면 쓰지 않습니다.
          * @param maxFileCellFileID 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 가장 큰 파일 id 입니다(`SceneDocument::_maxCellFileID`).
-         * @return 설정이 스트리밍하지 않거나 격자를 만들 수 없거나 같은 셀이 두 번 있거나 파일 내용을 읽을 쿠킹본이 없으면 오류를 남기고 false 입니다(셀을 받지 않는다).
+         * @return 설정이 스트리밍하지 않거나 격자를 만들 수 없거나 같은 셀이 두 번 있거나 파일 내용을 읽을 쿠킹본이 없거나 셀이 선언하지 않은 데이터 레이어에 붙었으면 오류를 남기고 false 입니다(셀을 받지 않는다).
          */
         [[nodiscard]] bool beginWorld( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
                                        uint64 maxFileCellFileID );

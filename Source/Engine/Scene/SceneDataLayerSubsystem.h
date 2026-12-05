@@ -68,7 +68,7 @@ namespace sw
         SceneDataLayerSubsystem& operator=( const SceneDataLayerSubsystem& ) = delete;
 
         /**
-         * @brief 씬 @p scene 의 레이어와 레이어가 붙은 씬 오브젝트를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`).
+         * @brief 씬 @p scene 의 레이어와 레이어가 붙은 씬 오브젝트를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`). 레이어가 없거나 선언하지 않은 레이어에 붙은 씬 오브젝트는 오류를 남기고 받지 않습니다.
          * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 씬 오브젝트를 지어 봐야 한다).
          */
         void beginScene( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::SceneObjectNode>& listLayeredNode, bool bActivateAll );

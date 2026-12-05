@@ -24,7 +24,8 @@
 namespace sw
 {
     // 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 스트리밍 셀 · 데이터 레이어와 같은 자리다. 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
-    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    // 앵커를 세울 때 자리 · 회전을 놓으므로(`beginBuild`) Transform 도 쓰기다.
+    SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneSubLevelSubsystem::DocumentRead
@@ -500,27 +501,34 @@ namespace sw
         count = arch.readCount( sizeof( uint32 ) * 3 );
         if ( arch.isError() )
             return false;
-        outState._listSubLevel.resize( count );
-        for ( SavedSubLevel& saved : outState._listSubLevel )
+        outState._listSubLevel.reserve( count );
+        for ( uint32 index = 0; index < count; ++index )
         {
-            string sceneReference;
+            SavedSubLevel saved;
+            string        sceneReference;
             arch >> saved._name >> sceneReference >> saved._placement._position >> saved._placement._rotation;
-            expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
-            if ( scene.has_value() )
-                saved._scenePath = std::move( scene->_path );
             vector<uint8> bytes;
             uint8         read{ 0 };
             const bool    bSection = arch.readSection( bytes );
             arch >> read;
             saved._bRead = read != 0;
             // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
-            if ( bSection == false || arch.isError() || saved._name.empty() || scene.has_value() == false || saved._placement.isFinite() == false ||
+            if ( bSection == false || arch.isError() || saved._name.empty() || saved._placement.isFinite() == false ||
                  SceneDocument::readSavedNodes( bytes.data(), bytes.size(), saved._listNode, "save game (sub-levels)" ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
                 outState = SaveState{};
                 return false;
             }
+            // 씬을 지우거나 옮긴 패치 뒤의 세이브다. 그 하위 레벨만 빼고 나머지는 복원한다(언리얼도 없는 레벨은 그 레벨만 못 올린다).
+            expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
+            if ( scene.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "SceneSubLevels.SaveSceneMissing", "Save game sub-level '%#' names scene '%#' that is not in the content - that sub-level is not restored", saved._name, sceneReference );
+                continue;
+            }
+            saved._scenePath = std::move( scene->_path );
+            outState._listSubLevel.push_back( std::move( saved ) );
         }
         return arch.isError() == false;
     }

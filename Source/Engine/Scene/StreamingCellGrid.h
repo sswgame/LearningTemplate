@@ -167,7 +167,7 @@ namespace sw
 
         /** @brief 셀 @p cell 의 사각형입니다. */
         StreamingCellBounds computeCellBounds( const StreamingCellCoord& cell ) const;
-        /** @brief 사각형 @p bounds 가 덮는 셀 수입니다(빈 경계면 0). */
+        /** @brief 사각형 @p bounds 가 덮는 셀 수입니다(빈 경계면 0). 셀 하나의 사각형(`computeCellBounds`)은 1 입니다. */
         int64 countCoveredCells( const StreamingCellBounds& bounds ) const;
         /** @brief 사각형 @p bounds 가 덮는 셀을 모두 채웁니다(비우고 채운다, z · x 오름차순). 먼저 `countCoveredCells` 로 상한을 본다. */
         void collectCoveredCells( const StreamingCellBounds& bounds, vector<StreamingCellCoord>& outListCell ) const;
@@ -199,6 +199,10 @@ namespace sw
         float32 getCellSize() const { return _def._cellSize; }
         /** @brief 로딩 반경을 반환합니다. */
         float32 getLoadingRadius() const { return _def._loadingRadius; }
+
+    private:
+        /** @brief 사각형 @p bounds 가 덮는 셀의 양 끝(둘 다 포함)입니다. 위 끝이 셀 경계에 닿으면 그 위 셀은 들지 않습니다. `countCoveredCells` · `collectCoveredCells` 가 같은 범위를 쓴다. */
+        void computeCoveredRange( const StreamingCellBounds& bounds, StreamingCellCoord& outMinCell, StreamingCellCoord& outMaxCell ) const;
 
     private:
         StreamingCellGridDef _def{};

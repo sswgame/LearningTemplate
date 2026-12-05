@@ -88,6 +88,11 @@ namespace sw::editor
                 preview.assignFormat( "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
+            case SceneObjectResolveResult::ObjectNotLoaded:
+            {
+                preview.assignFormat( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                break;
+            }
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );

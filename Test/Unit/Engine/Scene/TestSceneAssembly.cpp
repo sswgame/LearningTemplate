@@ -705,6 +705,34 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsReachesUnbuiltLayerNodes )
     SW_EXPECT_EQUAL( string( "scratch/moved/crate.prefab.xml" ), pCrate->_prefab );
 }
 
+/** @brief [SceneAssemblyTest] 선언하지 않은 레이어나 빈 레이어 집합의 씬 오브젝트는 묶음에 들지 않는다 — 켤 수 없는 묶음 · 이름 없는 묶음이 생기지 않는다(메모리 문서는 문서 읽기 검사를 거치지 않는다) */
+SW_TEST_CASE( SceneAssemblyTest, UndeclaredOrEmptyLayerNodeIsRefused )
+{
+    SW_EXPECT_LOG( "SceneDataLayers.NodeLayerNotDeclared" );
+    SceneDocument     doc{};
+    SceneDataLayerDef winter{};
+    winter._name = "Winter";
+    doc._sceneSettings._listDataLayer.push_back( winter );
+    Scene scene{ "UndeclaredLayer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+
+    vector<SceneDocument::SceneObjectNode> listNode( 3 );
+    listNode[0]._fileID = 1;
+    listNode[0]._name   = "Crate";
+    listNode[0]._listDataLayer.push_back( "Winter" );
+    listNode[1]._fileID = 2;
+    listNode[1]._name   = "Typo";
+    listNode[1]._listDataLayer.push_back( "Wintr" );
+    listNode[2]._fileID = 3;
+    listNode[2]._name   = "NoLayer";
+    SceneDataLayerSubsystem& dataLayers = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
+    dataLayers.beginScene( scene, doc._sceneSettings, listNode, false );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, dataLayers.getGroups().size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, dataLayers.getGroups()[0]._listLayer.size() );
+    SW_EXPECT_EQUAL( string( "Winter" ), dataLayers.getGroups()[0]._listLayer[0] );
+    SW_EXPECT_EQUAL( size_t{ 1 }, dataLayers.getGroups()[0]._listNode.size() );
+}
+
 /** @brief [SceneAssemblyTest] 펼친 인스턴스의 레이어 선언은 바깥 씬 파일에 적지 않는다 — 적으면 내부 씬의 레이어 · 처음 상태가 바깥에 굳는다 */
 SW_TEST_CASE( SceneAssemblyTest, InheritedDataLayersAreNotSavedInTheOuterScene )
 {

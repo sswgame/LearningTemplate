@@ -19,6 +19,16 @@ namespace sw
         return nullptr;
     }
 
+    const string* SceneSettings::findUndeclaredDataLayer( const vector<string>& listLayer ) const
+    {
+        for ( const string& layer : listLayer )
+        {
+            if ( findDataLayer( layer ) == nullptr )
+                return &layer;
+        }
+        return nullptr;
+    }
+
     void SceneSettings::validate( ValidationContext& context ) const
     {
         for ( size_t layerIndex = 0; layerIndex < _listDataLayer.size(); ++layerIndex )

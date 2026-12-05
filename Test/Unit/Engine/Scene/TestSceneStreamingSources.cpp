@@ -290,3 +290,42 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
     moveTo( 70.0f );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
 }
+
+/** @brief [SceneStreamingSourcesTest] 셀 하나의 사각형은 셀 하나만 덮는다 — 위 끝이 이웃 셀 경계에 닿아도 이웃을 세지 않고, 나눗셈 반올림이 다른 셀 크기 · 음수 셀에서도 같다 */
+SW_TEST_CASE( SceneStreamingSourcesTest, CellBoundsCoverOnlyThatCell )
+{
+    const float32 arrCellSize[] = { 10.0f, 0.1f, 3.3f };
+    for ( const float32 cellSize : arrCellSize )
+    {
+        StreamingCellGridDef def{};
+        def._cellSize = cellSize;
+        StreamingCellGrid grid;
+        SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( def, grid ) );
+        vector<StreamingCellCoord> listCovered;
+        for ( int32 index = -9; index <= 9; ++index )
+        {
+            const StreamingCellCoord cell{ index, -index };
+            SW_EXPECT_EQUAL( int64{ 1 }, grid.countCoveredCells( grid.computeCellBounds( cell ) ) );
+            grid.collectCoveredCells( grid.computeCellBounds( cell ), listCovered );
+            SW_REQUIRE_EQUAL( size_t{ 1 }, listCovered.size() );
+            SW_EXPECT_TRUE( listCovered[0] == cell );
+        }
+    }
+    // 이웃 셀 안까지 넘어가면 그 이웃도 덮는다.
+    StreamingCellGridDef def{};
+    def._cellSize = 10.0f;
+    StreamingCellGrid grid;
+    SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( def, grid ) );
+    SW_EXPECT_EQUAL( int64{ 2 }, grid.countCoveredCells( StreamingCellBounds{ 0.0f, 0.0f, 10.5f, 10.0f } ) );
+}
+
+/** @brief [SceneStreamingSourcesTest] 선언하지 않은 데이터 레이어에 붙은 셀이 있으면 월드를 받지 않는다 — 켤 수 없는 조각이 말없이 영영 안 오르지 않는다 */
+SW_TEST_CASE( SceneStreamingSourcesTest, CellOnUndeclaredLayerIsRefused )
+{
+    SW_EXPECT_LOG( "SceneStreaming.CellLayerNotDeclared" );
+    SceneDocument doc = Internal::makeDocument( Internal::kWholeBudgetMicroseconds );
+    doc._listStreamingCell[1]._listDataLayer.push_back( "Wintr" );
+    Scene scene{ "UndeclaredCellLayer" };
+    SW_EXPECT_FALSE( scene.instantiate( doc ) );
+    SW_EXPECT_EQUAL( 0u, scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getCellCount() );
+}

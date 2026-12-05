@@ -48,3 +48,36 @@ SW_TEST_CASE( SceneObjectReferenceTest, SurvivesMovingTheScene )
     SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( replacement, reference, resolvedID ) == SceneObjectResolveResult::SceneNotLoaded );
     (void)AssetIndex::install( std::move( previous ) );
 }
+
+/** @brief [SceneObjectReferenceTest] 오브젝트 없이 들린 씬 오브젝트(내려간 셀 · 꺼진 레이어)는 `ObjectNotLoaded`, 씬이 모르는 파일 id 는 `ObjectMissing` 이다 — 정상 상태를 데이터 결함으로 보이지 않는다 */
+SW_TEST_CASE( SceneObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
+{
+    const AssetGUID         sceneGUID = AssetGUID::create();
+    const string            path      = "game/test/maps/held.scene.xml";
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
+    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+
+    Scene scene( "Held" );
+    scene.setSourcePath( path );
+    vector<SceneDocument::SceneObjectNode> listHeld( 1 );
+    listHeld[0]._fileID = 50;
+    listHeld[0]._name   = "Unloaded";
+    scene.recordHeldFileIDs( listHeld );
+
+    SceneObjectReference held;
+    SW_REQUIRE_TRUE( held._targetScene.assign( path ) );
+    held._fileID = 50;
+    SceneObjectReference unknown = held;
+    unknown._fileID              = 7;
+    uint64 resolvedID            = 0;
+    SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, held, resolvedID ) == SceneObjectResolveResult::ObjectNotLoaded );
+    SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, unknown, resolvedID ) == SceneObjectResolveResult::ObjectMissing );
+
+    // 셀이 다시 올라 그 파일 id 에 오브젝트가 서면 찾는다.
+    const uint64 objectID = scene.getObjectManager()->createGameObject( hashed_string( "Unloaded" ) )->getObjectID();
+    SW_REQUIRE_TRUE( scene.assignFileID( objectID, 50 ) );
+    SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, held, resolvedID ) == SceneObjectResolveResult::Resolved );
+    SW_EXPECT_EQUAL( objectID, resolvedID );
+    (void)AssetIndex::install( std::move( previous ) );
+}

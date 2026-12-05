@@ -111,7 +111,9 @@ namespace sw
         if ( reference.isTargetScene( scene ) == false )
             return SceneObjectResolveResult::SceneNotLoaded;
         outObjectID = scene.findObjectIDByFileID( reference._fileID );
-        return outObjectID != 0 ? SceneObjectResolveResult::Resolved : SceneObjectResolveResult::ObjectMissing;
+        if ( outObjectID != 0 )
+            return SceneObjectResolveResult::Resolved;
+        return scene.isFileIDHeld( reference._fileID ) ? SceneObjectResolveResult::ObjectNotLoaded : SceneObjectResolveResult::ObjectMissing;
     }
 
     bool SceneObjectReference::isTargetScene( const Scene& scene ) const

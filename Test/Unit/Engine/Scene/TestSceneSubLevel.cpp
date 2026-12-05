@@ -6,12 +6,15 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
@@ -518,4 +521,37 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
         float3{ 0.0f, nan, 0.0f },
         float3{}
     } ) );
+}
+
+/** @brief [SceneSubLevelTest] 세이브의 하위 레벨 하나가 콘텐츠에 없는 씬을 가리키면 그것만 빠지고 나머지는 읽힌다 — 패치로 씬 하나를 지워도 세이브 전체를 버리지 않는다 */
+SW_TEST_CASE( SceneSubLevelTest, MissingSceneDropsOnlyThatSubLevel )
+{
+    SW_EXPECT_LOG( "SceneSubLevels.SaveSceneMissing" );
+    const test::ScopedScratchDomain domain;
+    const string                    shopPath = Util::writeShop( domain );
+    vector<uint8>                   emptyNodes;
+    SceneDocument::writeSavedNodes( {}, emptyNodes );
+    Archive arch;
+    arch << uint32{ 2 };
+    const string listReference[] = { string( "guid:0000000000000000000000000000dead" ), AssetIndex::makeIndexedReferenceText( shopPath ) };
+    const utf8*  listName[]      = { "Gone", "Shop" };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        arch << string_view( listName[index] ) << string_view( listReference[index] ) << float3{} << float3{};
+        arch.writeSection( emptyNodes.data(), emptyNodes.size() );
+        arch << uint8{ 0 };
+    }
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( arch.getData(), arch.getSize(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_EQUAL( string( "Shop" ), state._listSubLevel[0]._name );
+    SW_EXPECT_EQUAL( shopPath, state._listSubLevel[0]._scenePath );
+}
+
+/** @brief [SceneSubLevelTest] 갱신 접근 선언에 Transform 쓰기가 있다 — 앵커의 자리 · 회전을 놓으므로 Transform 을 읽는 시스템과 같이 돌지 않는다 */
+SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
+{
+    const SceneFrameAccess& access = SceneSubLevelSubsystem::getSceneSubsystemRegistration()._updateAccess;
+    SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Structure ) );
+    SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Transform ) );
 }
