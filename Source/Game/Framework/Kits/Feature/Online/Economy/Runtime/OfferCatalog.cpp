@@ -4,13 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
@@ -95,7 +93,7 @@ namespace sw
     optional<string> OfferCatalog::findUndefinedCurrency( const CurrencyCatalog& currencies ) const
     {
         auto isUndefined = [&currencies]( const LedgerAssetID& assetID )
-        { return StringUtil::startsWith( assetID.getText(), EconomyMirror::kCurrencyPrefix ) && currencies.findCurrency( assetID.getText() ) == nullptr; };
+        { return assetID.getKind() == LedgerAssetKind::Currency && currencies.findCurrency( assetID.getText() ) == nullptr; };
         for ( const OfferDef& def : _listOffer )
         {
             const LedgerAssetID* pUndefined = nullptr;

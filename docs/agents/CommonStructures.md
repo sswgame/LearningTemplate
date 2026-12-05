@@ -26,3 +26,4 @@
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
+| 종류를 접두로 싣는 id · 저장소 키(만들기 · 읽기) | 그 id 형식 안의 `makeKeyedEnumTable` 접두 표 하나와 만들기 · 읽기 짝(원장은 `LedgerHolder::makeKey` · `tryParseKey`, `LedgerAssetID::make` · `getKind`) | Core/Container/EnumArray.h, Game/Framework/Runtime/Online/Ledger/LedgerTypes.h | 쓰는 곳마다 `startsWith( "acct/" )` 같은 글자 접두 비교 · 접두 상수 복사 |

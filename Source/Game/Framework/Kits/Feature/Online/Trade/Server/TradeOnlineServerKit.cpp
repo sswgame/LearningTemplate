@@ -5,7 +5,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
@@ -34,9 +33,12 @@ namespace sw
     struct TradeKitConfig
     {
         REFLECT_BODY();
-        /** @brief 거래할 수 있는 자산 id 접두어입니다(예: `cur.gold`, `item.`). 하나는 있어야 합니다. */
-        PROPERTY( Required )
-        vector<string> _listTradablePrefix{};
+        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_listTradableDefinitionID` 가운데 하나는 비어 있지 않아야 합니다. */
+        PROPERTY()
+        vector<LedgerAssetKind> _listTradableKind{};
+        /** @brief 거래할 수 있는 정의 id 입니다(예: `cur.gold`). 인스턴스 아이템은 정의 id `item.<정의>` 로 맞춘다(`LedgerAssetID::getDefinitionID`). */
+        PROPERTY()
+        vector<string> _listTradableDefinitionID{};
         /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
         PROPERTY( Required, Min = 1 )
         int32 _maxLegsPerSide{ 0 };
@@ -53,22 +55,23 @@ namespace sw
 
     namespace
     {
-        /** @brief 설정의 접두어로 거래 가능 여부를 답하는 거래 정책입니다. 게임이 더 세밀한 규칙을 원하면 자기 정책으로 조립합니다. */
-        class PrefixTradePolicy final : public ITradePolicy
+        /** @brief 설정의 자산 종류와 정의 id 로 거래 가능 여부를 답하는 거래 정책입니다. 게임이 더 세밀한 규칙을 원하면 자기 정책으로 조립합니다. */
+        class ConfigTradePolicy final : public ITradePolicy
         {
         public:
-            vector<string> _listTradablePrefix;
-            int32          _maxLegsPerSide;
-            PrefixTradePolicy()
-                : _listTradablePrefix{}
+            vector<LedgerAssetKind> _listTradableKind;
+            vector<LedgerAssetID>   _listTradableDefinitionID;
+            int32                   _maxLegsPerSide;
+            ConfigTradePolicy()
+                : _listTradableKind{}
+                , _listTradableDefinitionID{}
                 , _maxLegsPerSide{ 0 }
             {
             }
 
-            bool isTradable( string_view assetID ) const override
+            bool isTradable( const LedgerAssetID& assetID ) const override
             {
-                return VectorUtil::containsIf( _listTradablePrefix, [&]( const string& prefix )
-                { return StringUtil::startsWith( assetID, prefix ); } );
+                return VectorUtil::contains( _listTradableKind, assetID.getKind() ) || VectorUtil::contains( _listTradableDefinitionID, assetID.getDefinitionID() );
             }
             int32 getMaxLegsPerSide() const override { return _maxLegsPerSide; }
         };
@@ -95,9 +98,16 @@ namespace sw
                 expected<void> result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                if ( kitConfig._listTradablePrefix.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradablePrefix entry (an asset id prefix)" } );
-                _policy._listTradablePrefix                = std::move( kitConfig._listTradablePrefix );
+                if ( kitConfig._listTradableKind.empty() && kitConfig._listTradableDefinitionID.empty() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradableKind or _listTradableDefinitionID entry" } );
+                for ( const string& text : kitConfig._listTradableDefinitionID )
+                {
+                    const optional<LedgerAssetID> definitionID = LedgerAssetID::tryParse( text );
+                    if ( definitionID.has_value() == false || definitionID->getDefinitionID() != *definitionID )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
+                    _policy._listTradableDefinitionID.push_back( *definitionID );
+                }
+                _policy._listTradableKind                  = std::move( kitConfig._listTradableKind );
                 _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
                 _serviceSettings._inviteTimeout            = kitConfig._inviteTimeoutMs;
                 _serviceSettings._idleTimeout              = kitConfig._idleTimeoutMs;
@@ -147,7 +157,7 @@ namespace sw
             }
 
         private:
-            PrefixTradePolicy _policy;
+            ConfigTradePolicy _policy;
             TradeLogicDesc    _serviceSettings; ///< 키트 설정의 시한(필수)
             TradeLogic        _service;
             TradeService      _server;

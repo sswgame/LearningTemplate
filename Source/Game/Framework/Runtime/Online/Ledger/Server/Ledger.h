@@ -244,5 +244,7 @@ namespace sw
         static void appendWrites( const ServiceTransaction& source, ServiceTransaction& inoutTarget );
         /** @brief 잔액 레코드 바이트를 읽습니다. 검사와 테스트가 씁니다. */
         [[nodiscard]] static bool decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount );
+        /** @brief 잔액 키 `<보유자 키>/<자산 id>` 를 읽습니다. 보유자 키(`LedgerHolder::tryParseKey`)나 자산 id 가 규칙 밖이면 false 입니다. */
+        [[nodiscard]] static bool parseBalanceKey( string_view key, LedgerHolder& outHolder, LedgerAssetID& outAssetID );
     };
 } // namespace sw

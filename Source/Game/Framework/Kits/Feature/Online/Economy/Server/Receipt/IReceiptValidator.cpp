@@ -4,28 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct ReceiptValidatorInternal
-        {
-            static constexpr const utf8* kScopePrefix = "rcpt.";
-
-            /** @brief 스토어 이름이 `[0-9a-z_]` 형식이고 분개 범위 `rcpt.<이름>` 이 범위 규칙을 만족하면 true 입니다. */
-            static bool isValidStoreName( string_view storeName )
-            {
-                if ( storeName.empty() || storeName.find( '.' ) != string_view::npos )
-                    return false;
-                StringBuilder<constant::buffer::kMax64> scope;
-                scope.appendFormat( "%#%#", kScopePrefix, storeName );
-                return LedgerJournalKey::isValidScope( scope.view() );
-            }
-        };
-    } // namespace
-} // namespace sw
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 
 namespace sw
 {
@@ -41,7 +20,7 @@ namespace sw
         if ( pValidator == nullptr )
             return false;
         const string_view storeName = pValidator->getStoreName();
-        if ( ReceiptValidatorInternal::isValidStoreName( storeName ) == false || findValidator( storeName ) != nullptr )
+        if ( EconomyProtocol::isValidStoreName( storeName ) == false || findValidator( storeName ) != nullptr )
         {
             SW_LOG_ERROR_ID( "ReceiptValidator.ReceiptValidatorInvalidDuplicate", "Receipt validator '%#' has an invalid or duplicate store name", storeName );
             return false;

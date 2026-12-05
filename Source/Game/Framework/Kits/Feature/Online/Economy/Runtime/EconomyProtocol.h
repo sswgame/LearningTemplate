@@ -290,5 +290,10 @@ namespace sw
         static constexpr int32 kMaxReceiptPayloadSize = 16384; ///< 영수증 한 장의 크기이다. Apple JWS 는 수 KB 이다
         static constexpr int32 kMaxCursorSize         = 512;
         static constexpr int32 kMaxHistoryCount       = 100; ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
+
+        /** @brief 영수증 지급의 분개 범위 `rcpt.<스토어 이름>` 입니다. 이름에 '.' 이 있거나 범위가 `LedgerJournalKey::isValidScope` 밖이면 비어 있습니다. */
+        [[nodiscard]] static optional<string> makeReceiptScope( string_view storeName );
+        /** @brief @p storeName 으로 영수증 분개 범위를 만들 수 있으면 true 입니다. 영수증 제공자 등록이 지급 키와 같은 규칙으로 이름을 거른다. */
+        [[nodiscard]] static bool isValidStoreName( string_view storeName );
     };
 } // namespace sw
