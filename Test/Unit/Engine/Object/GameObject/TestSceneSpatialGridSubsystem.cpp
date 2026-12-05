@@ -210,6 +210,32 @@ SW_TEST_CASE( SceneSpatialGridTest, InactiveOwnerIsLeftOutOfQueries )
 }
 
 /**
+ * @brief [SceneSpatialGridTest] 층을 만든 뒤에는 서술자 메모리를 다시 읽지 않는다. 서술자는 게임 모듈의 정적이라 모듈이 내려가면 그 자리가 다른 값이 된다
+ * @details 변이: 층이 서술자 주소로 평면 · 최소 사용자 수를 읽으면 아래에서 바꾼 값(사용자 100 명, XY 평면)을 따라 격자가 꺼지거나 항목이 다른 자리로 간다.
+ */
+SW_TEST_CASE( SceneSpatialGridTest, LayerDoesNotReadDescriptorAfterCreation )
+{
+    SpatialGridLayerDesc      unloadedLayer{ "SpatialGridTestUnloaded", WorldPlane::XZ, 1 };
+    GameObjectManager         manager;
+    SceneSpatialGridSubsystem grid{ manager };
+    SceneComponent*           pPoint = makePoint( manager, "Point", float3{ 0.0f, 5.0f, 10.0f } );
+    (void)grid.add( unloadedLayer, *pPoint, *pPoint, 0.5f );
+    grid.addLayerReader( unloadedLayer );
+    grid.requireCellSize( unloadedLayer, 4.0f );
+
+    unloadedLayer._minUserCount = 100; // 모듈이 내려간 뒤 같은 주소에 남은 다른 값
+    unloadedLayer._plane        = WorldPlane::XY;
+    pPoint->setLocalPosition( float3{ 0.0f, 5.0f, 20.0f } );
+    (void)runGridFrame( grid );
+    (void)runGridFrame( grid );
+
+    SW_REQUIRE_TRUE( grid.isActive( unloadedLayer ) );
+    vector<Component*> listKey;
+    grid.query( unloadedLayer, -1.0f, 19.0f, 1.0f, 21.0f, listKey ); // XZ 평면의 새 자리
+    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+}
+
+/**
  * @brief [SceneSpatialGridTest] 원점 이동은 모든 항목을 한꺼번에 멀리 옮긴다 — 알림을 받으면 앞 버퍼가 그 자리에서 새 자리를 보고, 다음 프레임들의 뒤 버퍼도 새 자리다
  * @details 변이: `onWorldOriginShifted` 를 비우면 다음 `SpatialIndex` 단계까지 질의가 옛 자리를 봐 지역 볼륨의 대상이 모두 나갔다 다시 든다(가짜 이탈 · 진입).
  */

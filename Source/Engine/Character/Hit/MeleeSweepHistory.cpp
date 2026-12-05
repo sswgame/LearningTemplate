@@ -47,12 +47,7 @@ namespace sw
         MeleeSweepHistory* pLedger = find( manager );
         if ( pLedger != nullptr )
             return *pLedger;
-        unique_ptr<MeleeSweepHistory> ledger = make_unique<MeleeSweepHistory>();
-        pLedger                              = ledger.get();
-        const bool bAdded                    = manager.addFrameSystem( hashed_string( kFrameSystemKey ), std::move( ledger ) );
-        SW_ASSERT( bAdded ); // 같은 키가 없음을 바로 위에서 보았다
-        (void)bAdded;
-        return *pLedger;
+        return static_cast<MeleeSweepHistory&>( manager.attachFrameSystem( hashed_string( kFrameSystemKey ), make_unique<MeleeSweepHistory>() ) );
     }
 
     void MeleeSweepHistory::release( GameObjectManager& manager )

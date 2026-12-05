@@ -1065,6 +1065,13 @@ namespace sw
         return true;
     }
 
+    ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
+    {
+        if ( addFrameSystem( key, std::move( pSystem ) ) == false )
+            reportFatalError( "Frame system '%#' could not be attached (duplicate key, null, or access order conflict - see the error above)", key.c_str() );
+        return *_listFrameSystem.back()._pSystem; // 붙인 것은 끝에 선다
+    }
+
     void GameObjectManager::removeFrameSystem( const hashed_string& key )
     {
         for ( auto it = _listFrameSystem.begin(); it != _listFrameSystem.end(); ++it )

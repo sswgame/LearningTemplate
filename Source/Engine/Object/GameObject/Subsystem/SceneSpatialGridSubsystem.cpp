@@ -47,23 +47,25 @@ namespace sw
         }
     }
 
-    void SceneSpatialGridSubsystem::projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY )
+    void SceneSpatialGridSubsystem::projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY )
     {
         outPlaneX = position._x;
-        outPlaneY = layer._plane == WorldPlane::XY ? position._y : position._z;
+        outPlaneY = plane == WorldPlane::XY ? position._y : position._z;
     }
 
     uint32 SceneSpatialGridSubsystem::getOrCreateLayer( const SpatialGridLayerDesc& layer )
     {
         for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
-            if ( _listLayer[layerIndex]._pDesc == &layer )
+            if ( _listLayer[layerIndex]._pKey == &layer )
                 return layerIndex;
         }
         // 새 층은 벡터를 키운다(재할당) — 넘긴 일이 층 배열을 쓰는 동안 키우지 않도록 먼저 기다린다. 층은 처음 쓰일 때 한 번 생겨 드물다.
         waitBackBufferRebuild();
         Layer added; // 기본 초기화 — `{}` 집합 초기화는 explicit 기본 생성자의 격자 칸을 복사 목록 초기화한다
-        added._pDesc = &layer;
+        added._pKey         = &layer;
+        added._plane        = layer._plane;
+        added._minUserCount = layer._minUserCount;
         _listLayer.push_back( std::move( added ) );
         return static_cast<uint32>( _listLayer.size() - 1 );
     }
@@ -72,7 +74,7 @@ namespace sw
     {
         for ( const Layer& candidate : _listLayer )
         {
-            if ( candidate._pDesc == &layer )
+            if ( candidate._pKey == &layer )
                 return &candidate;
         }
         return nullptr;
@@ -93,7 +95,7 @@ namespace sw
         outVersion = entry._pSource->getWorldTransformVersion();
         float32 planeX{ 0.0f };
         float32 planeY{ 0.0f };
-        projectToPlane( *_listLayer[entry._layerIndex]._pDesc, entry._pSource->getWorldPosition(), planeX, planeY );
+        projectToPlane( _listLayer[entry._layerIndex]._plane, entry._pSource->getWorldPosition(), planeX, planeY );
         Change change{};
         change._handle     = SlotHandle::make( entryIndex, entry._generation );
         change._layerIndex = entry._layerIndex;

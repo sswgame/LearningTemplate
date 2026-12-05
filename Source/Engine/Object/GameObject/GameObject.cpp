@@ -26,6 +26,12 @@ namespace sw
     {
         const TagContainer s_emptyTags{};
 
+        struct GameObjectInternal
+        {
+            /** @brief 계층을 걷는 스택의 인라인 칸 수입니다. 보통 계층의 한 번 걷기는 힙을 건드리지 않는다. */
+            static constexpr size_t kInlineHierarchyStack = 16;
+        };
+
         /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ComponentIDRestoreScope` 가 채우고 되돌립니다. */
         struct ComponentIDRestoreState
         {
@@ -362,48 +368,59 @@ namespace sw
 
     void GameObject::refreshActiveInHierarchy()
     {
-        bool        bParentActive = true;
-        GameObject* pParent       = getParent();
-        if ( pParent != nullptr )
-            bParentActive = pParent->isActiveInHierarchy();
-
-        const bool bActiveInHierarchy = bParentActive && isActive();
-        const bool bWasActive         = _bIsActiveInHierarchy.exchange( bActiveInHierarchy, std::memory_order_relaxed );
-
-        // 값이 그대로면 여기서 멈춘다. 자식의 값은 부모의 값과 자기 비트로만 정해지므로 자손도 그대로다. 항상 서브트리 전체를 걸으면
-        // 병합, 파괴, 해체처럼 오브젝트마다 부르는 곳에서 깊은 계층이 O(N · 깊이)가 된다. 부모가 바뀌는 모든 곳이 그 자리에서
-        // 이 함수를 부른다(`SceneComponent` 의 붙이기, 떼기, primary 교체).
-        if ( bWasActive == bActiveInHierarchy )
-            return;
-
-        // 틱 목록은 켜진 오브젝트만 가진다(`TickRegistry`. 언리얼과 유니티처럼 꺼진 것은 목록에서 뺀다). 다음 틱 전에 항목을 넣거나 뺀다.
-        // 틱 항목이 없는 오브젝트는 목록에 항목이 없으니 알릴 것도 없다(깊은 계층을 켜고 끌 때 오브젝트마다 잠금을 잡지 않는다). 항목이 막
-        // 생겨 아직 만들어지지 않았다면 그 오브젝트는 이미 표시되어 있고, 다시 만들 때 현재의 활성을 읽는다.
-        if ( _listTickItem.empty() == false )
-            markTickOrderDirty();
-
-        // 이 값이 곧 렌더 스냅샷의 포함 여부다. 자기 컴포넌트에만 알린다. 메시가 자기 슬롯을 더티로 표시한다. 프리미티브 집합 세대를
-        // 올리면 메시 하나 없는 오브젝트(라이트, 트리거)를 켜고 꺼도 GPUScene 이 전체를 다시 모은다.
-        for ( Component* pComp : _listComponent )
+        // 자손으로는 명시적 스택으로 내려간다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다(`SceneComponent::markDescendantsDirty` 와 같다).
+        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        listStack.push_back( this );
+        while ( listStack.empty() == false )
         {
-            if ( pComp != nullptr )
-                pComp->onOwnerActiveInHierarchyChanged();
-        }
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
 
-        // 자식 오브젝트는 primary 가 아닌 씬 컴포넌트(소켓)에도 붙는다. 자식의 부모는 "자기 primary 가 붙은 컴포넌트의 소유자"다. 그래서
-        // primary 만이 아니라 자기 씬 컴포넌트 전부의 자식을 본다. primary 의 자식만 보면 소켓에 붙은 무기가 캐릭터를 꺼도
-        // 켜진 채다(틱하고 그려진다). 자식 목록을 만들지 않는다. 재귀는 계층을 바꾸지 않으므로 그대로 돈다.
-        for ( Component* pOwnComp : _listComponent )
-        {
-            const bool bSkipNonSceneComponent = pOwnComp == nullptr || pOwnComp->isPendingDestroy() || pOwnComp->isSceneComponent() == false;
-            if ( bSkipNonSceneComponent )
+            bool        bParentActive = true;
+            GameObject* pParent       = pObject->getParent();
+            if ( pParent != nullptr )
+                bParentActive = pParent->isActiveInHierarchy();
+
+            const bool bActiveInHierarchy = bParentActive && pObject->isActive();
+            const bool bWasActive         = pObject->_bIsActiveInHierarchy.exchange( bActiveInHierarchy, std::memory_order_relaxed );
+
+            // 값이 그대로면 그 아래로 내려가지 않는다. 자식의 값은 부모의 값과 자기 비트로만 정해지므로 자손도 그대로다. 항상 서브트리 전체를 걸으면
+            // 병합, 파괴, 해체처럼 오브젝트마다 부르는 곳에서 깊은 계층이 O(N · 깊이)가 된다. 부모가 바뀌는 모든 곳이 그 자리에서
+            // 이 함수를 부른다(`SceneComponent` 의 붙이기, 떼기, primary 교체).
+            if ( bWasActive == bActiveInHierarchy )
                 continue;
-            for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
+
+            // 틱 목록은 켜진 오브젝트만 가진다(`TickRegistry`. 언리얼과 유니티처럼 꺼진 것은 목록에서 뺀다). 다음 틱 전에 항목을 넣거나 뺀다.
+            // 틱 항목이 없는 오브젝트는 목록에 항목이 없으니 알릴 것도 없다(깊은 계층을 켜고 끌 때 오브젝트마다 잠금을 잡지 않는다). 항목이 막
+            // 생겨 아직 만들어지지 않았다면 그 오브젝트는 이미 표시되어 있고, 다시 만들 때 현재의 활성을 읽는다.
+            if ( pObject->_listTickItem.empty() == false )
+                pObject->markTickOrderDirty();
+
+            // 이 값이 곧 렌더 스냅샷의 포함 여부다. 자기 컴포넌트에만 알린다. 메시가 자기 슬롯을 더티로 표시한다. 프리미티브 집합 세대를
+            // 올리면 메시 하나 없는 오브젝트(라이트, 트리거)를 켜고 꺼도 GPUScene 이 전체를 다시 모은다.
+            for ( Component* pComp : pObject->_listComponent )
             {
-                GameObject* pChildObject = ( pChildComp != nullptr ) ? pChildComp->getOwner() : nullptr;
-                if ( pChildObject != nullptr && pChildObject != this )
-                    pChildObject->refreshActiveInHierarchy();
+                if ( pComp != nullptr )
+                    pComp->onOwnerActiveInHierarchyChanged();
             }
+
+            // 자식 오브젝트는 primary 가 아닌 씬 컴포넌트(소켓)에도 붙는다. 자식의 부모는 "자기 primary 가 붙은 컴포넌트의 소유자"다. 그래서
+            // primary 만이 아니라 자기 씬 컴포넌트 전부의 자식을 본다. primary 의 자식만 보면 소켓에 붙은 무기가 캐릭터를 꺼도
+            // 켜진 채다(틱하고 그려진다). 이 걷기는 계층을 바꾸지 않으므로 자식 목록을 복사하지 않는다.
+            const size_t firstChild = listStack.size();
+            for ( Component* pOwnComp : pObject->_listComponent )
+            {
+                const bool bSkipNonSceneComponent = pOwnComp == nullptr || pOwnComp->isPendingDestroy() || pOwnComp->isSceneComponent() == false;
+                if ( bSkipNonSceneComponent )
+                    continue;
+                for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
+                {
+                    GameObject* pChildObject = ( pChildComp != nullptr ) ? pChildComp->getOwner() : nullptr;
+                    if ( pChildObject != nullptr && pChildObject != pObject )
+                        listStack.push_back( pChildObject );
+                }
+            }
+            std::reverse( listStack.begin() + static_cast<ptrdiff_t>( firstChild ), listStack.end() ); // 형제는 붙은 순서대로 알린다(재귀일 때와 같은 차례)
         }
     }
 

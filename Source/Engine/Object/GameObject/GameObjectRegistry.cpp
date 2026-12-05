@@ -33,8 +33,6 @@ namespace sw
         {
             /** @brief 이 스레드가 들어가 있는 `forEachGameObject` 의 깊이입니다(`IterationScope`). Engine 의 이 TU 하나에만 있습니다. */
             inline static thread_local uint32 s_iterationDepth = 0;
-            /** @brief `clear` 가 다시 거두는 횟수의 상한입니다. 해체가 만든 오브젝트의 해체가 또 만드는 사슬은 이보다 짧다(넘으면 콘텐츠 결함으로 알린다). */
-            static constexpr uint32 kMaxClearRounds = 16;
         };
     } // namespace
 } // namespace sw
@@ -432,22 +430,38 @@ namespace sw
         // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`). 이 함수는 저장소 잠금 밖에서 돌고
         // 다른 스레드의 순회(`forEachComponentOfType`)는 공유 잠금 안에서 컴포넌트 표시만 읽으므로, 그 순서가 순회의 답을 정한다(헤더 설명).
         // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
-        if ( pTarget->tryMarkPendingDestroy() == false )
-            return;
-        // 표시한 순간 순회에서 빠진다. 해체(지연 파괴 · `clear`)는 늘 세대가 오른 뒤라, 포인터를 캐시한 쪽은 쓰기 전에 세대만 보면 해체된 포인터를 읽지 않는다.
-        notifyStructureChanged();
-
+        // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
+        vector<GameObject*> listMarked;
+        vector<GameObject*> listStack;
         vector<GameObject*> listChildren;
-        pTarget->getChildren( listChildren );
-        for ( GameObject* pChild : listChildren )
+        listStack.push_back( pTarget );
+        while ( listStack.empty() == false )
         {
-            if ( pChild != nullptr && pChild->isKeptWhenParentDestroyed() == false )
-                destroyGameObject( pChild );
+            GameObject* const pObject = listStack.back();
+            listStack.pop_back();
+            if ( pObject->tryMarkPendingDestroy() == false )
+                continue;
+            // 표시한 순간 순회에서 빠진다. 해체(지연 파괴 · `clear`)는 늘 세대가 오른 뒤라, 포인터를 캐시한 쪽은 쓰기 전에 세대만 보면 해체된 포인터를 읽지 않는다.
+            notifyStructureChanged();
+            listMarked.push_back( pObject );
+            listChildren.clear();
+            pObject->getChildren( listChildren );
+            for ( GameObject* pChild : listChildren )
+            {
+                if ( pChild != nullptr && pChild->isKeptWhenParentDestroyed() == false )
+                    listStack.push_back( pChild );
+            }
         }
+        if ( listMarked.empty() )
+            return;
 
         {
+            // 표시한 차례를 거꾸로 넣는다. 그러면 자손이 조상보다 앞서고 형제는 붙은 순서다(재귀의 후위 순서와 같다 — 지연 파괴가 자식을 부모보다 먼저 해체한다).
             UniqueLock<shared_mutex> lock{ _mutex };
-            _listPendingDestroyObject.push_back( pTarget );
+            for ( size_t markedIndex = listMarked.size(); markedIndex > 0; --markedIndex )
+            {
+                _listPendingDestroyObject.push_back( listMarked[markedIndex - 1] );
+            }
         }
         // 틱 레지스트리에는 아무것도 알리지 않는다. 삭제 대기 오브젝트는 디스패치가 건너뛰고, 실제 파괴가 레지스트리에서 뺀다.
     }
@@ -630,6 +644,9 @@ namespace sw
             }
             if ( listToDestroy.empty() )
                 break;
+            // 해체가 해체를 끝없이 낳는 콘텐츠 결함이다. 남은 것을 두고 풀을 비우면 소멸자 없이 메모리만 놓여 포인터가 매달리므로 멈춘다.
+            if ( round >= kMaxClearRounds )
+                reportFatalError( "GameObjectRegistry::clear: teardown callbacks kept creating objects for %# rounds (%# left)", round, listToDestroy.size() );
             notifyStructureChanged(); // 아래에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
 
             for ( GameObject* pTarget : listToDestroy )
@@ -638,10 +655,6 @@ namespace sw
                     _poolGameObject.destroy( pTarget );
             }
             ++round;
-            // 해체가 해체를 끝없이 낳으면(만든 오브젝트의 해체가 또 만든다) 멈출 수 없다 — 그 콘텐츠 결함을 알리고 남은 것은 아래 풀 비우기에 맡긴다.
-            SW_LOG_ASSERT( round < GameObjectRegistryInternal::kMaxClearRounds, "GameObjectRegistry::clear: teardown callbacks kept creating objects for %# rounds", round );
-            if ( round >= GameObjectRegistryInternal::kMaxClearRounds )
-                break;
         }
 
         {
