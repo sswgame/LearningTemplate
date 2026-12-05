@@ -6,7 +6,7 @@
  *          (`XMLSerializer` · `JSONSerializer` 가 부르는 텍스트 처리기, `SerializeContext` 의 "DataPath" 처리기)만 넣는다.
  *          저장 꼴은 정체성이다 — `guid:<32자>`(`AssetIndex::readReferenceText`). 종류를 가르지 않는 것만 `AssetRef<T>` 와 다르다. 에셋이 아닌 경로(팩 뿌리 폴더)는 경로 글이다.
  *          만든 직후의 칸은 "읽지 않음" 이다. 칸을 가진 구조체는 `PROPERTY( Required )` 로 두고, 읽기가 빠진 칸을 오류로 알린다
- *          (예: `EngineDefaultAssets::load`). 읽지 않은 칸을 쓰면 Debug 에서 어서션이 난다.
+ *          (예: `EngineDefaultAssets::load`). 읽지 않은 칸을 쓰면(`get`) 모든 구성에서 멈춘다.
  *
  *          쓰는 법:
  *            PROPERTY( Required )
@@ -38,10 +38,14 @@ namespace sw
 
         /** @brief 데이터가 값을 넣었으면 true 입니다. */
         [[nodiscard]] bool isSet() const { return _path.empty() == false; }
-        /** @brief 경로입니다. 읽지 않은 칸이면 Debug 에서 어서션이 난다(빈 문자열을 다른 경로 대신 쓰지 않는다). */
+        /**
+         * @brief 경로입니다. 읽지 않은 칸이면 모든 구성에서 멈춘다(`reportMissingRequiredSubsystem`). 빈 문자열을 경로 대신 넘기지 않는다.
+         * @details 단언 가로채기(`test::ScopedAssertCapture`)를 건 검사 구성 테스트에서만 멈추지 않고 빈 글을 돌려준다.
+         */
         [[nodiscard]] const string& get() const
         {
-            SW_ASSERT( isSet() );
+            if ( isSet() == false )
+                internal::reportMissingRequiredSubsystem( "DataPath::get - the field was not read from data" );
             return _path;
         }
         [[nodiscard]] const utf8* c_str() const { return get().c_str(); }

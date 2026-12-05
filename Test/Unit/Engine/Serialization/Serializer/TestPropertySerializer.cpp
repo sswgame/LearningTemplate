@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -22,12 +23,13 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
 
 #include <algorithm>
 
-// ValueSerializerTest · PropertySerializerTest · PropertyConstraintsTest · SchemaMigrateTest · DataPathTest — 직렬화 공통 도우미: 값 텍스트 왕복 · 범위 밖 정수 거절 · 키 철자 일치 · 모르는 이름 · 비트필드 한 칸만 쓰기 ·
+// ValueSerializerTest · PropertySerializerTest · PropertyConstraintsTest · SchemaMigrateTest · DataPathTest · JSONSerializerTest —직렬화 공통 도우미: 값 텍스트 왕복 · 범위 밖 정수 거절 · 키 철자 일치 · 모르는 이름 · 비트필드 한 칸만 쓰기 ·
 // 페이로드 끝까지 읽기 · 선언 범위(경계 포함) · 선언 기본값, 판 정확 일치(옛 판은 이관하지 않고 거절) · orphan 정책(텍스트는 버리고 알림, 바이너리는 거절) ·
 // 값으로만 옮기는 강제 변환(스칼라 · 다른 enum · 글 blob · 비트필드는 그 비트만) · 스크래치 인스턴스 · 기록 타입 이름 찾기, 데이터 경로 칸(읽지 않은 칸 · 앞뒤 공백 · 빈 글은 비움)(nogpu).
 
@@ -854,6 +856,43 @@ SW_TEST_CASE( DataPathTest, RoundTripsAndStaysUnsetWhenAbsent )
     SW_REQUIRE_TRUE( JSONSerializer::deserialize( &absent, getSampleType(), R"({"_count":1})" ).isRead() );
     SW_EXPECT_FALSE( absent._path.isSet() );
 }
+
+/** @brief [JSONSerializerTest] 글 처리기 값은 수 · 불리언처럼 생겨도 JSON 문자열로 써서 같은 글로 돌아온다. 수 형식 칸만 JSON 수다 */
+SW_TEST_CASE( JSONSerializerTest, TextHandlerValueThatLooksNumericRoundTripsAsString )
+{
+    for ( const utf8* pText : { "1E5", "1.50", "true", "null" } )
+    {
+        SerializerSample source;
+        source._count = 3;
+        SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( getSampleProperty( "_path" ), MutableObjectAddress{ &source }, pText, getContext() ) );
+        const expected<string> json = JSONSerializer::serialize( &source, getSampleType() );
+        SW_REQUIRE_TRUE( json.has_value() );
+
+        JSONDocument document;
+        SW_REQUIRE_TRUE( document.tryParse( *json ) );
+        SW_EXPECT_TRUE_MSG( document.getRoot().get( "_path" ).isString(), json->c_str() );
+        SW_EXPECT_TRUE_MSG( document.getRoot().get( "_count" ).isNumber(), json->c_str() );
+
+        SerializerSample fromJSON;
+        SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fromJSON, getSampleType(), *json ).isRead() );
+        SW_EXPECT_TRUE_MSG( fromJSON._path == pText, json->c_str() );
+    }
+}
+
+#if defined( SW_DO_CHECKS )
+/**
+ * @brief [DataPathTest] 읽지 않은 칸의 경로를 쓰면 필수 조회 부재로 멈춘다(빈 글을 경로 대신 돌려주지 않는다)
+ * @details 모든 구성에서 멈추므로 프로세스 안에서 볼 수 있는 것은 단언 가로채기가 있는 검사 구성뿐이다.
+ */
+SW_TEST_CASE( DataPathTest, GetOnUnsetFieldStops )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    const SerializerSample    unset;
+    test::ScopedAssertCapture assertCapture;
+    (void)unset._path.get();
+    SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+}
+#endif
 
 /**
  * @brief [PropertySerializerTest] 이름이 같은 칸끼리만 값이 옮겨 간다 — 형식이 달라도 이름 · 글 형식이 같으면 옮기고, 짝이 없는 칸은 양쪽 다 그대로다

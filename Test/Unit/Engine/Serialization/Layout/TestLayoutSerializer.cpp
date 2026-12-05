@@ -424,3 +424,17 @@ SW_TEST_CASE( LayoutSerializerTest, OtherSchemaHashReadsThroughRegisteredConvers
     SW_EXPECT_TRUE( readWithHash( 0xBADull, stat ) == LayoutReadResult::SchemaMismatch );
     SW_EXPECT_EQUAL( 40, stat._health );
 }
+
+/** @brief [LayoutSerializerTest] 마이그레이션으로 읽은 바이트도 같은 해시 길처럼 몸통 뒤에 남은 바이트를 `TrailingData` 로 거절하고 대상은 그대로다 */
+SW_TEST_CASE( LayoutSerializerTest, MigratedBytesWithTrailingDataAreRejected )
+{
+    BitWriter writer;
+    writer.writeBits64( kLayoutSampleStatOldHash, 64 );
+    writer.writeBits( 250, 16 );
+    writer.writeBits( 0xAB, 8 );
+    const vector<uint8> bytes = writer.getBytes();
+    LayoutSampleStat    stat;
+    stat._health = 40;
+    SW_EXPECT_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), stat ) == LayoutReadResult::TrailingData );
+    SW_EXPECT_EQUAL( 40, stat._health );
+}
