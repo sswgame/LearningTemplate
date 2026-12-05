@@ -5,7 +5,7 @@ Scripts/lint/rules/assets.py
 
 1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
-2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도). 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
+2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
 
   py -3 -m Scripts lint assets [--self-check]
@@ -13,6 +13,7 @@ Scripts/lint/rules/assets.py
 
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping
 
 from assets.asset_guid import (
@@ -112,8 +113,50 @@ class IdentityPart(RulePart):
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/golden/Q.ppm")], list_issue
 
 
+SCENARIO_STEP = re.compile(r"<!--.*?-->|<(\w+)\b([^>]*)>", re.DOTALL)
+STEP_ATTRIBUTE = re.compile(r"([\w.:-]+)\s*=\s*\"([^\"]*)\"")
+CONTENT_OPEN = "content.open "
+ASSET_MARK = "contentBrowser.asset."
+SEARCH_MARK = "contentBrowser.search"
+
+
+def find_opened_folder_references(relative_path: str, text: str) -> list[Reference]:
+    """
+    시나리오가 `content.open <폴더>` 로 연 폴더에서 이름으로 고르는 에셋(`contentBrowser.asset.<이름>` 마크, 검색 칸에 친 파일 이름)을 `<폴더>/<이름>` 참조로 냅니다.
+    폴더는 남아 명령 줄 검사를 통과해도 그 이름의 파일이 다른 폴더로 옮겨졌으면 여기서 걸린다. 점이 없는 검색 글(`zzz` · 이름 일부)은 파일 이름이 아니라 보지 않는다.
+    """
+    if not relative_path.endswith(".scenario.xml"):
+        return []
+    out: list[Reference] = []
+    folder, typing_search = "", False
+    for step in SCENARIO_STEP.finditer(text):
+        tag = step.group(1)
+        if tag is None:
+            continue   # 주석
+        line = text.count("\n", 0, step.start()) + 1
+        for attribute in STEP_ATTRIBUTE.finditer(step.group(2)):
+            name, value = attribute.group(1), attribute.group(2)
+            if tag == "DevCommand" and name == "line" and value.startswith(CONTENT_OPEN):
+                folder, typing_search = value[len(CONTENT_OPEN):].strip().replace("\\", "/").lower(), False
+            elif tag == "EditorClick" and name == "mark":
+                typing_search = value == SEARCH_MARK
+            asset_name = value[len(ASSET_MARK):] if value.startswith(ASSET_MARK) else value if tag == "EditorText" and name == "value" and typing_search and "." in value else ""
+            if folder and asset_name:
+                out.append(Reference(line, CONTENT_OPEN.strip(), step.start(), step.end(), f"{folder}/{asset_name.lower()}"))
+    return out
+
+
 class ReferencePart(RulePart):
     key = "references"
+
+    def self_check(self) -> None:
+        text = ('<Scenario>\n<EditorClick mark="contentBrowser.asset.early.mesh"/>\n<DevCommand line="content.open game/p/Models"/>\n'
+                '<EditorClick mark="contentBrowser.search"/>\n<EditorText value="zzz"/>\n<EditorKey key="Ctrl+A"/>\n<EditorText value="crate.mesh"/>\n'
+                '<!-- <EditorClick mark="contentBrowser.asset.comment.mesh"/> -->\n<EditorDrag mark="contentBrowser.asset.crate.mesh" toMark="sceneView.canvas"/>\n'
+                '<EditorClick mark="sceneView.canvas"/>\n<EditorText value="renamed.mesh"/>\n</Scenario>\n')
+        found = [(reference.line, reference.path) for reference in find_opened_folder_references("Content/a/x.scenario.xml", text)]
+        assert found == [(7, "game/p/models/crate.mesh"), (9, "game/p/models/crate.mesh")], found   # 연 폴더 앞 마크 · 점 없는 검색 글 · 주석 · 검색 칸 밖 글은 보지 않는다
+        assert find_opened_folder_references("Content/a/x.xml", text) == []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """
@@ -131,7 +174,8 @@ class ReferencePart(RulePart):
         list_referrer = [path for path in list_index if is_referrer(path, config)]
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
-                             lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path] for reference in extract_references(path, text, config)],
+                             lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
+                                                 for reference in extract_references(path, text, config) + find_opened_folder_references(path, text)],
                              map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path), contribute=lambda _, list_row: [row[4] for row in list_row], **options)
 
         # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
