@@ -504,14 +504,14 @@ namespace sw
 
         // 1) 씬 오브젝트 바이너리 스냅샷
         //
-        // 씬이 없는 것은 실패가 아니다. 씬 없이 커스텀 상태만 스냅샷하는 것은 지원하는 사용법이다
-        // (GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip 이 그렇게 쓴다). 그러니 여기서 끊으면 안 된다.
-        // 다만 반환값을 흔적 없이 버리면, 씬이 있어야 할 상황에서 오브젝트가 하나도 없는 세이브가 나와도
-        // 로드할 때까지 아무도 모른다. 빈 섹션은 그대로 쓰되 단서는 남긴다(지원하는 사용법이라 Warning 이 아니라 Info).
-        vector<uint8> bytesScene;
-        const bool    bSceneWritten = serializeSceneObjects( purpose, bytesScene );
+        // 씬 없이 커스텀 상태만 찍는 것은 지원하는 사용법이라(GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip) 빈 섹션으로 잇고 Info 로 단서만 남긴다.
+        // 오브젝트를 못 쓴 것은 세이브 실패다. 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 비고, 상용 엔진도 부분 저장을 성공으로 치지 않는다.
+        vector<uint8>          bytesScene;
+        const SceneObjectWrite sceneWrite = serializeSceneObjects( purpose, bytesScene );
         _mapCapturedState.clear();
-        if ( bSceneWritten == false )
+        if ( sceneWrite == SceneObjectWrite::ObjectFailed )
+            return false;
+        if ( sceneWrite == SceneObjectWrite::NoScene )
             SW_LOG_INFO_ID( "GameStateSnapshot.SceneObjectSnapshotEmpty", "The scene object snapshot is empty - there is no active scene or the game service is not bound. Only the custom state is saved." );
         arch.writeSection( bytesScene.data(), static_cast<uint32>( bytesScene.size() ) );
 
@@ -696,11 +696,11 @@ namespace sw
         return SaveInfo{ std::move( header._sceneID ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
     }
 
-    bool GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
+    GameStateSnapshot::SceneObjectWrite GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const
     {
         GameObjectManager* pObjectManager = GameStateSnapshotInternal::findActiveObjectManager();
         if ( pObjectManager == nullptr )
-            return false;
+            return SceneObjectWrite::NoScene;
 
         // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다. 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세운다.
         // 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 셀 · 묶음이 다시 지을 때 겹친다.
@@ -731,7 +731,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.SceneObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pSavedObject->getName().c_str() );
                 outBytes.clear();
-                return false;
+                return SceneObjectWrite::ObjectFailed;
             }
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
             const auto stateIt = _mapCapturedState.find( pSavedObject->getObjectID() );
@@ -739,7 +739,7 @@ namespace sw
             StateEnvelopeInternal::appendSection( outBytes, bState ? stateIt->second.data() : nullptr, bState ? stateIt->second.size() : 0 );
         }
 
-        return true;
+        return SceneObjectWrite::Written;
     }
 
     bool GameStateSnapshot::deserializeSceneObjects( SerializePurpose purpose, const uint8* pData, size_t size, SceneObjectFormat format, GameObjectManager& manager,
