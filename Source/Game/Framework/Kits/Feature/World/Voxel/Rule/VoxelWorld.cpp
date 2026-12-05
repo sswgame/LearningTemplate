@@ -238,8 +238,6 @@ namespace sw
 
     bool VoxelWorld::isSolid( int32 x, int32 y, int32 z ) const
     {
-        if ( y < 0 )
-            return true;
         return _pCatalog != nullptr && _pCatalog->isSolid( getBlock( x, y, z ) );
     }
 

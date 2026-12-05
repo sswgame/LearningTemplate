@@ -42,6 +42,11 @@ namespace sw
     {
     }
 
+    bool VoxelBody::isAcceptablePosition( const float3& position )
+    {
+        return MathUtil::abs( position._x ) <= kMaxCoordinate && MathUtil::abs( position._y ) <= kMaxCoordinate && MathUtil::abs( position._z ) <= kMaxCoordinate;
+    }
+
     void VoxelBody::setPosition( const float3& position )
     {
         _position  = position;

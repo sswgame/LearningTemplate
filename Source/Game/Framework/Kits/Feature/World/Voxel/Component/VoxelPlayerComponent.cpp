@@ -164,6 +164,9 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
+        // 큰 값 · NaN 은 블록 좌표의 정수 변환을 깨뜨린다. 월드 밖이어도 안전한 값이면 받는다(떨어져 처음 위치로 돌아온다).
+        if ( io.check( VoxelBody::isAcceptablePosition( position ) ) == false )
+            return;
         _hotbar = hotbar;
         if ( bBodyPlaced != SW_FALSE )
         {
@@ -200,7 +203,7 @@ namespace sw
         _body.step( pGameMode->getWorld(), wish, bJump, bSprint, step );
         if ( bWasOnGround == false && _body.isOnGround() )
             _soundQueue.queueEvent( _landSound );
-        // 월드 밖으로 떨어지면 처음 위치로 되돌립니다.
+        // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
             _body.setPosition( pGameMode->findSpawnPosition()._value );
         pCamera->setEyePosition( getOwner()->getManager()->getWorldOrigin().toLocal( _body.getEyePosition() ) ); // 복셀 월드는 절대 자리다
