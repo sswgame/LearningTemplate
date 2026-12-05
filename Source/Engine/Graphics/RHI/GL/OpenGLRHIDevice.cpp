@@ -87,7 +87,9 @@ namespace sw
             return false;
 
         // 확장 값은 KB 단위이고, 다른 프로세스가 쓰는 양까지 포함한 디바이스 전체 값이다. 그래서 추적기를 빼 "엔진 밖"을 내지 않는다(Scope Device).
-        ScopedOpenGLContext contextScope( this );
+        const ScopedOpenGLContext contextScope( this );
+        if ( contextScope.isHeld() == false )
+            return false;
         outBudget._scope = RHIMemoryScope::Device;
         if ( _bNvxMemoryInfo == SW_TRUE )
         {
@@ -458,32 +460,28 @@ namespace sw
             // 이 호출은 선택이 아니다. 빠지면 GL 만 프레임버퍼 원점이 좌하단이라 SceneColor 의 행 순서가 다른 세
             // 백엔드와 반대로 쌓인다. 풀스크린 블릿은 DX 규약(NDC 위쪽 = uv.y 0)을 백엔드 분기 없이 쓰므로 화면과
             // 스크린샷이 통째로 상하 반전된다. 깊이도 [-1,1] 로 남아 [0,1] 을 내보내는 투영이 버퍼의 절반만 쓴다.
-            // 주의: 가능 여부를 `#ifdef GL_CLIP_CONTROL` 로 가리면 안 된다. 그런 GL 토큰은 없다(실제 토큰은
-            // GL_CLIP_ORIGIN / GL_CLIP_DEPTH_MODE 이고 GL_CLIP_CONTROL 은 함수 이름일 뿐이다). 그러면 4.6 컨텍스트에서도
-            // 블록이 통째로 컴파일에서 빠져 로그 없이 한 번도 불리지 않는다.
-            // 그래서 함수 포인터로 판단하고, 실제로 걸렸는지 GL 에 되물어 확인한다.
-            if ( glad_glClipControl != nullptr )
+            // 가능 여부는 함수 포인터로 본다(`GL_CLIP_CONTROL` 이라는 토큰은 없어 `#ifdef` 로 가리면 블록이 통째로 빠진다). 걸렸는지는 GL 에 되물어 확인한다.
+            // 필수 기능이 없으면 정책은 하나다: 경고를 남기고 `DriverUnsupported` 로 물러나 다른 백엔드로 넘어간다(아래 한도 · 유닛 · SPIR-V 와 같다).
+            // 로그만 남기고 이어 가면 뒤집힌 화면 · 다른 flat 값 · 틀린 SSBO 읽기를 정상 실행으로 낸다.
+            if ( glad_glClipControl == nullptr )
             {
-                glClipControl( GL_UPPER_LEFT, GL_ZERO_TO_ONE );
-
-                GLint clipOrigin{ 0 };
-                GLint clipDepth{ 0 };
-                glGetIntegerv( GL_CLIP_ORIGIN, &clipOrigin );
-                glGetIntegerv( GL_CLIP_DEPTH_MODE, &clipDepth );
-                if ( clipOrigin != GL_UPPER_LEFT || clipDepth != GL_ZERO_TO_ONE )
-                {
-                    SW_LOG_ERROR_ID( "OpenGL.GlClipControlNotAppliedOrigin", "glClipControl was not applied (origin %#, depth %#) - the screen is flipped vertically and depth precision is halved.",
-                                     static_cast<uint32>( clipOrigin ), static_cast<uint32>( clipDepth ) );
-                }
-                else
-                {
-                    SW_LOG_INFO_ID( "OpenGL.OpenGLGlClipControlAvailableDepth", "OpenGL glClipControl available - depth fixed to [0,1]. The clip origin is chosen per target (offscreen UPPER_LEFT / default framebuffer LOWER_LEFT)." );
-                }
+                SW_LOG_WARNING_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "The OpenGL backend is unusable - glClipControl is unavailable (needs GL 4.5 / ARB_clip_control)." );
+                _initResult = RHIInitResult::DriverUnsupported;
+                return false;
             }
-            else
+            glClipControl( GL_UPPER_LEFT, GL_ZERO_TO_ONE );
+            GLint clipOrigin{ 0 };
+            GLint clipDepth{ 0 };
+            glGetIntegerv( GL_CLIP_ORIGIN, &clipOrigin );
+            glGetIntegerv( GL_CLIP_DEPTH_MODE, &clipDepth );
+            if ( clipOrigin != GL_UPPER_LEFT || clipDepth != GL_ZERO_TO_ONE )
             {
-                SW_LOG_ERROR_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "glClipControl is unavailable (needs GL 4.5 / ARB_clip_control) - the screen is flipped vertically and depth precision is halved." );
+                SW_LOG_WARNING_ID( "OpenGL.GlClipControlNotAppliedOrigin", "The OpenGL backend is unusable - glClipControl was not applied (origin %#, depth %#).",
+                                   static_cast<uint32>( clipOrigin ), static_cast<uint32>( clipDepth ) );
+                _initResult = RHIInitResult::DriverUnsupported;
+                return false;
             }
+            SW_LOG_INFO_ID( "OpenGL.OpenGLGlClipControlAvailableDepth", "OpenGL glClipControl available - depth fixed to [0,1]. The clip origin is chosen per target (offscreen UPPER_LEFT / default framebuffer LOWER_LEFT)." );
 
             // GL 오류를 로그로. 드라이버는 디버그 컨텍스트(WGL_CONTEXT_DEBUG_BIT_ARB)에서만 메시지를 만들 의무가 있다.
             // 그 비트는 플랫폼 컨텍스트(WGL · GLX · EGL)가 켠다(`IOpenGLPlatformContext::kDebugContext`). SYNCHRONOUS 라 메시지가 원인 호출 안에서 나온다.
@@ -503,13 +501,14 @@ namespace sw
             }
 
             // 프로보킹 정점은 FIRST 다. GL 기본은 LAST 인데 DirectX · Vulkan 은 FIRST 라, `nointerpolation`
-            // 값이 삼각형의 다른 정점에서 온다. 지금 flat 으로 넘기는 값(materialIndex)은 배치 안에서 모두
-            // 같아 증상이 없지만, 정점마다 다른 flat 값을 넘기는 날 GL 만 다른 그림을 낸다. 백엔드 하나만
-            // 조용히 다른 종류의 버그는 여기서 미리 막는다.
-            if ( glad_glProvokingVertex != nullptr )
-                glProvokingVertex( GL_FIRST_VERTEX_CONVENTION );
-            else
-                SW_LOG_WARNING_ID( "OpenGL.GlProvokingVertexUnavailableNointerpolationValues", "glProvokingVertex is unavailable - nointerpolation values come from a different vertex than on DX/Vulkan." );
+            // 값이 삼각형의 다른 정점에서 온다. 정점마다 다른 flat 값을 넘기면 GL 만 다른 그림을 낸다.
+            if ( glad_glProvokingVertex == nullptr )
+            {
+                SW_LOG_WARNING_ID( "OpenGL.GlProvokingVertexUnavailableNointerpolationValues", "The OpenGL backend is unusable - glProvokingVertex is unavailable (needs GL 3.2)." );
+                _initResult = RHIInitResult::DriverUnsupported;
+                return false;
+            }
+            glProvokingVertex( GL_FIRST_VERTEX_CONVENTION );
 
             // GPU 메모리 총량 · 남은 양은 벤더 확장에만 있다. 없으면 드라이버 값은 "모름" 이다(queryGPUMemoryBudgetInternal).
             _bNvxMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_NVX_gpu_memory_info" ) ? SW_TRUE : SW_FALSE;
@@ -529,8 +528,10 @@ namespace sw
                             static_cast<int32>( maxFragmentSsbo ), static_cast<int32>( maxComputeSsbo ) );
             if ( maxVertexSsbo < static_cast<GLint>( shaderslot::kSRVSlotCount ) )
             {
-                SW_LOG_WARNING_ID( "OpenGL.VertexStageSSBOLimit", "The vertex stage SSBO limit (%#) is smaller than the SRV slot count (%#) - reads of high-numbered slots may be wrong.",
+                SW_LOG_WARNING_ID( "OpenGL.VertexStageSSBOLimit", "The OpenGL backend is unusable - the vertex stage SSBO limit (%#) is smaller than the SRV slot count (%#).",
                                    static_cast<int32>( maxVertexSsbo ), shaderslot::kSRVSlotCount );
+                _initResult = RHIInitResult::DriverUnsupported;
+                return false;
             }
             // 결합 유닛은 엔진 칸 끝(머티리얼 t16..t31 위 엔진 t32..)까지, 프래그먼트 유닛은 한 셰이더의 샘플러 예산(머티리얼 + 쓰는 엔진 칸)만큼 있어야 한다.
             // 유닛이 모자라면 큰 번호의 텍스처가 조용히 흰색이 되거나 링크가 지므로 이 백엔드를 쓰지 않는다(판정은 shaderslot::gl::validateTextureUnits 하나).
@@ -1373,7 +1374,9 @@ namespace sw
 
         bool bIdle = false;
         {
-            ScopedOpenGLContext contextScope( this );
+            const ScopedOpenGLContext contextScope( this );
+            if ( contextScope.isHeld() == false )
+                return false; // 펜스를 못 달아 GPU 가 쉬는지 모른다. 낸 프레임 펜스도 그대로 둔다
             // glFinish 는 시한을 받지 않는다. 펜스는 앞선 모든 명령 뒤에 신호하므로 그 펜스를 공통 GPU 대기로 기다리면 같은 지점이다.
             void* pIdleSync = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
             if ( pIdleSync == nullptr )
@@ -1483,9 +1486,9 @@ namespace sw
                                                        const utf8* pCaller )
     {
         // 버퍼를 만드는 동안만 컨텍스트를 빌린다. 바이트 복사(업로드)는 돌아간 뒤 컨텍스트 밖에서 한다.
-        ScopedOpenGLContext contextScope( this );
-        const uint64        sizeBytes = span.getSizeBytes();
-        if ( isGraphicsContextCurrent() == false )
+        const ScopedOpenGLContext contextScope( this );
+        const uint64              sizeBytes = span.getSizeBytes();
+        if ( contextScope.isHeld() == false )
         {
             ring.free( std::move( span ) );
             SW_LOG_ERROR_ID( "OpenGL.GLContextCouldNot", "%#: the GL context could not be acquired to create a %#-byte single transfer buffer; submit again later", pCaller, sizeBytes );
@@ -1577,7 +1580,13 @@ namespace sw
 
     void OpenGLRHIDevice::retireFrameOnGPU()
     {
-        ScopedOpenGLContext contextScope( this );
+        const ScopedOpenGLContext contextScope( this );
+        if ( contextScope.isHeld() == false )
+        {
+            // 펜스를 달 수 없으면 이 프레임이 끝났는지 알 길이 없다. 끝난 것으로 치지 않고 장치 손실로 둔다(endTransfer 의 펜스 없음과 같다).
+            reportDeviceLost( "endFrame: the GL context could not be acquired to fence the frame" );
+            return;
+        }
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {

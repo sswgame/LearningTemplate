@@ -86,7 +86,7 @@ namespace sw
             }
             case RHIBufferKind::Structured:
             {
-                const RHIBufferHandle buffer = uploadInitialContent( createStructuredBufferResource( desc._elementSize, desc._elementCount ), desc );
+                const RHIBufferHandle buffer = uploadInitialContent( createStructuredBufferResource( desc._sizeBytes, desc._elementSize ), desc );
                 // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다.
                 // 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
                 if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
@@ -110,7 +110,7 @@ namespace sw
             }
             case RHIBufferKind::Readback:
             {
-                return createReadbackBufferResource( desc._elementSize, desc._elementCount );
+                return createReadbackBufferResource( desc._sizeBytes );
             }
         }
         return nullptr;
@@ -169,10 +169,9 @@ namespace sw
         { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
 
-    RHIBufferHandle D3D12RHIDevice::createStructuredBufferResource( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D12RHIDevice::createStructuredBufferResource( uint32 sizeBytes, uint32 elementSize )
     {
-        const uint32              totalBytes   = elementSize * elementCount; // 32비트에 담긴다(앞단이 봤다)
-        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIResourcePreset::bufferDesc( totalBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS );
+        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIResourcePreset::bufferDesc( sizeBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS );
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( createResource( D3D12_HEAP_TYPE_DEFAULT, resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr, L"StructuredBuffer", buffer ) == false )
@@ -355,7 +354,7 @@ namespace sw
         // 조각을 모두 한 스테이징에 모아 한 번만 제출한다. 조각마다 부르면 스테이징 확보와 큐
         // 제출이 그만큼 되풀이돼 비용이 구간 수에 선형으로 붙는다(호출당 ~3.3 us).
         constexpr uint32 kCopyAlignment = 4;
-        uint32           totalSize      = 0;
+        uint64           totalSize      = 0; // 조각마다 버퍼 안이어도 합은 32비트를 넘을 수 있다(넘치면 작은 스테이징에 큰 복사가 된다)
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
@@ -730,10 +729,13 @@ namespace sw
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
         const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
-        // shortcut: 첫 내용을 못 올려도 핸들을 돌려준다(로그만). 만들기 실패로 돌리려면 기록 전 핸들을 놓는 길이 필요하다.
-        if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) != RHISubmitResult::Accepted )
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#", sizeBytes, handle.getPacked() );
-        return handle;
+        if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted )
+            return handle;
+        // 내용이 정해지지 않은 정점 · 인덱스 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(`IRHIDevice::uploadInitialContent` 와 같다).
+        SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails",
+                         sizeBytes, handle.getPacked() );
+        releaseHandle( handle );
+        return nullptr;
     }
 
     RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )
@@ -782,10 +784,10 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle D3D12RHIDevice::createReadbackBufferResource( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D12RHIDevice::createReadbackBufferResource( uint32 sizeBytes )
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> readback;
-        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( static_cast<uint64>( elementSize ) * elementCount ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
             return nullptr;
         // 읽기 힙 리소스는 COPY_DEST 로 고정이다 — 상태 추적(`BufferRecord::_bTrackedState`)에 올리지 않는다.
         return storeBuffer( readback );

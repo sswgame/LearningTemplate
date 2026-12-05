@@ -208,6 +208,7 @@ namespace sw::test
         uint64                         _bufferAccessBytes{ ~uint32{ 0 } };               /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
         uint32                         _structuredCreateCount{ 0 };                      /**< `createBuffer(Structured)` 호출 수 */
         uint32                         _lastStructuredElementCount{ 0 };                 /**< 마지막으로 만든 구조 버퍼의 원소 수 */
+        uint32                         _lastReadbackBytes{ 0 };                          /**< 마지막으로 백엔드에 닿은 되읽기 버퍼 서술의 `_sizeBytes` */
         vector<uint8>                  _lastIndexContent;                                /**< 마지막으로 백엔드에 닿은 인덱스 버퍼의 첫 내용(크기 그대로) */
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
         uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
@@ -441,8 +442,12 @@ namespace sw::test
                     return makeBuffer();
                 }
                 case RHIBufferKind::Vertex:
+                {
+                    return makeBuffer();
+                }
                 case RHIBufferKind::Readback:
                 {
+                    _lastReadbackBytes = desc._sizeBytes;
                     return makeBuffer();
                 }
             }

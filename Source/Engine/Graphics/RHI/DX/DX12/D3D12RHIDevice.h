@@ -885,13 +885,16 @@ namespace sw
          * @details `createTextureNative` 가 서술의 배치 칸(`RHITextureDesc::_placement`)에서 힙을 찾아 넘긴다.
          */
         RHITextureHandle createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes );
-        /** @brief default 힙 버퍼를 만들고 @p pData 를 스테이징 복사로 올립니다. 올린 뒤 @p readState 에 둔다(정점 · 인덱스 — 정적 자원을 시스템 메모리에서 그리지 않는다). */
+        /**
+         * @brief default 힙 버퍼를 만들고 @p pData 를 스테이징 복사로 올립니다. 올린 뒤 @p readState 에 둔다(정점 · 인덱스는 정적 자원을 시스템 메모리에서 그리지 않는다).
+         * @return 첫 내용을 올리지 못하면 버퍼를 놓고 0 입니다(`IRHIDevice::uploadInitialContent` 와 같은 규칙).
+         */
         RHIBufferHandle createDefaultBufferWithData( const void* pData, uint32 sizeBytes, D3D12_RESOURCE_STATES readState );
-        // `createBufferNative` 의 종류별 몸이다.
+        // `createBufferNative` 의 종류별 몸이다. 크기는 입구가 검사한 `RHIBufferDesc::_sizeBytes` 만 받는다(원소 곱을 여기서 다시 하지 않는다).
         RHIBufferHandle createConstantBufferResource( uint32 size );
-        RHIBufferHandle createStructuredBufferResource( uint32 elementSize, uint32 elementCount );
+        RHIBufferHandle createStructuredBufferResource( uint32 sizeBytes, uint32 elementSize );
         RHIBufferHandle createGPUVertexBufferResource( uint32 sizeBytes );
-        RHIBufferHandle createReadbackBufferResource( uint32 elementSize, uint32 elementCount );
+        RHIBufferHandle createReadbackBufferResource( uint32 sizeBytes );
         /**
          * @brief bindless 힙에서 디스크립터 인덱스를 하나 가져옵니다.
          * @param lock 부르는 쪽이 이미 잡고 있는 `_bindlessMutex` 잠금.

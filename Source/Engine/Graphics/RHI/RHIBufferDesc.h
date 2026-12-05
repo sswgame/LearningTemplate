@@ -24,7 +24,7 @@ namespace sw
         Vertex,       ///< 내용을 담아 만드는 정점 버퍼(`_pInitialData` · `_sizeBytes`)
         GPUVertex,    ///< 복사로 채우는 정점 버퍼(`_sizeBytes`)
         Index,        ///< 내용을 담아 만드는 인덱스 버퍼(`_pInitialData` · `_sizeBytes`)
-        Readback,     ///< 되읽기 버퍼(`_elementSize` · `_elementCount`)
+        Readback,     ///< 되읽기 버퍼(`_elementSize` · `_elementCount`). 입구가 곱을 검사해 `_sizeBytes` 를 채운 뒤 백엔드에 넘긴다
         ConstantPage, ///< 구간으로 나눠 쓰는 상수 버퍼 페이지(`_sizeBytes`). 만든 뒤에는 `Constant` 로 적는다(구간 · 갱신 규칙이 같다)
     };
 
