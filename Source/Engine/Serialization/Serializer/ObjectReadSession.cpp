@@ -77,7 +77,7 @@ namespace sw
     bool ObjectReadSession::restoreValueBeforeRead()
     {
         if ( _pKeptProperty == nullptr ) // beginField 를 먼저 부른다
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         if ( _bKeptOwnedPointerList == SW_TRUE )
         {
             SW_LOG_ERROR_ID( "PropertyReadRollback.OwnedPointerListCould", "%#::%# (%#): the owned pointer list could not be read and is half filled - the object is not read", _typeInfo._name.c_str(),

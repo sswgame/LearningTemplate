@@ -39,13 +39,13 @@ namespace sw
         /** @brief 데이터가 값을 넣었으면 true 입니다. */
         [[nodiscard]] bool isSet() const { return _path.empty() == false; }
         /**
-         * @brief 경로입니다. 읽지 않은 칸이면 모든 구성에서 멈춘다(`reportMissingRequiredSubsystem`). 빈 문자열을 경로 대신 넘기지 않는다.
+         * @brief 경로입니다. 읽지 않은 칸이면 모든 구성에서 멈춘다(`reportContractViolation`). 빈 문자열을 경로 대신 넘기지 않는다.
          * @details 단언 가로채기(`test::ScopedAssertCapture`)를 건 검사 구성 테스트에서만 멈추지 않고 빈 글을 돌려준다.
          */
         [[nodiscard]] const string& get() const
         {
             if ( isSet() == false )
-                internal::reportMissingRequiredSubsystem( "DataPath::get - the field was not read from data" );
+                internal::reportContractViolation( "DataPath::get - the field was not read from data" );
             return _path;
         }
         [[nodiscard]] const utf8* c_str() const { return get().c_str(); }

@@ -6,6 +6,7 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #elif defined( SW_PLATFORM_POSIX )
     #include <time.h>
 #else
@@ -14,26 +15,6 @@
 
 namespace sw
 {
-#if defined( SW_PLATFORM_WINDOWS )
-    namespace
-    {
-        /** @brief 스레드 하나의 고해상도 대기 타이머입니다. 스레드가 끝날 때 닫는다(작업 풀 · 일회성 스레드마다 핸들이 남지 않게). */
-        struct ThreadSleepTimer
-        {
-            HANDLE _hTimer = CreateWaitableTimerExW( nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS );
-
-            ThreadSleepTimer()                                     = default;
-            ThreadSleepTimer( const ThreadSleepTimer& )            = delete;
-            ThreadSleepTimer& operator=( const ThreadSleepTimer& ) = delete;
-            ~ThreadSleepTimer()
-            {
-                if ( _hTimer != nullptr )
-                    CloseHandle( _hTimer );
-            }
-        };
-    } // namespace
-#endif
-
     MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
     {
         return MonotonicClock::now();
@@ -95,9 +76,9 @@ namespace sw
             if ( remaining <= 0 )
                 return;
 #if defined( SW_PLATFORM_WINDOWS )
-            // 스레드마다 타이머 하나(만들기 비용을 틱마다 내지 않는다)
-            thread_local const ThreadSleepTimer t_timer;
-            const HANDLE                        hTimer = t_timer._hTimer;
+            // 스레드마다 타이머 하나(만들기 비용을 틱마다 내지 않는다). 스레드가 끝나면 닫혀 작업 풀 · 일회성 스레드마다 핸들이 남지 않는다
+            thread_local const ScopedWindowsHandle t_timer{ CreateWaitableTimerExW( nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS ) };
+            const HANDLE                           hTimer = t_timer.get();
             if ( hTimer != nullptr )
             {
                 LARGE_INTEGER dueTime{};

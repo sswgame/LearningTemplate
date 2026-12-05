@@ -88,10 +88,9 @@ namespace sw
     {
         if ( initialize() == false )
             return kInvalidSocket;
-#if defined( SW_PLATFORM_WINDOWS )
-        if ( sharing == UDPPortSharing::ReusePort )
-            return kInvalidSocket; // Windows 에는 커널이 나눠 주는 포트 공유가 없다(SO_REUSEADDR 는 뜻이 다르다)
-#endif
+        // Windows 의 SO_REUSEADDR 는 커널이 나눠 주는 포트 공유가 아니다. 서버 설정 검사도 같은 상수를 본다
+        if ( sharing == UDPPortSharing::ReusePort && kbCanShareUDPPort == false )
+            return kInvalidSocket;
         const PlatformSocketUtilInternal::NativeSocket native = socket( NativeSocketAddress::toNativeFamily( family ), SOCK_DGRAM, IPPROTO_UDP );
         if ( native == PlatformSocketUtilInternal::kNativeInvalid )
             return kInvalidSocket;

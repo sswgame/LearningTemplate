@@ -16,7 +16,7 @@ namespace sw
         if ( pCache == nullptr )
         {
             SW_LOG_ERROR_ID( "SharedAssetCache.NotRegistered", "Shared asset cache '%#' is not registered - its .cpp needs SW_SHARED_ASSET_CACHE or SW_MODULE_SHARED_ASSET_CACHE, and a module cache lives only while its module is up", pKindName );
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
         }
         return *pCache;
     }

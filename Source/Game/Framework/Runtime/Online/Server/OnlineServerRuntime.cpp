@@ -777,7 +777,7 @@ namespace sw
     OnlineServiceHost& OnlineServerRuntime::getHost()
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_host;
     }
 
@@ -827,14 +827,14 @@ namespace sw
     const OnlineServerKitContext& OnlineServerRuntime::getContext() const
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_context;
     }
 
     SubsystemCollection& OnlineServerRuntime::getKitScope() const
     {
         if ( _parts == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         return _parts->_kitScope;
     }
 } // namespace sw

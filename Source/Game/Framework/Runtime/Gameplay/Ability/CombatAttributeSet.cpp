@@ -25,7 +25,7 @@ namespace sw
             {
                 const AttributeData* pData = set.findAttribute( name );
                 if ( pData == nullptr )
-                    ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+                    ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 return pData->_baseValue;
             }
 
@@ -34,7 +34,7 @@ namespace sw
             {
                 const AttributeData* pData = set.findAttribute( name );
                 if ( pData == nullptr )
-                    ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
+                    ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 return pData->_currentValue;
             }
         };
