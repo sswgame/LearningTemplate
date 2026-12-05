@@ -255,7 +255,7 @@ namespace sw
     // 1) 수명 — 생성 · 초기화 · 종료 · 강제 정리
     // ------------------------------------------------------------------------------
     TaskSubsystem::TaskSubsystem()
-        : _bInitialized{ SW_FALSE }
+        : _bInitialized{ false }
         , _subsystemWorkerCount{ 0 }
         , _mainThreadID{}
         , _bStop{ false }
@@ -307,7 +307,7 @@ namespace sw
         if ( threadCount > kMaxWorkerCount )
             threadCount = kMaxWorkerCount;
 
-        _mainThreadID = std::this_thread::get_id();
+        _mainThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
         ThreadUtil::setSimulationFloatingPointMode(); // 메인 스레드도 일을 나눠 돈다 — 워커(`thread` 시작)와 같은 반올림 · 비정규 수 모드로 맞춘다
         _bStop = false;
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
@@ -325,7 +325,7 @@ namespace sw
             std::as_const( _listWorkerSlot )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, &TaskSubsystem::workerLoop, this, workerIndex );
         }
 
-        _bInitialized = SW_TRUE;
+        _bInitialized.store( true, std::memory_order_release ); // 다른 스레드가 참을 보면 워커 · 메인 스레드 ID 도 본다
         SW_LOG_INFO_ID( "TaskSubsystem.InitializedWorkerThreads", "Initialized with %# worker threads.", threadCount );
         return true;
     }
@@ -359,8 +359,8 @@ namespace sw
 
         BLOCK( "Cleanup Resources" )
         {
-            _mainThreadID = {};
-            _bInitialized = SW_FALSE;
+            _bInitialized.store( false, std::memory_order_release );
+            _mainThreadID.store( std::thread::id{}, std::memory_order_relaxed );
         }
         SW_LOG_INFO_ID( "TaskSubsystem.ShutdownCleanly", "Shutdown cleanly." );
     }
@@ -420,7 +420,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool TaskSubsystem::isMainThread() const
     {
-        return _bInitialized && std::this_thread::get_id() == _mainThreadID;
+        return _bInitialized.load( std::memory_order_acquire ) && std::this_thread::get_id() == _mainThreadID.load( std::memory_order_relaxed );
     }
 
     void TaskSubsystem::ensureMainThread() const
@@ -521,7 +521,7 @@ namespace sw
 
     TaskNode* TaskSubsystem::createTaskNode( string_view name, TaskThreadAffinity affinity )
     {
-        if ( _bInitialized == false || _bStop.load( std::memory_order_relaxed ) )
+        if ( _bInitialized.load( std::memory_order_acquire ) == false || _bStop.load( std::memory_order_relaxed ) )
         {
             SW_LOG_WARNING_ID( "Task.EmplaceRefused", "Cannot emplace task '%#' while TaskSubsystem is not initialized or stopping.", name );
             return nullptr;

@@ -106,6 +106,8 @@ namespace sw
              * @brief 후속 작업을 보관하거나, 이미 끝났으면 그대로 반환합니다.
              * @details 반환받았으면 호출하는 쪽이 락 밖에서 부릅니다. 갈 곳을 하나만 정하므로 이동시킨 값을 다시 읽는 곳이
              *          없습니다(bool 플래그와 `std::move` 가 서로 배타적이라는 사실에 기대면 읽는 사람도 분석기도 use-after-move 로 봅니다).
+             *          이미 걸린 후속이 있으면 건 차례대로 둘 다 부르게 잇습니다. 한 future 에 `then` 을 두 번 걸거나 `whenAll` · `whenAny` 가 쓰는
+             *          future 에 사용자가 `then` 을 걸 수 있어서, 덮어쓰면 먼저 건 쪽의 결과 future 가 영영 끝나지 않습니다.
              */
             template <typename TDelegate>
             TDelegate takeImmediateOrStore( TDelegate continuation, TDelegate& outStorage )
@@ -114,7 +116,18 @@ namespace sw
                 if ( _bReady.load( std::memory_order_acquire ) )
                     return continuation;
 
-                outStorage = std::move( continuation );
+                if ( outStorage.isBound() )
+                {
+                    outStorage = TDelegate::create( [first = std::move( outStorage ), second = std::move( continuation )]( const auto&... args )
+                    {
+                        first( args... );
+                        second( args... );
+                    } );
+                }
+                else
+                {
+                    outStorage = std::move( continuation );
+                }
                 return TDelegate{};
             }
         };

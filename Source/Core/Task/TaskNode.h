@@ -444,7 +444,8 @@ namespace sw
      * @class TaskNodePool
      * @brief 태스크 노드는 64개 슬랩으로, 스테이지는 소유 목록 + 자유 목록으로, 병렬 그룹은 lock-free 풀로 재사용합니다.
      * @details 매니저가 소유하지만, 매니저가 사라질 때 핸들이 쥔 노드 · 스테이지가 남아 있으면 그 핸들들의 책임이 됩니다(`detachOwner`).
-     *          그 뒤 놓이는 노드 · 스테이지는 남은 수를 내리고, 마지막 것이 풀을 소멸시킵니다. 참조 수를 세는 비용은 매니저가 사라질 때 한 번뿐입니다.
+     *          나가 있는 노드 · 스테이지 수를 늘 세고(`_liveCount`), 떼어진 뒤 마지막으로 돌아온 것이 풀을 소멸시킵니다.
+     *          매니저가 사라질 때 슬랩을 훑어 세면 세는 도중 돌아온 노드가 셈과 떼기 표시 중 한쪽에만 걸려 풀이 새므로, 할당 · 반납마다 원자 연산 하나를 치르고 늘 센다.
      */
     class TaskNodePool
     {
@@ -487,9 +488,9 @@ namespace sw
         [[nodiscard]] string describeFirstUnfinished( const StageNode* pStage );
 
         /** @brief 노드를 낸 매니저입니다. 매니저가 사라졌으면(`detachOwner` 뒤) nullptr 입니다. */
-        TaskSubsystem* getOwner() const { return _pOwner; }
+        TaskSubsystem* getOwner() const { return _pOwner.load( std::memory_order_acquire ); }
         /**
-         * @brief 매니저가 사라질 때 부릅니다(`shutdown` 뒤, 아무것도 돌지 않을 때). 매니저를 잊고, 아직 참조가 남은 노드 · 스테이지를 셉니다.
+         * @brief 매니저가 사라질 때 부릅니다(`shutdown` 뒤, 아무것도 돌지 않을 때). 매니저를 잊고, 아직 나가 있는 노드 · 스테이지가 있는지 봅니다.
          * @return 남은 것이 없으면 true — 소유자가 지금 지웁니다. false 면 소유자는 풀을 놓고(지우지 않고), 마지막 참조가 풀을 소멸시킵니다.
          */
         [[nodiscard]] bool detachOwner();
@@ -504,14 +505,15 @@ namespace sw
         mutex& getDependencyMutex() { return _dependencyMutex; }
 
     private:
-        /** @brief 매니저가 사라진 뒤 노드 · 스테이지 하나가 돌아왔습니다. 마지막이면 풀을 소멸시킵니다. */
-        void returnDetachedReference();
+        /** @brief 노드 · 스테이지 하나가 자유 목록으로 돌아온 뒤 나가 있는 수를 내립니다. 떼어진 풀의 마지막이면 풀을 소멸시킵니다. */
+        void releaseLiveReference();
 
     private:
         static constexpr uint32 kSlabSize          = 64;
-        static constexpr uint32 kFreeQueueCapacity = 4096; ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_listOverflowFree`
+        static constexpr uint32 kFreeQueueCapacity = 4096;        ///< 돌아온 노드를 락 없이 받는 큐의 칸 수. 넘치면 `_listOverflowFree`
+        static constexpr uint32 kDetachedBit       = 0x80000000u; ///< `_liveCount` 의 맨 위 비트. `detachOwner` 가 세운다
 
-        TaskSubsystem*                                 _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr
+        atomic<TaskSubsystem*>                         _pOwner; ///< 노드를 낸 매니저. `detachOwner` 뒤 nullptr. 핸들을 놓는 임의 스레드가 읽는다
         ConcurrentQueue<TaskNode*, kFreeQueueCapacity> _freeQueue;
         vector<TaskNode*> _listOverflowFree            SW_GUARDED_BY( _slabMutex );
         vector<MemoryBlock> _listSlab                  SW_GUARDED_BY( _slabMutex ); ///< 64개 슬랩의 바이트 블록. 소유한다(노드의 소멸은 `~TaskNodePool`)
@@ -525,8 +527,7 @@ namespace sw
         vector<unique_ptr<StageNode>> _listStageAll SW_GUARDED_BY( _stageMutex );
         mutex                                       _stageMutex;
         ParallelGroupPool                           _groupPool;
-        atomic<uint32>                              _detachedReferenceCount; ///< `detachOwner` 뒤에도 참조가 남은 노드 · 스테이지 수
-        atomic<bool>                                _bDetached;              ///< `detachOwner` 가 남은 참조를 보고 풀을 그것들에 넘겼다
-        mutex                                       _dependencyMutex;        ///< 의존 간선 검사 + 붙이기를 직렬화한다(`getDependencyMutex`)
+        atomic<uint32>                              _liveCount;       ///< 나가 있는 노드 · 스테이지 수 + 떼기 표시(`kDetachedBit`)
+        mutex                                       _dependencyMutex; ///< 의존 간선 검사 + 붙이기를 직렬화한다(`getDependencyMutex`)
     };
 } // namespace sw

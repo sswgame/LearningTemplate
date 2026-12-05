@@ -1,4 +1,4 @@
-// TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 스테이지 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할(스케줄러가 지킬 약속만 본다).
+// TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 스테이지 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할 · 초기화 중 다른 스레드의 질의 · future 후속 여럿 · 값 타입 검사(스케줄러가 지킬 약속만 본다).
 // 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll( owner )` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
@@ -10,6 +10,8 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Task/TaskArgs.h"
+#include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskProfileHook.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -2587,4 +2589,64 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     SW_EXPECT_EQUAL( DeepNestedWaitProbe::kDepth, probe._ranCount.load() );
     SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
     manager.shutdown();
+}
+
+/**
+ * @brief 초기화 · 종료가 도는 동안 다른 스레드가 메인 스레드 여부를 물어도 된다 - 다른 스레드는 메인이 아니다
+ * @details 종료 중 로더 · IO 스레드가 `isMainThread` · `emplaceTask` 로 초기화 표시와 메인 스레드 ID 를 읽는 모양이다. 둘이 원자가 아니면 경합 감지기가 잡는다.
+ *          `emplaceTask` 는 멈춘 매니저에서 경고를 남기므로 같은 칸을 읽는 `isMainThread` 로 본다.
+ */
+SW_TEST_CASE( TaskManagerTest, OtherThreadMayQueryWhileInitializeAndShutdownRun )
+{
+    sw::TaskSubsystem manager;
+    sw::atomic<bool>  bStop{ false };
+    sw::atomic<bool>  bSawMain{ false };
+    sw::thread        queryThread( sw::ThreadTestAccess::getKey(), [&manager, &bStop, &bSawMain]()
+    {
+        while ( bStop.load( std::memory_order_acquire ) == false )
+        {
+            if ( manager.isMainThread() )
+                bSawMain.store( true, std::memory_order_relaxed );
+        }
+    } );
+    for ( int32 round = 0; round < 20; ++round )
+    {
+        SW_REQUIRE_TRUE( manager.initialize( 2 ) );
+        SW_EXPECT_TRUE( manager.isMainThread() );
+        manager.shutdown();
+    }
+    bStop.store( true, std::memory_order_release );
+    queryThread.join();
+    SW_EXPECT_FALSE( bSawMain.load() );
+}
+
+/**
+ * @brief 한 future 에 후속을 둘 걸면 둘 다 돈다 - 뒤에 건 후속이 앞의 것을 덮어 앞 결과 future 가 영영 끝나지 않는 일이 없다
+ */
+SW_TEST_CASE( TaskManagerTest, FutureRunsEveryContinuationAttachedBeforeReady )
+{
+    sw::TaskPromise<int32>    promise;
+    const sw::TaskFuture<int32> future = promise.getFuture();
+    const sw::TaskFuture<int32> first  = future.then( []( const int32& value ) { return value + 1; } );
+    const sw::TaskFuture<int32> second = future.then( []( const int32& value ) { return value * 10; } );
+    const sw::TaskFuture<sw::vector<int32>> all = sw::TaskFuture<int32>::whenAll( sw::vector<sw::TaskFuture<int32>>{ future } );
+    promise.setValue( 4 );
+    SW_REQUIRE_TRUE( first.isReady() );
+    SW_REQUIRE_TRUE( second.isReady() );
+    SW_REQUIRE_TRUE( all.isReady() );
+    SW_EXPECT_EQUAL( 5, first.get() );
+    SW_EXPECT_EQUAL( 40, second.get() );
+    SW_EXPECT_EQUAL( 4, all.get()[0] );
+}
+
+/**
+ * @brief 크기가 같은 다른 타입으로 값을 읽으면 nullptr 이다 - `int32` 를 `float32` 로 읽어 비트를 다른 뜻으로 쓰지 않는다
+ */
+SW_TEST_CASE( TaskManagerTest, TaskValueRejectsSameSizedOtherType )
+{
+    const sw::TaskValue value{ int32{ 7 } };
+    SW_REQUIRE_NOT_NULL( value.getPointer<int32>() );
+    SW_EXPECT_EQUAL( 7, *value.getPointer<int32>() );
+    SW_EXPECT_TRUE( value.getPointer<float32>() == nullptr );
+    SW_EXPECT_TRUE( value.getPointer<uint32>() == nullptr );
 }

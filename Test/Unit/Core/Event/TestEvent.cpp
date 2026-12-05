@@ -1,4 +1,4 @@
-// EventDispatcherSubsystem — 즉시 발행 · 큐(push → processEvents) · 고정 ID 이벤트 · 채널 필터 · 아레나 넘침 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
+// EventDispatcherSubsystem — 즉시 발행 · 큐(push → processEvents) · 고정 ID 이벤트 · 채널 필터 · 아레나 넘침(정렬 포함) · 재진입 거절 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
 // 워커 스레드의 push · 버스 스레드 판정 · 복사한 이벤트의 큐 링크.
 #include "pch.h"
 
@@ -6,6 +6,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Memory/Memory.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
@@ -89,6 +90,14 @@ namespace
     };
 
     int32 DestructorCountingEvent::s_liveCount = 0;
+
+    /** @brief `alignof` 가 64 인 이벤트 — 아레나를 넘친 블록도 정렬을 지키는지 본다. */
+    struct alignas( 64 ) OverAlignedEvent final : sw::EventBase
+    {
+        float32 _arrValue[4]{};
+
+        SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
+    };
 } // namespace
 
 /**
@@ -251,6 +260,71 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
     SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
     SW_EXPECT_EQUAL( kTotalEvents - 1, lastReceivedIndex );
 
+    dispatcher.clear();
+}
+
+/**
+ * @brief 아레나를 넘쳐 따로 잡은 블록에 든 이벤트도 제 정렬을 지킨다
+ * @details 넘친 블록을 정렬 없이 잡으면 `alignof` 가 16 을 넘는 이벤트(SIMD 행렬 등)가 어긋난 주소에 올라간다.
+ */
+SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    int32                        receivedCount{ 0 };
+    int32                        misalignedCount{ 0 };
+    const sw::Subscription       subscription = dispatcher.subscribe<OverAlignedEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const OverAlignedEvent& )>, [&]( const OverAlignedEvent& e )
+    {
+        ++receivedCount;
+        if ( reinterpret_cast<uintptr_t>( &e ) % alignof( OverAlignedEvent ) != 0 )
+            ++misalignedCount;
+    } ) );
+
+    constexpr int32 kTotalEvents = 2000; // 이벤트 하나가 64 바이트라 기본 64KB 아레나를 넘친다
+    for ( int32 index = 0; index < kTotalEvents; ++index )
+    {
+        dispatcher.push( OverAlignedEvent{} );
+    }
+    dispatcher.processEvents();
+
+    SW_EXPECT_EQUAL( kTotalEvents, receivedCount );
+    SW_EXPECT_EQUAL( 0, misalignedCount );
+    dispatcher.clear();
+}
+
+/**
+ * @brief 이벤트 콜백 안에서 `processEvents` · `clear` 를 다시 부르면 거절하고, 바깥 차례는 남은 이벤트를 끝까지 나눠 준다
+ * @details 안쪽 차례가 아레나를 되감거나 풀면 바깥이 아직 나눠 주는 이벤트 메모리를 다른 것이 덮는다.
+ */
+SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    sw::test::ScopedAssertCapture assertCapture;
+    sw::EventDispatcherSubsystem  dispatcher;
+    int32                         receivedCount{ 0 };
+    int32                         lastWidth{ -1 };
+    const sw::Subscription        subscription = dispatcher.subscribe<ResizeProbeEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, [&]( const ResizeProbeEvent& e )
+    {
+        ++receivedCount;
+        lastWidth = e._width;
+        if ( e._width == 0 )
+        {
+            dispatcher.processEvents();
+            dispatcher.clear();
+        }
+    } ) );
+
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        ResizeProbeEvent evt;
+        evt._width = index;
+        dispatcher.push( evt );
+    }
+    dispatcher.processEvents();
+
+    SW_EXPECT_EQUAL( 3, receivedCount );
+    SW_EXPECT_EQUAL( 2, lastWidth );
+    if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     dispatcher.clear();
 }
 

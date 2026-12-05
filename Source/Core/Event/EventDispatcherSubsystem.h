@@ -128,9 +128,10 @@ namespace sw
             void* pMemory = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
             if ( pMemory == nullptr )
             {
-                MemoryBlock overflowBlock = MemoryBlock::allocate( sizeof( T ) );
+                // 아레나와 같은 정렬을 지킨다. 할당 실패에 말없이 이벤트를 버리면 구독자는 왜 못 받았는지 알 수 없다.
+                MemoryBlock overflowBlock = MemoryBlock::allocateAligned( sizeof( T ), alignof( T ) );
                 if ( overflowBlock.isValid() == false )
-                    return;
+                    SW_LOW_LEVEL_FATAL( "EventDispatcherSubsystem: could not allocate %zu bytes for a queued event", sizeof( T ) );
                 pMemory = overflowBlock.get();
                 _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
             }
@@ -262,6 +263,7 @@ namespace sw
         LinearAllocator     _arrFrameAllocator[2] SW_GUARDED_BY( _queueSpinLock );
         vector<MemoryBlock> _arrListOverflowAllocation[2] SW_GUARDED_BY( _queueSpinLock ); ///< 프레임 아레나에 못 담은 이벤트의 블록. 목록이 소유한다
         atomic<int32>       _activeAllocatorIndex;
+        uint8               _bDispatching : 1; ///< `processEvents` 가 이벤트를 나눠 주는 중이다. 버스 스레드만 만진다(재진입 막기)
 
     private:
         SW_SUBSYSTEM_SLOT( EventDispatcherSubsystem, Required );
