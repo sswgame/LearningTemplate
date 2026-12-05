@@ -1012,7 +1012,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, BuyRateInterpolates )
 }
 
 /**
- * @brief [ScavengerCatalogTest] 깨진 원소를 알린다: 같은 날의 매입률(앞의 것이 남는다), 범위 밖 값(앞의 설정이 남는다), 모르는 원소, 위성 없음
+ * @brief [ScavengerCatalogTest] 깨진 원소를 모두 알리고 파일째 거절한다(카탈로그는 전부 아니면 없음): 같은 날의 매입률, 범위 밖 값, 모르는 원소, 위성 없음
  */
 SW_TEST_CASE( ScavengerCatalogTest, ReportsBrokenElements )
 {
@@ -1030,10 +1030,10 @@ SW_TEST_CASE( ScavengerCatalogTest, ReportsBrokenElements )
   <Mystery/>
 </ScavengerCatalog>)";
     sw::ScavengerCatalog  catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "ScavengerTest" ) );
-    SW_EXPECT_EQUAL( 50, catalog.getQuotaSettings()._startQuota );
-    SW_EXPECT_NEAR( 0.25f, catalog.computeBuyRate( 1 ), kScavengerTolerance );
-    SW_EXPECT_TRUE( catalog.findScrap( "bolt" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "ScavengerTest" ) );
+    SW_EXPECT_EQUAL( sw::ScavengerQuotaDef{}._startQuota, catalog.getQuotaSettings()._startQuota );
+    SW_EXPECT_NEAR( 1.0f, catalog.computeBuyRate( 1 ), kScavengerTolerance ); // 매입률 점이 없다
+    SW_EXPECT_TRUE( catalog.getScraps().empty() );
 }
 
 namespace

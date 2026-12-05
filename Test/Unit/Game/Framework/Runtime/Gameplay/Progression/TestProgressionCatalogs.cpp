@@ -83,37 +83,48 @@ SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveFormulaAndTable )
     SW_EXPECT_FALSE( bad.loadFromDetachedText( R"(<ExperienceCurve><Level xp="0"/></ExperienceCurve>)", "bad" ) );
 }
 
-/** @brief [ProgressionCatalogsTest] 날씨 — 전환 시간 · 지속 시간을 읽고, 최대가 최소보다 작으면 그 날씨를 넣지 않는다 */
+/** @brief [ProgressionCatalogsTest] 날씨 — 전환 시간 · 지속 시간을 읽고, 최대가 최소보다 작은 날씨가 있으면 카탈로그를 파일째 거절한다 */
 SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
 {
     WeatherCatalog catalog;
     SW_EXPECT_LOG( "WeatherState.WeatherDurationOrder" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
-    (void)catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
         <Weather id="Rain" weight="2" minDurationSeconds="60" maxDurationSeconds="120" seasons="Spring:3,Summer"/>
         <Weather id="Bad" minDurationSeconds="300" maxDurationSeconds="100"/>
     </WeatherCatalog>)",
-                                        "weather" );
+                                                   "weather" ) );
+    SW_EXPECT_TRUE( catalog.find( hashed_string( "Rain" ) ) == nullptr );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
+        <Weather id="Rain" weight="2" minDurationSeconds="60" maxDurationSeconds="120" seasons="Spring:3,Summer"/>
+    </WeatherCatalog>)",
+                                                   "weather" ) );
     SW_EXPECT_TRUE( catalog.getTransitionSeconds() == Duration::fromSeconds( 5 ) );
     const WeatherDef* pRain = catalog.find( hashed_string( "Rain" ) );
     SW_REQUIRE_NOT_NULL( pRain );
     SW_EXPECT_TRUE( pRain->_minDurationSeconds == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( size_t( 2 ), pRain->_listSeasonWeight.size() );
-    SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
 }
 
-/** @brief [ProgressionCatalogsTest] 평판 — 시작값은 [min, max] 안(필드 경계 PROPERTY), 단계 · 연결을 읽는다 */
+/** @brief [ProgressionCatalogsTest] 평판 — 시작값은 [min, max] 안(필드 경계 PROPERTY, 벗어난 세력이 있으면 파일째 거절한다), 단계 · 연결을 읽는다 */
 SW_TEST_CASE( ProgressionCatalogsTest, ReputationReadsFieldBoundsTiersAndLinks )
 {
     ReputationCatalog catalog;
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "Reputation.FactionInvalidFieldsSkipped" );
-    (void)catalog.loadFromDetachedText( R"(<ReputationCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ReputationCatalog>
         <Faction id="Town" min="-100" max="100" start="10"><Tier name="Friendly" min="50"/><Link faction="Bandits" ratio="-0.5"/></Faction>
         <Faction id="Bad" min="0" max="10" start="20"/>
     </ReputationCatalog>)",
-                                        "reputation" );
+                                                   "reputation" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ReputationCatalog>
+        <Faction id="Town" min="-100" max="100" start="10"><Tier name="Friendly" min="50"/><Link faction="Bandits" ratio="-0.5"/></Faction>
+    </ReputationCatalog>)",
+                                                   "reputation" ) );
     const FactionDef* pTown = catalog.find( hashed_string( "Town" ) );
     SW_REQUIRE_NOT_NULL( pTown );
     SW_EXPECT_EQUAL( 10, pTown->_startValue );

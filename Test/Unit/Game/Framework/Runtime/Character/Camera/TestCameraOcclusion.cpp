@@ -51,17 +51,22 @@ namespace CameraOcclusionTestUtil
     }
 } // namespace CameraOcclusionTestUtil
 
-/** @brief [CameraOcclusionTest] `<Occlusion>` 은 mode 를 적지 않으면 Fade 이고, 레이어(layers)가 없으면 그 프리셋을 넣지 않는 오류다(스프링 암과 같은 규칙) */
+/** @brief [CameraOcclusionTest] `<Occlusion>` 은 mode 를 적지 않으면 Fade 이고, 레이어(layers)가 없으면 오류이고 카탈로그를 파일째 거절한다(스프링 암과 같은 규칙) */
 SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
 {
     SW_EXPECT_LOG( "CameraPreset.OcclusionNeedsLayers" );
     SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
     CameraPresetCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="bare">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
         <Occlusion/>
     </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="fade">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
         <Occlusion layers="Static" opacity="0.3" fadeSeconds="0.2"/>
@@ -74,8 +79,7 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
     </Preset>
 </CameraPresetCatalog>)",
-                                        "test.cameras.xml" );
-    SW_EXPECT_NULL( catalog.find( hashed_string( "bare" ) ) );
+                                                   "test.cameras.xml" ) );
     const CameraPresetDef* pHole = catalog.find( hashed_string( "hole" ) );
     SW_REQUIRE_NOT_NULL( pHole );
     SW_EXPECT_TRUE( pHole->_occlusion._mode == CameraOcclusionMode::Hole );

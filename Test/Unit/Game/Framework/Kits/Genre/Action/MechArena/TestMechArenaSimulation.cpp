@@ -1042,7 +1042,7 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
 }
 
 /**
- * @brief [MechArenaTest] 범위 없는 근접 · 탄 없는 특수기, 형태와 섞인 속도, 형태 밖 무기, 모르는 원소 · 분류는 오류로 그 원소를 버린다. 결함: 형태 밖 무기를 말없이 버렸다
+ * @brief [MechArenaTest] 범위 없는 근접 · 탄 없는 특수기, 형태와 섞인 속도, 형태 밖 무기, 모르는 원소 · 분류는 원소마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음). 결함: 형태 밖 무기를 말없이 버렸다
  */
 SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
 {
@@ -1054,7 +1054,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "MechCatalog.UnknownMechClassNear" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     MechCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="good" name="Good" lockOnBreak="1.2"/>
   <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="m"/></Mech>
   <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldownSeconds="1"/></Mech>
@@ -1063,29 +1063,26 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
   <Class id="Space" melee="2"/>
   <Pilot id="who"/>
 </MechCatalog>)",
-                                                   "MechArenaTest" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), catalog.getMechs().size() );
-    SW_EXPECT_NOT_NULL( catalog.findMech( hashed_string( "good" ) ) );
+                                                    "MechArenaTest" ) );
+    SW_EXPECT_TRUE( catalog.getMechs().empty() );
 }
 
 /**
- * @brief [MechArenaTest] 겹친 기체 · 스킬 id 는 오류로 버리고 앞 정의를 지킨다. 결함: 말없이 앞 정의를 덮어썼다(주석은 "뒤의 것을 버린다")
+ * @brief [MechArenaTest] 겹친 기체 · 스킬 id 는 오류이고 파일째 거절한다(카탈로그는 전부 아니면 없음). 결함: 말없이 앞 정의를 덮어썼다(주석은 "뒤의 것을 버린다")
  */
 SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     MechCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="a" name="First" cost="100" lockOnBreak="1.2"/>
   <Mech id="a" name="Second" cost="200" lockOnBreak="1.2"/>
   <Skill id="s" durationSeconds="1"/>
   <Skill id="s" durationSeconds="2"/>
 </MechCatalog>)",
-                                                   "MechArenaTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getMechs().size() );
-    SW_EXPECT_EQUAL( 100, catalog.findMech( hashed_string( "a" ) )->_cost );
-    SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getSkills().size() );
-    SW_EXPECT_NEAR( 1.0f, catalog.findSkill( hashed_string( "s" ) )->_durationSeconds.toSecondsFloat32(), kMechTolerance );
+                                                    "MechArenaTest" ) );
+    SW_EXPECT_TRUE( catalog.getMechs().empty() );
+    SW_EXPECT_TRUE( catalog.getSkills().empty() );
 }
 
 /**

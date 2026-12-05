@@ -318,9 +318,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDialLock )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1" flag="first"/><Lock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_REQUIRE_TRUE( catalog.findLock( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findLock( "a" )->_flag == hashed_string( "first" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1" flag="first"/><Lock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
 }
 
 /**
@@ -330,13 +329,12 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateSequence )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog>
   <Sequence id="a" mistakeSanity="1"><Gimmick><Node id="x" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="x.OnUsed" to="order.In0"/></Gimmick></Sequence>
   <Sequence id="a" mistakeSanity="2"><Gimmick><Node id="y" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="y.OnUsed" to="order.In0"/></Gimmick></Sequence>
 </SurvivalHorrorCatalog>)",
-                                                  "SurvivalHorrorTest" ) );
-    SW_REQUIRE_TRUE( catalog.findSequence( "a" ) != nullptr );
-    SW_EXPECT_NEAR( 1.0f, catalog.findSequence( "a" )->_mistakeSanity, kHorrorTolerance );
+                                                   "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findSequence( "a" ) == nullptr );
 }
 
 /**
@@ -346,8 +344,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDocument )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Document id="a" clues="x"/><Document id="a" clues="y,z"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, catalog.findDocument( "a" )->_listClue.size() );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Document id="a" clues="x"/><Document id="a" clues="y,z"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findDocument( "a" ) == nullptr );
 }
 
 /**
@@ -357,8 +355,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDeduction )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="first"/><Deduction id="a" answer="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findDeduction( "a" )->_answer == hashed_string( "first" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="first"/><Deduction id="a" answer="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findDeduction( "a" ) == nullptr );
 }
 
 /**
@@ -368,8 +366,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findCombine( "x", "y" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Combine id="a" a="x" b="y" out="first"/><Combine id="a" a="p" b="q" out="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findCombine( "x", "y" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findCombine( "p", "q" ) == nullptr );
 }
 

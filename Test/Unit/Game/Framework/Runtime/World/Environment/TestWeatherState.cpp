@@ -70,13 +70,12 @@ SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidSeasonWeight" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
     WeatherCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
         <Weather id="Good"/>
         <Weather id="Bad" seasons="Spring:-1"/>
     </WeatherCatalog>)",
-                                                  "weather" ) );
-    SW_EXPECT_TRUE( catalog.find( hashed_string( "Good" ) ) != nullptr );
-    SW_EXPECT_TRUE( catalog.find( hashed_string( "Bad" ) ) == nullptr );
+                                                   "weather" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() ); // 전부 아니면 없음: 맞는 날씨(Good)도 들어가지 않는다
 }
 
 // 시작 계절에 올 날씨가 없어도 올 수 있는 계절이 되면 날씨가 시작된다.
@@ -291,8 +290,9 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 
     WeatherCatalog broken;
     SW_EXPECT_LOG( "WeatherState.MaterialBindingNoCollection" );
-    (void)broken.loadFromDetachedText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDurationSeconds="100" maxDurationSeconds="100"/></WeatherCatalog>)", "weather" );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDurationSeconds="100" maxDurationSeconds="100"/></WeatherCatalog>)", "weather" ) );
     SW_EXPECT_TRUE( broken.getMaterialBindings().empty() );
+    SW_EXPECT_TRUE( broken.isEmpty() );
 }
 
 /** @brief [WeatherStateTest] `<SceneBinding>` 은 날씨 값을 배율로 옮긴다 — 0 은 atZero, 1 은 atOne, 같은 대상은 곱하고, 바인딩이 없는 대상은 1 이다 */

@@ -292,9 +292,8 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateRoom )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     GhostCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
-    SW_REQUIRE_TRUE( catalog.findRoom( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findRoom( "a" )->_lightFlag == hashed_string( "first" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.findRoom( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
 }
 
 /**
@@ -304,9 +303,8 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateFurniture )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     GhostCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" room="first"/><Furniture id="a" room="second"/></GhostHunt>)", "GhostHuntTest" ) );
-    SW_REQUIRE_TRUE( catalog.findFurniture( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findFurniture( "a" )->_room == hashed_string( "first" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Furniture id="a" room="first"/><Furniture id="a" room="second"/></GhostHunt>)", "GhostHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.findFurniture( "a" ) == nullptr );
 }
 
 /**

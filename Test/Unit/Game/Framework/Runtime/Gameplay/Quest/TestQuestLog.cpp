@@ -346,7 +346,7 @@ SW_TEST_CASE_F( QuestLogTest, BrokenSaveIsRefused )
     SW_EXPECT_TRUE( _log.getStatus( "intro" ) == QuestStatus::Completed );
 }
 
-/** @brief [QuestLogTest] 카탈로그 검사: 없는 단계로 가면 로드가 실패하고(참조 표), 끝나지 못하는 단계는 알리고, 단계 없는 퀘스트와 같은 id 의 단계는 넣지 않는다 */
+/** @brief [QuestLogTest] 카탈로그 검사: 없는 단계로 가면 로드가 실패하고(참조 표), 끝나지 못하는 단계는 알리기만 하고, 단계 없는 퀘스트와 같은 id 의 단계는 파일째 거절한다(카탈로그는 전부 아니면 없음) */
 SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 다음 단계 · 갈래 둘
@@ -356,15 +356,17 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
 
     QuestCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="deadEnd"><Stage id="a"/></Quest>
   <Quest id="empty"/>
   <Quest id="duplicate"><Stage id="a" complete="true"/><Stage id="a" fail="true"/></Quest>
 </QuestCatalog>)",
-                                                   "QuestLogTest" ) ); // 틀린 퀘스트만 빠지고 로드는 성공한다
+                                                    "QuestLogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    // 끝나지 못하는 단계는 알리기만 하고 퀘스트는 들어간다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<QuestCatalog><Quest id="deadEnd"><Stage id="a"/></Quest></QuestCatalog>)", "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.find( "empty" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( "duplicate" ) == nullptr );
 
     // 없는 단계(gone)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>

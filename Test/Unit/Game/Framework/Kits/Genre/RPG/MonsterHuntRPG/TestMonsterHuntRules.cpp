@@ -1229,7 +1229,7 @@ SW_TEST_CASE_F( SkillTreeStateTest, InitializeStartsOver )
 }
 
 /**
- * @brief [SkillTreeCatalogTest] 깨진 선행 랭크와 같은 id 의 스킬은 넣지 않고 알린다. 없는 선행 스킬은 로드 실패이고 카탈로그는 앞 값 그대로다. `requires` 의 랭크 생략은 1 이다
+ * @brief [SkillTreeCatalogTest] 깨진 선행 랭크와 같은 id 의 스킬은 알리고 파일째 거절한다(카탈로그는 전부 아니면 없음). 없는 선행 스킬도 로드 실패이고 카탈로그는 앞 값 그대로다. `requires` 의 랭크 생략은 1 이다
  */
 SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
 {
@@ -1246,14 +1246,16 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
   <Skill id="zero" requires="base:0"/>
   <Skill id="base" maxRank="9"/>
 </Tree></SkillTreeCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 틀린 스킬만 빠지고 로드는 성공한다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="t"><Skill id="base" maxRank="3"/><Skill id="plain" requires="base"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
     const sw::SkillTreeDef* pTree = catalog.find( "t" );
     SW_REQUIRE_TRUE( pTree != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pTree->_listSkill.size() ); // base · plain
-    SW_EXPECT_EQUAL( 3, pTree->findSkill( "base" )->_maxRank );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTree->findSkill( "plain" )->_listRequirement.size() );
-    SW_EXPECT_EQUAL( 1, pTree->findSkill( "plain" )->_listRequirement[0]._rank );
-    SW_EXPECT_TRUE( pTree->findSkill( "zero" ) == nullptr );
+    const sw::SkillDef* pPlain = pTree->findSkill( "plain" );
+    SW_REQUIRE_TRUE( pPlain != nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pPlain->_listRequirement.size() );
+    SW_EXPECT_EQUAL( 1, pPlain->_listRequirement[0]._rank );
 
     // 없는 선행 스킬(missing)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="lost"><Skill id="orphan" requires="missing:1"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
@@ -1314,7 +1316,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
 }
 
 /**
- * @brief [MonsterHuntCatalogTest] 깨진 원소는 넣지 않고 알리며 다른 원소는 남는다: 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 표식 약점은 로드 실패이고 카탈로그는 앞 값 그대로다
+ * @brief [MonsterHuntCatalogTest] 깨진 원소는 원소마다 알리고 파일째 거절한다(카탈로그는 전부 아니면 없음): 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 표식 약점도 로드 실패이고 카탈로그는 앞 값 그대로다
  */
 SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 {
@@ -1332,11 +1334,11 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
   <Contract id="broken"><Step id="s"><Clue id="c" radius="-1"/></Step></Contract>
   <Mystery/>
 </MonsterHuntCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 틀린 원소만 빠지고 로드는 성공한다
-    SW_EXPECT_TRUE( catalog.findMonster( "too_deep" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( "no_kills" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( "kept" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.findMonster( "kept" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findContract( "broken" ) == nullptr );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="kept" readLevel="1"/></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
 
     // 없는 표식 약점(ghost_sign)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="lost" readLevel="1"><Weakness kind="Sign" id="ghost_sign"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
@@ -1345,7 +1347,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 }
 
 /**
- * @brief [MonsterHuntCatalogTest] 연금술 조각은 아이템 카탈로그가 읽는다. 적중 횟수 없는 오일은 그 아이템을 넣지 않고, 다른 아이템은 남는다
+ * @brief [MonsterHuntCatalogTest] 연금술 조각은 아이템 카탈로그가 읽는다. 적중 횟수 없는 오일이 있으면 아이템 카탈로그를 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
 {
@@ -1353,9 +1355,11 @@ SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
 
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+    SW_EXPECT_FALSE( items.loadFromDetachedText(
         R"(<ItemCatalog><Item id="dry_oil"><MonsterHuntAlchemy kind="Oil"/></Item><Item id="good_bomb"><MonsterHuntAlchemy kind="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
-    SW_EXPECT_TRUE( items.find( "dry_oil" ) == nullptr );
+    SW_EXPECT_TRUE( items.isEmpty() );
+
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="good_bomb"><MonsterHuntAlchemy kind="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
     const sw::MonsterHuntAlchemyFragment* pBomb = items.findFragment<sw::MonsterHuntAlchemyFragment>( "good_bomb" );
     SW_REQUIRE_TRUE( pBomb != nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyKind::Bomb, pBomb->_kind );

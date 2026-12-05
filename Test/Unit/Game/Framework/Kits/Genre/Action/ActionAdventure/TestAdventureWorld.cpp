@@ -166,7 +166,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
 }
 
 /**
- * @brief [AdventureWorldMapTest] 결함: 같은 id 의 사당이 탑을 말없이 덮어 그 탑이 사라졌다(읽는 순서에 좌우됨). 지역 없는 탑과 함께 그 표지만 거절하고 나머지는 읽는다
+ * @brief [AdventureWorldMapTest] 결함: 같은 id 의 사당이 탑을 말없이 덮어 그 탑이 사라졌다(읽는 순서에 좌우됨). 겹친 표지 · 지역 없는 탑은 둘 다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAreRejected )
 {
@@ -174,19 +174,14 @@ SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAre
     SW_EXPECT_LOG( "AdventureWorldMap.TowerNeedsRegionRegion" );
 
     sw::AdventureWorldMap world;
-    SW_REQUIRE_TRUE( world.loadFromDetachedText( R"(<AdventureWorld>
+    SW_EXPECT_FALSE( world.loadFromDetachedText( R"(<AdventureWorld>
   <Tower id="same" region="Plateau"/>
   <Tower id="noRegion"/>
   <Shrine id="same"/>
   <Shrine id="fine"/>
 </AdventureWorld>)",
-                                                 "duplicates" ) );
-    const sw::AdventureLandmarkDef* pSame = world.findLandmark( sw::hashed_string( "same" ) );
-    SW_REQUIRE_NOT_NULL( pSame );
-    SW_EXPECT_TRUE( pSame->_kind == sw::AdventureLandmarkKind::Tower );
-    SW_EXPECT_TRUE( world.findLandmark( sw::hashed_string( "noRegion" ) ) == nullptr );
-    SW_EXPECT_TRUE( world.findLandmark( sw::hashed_string( "fine" ) ) != nullptr );
-    SW_EXPECT_EQUAL( size_t( 2 ), world.getLandmarks().size() );
+                                                  "duplicates" ) );
+    SW_EXPECT_TRUE( world.getLandmarks().empty() );
 }
 
 /**

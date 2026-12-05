@@ -346,7 +346,7 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenMapSizeFailsTheLoad )
 }
 
 /**
- * @brief [BattleRoyaleCatalogTest] 모르는 원소는 오류로 넣지 않고, 단계가 깨진 자기장은 앞 설정을 지킨다
+ * @brief [BattleRoyaleCatalogTest] 모르는 원소 · 단계가 깨진 자기장은 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
 {
@@ -356,18 +356,18 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
 
     sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog>
   <LootSpot id="fine" table="gold"/>
   <Mystery/>
   <Zone><Phase ratio="2"/></Zone>
 </BattleRoyaleCatalog>)",
-                                                   "broken" ) );
-    SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "fine" ) ) != nullptr );
+                                                    "broken" ) );
+    SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "fine" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.getZoneSettings()._listPhase.empty() );
 }
 
 /**
- * @brief [BattleRoyaleCatalogTest] 결함: 슬롯 오타가 말없이 조끼가 됐다. 방어구 조각의 슬롯은 열거라 모르는 슬롯이면 그 아이템을 넣지 않는다
+ * @brief [BattleRoyaleCatalogTest] 결함: 슬롯 오타가 말없이 조끼가 됐다. 방어구 조각의 슬롯은 열거라 모르는 슬롯이면 아이템 카탈로그를 파일째 거절한다
  */
 SW_TEST_CASE( BattleRoyaleCatalogTest, ArmorFragmentRefusesUnknownSlot )
 {
@@ -376,12 +376,14 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, ArmorFragmentRefusesUnknownSlot )
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
 
     sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="typo"><BattleRoyaleArmor slot="Hat"/></Item>
   <Item id="fine"><BattleRoyaleArmor slot="Helmet"/></Item>
 </ItemCatalog>)",
-                                                 "broken" ) );
-    SW_EXPECT_TRUE( items.find( sw::hashed_string( "typo" ) ) == nullptr );
+                                                  "broken" ) );
+    SW_EXPECT_TRUE( items.isEmpty() );
+
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="fine"><BattleRoyaleArmor slot="Helmet"/></Item></ItemCatalog>)", "fine" ) );
     SW_EXPECT_TRUE( items.findFragment<sw::BattleRoyaleArmorFragment>( sw::hashed_string( "fine" ) ) != nullptr );
 }
 

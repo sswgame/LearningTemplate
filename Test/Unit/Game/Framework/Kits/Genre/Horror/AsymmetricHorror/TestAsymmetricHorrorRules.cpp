@@ -276,8 +276,9 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, SkillCheckWindowRefusesUnknownField )
 {
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><SkillCheck><Window grade="Great" bonuss="1"/></SkillCheck><Killer id="a"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><SkillCheck><Window grade="Great" bonuss="1"/></SkillCheck><Killer id="a"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_TRUE( catalog.getJudge().getWindows().empty() );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
 }
 
 /**
@@ -330,19 +331,21 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesUnknownElement )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Campfire/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Campfire/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
 }
 
 /**
- * @brief [AsymmetricHorrorRulesTest] 범위 밖 설정은 그 원소를 바꾸지 않는다
+ * @brief [AsymmetricHorrorRulesTest] 범위 밖 설정은 파일째 거절한다(설정은 기본값 그대로다)
  */
 SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesOutOfRangeSetting )
 {
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     AsymmetricHorrorRulesCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Hook stages="0"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Hook stages="0"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
     SW_EXPECT_EQUAL( AsymmetricHorrorHookDef{}._stages, catalog.getRules()._hook._stages );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
 }
 
 // ── 판 열기 ───────────────────────────────────────────────────────────

@@ -578,7 +578,7 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 }
 
 /**
- * @brief [AdventureDungeonCatalogTest] 던전 열쇠가 아닌 열쇠 · 다이얼 번호를 적은 문, 모르는 노드 종류 · 플래그 없는 Flag 노드, 회로 둘, 필수 칸이 빠진 원소는 그 던전을 통째로 넣지 않고 다른 던전은 읽는다
+ * @brief [AdventureDungeonCatalogTest] 던전 열쇠가 아닌 열쇠 · 다이얼 번호를 적은 문, 모르는 노드 종류 · 플래그 없는 Flag 노드, 회로 둘, 필수 칸이 빠진 원소는 던전마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
 {
@@ -590,7 +590,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
     SW_EXPECT_LOG( "Validation.Issue" ); // 회로 검증의 글(`Gimmick::validate`)
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
   <Dungeon id="dial" region="r"><Lock id="d" code="1 2" flag="f"/></Dungeon>
   <Dungeon id="unknownKind" region="r"><Gimmick><Node id="d" kind="TorchGroup"/></Gimmick></Dungeon>
@@ -600,12 +600,9 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
   <Dungeon id="fine" region="r"><Lock id="d" flag="f"/></Dungeon>
 </AdventureDungeons>)",
                                                    "broken" ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "itemKey" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "dial" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "unknownKind" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "emptyFlag" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "twoCircuits" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noFlag" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons><Dungeon id="fine" region="r"><Lock id="d" flag="f"/></Dungeon></AdventureDungeons>)", "fine" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
 
@@ -619,15 +616,16 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
 
     sw::AdventureDungeonCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
   <Dungeon id="devices" region="r"><Gimmick><Node id="s" kind="Signal"/><Node id="s" kind="Signal"/></Gimmick></Dungeon>
-  <Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Gimmick><Node id="n" kind="Signal"/></Gimmick></Dungeon>
 </AdventureDungeons>)",
-                                                   "duplicates" ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "doors" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "chests" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "devices" ) ) == nullptr );
+                                                    "duplicates" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() ); // 전부 아니면 없음: 겹친 던전 하나로 파일째 거절한다
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<AdventureDungeons><Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Gimmick><Node id="n" kind="Signal"/></Gimmick></Dungeon></AdventureDungeons>)",
+        "fine" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
