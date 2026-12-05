@@ -153,7 +153,7 @@ namespace sw
         bool canResolve( string_view assetID, const AssetIDSet& assets ) const;
 
         /**
-         * @brief @p oldID 를 @p newID 로 옮길 때의 규칙입니다 — 그것 자신(폴더면 그 아래 전부)과, 원본(`models_raw/x.glb`)이면 그 산출물 자리(`models/x…`).
+         * @brief @p oldID 를 @p newID 로 옮길 때의 규칙입니다 — 그것 자신(폴더면 그 아래 전부)과, 원본(`raw/<…>/models/x.glb`)이면 그 산출물 자리(`<…>/models/x…`).
          * @details `move-asset`(`Scripts/refactor/move_asset.py` 의 `make_rules`)과 같은 규칙이다.
          */
         vector<AssetReferenceRewriteRule> makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const;

@@ -358,9 +358,10 @@ def build_clone(run):
         record_failure(run, 'Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
         return built
     pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n', encoding='utf-8')
-    # Windows 에서 이미 임포트한 결과를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
+    # Windows 에서 이미 임포트한 결과와 원본 트리의 스탬프를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
     copy = (f"cd {WSL_REPO}/Content && find . -type f \\( -path '*/textures/*' -o -path '*/models/*' -o -path '*/heightfields/*' -o -name import.stamp \\) "
-            f"-not -path '*/textures_raw/*.png' -not -path '*/models_raw/*' -printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/")
+            f"-printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/ && "
+            f"cd {WSL_REPO}/Content_Raw && find . -type f -name import.stamp -printf '%P\\n' > /tmp/lcopy_raw.list && rsync -a --files-from=/tmp/lcopy_raw.list . {CLONE}/Content_Raw/")
     if run_in_shell(copy).returncode != 0:
         print('임포트 결과 복사 실패')
         record_failure(run, 'Linux import copy', 'Build', '임포트 결과 복사 실패(rsync)', '', rerun)

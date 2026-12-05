@@ -11,8 +11,8 @@ out/
 generated/
 *.pack
 
-# 임포트 · 쿠킹 산출물 — 원본(`*_raw/` · 셰이더 소스)에서 App 이 만든다(`--import-textures` · `--import-models` · `--import-heightfields` ·
-# `--cook-shaders`). 65225afc1 이 저장소에서 걷었다. 아래 예외는 원본(`*_raw/`)도 만드는 스크립트도 없는 손으로 둔 콘텐츠다 — 지우면 되살릴 수 없다:
+# 임포트 · 쿠킹 산출물 — 원본(`Content_Raw/` · 셰이더 소스)에서 App 이 만든다(`--import-textures` · `--import-models` · `--import-heightfields` ·
+# `--cook-shaders`). 65225afc1 이 저장소에서 걷었다. 아래 예외는 원본(`Content_Raw/`)도 만드는 스크립트도 없는 손으로 둔 콘텐츠다 — 지우면 되살릴 수 없다:
 # 엔진 기본 텍스처 둘(기동이 요구한다), 엔진 테스트 텍스처(`test/`), Playground 2D 스프라이트(`twod/`), 계곡 지형 레이어 가중치(만들던 MakeTerrainShowcase.py 는 3edb95697 에서 지웠다).
 # 예외를 더하면 Config/Dev/AssetIdentity.json 의 _listKeptDerived 에도 적는다 — 그 목록 밖의 추적 파일은 asset-ids 가 막는다(손으로 적은 글은 산출물 폴더 밖에 둔다).
 # 손으로 둔 예외는 정체성 서술(`<파일>.meta` — Config/Dev/AssetIdentity.json)도 함께 커밋한다(폴더째 예외인 test/ · twod/ 는 안의 .meta 도 든다).
@@ -34,8 +34,9 @@ Content/**/heightfields/**
 Content/**/outfitatlases/**
 !Content/game/playground/heightfields/valley.layerweights
 !Content/game/playground/heightfields/valley.layerweights.meta
-Content/**/*_raw/import.stamp
-Content/**/*_raw/import.*.stamp
+# 원본 트리의 임포트 스탬프 — 종류 폴더마다 하나(`Content_Raw/<도메인>/<종류>/import.stamp`)
+Content_Raw/**/import.stamp
+Content_Raw/**/import.*.stamp
 # 립싱크 임포트: 원본 폴더 `voice/` 의 소리는 런타임 에셋이라 커밋하고, 스탬프와 결과 `visemes/` 는 임포트가 만든다
 Content/**/voice/import.stamp
 Content/**/visemes/**
@@ -147,6 +148,6 @@ Content/Config/Editor/
 # 옛 Serena 캐시(쓰지 않는다). CodeGraph 의 .codegraph/ 는 스스로 무시한다
 /.serena/
 
-# 내려받은 에셋 팩 원본(Quaternius 등) — 게임에 쓰는 모델만 Content/**/models_raw · textures_raw 로 옮겨 커밋한다(팩 전체는 LFS 용량을 넘긴다)
+# 내려받은 에셋 팩 원본(Quaternius 등) — 게임에 쓰는 모델만 Content_Raw/**/models · textures 로 옮겨 커밋한다(팩 전체는 LFS 용량을 넘긴다)
 /AssetLibrary/
 

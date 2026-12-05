@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from verify.affected_scenarios import Reach, collect_references, find_asset_reach, find_source_reach, map_meta_identities, resolve_token, select_reached  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
-IMPORTED = [ImportedFolder("models", "models_raw", (".glb",), (".mesh",), True)]
+IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
 SOURCE = IMPORTED[0].make_source_path("game/g", "tree.glb")   # 원본 자리는 배치 규칙으로 짓는다
 GUID = "a45146ba951afbe1d718e7011b81f425"
 CONTENT = frozenset({"game/g/automation/walk.scenario.xml", "game/g/automation/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",

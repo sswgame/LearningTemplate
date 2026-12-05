@@ -1,24 +1,23 @@
 {
   "_note": [
-    "Content/engine/textures_raw 의 sky · surfaces · ui/kenney_* · particles · pixel CC0 텍스처 원본 목록. 정본이다 — 파일을 더하거나 바꾸면 이 표를 먼저 고친다(칸은 Content/common/audio.sources.json 과 같다).",
+    "Content_Raw/engine/textures 의 sky · surfaces · ui/kenney_* · particles · pixel CC0 텍스처 원본 목록. 정본이다 — 파일을 더하거나 바꾸면 이 표를 먼저 고친다(칸은 Content/common/audio.sources.json 과 같다).",
     "license 는 CC0 1.0 만 쓴다. license_quote 는 license_source(묶음 안 파일 또는 page) 원문에서 옮긴 것이다.",
-    "변환은 없다 — sha256 은 받은 바이트이자 저장소 파일의 해시다. download_sha256 은 묶음(zip)의 해시다. folder 는 이 파일이 있는 도메인(Content/engine) 기준이다.",
-    "py -3 -I Scripts/dev/MakeCc0Import.py verify 가 해시 · 목록을, fetch 가 다운로드부터 다시 만든다.",
-    "textures_raw/sky: Poly Haven HDRI 2K — 맑은 낮 · 흐림 · 석양 · 야간",
-    "textures_raw/ui/kenney_*: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
-    "textures_raw/pixel/kenney_roguelike: 픽셀 아트 16 px 세트(탑다운 RPG) — 필터 · 밉 없이 R8G8B8A8 로 굽는다(TextureImportConfig 의 Pixel_Art 규칙).",
-    "textures_raw/pixel/kenney_roguelike: 아틀라스가 2 의 거듭제곱이 아니어도 된다: texture-limits 는 밉이 있는 텍스처에만 2 의 거듭제곱을 요구한다.",
-    "textures_raw/pixel/kenney_roguelike: Kenney Roguelike/RPG Pack 1.0 — 지형 · 집 · 소품 타일(16 px, 칸 사이 1 px). magenta 판 · 샘플 맵은 넣지 않는다.",
-    "textures_raw/pixel/kenney_roguelike_characters: Kenney Roguelike Characters 2.0 — 몸 · 옷 · 머리 · 무기 조각(16 px, 칸 사이 1 px). Modern City 팩은 RPG 에 맞지 않아 넣지 않는다.",
-    "textures_raw/pixel/zelda_like: ArMM1998 \"Zelda-like tilesets and sprites\" (OpenGameArt) — 지상 · 실내 · 동굴 타일, 소품, 4 방향 걷기 캐릭터, NPC, 적(log).",
-    "textures_raw/pixel/zelda_like: 묶음에 라이선스 파일이 없어 근거는 페이지의 라이선스 칸이다. font.png 는 엔진 글꼴을 쓰므로 넣지 않는다.",
-    "textures_raw/pixel/puny_world: Shade \"16x16 Puny World Tileset\" (OpenGameArt) — 지상 타일 · 건물 · 자원. 낱개 파일이라 묶음 해시가 없다.",
-    "textures_raw/pixel/puny_characters: Shade \"Puny Characters\" (OpenGameArt) — 32 px 칸에 그린 16 px 캐릭터, 8 방향 대기 · 걷기 · 공격 · 피격 · 죽음.",
-    "textures_raw/pixel/puny_characters: 직업마다 한 색만 넣는다(나머지 색은 같은 그림의 색 바꿈이다). 오크를 넣은 묶음 · 환경 타일은 넣지 않는다."
+    "변환은 없다 — sha256 은 받은 바이트이자 저장소 파일의 해시다. download_sha256 은 묶음(zip)의 해시다. folder 는 원본 에셋 id(raw/…, 디스크 Content_Raw/…)다.",
+    "raw/engine/textures/sky: Poly Haven HDRI 2K — 맑은 낮 · 흐림 · 석양 · 야간",
+    "raw/engine/textures/ui/kenney_*: Kenney — 규칙에 맞는 PNG(Default 크기)만 꺼낸다. Double · 벡터 · 글꼴 · 소리 · Unity 패키지는 넣지 않는다.",
+    "raw/engine/textures/pixel/kenney_roguelike: 픽셀 아트 16 px 세트(탑다운 RPG) — 필터 · 밉 없이 R8G8B8A8 로 굽는다(TextureImportConfig 의 Pixel_Art 규칙).",
+    "raw/engine/textures/pixel/kenney_roguelike: 아틀라스가 2 의 거듭제곱이 아니어도 된다: texture-limits 는 밉이 있는 텍스처에만 2 의 거듭제곱을 요구한다.",
+    "raw/engine/textures/pixel/kenney_roguelike: Kenney Roguelike/RPG Pack 1.0 — 지형 · 집 · 소품 타일(16 px, 칸 사이 1 px). magenta 판 · 샘플 맵은 넣지 않는다.",
+    "raw/engine/textures/pixel/kenney_roguelike_characters: Kenney Roguelike Characters 2.0 — 몸 · 옷 · 머리 · 무기 조각(16 px, 칸 사이 1 px). Modern City 팩은 RPG 에 맞지 않아 넣지 않는다.",
+    "raw/engine/textures/pixel/zelda_like: ArMM1998 \"Zelda-like tilesets and sprites\" (OpenGameArt) — 지상 · 실내 · 동굴 타일, 소품, 4 방향 걷기 캐릭터, NPC, 적(log).",
+    "raw/engine/textures/pixel/zelda_like: 묶음에 라이선스 파일이 없어 근거는 페이지의 라이선스 칸이다. font.png 는 엔진 글꼴을 쓰므로 넣지 않는다.",
+    "raw/engine/textures/pixel/puny_world: Shade \"16x16 Puny World Tileset\" (OpenGameArt) — 지상 타일 · 건물 · 자원. 낱개 파일이라 묶음 해시가 없다.",
+    "raw/engine/textures/pixel/puny_characters: Shade \"Puny Characters\" (OpenGameArt) — 32 px 칸에 그린 16 px 캐릭터, 8 방향 대기 · 걷기 · 공격 · 피격 · 죽음.",
+    "raw/engine/textures/pixel/puny_characters: 직업마다 한 색만 넣는다(나머지 색은 같은 그림의 색 바꿈이다). 오크를 넣은 묶음 · 환경 타일은 넣지 않는다."
   ],
   "packs": [
     {
-      "folder": "textures_raw/sky",
+      "folder": "raw/engine/textures/sky",
       "page": "https://polyhaven.com/license",
       "page_license_marker": "Our assets are all licensed as CC0",
       "license": "CC0 1.0",
@@ -48,7 +47,7 @@
       ]
     },
     {
-      "folder": "textures_raw/surfaces",
+      "folder": "raw/engine/textures/surfaces",
       "page": "https://polyhaven.com/license",
       "page_license_marker": "Our assets are all licensed as CC0",
       "license": "CC0 1.0",
@@ -208,7 +207,7 @@
       ]
     },
     {
-      "folder": "textures_raw/ui/kenney_ui",
+      "folder": "raw/engine/textures/ui/kenney_ui",
       "page": "https://kenney.nl/assets/ui-pack",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/ui-pack/f651646eab-1718203990/kenney_ui-pack.zip",
@@ -2390,7 +2389,7 @@
       ]
     },
     {
-      "folder": "textures_raw/ui/kenney_cursor",
+      "folder": "raw/engine/textures/ui/kenney_cursor",
       "page": "https://kenney.nl/assets/cursor-pack",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/cursor-pack/461b29df18-1717599281/kenney_cursor-pack.zip",
@@ -4222,7 +4221,7 @@
       ]
     },
     {
-      "folder": "textures_raw/ui/kenney_input_prompts",
+      "folder": "raw/engine/textures/ui/kenney_input_prompts",
       "page": "https://kenney.nl/assets/input-prompts",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/input-prompts/8de120163f-1783763952/kenney_input-prompts_1.5.zip",
@@ -4944,7 +4943,7 @@
       ]
     },
     {
-      "folder": "textures_raw/particles/kenney_particle",
+      "folder": "raw/engine/textures/particles/kenney_particle",
       "page": "https://kenney.nl/assets/particle-pack",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/particle-pack/f8fe0f8cb8-1677578741/kenney_particle-pack.zip",
@@ -5156,7 +5155,7 @@
       ]
     },
     {
-      "folder": "textures_raw/pixel/kenney_roguelike",
+      "folder": "raw/engine/textures/pixel/kenney_roguelike",
       "page": "https://kenney.nl/assets/roguelike-rpg-pack",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/roguelike-rpg-pack/12c03cd78b-1677697420/kenney_roguelike-rpg-pack.zip",
@@ -5173,7 +5172,7 @@
       ]
     },
     {
-      "folder": "textures_raw/pixel/kenney_roguelike_characters",
+      "folder": "raw/engine/textures/pixel/kenney_roguelike_characters",
       "page": "https://kenney.nl/assets/roguelike-characters",
       "page_license_marker": "Creative Commons CC0",
       "download": "https://kenney.nl/media/pages/assets/roguelike-characters/53ffff4133-1729196490/kenney_roguelike-characters.zip",
@@ -5190,7 +5189,7 @@
       ]
     },
     {
-      "folder": "textures_raw/pixel/zelda_like",
+      "folder": "raw/engine/textures/pixel/zelda_like",
       "page": "https://opengameart.org/content/zelda-like-tilesets-and-sprites",
       "page_license_marker": "License(s): CC0",
       "download": "https://opengameart.org/sites/default/files/gfx_3.zip",
@@ -5237,7 +5236,7 @@
       ]
     },
     {
-      "folder": "textures_raw/pixel/puny_world",
+      "folder": "raw/engine/textures/pixel/puny_world",
       "page": "https://opengameart.org/content/16x16-puny-world-tileset",
       "page_license_marker": "License(s): CC0",
       "license": "CC0 1.0",
@@ -5252,7 +5251,7 @@
       ]
     },
     {
-      "folder": "textures_raw/pixel/puny_characters",
+      "folder": "raw/engine/textures/pixel/puny_characters",
       "page": "https://opengameart.org/content/puny-characters",
       "page_license_marker": "License(s): CC0",
       "download": "https://opengameart.org/sites/default/files/puny-characters.zip",

@@ -414,7 +414,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer 
         { ".skeleton.xml", row.toString() }
     };
     const vector<AssetIdentityFile> listFile{
-        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ) },
+        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ).value() },
         { "raw/common/models/tree.glb", {} },
         { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, listOutput ) },
     };

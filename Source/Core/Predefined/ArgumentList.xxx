@@ -133,7 +133,7 @@ SW_REGISTER_ARGUMENT( WRITE_REFLECTION_DOCS, Dev, CommandLineDiskPath{}, "write-
 // 상태 칸(RuntimeState)이 있는 타입마다 판과 칸 배치를 그 JSON 파일에 쓰고 끝난다(헤드리스) — `py -3 -m Scripts serialization-compat --layouts` 가 출시 스냅숏과 견준다.
 SW_REGISTER_ARGUMENT( WRITE_STATE_LAYOUTS, Dev, CommandLineDiskPath{}, "write-state-layouts" )
 
-// 텍스처 원본(`textures_raw/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 텍스처 원본(`Content_Raw/…/textures/`)을 DDS 로 임포트한다 · 원본과 DDS 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( IMPORT_TEXTURES, Dev, false, "import-textures" )
 SW_REGISTER_ARGUMENT( CHECK_TEXTURES, Dev, false, "check-textures" )
 
@@ -141,7 +141,7 @@ SW_REGISTER_ARGUMENT( CHECK_TEXTURES, Dev, false, "check-textures" )
 SW_REGISTER_ARGUMENT( COOK_TEXTURE_VARIANTS, Dev, false, "cook-texture-variants" )
 SW_REGISTER_ARGUMENT( CHECK_TEXTURE_VARIANTS, Dev, false, "check-texture-variants" )
 
-// 모델 원본(`models_raw/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 모델 원본(`Content_Raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( IMPORT_MODELS, Dev, false, "import-models" )
 SW_REGISTER_ARGUMENT( CHECK_MODELS, Dev, false, "check-models" )
 
@@ -153,7 +153,7 @@ SW_REGISTER_ARGUMENT( RENDER_PORTRAITS, Dev, "", "render-portraits" )
 SW_REGISTER_ARGUMENT( PORTRAIT_SIZE, Dev, 256, "portrait-size" )
 SW_REGISTER_ARGUMENT( PORTRAIT_DIR, Dev, CommandLineDiskPath{}, "portrait-dir" )
 
-// 높이장 원본(`heightfields_raw/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+// 높이장 원본(`Content_Raw/…/heightfields/` 의 16 비트 PNG · `.r16`)을 `.heightfield` 로 임포트한다 · 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( IMPORT_HEIGHTFIELDS, Dev, false, "import-heightfields" )
 SW_REGISTER_ARGUMENT( CHECK_HEIGHTFIELDS, Dev, false, "check-heightfields" )
 

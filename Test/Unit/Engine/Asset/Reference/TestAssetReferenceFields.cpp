@@ -192,7 +192,11 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     SW_EXPECT_EQUAL( text, expected );
     SW_EXPECT_TRUE( params.isReferrer( join( "/a.scene.xml" ) ) );
 
-    const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( join( "/models_raw/rock.glb" ), join( "/models_raw/stone.glb" ), false );
+    string oldSource = "raw/"; // 원본은 원본 도메인의 같은 상대 경로다
+    oldSource += join( "/models/rock.glb" );
+    string newSource = "raw/";
+    newSource += join( "/models/stone.glb" );
+    const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" );
     SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
 }
