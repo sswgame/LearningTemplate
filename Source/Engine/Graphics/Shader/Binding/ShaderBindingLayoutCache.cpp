@@ -196,16 +196,23 @@ namespace sw
                     break;
                 }
             }
-            if ( bMatch )
-                it = _mapEntry.erase( it );
-            else
+            if ( bMatch == false )
+            {
                 ++it;
+                continue;
+            }
+            _listRetired.push_back( std::move( it->second ) );
+            it = _mapEntry.erase( it );
         }
     }
 
     void ShaderBindingLayoutCache::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
+        for ( auto& [key, entry] : _mapEntry )
+        {
+            _listRetired.push_back( std::move( entry ) );
+        }
         _mapEntry.clear();
     }
 } // namespace sw

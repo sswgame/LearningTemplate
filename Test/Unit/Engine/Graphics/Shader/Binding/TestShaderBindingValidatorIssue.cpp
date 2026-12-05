@@ -156,11 +156,11 @@ namespace
                 case RHIBackend::DirectX12:
                     return reserved._dx12;
                 case RHIBackend::Vulkan:
-                case RHIBackend::WebGPU: // WGSL 은 Vulkan SPIR-V 에서 옮긴다(Tint) — 자리도 같다
                     return reserved._vulkan;
                 case RHIBackend::OpenGL:
                     return reserved._opengl;
                 case RHIBackend::DirectX11:
+                case RHIBackend::WebGPU: // 리플렉션이 바인드 그룹 번호를 DX11 레지스터로 되돌린다
                 case RHIBackend::Count:
                     break;
             }
@@ -268,6 +268,18 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTex0", "Texture", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, shaderslot::cbname::kRootConstants, "ConstantBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::resname::kSamplers, "Sampler", 0, 0 ) );
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] WebGPU 는 DX11 레지스터 자리로 검사하고(리플렉션이 번호를 레지스터로 되돌린다), 모르는 형식은 검사 없이 통과하지 않는다
+ * @details 변이: 형식 고르기에서 WebGPU 를 Vulkan 자리로 보내면 첫 단언이, `Count` 를 DX11 로 흘리면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, WebGPUUsesRegisterLocationsAndUnknownFormatFails )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::WebGPU, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Count, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer ) );
 }
 
 /**

@@ -128,6 +128,23 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     SW_EXPECT_TRUE( bindings.isResolvedFor( TestComputeShader::kParameters ) );
 }
 
+/** @brief [ComputeShaderParametersTest] 표의 한 서수에 이름이 같은 자원 둘(RW 버퍼 u2, RW 텍스처 u5)이 오면 풀지 않는다. 변이: 검사를 빼면 뒤 레지스터가 앞을 덮고 풀린다. */
+SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
+{
+    using Util = ComputeShaderParametersTestUtil;
+    ShaderReflectionData reflection{};
+    Util::addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
+    Util::addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwTexture, 5 );
+    vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
+    listStage.push_back( { ShaderStage::Compute, &reflection } );
+    const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
+    ComputeShaderBindings     bindings;
+    SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
+    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+}
+
 /** @brief [ComputeShaderParametersTest] 다른 셰이더 형식의 표로 푼 PSO 에는 걸지 않는다. 변이: 표를 대조하지 않으면 남의 서수로 칸을 고른다. */
 SW_TEST_CASE( ComputeShaderParametersTest, PipelineResolvedForAnotherShaderIsNotApplied )
 {

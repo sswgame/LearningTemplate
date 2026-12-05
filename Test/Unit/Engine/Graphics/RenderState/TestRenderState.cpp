@@ -137,6 +137,16 @@ SW_TEST_CASE( RenderStateTest, BlendTargetsSpreadOverAttachments )
     SW_EXPECT_TRUE( mrt._arrBlendTarget[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
 }
 
+/** @brief [RenderStateTest] 칸 수가 타깃 상한을 넘어도 배열 안의 마지막 타깃까지만 읽는다. 변이: 넘친 칸 수에서 `count - 1` 을 고르면 배열 밖을 읽고 ASan 이 잡는다. */
+SW_TEST_CASE( RenderStateTest, BlendTargetCountPastCapacityStaysInArray )
+{
+    RenderStateOverride translucent                         = Util::makeOverride( []( FixedRenderState& ) {} );
+    translucent._arrBlendTarget[kMaxColorAttachments - 1] = BlendTargetState::makePremultipliedAlpha();
+    translucent._blendTargetCount                         = 200;
+    const RenderState applied                               = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
+    SW_EXPECT_TRUE( applied._arrBlendTarget[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
+}
+
 /** @brief [RenderStateTest] 불투명 띠: 보통 상태는 Ordinary, 깊이 Always · 블렌드 · 스텐실 비교는 ReadsTarget, 비교 없는 스텐실 쓰기는 StencilWrite 다 */
 SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
 {

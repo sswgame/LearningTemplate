@@ -434,6 +434,25 @@ namespace sw
 
             void report( const string& resource, string&& message ) { Internal::report( _pOutIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
 
+            /** @brief 이 형식에서 예약 리소스가 놓일 자리입니다. `validate` 가 `Count` 를 먼저 거절한다. */
+            const ShaderReservedLocation& findExpectedLocation( const ShaderReservedBinding& reserved ) const
+            {
+                switch ( _targetFormat )
+                {
+                    case RHIBackend::Vulkan:
+                        return reserved._vulkan;
+                    case RHIBackend::OpenGL:
+                        return reserved._opengl;
+                    case RHIBackend::DirectX12:
+                        return reserved._dx12;
+                    case RHIBackend::DirectX11:
+                    case RHIBackend::WebGPU: // 리플렉션이 바인드 그룹 번호를 DX11 레지스터로 되돌린다(`ShaderReflectionData::reflect`)
+                    case RHIBackend::Count:
+                        break;
+                }
+                return reserved._dx11;
+            }
+
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
             void validateReservedBindings( const vector<Internal::ReflectedBinding>& listReflected )
             {
@@ -462,7 +481,7 @@ namespace sw
                         report( reflected._name, string( textBuilder.view() ) );
                     }
 
-                    const ShaderReservedLocation& expected = _bVulkan ? pReserved->_vulkan : ( _bOpenGl ? pReserved->_opengl : ( _bDx12 ? pReserved->_dx12 : pReserved->_dx11 ) );
+                    const ShaderReservedLocation& expected = findExpectedLocation( *pReserved );
                     if ( expected._bDeclared == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -493,7 +512,7 @@ namespace sw
                     return;
                 for ( const ShaderReservedBinding& reserved : reservedBindings() )
                 {
-                    const ShaderReservedLocation& expected      = _bDx12 ? reserved._dx12 : reserved._dx11;
+                    const ShaderReservedLocation& expected      = findExpectedLocation( reserved );
                     const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._space;
                     if ( bSameLocation == false )
                         continue;
@@ -947,9 +966,14 @@ namespace sw
         checks._shaderLabel  = shaderLabel;
         checks._shaderSource = shaderSource;
         checks._targetFormat = targetFormat;
-        checks._bVulkan      = ( targetFormat == RHIBackend::Vulkan );
-        checks._bOpenGl      = ( targetFormat == RHIBackend::OpenGL );
-        checks._bDx12        = ( targetFormat == RHIBackend::DirectX12 );
+        if ( targetFormat == RHIBackend::Count )
+        {
+            checks.report( "", "알 수 없는 셰이더 형식이라 어느 백엔드 계약으로도 검사하지 않았습니다" );
+            return checks._issueCount;
+        }
+        checks._bVulkan = ( targetFormat == RHIBackend::Vulkan );
+        checks._bOpenGl = ( targetFormat == RHIBackend::OpenGL );
+        checks._bDx12   = ( targetFormat == RHIBackend::DirectX12 );
         checks.validateReservedBindings( listReflected );
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );

@@ -4,6 +4,7 @@
 
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -148,10 +149,11 @@ namespace sw
                     planned._offset   = member._offset;
                     planned._size     = member._size;
 
-                    // `g_<Name>Index` 패턴은 명시 값이 없을 때 레지스트리의 bindless 인덱스로 채운다.
-                    // 그 조회 키를 지금 만들어 둔다. 드로우마다 문자열을 자를 이유가 없다.
-                    if ( member._size == sizeof( uint32 ) && member._name.find( "Index" ) != string::npos )
-                        planned._autoIndexKey = hashed_string( canonicalResourceView( static_cast<string_view>( member._name ), true ) );
+                    // `g_<Name>Index` 는 명시 값이 없을 때 레지스트리의 bindless 번호로 채운다. 조회 키는 PSO 마다 한 번 만든다.
+                    // 접미사만 본다. 이름 가운데의 Index(`g_FirstIndexOffset`)는 정규화가 떼지 못해 없는 키를 찾아 0 을 쓴다.
+                    const string_view memberName = static_cast<string_view>( member._name );
+                    if ( member._size == sizeof( uint32 ) && StringUtil::endsWith( memberName, "Index" ) )
+                        planned._autoIndexKey = hashed_string( canonicalResourceView( memberName, true ) );
 
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );

@@ -371,7 +371,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 자동 인덱스 키: 이름에 Index 가 있는 4 바이트 멤버만이고, `g_` 와 끝의 Index 를 뗀 이름이다
+ * @brief [ShaderBindingLayoutTest] 자동 인덱스 키: 이름이 Index 로 끝나는 4 바이트 멤버만이고, `g_` 와 끝의 Index 를 뗀 이름이다
+ * @details 변이: 접미사 대신 부분 문자열로 보면 `g_IndexCount` · `g_FirstIndexOffset` 이 없는 키를 받아 그 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 {
@@ -381,6 +382,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_ShadowMapIndex", 0, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_IndexCount", 4, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_Index", 8, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
 
@@ -392,7 +394,11 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 
     const ShaderEngineCbMember* pCount = Util::findCbMember( layout, "g_IndexCount" );
     SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pCount->_autoIndexKey == Util::name( "IndexCount" ) );
+    SW_EXPECT_TRUE( pCount->_autoIndexKey.empty() );
+
+    const ShaderEngineCbMember* pFirstIndex = Util::findCbMember( layout, "g_FirstIndexOffset" );
+    SW_REQUIRE_NOT_NULL( pFirstIndex );
+    SW_EXPECT_TRUE( pFirstIndex->_autoIndexKey.empty() );
 
     const ShaderEngineCbMember* pOnlyIndex = Util::findCbMember( layout, "g_Index" );
     SW_REQUIRE_NOT_NULL( pOnlyIndex );
@@ -472,6 +478,41 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoin
     other._pixelEntryPoint      = "PSOther";
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( joined, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( split, RHIBackend::Vulkan ) );
     SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( other, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( base, RHIBackend::Vulkan ) );
+}
+
+/**
+ * @brief [ShaderBindingLayoutTest] 키가 빌더의 스택 용량(512 바이트)을 넘어도 끝의 define 까지 키에 든다
+ * @details 변이: 키를 고정 용량에서 자르면 경로가 긴 두 변형이 define 만 달라도 같은 레이아웃을 받아 단언이 진다.
+ */
+SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefinesPastBuilderCapacity )
+{
+    string longPath( 400, 'a' );
+    longPath += ".hlsl";
+    RHIPipelineStateDesc first;
+    first._vertexShaderPath  = longPath;
+    first._pixelShaderPath   = longPath;
+    RHIPipelineStateDesc second = first;
+    first._listShaderDefine  = { "VARIANT=1" };
+    second._listShaderDefine = { "VARIANT=2" };
+    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( first, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( second, RHIBackend::Vulkan ) );
+}
+
+/**
+ * @brief [ShaderBindingLayoutTest] 비운 캐시가 앞서 내준 레이아웃 참조는 캐시 수명 동안 살아 있다(병렬 기록 스레드가 쥔 참조)
+ * @details 변이: `clear` · `invalidateByShaderPath` 가 항목을 바로 해제하면 ASan 이 첫 참조 읽기에서 해제 후 사용을 잡는다.
+ */
+SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
+{
+    ShaderBindingLayoutCache   cache;
+    const RHIPipelineStateDesc desc{};
+    const ShaderBindingLayout& before = cache.getOrBuild( desc, RHIBackend::Vulkan );
+    const IdentityToken        identity = before.getIdentity();
+    cache.clear();
+    SW_EXPECT_TRUE( before.isEmpty() );
+    SW_EXPECT_TRUE( before.getIdentity() == identity );
+    const ShaderBindingLayout& after = cache.getOrBuild( desc, RHIBackend::Vulkan );
+    SW_EXPECT_TRUE( &after != &before );
+    SW_EXPECT_TRUE( after.getIdentity() != identity );
 }
 
 /**
