@@ -27,6 +27,9 @@ namespace sw
     class [[nodiscard]] CatalogReadResult
     {
     public:
+        /** @brief 표를 읽기 전에 멈춘 루트 읽기(루트 속성 · 필수 데이터가 틀림)의 결과입니다. 까닭은 부른 쪽이 문맥에 적는다. 성공은 표 읽기만 만든다. */
+        [[nodiscard]] static constexpr CatalogReadResult makeFailed() { return CatalogReadResult{ 0, 1 }; }
+
         /** @brief 틀린 원소(읽지 못함 · 모르는 이름 · 되풀이 · 빠진 필수 원소)가 없습니다. */
         [[nodiscard]] constexpr bool isClean() const { return _failedCount == 0; }
         /** @brief 로드 성공입니다. 틀린 원소가 없고 세는 원소를 하나 이상 읽었습니다. */

@@ -2,7 +2,7 @@
  * @file XMLElementReadResult.h
  * @brief 원소 아래 자식 원소를 "원소 이름 → 읽기" 표 한 벌로 읽는 형식입니다. 읽는 쪽의 `.cpp` 만 include 합니다.
  * @details 유니티 `[XmlElement]` · 언리얼 `UPROPERTY` 처럼 자식 이름을 칸이나 읽기 함수에 붙인다(`if ( isNamed ) … else if` 사슬을 손으로 적지 않는다).
- *          순회 · 모르는 원소 오류(`Xml.UnknownElement`) · 되풀이 오류(`Xml.RepeatedElement`) · 읽은 수 세기는 여기 한 곳이다.
+ *          순회 · 모르는 원소 오류(`Xml.UnknownElement`) · 되풀이 오류(`Xml.RepeatedElement`) · 빠진 필수 원소 오류(`Xml.RequiredElementMissing`) · 읽은 수 세기는 여기 한 곳이다.
  *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`XMLCatalogReadResult`)를 이 위에 둔다.
  * @code
  *     using Element = XMLElementRow<StyleReader>;
@@ -136,7 +136,7 @@ namespace sw
         }
 
     private:
-        /** @brief 표에 없는 이름의 원소와 두 번 적은 `once` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
+        /** @brief 표에 없는 이름의 원소, 두 번 적은 `once` 원소, 빠진 `required` 원소를 모두 알리고 그 수만큼 실패로 세어 시작합니다. */
         template <typename TReader, typename TValueRead, size_t Count>
         [[nodiscard]] static XMLElementReadResult validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
                                                                  const XMLSourceText& source )
@@ -156,7 +156,12 @@ namespace sw
             }
             for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
             {
-                const XMLNode first  = element._bOnce == SW_TRUE ? element.findFrom( parent.findChild() ) : XMLNode{};
+                const XMLNode first = element._bOnce == SW_TRUE ? element.findFrom( parent.findChild() ) : XMLNode{}; // `required` 줄은 `once` 이기도 하다
+                if ( element._bRequired == SW_TRUE && first.isValid() == false )
+                {
+                    reportMissing( context, source, parent, element._pName );
+                    ++result._failedCount;
+                }
                 const XMLNode second = first ? element.findFrom( first.findNextSibling() ) : XMLNode{};
                 if ( second )
                 {
@@ -183,6 +188,8 @@ namespace sw
          * @details 받는 함수 줄(`accepting`)은 이름이 다른 두 원소가 맞을 수 있어 두 이름을 함께 적는다.
          */
         static void reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& first, const XMLNode& second );
+        /** @brief 반드시 적는 줄의 원소 @p pName 이 @p parent 아래 없다고 @p parent 의 줄로 @p context 에 오류로 적습니다(`Xml.RequiredElementMissing`). */
+        static void reportMissing( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const utf8* pName );
     };
 
     /**
@@ -200,31 +207,37 @@ namespace sw
         const utf8*                 _pName;     ///< 원소 이름. 받는 함수 줄이면 nullptr
         XMLNode::AcceptNameFunction _pfnAccept; ///< 이름 대신 원소를 고르는 함수. 이름 줄이면 nullptr
         ReadFunction                _pRead;
-        uint8                       _bCounted : 1;
-        uint8                       _bOnce    : 1;
-        [[maybe_unused]] uint8      _reserved : 6;
+        uint8                       _bCounted  : 1;
+        uint8                       _bOnce     : 1;
+        uint8                       _bRequired : 1;
+        [[maybe_unused]] uint8      _reserved  : 5;
 
         /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
         template <auto pFirst, auto... listRest>
         [[nodiscard]] static constexpr XMLElementRow of( const utf8* pName )
         {
-            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, 0 };
+            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 이름이 @p pfnAccept 를 지나는 원소를 손 읽기 함수 @p pRead 로 읽는 줄입니다. 이름 줄을 먼저 보므로 표 끝에 둔다. */
         template <auto pRead>
         [[nodiscard]] static constexpr XMLElementRow accepting( XMLNode::AcceptNameFunction pfnAccept )
         {
-            return XMLElementRow{ nullptr, pfnAccept, &readThrough<pRead>, SW_TRUE, SW_FALSE, 0 };
+            return XMLElementRow{ nullptr, pfnAccept, &readThrough<pRead>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 표 앞에서 이미 읽은 원소의 이름입니다. 모르는 원소로 알리지 않고 세지 않습니다. */
         [[nodiscard]] static constexpr XMLElementRow known( const utf8* pName )
         {
-            return XMLElementRow{ pName, nullptr, &readNothing, SW_FALSE, SW_FALSE, 0 };
+            return XMLElementRow{ pName, nullptr, &readNothing, SW_FALSE, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 읽어도 항목 수로 세지 않는 줄입니다(규칙 · 곡선처럼 그것만 있으면 빈 파일인 원소). */
-        [[nodiscard]] constexpr XMLElementRow uncounted() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, SW_FALSE, _bOnce, 0 }; }
+        [[nodiscard]] constexpr XMLElementRow uncounted() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, SW_FALSE, _bOnce, _bRequired, 0 }; }
         /** @brief 한 번만 적는 줄입니다(섹션 하나). 두 번 적으면 표가 오류로 알린다(`Xml.RepeatedElement`). */
-        [[nodiscard]] constexpr XMLElementRow once() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, _bCounted, SW_TRUE, 0 }; }
+        [[nodiscard]] constexpr XMLElementRow once() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, _bCounted, SW_TRUE, _bRequired, 0 }; }
+        /**
+         * @brief 반드시 한 번 적는 줄입니다(규칙 섹션). 없으면 표가 오류로 알리고(`Xml.RequiredElementMissing`) 두 번 적어도 오류다.
+         * @details 값이 데이터에만 있는 섹션이 빠진 파일이 C++ 기본값으로 열리지 않게 한다. 카탈로그마다 `_rulesCount` 를 세던 손 검사를 대신한다. 이름 줄에만 쓴다.
+         */
+        [[nodiscard]] constexpr XMLElementRow required() const { return XMLElementRow{ _pName, _pfnAccept, _pRead, _bCounted, SW_TRUE, SW_TRUE, 0 }; }
 
         /** @brief 이름 @p pName 의 원소가 이 줄의 것이면 true 입니다. 이름 줄은 `XMLNode::isSameName` 으로 비교한다. */
         [[nodiscard]] bool isRowElement( const utf8* pName ) const { return _pName != nullptr ? XMLNode::isSameName( pName, _pName ) : _pfnAccept( pName ); }
