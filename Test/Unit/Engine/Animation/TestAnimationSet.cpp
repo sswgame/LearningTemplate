@@ -135,7 +135,7 @@ SW_TEST_CASE( AnimationSetTest, ChildRemovesAndReplacesBaseLines )
 }
 
 /**
- * @brief [AnimationSetTest] 바탕 사슬이 돌면 공통 상속이 오류로 멈추고, `set` 사슬이 돌면 깊이 상한에서 멈춘다
+ * @brief [AnimationSetTest] 바탕 사슬이 돌면 공통 상속이 오류로 멈추고, `set` 사슬이 돌면 읽는 중인 파일을 다시 여는 자리에서 멈춘다
  */
 SW_TEST_CASE( AnimationSetTest, LoopsStopWithAnError )
 {
@@ -151,6 +151,69 @@ SW_TEST_CASE( AnimationSetTest, LoopsStopWithAnError )
     StringBuilder<constant::buffer::kMax256> setXML;
     setXML.appendFormat( "<AnimationSet formatVersion=\"0\"><clip name=\"a\" set=\"%#\"/></AnimationSet>", selfSet );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "setloop.animset.xml" ), setXML.view() ).has_value() );
-    SW_EXPECT_LOG( "AnimationSet.ChainTooDeep" );
+    SW_EXPECT_LOG( "AnimationSet.ChainLoop" );
     SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).view() ).snapshot() == nullptr );
+}
+
+/**
+ * @brief [AnimationSetTest] 줄마다 같은 셋을 빌려도 그 셋은 한 번만 읽는다. 층마다 여섯 줄 · 일곱 층이면 다시 읽을 때 6^7 번이다
+ */
+SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
+{
+    const test::ScopedScratchDomain domain;
+    constexpr uint32                kLayerCount = 7;
+    constexpr uint32                kLineCount  = 6;
+    StringBuilder<constant::buffer::kMax64> leafName;
+    leafName.appendFormat( "layer%#.animset.xml", kLayerCount );
+    AnimationSet leaf;
+    for ( uint32 line = 0; line < kLineCount; ++line )
+    {
+        StringBuilder<constant::buffer::kMax64> clipName;
+        clipName.appendFormat( "c%#", line );
+        leaf.setClip( clipName.view(), "common/models/_shared/clips/aaaa.animclip" );
+    }
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( leafName.c_str() ), leaf.saveToString() ).has_value() );
+    for ( uint32 layer = kLayerCount; layer-- > 0; )
+    {
+        StringBuilder<constant::buffer::kMax64> nextName;
+        nextName.appendFormat( "layer%#.animset.xml", layer + 1 );
+        const string                            nextID = test::ScopedScratchDomain::makeID( nextName.c_str() ).str();
+        StringBuilder<constant::buffer::kMax4096> xml;
+        xml.append( "<AnimationSet formatVersion=\"0\">" );
+        for ( uint32 line = 0; line < kLineCount; ++line )
+        {
+            xml.appendFormat( "<clip name=\"c%#\" set=\"%#\"/>", line, nextID );
+        }
+        xml.append( "</AnimationSet>" );
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "layer%#.animset.xml", layer );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( name.c_str() ), xml.view() ).has_value() );
+    }
+    const SharedAssetRef<AnimationSet> root = SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "layer0.animset.xml" ).view() );
+    const shared_ptr<const AnimationSet> pRoot = root.snapshot();
+    SW_REQUIRE_TRUE( pRoot != nullptr );
+    SW_EXPECT_EQUAL( size_t{ kLineCount }, pRoot->getEntries().size() );
+}
+
+/**
+ * @brief [AnimationSetTest] 한 셋이 `set` 으로 여는 서로 다른 파일 수에 상한이 있다
+ */
+SW_TEST_CASE( AnimationSetTest, TooManyChainedSetsStopWithAnError )
+{
+    const test::ScopedScratchDomain          domain;
+    StringBuilder<constant::buffer::kMax4096> xml;
+    xml.append( "<AnimationSet formatVersion=\"0\">" );
+    for ( uint32 index = 0; index <= AnimationSet::kMaxChainedSets; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> name;
+        name.appendFormat( "part%#.animset.xml", index );
+        AnimationSet part;
+        part.setClip( "a", "common/models/_shared/clips/aaaa.animclip" );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( name.c_str() ), part.saveToString() ).has_value() );
+        xml.appendFormat( "<clip name=\"c%#\" set=\"%#\" source=\"a\"/>", index, test::ScopedScratchDomain::makeID( name.c_str() ).str() );
+    }
+    xml.append( "</AnimationSet>" );
+    AnimationSet animationSet;
+    SW_EXPECT_LOG( "AnimationSet.TooManyChainedSets" );
+    SW_EXPECT_FALSE( animationSet.loadFromDetachedText( xml.view(), "<test>" ) );
 }
