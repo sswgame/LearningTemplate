@@ -26,14 +26,20 @@ namespace sw
         /** @brief 노드 하나의 이름 · 입력 규칙 · 값 · 클립을 검사합니다. */
         void validateAudioGraphNode( const AudioGraphDef& def, size_t nodeIndex, ValidationContext& context )
         {
-            const AudioGraphNodeDef&      node     = def._listNode[nodeIndex];
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-            const utf8*                   pName    = node._name.c_str();
+            const AudioGraphNodeDef& node  = def._listNode[nodeIndex];
+            const utf8*              pName = node._name.c_str();
             if ( node._name.empty() )
             {
                 context.addError( "AudioGraphDef.NodeNoName", "node %# has no name", nodeIndex );
                 return;
             }
+            // 리플렉션 읽기는 표식 열거자(`Count`)도 받는다. 종류 표에 없는 칸이라 표를 보기 전에 거른다.
+            if ( node._type >= AudioGraphNodeKind::Count )
+            {
+                context.addError( "AudioGraphDef.NodeUnknownType", "node '%#' has no node type (_type)", pName );
+                return;
+            }
+            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
             for ( size_t otherIndex = nodeIndex + 1; otherIndex < def._listNode.size(); ++otherIndex )
             {
                 if ( def._listNode[otherIndex]._name == node._name )

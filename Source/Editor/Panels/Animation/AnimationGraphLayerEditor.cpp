@@ -443,8 +443,7 @@ namespace sw::editor
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
             {
-                AnimationBoneMaskEntry entry = inoutMask._listEntry.back();
-                inoutMask._listEntry.push_back( entry );
+                AnimationGraphLayerEditModel::addMaskEntry( inoutMask );
                 pInoutEdit = "Edit Bone Mask";
             }
             EditorAutomationMarks::record( "animationGraph.mask.addBone" );

@@ -46,6 +46,19 @@ SW_TEST_CASE( AnimationGraphLayerEditModelTest, MaskInUseIsNotRemoved )
     SW_EXPECT_FALSE( AnimationGraphLayerEditModel::removeMask( graph, 0 ) );
 }
 
+// 항목이 빈 마스크(Undo 로 되살린 깨진 마스크)에서 마지막 항목을 베끼면 정의되지 않은 동작이다.
+SW_TEST_CASE( AnimationGraphLayerEditModelTest, AddEntryToEmptyMaskStartsWithTheRootBone )
+{
+    AnimationBoneMaskDef mask;
+    AnimationGraphLayerEditModel::addMaskEntry( mask );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, mask._listEntry.size() );
+    SW_EXPECT_TRUE( mask._listEntry[0]._bone == hashed_string( "spine" ) );
+    mask._listEntry[0]._weight = 0.25f;
+    AnimationGraphLayerEditModel::addMaskEntry( mask );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, mask._listEntry.size() );
+    SW_EXPECT_NEAR( 0.25f, mask._listEntry[1]._weight, 1e-6f );
+}
+
 SW_TEST_CASE( AnimationGraphLayerEditModelTest, EmptyPresetEmbedsTheEntries )
 {
     AnimationBoneMaskDef mask;

@@ -601,6 +601,36 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
     SW_EXPECT_FALSE( document.getError().empty() );
 }
 
+// 적은 보간은 모든 열거자가 그대로 읽힌다. 읽기가 `Constant` · `Linear` 만 알면 `Cubic` · `Eased` 를 적은 키가 기본 보간으로 읽힌다.
+SW_TEST_CASE( CatalogCurveModelTest, EveryInterpolationRoundTrips )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
+    const int32 size = Util::findElement( document.getParsed(), "_size" ).value();
+
+    FloatCurve edited;
+    (void)edited.addKey( 0.0f, 1.0f, CurveInterpolation::Eased );
+    (void)edited.addKey( 1.0f, 2.0f, CurveInterpolation::Linear );
+    (void)edited.addKey( 2.0f, 3.0f, CurveInterpolation::Constant );
+    SW_REQUIRE_TRUE( CatalogCurve::applyEditedCurve( document, size, edited ) );
+
+    vector<CatalogCurve> listCurve;
+    CatalogCurve::collectCurves( document.getParsed(), document.getParsed().getRootIndex(), listCurve );
+    const CatalogCurve* pSize = nullptr;
+    for ( const CatalogCurve& curve : listCurve )
+    {
+        if ( curve._channel == "_size" )
+            pSize = &curve;
+    }
+    SW_REQUIRE_NOT_NULL( pSize );
+    const FloatCurve readBack = CatalogCurve::makeFloatCurve( *pSize );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, readBack._listKey.size() );
+    SW_EXPECT_TRUE( readBack._listKey[0]._interpolation == CurveInterpolation::Eased );
+    SW_EXPECT_TRUE( readBack._listKey[1]._interpolation == CurveInterpolation::Linear );
+    SW_EXPECT_TRUE( readBack._listKey[2]._interpolation == CurveInterpolation::Constant );
+}
+
 // 빈 채널에 키를 더하면 `_listKey` 와 키 두 원소가 생기지만 되돌리기는 한 번이다 — 빈 목록이 남지 않는다.
 SW_TEST_CASE( CatalogCurveModelTest, AddKeyIsOneUndoStep )
 {

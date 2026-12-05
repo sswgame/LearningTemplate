@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Path/AbsolutePath.h"
@@ -324,10 +325,10 @@ namespace sw::editor
 
         // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다.
         vector<EditorGraphNodeKind> listKind;
-        for ( uint32 typeIndex = 0; typeIndex <= static_cast<uint32>( AudioGraphNodeKind::Gain ); ++typeIndex )
+        for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
         {
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( static_cast<AudioGraphNodeKind>( typeIndex ) );
-            listKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", typeIndex } );
+            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
+            listKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};

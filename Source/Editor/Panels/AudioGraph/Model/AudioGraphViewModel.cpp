@@ -422,8 +422,7 @@ namespace sw::editor
             const uint32 row     = listRowCount[depth]++;
             node._editorPosition = float2{ static_cast<float32>( depth ) * kLayoutColumnWidth, static_cast<float32>( row ) * kLayoutRowHeight };
         }
-        // 모두 원점이면 다음에 다시 놓이므로 첫 노드를 한 칸 띄운다(원점 하나가 "놓지 않음" 으로 읽히지 않게).
-        inoutDef._listNode[listOrder.front()]._editorPosition._y += 1.0f;
+        // 배치가 그래프만으로 정해지므로 모두 원점으로 남는 그래프(노드 하나)는 다음에 다시 놓여도 같은 자리다. 첫 노드를 띄우는 표시는 두지 않는다.
         return true;
     }
 } // namespace sw::editor

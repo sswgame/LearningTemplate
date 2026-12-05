@@ -38,6 +38,8 @@ namespace sw::editor
         static int32 moveLayer( AnimationGraphAsset& inoutGraph, int32 index, int32 step );
         /** @brief 새 마스크(`spine` 과 그 자손)를 끝에 더하고 그 번호를 돌려줍니다. */
         static int32 addMask( AnimationGraphAsset& inoutGraph );
+        /** @brief 마지막 항목의 사본을 마스크 끝에 더합니다. 항목이 없으면(Undo 로 되살린 깨진 마스크) 새 마스크의 첫 항목을 더합니다. */
+        static void addMaskEntry( AnimationBoneMaskDef& inoutMask );
         /** @brief 그 마스크를 쓰는 첫 레이어입니다. 없으면 nullptr 입니다. */
         static const AnimationGraphLayerDef* findLayerUsingMask( const AnimationGraphAsset& graph, const hashed_string& maskName );
         /** @brief 마스크를 지웁니다. 레이어가 쓰는 마스크는 저장한 그래프가 로드 오류가 되므로 지우지 않고 false 입니다. */

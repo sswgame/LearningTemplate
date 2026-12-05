@@ -531,9 +531,10 @@ namespace sw::editor
 
     void AnimationGraphPanel::trackCanvasSelection()
     {
-        constexpr int32 kMaxSelection = 16;
-        ed::NodeId      arrNode[kMaxSelection];
-        const int32     nodeCount = ed::GetSelectedNodes( arrNode, kMaxSelection );
+        // 선택 수만큼 받는다(노드 · 링크를 함께 세니 노드 수보다 크거나 같다). 고정 배열이면 넘친 선택이 말없이 빠진다.
+        vector<ed::NodeId> listNode( static_cast<size_t>( ed::GetSelectedObjectCount() ) );
+        const int32        nodeCount = listNode.empty() ? 0 : ed::GetSelectedNodes( listNode.data(), static_cast<int32>( listNode.size() ) );
+        const ed::NodeId*  arrNode   = listNode.data();
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
         vector<uint32> listNow;
         for ( int32 index = 0; index < nodeCount; ++index )

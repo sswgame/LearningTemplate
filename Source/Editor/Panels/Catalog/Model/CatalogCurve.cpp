@@ -183,10 +183,9 @@ namespace sw::editor
             FloatCurveKey converted;
             converted._time  = key._time;
             converted._value = key._value;
-            if ( key._interpolation == "Constant" )
-                converted._interpolation = CurveInterpolation::Constant;
-            else if ( key._interpolation == "Linear" )
-                converted._interpolation = CurveInterpolation::Linear;
+            // 쓰기(`applyEditedCurve`)와 같은 리플렉션 열거자 이름으로 읽는다. 칸이 없거나 모르는 이름이면 키의 기본 보간이다.
+            if ( const optional<CurveInterpolation> interpolation = tryParseEnum<CurveInterpolation>( key._interpolation ) )
+                converted._interpolation = *interpolation;
             result._listKey.push_back( converted );
         }
         result.sortAndComputeAutoTangents();

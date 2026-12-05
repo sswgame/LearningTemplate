@@ -58,17 +58,27 @@ namespace sw::editor
 
     int32 AnimationGraphLayerEditModel::addMask( AnimationGraphAsset& inoutGraph )
     {
-        using Internal = AnimationGraphLayerEditModelInternal;
-        AnimationBoneMaskDef   mask{};
-        AnimationBoneMaskEntry entry{};
-        entry._bone   = hashed_string( Internal::kNewMaskRootBone );
-        entry._weight = 1.0f;
-        mask._name    = hashed_string( EditorNaming::makeUnique( "Mask", "", [&inoutGraph]( string_view name )
-           { return inoutGraph.findBoneMask( hashed_string( name ) ) != nullptr; } )
-                                           .c_str() );
-        mask._listEntry.push_back( entry );
+        AnimationBoneMaskDef mask{};
+        mask._name = hashed_string( EditorNaming::makeUnique( "Mask", "", [&inoutGraph]( string_view name )
+        { return inoutGraph.findBoneMask( hashed_string( name ) ) != nullptr; } )
+                                        .c_str() );
+        addMaskEntry( mask );
         inoutGraph._listBoneMask.push_back( std::move( mask ) );
         return static_cast<int32>( inoutGraph._listBoneMask.size() ) - 1;
+    }
+
+    void AnimationGraphLayerEditModel::addMaskEntry( AnimationBoneMaskDef& inoutMask )
+    {
+        if ( inoutMask._listEntry.empty() == false )
+        {
+            const AnimationBoneMaskEntry last = inoutMask._listEntry.back(); // push_back 이 저장소를 옮길 수 있어 값으로 먼저 뜬다
+            inoutMask._listEntry.push_back( last );
+            return;
+        }
+        AnimationBoneMaskEntry entry{};
+        entry._bone   = hashed_string( AnimationGraphLayerEditModelInternal::kNewMaskRootBone );
+        entry._weight = 1.0f;
+        inoutMask._listEntry.push_back( entry );
     }
 
     const AnimationGraphLayerDef* AnimationGraphLayerEditModel::findLayerUsingMask( const AnimationGraphAsset& graph, const hashed_string& maskName )

@@ -161,6 +161,8 @@ namespace sw::editor
          * @return 새 노드의 이름입니다(원본 순서).
          */
         static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
+        /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. 같은 그래프는 늘 같은 자리에 놓는다. */
+        static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 
     private:
         ToolAssetLoadResult readDocument( string_view path, AudioGraphDef& outStaged, string& outStatus ) const override;
@@ -199,8 +201,6 @@ namespace sw::editor
         [[nodiscard]] static bool removeNode( AudioGraphDef& inoutDef, uint32 nodeIndex );
         /** @brief 노드 이름이 @p oldName 에서 @p newName 으로 바뀌었을 때 다른 노드의 입력과 그래프 출력의 이름을 함께 바꿉니다(속성 그리드에서 이름을 고친 뒤). */
         static void replaceNodeReferences( AudioGraphDef& inoutDef, const hashed_string& oldName, const hashed_string& newName );
-        /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. */
-        static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 
     private:
         AudioGraphDef               _editGraph;                ///< 고치는 중인 그래프 사본(파일에서 읽음)

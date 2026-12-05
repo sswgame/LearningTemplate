@@ -4,6 +4,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/AudioGraph/Model/AudioGraphViewModel.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -59,4 +61,39 @@ SW_TEST_CASE( AudioGraphViewModelTest, DuplicateKeepsInnerInputsOnly )
     SW_EXPECT_TRUE( gainCopy._listInput[0] == listNew[0] );
     SW_EXPECT_NEAR( 240.0f, gainCopy._editorPosition._x, 1e-4f );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), def._listNode[gainIndex]._listInput.size() ); // 원본은 그대로
+}
+
+/** @brief [AudioGraphViewModelTest] 처음 배치는 그래프만으로 정해진다 — 첫 노드는 원점 그대로이고, 한 번 놓은 그래프는 다시 놓지 않는다 */
+SW_TEST_CASE( AudioGraphViewModelTest, LayoutKeepsTheFirstNodeAtTheOrigin )
+{
+    AudioGraphDef def;
+    uint32        sineIndex = 0;
+    uint32        gainIndex = 0;
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Gain, float2{ 0.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
+
+    SW_REQUIRE_TRUE( AudioGraphViewModel::layoutIfUnplaced( def ) );
+    SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, def._listNode[sineIndex]._editorPosition._y, 1e-6f );
+    SW_EXPECT_TRUE( def._listNode[gainIndex]._editorPosition._x > 0.0f );
+    SW_EXPECT_FALSE( AudioGraphViewModel::layoutIfUnplaced( def ) );
+}
+
+/** @brief [AudioGraphViewModelTest] 표식 열거자 `Count` 는 노드 종류가 아니다 — 종류 표를 넘어 읽기 전에 검사가 거절한다 */
+SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
+{
+    AudioGraphDef def;
+    uint32        sineIndex = 0;
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    def._output          = def._listNode[sineIndex]._name;
+    def._durationSeconds = Duration::fromSeconds( 1 );
+    ValidationContext validContext;
+    def.validate( validContext );
+    SW_EXPECT_FALSE( validContext.hasError() );
+
+    def._listNode[sineIndex]._type = AudioGraphNodeKind::Count;
+    ValidationContext context;
+    def.validate( context );
+    SW_EXPECT_EQUAL( 1u, context.countWithLogID( "AudioGraphDef.NodeUnknownType" ) );
 }
