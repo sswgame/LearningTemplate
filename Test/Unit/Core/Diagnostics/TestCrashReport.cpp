@@ -173,7 +173,7 @@ SW_TEST_CASE( CrashReportTest, EveryEngineContextKeyFitsTheTable )
     {
         store.set( pKey, "value" );
     }
-    SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( CrashContextTable::kArrEngineKey ) / sizeof( CrashContextTable::kArrEngineKey[0] ) ), store._entryCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( CrashContextTable::kArrEngineKey ) / sizeof( CrashContextTable::kArrEngineKey[0] ) ), store.getEntryCount() );
 }
 
 /**
