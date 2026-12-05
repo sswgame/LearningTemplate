@@ -101,6 +101,28 @@ namespace sw
             }
             return UnpackLayout::None;
         }
+
+        /** @brief 그 방법이 한 픽셀에서 읽는 바이트 수입니다. */
+        constexpr uint32 getMinBytesPerPixel( UnpackLayout unpackLayout )
+        {
+            switch ( unpackLayout )
+            {
+                case UnpackLayout::None:
+                case UnpackLayout::GrayByte:
+                    return 1;
+                case UnpackLayout::RawBytes:
+                    return 3;
+                case UnpackLayout::GrayFloat:
+                case UnpackLayout::Octahedral:
+                case UnpackLayout::RGBA8:
+                case UnpackLayout::BGRA8:
+                case UnpackLayout::RGB10A2:
+                    return 4;
+                case UnpackLayout::Half4:
+                    return 6;
+            }
+            return 4;
+        }
     } // namespace
 } // namespace sw
 
@@ -110,61 +132,18 @@ namespace sw
     {
         const uint32       bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
         const UnpackLayout unpackLayout  = findUnpackLayout( format );
-        // 단일 채널(깊이 읽기 레이아웃 R32_FLOAT, 마스크 R8)은 회색으로 푼다. 세 채널에 같은 값이다.
-        const bool bGrayFloat = ( unpackLayout == UnpackLayout::GrayFloat );
-        const bool bGrayByte  = ( unpackLayout == UnpackLayout::GrayByte );
-        if ( bGrayFloat || bGrayByte )
-        {
-            outRGBABytes.clear();
-            outRGBABytes.reserve( static_cast<size_t>( layout._width ) * layout._height * 4 );
-            for ( uint32 row = 0; row < layout._height; ++row )
-            {
-                const uint8* pRow = bytes.data() + static_cast<size_t>( row ) * layout._rowBytes;
-                for ( uint32 column = 0; column < layout._width; ++column )
-                {
-                    const uint8* pPixel = pRow + static_cast<size_t>( column ) * bytesPerPixel;
-                    uint8        gray   = pPixel[0];
-                    if ( bGrayFloat )
-                    {
-                        float32 value = 0.0f;
-                        Memory::copy( &value, pPixel, sizeof( value ) );
-                        gray = unorm8::fromFloat( value ).getRaw();
-                    }
-                    outRGBABytes.push_back( gray );
-                    outRGBABytes.push_back( gray );
-                    outRGBABytes.push_back( gray );
-                    outRGBABytes.push_back( 255 );
-                }
-            }
-            return true;
-        }
-        if ( unpackLayout == UnpackLayout::Octahedral )
-        {
-            // G버퍼 법선(옥타헤드럴 좌표) — 방향으로 풀어 `xyz * 0.5 + 0.5` 색으로 낸다(옛 첨부가 담던 값과 같은 모양).
-            outRGBABytes.clear();
-            outRGBABytes.reserve( static_cast<size_t>( layout._width ) * layout._height * 4 );
-            for ( uint32 row = 0; row < layout._height; ++row )
-            {
-                const uint8* pRow = bytes.data() + static_cast<size_t>( row ) * layout._rowBytes;
-                for ( uint32 column = 0; column < layout._width; ++column )
-                {
-                    int16 arrCoordinate[2]{};
-                    Memory::copy( arrCoordinate, pRow + static_cast<size_t>( column ) * bytesPerPixel, sizeof( arrCoordinate ) );
-                    const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
-                    outRGBABytes.push_back( unorm8::fromFloat( direction._x * 0.5f + 0.5f ).getRaw() );
-                    outRGBABytes.push_back( unorm8::fromFloat( direction._y * 0.5f + 0.5f ).getRaw() );
-                    outRGBABytes.push_back( unorm8::fromFloat( direction._z * 0.5f + 0.5f ).getRaw() );
-                    outRGBABytes.push_back( 255 );
-                }
-            }
-            return true;
-        }
-        if ( unpackLayout == UnpackLayout::None || bytesPerPixel < 3 )
+        if ( unpackLayout == UnpackLayout::None || bytesPerPixel < getMinBytesPerPixel( unpackLayout ) )
             return false;
-        const bool bHalf    = ( unpackLayout == UnpackLayout::Half4 );
-        const bool bBgra    = ( unpackLayout == UnpackLayout::BGRA8 );
-        const bool bRGB10A2 = ( unpackLayout == UnpackLayout::RGB10A2 );
-        // 크기를 한 번 잡고 포인터로 쓴다 - 픽셀마다 push_back 네 번은 Debug 의 검사 반복자로 1600x900 한 장에 0.25 초였다(편집기 UI 캡처가 장마다 푼다).
+        // 읽어 온 바이트가 행 간격 · 크기만큼 있어야 한다. 마지막 행은 행 간격의 남는 자리가 없어도 된다.
+        const size_t pixelRowBytes = static_cast<size_t>( layout._width ) * bytesPerPixel;
+        const bool   bEmpty        = layout._width == 0 || layout._height == 0;
+        const bool   bShort        = bEmpty == false && ( layout._rowBytes < pixelRowBytes ||
+                                                 bytes.size() < static_cast<size_t>( layout._height - 1 ) * layout._rowBytes + pixelRowBytes );
+        if ( bShort )
+            return false;
+
+        // 크기를 한 번 잡고 포인터로 쓴다. 픽셀마다 push_back 네 번은 Debug 의 검사 반복자로 1600x900 한 장에 0.25 초였다(편집기 UI 캡처가 장마다 푼다).
+        // 원본 바이트는 정렬을 보장하지 않으므로 여러 바이트 값은 Memory::copy 로 읽는다.
         outRGBABytes.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
         uint8* pOut = outRGBABytes.data();
         for ( uint32 row = 0; row < layout._height; ++row )
@@ -173,28 +152,67 @@ namespace sw
             for ( uint32 column = 0; column < layout._width; ++column, pOut += 4 )
             {
                 const uint8* pPixel = pRow + static_cast<size_t>( column ) * bytesPerPixel;
-                if ( bHalf )
+                switch ( unpackLayout )
                 {
-                    const uint16* pHalf = reinterpret_cast<const uint16*>( pPixel );
-                    for ( uint32 channel = 0; channel < 3; ++channel )
+                    case UnpackLayout::GrayFloat:
                     {
-                        pOut[channel] = FrameRendererUtil::halfToUnorm8( pHalf[channel] );
+                        float32 value = 0.0f;
+                        Memory::copy( &value, pPixel, sizeof( value ) );
+                        pOut[0] = pOut[1] = pOut[2] = unorm8::fromFloat( value ).getRaw();
+                        break;
                     }
-                }
-                else if ( bRGB10A2 )
-                {
-                    uint32 packed = 0;
-                    Memory::copy( &packed, pPixel, sizeof( packed ) );
-                    const float4 color = RGB10A2::fromPacked( packed ).toFloat4();
-                    pOut[0]            = unorm8::fromFloat( color._x ).getRaw();
-                    pOut[1]            = unorm8::fromFloat( color._y ).getRaw();
-                    pOut[2]            = unorm8::fromFloat( color._z ).getRaw();
-                }
-                else
-                {
-                    pOut[0] = bBgra ? pPixel[2] : pPixel[0];
-                    pOut[1] = pPixel[1];
-                    pOut[2] = bBgra ? pPixel[0] : pPixel[2];
+                    case UnpackLayout::GrayByte:
+                    {
+                        pOut[0] = pOut[1] = pOut[2] = pPixel[0];
+                        break;
+                    }
+                    case UnpackLayout::Octahedral:
+                    {
+                        // G버퍼 법선(옥타헤드럴 좌표)은 방향으로 풀어 `xyz * 0.5 + 0.5` 색으로 낸다.
+                        int16 arrCoordinate[2]{};
+                        Memory::copy( arrCoordinate, pPixel, sizeof( arrCoordinate ) );
+                        const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
+                        pOut[0]                = unorm8::fromFloat( direction._x * 0.5f + 0.5f ).getRaw();
+                        pOut[1]                = unorm8::fromFloat( direction._y * 0.5f + 0.5f ).getRaw();
+                        pOut[2]                = unorm8::fromFloat( direction._z * 0.5f + 0.5f ).getRaw();
+                        break;
+                    }
+                    case UnpackLayout::Half4:
+                    {
+                        uint16 arrHalf[3]{};
+                        Memory::copy( arrHalf, pPixel, sizeof( arrHalf ) );
+                        for ( uint32 channel = 0; channel < 3; ++channel )
+                        {
+                            pOut[channel] = FrameRendererUtil::halfToUnorm8( arrHalf[channel] );
+                        }
+                        break;
+                    }
+                    case UnpackLayout::RGB10A2:
+                    {
+                        uint32 packed = 0;
+                        Memory::copy( &packed, pPixel, sizeof( packed ) );
+                        const float4 color = RGB10A2::fromPacked( packed ).toFloat4();
+                        pOut[0]            = unorm8::fromFloat( color._x ).getRaw();
+                        pOut[1]            = unorm8::fromFloat( color._y ).getRaw();
+                        pOut[2]            = unorm8::fromFloat( color._z ).getRaw();
+                        break;
+                    }
+                    case UnpackLayout::BGRA8:
+                    {
+                        pOut[0] = pPixel[2];
+                        pOut[1] = pPixel[1];
+                        pOut[2] = pPixel[0];
+                        break;
+                    }
+                    case UnpackLayout::RGBA8:
+                    case UnpackLayout::RawBytes:
+                    case UnpackLayout::None:
+                    {
+                        pOut[0] = pPixel[0];
+                        pOut[1] = pPixel[1];
+                        pOut[2] = pPixel[2];
+                        break;
+                    }
                 }
                 pOut[3] = 255;
             }

@@ -135,14 +135,16 @@ namespace sw
 
     void CanvasGlyphAtlasTexture::applyUpload( const GlyphAtlasUpload& upload )
     {
-        const uint32 pageSize   = upload._pageSize;
+        const uint32 pageSize = upload._pageSize;
+        // 페이지 번호 · 한 변은 아틀라스 모양(`GlyphAtlasLayout`)의 상한 안이어야 한다. 아니면 패킷 값 하나로 미러가 페이지 수만 개까지 는다.
+        const bool   bLayout    = upload._page < GlyphAtlasLayout::kMaxPageCount && GlyphAtlasLayout::kMinPageSize <= pageSize && pageSize <= GlyphAtlasLayout::kMaxPageSize;
         const bool   bInside    = static_cast<uint32>( upload._x ) + upload._width <= pageSize && static_cast<uint32>( upload._y ) + upload._height <= pageSize;
         const size_t texelBytes = upload._bytesPerTexel;
         const bool   bComplete  = texelBytes > 0 && upload._bytes.size() >= static_cast<size_t>( upload._width ) * upload._height * texelBytes;
-        if ( bInside == false || bComplete == false )
+        if ( bLayout == false || bInside == false || bComplete == false )
         {
-            SW_LOG_ERROR_ID( "Canvas.GlyphAtlasUploadX", "Glyph atlas upload (%#,%# %#x%#) on page %# is outside the page or short of bytes - skipped", upload._x, upload._y, upload._width,
-                             upload._height, upload._page );
+            SW_LOG_ERROR_ID( "Canvas.GlyphAtlasUploadX", "Glyph atlas upload (%#,%# %#x%#) on page %# (page size %#) is outside the atlas layout or page, or short of bytes - skipped", upload._x,
+                             upload._y, upload._width, upload._height, upload._page, pageSize );
             return;
         }
         if ( _listPage.size() <= upload._page )

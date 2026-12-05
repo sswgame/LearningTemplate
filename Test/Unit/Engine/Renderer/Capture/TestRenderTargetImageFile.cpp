@@ -29,3 +29,26 @@ SW_TEST_CASE( RenderTargetImageFileTest, RGB10A2UnpacksChannelsTo8Bit )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rgba[2] ) );
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( rgba[3] ) );
 }
+
+/**
+ * @brief [RenderTargetImageFileTest] 읽어 온 바이트가 행 간격 × 높이보다 짧으면 풀지 않고 false 다(회색 · 색 경로 모두)
+ * @details 변이: 크기를 보지 않으면 마지막 행에서 버퍼 밖을 읽는다. 행 간격이 한 행 픽셀보다 좁은 레이아웃도 거절한다.
+ */
+SW_TEST_CASE( RenderTargetImageFileTest, ShortBytesAreRejected )
+{
+    RHITextureMipSpan layout{};
+    layout._width    = 2;
+    layout._height   = 2;
+    layout._rowBytes = 8;
+    const vector<uint8> shortBytes( 8 + 7 ); // 마지막 행이 한 바이트 모자란다
+    vector<uint8>       rgba;
+    SW_EXPECT_FALSE( RenderTargetImageFile::unpackRGBA8( shortBytes, layout, RHIFormat::R8G8B8A8_UNORM, rgba ) );
+    SW_EXPECT_FALSE( RenderTargetImageFile::unpackRGBA8( shortBytes, layout, RHIFormat::R32_FLOAT, rgba ) );
+
+    const vector<uint8> fullBytes( 8 + 8, uint8{ 7 } );
+    SW_EXPECT_TRUE( RenderTargetImageFile::unpackRGBA8( fullBytes, layout, RHIFormat::R8G8B8A8_UNORM, rgba ) );
+    SW_EXPECT_EQUAL( size_t{ 16 }, rgba.size() );
+
+    layout._rowBytes = 4; // 한 행 픽셀(8 바이트)보다 좁다
+    SW_EXPECT_FALSE( RenderTargetImageFile::unpackRGBA8( fullBytes, layout, RHIFormat::R8G8B8A8_UNORM, rgba ) );
+}

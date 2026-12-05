@@ -19,6 +19,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileNameArena.h"
 
 namespace sw
 {
@@ -32,42 +33,14 @@ namespace sw
             static mutex           s_siteMutex;
             static ProfileZoneSite s_arrSite[ProfilerBackend::kMaxZoneSite];
             static uint32          s_siteCount;
-            static utf8            s_arrNameArena[ProfilerBackend::kNameArenaBytes];
-            static uint32          s_nameArenaUsed;
+            /** @brief 지점 · 그래프 이름 저장소입니다(`s_siteMutex` 를 잡고 쓴다). */
+            static ProfileNameArena<ProfilerBackend::kNameArenaBytes> s_nameArena;
 
-            /**
-             * @brief 이름을 저장소에 복사합니다. 같은 문자열이 이미 있으면 그 주소입니다(`s_siteMutex` 를 잡고 부른다).
-             * @details 같은 문자열 찾기는 저장소 전체를 훑는다 — 지점 수백 개 · 한 번씩이라 문제가 되지 않는다.
-             */
-            static const utf8* internLocked( const utf8* pText )
-            {
-                // 없는 문자열은 빈 문자열로 둔다 — 외부 출력(Tracy)은 함수 · 파일 칸을 nullptr 검사 없이 문자열로 읽는다.
-                if ( pText == nullptr )
-                    pText = "";
-                const size_t length = std::strlen( pText );
-                uint32       cursor = 0;
-                while ( cursor < s_nameArenaUsed )
-                {
-                    const utf8*  pExisting      = &s_arrNameArena[cursor];
-                    const size_t existingLength = std::strlen( pExisting );
-                    if ( existingLength == length && std::memcmp( pExisting, pText, length ) == 0 )
-                        return pExisting;
-                    cursor += static_cast<uint32>( existingLength ) + 1u;
-                }
-                if ( s_nameArenaUsed + length + 1u > ProfilerBackend::kNameArenaBytes )
-                    return nullptr;
-                utf8* pCopy = &s_arrNameArena[s_nameArenaUsed];
-                Memory::copy( pCopy, pText, length );
-                pCopy[length] = '\0';
-                s_nameArenaUsed += static_cast<uint32>( length ) + 1u;
-                return pCopy;
-            }
-
-            /** @brief 파일 경로를 `Source/` 부터 자릅니다. 절대 경로는 기계마다 다르고 길다. 없으면 그대로입니다. */
+            /** @brief 파일 경로를 `Source/` 부터 자릅니다. 절대 경로는 기계마다 다르고 길다. `Source/` 가 없으면 그대로, nullptr 면 빈 문자열입니다(저장소가 담는 꼴과 같게). */
             static const utf8* trimSourcePath( const utf8* pFile )
             {
                 if ( pFile == nullptr )
-                    return nullptr;
+                    return "";
                 for ( const utf8* pCursor = pFile; *pCursor != '\0'; ++pCursor )
                 {
                     const bool bSeparator         = ( pCursor == pFile ) || pCursor[-1] == '/' || pCursor[-1] == '\\';
@@ -157,12 +130,11 @@ namespace sw
 #endif
         };
 
-        ObserverSlot<IProfilerBackend> ProfilerBackendInternal::s_activeSlot{};
-        mutex                          ProfilerBackendInternal::s_siteMutex{};
-        ProfileZoneSite                ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
-        uint32                         ProfilerBackendInternal::s_siteCount{ 0 };
-        utf8                           ProfilerBackendInternal::s_arrNameArena[ProfilerBackend::kNameArenaBytes]{};
-        uint32                         ProfilerBackendInternal::s_nameArenaUsed{ 0 };
+        ObserverSlot<IProfilerBackend>                     ProfilerBackendInternal::s_activeSlot{};
+        mutex                                              ProfilerBackendInternal::s_siteMutex{};
+        ProfileZoneSite                                    ProfilerBackendInternal::s_arrSite[ProfilerBackend::kMaxZoneSite]{};
+        uint32                                             ProfilerBackendInternal::s_siteCount{ 0 };
+        ProfileNameArena<ProfilerBackend::kNameArenaBytes> ProfilerBackendInternal::s_nameArena{};
     } // namespace
 
     void ProfilerBackend::shutdown()
@@ -223,24 +195,23 @@ namespace sw
         ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
         for ( uint32 index = 0; index < ProfilerBackendInternal::s_siteCount; ++index )
         {
-            const ProfileZoneSite& site      = ProfilerBackendInternal::s_arrSite[index];
-            const bool             bSameFile = ( site._pFile == nullptr && pTrimmedFile == nullptr ) ||
-                                   ( site._pFile != nullptr && pTrimmedFile != nullptr && std::strcmp( site._pFile, pTrimmedFile ) == 0 );
-            const bool bSameEntry = site._line == line && bSameFile && std::strcmp( site._pName, pName ) == 0;
+            const ProfileZoneSite& site       = ProfilerBackendInternal::s_arrSite[index];
+            const bool             bSameEntry = site._line == line && std::strcmp( site._pFile, pTrimmedFile ) == 0 && std::strcmp( site._pName, pName ) == 0;
             if ( bSameEntry )
                 return &site;
         }
         if ( ProfilerBackendInternal::s_siteCount >= kMaxZoneSite )
             return nullptr;
 
-        const utf8* pStableName = ProfilerBackendInternal::internLocked( pName );
-        if ( pStableName == nullptr )
+        const utf8* const arrText[] = { pName, pFunction, pTrimmedFile };
+        const utf8*       arrStable[3]{};
+        if ( ProfilerBackendInternal::s_nameArena.internAll( arrText, arrStable ) == false )
             return nullptr;
 
         ProfileZoneSite& site = ProfilerBackendInternal::s_arrSite[ProfilerBackendInternal::s_siteCount];
-        site._pName           = pStableName;
-        site._pFunction       = ProfilerBackendInternal::internLocked( pFunction );
-        site._pFile           = ProfilerBackendInternal::internLocked( pTrimmedFile );
+        site._pName           = arrStable[0];
+        site._pFunction       = arrStable[1];
+        site._pFile           = arrStable[2];
         site._line            = line;
         site._color           = 0;
         ++ProfilerBackendInternal::s_siteCount;
@@ -250,6 +221,6 @@ namespace sw
     const utf8* ProfilerBackend::internName( const utf8* pName )
     {
         ScopedLock<mutex> lock{ ProfilerBackendInternal::s_siteMutex };
-        return ProfilerBackendInternal::internLocked( pName );
+        return ProfilerBackendInternal::s_nameArena.intern( pName );
     }
 } // namespace sw

@@ -49,16 +49,14 @@ namespace sw
         class SceneRenderBinding final : public ISceneRenderBinding
         {
         public:
-            explicit SceneRenderBinding( const RHISubsystem& rhiSubsystem )
-                : _rhiSubsystem{ rhiSubsystem }
-            {
-            }
+            /** @brief 씬 매니저에 걸기 전에 붙이고 뗀 뒤에 놓는다. 걸려 있는 동안 @p pDevice 는 nullptr 가 아니다. */
+            void linkDevice( IRHIDevice* pDevice ) { _pDevice = pDevice; }
 
             void flushRenderThread() override;
             void applySceneDefaults( Scene& scene ) override;
 
         private:
-            const RHISubsystem& _rhiSubsystem;
+            IRHIDevice* _pDevice{ nullptr };
         };
 
     private:
