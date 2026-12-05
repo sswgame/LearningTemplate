@@ -103,6 +103,28 @@ SW_TEST_CASE( PolygonTriangulationTest, OppositeWindingLoopIsAHole )
     SW_EXPECT_NEAR( 12.0f, PolygonTriangulationTestUtil::sumTriangleArea( listPoint, listIndex ), 0.001f );
 }
 
+/** @brief [PolygonTriangulationTest] 어느 바깥 고리에도 들지 않은 구멍은 잇지 못하므로 미완성(false)으로 알린다. 바깥은 그대로 메운다 */
+SW_TEST_CASE( PolygonTriangulationTest, HoleOutsideEveryShellIsIncomplete )
+{
+    const vector<float2> listPoint{
+        float2{ 0.0f,  0.0f},
+        float2{ 4.0f,  0.0f},
+        float2{ 4.0f,  4.0f},
+        float2{ 0.0f,  4.0f},
+        float2{10.0f, 10.0f},
+        float2{10.0f, 11.0f},
+        float2{11.0f, 11.0f},
+        float2{11.0f, 10.0f}
+    };
+    vector<uint32> listIndex;
+    SW_EXPECT_FALSE( PolygonTriangulationUtil::triangulate( listPoint, {
+                                                                           {0, 1, 2, 3},
+                                                                           {4, 5, 6, 7}
+    },
+                                                            listIndex ) );
+    SW_EXPECT_NEAR( 16.0f, PolygonTriangulationTestUtil::sumTriangleArea( listPoint, listIndex ), 0.001f );
+}
+
 /** @brief [PolygonTriangulationTest] 같은 방향의 떨어진 고리는 각자 바깥이다 */
 SW_TEST_CASE( PolygonTriangulationTest, SameWindingLoopsAreSeparateShells )
 {

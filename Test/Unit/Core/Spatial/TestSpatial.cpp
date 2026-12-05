@@ -123,6 +123,27 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayIgnoresBoxesItNeverTouches )
     SW_EXPECT_TRUE_MSG( listBack.empty(), "광선 뒤쪽의 상자가 결과에 들어왔습니다" );
 }
 
+/** @brief 걸음 상한(`kMaxQueryCellCount`)보다 먼 상자도 광선 결과에 든다. 상한에 닿으면 멈추지 않고 등록된 핸들 전부를 좁힌다. */
+SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayBeyondTheStepLimitStillHits )
+{
+    const sw::SlotHandle eNear = sw::SlotHandle::make( 21, 1 );
+    const sw::SlotHandle eFar  = sw::SlotHandle::make( 22, 1 );
+    const sw::SlotHandle eOff  = sw::SlotHandle::make( 23, 1 );
+
+    sw::SpatialHashGrid2D grid{ 1.0f };
+    const float32         farX = static_cast<float32>( sw::SpatialHashGrid2D::kMaxQueryCellCount ) * 2.0f;
+    grid.insert( eNear, 5.0f, 0.0f, 6.0f, 1.0f );
+    grid.insert( eFar, farX, 0.0f, farX + 1.0f, 1.0f );
+    grid.insert( eOff, farX, 50.0f, farX + 1.0f, 51.0f );
+
+    sw::vector<sw::SlotHandle> listRay;
+    grid.queryRay( 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, listRay );
+
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRay.size() ) );
+    SW_EXPECT_TRUE_MSG( sw::containsHandle( listRay, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
+    SW_EXPECT_TRUE( sw::containsHandle( listRay, eNear ) );
+}
+
 // ------------------------------------------------------------------------------
 // 16) BVHTree3D 3D 동적 트리 씬 오브젝트 등록, 이동, 삭제 및 트리 균형/높이 검증
 // ------------------------------------------------------------------------------

@@ -53,4 +53,15 @@ SW_TEST_CASE( GridTopologyTest, AssertsOnCellOutsideGrid )
     (void)grid.toIndex( 4, 0 );
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
+
+/**
+ * @brief [GridTopologyTest] 셀 수가 int32 를 넘는 크기는 만들 때 단언한다(그대로 두면 `getCellCount` 가 넘쳐 음수가 된다)
+ */
+SW_TEST_CASE( GridTopologyTest, AssertsWhenCellCountOverflowsInt32 )
+{
+    const test::ScopedAssertCapture capture;
+    const GridTopology              huge( 65536, 65536 );
+    SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    SW_EXPECT_EQUAL( 65536, huge._width );
+}
 #endif

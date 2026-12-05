@@ -4,6 +4,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -861,6 +862,42 @@ SW_TEST_CASE( MathTest, DeterministicRandomKeepsTheRecordedSequences )
     SW_EXPECT_EQUAL( 7, random32.nextInt( 7, 7 ) );
     SW_EXPECT_EQUAL( sw::DeterministicRandom32::kDefaultSeed, sw::DeterministicRandom32{}.getState() );
 }
+
+/**
+ * @brief [MathTest] 폭이 2^31 이상인 범위와 int32 전 범위도 양 끝까지 고른다
+ * @details 폭을 int32 뺄셈으로 구하면 넘치고, uint32 로 `+ 1` 하면 전 범위의 폭이 0 이 되어 늘 최솟값이 나왔다.
+ */
+SW_TEST_CASE( MathTest, DeterministicRandomCoversTheFullInt32Range )
+{
+    using sw::DeterministicRandom32;
+    constexpr int32 kMin = std::numeric_limits<int32>::min();
+    constexpr int32 kMax = std::numeric_limits<int32>::max();
+    SW_EXPECT_EQUAL( kMin, DeterministicRandom32::mapToRange( 0u, kMin, kMax ) );
+    SW_EXPECT_EQUAL( kMax, DeterministicRandom32::mapToRange( 0xFFFFFFFFu, kMin, kMax ) );
+    SW_EXPECT_EQUAL( 0, DeterministicRandom32::mapToRange( 0x80000000u, kMin, kMax ) );
+    SW_EXPECT_EQUAL( -2000000000, DeterministicRandom32::mapToRange( 0u, -2000000000, 2000000000 ) );
+    SW_EXPECT_EQUAL( 2000000000, DeterministicRandom32::mapToRange( 0xFFFFFFFFu, -2000000000, 2000000000 ) );
+
+    sw::DeterministicRandom64 random64{ 7u };
+    bool                      bAnyNonMin = false;
+    for ( uint32 drawIndex = 0; drawIndex < 16; ++drawIndex )
+    {
+        bAnyNonMin = bAnyNonMin || random64.nextInt( kMin, kMax ) != kMin;
+    }
+    SW_EXPECT_TRUE( bAnyNonMin );
+}
+
+#if defined( SW_DO_CHECKS )
+/** @brief [MathTest] 빈 격자(너비 0)를 쌍선형으로 읽으면 단언한다. 그대로 두면 `width - 1u` 가 감겨 범위 밖 텍셀을 읽는다 */
+SW_TEST_CASE( MathTest, ImageSampleAssertsOnEmptyGrid )
+{
+    const sw::test::ScopedAssertCapture capture;
+    const float32                       value = sw::ImageSample::sampleBilinearClamped( 0u, 4u, 1.0f, 1.0f, []( uint32, uint32 )
+    { return 1.0f; } );
+    SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    SW_EXPECT_NEAR( 1.0f, value, 0.001f );
+}
+#endif
 
 /**
  * @brief [MathTest] 32 비트 결정적 난수의 씨앗 0 은 단언 로그를 남기고 거절하며 상태를 그대로 둔다

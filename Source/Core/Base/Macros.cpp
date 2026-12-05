@@ -208,6 +208,11 @@ namespace sw::internal
 
     bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept
     {
+        // 대화상자 구현 안에서 난 단언은 이 스레드가 이미 쥔 잠금(비재귀)을 다시 잡아 교착한다. 묻지 않고 멈춘다.
+        thread_local bool s_bInDialog = false;
+        if ( s_bInDialog )
+            return true;
+
         AssertDialogState&                state = s_dialogState;
         const std::lock_guard<std::mutex> lock{ state._mutex };
         const AssertDialogFunc            pfnDialog = state._dialogSlot.get();
@@ -223,7 +228,10 @@ namespace sw::internal
         if ( isAssertDialogShown() == false )
             return true;
 
-        switch ( pfnDialog( pExpression, pMessage, pFile, line ) )
+        s_bInDialog               = true;
+        const AssertAction action = pfnDialog( pExpression, pMessage, pFile, line );
+        s_bInDialog               = false;
+        switch ( action )
         {
             case AssertAction::Break:
             {

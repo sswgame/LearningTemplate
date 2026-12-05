@@ -15,10 +15,12 @@ namespace sw
         /**
          * @brief 픽셀 좌표(@p pixelX, @p pixelY — 텍셀 중심이 정수, uv 로는 `u * 너비 - 0.5`)를 가장자리에서 잘라 쌍선형으로 읽습니다.
          * @param texelAt `( uint32 x, uint32 y )` 로 텍셀을 주는 함수입니다. 결과 형식은 `* float32` 와 `+` 가 되는 값(float3 · float4)이다
+         * @details 빈 격자(너비나 높이 0)는 읽을 텍셀이 없으므로 단언한다. 그대로 두면 `width - 1u` 가 감겨 @p texelAt 이 범위 밖 좌표로 불린다.
          */
         template <typename TTexelAt>
         [[nodiscard]] static auto sampleBilinearClamped( uint32 width, uint32 height, float32 pixelX, float32 pixelY, const TTexelAt& texelAt )
         {
+            SW_ASSERT( width > 0u && height > 0u );
             const float32 clampedX = MathUtil::clamp( pixelX, 0.0f, static_cast<float32>( width - 1u ) );
             const float32 clampedY = MathUtil::clamp( pixelY, 0.0f, static_cast<float32>( height - 1u ) );
             const uint32  x0       = static_cast<uint32>( MathUtil::floor( clampedX ) );

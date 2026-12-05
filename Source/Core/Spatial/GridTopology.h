@@ -20,7 +20,7 @@ namespace sw
      *          내비, 장치, 키트, 엔진 타일맵 · 표면 변형이 같은 표를 쓴다.
      *          셀 격자를 든 클래스는 `_width` 와 `_height` 를 따로 두지 않고 이것 하나를 멤버로 들며, `y × 너비 + x` 를 손으로 적지 않는다.
      *          `toIndex` 는 격자 밖 좌표를 단언으로 막는다. x 가 너비를 넘으면 다음 행의 셀이 되어 배열 범위 검사로는 잡히지 않는다.
-     * @note 셀 번호는 int32 이다. 셀 수가 int32 를 넘는 격자는 저장소부터 만들 수 없다. 타일맵은 `TileMapXMLData::kMaxTileCount` 로 막는다.
+     * @note 셀 번호는 int32 이다. 셀 수(너비 × 높이)가 int32 를 넘는 격자는 생성자가 단언으로 막는다(넘치면 `getCellCount` 가 음수가 된다).
      */
     struct GridTopology
     {
@@ -37,10 +37,15 @@ namespace sw
             : _width{ width > 0 ? width : 0 }
             , _height{ height > 0 ? height : 0 }
         {
+            SW_ASSERT( static_cast<int64>( _width ) * static_cast<int64>( _height ) <= static_cast<int64>( MathUtil::kMaxInt32 ) );
         }
 
         /** @brief @p cell 의 @p direction 번째 이웃을 반환합니다. 경계는 보지 않습니다. */
-        static constexpr int2 getNeighbor( const int2& cell, int32 direction ) { return int2{ cell._x + kArrOffsetX[direction], cell._y + kArrOffsetY[direction] }; }
+        static constexpr int2 getNeighbor( const int2& cell, int32 direction )
+        {
+            SW_CHECK_INDEX( direction, kNeighborCount );
+            return int2{ cell._x + kArrOffsetX[direction], cell._y + kArrOffsetY[direction] };
+        }
 
         constexpr bool isInside( int32 x, int32 y ) const { return 0 <= x && x < _width && 0 <= y && y < _height; }
         constexpr bool isInside( const int2& cell ) const { return isInside( cell._x, cell._y ); }
@@ -57,8 +62,13 @@ namespace sw
         }
         int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
         /** @brief `toIndex` 를 배열 첨자로 반환합니다. */
-        size_t          toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
-        constexpr int2  toCell( int32 index ) const { return int2{ index % _width, index / _width }; }
+        size_t toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
+        /** @brief 셀 번호 @p index 의 좌표입니다. 빈 격자(너비 0)에서는 0 나눗셈이라 단언한다. */
+        constexpr int2 toCell( int32 index ) const
+        {
+            SW_ASSERT( _width > 0 );
+            return int2{ index % _width, index / _width };
+        }
         constexpr int32 getCellCount() const { return _width * _height; }
     };
 } // namespace sw

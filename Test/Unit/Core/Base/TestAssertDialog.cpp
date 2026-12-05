@@ -34,6 +34,16 @@ namespace
             return internal::AssertAction::Break;
         }
 
+        inline static bool _s_bNestedAnswer = false;
+
+        /** @brief 대화상자 안에서 단언이 또 난 경우를 흉내 낸다. 같은 스레드가 잠금을 다시 잡으면 여기서 멈춰 끝나지 않는다. */
+        static internal::AssertAction answerAfterNestedAssert( const utf8*, const utf8*, const utf8*, int32 )
+        {
+            ++_s_callCount;
+            _s_bNestedAnswer = internal::shouldBreakOnAssert( "nested", nullptr, __FILE__, __LINE__ );
+            return internal::AssertAction::IgnoreOnce;
+        }
+
         /** @brief 같은 자리(이 함수의 한 줄)에서 단언이 어긋난다. */
         static void failAtOneSite( bool bCondition ) { SW_ASSERT( bCondition ); }
     };
@@ -152,6 +162,16 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
         SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
     }
     SW_EXPECT_FALSE( internal::hasAssertDialog() );
+}
+
+/** @brief 대화상자 안에서 난 단언은 다시 묻지 않고 멈춰야 한다고 답한다(교착하지 않는다). 바깥 답은 대화상자의 것이다 */
+SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
+{
+    const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerAfterNestedAssert );
+    AssertDialogTestInternal::_s_bNestedAnswer = false;
+    SW_EXPECT_FALSE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) );
+    SW_EXPECT_TRUE( AssertDialogTestInternal::_s_bNestedAnswer );
+    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }
 
 #endif

@@ -282,7 +282,9 @@ namespace sw
                 listHole.push_back( loopIndex );
         }
 
-        // 구멍마다 그 구멍을 포함한 가장 작은 바깥 고리를 고른다.
+        // 구멍마다 그 구멍을 포함한 가장 작은 바깥 고리를 고른다. 어느 고리에도 들지 않은 구멍은 잇지 못하므로
+        // 다리를 못 놓은 구멍과 같이 미완성으로 알린다(구멍이 메워진 채 "다 됐다" 로 돌아가면 안 된다).
+        bool                           bComplete = true;
         vector<vector<vector<uint32>>> listHoleOfOuter( listShellLoop.size() );
         for ( const uint32 holeIndex : listHole )
         {
@@ -301,9 +303,10 @@ namespace sw
             }
             if ( bestOuter < listShellLoop.size() )
                 listHoleOfOuter[bestOuter].push_back( hole );
+            else
+                bComplete = false;
         }
 
-        bool bComplete = true;
         for ( size_t outer = 0; outer < listShellLoop.size(); ++outer )
         {
             vector<uint32>          listPolygon = listLoop[listShellLoop[outer]];
