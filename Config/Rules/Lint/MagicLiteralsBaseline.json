@@ -467,7 +467,7 @@
     "Source/Engine/Visual/Component/PointLightComponent.cpp": {"float": 1},
     "Source/Engine/Visual/Component/SpotLightComponent.cpp": {"float": 1},
     "Source/Engine/Window/FramePacer.cpp": {"integer": 1},
-    "Source/Engine/Window/Linux/Wayland/WaylandShell.cpp": {"minus-one": 2},
+    "Source/Engine/Window/Linux/Wayland/WaylandShell.cpp": {"minus-one": 1},
     "Source/Engine/Window/Linux/Wayland/WaylandSplashWindow.cpp": {"hex": 1},
     "Source/Engine/Window/Linux/Wayland/WaylandTextPainter.cpp": {"integer": 6},
     "Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp": {"minus-one": 4, "integer": 1, "hex": 2},

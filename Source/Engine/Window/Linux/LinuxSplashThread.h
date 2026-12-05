@@ -1,12 +1,13 @@
 /**
  * @file LinuxSplashThread.h
  * @brief 리눅스 스플래시(X11 · Wayland)가 창과 이벤트 루프를 맡기는 전용 스레드입니다. 기동 스레드는 상태만 적고 깨우며, 창 시스템 객체는 모두 이 스레드 안에서만 산다.
- * @details 예전에는 기동 스레드가 `updateStatus` 안에서만 연결을 처리해, 단계 하나가 길면 Wayland 컴포지터의 핑(`xdg_wm_base.ping`)에 답하지 못해 창이 "응답 없음" 이 됐다
- *          (Win32 스플래시와 같은 결함 — 감사 P-13). 언리얼 `FLinuxSplash` 도 스플래시를 자기 스레드에서 돌린다(기억).
+ * @details 기동 스레드는 단계 하나에 오래 머물 수 있다. 연결을 그 스레드가 처리하면 Wayland 컴포지터의 핑(`xdg_wm_base.ping`)에 답하지 못해 창이 "응답 없음" 이 된다.
+ *          언리얼 `FLinuxSplash` 도 스플래시를 자기 스레드에서 돌린다.
  *          깨우기는 `eventfd` 하나다 — 스레드는 창 시스템 연결의 fd 와 이것을 함께 `poll` 하고, 기동 스레드는 그리기 · 끝내기 요청을 적은 뒤 eventfd 에 쓴다.
  *          창 시스템 객체를 스레드 사이에 나누지 않으므로(연결을 스레드 안에서 열고 닫는다) Xlib · libwayland 의 스레드 규칙은 "연결 하나를 한 스레드가 쓴다" 하나로 지켜진다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
@@ -50,10 +51,11 @@ namespace sw
 
         // ---- 기동 스레드 ----
         /**
-         * @brief @p initialState 로 스레드를 띄우고 창이 섰는지(`markReady`) · 못 섰는지(`markFailed`) 기다립니다.
-         * @return 창이 섰으면 true 입니다. eventfd 를 만들지 못하면 오류를 남기고 false 입니다(스레드를 띄우지 않는다).
+         * @brief @p initialState 로 스레드를 띄우고 창이 섰는지(`markReady`) · 못 섰는지(`markFailed`) 최대 @p readyTimeout 동안 기다립니다.
+         * @return 창이 섰으면 true 입니다. eventfd 를 만들지 못하거나(스레드를 띄우지 않는다) 시한 안에 알림이 없으면 오류를 남기고 false 입니다.
+         *         시한을 넘긴 본문은 그대로 돌다가 `stop` 의 Quit 에 끝나야 한다.
          */
-        [[nodiscard]] bool start( RunFunction body, const PaintState& initialState );
+        [[nodiscard]] bool start( RunFunction body, const PaintState& initialState, Duration readyTimeout );
         /** @brief 새 상태를 적고 스레드를 깨웁니다. 스레드가 없으면 아무것도 하지 않는다. */
         void requestRedraw( const PaintState& state );
         /** @brief 끝내라고 하고 깨운 뒤 합류합니다. 두 번 불러도 된다. */

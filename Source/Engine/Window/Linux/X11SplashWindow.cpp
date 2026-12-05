@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Window/Linux/X11Monitors.h"
+#include "Engine/Window/Linux/X11Window.h"
 #include "Engine/Window/WindowMonitor.h"
 
 #if defined( SW_PLATFORM_LINUX )
@@ -31,14 +32,15 @@ namespace sw
         _height = height;
         createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 빈 스플래시다
 
-        // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다 — 첫 Xlib 호출 전에 스레드 초기화를 한다(스플래시가 기동에서 가장 먼저 X 를 연다).
-        (void)XInitThreads();
+        // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
+        if ( X11Window::initializeXlibThreads() == false )
+            return false;
         const string                  title = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
         LinuxSplashThread::PaintState initialState;
         initialState._status   = _status;
         initialState._progress = _progress;
         const bool bOpened     = _splashThread.start( [this, title]( LinuxSplashThread& splashThread )
-        { runEventLoop( splashThread, title ); }, initialState );
+        { runEventLoop( splashThread, title ); }, initialState, kStartupTimeout );
         _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
         return bOpened;
     }
