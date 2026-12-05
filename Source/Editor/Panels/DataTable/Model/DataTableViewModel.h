@@ -130,11 +130,20 @@ namespace sw::editor
             ExportPo,   ///< 문화권마다 `po/<문화권>.po` 를 쓴다
             ImportPo,   ///< `po/<문화권>.po` 를 번역 표로 읽어 들인다
         };
+        /** @brief 도구가 끝났을 때 표를 어떻게 할지입니다(`decideToolFinish`). */
+        enum class LocalizationToolFinish : uint8
+        {
+            Keep,     ///< 도구가 표 파일을 고치지 않았다
+            Reload,   ///< 도구가 고친 표 파일을 다시 읽는다
+            Conflict, ///< 도구가 표 파일을 고쳤는데 화면 표에도 저장하지 않은 편집이 있다(도는 동안의 되돌리기 · 다시 실행) — 다시 읽지 않고 알린다
+        };
+        /** @brief 도구 @p tool 이 끝났을 때 할 일입니다. @p bDirty 는 그때 화면 표에 저장하지 않은 편집이 있는지입니다. */
+        [[nodiscard]] static LocalizationToolFinish decideToolFinish( LocalizationTool tool, bool bDirty );
         /** @brief 도구를 띄웁니다. 도는 중이거나 저장하지 않은 편집이 있거나 프로젝트가 없으면 false 입니다(도구가 파일을 고쳐 편집과 부딪힌다). @p cultureIndex 는 `ImportPo` 만 본다. */
         bool startLocalizationTool( LocalizationTool tool, size_t cultureIndex );
         /** @brief 도구를 띄울 수 있으면 true 입니다. */
         [[nodiscard]] bool canStartLocalizationTool() const;
-        /** @brief 도구가 도는 중이면 true 입니다. */
+        /** @brief 도구가 도는 중이면 true 입니다. 그동안 표는 읽기 전용이다 — 키 더하기 · 지우기 · 저장은 거절하고 창은 표를 끈다(도구가 쓰는 파일과 부딪힌다). */
         [[nodiscard]] bool isLocalizationToolRunning() const;
         /** @brief 마지막 도구의 결과 한 줄입니다. 돌린 적이 없으면 비어 있습니다. */
         const string& getLocalizationToolStatus() const { return _localizationToolStatus; }
@@ -153,7 +162,7 @@ namespace sw::editor
         /** @brief 문화권 @p cultureIndex 에서 지금 원문의 번역인 레코드 수입니다(표 머리의 진행도). */
         uint32 countCurrentTranslations( size_t cultureIndex ) const;
         /**
-         * @brief 키 @p key 의 빈 레코드를 더합니다(Add Key 단추). 키가 비었거나 테이블이 없거나 이미 있으면 더하지 않습니다.
+         * @brief 키 @p key 의 빈 레코드를 더합니다(Add Key 단추). 키가 비었거나 테이블이 없거나 이미 있거나 도구가 도는 중이면 더하지 않습니다.
          * @return 더했으면 true 입니다(입력란을 비운다).
          */
         [[nodiscard]] bool addKey( string_view key );
@@ -163,7 +172,7 @@ namespace sw::editor
         void collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outListVisibleIndex, LocalizationRowFilter rowFilter = LocalizationRowFilter::All ) const;
         /** @brief 고친 것을 버리고 다음 `pollBackgroundJobs` 가 프로젝트를 다시 읽게 합니다(Reload 단추). 다 읽을 때까지 표는 비어 있어 앞 프로젝트에 키를 더할 수 없습니다. */
         void reloadLocalization();
-        /** @brief 고친 것이 있으면 로컬라이즈 프로젝트를 저장합니다. 하나라도 쓰지 못했으면 dirty 를 지우지 않는다 — 저장 확인이 다시 묻는다. */
+        /** @brief 고친 것이 있으면 로컬라이즈 프로젝트를 저장합니다. 도구가 도는 중이면 쓰지 않는다. 하나라도 쓰지 못했으면 dirty 를 지우지 않는다 — 저장 확인이 다시 묻는다. */
         void saveLocalization( AssetWriter& writer );
 
         // ------------------------------------------------------------------------------

@@ -38,11 +38,11 @@ SW_TEST_CASE( MaterialGraphViewModelTest, ConnectReplacesLinkAndRejectsCycle )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
-    const uint32 outFirst  = MaterialGraphViewModel::makeOutputPinID( 0, 0 );
-    const uint32 outSecond = MaterialGraphViewModel::makeOutputPinID( 1, 0 );
-    const uint32 inFirstA  = MaterialGraphViewModel::makeInputPinID( 0, 0 );
-    const uint32 inSecondA = MaterialGraphViewModel::makeInputPinID( 1, 0 );
-    const uint32 inOutput  = MaterialGraphViewModel::makeInputPinID( 2, 0 );
+    const uint32 outFirst  = model.makeOutputPinID( 0, 0 );
+    const uint32 outSecond = model.makeOutputPinID( 1, 0 );
+    const uint32 inFirstA  = model.makeInputPinID( 0, 0 );
+    const uint32 inSecondA = model.makeInputPinID( 1, 0 );
+    const uint32 inOutput  = model.makeInputPinID( 2, 0 );
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inSecondA ) );
     SW_EXPECT_FALSE( model.connectPins( outSecond, inFirstA ) ); // 1 → 2 → 1
@@ -59,10 +59,30 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RemoveNodeDropsLinksReadingIt )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
-    SW_EXPECT_TRUE( model.connectPins( MaterialGraphViewModel::makeOutputPinID( 0, 0 ), MaterialGraphViewModel::makeInputPinID( 2, 0 ) ) );
-    model.removeNodes( { MaterialGraphViewModel::makeNodeID( 0 ) } );
+    SW_EXPECT_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 2, 0 ) ) );
+    model.removeNodes( { model.makeNodeID( 0 ) } );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
     SW_EXPECT_TRUE( model.getGraph()._listNode[1]._listLink.empty() );
+}
+
+/** @brief [MaterialGraphViewModelTest] 앞 노드를 지워도 남은 노드의 캔버스 id 는 그대로이고, 지운 id 는 다른 노드를 가리키지 않는다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
+{
+    MaterialGraphViewModel model;
+    MaterialGraphViewModelTestUtil::addThreeNodes( model );
+    const uint32 firstID  = model.makeNodeID( 0 );
+    const uint32 secondID = model.makeNodeID( 1 );
+    const uint32 outputID = model.makeNodeID( 2 );
+    model.removeNodes( { firstID } );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
+    SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
+    SW_EXPECT_EQUAL( outputID, model.makeNodeID( 1 ) );
+    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
+
+    model.selectNodeByID( outputID );
+    SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
+    SW_REQUIRE_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 상태를 붙인다
 }
 
 /** @brief [MaterialGraphViewModelTest] 되돌리기 글로 돌아가면 사본과 핀 표가 함께 돌아온다 */
@@ -73,7 +93,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     const size_t outputPinCount = model.getInputPins( 2 ).size(); // 출력 노드의 핀 수는 등록표가 정한다 — 숫자를 적지 않는다
     SW_REQUIRE_TRUE( outputPinCount > 0 );
     const string snapshot = model.captureText();
-    model.removeNodes( { MaterialGraphViewModel::makeNodeID( 2 ) } );
+    model.removeNodes( { model.makeNodeID( 2 ) } );
     model.restore( snapshot );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
@@ -84,7 +104,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
-    model.selectNodeByID( MaterialGraphViewModel::makeNodeID( 1 ) );
+    model.selectNodeByID( model.makeNodeID( 1 ) );
     const size_t outputPinCount = model.getInputPins( 2 ).size();
     SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.matgraph.xml" ) == ToolAssetLoadResult::Malformed );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );

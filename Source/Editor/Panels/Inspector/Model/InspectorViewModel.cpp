@@ -26,6 +26,7 @@
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -494,6 +495,25 @@ namespace sw::editor
         GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
         if ( pObject != nullptr )
             (void)EditorInspectorCommands::applyToOuterPrefab( pObject ); // 실패는 프리팹 저장이 알린다
+    }
+
+    const utf8* InspectorViewModel::getPrefabActionTooltipKey( InspectorPrefabAction action )
+    {
+        switch ( action )
+        {
+            case InspectorPrefabAction::Apply:
+                return SW_LOCKEYREF( "EditorInspector", "ApplyToPrefab" );
+            case InspectorPrefabAction::Revert:
+                return SW_LOCKEYREF( "EditorInspector", "RevertToPrefab" );
+            case InspectorPrefabAction::Unlink:
+                return SW_LOCKEYREF( "EditorInspector", "UnlinkPrefab" );
+            case InspectorPrefabAction::ApplyToOuter:
+                return SW_LOCKEYREF( "EditorInspector", "ApplyToOuterPrefab" );
+            case InspectorPrefabAction::Count:
+                break;
+        }
+        SW_ASSERT( false && "InspectorPrefabAction out of range" );
+        return "";
     }
 
     void InspectorViewModel::applyInstanceOverrides()

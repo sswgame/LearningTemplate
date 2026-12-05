@@ -2328,6 +2328,9 @@
 		<entry key="EditorInspector.ApplyToPrefab"
 		       text="현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
 		       sourceHash="eea047cb60eefcdf" />
+		<entry key="EditorInspector.ApplyToOuterPrefab"
+		       text="이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다"
+		       sourceHash="a0f64f70f127272f" />
 		<entry key="EditorInspector.CallFailedArgumentMismatch"
 		       text="인자를 그 인자 형식으로 바꿀 수 없습니다"
 		       sourceHash="6cf767c7af8f47d3" />

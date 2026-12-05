@@ -207,7 +207,7 @@ namespace sw::editor
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
         const MaterialGraphNodeDef& node   = _model.getGraph()._listNode[nodeIndex];
-        const uint32                nodeID = MaterialGraphViewModel::makeNodeID( nodeIndex );
+        const uint32                nodeID = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._kind.c_str() );
@@ -216,7 +216,7 @@ namespace sw::editor
             const vector<MaterialGraphPinInfo>& listInput  = _model.getInputPins( nodeIndex );
             for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
             {
-                _nodeGraph.beginPin( MaterialGraphViewModel::makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
+                _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
                 _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
                 ImGui::SameLine();
                 ImGui::TextUnformatted( listInput[slot]._name.c_str() );
@@ -229,7 +229,7 @@ namespace sw::editor
             const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
             for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
             {
-                _nodeGraph.beginPin( MaterialGraphViewModel::makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
+                _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
                 ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
                 ImGui::SameLine();
                 _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listOutput[slot]._type ), true );
@@ -295,8 +295,8 @@ namespace sw::editor
                 {
                     if ( listOutput[outputSlot]._name != pLink->_fromPin )
                         continue;
-                    const uint32 inputPin = MaterialGraphViewModel::makeInputPinID( readerIndex, slot );
-                    ed::Link( EditorNodeGraphID::toLinkID( inputPin ), EditorNodeGraphID::toPinID( MaterialGraphViewModel::makeOutputPinID( *from, outputSlot ) ), EditorNodeGraphID::toPinID( inputPin ) );
+                    const uint32 inputPin = _model.makeInputPinID( readerIndex, slot );
+                    ed::Link( EditorNodeGraphID::toLinkID( inputPin ), EditorNodeGraphID::toPinID( _model.makeOutputPinID( *from, outputSlot ) ), EditorNodeGraphID::toPinID( inputPin ) );
                 }
             }
         }
@@ -308,7 +308,7 @@ namespace sw::editor
             const string_view      outerName{ string_view( issue._nodeName ).substr( 0, issue._nodeName.find( '/' ) ) };
             const optional<uint32> nodeIndex = graph.findNodeIndex( outerName );
             if ( nodeIndex.has_value() )
-                listIssue.push_back( EditorGraphNodeIssue{ MaterialGraphViewModel::makeNodeID( *nodeIndex ), issue._message } );
+                listIssue.push_back( EditorGraphNodeIssue{ _model.makeNodeID( *nodeIndex ), issue._message } );
         }
         _nodeGraph.setNodeIssues( std::move( listIssue ) );
         _nodeGraph.drawNodeIssues();
@@ -334,7 +334,7 @@ namespace sw::editor
             for ( uint32 nodeIndex = 0; nodeIndex < movedNodeCount; ++nodeIndex )
             {
                 float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( MaterialGraphViewModel::makeNodeID( nodeIndex ), position ) )
+                if ( _nodeGraph.findDrawnNodePosition( _model.makeNodeID( nodeIndex ), position ) )
                     _model.recordNodePosition( nodeIndex, position );
             }
             if ( _nodeGraph.syncCommentLayout( _model.editGraph()._listComment ) )
