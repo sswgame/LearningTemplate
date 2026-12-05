@@ -33,9 +33,7 @@
         "Source/Core/String/fixed_string.h": "std::basic_string 과 오가는 변환 생성자 · 대입 · 변환 연산자다(STL 상호 운용)",
         "Source/Engine/Serialization/JSON/JSONDocument.cpp": "nlohmann::basic_json 의 형식 인자다. 배열 · 문자열 칸이 std::vector · std::basic_string 틀을 받는다",
         "Source/Programs/ReflectionParser/Config/ParserConfig.cpp": "nlohmann::json 의 문자열 칸(std::string)을 get_ref · key() 로 바로 읽는다",
-        "Source/Engine/Physics/Jolt/JoltPhysicsScene.cpp": "Jolt StateRecorderImpl::GetData 가 std::string 을 돌려준다(서드파티 상호 운용)",
-        "Source/Core/String/StringUtil.cpp": "split 시설 자신이다(와일드카드 짝 맞추기의 경로 마디 나누기)",
-        "Source/Core/Path/AbsolutePath.cpp": "경로 정규화 자신이다. 빈 · `.` · `..` 마디를 판정해야 하고, toDiskPath 가 파일마다 불러 마디 목록을 할당하지 않는다"
+        "Source/Engine/Physics/Jolt/JoltPhysicsScene.cpp": "Jolt StateRecorderImpl::GetData 가 std::string 을 돌려준다(서드파티 상호 운용)"
     },
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",

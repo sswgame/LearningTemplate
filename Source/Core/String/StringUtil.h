@@ -351,20 +351,42 @@ namespace sw
         }
 
         /**
+         * @brief @p text 의 @p inoutCursor 자리에서 토큰 하나를 꺼내 @p outToken 에 담고 커서를 다음 토큰으로 옮깁니다. 더 꺼낼 토큰이 없으면 false 입니다.
+         * @details 나누기 규칙의 몸통은 이 함수 하나다(`forEachToken` · `split` · `takeLine` · `PathRules::forEachComponent` 가 이것을 부른다, 언리얼
+         *          `UE::String::ParseTokens` 자리). 커서는 0 에서 시작하고 마지막 토큰을 꺼내면 글 끝을 넘는다 — 그래서 `"a,"` 는 `a` 와 빈 토큰이고 빈 글은
+         *          빈 토큰 하나다(파이썬 `str.split( sep )` 과 같다). 따옴표(`_quote`) · 괄호(`_bracketPairs`) 안의 구분자는 가르지 않는다.
+         */
+        [[nodiscard]] static bool takeToken( string_view text, size_t& inoutCursor, string_view separators, const StringSplitParams& params, string_view& outToken )
+        {
+            while ( inoutCursor <= text.size() )
+            {
+                const size_t tokenStart = inoutCursor;
+                const size_t tokenEnd   = findTokenEnd( text, tokenStart, separators, params );
+                inoutCursor             = tokenEnd + 1;
+                string_view token       = text.substr( tokenStart, tokenEnd - tokenStart );
+                if ( params._bTrim )
+                    token = trim( token );
+                if ( params._bDropEmpty == false || token.empty() == false )
+                {
+                    outToken = token;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
          * @brief @p text 의 @p inoutCursor 자리에서 줄 하나를 꺼내 @p outLine 에 담고 커서를 다음 줄로 옮깁니다. 더 꺼낼 줄이 없으면 false 입니다.
-         * @details 유니티 `StringReader.ReadLine`, 언리얼 `FParse::Line` 자리다. 줄 규칙은 `forEachLine` 과 같다(끝 `\r` 하나를 떼고, `\n` 으로 끝난 글 뒤에 빈 줄을 더 만들지 않는다).
+         * @details 유니티 `StringReader.ReadLine`, 언리얼 `FParse::Line` 자리다. `\n` 으로 나눈 `takeToken` 에서 줄 규칙 둘만 더한다: 끝 `\r` 하나를 떼고,
+         *          `\n` 은 줄 끝이라 `\n` 으로 끝난 글 뒤에 빈 줄을 더 만들지 않는다(빈 글은 줄이 없다).
          *          끝에 `\n` 이 없는 마지막 줄도 꺼낸다 — 아직 덜 받은 줄을 기다려야 하는 스트림 버퍼에는 맞지 않는다.
          */
-        [[nodiscard]] static constexpr bool takeLine( string_view text, size_t& inoutCursor, string_view& outLine )
+        [[nodiscard]] static bool takeLine( string_view text, size_t& inoutCursor, string_view& outLine )
         {
-            if ( inoutCursor >= text.size() )
+            if ( inoutCursor >= text.size() || takeToken( text, inoutCursor, "\n", {}, outLine ) == false )
                 return false;
-            const size_t lineEnd = text.find( '\n', inoutCursor );
-            const size_t stop    = lineEnd == string_view::npos ? text.size() : lineEnd;
-            outLine              = text.substr( inoutCursor, stop - inoutCursor );
             if ( outLine.empty() == false && outLine.back() == '\r' )
                 outLine.remove_suffix( 1 );
-            inoutCursor = stop + 1;
             return true;
         }
 
@@ -379,21 +401,29 @@ namespace sw
             string_view line;
             while ( takeLine( text, cursor, line ) )
             {
-                if constexpr ( std::is_same_v<std::invoke_result_t<TCallback&, string_view>, bool> )
-                {
-                    if ( callback( line ) == false )
-                        return;
-                }
-                else
-                {
-                    callback( line );
-                }
+                if ( invokeTokenCallback( callback, line ) == false )
+                    return;
             }
         }
 
         /**
-         * @brief @p separators 의 아무 글자로 나뉜 비지 않은 토큰마다 @p callback( string_view token ) 을 부릅니다. 할당하지 않습니다.
-         * @details 구분자가 이어지면 빈 토큰은 건너뜁니다. 콜백이 `bool` 을 돌려주면 false 에서 멈춥니다.
+         * @brief @p separators 의 아무 글자로 나눈 토큰마다 @p callback( string_view token ) 을 부릅니다. 할당하지 않습니다.
+         * @details 토큰 규칙은 `takeToken` 이고 @p params 는 `split` 과 같다. 콜백이 `bool` 을 돌려주면 false 에서 멈춥니다.
+         */
+        template <typename TCallback>
+        static void forEachToken( string_view text, string_view separators, const StringSplitParams& params, TCallback&& callback )
+        {
+            size_t      cursor = 0;
+            string_view token;
+            while ( takeToken( text, cursor, separators, params, token ) )
+            {
+                if ( invokeTokenCallback( callback, token ) == false )
+                    return;
+            }
+        }
+
+        /**
+         * @brief 빈 토큰을 버리는 `forEachToken` 입니다(구분자가 이어져도 빈 토큰을 넘기지 않는다).
          * @code
          *     StringUtil::forEachToken( "Spring, Fall", ",; ", [&]( string_view token ) { ... } );
          * @endcode
@@ -401,34 +431,13 @@ namespace sw
         template <typename TCallback>
         static void forEachToken( string_view text, string_view separators, TCallback&& callback )
         {
-            size_t tokenStart = 0;
-            while ( tokenStart < text.size() )
-            {
-                size_t tokenEnd = text.find_first_of( separators, tokenStart );
-                if ( tokenEnd == string_view::npos )
-                    tokenEnd = text.size();
-                if ( tokenEnd > tokenStart )
-                {
-                    const string_view token = text.substr( tokenStart, tokenEnd - tokenStart );
-                    if constexpr ( std::is_same_v<std::invoke_result_t<TCallback&, string_view>, bool> )
-                    {
-                        if ( callback( token ) == false )
-                            return;
-                    }
-                    else
-                    {
-                        callback( token );
-                    }
-                }
-                tokenStart = tokenEnd + 1;
-            }
+            forEachToken( text, separators, kSplitDropEmpty, std::forward<TCallback>( callback ) );
         }
 
         /**
          * @brief @p separators 의 아무 글자에서 나눈 토큰 목록입니다(원본을 가리키는 뷰 — 원본이 살아 있는 동안만 쓴다).
-         * @details 글을 나누는 정본입니다. 호출부에서 `find` · `substr` 루프를 다시 짜지 않습니다. 할당 없이 하나씩 보려면 `forEachToken`
-         *          (빈 토큰을 늘 버린다), 줄은 `forEachLine` 입니다. 빈 글은 `_bDropEmpty` 가 아니면 빈 토큰 하나입니다(파이썬 `str.split( sep )` 과 같다).
-         *          따옴표(`_quote`) · 괄호(`_bracketPairs`) 안의 구분자는 가르지 않는다(어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`).
+         * @details `forEachToken` 이 넘기는 토큰을 모은다. 호출부에서 `find` · `substr` 루프를 다시 짜지 않는다. 목록이 필요 없으면 `forEachToken`,
+         *          줄은 `forEachLine` 이다. 따옴표 · 괄호 예: 어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`.
          */
         [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitParams params = {} );
         /** @brief `split` 의 흔한 선택입니다. 토큰 앞뒤 공백을 떼고 빈 토큰을 버린다(목록 값 `"A, B"`). */
@@ -485,6 +494,45 @@ namespace sw
          * @details 호출부마다 `find( '=' )` · `substr` 을 손으로 쓰면 공백 자르기 · 빈 키 거절이 길마다 달라져 이 하나로 모읍니다.
          */
         [[nodiscard]] static bool trySplitKeyValue( string_view text, string_view& outKey, string_view& outValue, utf8 separator = '=' );
+        /**
+         * @brief @p text 를 첫 @p separator 에서 앞뒤 두 조각으로 나눕니다(구분자는 어느 쪽에도 들지 않는다, 할당 없음). 언리얼 `FString::Split` 자리다.
+         * @return 구분자가 없으면 false 이고 출력은 그대로입니다. 공백을 자르거나 빈 조각을 거절하지 않는다(그 판단은 부르는 쪽 · `trySplitKeyValue`).
+         */
+        [[nodiscard]] static constexpr bool trySplitOnce( string_view text, utf8 separator, string_view& outLeft, string_view& outRight )
+        {
+            const size_t separatorPosition = text.find( separator );
+            if ( separatorPosition == string_view::npos )
+                return false;
+            outLeft  = text.substr( 0, separatorPosition );
+            outRight = text.substr( separatorPosition + 1 );
+            return true;
+        }
+
+        /**
+         * @brief @p listItem 의 원소를 @p projection 으로 글로 바꿔 @p separator 로 이어 @p inoutText 뒤에 붙입니다(언리얼 `FString::JoinBy`).
+         * @details 투영은 `string` 에 더할 수 있는 글(`string_view` · `string` · `const utf8*`)을 돌려준다. 이음마다 `if ( index > 0 )` 구분자 손 처리를 두지 않는다.
+         */
+        template <typename TRange, typename TProjection>
+        static void appendJoined( string& inoutText, const TRange& listItem, string_view separator, TProjection&& projection )
+        {
+            bool bFirst = true;
+            for ( const auto& item : listItem )
+            {
+                if ( bFirst == false )
+                    inoutText += separator;
+                bFirst = false;
+                inoutText += projection( item );
+            }
+        }
+        /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이은 글입니다(언리얼 `FString::Join`). */
+        template <typename TRange>
+        [[nodiscard]] static string join( const TRange& listItem, string_view separator )
+        {
+            string joined;
+            appendJoined( joined, listItem, separator, []( const auto& item ) -> const auto&
+            { return item; } );
+            return joined;
+        }
 
         /**
          * @brief string_view 토큰을 32비트 실수로 파싱합니다(할당 없음).
@@ -607,6 +655,63 @@ namespace sw
             utf8         arrBuffer[constant::buffer::kMax64];
             const uint32 length = formatNumber( arrBuffer, constant::buffer::kMax64, value, precisionOrBase );
             inoutText.append( arrBuffer, length );
+        }
+
+        /**
+         * @brief 글 조각 하나를 받는 순회 콜백을 부르고 계속할지 돌려줍니다. 콜백이 `bool` 을 돌려주면 그 값, 아니면 늘 true 입니다.
+         * @details `forEachToken` · `forEachLine` · `PathRules::forEachComponent` · `forEachAncestorFolder` 가 함께 쓴다(멈출 수 있는 콜백 규칙이 한 곳이다).
+         */
+        template <typename TCallback>
+        static bool invokeTokenCallback( TCallback& callback, string_view token )
+        {
+            if constexpr ( std::is_same_v<std::invoke_result_t<TCallback&, string_view>, bool> )
+            {
+                return callback( token );
+            }
+            else
+            {
+                callback( token );
+                return true;
+            }
+        }
+
+    private:
+        /** @brief @p tokenStart 부터 토큰이 끝나는 자리(구분자 자리, 없으면 글 끝)입니다. 따옴표 · 괄호 안의 구분자는 건너뜁니다. */
+        [[nodiscard]] static constexpr size_t findTokenEnd( string_view text, size_t tokenStart, string_view separators, const StringSplitParams& params )
+        {
+            if ( params._quote == '\0' && params._bracketPairs.empty() )
+            {
+                const size_t separator = text.find_first_of( separators, tokenStart ); // 따옴표 · 괄호가 없는 가장 흔한 길
+                return separator == string_view::npos ? text.size() : separator;
+            }
+            bool  bInQuote = false;
+            int32 depth    = 0; // 짝이 안 맞는 닫는 괄호는 음수로 남아 그 뒤를 가르지 않는다
+            for ( size_t index = tokenStart; index < text.size(); ++index )
+            {
+                const utf8 character = text[index];
+                if ( bInQuote )
+                {
+                    if ( params._bQuoteEscape && character == '\\' )
+                        ++index;
+                    else if ( character == params._quote )
+                        bInQuote = false;
+                    continue;
+                }
+                if ( params._quote != '\0' && character == params._quote )
+                {
+                    bInQuote = true;
+                    continue;
+                }
+                const size_t bracketIndex = params._bracketPairs.find( character );
+                if ( bracketIndex != string_view::npos )
+                {
+                    depth += bracketIndex % 2 == 0 ? 1 : -1;
+                    continue;
+                }
+                if ( depth == 0 && separators.find( character ) != string_view::npos )
+                    return index;
+            }
+            return text.size();
         }
     };
 } // namespace sw

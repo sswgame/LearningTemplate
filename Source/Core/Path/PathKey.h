@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/Path/PathRules.h"
 
 #include <type_traits>
 
@@ -92,8 +93,8 @@ namespace sw
             const string_view path = _text;
             if ( path.size() < component.size() || path.compare( 0, component.size(), component ) != 0 )
                 return false;
-            const bool bComponentEndsWithSeparator = component.empty() == false && ( component.back() == '/' || component.back() == '\\' );
-            return path.size() == component.size() || bComponentEndsWithSeparator || path[component.size()] == '/' || path[component.size()] == '\\';
+            const bool bComponentEndsWithSeparator = component.empty() == false && PathRules::isSeparator( component.back() );
+            return path.size() == component.size() || bComponentEndsWithSeparator || PathRules::isSeparator( path[component.size()] );
         }
 
     private:

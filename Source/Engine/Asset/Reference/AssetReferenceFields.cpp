@@ -12,7 +12,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -44,8 +43,6 @@ namespace sw
             static constexpr string_view kCMakeValueEnd         = " \t\r\n\")";
             /** @brief 목록 원소 요소의 이름입니다(`<_listX><item>경로</item></_listX>` — 리플렉션 컨테이너 직렬화). */
             static constexpr string_view kItemElement = "item";
-
-            static bool isOneOf( utf8 character, string_view set ) { return set.find( character ) != string_view::npos; }
 
             /**
              * @brief 엔진 설정의 `_listAssetSearchPriority` 가 모두 @p listDomain 안에 있으면 true 입니다. 아니거나 읽지 못하면 오류를 남기고 false 입니다.
@@ -132,21 +129,7 @@ namespace sw
                 }
                 return string_view::npos;
             }
-
-            /** @brief 이 프로젝트의 칸 목록을 읽습니다(기동이 한 번 부른다). 못 읽으면 nullptr 입니다(까닭은 읽기가 남겼다). */
-            static shared_ptr<const AssetReferenceFields> loadProjectRules()
-            {
-                shared_ptr<AssetReferenceFields> pLoaded = make_shared<AssetReferenceFields>();
-                if ( pLoaded->load( ProcessRoots::get()._project ) == false )
-                    return nullptr;
-                return pLoaded;
-            }
-
-            /** @brief 칸 목록은 개발 정책(`Config/Dev`)이라 소스 트리에만 있다. */
-            static bool isSourceTree() { return ProcessRoots::get()._bSourceTree != 0; }
         };
-
-        using AssetReferenceProjectRules = EngineStartupSettings<AssetReferenceFields, &AssetReferenceFieldsInternal::loadProjectRules, &AssetReferenceFieldsInternal::isSourceTree>;
     } // namespace
 } // namespace sw
 
@@ -217,7 +200,7 @@ namespace sw
 
     const AssetReferenceFields& AssetReferenceFields::getProjectRules()
     {
-        return AssetReferenceProjectRules::get();
+        return ProjectDevSettings<AssetReferenceFields>::get();
     }
 
     bool AssetReferenceFields::loadGeneratedProperties( const AbsolutePath& projectRoot )
@@ -320,19 +303,19 @@ namespace sw
         size_t cursor = valueStart;
         while ( cursor < valueEnd )
         {
-            while ( cursor < valueEnd && AssetReferenceFieldsInternal::isOneOf( text[cursor], AssetReferenceFieldsInternal::kTokenSeparators ) )
+            while ( cursor < valueEnd && CharUtil::isAnyOf( text[cursor], AssetReferenceFieldsInternal::kTokenSeparators ) )
             {
                 ++cursor;
             }
             const size_t tokenStart = cursor;
-            while ( cursor < valueEnd && AssetReferenceFieldsInternal::isOneOf( text[cursor], AssetReferenceFieldsInternal::kTokenSeparators ) == false )
+            while ( cursor < valueEnd && CharUtil::isAnyOf( text[cursor], AssetReferenceFieldsInternal::kTokenSeparators ) == false )
             {
                 ++cursor;
             }
             const string_view token = text.substr( tokenStart, cursor - tokenStart );
             const bool        bTemplate =
                 std::any_of( token.begin(), token.end(), []( utf8 character )
-            { return AssetReferenceFieldsInternal::isOneOf( character, AssetReferenceFieldsInternal::kTemplateCharacters ); } );
+            { return CharUtil::isAnyOf( character, AssetReferenceFieldsInternal::kTemplateCharacters ); } );
             if ( token.empty() || bTemplate )
                 continue;
             AssetReference reference;
@@ -532,10 +515,10 @@ namespace sw
             size_t            start  = text.find( prefix );
             while ( start != string_view::npos )
             {
-                const bool   bBoundary  = start == 0 || AssetReferenceFieldsInternal::isOneOf( text[start - 1], AssetReferenceFieldsInternal::kCMakeArgumentBoundary );
+                const bool   bBoundary  = start == 0 || CharUtil::isAnyOf( text[start - 1], AssetReferenceFieldsInternal::kCMakeArgumentBoundary );
                 const size_t valueStart = start + prefix.size();
                 size_t       valueEnd   = valueStart;
-                while ( valueEnd < text.size() && AssetReferenceFieldsInternal::isOneOf( text[valueEnd], AssetReferenceFieldsInternal::kCMakeValueEnd ) == false )
+                while ( valueEnd < text.size() && CharUtil::isAnyOf( text[valueEnd], AssetReferenceFieldsInternal::kCMakeValueEnd ) == false )
                 {
                     ++valueEnd;
                 }

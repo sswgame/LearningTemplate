@@ -2,6 +2,7 @@
 
 #include "Engine/Config/EngineDefaultSettings.h"
 
+#include "Core/File/ProcessRoots.h"
 #include "Core/Registry/RegistrationChain.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -21,5 +22,15 @@ namespace sw
     const DataPath& EngineDefaultSettingsRegistrar::resolvePath( const EngineDefaultAssets& defaultAssets, DataPath EngineDefaultAssets::* pPath )
     {
         return defaultAssets.*pPath;
+    }
+
+    const AbsolutePath& EngineDefaultSettingsRegistrar::getProjectRoot()
+    {
+        return ProcessRoots::get()._project;
+    }
+
+    bool EngineDefaultSettingsRegistrar::isSourceTree()
+    {
+        return ProcessRoots::get()._bSourceTree != 0;
     }
 } // namespace sw

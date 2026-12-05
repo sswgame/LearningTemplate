@@ -15,6 +15,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     struct EngineDefaultAssets;
 
     /**
@@ -43,6 +44,10 @@ namespace sw
 
         /** @brief @p defaultAssets 의 경로 칸 @p pPath 입니다. 헤더의 템플릿이 `EngineDefaultAssets` 의 정의 없이 칸을 읽는 자리다. */
         static const DataPath& resolvePath( const EngineDefaultAssets& defaultAssets, DataPath EngineDefaultAssets::* pPath );
+        /** @brief 이 프로세스의 프로젝트 뿌리(`ProcessRoots::_project`)입니다. 헤더의 템플릿이 `ProcessRoots` 를 include 하지 않고 읽는 자리다. */
+        static const AbsolutePath& getProjectRoot();
+        /** @brief 소스 트리에서 도는 프로세스면 true 입니다. 개발 정책 파일(`Config/Dev`)은 소스 트리에만 있어 그 밖에서는 읽지 않는다. */
+        static bool isSourceTree();
 
         /** @brief 아직 아무도 걷지 않은 등록자 사슬입니다(Engine 이미지가 가진다). 걷은 쪽이 비운다. */
         static RegistrationChain<const EngineDefaultSettingsRegistrar>& getChain();
@@ -123,4 +128,27 @@ namespace sw
 
     template <typename T, shared_ptr<const T> ( *kLoad )(), bool ( *kIsNeeded )()>
     const EngineDefaultSettingsRegistrar EngineStartupSettings<T, kLoad, kIsNeeded>::s_registrar{ getSlot(), &load, kIsNeeded };
+
+    /**
+     * @struct ProjectDevSettingsLoader
+     * @brief 프로젝트 개발 정책 파일(`Config/Dev`) 형식 @p T 를 프로젝트 뿌리에서 읽는 `EngineStartupSettings` 의 읽기 함수입니다. `T` 는 `[[nodiscard]] bool load( const AbsolutePath& projectRoot )` 를 둔다.
+     * @details 못 읽으면 nullptr 이고 까닭은 `T::load` 가 남긴다. 정책 파일 형식마다 .cpp 에 같은 읽기 · 소스 트리 판정을 두지 않는다.
+     */
+    template <typename T>
+    struct ProjectDevSettingsLoader final
+    {
+        static shared_ptr<const T> load()
+        {
+            shared_ptr<T> pLoaded = make_shared<T>();
+            if ( pLoaded->load( EngineDefaultSettingsRegistrar::getProjectRoot() ) == false )
+                return nullptr;
+            return pLoaded;
+        }
+        /** @brief 템플릿 인자로 쓰는 판정입니다. 내보낸 함수(`isSourceTree`)의 주소는 다른 모듈에서 상수가 아니라(dllimport) 이 인라인 함수를 거친다. */
+        static bool isNeeded() { return EngineDefaultSettingsRegistrar::isSourceTree(); }
+    };
+
+    /** @brief 소스 트리 프로세스만 기동 때 읽는 프로젝트 개발 정책 파일 형식 @p T 의 창구입니다(`ProjectDevSettingsLoader`). */
+    template <typename T>
+    using ProjectDevSettings = EngineStartupSettings<T, &ProjectDevSettingsLoader<T>::load, &ProjectDevSettingsLoader<T>::isNeeded>;
 } // namespace sw

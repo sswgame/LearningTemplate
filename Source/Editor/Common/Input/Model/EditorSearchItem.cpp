@@ -39,16 +39,6 @@ namespace sw::editor
         return false;
     }
 
-    bool EditorSearchItem::containsIgnoreCase( string_view text, string_view pattern )
-    {
-        for ( size_t start = 0; start + pattern.size() <= text.size(); ++start )
-        {
-            if ( StringUtil::startsWith( text.substr( start ), pattern, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
-    }
-
     void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutListItem )
     {
         for ( const EditorCommandDesc& desc : editor::getSubsystem<EditorCommandSubsystem>().getCommands() )
@@ -156,7 +146,7 @@ namespace sw::editor
                 // 상태(`is:`)는 낱말 전체로 견준다 — `active` 가 `inactive` 안에도 들어 있다. 나머지 칸은 이어진 일부로 견준다(`type:mesh`).
                 const string_view facetValue = string_view( facet ).substr( colon + 1 );
                 const bool        bWhole     = field == "is";
-                const bool        bHit       = bWhole ? StringUtil::toLower( facetValue ) == StringUtil::toLower( value.c_str() ) : EditorSearchItem::containsIgnoreCase( facetValue, value );
+                const bool        bHit       = bWhole ? StringUtil::toLower( facetValue ) == StringUtil::toLower( value.c_str() ) : StringUtil::contains( facetValue, value, TextCase::IgnoreCase );
                 if ( bHit )
                 {
                     bMatched = true;
@@ -197,7 +187,9 @@ namespace sw::editor
             {
                 if ( query.matchesFacets( item ) == false )
                     continue;
-                if ( text.empty() || containsIgnoreCase( item._title, text ) || containsIgnoreCase( item._category, text ) || containsIgnoreCase( item._detail, text ) )
+                const bool bContains = StringUtil::contains( item._title, text, TextCase::IgnoreCase ) || StringUtil::contains( item._category, text, TextCase::IgnoreCase ) ||
+                                       StringUtil::contains( item._detail, text, TextCase::IgnoreCase );
+                if ( bContains )
                     outListFiltered.push_back( &item );
                 else if ( matchesScattered( item._title, text ) || matchesScattered( item._category, text ) || matchesScattered( item._detail, text ) )
                     listScattered.push_back( &item );

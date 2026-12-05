@@ -397,22 +397,6 @@ namespace sw
             }
         };
 
-        /** @brief 경로를 `/` 마디로 나눕니다(빈 마디는 버립니다). 뷰는 @p path 가 살아 있는 동안만 유효합니다. */
-        void splitPathSegmentsInternal( string_view path, vector<string_view>& outListSegment )
-        {
-            outListSegment.clear();
-            size_t start = 0;
-            while ( start <= path.size() )
-            {
-                size_t end = path.find( '/', start );
-                if ( end == string_view::npos )
-                    end = path.size();
-                if ( end > start )
-                    outListSegment.push_back( path.substr( start, end - start ) );
-                start = end + 1;
-            }
-        }
-
         /** @brief 패턴 마디 @p patternIndex 부터가 경로 마디 @p textIndex 부터에 모두 맞는지 봅니다. 마디 `**` 만 폴더를 넘습니다. */
         bool matchesPathSegmentsInternal( const vector<string_view>& listPattern, size_t patternIndex, const vector<string_view>& listText, size_t textIndex )
         {
@@ -925,11 +909,7 @@ namespace sw
             return matchesWildcard( pattern, lastSlash == string_view::npos ? path : path.substr( lastSlash + 1 ) );
         }
 
-        vector<string_view> listPatternSegment;
-        vector<string_view> listTextSegment;
-        splitPathSegmentsInternal( pattern, listPatternSegment );
-        splitPathSegmentsInternal( path, listTextSegment );
-        return matchesPathSegmentsInternal( listPatternSegment, 0, listTextSegment, 0 );
+        return matchesPathSegmentsInternal( split( pattern, "/", kSplitDropEmpty ), 0, split( path, "/", kSplitDropEmpty ), 0 );
     }
 
     bool StringUtil::matchesAnyPathPattern( const vector<string>& listPattern, string_view path )
@@ -1094,14 +1074,12 @@ namespace sw
 
     bool StringUtil::trySplitKeyValue( string_view text, string_view& outKey, string_view& outValue, utf8 separator )
     {
-        const size_t separatorPosition = text.find( separator );
-        if ( separatorPosition == string_view::npos )
+        string_view left;
+        string_view right;
+        if ( trySplitOnce( text, separator, left, right ) == false || trim( left ).empty() )
             return false;
-        const string_view key = trim( text.substr( 0, separatorPosition ) );
-        if ( key.empty() )
-            return false;
-        outKey   = key;
-        outValue = trim( text.substr( separatorPosition + 1 ) );
+        outKey   = trim( left );
+        outValue = trim( right );
         return true;
     }
 
@@ -1113,57 +1091,8 @@ namespace sw
     vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitParams params )
     {
         vector<string_view> listToken;
-        const auto          pushToken = [&]( size_t tokenStart, size_t tokenEnd )
-        {
-            string_view token = text.substr( tokenStart, tokenEnd - tokenStart );
-            if ( params._bTrim )
-                token = trim( token );
-            if ( params._bDropEmpty == false || token.empty() == false )
-                listToken.push_back( token );
-        };
-        size_t tokenStart = 0;
-        if ( params._quote == '\0' && params._bracketPairs.empty() )
-        {
-            // 따옴표 · 괄호가 없으면 구분자만 찾는다(가장 흔한 길).
-            for ( size_t tokenEnd = text.find_first_of( separators ); tokenEnd != string_view::npos; tokenEnd = text.find_first_of( separators, tokenStart ) )
-            {
-                pushToken( tokenStart, tokenEnd );
-                tokenStart = tokenEnd + 1;
-            }
-            pushToken( tokenStart, text.size() );
-            return listToken;
-        }
-        bool  bInQuote = false;
-        int32 depth    = 0; // 짝이 안 맞는 닫는 괄호는 음수로 남아 그 뒤를 가르지 않는다
-        for ( size_t index = 0; index < text.size(); ++index )
-        {
-            const utf8 character = text[index];
-            if ( bInQuote )
-            {
-                if ( params._bQuoteEscape && character == '\\' )
-                    ++index;
-                else if ( character == params._quote )
-                    bInQuote = false;
-                continue;
-            }
-            if ( params._quote != '\0' && character == params._quote )
-            {
-                bInQuote = true;
-                continue;
-            }
-            const size_t bracketIndex = params._bracketPairs.find( character );
-            if ( bracketIndex != string_view::npos )
-            {
-                depth += bracketIndex % 2 == 0 ? 1 : -1;
-                continue;
-            }
-            if ( depth == 0 && separators.find( character ) != string_view::npos )
-            {
-                pushToken( tokenStart, index );
-                tokenStart = index + 1;
-            }
-        }
-        pushToken( tokenStart, text.size() );
+        forEachToken( text, separators, params, [&listToken]( string_view token )
+        { listToken.push_back( token ); } );
         return listToken;
     }
 

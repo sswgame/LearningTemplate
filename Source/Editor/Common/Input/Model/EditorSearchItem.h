@@ -59,8 +59,6 @@ namespace sw::editor
         static void execute( const EditorSearchItem& item );
         /** @brief 대소문자 없이 @p pattern 의 글자가 @p text 에 순서대로 나오면 true 입니다(흩어진 일치). */
         static bool matchesScattered( string_view text, string_view pattern );
-        /** @brief 대소문자 없이 @p pattern 이 @p text 에 이어진 그대로 들어 있으면 true 입니다. */
-        static bool containsIgnoreCase( string_view text, string_view pattern );
     };
 
     /**

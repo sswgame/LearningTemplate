@@ -49,3 +49,24 @@ SW_TEST_CASE( PathRulesTest, DiskPathFollowsTheSameRules )
     SW_EXPECT_TRUE( path->removeExtension().str() == path->str().substr( 0, PathRules::findExtensionDot( path->str() ) ) );
     SW_EXPECT_TRUE( path->getParent().getParent().getParent().empty() ); // 뿌리의 부모는 빈 경로다
 }
+
+/** @brief [PathRulesTest] 구간 순회는 두 구분자로 나누고 빈 구간도 넘기며, 조상 순회는 안쪽부터 오르고 맨 앞 구분자에서 멈춘다 */
+SW_TEST_CASE( PathRulesTest, ComponentAndAncestorWalks )
+{
+    vector<string_view> listComponent;
+    PathRules::forEachComponent( "a\\b//c", [&listComponent]( string_view component ) { listComponent.push_back( component ); } );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listComponent.size() );
+    SW_EXPECT_TRUE( listComponent[0] == "a" && listComponent[1] == "b" && listComponent[2].empty() && listComponent[3] == "c" );
+
+    vector<string_view> listAncestor;
+    PathRules::forEachAncestorFolder( "/a/b/c.x", [&listAncestor]( string_view folder ) { listAncestor.push_back( folder ); } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAncestor.size() );
+    SW_EXPECT_TRUE( listAncestor[0] == "/a/b" && listAncestor[1] == "/a" );
+
+    uint32 visited = 0;
+    PathRules::forEachAncestorFolder( "a/b/c", [&visited]( string_view ) { return ++visited < 1; } ); // 콜백이 false 를 돌려주면 멈춘다
+    SW_EXPECT_EQUAL( 1u, visited );
+
+    SW_EXPECT_TRUE( PathRules::hasDrivePrefix( "c:foo" ) && PathRules::hasDrivePrefix( "Z:/" ) );
+    SW_EXPECT_FALSE( PathRules::hasDrivePrefix( "1:/" ) || PathRules::hasDrivePrefix( "c" ) || PathRules::hasDrivePrefix( "/c:" ) );
+}

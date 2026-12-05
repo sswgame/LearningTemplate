@@ -7,9 +7,7 @@
  */
 #include "pch.h"
 
-#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Memory/Memory.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineDefaultSettings.h"
@@ -19,22 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct AssetIdentityProjectRulesInternal
-        {
-            /** @brief 이 프로젝트의 규칙 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 nullptr 입니다(까닭은 읽기가 남겼다). */
-            static shared_ptr<const AssetIdentityRules> loadProjectRules()
-            {
-                shared_ptr<AssetIdentityRules> pRules = make_shared<AssetIdentityRules>();
-                if ( pRules->load( ProcessRoots::get()._project ) == false )
-                    return nullptr;
-                return pRules;
-            }
-
-            /** @brief 규칙 파일은 개발 정책(`Config/Dev`)이라 소스 트리에만 있다. */
-            static bool isSourceTree() { return ProcessRoots::get()._bSourceTree != 0; }
-        };
-
-        using AssetIdentityProjectRules = EngineStartupSettings<AssetIdentityRules, &AssetIdentityProjectRulesInternal::loadProjectRules, &AssetIdentityProjectRulesInternal::isSourceTree>;
+        using AssetIdentityProjectRules = ProjectDevSettings<AssetIdentityRules>;
     } // namespace
 
     bool AssetIdentityRules::load( const AbsolutePath& projectRoot )

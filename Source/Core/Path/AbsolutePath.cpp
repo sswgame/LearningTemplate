@@ -13,17 +13,13 @@ namespace sw
         {
             if ( rest.empty() )
                 return true;
-            size_t start = 0;
-            while ( start <= rest.size() )
+            bool bNamed = true;
+            PathRules::forEachComponent( rest, [&bNamed]( string_view component )
             {
-                size_t end                  = rest.find( '/', start );
-                end                         = end == string_view::npos ? rest.size() : end;
-                const string_view component = rest.substr( start, end - start );
-                if ( component.empty() || component == "." || component == ".." )
-                    return false;
-                start = end + 1;
-            }
-            return true;
+                bNamed = component.empty() == false && component != "." && component != "..";
+                return bNamed;
+            } );
+            return bNamed;
         }
 
         /**
@@ -38,27 +34,27 @@ namespace sw
             if ( hasOnlyNamedSegments( string_view( path ).substr( rootLength ) ) )
                 return true;
             string collapsed = path.substr( 0, rootLength );
-            size_t start     = rootLength;
-            while ( start <= path.size() )
+            bool   bInside   = true;
+            PathRules::forEachComponent( string_view( path ).substr( rootLength ), [&collapsed, &bInside, rootLength]( string_view component )
             {
-                size_t end = path.find( '/', start );
-                end        = end == string::npos ? path.size() : end;
-                const string_view component( path.data() + start, end - start );
-                start = end + 1;
                 if ( component.empty() || component == "." )
-                    continue;
+                    return true;
                 if ( component == ".." )
                 {
-                    if ( collapsed.size() == rootLength )
+                    bInside = collapsed.size() > rootLength;
+                    if ( bInside == false )
                         return false;
                     const size_t slash = collapsed.rfind( '/' );
                     collapsed.resize( slash < rootLength ? rootLength : slash );
-                    continue;
+                    return true;
                 }
                 if ( collapsed.size() > rootLength )
                     collapsed.push_back( '/' );
                 collapsed.append( component.data(), component.size() );
-            }
+                return true;
+            } );
+            if ( bInside == false )
+                return false;
             path = std::move( collapsed );
             return true;
         }
@@ -75,9 +71,8 @@ namespace sw
 #if defined( SW_PLATFORM_POSIX )
         return path[0] == '/';
 #elif defined( SW_PLATFORM_WINDOWS )
-        const bool bDriveLetter = ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' );
-        if ( bDriveLetter )
-            return path.size() >= 3 && path[1] == ':' && PathRules::isSeparator( path[2] ); // `C:foo` 는 드라이브 상대다
+        if ( PathRules::hasDrivePrefix( path ) )
+            return path.size() >= 3 && PathRules::isSeparator( path[2] ); // `C:foo` 는 드라이브 상대다
         // UNC: 구분자 둘 뒤에 서버 이름이 온다. 구분자 하나(`\foo`)는 드라이브 없는 루트라 거절한다.
         return path.size() >= 3 && PathRules::isSeparator( path[0] ) && PathRules::isSeparator( path[1] ) && PathRules::isSeparator( path[2] ) == false;
 #else
@@ -91,11 +86,7 @@ namespace sw
             return nullopt;
 
         string normalized{ path };
-        for ( utf8& ch : normalized )
-        {
-            if ( ch == '\\' )
-                ch = '/';
-        }
+        StringUtil::replaceChar( normalized, '\\', '/' );
         // 같은 파일이 한 글이 되게 만드는 자리에서 정규화한다(언리얼 `FPaths::NormalizeFilename` + `CollapseRelativeDirectories`): 중복 · 끝 `/` 와 `.` · `..` 구간을 푼다.
         // 그러지 않으면 `C:/a//b/` 와 `C:/a/b` 가 다른 경로로 견줘지고 포함 판정이 `..` 를 밖으로 본다. 대소문자는 그대로다(POSIX · 팩은 가린다).
         if ( collapseDotSegments( normalized ) == false )
@@ -110,7 +101,7 @@ namespace sw
         const bool bAbsolute = isStrictAbsolute( text );
         // 절대도 상대도 아닌 모양 - 드라이브 상대(`C:foo`)와 드라이브 없는 루트(`/foo` · `\foo`, Windows).
         const bool bDriveRelative = text.size() >= 2 && text[1] == ':';
-        const bool bRootless      = text[0] == '/' || text[0] == '\\';
+        const bool bRootless      = PathRules::isSeparator( text[0] );
         if ( bAbsolute == false && ( bDriveRelative || bRootless ) )
             return nullopt;
         string joined;
@@ -135,28 +126,26 @@ namespace sw
         }
         const size_t floorLength = joined.size(); // `..` 는 이 길이 밑으로 내려가지 못한다(상위 탈출)
         joined.reserve( joined.size() + 1 + relative.size() );
-        size_t start = 0;
-        while ( start <= relative.size() )
+        bool bInside = true;
+        PathRules::forEachComponent( relative, [&joined, &bInside, floorLength]( string_view component )
         {
-            size_t end                  = relative.find_first_of( "/\\", start );
-            end                         = end == string_view::npos ? relative.size() : end;
-            const string_view component = relative.substr( start, end - start );
-            start                       = end + 1;
             if ( component.empty() || component == "." )
-                continue;
+                return true;
             if ( component == ".." )
             {
-                if ( joined.size() <= floorLength )
-                    return {};
+                bInside = joined.size() > floorLength;
+                if ( bInside == false )
+                    return false;
                 const size_t slash = joined.rfind( '/' );
                 joined.resize( slash < floorLength ? floorLength : slash );
-                continue;
+                return true;
             }
             if ( joined.back() != '/' )
                 joined.push_back( '/' );
             joined.append( component.data(), component.size() );
-        }
-        return joined;
+            return true;
+        } );
+        return bInside ? joined : string{};
     }
 
     string DiskPath::makeParentText() const

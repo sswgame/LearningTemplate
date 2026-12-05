@@ -9,7 +9,6 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/TextCursor.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -33,12 +32,10 @@ namespace sw
             /** @brief Prometheus 이름(`[a-zA-Z_:][a-zA-Z0-9_:]*`, 라벨은 콜론 없이)인지 봅니다. */
             static bool isValidName( string_view name, bool bAllowColon )
             {
-                TextCursor cursor{ name };
-                if ( name.empty() || CharUtil::isDigit( cursor.peek() ) )
+                if ( name.empty() || CharUtil::isDigit( name.front() ) )
                     return false;
-                (void)cursor.readWhile( [bAllowColon]( utf8 ch )
+                return VectorUtil::allOf( name, [bAllowColon]( utf8 ch )
                 { return CharUtil::isIdentifierChar( ch ) || ( bAllowColon && ch == ':' ); } );
-                return cursor.isAtEnd();
             }
 
             /** @brief 역슬래시 · 줄바꿈(그리고 @p bQuote 면 따옴표)을 이스케이프해 붙입니다. HELP 는 따옴표를 이스케이프하지 않는다(0.0.4). */
