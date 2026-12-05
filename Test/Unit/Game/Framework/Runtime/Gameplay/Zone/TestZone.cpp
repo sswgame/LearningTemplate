@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
@@ -481,6 +482,7 @@ SW_TEST_CASE( ZoneTest, SurfaceStampModuleChecksTheStamp )
 /** @brief [ZoneTest] 배치 덮어쓰기 — 이름으로 칸 하나만 고치고, 빼고, 더한다. 없는 이름을 빼면 오류다 */
 SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
 {
+    test::declareTestFlags( { "sunk" } );
     ZoneProfile preset;
     preset._listModule.push_back( ZoneFixture::makeModule( "sink", "Action", {
                                                                                  {      "on",                "Stay"},

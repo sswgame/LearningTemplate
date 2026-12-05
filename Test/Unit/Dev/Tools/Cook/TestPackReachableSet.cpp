@@ -436,6 +436,40 @@ SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 }
 
 /**
+ * @brief [PackReachabilityTest] 굽는 도메인마다 태그 · 플래그 선언 표가 팩에 든다. 아무 참조도 표를 가리키지 않아, 빠지면 배포본이 게임 태그를 몰라 로드가 멈췄다.
+ *        엔진 팩의 태그 표가 없거나 있는 표를 제외 규칙이 빼면 쿠킹 오류다.
+ */
+SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackReachFiles     files;
+    Util::MemorySource source;
+    files._listDomain = { "engine", "common", "game/x" };
+    Util::addText( files, source, "engine/data/tags.xml", "<TagTable/>" );
+    Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
+    Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
+    Util::addText( files, source, "game/y/data/tags.xml", "<TagTable/>" ); // 굽지 않는 게임
+
+    PackReachableSet result;
+    SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "engine/data/tags.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/data/tags.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/data/flags.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/y/data/tags.xml" ) ) );
+
+    files._setExisting.insert( "common/data/flags.xml" ); // 있지만 제외 규칙이 뺀 표
+    SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );
+    SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
+    files._setExisting.erase( "common/data/flags.xml" );
+
+    files._setExisting.erase( "engine/data/tags.xml" );
+    files._setPackable.erase( "engine/data/tags.xml" );
+    SW_EXPECT_LOG( "PackReachability.DeclarationTableMissing" );
+    SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
+}
+
+/**
  * @brief [PackReachabilityTest] 저장소의 배포 엔진 설정 층(바탕 · 플랫폼 × 품질 단계)이 고르는 렌더 파이프라인 계열은 아무 에셋도 가리키지 않아도 팩에 담긴다.
  *        기본 에셋 표에 없는 계열(프리패스 · 모바일)이 빠지면 배포 실행이 파이프라인을 못 읽고 기동에서 멈춘다(shipping-check). 없는 파일이면 빠진 참조와 같은 오류다.
  */

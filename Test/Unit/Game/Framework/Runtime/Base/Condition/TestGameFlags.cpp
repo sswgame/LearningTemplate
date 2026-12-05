@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -130,6 +131,18 @@ SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
     SW_EXPECT_LOG( "TagRegistry.Undeclared" );
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "tag(Ammo.Arow)", expr, ConditionNameResolver::none() ).has_value() );
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver() ).has_value() );
+}
+
+/** @brief [GameFlagsTest] 쓰는 동작(`flag.set` · `flag.add`)도 읽는 조건식처럼 선언된 플래그만 받는다. 오타를 쓰면 아무 조건도 읽지 않는 플래그가 켜진다 */
+SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
+{
+    XTestUtil::declareFlags();
+    GameActionCall call;
+    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.set(hasKey)", call ).has_value() );
+    SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
+    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.set(hasKye)", call ).has_value() );
+    SW_EXPECT_FALSE( call.isValid() );
+    SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );
 }
 
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */

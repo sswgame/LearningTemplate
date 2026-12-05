@@ -461,6 +461,7 @@ namespace sw
                         outInputs._source._mapAbsolutePath.try_emplace( assetID, absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( assetID ), absPath } );
                     }
+                    outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
                     if ( StringUtil::startsWith( domain, gamePrefix ) )
                         outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }

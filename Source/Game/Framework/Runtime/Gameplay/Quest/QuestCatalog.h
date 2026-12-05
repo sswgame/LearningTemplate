@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -58,19 +59,25 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 목표 하나입니다. "무엇을(종류) 누구에게(대상) 몇 번" 하는지 담습니다. 종류와 대상은 문자열이므로 게임이 정합니다("Kill", "Collect", "Talk", "Reach"). */
+    /**
+     * @brief 목표 하나입니다. "무엇을(종류) 누구에게(대상) 몇 번" 하는지 담습니다. 종류는 게임이 정하는 이름입니다("Kill", "Collect", "Talk", "Reach").
+     * @details 대상은 둘 중 하나만 적는다. 이름 대상(`target` — 아이템 · 상호작용 · 연출 신호 이름)과 태그 대상(`tag` — 쓰러뜨린 대상이 단 태그)이다.
+     *          태그 칸은 다른 태그 칸처럼 읽을 때 태그 등록 표와 대조된다.
+     */
     REFLECT()
     struct QuestObjective
     {
         REFLECT_BODY();
 
-        /** @brief 쓰러뜨린 대상의 태그로 세는 종류입니다(`QuestLogComponent` 가 센다). 이 종류의 대상은 태그 등록 표에 선언된 태그여야 읽힌다. */
+        /** @brief 쓰러뜨린 대상의 태그로 세는 종류입니다(`QuestLogComponent` 가 센다). 이 종류는 `tag` 를 적는다. */
         static constexpr const utf8* kDefeatKind = "Defeat";
 
         PROPERTY( Required )
         hashed_string _kind{};
-        PROPERTY( Required )
-        hashed_string _target{};
+        PROPERTY()
+        hashed_string _target{}; ///< 이름 대상
+        PROPERTY()
+        TagID _tag{}; ///< 태그 대상(`Defeat`)
         PROPERTY()
         string _text{};
         PROPERTY( Min = 1 )
@@ -78,8 +85,10 @@ namespace sw
         PROPERTY()
         bool _bOptional{ false }; ///< 끝내지 않아도 단계가 넘어간다. 보너스 보상이나 다른 결말의 조건에 쓴다
 
-        /** @brief 일어난 일(@p kind, @p target)이 이 목표에 세이는가입니다. */
-        bool matches( const hashed_string& kind, const hashed_string& target ) const { return _kind == kind && _target == target; }
+        /** @brief 이름으로 알린 일(@p kind, @p target)이 이 목표에 세이는가입니다. 태그 대상 목표는 이름으로 세지 않는다. */
+        bool matches( const hashed_string& kind, const hashed_string& target ) const { return _kind == kind && _tag.isValid() == false && _target == target; }
+        /** @brief 태그로 알린 일(@p kind, @p tag)이 이 목표에 세이는가입니다. */
+        bool matchesTag( const hashed_string& kind, TagID tag ) const { return _kind == kind && _tag.isValid() && _tag == tag; }
     };
 } // namespace sw
 

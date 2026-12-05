@@ -248,11 +248,12 @@ SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
     SW_EXPECT_FALSE( runner.startDialogue() );
 }
 
-/** @brief [DialogueRunnerTest] 행동: 알림을 내고 등록된 동작을 부른다. 값이 없으면 1, 0 은 지우기다. 모르는 이름이나 숫자가 아닌 값은 로드 오류이고 그래프는 비어 있다 */
+/** @brief [DialogueRunnerTest] 행동: 알림을 내고 등록된 동작을 부른다. 값이 없으면 1, 0 은 지우기다. 모르는 동작 · 숫자가 아닌 값 · 선언되지 않은 플래그는 로드 오류이고 그래프는 비어 있다 */
 SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 {
     SW_EXPECT_LOG( "GameAction.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
+    test::declareTestFlags( { "plain", "count", "gone", "odd" } );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( 10, DialogueAssetNodeKind::Action )._actionCommand = "flag.set(plain)";
@@ -284,7 +285,7 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     SW_EXPECT_EQUAL( 1, flags.getFlag( "odd" ) );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
 
-    for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action" } )
+    for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action", "flag.set(dialogueNeverDeclared)" } )
     {
         DialogueGraphBuilder bad;
         (void)bad.add( kStart, DialogueAssetNodeKind::Start );

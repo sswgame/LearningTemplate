@@ -11,6 +11,13 @@
 
 namespace sw
 {
+    /** @brief 팩 루트 기준 선언 표 파일 하나입니다. */
+    struct DeclarationTableFile
+    {
+        const utf8* _pPath;                 ///< 팩 루트 기준 경로
+        bool        _bRequiredInEnginePack; ///< 엔진 팩에 없으면 기동 · 쿠킹이 멈춘다
+    };
+
     /**
      * @class DeclarationTableSubsystem
      * @brief 팩들의 태그 · 플래그 선언 표를 읽어 올리는 서브시스템입니다. 표가 틀리면 기동을 멈춘다(대신 쓸 표가 없다).
@@ -19,6 +26,12 @@ namespace sw
     {
     public:
         static constexpr const utf8* kSubsystemName = "DeclarationTable";
+
+        /** @brief 팩마다 읽는 선언 표입니다. 아무 참조도 표를 가리키지 않으므로 팩 쿠커도 이 목록으로 굽는 팩마다 표를 담는다. */
+        static constexpr DeclarationTableFile kArrTableFile[] = {
+            { "data/tags.xml",  true},
+            {"data/flags.xml", false},
+        };
 
         DeclarationTableSubsystem()           = default;
         ~DeclarationTableSubsystem() override = default;

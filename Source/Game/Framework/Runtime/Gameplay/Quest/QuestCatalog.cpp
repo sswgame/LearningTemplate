@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -79,12 +78,15 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
-                // 쓰러뜨림은 대상의 태그로 센다 — 선언되지 않은 태그(오타)는 아무도 갖지 못해 목표가 영영 남는다. 읽기 오류로 막는다.
-                const bool bDefeat = objective._kind == hashed_string( QuestObjective::kDefeatKind );
-                if ( bDefeat && TagRegistry::find( objective._target.view() ).has_value() == false )
+                // 대상은 이름이나 태그 하나다. 쓰러뜨림은 대상의 태그로 세므로 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
+                const bool bDefeat       = objective._kind == hashed_string( QuestObjective::kDefeatKind );
+                const bool bTagTarget    = objective._tag.isValid();
+                const bool bNameTarget   = objective._target.empty() == false;
+                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bDefeat;
+                if ( bObjectiveRead && bTargetBroken )
                 {
-                    context.addError( "QuestCatalog.DefeatTargetUndeclared", "quest '%#' stage '%#': Defeat target '%#' is not declared in the tag tables (<pack>/data/tags.xml)", pID,
-                                      stage._id.c_str(), objective._target.c_str() );
+                    context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",
+                                      pID, stage._id.c_str(), objective._kind.c_str() );
                     bValid = false;
                 }
                 stage._listObjective.push_back( objective );

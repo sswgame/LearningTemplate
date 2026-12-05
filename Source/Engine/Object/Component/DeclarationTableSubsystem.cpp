@@ -13,7 +13,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Object/Component/FlagTable.h"
 #include "Engine/Object/Component/TagTable.h"
 
@@ -33,33 +32,24 @@ namespace sw
                 return listPack;
             }
 
-            static string makeTablePath( string_view pack, string_view fileName )
+            template <typename TTable>
+            static bool declareTable( string_view pack, const DeclarationTableFile& file )
             {
-                StringBuilder<constant::buffer::kMax256> path;
-                path.appendFormat( "%#/data/%#", pack, fileName );
-                return string( path.view() );
-            }
-
-            /** @brief 팩 하나의 태그 표를 읽어 선언합니다. 표가 없으면 엔진 팩만 실패다. */
-            static bool declareTags( string_view pack )
-            {
-                const string  path = makeTablePath( pack, "tags.xml" );
+                StringBuilder<constant::buffer::kMax256> pathBuilder;
+                pathBuilder.appendFormat( "%#/%#", pack, file._pPath );
+                const string  path{ pathBuilder.view() };
                 const AssetID assetID{ path };
-                if ( pack != constant::path::kEnginePack && AssetIO::hasAsset( assetID ) == false )
+                const bool    bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
+                if ( bRequired == false && AssetIO::hasAsset( assetID ) == false )
                     return true;
-                TagTable table;
+                TTable table;
                 return table.loadFromAsset( assetID ) && table.declareAll( path );
             }
 
-            /** @brief 팩 하나의 플래그 표를 읽어 선언합니다. 표가 없는 팩은 플래그를 선언하지 않는다. */
-            static bool declareFlags( string_view pack )
+            static bool declarePack( string_view pack )
             {
-                const string  path = makeTablePath( pack, "flags.xml" );
-                const AssetID assetID{ path };
-                if ( AssetIO::hasAsset( assetID ) == false )
-                    return true;
-                FlagTable table;
-                return table.loadFromAsset( assetID ) && table.declareAll( path );
+                static_assert( SW_COUNT_OF( DeclarationTableSubsystem::kArrTableFile ) == 2, "a new declaration table needs its reader here" );
+                return declareTable<TagTable>( pack, DeclarationTableSubsystem::kArrTableFile[0] ) && declareTable<FlagTable>( pack, DeclarationTableSubsystem::kArrTableFile[1] );
             }
         };
     } // namespace
@@ -69,7 +59,7 @@ namespace sw
         using Internal = DeclarationTableInternal;
         for ( const string& pack : Internal::collectPacks() )
         {
-            if ( Internal::declareTags( pack ) == false || Internal::declareFlags( pack ) == false )
+            if ( Internal::declarePack( pack ) == false )
             {
                 SW_LOG_ERROR_ID( "DeclarationTable.StartupFailed", "the declaration tables of pack '%#' (data/tags.xml, data/flags.xml) could not be read - stopping startup", pack );
                 return SubsystemInitResult::Failed;
@@ -94,6 +84,3 @@ namespace sw
         (void)scope.emplaceSubsystem<DeclarationTableSubsystem>();
     } );
 } // namespace sw
-
-// 공용 팩의 태그 표도 상수로 읽는다 - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`). 엔진 표는 `TagTable.cpp` 가 올린다.
-SW_ASSET_COOK_ROOT( CommonTagTable, "common/data/tags.xml" );

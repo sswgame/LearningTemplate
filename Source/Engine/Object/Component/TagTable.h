@@ -39,9 +39,6 @@ namespace sw
     class SW_API TagTable
     {
     public:
-        /** @brief 엔진 팩의 태그 표 경로입니다(엔진 콘텐츠 · 엔진 코드가 쓰는 태그). */
-        static string_view getEngineTablePath() { return "engine/data/tags.xml"; }
-
         TagTable();
 
         /** @brief 에셋 경로의 XML 을 읽습니다. 모르는 요소 · 속성, 이름이 없거나 점을 담은 태그, 같은 부모 아래 같은 이름 둘은 오류를 남기고 false 이며 표는 비어 있습니다. */

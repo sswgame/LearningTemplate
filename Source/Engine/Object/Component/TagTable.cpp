@@ -8,7 +8,6 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -122,6 +121,3 @@ namespace sw
     /** @brief 태그 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_ASSET_TYPE( TagTable, AssetTypeDef::makeDataFile( "tags", AssetPathRule{ {}, {}, "/data/tags.xml" }, AssetTypeLoader::of<TagTable>() ) );
 } // namespace sw
-
-// 엔진 태그 표는 상수로 읽는다 - 쓰는 것만 담는 팩 쿠킹의 뿌리다(`AssetCookRoot.h`).
-SW_ASSET_COOK_ROOT( TagTable, ::sw::TagTable::getEngineTablePath() );

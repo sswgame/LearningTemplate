@@ -1,0 +1,9 @@
+<?asset guid="2d01eada883a4df5861eee6b413febad"?>
+<!--
+	공용 팩의 플래그 표 — 공용 데이터(지역 프로필의 동작 flag.add)가 쓰는 게임 플래그다. DeclarationTableSubsystem 이 기동 때 읽는다.
+	여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add 가 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="afloatVehicles" />
+	<Flag name="sandWarnings" />
+</Flags>

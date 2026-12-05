@@ -31,7 +31,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kQuestXML = R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="scare"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="shrine"><Stage id="pray" next="end"><Objective kind="Interact" target="pray"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)";
@@ -105,15 +105,25 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_EXPECT_TRUE( log.getStatus( hashed_string( "scare" ) ) == QuestStatus::Completed );
 }
 
-/** @brief [QuestLogComponentTest] 쓰러뜨림 목표의 대상은 태그 등록 표에 선언된 태그다 — 오타는 영영 세지 않는 목표가 아니라 카탈로그 읽기 오류다 */
+/**
+ * @brief [QuestLogComponentTest] 쓰러뜨림 목표의 대상은 태그 칸(`tag`)이고 태그 등록 표에 선언된 태그다 — 오타는 영영 세지 않는 목표가 아니라 카탈로그 읽기 오류다.
+ *        이름 칸(`target`)에 적은 쓰러뜨림 목표도 읽기 오류다(이름으로는 세지 않는다).
+ */
 SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
 {
-    SW_EXPECT_LOG( "QuestCatalog.DefeatTargetUndeclared" );
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "QuestCatalog.ObjectiveTargetInvalid" );
     QuestCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                    "QuestLogComponentTest" ) );
+    (void)"Enemy.Wolf"_tag;
+    QuestCatalog named;
+    SW_EXPECT_FALSE( named.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                 "QuestLogComponentTest" ) );
 }
 
 /** @brief [QuestLogComponentTest] 카탈로그가 다시 읽히면 일지가 진행을 지킨 채 새 판에 묶인다 — 더한 퀘스트를 바로 받을 수 있다 */
@@ -141,7 +151,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_EXPECT_FALSE( pQuests->getQuestLog().start( hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
 
     SW_REQUIRE_TRUE( writeCatalog( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="extra"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<QuestCatalog>::reloadShared( id ) );
