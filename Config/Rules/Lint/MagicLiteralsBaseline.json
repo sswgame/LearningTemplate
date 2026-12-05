@@ -678,7 +678,6 @@
     "Source/Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Gameplay/Interaction/InteractionSession.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.cpp": {"float": 1},
-    "Source/Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.cpp": {"integer": 1},
     "Source/Game/Framework/Runtime/Gameplay/Match/TurnOrder.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"minus-one": 8, "integer": 5, "hex": 6},

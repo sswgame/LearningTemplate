@@ -6,8 +6,10 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -218,6 +220,41 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
     SW_REQUIRE_TRUE( returnedSlot.has_value() );
     SW_EXPECT_EQUAL( 40.0f, inventory.getSlot( returnedSlot.value() )._durability );
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
+}
+
+/**
+ * @brief [CraftingTest] 결함: 명령 바이트의 제작 횟수가 int32 재료 곱을 넘쳐 "재료 충분" 으로 통과하고 그 횟수만큼 돌았다 — 상한 밖 횟수는 거절하고 곱은 int64 다
+ */
+SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
+{
+    sw::ItemCatalog catalog;
+    loadCatalog( catalog );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="Arrows"><In item="stone" count="2"/><Out item="arrow" count="1"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    const sw::hashed_string kRecipe{ "Arrows" };
+    sw::Inventory           inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 4 ) );
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kStone, 2 ) );
+    sw::Crafter crafter;
+    crafter.initialize( recipes );
+    crafter.learnRecipe( kRecipe );
+
+    // 2 × 1073741824 은 int32 로 0 이 된다 — 상한이 먼저 거절한다
+    SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, 1073741824 ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_TRUE( crafter.craft( kRecipe, inventory, sw::hashed_string{}, 1, 0 ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_TRUE( crafter.enqueue( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch + 1 ) == sw::CraftResult::InvalidCount );
+    SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::MissingInputs );
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
+
+    sw::InventoryCommand command{};
+    command._kind   = sw::InventoryCommandKind::Craft;
+    command._itemID = kRecipe;
+    command._count  = 1073741824;
+    sw::Equipment equipment;
+    SW_EXPECT_TRUE( command.validate( inventory, equipment ) == sw::InventoryCommandResult::InvalidCount );
 }
 
 /**

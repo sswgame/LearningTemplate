@@ -61,9 +61,10 @@ namespace sw
         UnknownRoom,
         SeatInUse,     ///< 토큰은 맞지만 그 자리의 연결이 살아 있다. 이전 연결이 끊긴 것을 서버가 알기 전이면 잠시 뒤에 다시 시도한다
         AlreadySeated, ///< 이 연결은 다른 방에 자리가 있다
-        ServerFull,    ///< 서버의 방 수가 상한(`TurnRelayDesc::_maxRoomCount`)이다
-        HistoryFull,   ///< 방의 행동 기록이 상한(`TurnRelayDesc::_maxActionsPerRoom`)이다
-        RoomClosed     ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
+        ServerFull,    ///< 서버의 방 수(`TurnRelayDesc::_maxRoomCount`)나 모든 방의 행동 바이트(`_maxTotalActionBytes`)가 상한이다
+        HistoryFull,   ///< 방의 행동 기록이 개수(`TurnRelayDesc::_maxActionsPerRoom`)나 바이트(`_maxActionBytesPerRoom`) 상한이다
+        RoomClosed,    ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
+        CreateDenied   ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnPolicy::canCreateRoom`)
     };
 } // namespace sw
 
@@ -265,8 +266,10 @@ namespace sw
     struct TurnRoom
     {
         vector<TurnSeat>               _listSeat{};
-        vector<TurnAction>             _listAction{}; ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
-        optional<MonotonicNanoseconds> _idleSince{};  ///< 판이 끝났거나 아무도 잇지 않은 것을 처음 본 시각(`TurnRelayServer::update` 의 시계). 다시 쓰이면 비운다
+        vector<TurnAction>             _listAction{};          ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
+        optional<MonotonicNanoseconds> _idleSince{};           ///< 판이 끝났거나 아무도 잇지 않은 것을 처음 본 시각(`TurnRelayServer::update` 의 시계). 다시 쓰이면 비운다
+        uint64                         _ownerPrincipalID{ 0 }; ///< 방을 만든 연결의 주체(서버가 티켓으로 확인한 값). 한 주체는 방을 하나만 가진다
+        int64                          _actionByteCount{ 0 };  ///< `_listAction` 버퍼 바이트의 합
         uint32                         _roomID{ 0 };
         uint32                         _generation{ 0 }; ///< 서버가 방을 만들 때마다 하나씩 올린 값(1 부터). 같은 번호를 다시 쓴 방과 지난 방을 가린다
         int32                          _currentSeat{ 0 };
@@ -290,6 +293,17 @@ namespace sw
 
         ITurnPolicy( const ITurnPolicy& )            = default;
         ITurnPolicy& operator=( const ITurnPolicy& ) = default;
+
+        /**
+         * @brief 없는 방 @p roomID 에 들어오려는 주체 @p principalID(서버가 접속 티켓으로 확인한 값)가 그 방을 만들어도 되면 true 입니다.
+         * @details 기본은 계정이 있는 주체만 만든다(0 은 계정 없는 세션). 방 번호는 클라이언트가 고르므로 계정 없는 접속이 방을 마구 열지 못하게 막는다.
+         *          Photon `CreateRoom` · Steam 로비처럼 인증된 사용자만 방을 연다. 서버가 방을 미리 정하는 게임은 정해 둔 번호 · 주인만 true 로 둔다.
+         */
+        [[nodiscard]] virtual bool canCreateRoom( uint32 roomID, uint64 principalID ) const
+        {
+            (void)roomID;
+            return principalID != 0;
+        }
 
         virtual bool isActionAllowed( const TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
         {
@@ -357,10 +371,7 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 서버 쪽 중계기 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `TurnRelayServer::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`).
-     * @details 예전에는 자리 수 0을 조용히 1로 바꿨다(폴백 금지 원칙).
-     */
+    /** @brief 서버 쪽 중계기 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `TurnRelayServer::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`). */
     REFLECT()
     struct SW_KIT_API TurnRelayDesc
     {
@@ -371,6 +382,10 @@ namespace sw
         int32 _maxRoomCount{ 4096 }; ///< 서버에 한때 있는 방 수의 상한. 방은 받은 메시지가 만들므로 끝없이 늘지 못하게 막는다
         PROPERTY( Min = 1 )
         int32 _maxActionsPerRoom{ 65536 }; ///< 방 하나의 행동 기록 상한. 기록은 돌아오는 클라이언트에 다시 보내려고 모두 보관한다
+        PROPERTY( Min = 1 )
+        int32 _maxActionBytesPerRoom{ 4 * 1024 * 1024 }; ///< 방 하나의 행동 바이트 상한. 개수 상한만으로는 한 방이 65536 × 8 KB = 512 MB 를 쥘 수 있다
+        PROPERTY( Min = 1 )
+        int32 _maxTotalActionBytes{ 256 * 1024 * 1024 }; ///< 모든 방의 행동 바이트 상한. 방 수 × 방당 상한이 서버 메모리를 넘지 않게 따로 묶는다
         PROPERTY( Min = 0.0 )
         Duration _finishedRoomSeconds{ Duration::fromSeconds( 60 ) }; ///< 끝난 판에 누가 남아 있어도 이 시간이 지나면 방을 되돌린다(다 떠났으면 바로)
         PROPERTY( Min = 0.0 )
@@ -380,7 +395,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만듭니다. */
+    /** @brief 서버 쪽 중계기입니다. 방은 처음 들어오는 클라이언트가 만들되, 정책이 허락한 주체만 만듭니다(`ITurnPolicy::canCreateRoom`). */
     class SW_KIT_API TurnRelayServer : public NetTableHandler<TurnRelayServer, NetTurnRelayMessage::Table, NetTurnRelayMessage::Join, NetTurnRelayMessage::Action, NetTurnRelayMessage::Leave>
     {
     public:
@@ -443,22 +458,25 @@ namespace sw
         uint64 nextToken();
 
     private:
-        vector<TurnRoom>            _listRoom;
-        vector<PendingMessage>      _listPending;
-        vector<int32>               _listBlockedScratch; ///< `flushPending` 에서 이번에 막힌 연결. 버퍼를 재사용한다
-        EventBuffer<TurnRelayEvent> _eventBuffer;
-        ITurnPolicy                 _defaultPolicy;
-        INetPeers*                  _pHost;
-        const ITurnPolicy*          _pPolicy;
-        SipHashKey                  _tokenKey; ///< 자리 토큰 PRF 의 비밀 키
-        uint64                      _tokenCount;
-        Duration                    _finishedRoom;   ///< 끝난 방을 되돌리기까지 기다리는 길이
-        Duration                    _abandonedRoom;  ///< 아무도 잇지 않은 방을 되돌리기까지 기다리는 길이
-        uint32                      _lastGeneration; ///< 마지막으로 만든 방의 세대
-        int32                       _seatCount;
-        int32                       _maxRoomCount;
-        int32                       _maxActionsPerRoom;
-        NetMessageWriter            _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        vector<TurnRoom>                   _listRoom;
+        vector<PendingMessage>             _listPending;
+        vector<int32>                      _listBlockedScratch; ///< `flushPending` 에서 이번에 막힌 연결. 버퍼를 재사용한다
+        NotificationBuffer<TurnRelayEvent> _eventBuffer;
+        ITurnPolicy                        _defaultPolicy;
+        INetPeers*                         _pHost;
+        const ITurnPolicy*                 _pPolicy;
+        SipHashKey                         _tokenKey; ///< 자리 토큰 PRF 의 비밀 키
+        uint64                             _tokenCount;
+        Duration                           _finishedRoom;     ///< 끝난 방을 되돌리기까지 기다리는 길이
+        Duration                           _abandonedRoom;    ///< 아무도 잇지 않은 방을 되돌리기까지 기다리는 길이
+        int64                              _totalActionBytes; ///< 모든 방의 `TurnRoom::_actionByteCount` 합
+        uint32                             _lastGeneration;   ///< 마지막으로 만든 방의 세대
+        int32                              _seatCount;
+        int32                              _maxRoomCount;
+        int32                              _maxActionsPerRoom;
+        int32                              _maxActionBytesPerRoom;
+        int32                              _maxTotalActionBytes;
+        NetMessageWriter                   _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw
 
@@ -501,16 +519,16 @@ namespace sw
         void clearRoom();
 
     private:
-        vector<TurnAction>          _listAction;
-        vector<uint8>               _viewBuffer; ///< 마지막으로 받은 내 자리의 모습
-        EventBuffer<TurnRelayEvent> _eventBuffer;
-        INetPeers*                  _pHost;
-        uint32                      _roomID;
-        uint32                      _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
-        uint64                      _token;
-        int32                       _seat;
-        IDAllocator<uint32>         _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
-        uint8                       _bStarted;
-        NetMessageWriter            _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        vector<TurnAction>                 _listAction;
+        vector<uint8>                      _viewBuffer; ///< 마지막으로 받은 내 자리의 모습
+        NotificationBuffer<TurnRelayEvent> _eventBuffer;
+        INetPeers*                         _pHost;
+        uint32                             _roomID;
+        uint32                             _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
+        uint64                             _token;
+        int32                              _seat;
+        IDAllocator<uint32>                _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
+        uint8                              _bStarted;
+        NetMessageWriter                   _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

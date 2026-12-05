@@ -7,7 +7,7 @@
  *          두 로그를 `py -3 -m Scripts destruction-session compare` 로(두 프로세스를 띄우는 것까지는 `run`) 맞대면 컴파일러 · 플랫폼을 넘어 구조 해시가 같은지 본다.
  *
  *          틱은 마지막 그룹(`PostUpdate`)이다 — 서버는 이번 틱의 물리가 만든 사건을 같은 틱에 보낸다. 사건 · 자세의 시각은 월드의 서버 틱(`NetClock`)이라
- *          서버의 프레임 길이와 무관하다(예전에는 프레임마다 하나씩 세어 서버 틱 빈도가 설정과 다르면 복제를 멈췄다).
+ *          서버의 프레임 길이와 무관하다.
  *          틱은 걸기만 하고 복제는 틱 뒤 큐 한 번에 건다 — 복제가 남의 오브젝트(파괴 컴포넌트)의 상태를 쓰므로 틱 안(워커)에서 하지 않는다
  *          (`Gameplay.md` 규칙 6 — 씬에 하나라 프레임에 한 일이다. 하우징 `HousingNetSessionComponent` 와 같은 자리).
  *
@@ -20,7 +20,7 @@
  *          - 해시 로그: 오브젝트의 사건 수가 바뀔 때마다 id 가 `DestructionNetSession.HashLine` 인 로그 줄 하나를 JSON 본문(`side` · `id` · `events` · `hash` · `name`)으로 남긴다.
  *            같은 그래프에 같은 사건을 같은 순서로 적용하면 같은 해시다(`DestructionState::computeStateHash`) — 다른 컴파일러 · 플랫폼의 서버와 클라이언트
  *            로그를 `py -3 -m Scripts destruction-session compare`(`Scripts/sessions/destruction_session.py`)가 (번호, 사건 수) 로 맞대어 본다. 클라이언트가 스냅숏으로 건너뛴 사건 수는 그 줄이 없다.
- *            로그 매크로를 쓰므로 Shipping 에는 줄이 없다.
+ *            검사가 켜진 구성에서만 남기고(Shipping 은 해시를 계산하지도 않는다, `kDoChecks`), 기록은 최근 `DestructionNetSession::kMaxHashRecordCount` 줄까지 둔다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -74,6 +74,8 @@ namespace sw
     class SW_KIT_API DestructionNetSession : public IStateHashProvider
     {
     public:
+        static constexpr size_t kMaxHashRecordCount = 4096; ///< 해시 기록 상한. 넘으면 오래된 절반을 버린다 — 서버가 오래 돌아도 사건마다 쌓이기만 하지 않는다
+
         DestructionNetSession();
         ~DestructionNetSession() override;
 

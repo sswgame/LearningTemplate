@@ -204,6 +204,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectUnknown", "Ability state of '%#': saved effect '%#' is not a duration or infinite effect in the catalog - refused", ownerName.c_str(), saved._effectID.c_str() );
                 return false;
             }
+            // 주기 타이머는 갱신 루프가 다음 실행까지 자르는 값이다. 주기보다 크면 실행이 늦어지고, 음수면(칸 하한이 막는다) 한 틱에 주기를 끝없이 돈다.
+            const float32 period        = pDef->_periodSeconds.toSecondsFloat32();
+            const bool    bPeriodBroken = pDef->isPeriodic() && saved._periodTimer > period + MathUtil::kLooseEpsilon;
+            if ( bPeriodBroken || saved._remainingTime > saved._durationSeconds.toSecondsFloat32() + MathUtil::kLooseEpsilon )
+            {
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectTimerOutOfRange", "Ability state of '%#': saved effect '%#' has period timer %# (period %#) or remaining %# (duration %#) out of range - refused",
+                                 ownerName.c_str(), saved._effectID.c_str(), saved._periodTimer, period, saved._remainingTime, saved._durationSeconds.toSecondsFloat32() );
+                return false;
+            }
             listDef.push_back( std::move( pDef ) );
         }
         for ( const SavedActiveAbility& saved : state._listActiveAbility )

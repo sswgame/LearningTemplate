@@ -113,14 +113,14 @@ namespace sw
         void finishResume( const AccountClientReply& reply );
 
     private:
-        EventBuffer<AccountClientReply> _replyBuffer;
-        EventBuffer<AccountClientEvent> _eventBuffer;
-        AccountClientInfo               _clientInfo;
-        AccountIdentity                 _identity;
-        LoginSessionToken               _token;
-        OnlineServiceClient*            _pServiceClient; ///< 세션 요청 보류를 걸고 푸는 데 쓴다. 기반의 서비스 클라이언트와 같다
-        uint8                           _bLoggedIn;
-        uint8                           _bResuming;
-        uint8                           _bAutomaticResume; ///< 날아가는 재접속이 다시 연결된 뒤 이 객체가 스스로 보낸 것이다
+        NotificationBuffer<AccountClientReply> _replyBuffer; ///< 응답이 세션 토큰을 들므로 꺼내지 않는 게임에서 끝없이 쌓여 머물지 않게 상한을 둔다
+        NotificationBuffer<AccountClientEvent> _eventBuffer;
+        AccountClientInfo                      _clientInfo;
+        AccountIdentity                        _identity;
+        LoginSessionToken                      _token;
+        OnlineServiceClient*                   _pServiceClient; ///< 세션 요청 보류를 걸고 푸는 데 쓴다. 기반의 서비스 클라이언트와 같다
+        uint8                                  _bLoggedIn;
+        uint8                                  _bResuming;
+        uint8                                  _bAutomaticResume; ///< 날아가는 재접속이 다시 연결된 뒤 이 객체가 스스로 보낸 것이다
     };
 } // namespace sw

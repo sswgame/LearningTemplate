@@ -562,6 +562,24 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
     SW_EXPECT_TRUE( listNotification[1]._error == RemoteCallError::RateLimited );
 }
 
+/** @brief [RemoteCallTest] 결함: 넘친 호출마다 신뢰 거절 알림을 돌려줘 작은 요청이 신뢰 창을 채웠다 — 거절 알림도 호출률만큼만 나가고 나머지는 센다. */
+SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
+{
+    RemoteCallTestRig rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    for ( int32 index = 0; index < 20; ++index )
+    {
+        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+    }
+    SW_EXPECT_EQUAL( uint64{ 17 }, rig._server.getStats()._rejectedCount );
+    SW_EXPECT_EQUAL( uint64{ 14 }, rig._server.getStats()._rejectSuppressedCount );
+
+    rig.pollUntilDelivered();
+    vector<RemoteCallRejectNotification> listNotification;
+    rig._client.pollRejections( listNotification );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listNotification.size() );
+}
+
 /** @brief [RemoteCallTest] 호출률 상한이 없으면 서버가 서지 않는다 — 기본값으로 대신하지 않는다. */
 SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
 {

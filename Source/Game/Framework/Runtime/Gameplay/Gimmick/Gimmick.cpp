@@ -682,7 +682,9 @@ namespace sw
             const GimmickNodeKind& kind     = *_listNode[node]._pKind;
             const bool             bChanged = saved._kind != kind._name.getHash() || saved._stateVersion != kind._stateVersion ||
                                   saved._listFloatState.size() != kind._floatStateCount || saved._listIntState.size() != kind._intStateCount;
-            if ( bChanged )
+            // 슬롯 수가 맞은 뒤에만 값을 본다. 범위 밖 값은 스텝 함수의 인덱스 · 시프트가 된다.
+            const bool bOutOfRange = bChanged == false && kind._pIsStateInRange != nullptr && kind._pIsStateInRange( saved._listIntState.data() ) == false;
+            if ( bChanged || bOutOfRange )
             {
                 result._changedNode = nodeIndex;
                 return result; // Mismatch

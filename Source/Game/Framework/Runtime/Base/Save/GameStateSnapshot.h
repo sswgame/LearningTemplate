@@ -73,7 +73,7 @@ namespace sw
          *          (`SceneStreamingSubsystem::writeSaveState` · `SceneDataLayerSubsystem::writeSaveState`).
          * @param playTime 찍을 때까지의 플레이 시간(초)과 저장 시각은 머리에 싣는다(`readSaveInfo`).
          * @param minigameBytes 찍은 미니게임 칸 스택(`MinigameStack::writeSaveState`) — 머리에 실어 불러오기가 씬을 열기 전에 읽는다. 미니게임 밖이거나 세이브가 아니면 빈 바이트다.
-         * @details 씬이 없는 것은 실패가 아니다(빈 섹션). 리플렉션 상태를 싣지 못하면 false 입니다(이유는 직렬화기가 알린다).
+         * @details 씬이 없는 것은 실패가 아니다(빈 섹션). 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다(이유는 직렬화기가 알린다).
          *          @p pStateType 이나 @p pStateInstance 가 없으면 리플렉션 섹션은 비었다.
          */
         [[nodiscard]] bool writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
@@ -128,12 +128,20 @@ namespace sw
             RestoreIdentity ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
         };
 
+        /** @brief `serializeSceneObjects` 의 결과입니다. 씬이 없는 것과 오브젝트를 못 쓴 것을 가른다(앞의 것은 지원하는 사용법, 뒤의 것은 세이브 실패). */
+        enum class SceneObjectWrite : uint8
+        {
+            Written,     ///< 씬 섹션을 썼다
+            NoScene,     ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
+            ObjectFailed ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
+        };
+
         /**
          * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화합니다. 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `isCellObject` · `isGroupObject`).
          * @details 오브젝트마다 상태 앞에 런타임 id(`ObjectIdentity`)를 싣습니다. 같은 프로세스에서 복원하면(핫 리로드)
          *          `GameObjectHandle` · `ComponentHandle` 이 그 너머로도 이어집니다.
          */
-        [[nodiscard]] bool serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
+        [[nodiscard]] SceneObjectWrite serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
         /**
          * @brief 바이너리 데이터로부터 씬 GameObject 들을 @p manager 에 만듭니다. @p format 은 id 가 실렸는지, 복원할지를 알려 줍니다.
          * @details @p manager 를 비우지 않는다 — 검증은 분리된 매니저에, 교체는 부르는 쪽이 비운 활성 매니저에 푼다. 하나라도 못 읽으면 false 다.

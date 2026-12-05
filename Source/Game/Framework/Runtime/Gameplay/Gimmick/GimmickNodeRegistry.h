@@ -105,6 +105,7 @@ namespace sw
     {
         using InitializeFunc = bool ( * )( GimmickNodeContext& context );
         using StepFunc       = void ( * )( GimmickNodeContext& context );
+        using StateRangeFunc = bool ( * )( const int32* pIntState );
 
         hashed_string            _name{};
         vector<hashed_string>    _listInput{};  ///< 입력 포트 이름(포트 번호는 인덱스와 같음, 최대 32)
@@ -117,8 +118,13 @@ namespace sw
          *        출력을 내므로 다른 노드보다 먼저 실행됩니다. 이 노드로 들어가는 배선은 평가 순서를 제약하지 않으므로, 이 노드를 지나는 고리는 허용됩니다.
          */
         StepFunc _pCommit{ nullptr };
-        uint16   _floatStateCount{ 0 }; ///< 실수 상태 슬롯 수. `GimmickNodeState::kMaxSlotCount` 이하(`registerKind` 가 막는다)
-        uint16   _intStateCount{ 0 };   ///< 정수 상태 슬롯 수. 같은 상한이다
+        /**
+         * @brief 정수 슬롯 값이 스텝 함수가 배열 인덱스 · 비트 시프트 · 열거형으로 쓰는 범위 안인지 봅니다. 그렇게 쓰는 슬롯이 없는 종류는 비워 둡니다.
+         * @details 세이브 · 넷 스냅숏의 슬롯은 바깥 입력이라 `Gimmick::loadState` 가 옮기기 전에 부르고, 범위 밖이면 거절한다. 스텝 함수가 잘라 쓰면 깨진 상태로 계속 돈다.
+         */
+        StateRangeFunc _pIsStateInRange{ nullptr };
+        uint16         _floatStateCount{ 0 }; ///< 실수 상태 슬롯 수. `GimmickNodeState::kMaxSlotCount` 이하(`registerKind` 가 막는다)
+        uint16         _intStateCount{ 0 };   ///< 정수 상태 슬롯 수. 같은 상한이다
         /**
          * @brief 상태 슬롯의 뜻 버전입니다. 슬롯의 배치나 뜻을 바꾸면 올립니다.
          * @details 저장된 상태(`GimmickNodeState::_stateVersion`)와 다르면 그 노드의 상태는 읽지 않고 컴포넌트가 오류로 멈춘다(`GimmickStateMatch::Mismatch`).

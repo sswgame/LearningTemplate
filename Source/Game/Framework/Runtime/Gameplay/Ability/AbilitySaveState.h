@@ -61,11 +61,11 @@ namespace sw
         int32 _stackCount{ 1 };
         PROPERTY()
         Duration _durationSeconds{};
-        PROPERTY()
-        float32 _remainingTime{ 0.0f };
-        PROPERTY()
-        float32 _periodTimer{ 0.0f };
-        PROPERTY()
+        PROPERTY( Min = 0 )
+        float32 _remainingTime{ 0.0f }; ///< 위 한도(`_durationSeconds`)는 `applySaveState` 가 본다
+        PROPERTY( Min = 0 )
+        float32 _periodTimer{ 0.0f }; ///< 위 한도(정의의 주기)는 `applySaveState` 가 본다
+        PROPERTY( Min = 0 )
         float32 _startTime{ 0.0f };
         PROPERTY()
         vector<SavedAttributeValue> _listSetByCaller{};

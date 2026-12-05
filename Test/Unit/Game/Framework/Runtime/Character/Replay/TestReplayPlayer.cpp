@@ -428,3 +428,36 @@ SW_TEST_CASE( ReplayPlayerTest, RefusesOpenWithoutWorldDeltaOrFirstKeyAndSeekBef
     SW_EXPECT_FALSE( player.seek( 2 ) );
     SW_EXPECT_EQUAL( 10u, replayWorld.getTick() );
 }
+
+/**
+ * @brief [ReplayPlayerTest] 결함: 조작한 파일의 키가 첫 dt 틱 앞이면 탐색이 그 키로 되돌린 뒤 dt 목록 밖(`tick - firstTick` 부호 없는 뺄셈)을 읽었다 — 기록 밖 키는 열 때 거절한다.
+ */
+SW_TEST_CASE( ReplayPlayerTest, RefusesKeysOutsideTheRecordedTicks )
+{
+    SW_EXPECT_LOG( "ReplayPlayer.KeyOutsideRecording" );
+    CounterReplayWorld keyWorld;
+    vector<uint8>      key;
+    SW_REQUIRE_TRUE( keyWorld.captureKey( key ) );
+    vector<uint8> deltaBytes;
+    ByteOrderCodec::appendFloat32( deltaBytes, 1.0f / 60.0f );
+    ReplayFile early{ kBuildID };
+    ReplayFile late{ kBuildID };
+    early.addChunk( ReplayTrack::KeySnapshot, 2, key ); // 기록이 틱 5 에서 시작하는데 틱 2 의 키
+    for ( uint32 tick = 5; tick < 10; ++tick )
+    {
+        if ( tick == 5 )
+        {
+            early.addChunk( ReplayTrack::KeySnapshot, tick, key );
+            late.addChunk( ReplayTrack::KeySnapshot, tick, key );
+        }
+        early.addChunk( ReplayTrack::FrameDelta, tick, deltaBytes );
+        late.addChunk( ReplayTrack::FrameDelta, tick, deltaBytes );
+    }
+    late.addChunk( ReplayTrack::KeySnapshot, 11, key ); // 끝 틱(10) 뒤의 키
+
+    CounterReplayWorld replayWorld;
+    ReplayPlayer       player;
+    SW_EXPECT_FALSE( player.open( early, &replayWorld, 8 ) );
+    SW_EXPECT_FALSE( player.open( late, &replayWorld, 8 ) );
+    SW_EXPECT_EQUAL( 0u, replayWorld.getRestoreCount() );
+}

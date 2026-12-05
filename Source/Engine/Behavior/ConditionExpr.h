@@ -137,6 +137,12 @@ namespace sw
         float64 evaluateNumber( const GameplayContext& context ) const;
         /** @brief 지금 식의 값을 @p op 로 @p number 와 비교하는 식으로 늘입니다. 코드로 짓는 트리(`BehaviorTree::addBlackboardCondition`)가 씁니다. */
         void appendCompare( CompareOp op, float64 number );
+        /**
+         * @brief 등록 조건 @p name 을 부르는 호출을 늘입니다. 식이 비어 있지 않으면 지금 값과 `&&` 로 잇고, @p bNegate 면 호출 값을 뒤집어 잇습니다.
+         * @details 인자는 칸마다 토큰 하나로 읽고 식 글로 잇지 않는다. 글로 이어 다시 컴파일하면 버퍼에서 잘리고 인자에 든 `)` · `&&` 가 식을 바꾼다.
+         * @return 모르는 이름이거나 인자를 칸에 읽지 못하면(수가 틀림 · 모르는 칸 · 읽지 못한 값) 그 까닭이고 식은 그대로입니다.
+         */
+        [[nodiscard]] expected<void> appendCall( string_view name, const vector<string_view>& listArgument, bool bNegate = false );
 
         bool          isEmpty() const { return _listInstruction.empty(); }
         const string& getText() const { return _text; }

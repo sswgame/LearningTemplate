@@ -248,23 +248,21 @@ namespace sw
 
     expected<int32> BehaviorTree::addBlackboardConditionNamed( optional<int32> parent, const utf8* pKey, CompareOp compare, float32 value, BehaviorAbortMode abortMode )
     {
-        // 코드로 짓는 트리도 데이터 트리와 같은 식을 쓴다.
-        StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "blackboard(%#)", pKey );
-        ConditionExpr condition;
-        if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
+        // 코드로 짓는 트리도 데이터 트리와 같은 등록 조건을 쓴다. 키를 식 글로 잇지 않는다(버퍼에서 잘리고 키 글자가 식을 바꾼다).
+        ConditionExpr        condition;
+        const expected<void> appended = condition.appendCall( "blackboard", { pKey } );
+        if ( appended.has_value() == false )
+            return unexpected( appended.error() );
         condition.appendCompare( compare, value );
         return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode )
     {
-        StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%#hasBlackboard(%#)", bSet ? "" : "!", pKey );
-        ConditionExpr condition;
-        if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
+        ConditionExpr        condition;
+        const expected<void> appended = condition.appendCall( "hasBlackboard", { pKey }, bSet == false );
+        if ( appended.has_value() == false )
+            return unexpected( appended.error() );
         return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
     }
 

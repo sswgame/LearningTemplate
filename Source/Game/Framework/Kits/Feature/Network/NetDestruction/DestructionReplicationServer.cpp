@@ -130,6 +130,7 @@ namespace sw
     DestructionReplicationServer::DestructionReplicationServer()
         : _listEntry{}
         , _listRequest{}
+        , _listSentSnapshot{}
         , _settings{}
         , _stats{}
         , _writer{}
@@ -147,6 +148,7 @@ namespace sw
         _settings = settings;
         _listEntry.clear();
         _listRequest.clear();
+        _listSentSnapshot.clear();
         _stats    = DestructionReplicationStats{};
         _hashTime = 0.0f;
         _lastTick = 0;
@@ -187,11 +189,33 @@ namespace sw
 
     void DestructionReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
-        for ( size_t index = _listRequest.size(); index > 0; --index )
+        (void)VectorUtil::removeIf( _listRequest, [connectionID]( const Request& request )
+        { return request._connectionID == connectionID; } );
+        (void)VectorUtil::removeIf( _listSentSnapshot, [connectionID]( const SentSnapshot& sent )
+        { return sent._connectionID == connectionID; } );
+    }
+
+    bool DestructionReplicationServer::isSnapshotCoolingDown( const Request& request, uint32 serverTick ) const
+    {
+        for ( const SentSnapshot& sent : _listSentSnapshot )
         {
-            if ( _listRequest[index - 1]._connectionID == connectionID )
-                _listRequest.erase( _listRequest.begin() + static_cast<std::ptrdiff_t>( index - 1 ) );
+            if ( sent._connectionID == request._connectionID && sent._netID == request._netID )
+                return static_cast<float32>( serverTick - sent._tick ) * NetClock::kTickStep < _settings._snapshotIntervalSeconds.toSecondsFloat32();
         }
+        return false;
+    }
+
+    void DestructionReplicationServer::recordSnapshotSent( const Request& request, uint32 serverTick )
+    {
+        for ( SentSnapshot& sent : _listSentSnapshot )
+        {
+            if ( sent._connectionID == request._connectionID && sent._netID == request._netID )
+            {
+                sent._tick = serverTick;
+                return;
+            }
+        }
+        _listSentSnapshot.push_back( SentSnapshot{ request._connectionID, request._netID, serverTick } );
     }
 
     NetHandleResult DestructionReplicationServer::receive( NetDestructionMessage::SnapshotRequest, const NetMessageContext& context, const DestructionSnapshotRequestBody& body )
@@ -204,8 +228,7 @@ namespace sw
 
     void DestructionReplicationServer::queueRequest( int32 connectionID, NetObjectID netID )
     {
-        // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않는다. 예전에는 받은 요청마다 쌓아 1 만 개(약 40 KB)면 창이 빌 때까지
-        // 매 틱 1 만 번 직렬화했다(감사 N-5, 언리얼 RPC DoS 감지 자리). 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
+        // (연결, netID) 하나에 요청 하나 — 같은 요청을 거듭 보내도 줄은 늘지 않고, 줄의 길이는 연결 수 × 파괴 복제 객체 수로 묶인다.
         for ( const Request& request : _listRequest )
         {
             if ( request._connectionID == connectionID && request._netID == netID )
@@ -252,8 +275,13 @@ namespace sw
             FractureBaseComponent* pComponent = pEntry != nullptr ? resolve( *pEntry ) : nullptr;
             const bool             bBlocked   = VectorUtil::containsIf( _listRequest, [&request]( const Request& waiting )
                           { return waiting._connectionID == request._connectionID; } ); // 이 연결은 이번 틱에 이미 막혔다 — 스냅숏을 헛되이 만들지 않는다
-            if ( pComponent != nullptr && ( bBlocked || sendSnapshot( *pEntry, *pComponent, request._connectionID ) == false ) )
-                _listRequest.push_back( request ); // 신뢰 창이 찼으므로 다음 틱에 다시 보낸다. 연결이 닫히면 onConnectionClosed 가 지운다
+            if ( pComponent == nullptr )
+                continue;
+            // 간격 안이거나 신뢰 창이 찼으면 다음 틱에 다시 본다. 요청은 버리지 않는다 — 클라이언트는 스냅숏이 올 때까지 사건을 쌓으며 기다린다.
+            if ( bBlocked || isSnapshotCoolingDown( request, serverTick ) || sendSnapshot( *pEntry, *pComponent, request._connectionID ) == false )
+                _listRequest.push_back( request );
+            else
+                recordSnapshotSent( request, serverTick );
         }
         for ( Entry& entry : _listEntry )
         {
@@ -570,7 +598,7 @@ namespace sw
         observeTick( serverTick );
         BufferedEvent buffered;
         buffered._index = index;
-        // 예전에는 등록 밖 피해 종류가 넘침 없이 false 를 돌려 Handled 로 조용히 버려졌다 — 깨진 메시지로 센다.
+        // 등록 밖 피해 종류도 깨진 메시지로 센다.
         if ( DestructionReplicationInternal::readEvent( reader, buffered._event ) == false )
             return NetHandleResult::Malformed;
         buffered._bHasPose = reader.readBool() ? SW_TRUE : SW_FALSE;
@@ -607,6 +635,11 @@ namespace sw
         HashCheck check;
         check._eventCount = body._eventCount;
         check._hash       = body._hash;
+        if ( pEntry->_listHashCheck.size() >= kMaxHashCheckCount )
+        {
+            ++_stats._overflowCount;
+            pEntry->_listHashCheck.erase( pEntry->_listHashCheck.begin() );
+        }
         pEntry->_listHashCheck.push_back( check );
         return NetHandleResult::Handled;
     }
@@ -663,6 +696,15 @@ namespace sw
         {
             if ( buffered._index == received._index )
                 return;
+        }
+        if ( entry._listFutureEvent.size() >= kMaxFutureEventCount )
+        {
+            // 쌓인 사건을 다 버리고 스냅숏으로 맞춘다. 이미 기다리는 중이면 그 스냅숏 뒤의 해시 비교가 빠진 사건을 잡아 다시 요청한다.
+            _stats._overflowCount += static_cast<uint32>( entry._listFutureEvent.size() ) + 1;
+            entry._listFutureEvent.clear();
+            if ( entry._bAwaitingSnapshot == SW_FALSE )
+                requestSnapshot( entry );
+            return;
         }
         entry._listFutureEvent.push_back( received );
     }
@@ -731,6 +773,11 @@ namespace sw
             {
                 if ( track._groupID == groupID )
                     pTrack = &track;
+            }
+            if ( pTrack == nullptr && pEntry->_listChunk.size() >= kMaxChunkTrackCount )
+            {
+                ++_stats._overflowCount; // 그룹 번호는 서버가 준 값이다 — 번호마다 트랙을 새로 만들지 않는다
+                continue;
             }
             if ( pTrack == nullptr )
             {

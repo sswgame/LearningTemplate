@@ -99,7 +99,7 @@ namespace sw
         vector<PkceLoginProviderDesc>                   _listProviderSettings;
         vector<PendingLogin>                            _listPending;   ///< 브라우저의 되돌아옴을 기다리는 로그인(시한이 있다)이다
         PendingRequestTable<uint64, HTTPClientResponse> _exchangeTable; ///< 토큰 교환을 기다리는 로그인이다
-        EventBuffer<PlatformLoginClientResult>          _resultBuffer;
+        NotificationBuffer<PlatformLoginClientResult>   _resultBuffer;
         INetSecurityProvider*                           _pProvider;
         IExternalBrowser*                               _pBrowser;
         MonotonicMilliseconds                           _now;

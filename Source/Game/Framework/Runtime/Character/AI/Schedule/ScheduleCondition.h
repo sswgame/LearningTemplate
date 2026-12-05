@@ -3,7 +3,7 @@
  * @brief 일정 조건입니다. 요일, 계절의 날(범위 가능), 주, 날짜 범위, 계절, 날씨, 하루의 때, 게임 플래그 조건식, 태그(관계, 퀘스트), 호감도 단계, 확률을 봅니다.
  * @details 루틴, 일정 블록, 축제, 약속이 같은 조건을 씁니다. 스타듀 밸리의 요일과 비와 하트 일정, 스카이림 Radiant AI 패키지 조건에 해당합니다.
  *          조건은 절(clause)마다 따로 판정해 어느 절이 막았는지 남깁니다. "왜 여기 있나" 추적이 그것을 보여 줍니다.
- *          절마다 공통 조건 · 동작의 식(`ConditionExpr`)입니다. `weathers="rain"` 같은 속성은 `weather(rain)` 으로 컴파일하는 줄임말이라 데이터를 옮기지 않습니다.
+ *          절마다 공통 조건 · 동작의 식(`ConditionExpr`)입니다. `weathers="rain"` 같은 속성은 `weather(rain)` 호출을 짓는 줄임말이라(`ConditionExpr::appendCall`) 데이터를 옮기지 않습니다.
  *          이 파일이 등록하는 달력 이름(`weekday` · `season` · `weather` · `phase` · `dayOfSeason` · `week` · `date` · `affinity`)는 스케줄 문맥(`ScheduleConditionSlot`)을 채운 실행기라면 어디서든 씁니다.
  */
 #pragma once
