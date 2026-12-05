@@ -65,7 +65,7 @@ namespace sw::editor
         , _model{ getDocumentCommandStack(), SW_DELEGATE_LAMBDA( PairedAnimationEditModel::InteractionDelegate, [this]()
     { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
-        , _previewDriver{}
+        , _previewController{}
         , _listFiredNotify{}
         , _status{}
         , _editError{}
@@ -97,7 +97,7 @@ namespace sw::editor
             const PairedAnimationContentDef&       content    = _panel._model.getContent();
             const PairedAnimationRoleDef&          role       = content._listRole[static_cast<size_t>( row )];
             const float32                          begin      = role._bAnchor ? 0.0f : role._startSeconds;
-            const vector<PairedAnimationRoleSlot>& slots      = _panel._previewDriver.editSlots();
+            const vector<PairedAnimationRoleSlot>& slots      = _panel._previewController.editSlots();
             const Duration                         clipLength = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipLength : Duration::zero();
             const float32                          end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
             outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
@@ -179,7 +179,7 @@ namespace sw::editor
         {
             bool           bEdited = false;
             expected<void> edit{};
-            _previewDriver.sync( getPreviewScene(), _model, _status, bEdited, edit );
+            _previewController.sync( getPreviewScene(), _model, _status, bEdited, edit );
             if ( bEdited )
                 reportEdit( edit );
         }
@@ -225,8 +225,8 @@ namespace sw::editor
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
-        _previewDriver.destroySpawned( getPreviewScene() );
-        _previewDriver.editSlots().resize( _model.getContent()._listRole.size() );
+        _previewController.destroySpawned( getPreviewScene() );
+        _previewController.editSlots().resize( _model.getContent()._listRole.size() );
         _listFiredNotify.clear();
         _previousScrubTime = 0.0f;
         resetDocumentHistory();
@@ -236,8 +236,8 @@ namespace sw::editor
 
     void PairedAnimationPanel::populatePreviewScene( Scene& scene )
     {
-        (void)scene; // 역할 오브젝트는 프리팹을 고른 뒤 놓는다(`PairedAnimationPreviewDriver::sync`)
-        _previewDriver.clearSpawned();
+        (void)scene; // 역할 오브젝트는 프리팹을 고른 뒤 놓는다(`PairedAnimationPreviewController::sync`)
+        _previewController.clearSpawned();
     }
 
     void PairedAnimationPanel::syncDocumentDirty()
@@ -308,19 +308,19 @@ namespace sw::editor
     void PairedAnimationPanel::drawRoleRows()
     {
         const vector<PairedAnimationRoleDef>& listRole = _model.getContent()._listRole;
-        _previewDriver.editSlots().resize( listRole.size() );
+        _previewController.editSlots().resize( listRole.size() );
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
             const PairedAnimationRoleDef&    role    = listRole[roleIndex];
-            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewDriver.editSlots()[roleIndex]._clipLength );
+            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewController.editSlots()[roleIndex]._clipLength );
             const utf8*                      pStage  = preview._stage == PairedAnimationRoleStage::Waiting ? "waiting"
                                                      : preview._stage == PairedAnimationRoleStage::Playing ? "playing"
                                                                                                            : "exited";
             const EditorIDScope              idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewController.editSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
 
-            PairedAnimationRoleSlot& slot = _previewDriver.editSlots()[roleIndex];
+            PairedAnimationRoleSlot& slot = _previewController.editSlots()[roleIndex];
             EditorWidth::fill().applyToNextItem();
             fixed_string<constant::buffer::kMax128> prefabMark;
             formatstring( prefabMark.data(), prefabMark.capacity(), "pairedanim.role.%#.prefab", role._name.c_str() );

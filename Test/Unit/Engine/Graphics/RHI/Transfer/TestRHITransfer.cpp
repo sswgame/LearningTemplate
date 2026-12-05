@@ -11,7 +11,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 
@@ -537,7 +537,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackTableGivesEachResultOnce )
  * @details 다섯 백엔드의 `pollTransfer` · `takeTextureReadback` · `discardTextureReadback` 몸통이 이 셋이다. 변이: 걷기 훅이 false 인데 다시 판정하면 첫 단언이,
  *          Ready 검사를 빼면 Pending 가져가기가 표를 비워 개수 단언이, 세대 검사를 빼면 다른 세대 버리기가 훅을 불러 0 단언이 진다.
  */
-SW_TEST_CASE( RHITransferTest, TextureTransferDriverPollsTakesAndDiscardsReadbacks )
+SW_TEST_CASE( RHITransferTest, TextureTransferUtilPollsTakesAndDiscardsReadbacks )
 {
     SW_EXPECT_LOG( "RHI.TakeTextureReadbackNotCompleted" );
     SW_EXPECT_LOG( "RHI.TakeTextureReadbackNotPending" );
@@ -555,9 +555,9 @@ SW_TEST_CASE( RHITransferTest, TextureTransferDriverPollsTakesAndDiscardsReadbac
         serials.advanceWatermark( ticket._serial );
         return true;
     };
-    SW_EXPECT_TRUE( RHITextureTransferDriver::pollTransfer( serials, ticket, retireWithoutGPU ) == AsyncLoadState::Pending );
-    SW_EXPECT_TRUE( RHITextureTransferDriver::pollTransfer( serials, ticket, retireFinished ) == AsyncLoadState::Ready );
-    SW_EXPECT_TRUE( RHITextureTransferDriver::pollTransfer( serials, ticket, retireWithoutGPU ) == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( RHITextureTransferUtil::pollTransfer( serials, ticket, retireWithoutGPU ) == AsyncLoadState::Pending );
+    SW_EXPECT_TRUE( RHITextureTransferUtil::pollTransfer( serials, ticket, retireFinished ) == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( RHITextureTransferUtil::pollTransfer( serials, ticket, retireWithoutGPU ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 2u, retireCount ); // 이미 끝난 티켓은 걷지 않는다
 
     RHIPendingReadbackTable<uint32> table;
@@ -568,20 +568,20 @@ SW_TEST_CASE( RHITransferTest, TextureTransferDriverPollsTakesAndDiscardsReadbac
         readValue = payload;
         return true;
     };
-    SW_EXPECT_FALSE( RHITextureTransferDriver::takeReadback( AsyncLoadState::Pending, table, ticket, "Fake", read ) );
+    SW_EXPECT_FALSE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Pending, table, ticket, "Fake", read ) );
     SW_EXPECT_EQUAL( 1u, table.getCount() ); // 끝나기 전에는 꺼내지 않는다
-    SW_EXPECT_TRUE( RHITextureTransferDriver::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) );
+    SW_EXPECT_TRUE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) );
     SW_EXPECT_EQUAL( 42u, readValue );
-    SW_EXPECT_FALSE( RHITextureTransferDriver::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) ); // 두 번 가져가지 않는다
+    SW_EXPECT_FALSE( RHITextureTransferUtil::takeReadback( AsyncLoadState::Ready, table, ticket, "Fake", read ) ); // 두 번 가져가지 않는다
 
     uint32     releaseCount{ 0 };
     const auto release = [&releaseCount]( uint32& )
     { ++releaseCount; };
     table.add( ticket._serial, 7u );
-    RHITextureTransferDriver::discardReadback( serials, table, RHITransferTicket{ ticket._serial, serials.getGeneration() + 1 }, release );
+    RHITextureTransferUtil::discardReadback( serials, table, RHITransferTicket{ ticket._serial, serials.getGeneration() + 1 }, release );
     SW_EXPECT_EQUAL( 0u, releaseCount ); // 다른 장치 세대의 티켓은 건드리지 않는다
-    RHITextureTransferDriver::discardReadback( serials, table, ticket, release );
-    RHITextureTransferDriver::discardReadback( serials, table, ticket, release ); // 이미 버렸다
+    RHITextureTransferUtil::discardReadback( serials, table, ticket, release );
+    RHITextureTransferUtil::discardReadback( serials, table, ticket, release ); // 이미 버렸다
     SW_EXPECT_EQUAL( 1u, releaseCount );
     SW_EXPECT_EQUAL( 0u, table.getCount() );
 }

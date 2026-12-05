@@ -23,7 +23,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
@@ -157,19 +157,19 @@ namespace sw
 
             [[nodiscard]] static bool readFailedSwapCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IEngineRenderDriver* pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-                if ( pRenderDriver == nullptr )
+                const IEngineRenderer* pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+                if ( pEngineRenderer == nullptr )
                     return false;
-                outValue = static_cast<float64>( pRenderDriver->getFailedBackendChangeCount().get() );
+                outValue = static_cast<float64>( pEngineRenderer->getFailedBackendChangeCount().get() );
                 return true;
             }
 
             [[nodiscard]] static bool readDeviceRecreateCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IEngineRenderDriver* pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-                if ( pRenderDriver == nullptr )
+                const IEngineRenderer* pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+                if ( pEngineRenderer == nullptr )
                     return false;
-                outValue = static_cast<float64>( pRenderDriver->getDeviceRecreateCount().get() );
+                outValue = static_cast<float64>( pEngineRenderer->getDeviceRecreateCount().get() );
                 return true;
             }
         };

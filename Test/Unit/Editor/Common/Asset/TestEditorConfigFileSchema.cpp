@@ -10,7 +10,7 @@
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
-#include "Dev/Tools/Client/Cook/ShaderCookDriver.h"
+#include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
@@ -51,7 +51,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {         "_cacheEviction",                    "Scripts/verify/cache_evict.py reads and checks it",                                          nullptr},
+            {        "_cacheEviction",                            "Scripts/verify/cache_evict.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},
             {            "_fileWatch",                                                                             "",                &readSection<sw::FileWatchPolicy>},

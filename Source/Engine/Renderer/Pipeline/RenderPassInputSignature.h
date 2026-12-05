@@ -31,7 +31,7 @@ namespace sw
     [[nodiscard]] SW_API bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole );
     /**
      * @brief 셰이더 상수 이름 `g_<Role>Index`(엔진 PassCB 의 역할 텍스처 번호)가 가리키는 역할을 읽습니다. 그 꼴이 아니거나 모르는 역할이면 false 입니다.
-     * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderCookDriver`)가 같은 규칙으로 셰이더 리플렉션을 읽는다.
+     * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 규칙으로 셰이더 리플렉션을 읽는다.
      */
     [[nodiscard]] SW_API bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole );
 

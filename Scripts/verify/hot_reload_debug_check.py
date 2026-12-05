@@ -26,7 +26,7 @@ PROBE_CPP = REPO / 'Source/Game/Samples/Playground/Dev/ScenarioTest/HotReloadTes
 FUNCTION = 'sw::HotReloadTestComponent::computeVersion'
 
 # lldb 안에서 도는 쪽(lldb 의 Python — 임베드 3.10). 결과는 JSON 한 줄로 낸다.
-DRIVER = r'''
+LLDB_SCRIPT = r'''
 import json, subprocess, lldb
 cfg = json.loads(CONFIG)
 dbg = lldb.debugger
@@ -97,10 +97,10 @@ class HotReloadDebugCheckCommand(Command):
             'build': build, 'probe_h': str(PROBE_H), 'probe_cpp': str(PROBE_CPP),
             'patch': PATCH_CODE if args.variant == 'code' else PATCH_LAYOUT,
         }
-        driver_path = get_build_dir(args.preset) / 'HotReloadDebugDriver.py'
-        driver_path.write_text(f'CONFIG = {json.dumps(json.dumps(config))}\n' + DRIVER, encoding='utf-8')
+        script_path = get_build_dir(args.preset) / 'HotReloadDebugScript.py'
+        script_path.write_text(f'CONFIG = {json.dumps(json.dumps(config))}\n' + LLDB_SCRIPT, encoding='utf-8')
         try:
-            run = run_process([lldb, '--batch', '-o', f'command script import "{driver_path}"'])
+            run = run_process([lldb, '--batch', '-o', f'command script import "{script_path}"'])
         finally:
             for path, data in originals.items():
                 path.write_bytes(data)

@@ -13,7 +13,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 
@@ -715,7 +715,7 @@ namespace sw
 
     AsyncLoadState WebGPURHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
         {
             processCompletions();
             return true;
@@ -725,7 +725,7 @@ namespace sw
     bool WebGPURHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
         // 매핑 콜백이 바이트를 이미 옮겨 담았다(`onReadbackMapped`).
-        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [&outBytes]( WebGPUTextureReadback& payload )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [&outBytes]( WebGPUTextureReadback& payload )
         {
             outBytes = std::move( payload._bytes );
             return true;
@@ -735,7 +735,7 @@ namespace sw
     void WebGPURHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // 결과만 버린다. 매핑이 아직이면 버린 표시를 달아 표에 되넣고, 콜백이 그것을 보고 버퍼를 놓는다. 버퍼를 여기서 놓으면 진행 중 매핑이 끝나지 않은 버퍼를 놓는다.
-        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( WebGPUTextureReadback& payload )
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( WebGPUTextureReadback& payload )
         {
             if ( payload._buffer == nullptr )
                 return;

@@ -2,7 +2,7 @@
  * @file RenderPassKindInfo.h
  * @brief 패스 종류(`RenderPassKind`) 하나에 대한 사실을 한 항목에 모은 테이블입니다.
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
- *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderCookDriver`), 패스 실행
+ *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
  *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::PassExecutorTable` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::PassExecutorTable` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.

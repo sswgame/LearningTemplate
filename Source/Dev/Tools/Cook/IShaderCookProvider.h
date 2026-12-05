@@ -3,7 +3,7 @@
  * @brief 렌더러가 맡는 쿠킹(셰이더 굽기 · 쿠킹본 판정, 씬 렌더 기능 대조의 파이프라인 질의)의 창구입니다. 헤드리스 작업(엔진 루프 쪽)은 렌더러 헤더를 읽지 않습니다.
  * @details 구현은 렌더러(`Dev/Tools/Client/Cook/ShaderCookProvider.cpp`)의 정적 등록 하나다. 전용 서버 구성은 렌더러를 짓지 않아 창구가 없다. 서버 팩에는 셰이더 바이너리가 없고,
  *          `--cook-shaders` · `--verify-shaders` 는 셰이더 쿠커가 없다는 오류로 멈추며, 씬 쿠킹은 그릴 파이프라인이 없어 렌더 기능을 대조하지 않는다
- *          (`IEngineRenderDriver` 와 같은 갈림. 언리얼 쿠커가 셰이더 형식 모듈 `IShaderFormat` 을 인터페이스로 찾는 것과 같다).
+ *          (`IEngineRenderer` 와 같은 갈림. 언리얼 쿠커가 셰이더 형식 모듈 `IShaderFormat` 을 인터페이스로 찾는 것과 같다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

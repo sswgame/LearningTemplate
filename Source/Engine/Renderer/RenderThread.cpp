@@ -638,7 +638,7 @@ namespace sw
         _pDevice->setForcedSurfaceTransform( packet._settings._forcedSurfaceTransform );
 #endif
         // HDR 백버퍼에 내는 길(UI RT 합성 · 인코딩)은 렌더러에 있다. 렌더러가 서지 않았으면(파이프라인 바꾸기 실패) 이 프레임을 열기 전에 장치를 SDR 로 내린다.
-        // 게임 스레드도 같은 규칙으로 SDR 을 요청하지만(`EngineRenderDriver::applyDisplayOutput`) 그 요청은 링에 든 패킷 뒤에 오므로, 그 사이 프레임의 UI 가 HDR 백버퍼에 SDR 형식 PSO 로 그렸다.
+        // 게임 스레드도 같은 규칙으로 SDR 을 요청하지만(`EngineRenderer::applyDisplayOutput`) 그 요청은 링에 든 패킷 뒤에 오므로, 그 사이 프레임의 UI 가 HDR 백버퍼에 SDR 형식 PSO 로 그렸다.
         // 렌더러가 다시 서면 게임 스레드의 요청이 HDR 로 되돌린다. 열린 프레임이 없는 자리라 스왑체인을 다시 만들 수 있다(강제 회전과 같다).
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false && _pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear )
             (void)_pDevice->setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} );

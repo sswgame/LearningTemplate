@@ -5,7 +5,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -16,8 +16,8 @@ SW_TEST_CASE( MemorySnapshotGPUSourceTest, FollowsTheRenderDevice )
 {
     MemorySnapshotSources sources;
     MemorySnapshotSourceRegistration::fillAll( sources );
-    const IEngineRenderDriver* const pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-    const IRHIDevice* const          pDevice       = pRenderDriver != nullptr ? pRenderDriver->findDevice() : nullptr;
+    const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+    const IRHIDevice* const      pDevice         = pEngineRenderer != nullptr ? pEngineRenderer->findDevice() : nullptr;
     SW_EXPECT_TRUE( ( sources._pGPUTracker != nullptr ) == ( pDevice != nullptr ) );
     SW_EXPECT_TRUE( sources._gpuBackendName.empty() == ( pDevice == nullptr ) );
 }

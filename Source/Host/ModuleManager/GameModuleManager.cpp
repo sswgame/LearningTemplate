@@ -15,8 +15,8 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
-#include "Engine/Presentation/IEngineUIDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Presentation/IEngineUI.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -59,9 +59,9 @@ namespace sw
         , _gameServices{ nullptr }
         , _pRHI{ nullptr }
         , _pWindow{ nullptr }
-        , _pRenderDriver{ nullptr }
+        , _pEngineRenderer{ nullptr }
         , _pSceneManager{ nullptr }
-        , _pUIDriver{ nullptr }
+        , _pEngineUI{ nullptr }
         , _frameState{}
         , _views{}
     {
@@ -72,16 +72,16 @@ namespace sw
         shutdown();
     }
 
-    bool GameModuleManager::initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderDriver* pRenderDriver )
+    bool GameModuleManager::initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderer* pEngineRenderer )
     {
-        _pRHI          = pRHI;
-        _pWindow       = pWindow;
-        _pRenderDriver = pRenderDriver;
+        _pRHI            = pRHI;
+        _pWindow         = pWindow;
+        _pEngineRenderer = pEngineRenderer;
 
         // 프레임 경로가 매 프레임 전역 조회를 하지 않도록 여기서 한 번 읽는다. 서비스 테이블이 비어 있으면 그 일을 건너뛴다.
         const bool bServicesBound = engine::isEveryEngineSubsystemBound();
         _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneSubsystem>() : nullptr;
-        _pUIDriver                = bServicesBound ? engine::findSubsystem<IEngineUIDriver>() : nullptr;
+        _pEngineUI                = bServicesBound ? engine::findSubsystem<IEngineUI>() : nullptr;
 
         // 게임이 먼저, 호스트 모듈(에디터)이 나중이다. 게임을 세우는 길은 구성마다 다르다(정적 링크 테이블 · 동적 구성은 리로드 매니저의 "리로드 직후" 콜백).
         if ( startGameInstance() == false )
@@ -112,8 +112,8 @@ namespace sw
             _pSceneManager->setWorldPlaying( true );
         // 게임 update 가 돌지 않는 동안(에디터 일시정지, Simulate)은 게임이 연 화면(로딩, HUD, 메뉴)을 그리지 않는다. 그 화면을 닫을 게임 코드가
         // 돌지 않으므로, 그리면 첫 Play 전까지 로딩 화면이 게임 뷰를 덮는다. 오프스크린 미리보기(UI Preview)는 그대로 그린다.
-        if ( _pUIDriver != nullptr )
-            _pUIDriver->setOnScreenSuppressed( _frameState._bGameplayActive == SW_FALSE );
+        if ( _pEngineUI != nullptr )
+            _pEngineUI->setOnScreenSuppressed( _frameState._bGameplayActive == SW_FALSE );
     }
 
     void GameModuleManager::updateGameFrame( float32 fixedDeltaTime, uint32 fixedStepCount, float32 deltaTime )
@@ -183,8 +183,8 @@ namespace sw
 
     void GameModuleManager::waitRenderThreadIdle()
     {
-        if ( _pRenderDriver != nullptr )
-            _pRenderDriver->waitRenderThreadIdle( RHIWaitIdleReason::HotReload ); // 새 에디터 인스턴스(모듈 리로드 · RHI 교체 직후)의 첫 UI 프레임
+        if ( _pEngineRenderer != nullptr )
+            _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::HotReload ); // 새 에디터 인스턴스(모듈 리로드 · RHI 교체 직후)의 첫 UI 프레임
     }
 
     void GameModuleManager::flushRenderWorkers( FlushReason reason )
@@ -201,8 +201,8 @@ namespace sw
             waitReason = RHIWaitIdleReason::Shutdown;
         else if ( reason == FlushReason::Restart )
             waitReason = RHIWaitIdleReason::Tool;
-        if ( _pRenderDriver != nullptr )
-            _pRenderDriver->waitRenderThreadIdle( waitReason );
+        if ( _pEngineRenderer != nullptr )
+            _pEngineRenderer->waitRenderThreadIdle( waitReason );
         // 디바이스가 없는 RHI 가 있다. 백엔드 교체가 실패하면 RHI 객체는 남고 디바이스만 사라지는데, `getDevice()` 는 널
         // 참조를 반환하므로 그 상태로 물으면 죽는다. 종료 경로가 반드시 이곳을 지난다(`Engine::shutdown` 도 같은 이유로
         // `hasDevice()` 를 먼저 확인한다).
@@ -392,7 +392,7 @@ namespace sw
 
     bool GameModuleManager::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
     {
-        if ( _pRenderDriver == nullptr )
+        if ( _pEngineRenderer == nullptr )
             return true; // 렌더러가 없는 호스트(전용 서버)는 장치가 없다
         DeviceChangeSequence sequence;
         // API 표는 놓지 않는다. 모듈을 언로드하지 않고 같은 표로 다시 만든다(편집기는 리로드와 같은 길로 상태를 맡겼다 되찾는다 — `IModuleStateTable`).
@@ -405,7 +405,7 @@ namespace sw
             const bool bHostRecreated = recreateHostModule();
             return bGameRecreated && bHostRecreated;
         } );
-        return sequence.apply( *_pRenderDriver, quitRequest );
+        return sequence.apply( *_pEngineRenderer, quitRequest );
     }
 
     bool GameModuleManager::recreateGameInstance()

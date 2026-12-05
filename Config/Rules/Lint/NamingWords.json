@@ -2023,7 +2023,6 @@
       "drip",
       "drive",
       "driven",
-      "driver",
       "drives",
       "driving",
       "drop",
@@ -7637,6 +7636,23 @@
     ]
   },
   "_scopedWords": {
+    "driver": {
+      "paths": [
+        "Source/Game/Framework/Kits/Feature/Storage",
+        "Source/Game/Framework/Runtime/Base/SQL",
+        "Source/Game/Framework/Runtime/Online",
+        "Source/Engine/Animation/Rig",
+        "Source/Engine/Physics",
+        "Source/Engine/Config/ServerConfig.h",
+        "Source/Game/Framework/Runtime/Gameplay/Vehicle",
+        "Source/Game/Framework/Kits/Genre/Casual/KartRacing",
+        "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component",
+        "Source/Engine/Graphics/RHI",
+        "Source/Dev/Tools/Client/Render",
+        "Scripts/lint/tests/test_tidy.py"
+      ],
+      "hint": "업계 뜻만 — DB · 저장소 백엔드(JDBC Driver: ISQLDriver · ICacheStoreDriver), 애니메이션 포즈 드라이버(언리얼 Pose Driver), 차량 운전자(VehicleDriverInput · KartAIDriver), GPU · 컴파일러 드라이버. 엔진이 부르거나 돌리는 쪽이라는 뜻으로는 쓰지 않는다: 엔진 루프가 부르는 창구는 IEngineRenderer · IEngineUI 꼴, 요청 · 대기 흐름은 …Controller, 상태 없는 정적 묶음은 …Util, 일괄 굽기는 …Cooker"
+    },
     "put": {
       "paths": [
         "Source/Game/Framework/Runtime/Online",
@@ -8161,7 +8177,7 @@
         "Test/Unit/Core/File/TestFile.cpp",
         "Source/Core/Process/Posix/PosixProcess.cpp",
         "Source/Dev/Tools/Client/Capture/BugReport.cpp",
-        "Source/Dev/Tools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
         "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
@@ -8183,7 +8199,7 @@
         "Test/Unit/Core/File/TestFile.cpp",
         "Source/Core/Process/Posix/PosixProcess.cpp",
         "Source/Dev/Tools/Client/Capture/BugReport.cpp",
-        "Source/Dev/Tools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/Dev/Tools/Client/Cook/ShaderBatchCooker.cpp",
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
         "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",

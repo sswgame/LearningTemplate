@@ -7,7 +7,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-#include "Engine/Presentation/IEngineAudioDriver.h"
+#include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -37,8 +37,8 @@ namespace sw
 
     span<const utf8* const> ModuleUnloadStageSubsystem::getSubsystemDependents() const
     {
-        // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudioDriver::kOwnerSubsystemName`) — 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
-        static constexpr const utf8* kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudioDriver::kOwnerSubsystemName, InputSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
+        // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`) — 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
+        static constexpr const utf8* kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName, SceneSubsystem::kSubsystemName };
         return kArrDependent;
     }
 } // namespace sw

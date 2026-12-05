@@ -28,7 +28,7 @@ namespace sw
      * @class RHIBackendSwitchSubsystem
      * @brief `gv_rhiBackend` 변경을 받아 백엔드 교체를 RHI 에 예약하고, 시나리오 · 개발 명령의 교체 · 장치 제거 창구를 듭니다.
      * @details 요청은 메뉴 · 콘솔(`gv_rhiBackend`)과 시나리오 단계 `SwapBackend` 가 같은 길로 합니다. 단계와 감시 값은 `engine::findSubsystem<RHIBackendSwitchSubsystem>()` 로 찾습니다.
-     *          RHI 단계에 의존을 선언하지 않는다 — 기대면 백엔드 교체(`shutdownDependents`)가 이것도 내렸다 세운다. RHI · 렌더 스레드는 쓸 때 찾는다(`EngineRenderDriver` 와 같은 까닭).
+     *          RHI 단계에 의존을 선언하지 않는다 — 기대면 백엔드 교체(`shutdownDependents`)가 이것도 내렸다 세운다. RHI · 렌더 스레드는 쓸 때 찾는다(`EngineRenderer` 와 같은 까닭).
      */
     class SW_DEV_TOOLS_API RHIBackendSwitchSubsystem final : public Subsystem
     {

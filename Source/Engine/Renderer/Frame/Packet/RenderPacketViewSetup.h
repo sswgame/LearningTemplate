@@ -72,7 +72,7 @@ namespace sw
                                 const FrameRenderer* pFrameRenderer );
         /**
          * @brief 추가 뷰 갱신 주기를 처음부터 셉니다 — 다음 수집에서 모든 뷰가 "한 번도 안 그림" 으로 먼저 그려진다.
-         * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderDriver::discardViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
+         * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderer::discardViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
          */
         void restartViewSchedule();
         /**

@@ -2,7 +2,7 @@
  * @file ModuleRebuildAutomationSteps.cpp
  * @brief 시나리오 단계 `<RebuildModule name="SWGame" variant="…"/>` — 판 머리를 판 글로 덮고(원본은 실행기에 맡긴다) 모듈을 다시 지어 갈아 끼웁니다.
  * @details 모듈 리로드 폴더라 정적 모듈 구성은 짓지 않는다(그 구성에는 이 단계가 없다). 판 표 읽기는 `AutomationHotReloadSteps::parseVariant`, 빌드와 교체 예약은
- *          `ModuleReloadDriver::queueRebuild`, 끝 기다리기는 감시 값 `Module.ReloadPending` 이다. 빌드 도구를 부르는 단계라 단위 테스트는 판 표 읽기만 본다.
+ *          `ModuleHotReloadController::queueRebuild`, 끝 기다리기는 감시 값 `Module.ReloadPending` 이다. 빌드 도구를 부르는 단계라 단위 테스트는 판 표 읽기만 본다.
  */
 #include "pch.h"
 
@@ -16,7 +16,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
-#include "Dev/Tools/ModuleReload/ModuleReloadDriver.h"
+#include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -60,11 +60,11 @@ namespace sw
 
             static bool runRebuildModule( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const AutomationRebuildModuleParams params  = step.readValidatedProperties<AutomationRebuildModuleParams>();
-                ModuleReloadDriver* const           pDriver = engine::findSubsystem<ModuleReloadDriver>();
-                if ( pDriver == nullptr || pDriver->getModuleHotReloadManager() == nullptr )
+                const AutomationRebuildModuleParams params      = step.readValidatedProperties<AutomationRebuildModuleParams>();
+                ModuleHotReloadController* const    pController = engine::findSubsystem<ModuleHotReloadController>();
+                if ( pController == nullptr || pController->getModuleHotReloadManager() == nullptr )
                 {
-                    context.recordFailure( step, "this host has no module reload driver - RebuildModule needs a dynamic-module dev build" );
+                    context.recordFailure( step, "this host has no module hot reload controller - RebuildModule needs a dynamic-module dev build" );
                     return true;
                 }
                 if ( params._variant.empty() == false )
@@ -79,7 +79,7 @@ namespace sw
                     }
                 }
                 // 빌드는 컴파일러 스레드가 돌고, 끝은 `Module.ReloadPending`(벽시계 감시 값)으로 기다린다 — 빌드 시간은 구성 · 기계에 달려 프레임으로 셀 수 없다.
-                if ( pDriver->queueRebuild( params._name.c_str() ) == false )
+                if ( pController->queueRebuild( params._name.c_str() ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatstring( message.data(), message.capacity(), "module '%#' is not loaded, or a module build is already running", params._name );

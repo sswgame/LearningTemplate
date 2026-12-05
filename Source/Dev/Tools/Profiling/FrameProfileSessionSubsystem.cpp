@@ -28,7 +28,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
@@ -183,8 +183,8 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_profileReportPath, "", "측정 창의 보고를 이 경로에 JSON 으로 저장 (비면 끄기)" );
 
-    FrameProfileSessionSubsystem::FrameProfileSessionSubsystem( IEngineRenderDriver* pRenderDriver )
-        : _pRenderDriver{ pRenderDriver }
+    FrameProfileSessionSubsystem::FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer )
+        : _pEngineRenderer{ pEngineRenderer }
         , _frameTarget{ 0 }
         , _secondsTarget{ 0 }
         , _allocationCountAtStart{ 0 }
@@ -306,7 +306,7 @@ namespace sw
     void FrameProfileSessionSubsystem::reportEngineTables( string_view activeSceneID )
     {
         // CPU 메모리 태그 표 옆에 GPU 메모리 표를 둔다. 렌더러가 없는 호스트(전용 서버)는 표가 없다.
-        RHI* const        pRHI       = _pRenderDriver != nullptr ? _pRenderDriver->findRHI() : nullptr;
+        RHI* const        pRHI       = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         const bool        bHasDevice = pRHI != nullptr && pRHI->hasDevice();
         const string_view rhiBackend = bHasDevice ? string_view( pRHI->getDevice().getBackendName() ) : string_view{};
         if ( bHasDevice )

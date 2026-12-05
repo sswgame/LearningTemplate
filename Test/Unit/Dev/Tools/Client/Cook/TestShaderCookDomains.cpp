@@ -1,7 +1,7 @@
 // ShaderCookDomainsTest — 쿠킹 검사가 보는 도메인은 쿠커의 요청에서 나온다(nogpu).
 #include "pch.h"
 
-#include "Dev/Tools/Client/Cook/ShaderCookDriver.h"
+#include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 
@@ -20,10 +20,10 @@ SW_TEST_CASE( ShaderCookDomainsTest, DomainsComeFromTheRequests )
     listRequest[4]._shaderPath = "not/a/shader/path.hlsl";
 
     vector<string> listDomain{ "stale" };
-    ShaderCookDriver::collectCookedDomains( listRequest, listDomain );
+    ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
     const vector<string> listExpected{ "engine", "game/playground", "common" };
     SW_EXPECT_TRUE( listDomain == listExpected );
 
-    ShaderCookDriver::collectCookedDomains( {}, listDomain );
+    ShaderBatchCooker::collectCookedDomains( {}, listDomain );
     SW_EXPECT_TRUE( listDomain.empty() );
 }

@@ -18,7 +18,7 @@
  *          - `SW_TEST_CASE_F( Fixture, Name )` — 케이스마다 `Fixture` 를 새로 만들고(생성자 = 준비, 소멸자 = 정리) 본문은 그 멤버 함수다(GoogleTest TEST_F).
  *          - `SW_TEST_CASE_EACH( Suite, Name, 배열 )` — 배열 원소마다 케이스 `Name/<번호>` 하나, 본문은 `param` 을 받는다(GoogleTest TEST_P · Catch2 GENERATE).
  *            원소 형식에 `const utf8* _pTestName` 칸이 있으면 이름은 `Name/<그 글>` 이다 — 배열 순서를 바꿔도 케이스 이름 · 거르개 · 보고가 같은 입력을 가리킨다(GoogleTest 의 이름 생성기 자리).
- *          - `SW_TEST_CASE_STEPPED( Suite, Name )` — 여러 프레임에 걸쳐 도는 단계형 케이스(`TestStepContext.h`). 단계 사이 프레임은 실행기의 프레임 구동기가 돌린다.
+ *          - `SW_TEST_CASE_STEPPED( Suite, Name )` — 여러 프레임에 걸쳐 도는 단계형 케이스(`TestStepContext.h`). 단계 사이 프레임은 실행기의 호스트 프레임 디스패처가 돌린다.
  *          - `SW_TEST_CHILD_ROLE( Suite, Name )` — 자식 역할. 평소에는 돌지 않고 부모 케이스가 `runChildRole` 로 자식 프로세스에서 띄운다(크래시 · 교착 · 표준 출력).
  *          `SW_REQUIRE_*` 는 실패하면 케이스 함수에서 `return` 한다 — 케이스 본문에서만 쓴다.
  */
@@ -332,7 +332,7 @@ namespace sw::test
 
     /**
      * @brief 여러 프레임에 걸쳐 도는 단계형 케이스입니다. `SW_TEST_CASE_STEPPED( HierarchyPanel, TagFilter ) { … return test::TestStep::Done; }`, 본문은 `context`(`TestStepContext`)를 받는다.
-     * @details 본문은 단계마다 한 번 불리고 `TestStep` 을 돌려준다. 실행기는 단계 사이에 `TestRunParams::_frameDriver` 로 호스트 프레임을 돌린다(구동기가 없으면 바로 다음 단계).
+     * @details 본문은 단계마다 한 번 불리고 `TestStep` 을 돌려준다. 실행기는 단계 사이에 `TestRunParams::_hostFrameDispatcher` 로 호스트 프레임을 돌린다(디스패처가 없으면 바로 다음 단계).
      *          `kMaxTestStepCount` 단계 안에 `Done` 이 아니면 실패다. 호스트 프레임이 있어야 하는 케이스는 태그(에디터 `editorApp`)로 헤드리스 실행에서 뺀다.
      *          본문 파일은 `Framework/TestStepContext.h` 를 include 한다.
      */

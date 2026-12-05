@@ -154,7 +154,7 @@ namespace sw
             }
         };
 
-        /** @brief 머티리얼 그래프 컴파일러를 쿠킹 전 셰이더 소스 생성기로 겁니다 — 셰이더 쿠커(`ShaderCookDriver`)는 이 창구만 부르고 컴파일러를 모른다. */
+        /** @brief 머티리얼 그래프 컴파일러를 쿠킹 전 셰이더 소스 생성기로 겁니다 — 셰이더 쿠커(`ShaderBatchCooker`)는 이 창구만 부르고 컴파일러를 모른다. */
         class MaterialGraphSourceGenerator final : public IShaderSourceGenerator
         {
         public:

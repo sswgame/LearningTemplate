@@ -15,7 +15,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -419,7 +419,7 @@ namespace sw
 
     AsyncLoadState D3D11RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
         {
             if ( _immediateContext.isValid() == false )
                 return false;
@@ -432,7 +432,7 @@ namespace sw
 
     bool D3D11RHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( const D3D11RHIDevice::TextureReadbackRecord& readback )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( const D3D11RHIDevice::TextureReadbackRecord& readback )
         {
             // 이벤트 쿼리가 복사 뒤를 지났으므로 GPU 는 끝났다. 그래도 `D3D11_MAP_FLAG_DO_NOT_WAIT` 는 쓰지 않는다 — 런타임 · 드라이버의 자원 사용 추적이
             // 쿼리 완료보다 늦게 풀려, 끝난 복사인데도 `DXGI_ERROR_WAS_STILL_DRAWING` 이 나온다(Release · Debug 의 면 되읽기에서 열 번에 몇 번).
@@ -469,8 +469,8 @@ namespace sw
     void D3D11RHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // 진행 중인 복사가 쓰는 스테이징은 COM 참조가 GPU 가 끝날 때까지 붙들어 준다. 표에서 빼고 참조를 놓으면 된다.
-        // 링 구간 꼬리(`RHITextureTransferDriver::releaseDiscardedReadback`)를 쓰지 않는 까닭: D3D11 은 텍스처를 버퍼로 복사하지 못해 되읽기마다 스테이징 텍스처다 — 다시 쓸 구간이 없다.
-        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, []( D3D11RHIDevice::TextureReadbackRecord& ) {} );
+        // 링 구간 꼬리(`RHITextureTransferUtil::releaseDiscardedReadback`)를 쓰지 않는 까닭: D3D11 은 텍스처를 버퍼로 복사하지 못해 되읽기마다 스테이징 텍스처다 — 다시 쓸 구간이 없다.
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, []( D3D11RHIDevice::TextureReadbackRecord& ) {} );
     }
 
     RHITransferSubmit D3D11RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )

@@ -1,17 +1,18 @@
 // DeviceChangeSequenceTest — 장치 교체 · 다시 만들기의 순서(모듈 내리기 → 장치 → 모듈 세우기)와, 쓸 장치가 없거나 모듈을 다시 세우지 못하면 종료를 요청하는지(nogpu).
-// 장치는 가짜 렌더 드라이버가 맡는다 — 진짜 `GameModuleManager` 를 세우면 소멸이 하네스의 게임 모듈 타입 등록을 걷어 내므로, 주인이 넘기는 순서(`DeviceChangeSequence`)를 본다.
+// 장치는 가짜 엔진 렌더러가 맡는다 — 진짜 `GameModuleManager` 를 세우면 소멸이 하네스의 게임 모듈 타입 등록을 걷어 내므로, 주인이 넘기는 순서(`DeviceChangeSequence`)를 본다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
+
+#include "Host/ModuleManager/DeviceChangeSequence.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Host/ModuleManager/DeviceChangeSequence.h"
 
 using namespace sw;
 
@@ -54,11 +55,11 @@ namespace
         }
     };
 
-    /** @brief 장치 교체만 흉내 내는 렌더 드라이버입니다. 예약 여부와 교체 결과를 케이스가 정하고, 교체를 부르면 순서 기록에 `device` 를 적습니다. */
-    class FakeDeviceRenderDriver final : public IEngineRenderDriver
+    /** @brief 장치 교체만 흉내 내는 엔진 렌더러입니다. 예약 여부와 교체 결과를 케이스가 정하고, 교체를 부르면 순서 기록에 `device` 를 적습니다. */
+    class FakeDeviceRenderer final : public IEngineRenderer
     {
     public:
-        FakeDeviceRenderDriver( vector<const utf8*>& outEvents, bool bPending, BackendChangeResult result )
+        FakeDeviceRenderer( vector<const utf8*>& outEvents, bool bPending, BackendChangeResult result )
             : _events{ outEvents }
             , _result{ result }
             , _bPending{ static_cast<uint8>( bPending ? SW_TRUE : SW_FALSE ) }
@@ -104,10 +105,10 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
 {
     using Util = TestDeviceChangeSequenceInternal;
     vector<const utf8*>        events;
-    FakeDeviceRenderDriver     driver{ events, false, BackendChangeResult::Applied };
+    FakeDeviceRenderer         renderer{ events, false, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
-    SW_EXPECT_TRUE( sequence.apply( driver, quit ) );
+    SW_EXPECT_TRUE( sequence.apply( renderer, quit ) );
     SW_EXPECT_TRUE( events.empty() );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
@@ -117,10 +118,10 @@ SW_TEST_CASE( DeviceChangeSequenceTest, SuspendsThenRecreatesTheDeviceThenTheMod
 {
     using Util = TestDeviceChangeSequenceInternal;
     vector<const utf8*>        events;
-    FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Applied };
+    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
-    SW_EXPECT_TRUE( sequence.apply( driver, quit ) );
+    SW_EXPECT_TRUE( sequence.apply( renderer, quit ) );
     SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ), "suspend modules -> recreate device -> recreate modules" );
     SW_EXPECT_FALSE( quit.isRequested() );
 }
@@ -131,10 +132,10 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NoUsableDeviceQuitsWithoutRecreatingModu
     using Util = TestDeviceChangeSequenceInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.NoUsableDevice" );
     vector<const utf8*>        events;
-    FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Failed };
+    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Failed };
     QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
-    SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
+    SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
     SW_EXPECT_TRUE_MSG( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent } ), "the modules must stay down without a device" );
     SW_EXPECT_TRUE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::DeviceLost );
@@ -146,10 +147,10 @@ SW_TEST_CASE( DeviceChangeSequenceTest, ModuleRecreateFailureQuits )
     using Util = TestDeviceChangeSequenceInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.ModulesNotRecreated" );
     vector<const utf8*>        events;
-    FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Applied };
+    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, false );
-    SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
+    SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
     SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
     SW_EXPECT_TRUE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::DeviceLost );
@@ -161,10 +162,10 @@ SW_TEST_CASE( DeviceChangeSequenceTest, RestoredBackendRecreatesModulesWithoutQu
     using Util = TestDeviceChangeSequenceInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.RestoredPreviousBackend" );
     vector<const utf8*>        events;
-    FakeDeviceRenderDriver     driver{ events, true, BackendChangeResult::Restored };
+    FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Restored };
     QuitRequestSubsystem       quit;
     const DeviceChangeSequence sequence = Util::makeRecordingSequence( events, true );
-    SW_EXPECT_FALSE( sequence.apply( driver, quit ) );
+    SW_EXPECT_FALSE( sequence.apply( renderer, quit ) );
     SW_EXPECT_TRUE( Util::isSameOrder( events, { Util::kSuspendEvent, Util::kDeviceEvent, Util::kRecreateEvent } ) );
     SW_EXPECT_FALSE( quit.isRequested() );
 }

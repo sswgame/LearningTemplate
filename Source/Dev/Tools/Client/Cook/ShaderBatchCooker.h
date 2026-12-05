@@ -1,5 +1,5 @@
 /**
- * @file ShaderCookDriver.h
+ * @file ShaderBatchCooker.h
  * @brief 오프라인 셰이더 쿠킹의 일괄 실행입니다. 요청(`ShaderCookRequestCollector` 가 모은다)을 모두 쿠킹하고 매니페스트를 씁니다.
  * @details 언리얼에서 "어떤 셰이더를 컴파일하는가"를 정하는 것은 머티리얼, 버텍스 팩토리, 렌더러이고,
  *          ShaderCore 는 셰이더 하나를 컴파일할 뿐입니다. 이 저장소도 같은 구조입니다: 셰이더 하나를 쿠킹하는 법과 이름 짓기, 최신
@@ -64,7 +64,7 @@ namespace sw
 
     /**
      * @struct ShaderCookSampleRule
-     * @brief 셰이더 표본 굽기(`App --cook-shaders -cook-shaders-sample`)의 규칙입니다 — 요청을 순서대로 보며 이 축들 가운데 하나라도 아직 덮지 않은 값을 가진 요청만 굽는다(`ShaderCookDriver::selectSample`).
+     * @brief 셰이더 표본 굽기(`App --cook-shaders -cook-shaders-sample`)의 규칙입니다 — 요청을 순서대로 보며 이 축들 가운데 하나라도 아직 덮지 않은 값을 가진 요청만 굽는다(`ShaderBatchCooker::selectSample`).
      */
     REFLECT()
     struct SW_DEV_TOOLS_API ShaderCookSampleRule
@@ -81,10 +81,10 @@ namespace sw
     };
 
     /**
-     * @struct ShaderCookDriver
+     * @struct ShaderBatchCooker
      * @brief 요청 수집과 일괄 쿠킹입니다. `App --cook-shaders` 와 테스트가 부릅니다.
      */
-    struct SW_DEV_TOOLS_API ShaderCookDriver
+    struct SW_DEV_TOOLS_API ShaderBatchCooker
     {
         /**
          * @brief 요청을 순서대로 보며 @p listAxis 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.

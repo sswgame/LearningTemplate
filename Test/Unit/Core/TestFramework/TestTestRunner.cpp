@@ -129,7 +129,7 @@ namespace
     };
 } // namespace
 
-/** @brief [TestRunnerTest] 단계형 케이스는 `Done` 까지 단계마다 한 번 불리고, 프로브 상태는 단계 사이에 남으며, 도는 동안 컨텍스트를 찾을 수 있다(프레임 구동기 없는 헤드리스 실행) */
+/** @brief [TestRunnerTest] 단계형 케이스는 `Done` 까지 단계마다 한 번 불리고, 프로브 상태는 단계 사이에 남으며, 도는 동안 컨텍스트를 찾을 수 있다(호스트 프레임 디스패처 없는 헤드리스 실행) */
 SW_TEST_CASE_STEPPED( TestRunnerTest, SteppedCaseRunsUntilDone )
 {
     StepCallCounter& counter = context.getTestState<StepCallCounter>();

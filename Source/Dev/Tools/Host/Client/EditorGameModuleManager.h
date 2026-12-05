@@ -36,7 +36,7 @@ namespace sw
     public:
         /**
          * @param engine 렌더 훅을 걸 렌더 스레드의 엔진입니다(호스트의 부팅 열 소유 — 이 관리자보다 오래 산다).
-         * @param reloadManager 리로드 구동기의 매니저입니다(`DynamicGameModuleManager`).
+         * @param reloadManager 핫 리로드 컨트롤러의 매니저입니다(`DynamicGameModuleManager`).
          */
         EditorGameModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager );
         ~EditorGameModuleManager() override;

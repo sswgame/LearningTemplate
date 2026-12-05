@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 
-#include "Dev/Tools/Client/Cook/ShaderCookDriver.h"
+#include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
@@ -16,20 +16,20 @@ namespace sw
 {
     namespace
     {
-        /** @brief 셰이더 쿠킹 창구(`IShaderCookProvider`)의 렌더러 구현입니다. 상태가 없다 — 쿠커(`ShaderCookDriver`)에 넘기기만 한다. */
+        /** @brief 셰이더 쿠킹 창구(`IShaderCookProvider`)의 렌더러 구현입니다. 상태가 없다 — 쿠커(`ShaderBatchCooker`)에 넘기기만 한다. */
         class ShaderCookProvider final : public IShaderCookProvider
         {
         public:
             bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) override
             {
-                const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, listFormat, scope );
+                const ShaderCookSummary summary = ShaderBatchCooker::cookAllShaders( cookedDir, {}, listFormat, scope );
                 return summary.isClean();
             }
 
             bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
             {
                 vector<string> listProblem;
-                ShaderCookDriver::verifyCookedShaders( cookedDir, listFormat, listProblem );
+                ShaderBatchCooker::verifyCookedShaders( cookedDir, listFormat, listProblem );
                 return logProblems( listProblem );
             }
 
@@ -37,7 +37,7 @@ namespace sw
                                      unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapRequestedBinary ) override
             {
                 vector<string> listProblem;
-                const bool     bClean = ShaderCookDriver::cookShadersForPack( cookedDir, format, setReachedAsset, outMapRequestedBinary, listProblem );
+                const bool     bClean = ShaderBatchCooker::cookShadersForPack( cookedDir, format, setReachedAsset, outMapRequestedBinary, listProblem );
                 return logProblems( listProblem ) && bClean;
             }
 
@@ -51,7 +51,7 @@ namespace sw
                 return listProblem.empty();
             }
 
-            bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderCookDriver::writeCompilePlan( planFile ); }
+            bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderBatchCooker::writeCompilePlan( planFile ); }
 
             bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap ) override
             {

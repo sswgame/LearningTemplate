@@ -35,9 +35,9 @@
         "Source/Host/Server/": "전용 서버 실행 파일 — 제 CMakeLists 가 Server 대상에서만 선다"
     },
     "_serverExcludedEngineFolders": {
-        "Source/Engine/Audio/": "오디오 장치 · 믹서 — 서버는 `IEngineAudioDriver` · `ISoundPlayer` 창구만 본다",
-        "Source/Engine/Renderer/": "렌더러 — 서버는 `IEngineRenderDriver` 만 본다",
-        "Source/Engine/UI/": "런타임 UI — 서버는 `IEngineUIDriver` 만 본다",
+        "Source/Engine/Audio/": "오디오 장치 · 믹서 — 서버는 `IEngineAudio` · `ISoundPlayer` 창구만 본다",
+        "Source/Engine/Renderer/": "렌더러 — 서버는 `IEngineRenderer` 만 본다",
+        "Source/Engine/UI/": "런타임 UI — 서버는 `IEngineUI` 만 본다",
         "Source/Engine/Window/Linux/": "리눅스 데스크톱 창(X11 · Wayland) — 리눅스 서버는 `Window/Headless` 가 같은 함수를 정의한다",
         "Source/Engine/Input/Linux/": "리눅스 데스크톱 입력(evdev) — 리눅스 서버는 `Input/Headless` 가 같은 함수를 정의한다"
     },

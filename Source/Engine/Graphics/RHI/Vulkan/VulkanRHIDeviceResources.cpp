@@ -17,7 +17,7 @@
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingPlacement.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -662,7 +662,7 @@ namespace sw
         ScopedLock<mutex>       transferLock{ _transferMutex };
         // 처음 올리는 텍스처는 전송 전용 패밀리의 복사 큐로 낸다(언리얼 Vulkan RHI 의 전송 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 acquire 로 넘겨받는다.
         const bool bCopyQueue = shouldUploadOnCopyQueue( *pRecord );
-        return RHITextureTransferDriver::runJob<VulkanRHIDevice::VulkanTransferJob>(
+        return RHITextureTransferUtil::runJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this, bCopyQueue]( VulkanRHIDevice::VulkanTransferJob& job )
         { return beginTransferJob( job, bCopyQueue ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
@@ -726,7 +726,7 @@ namespace sw
 
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       transferLock{ _transferMutex };
-        return RHITextureTransferDriver::runJob<VulkanRHIDevice::VulkanTransferJob>(
+        return RHITextureTransferUtil::runJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return beginTransferJob( job, false ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )
@@ -758,7 +758,7 @@ namespace sw
 
     AsyncLoadState VulkanRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
         {
             retireFinishedTransfers();
             return true;
@@ -767,7 +767,7 @@ namespace sw
 
     bool VulkanRHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( VulkanRHIDevice::VulkanPendingReadback& pending )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( VulkanRHIDevice::VulkanPendingReadback& pending )
         {
             // 펜스를 지났고 복사 뒤에 HOST 배리어를 걸었다 — 캐시에 남은 옛 값만 버리고 읽는다. 읽은 뒤 구간을 돌려준다.
             VulkanRHIDevice::VulkanStagingRing& ring = _readbackRing;
@@ -775,7 +775,7 @@ namespace sw
             const VulkanAllocation& readback = ring.getSpanBuffer( pending._span )._memory;
             _memoryAllocator.invalidate( readback, pending._dataOffsetBytes, pending._sizeBytes );
             Memory::copy( outBytes.data(), readback._pMapped + pending._dataOffsetBytes, pending._sizeBytes );
-            RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
+            RHITextureTransferUtil::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
             if ( pending._depth24TexelCount != 0 )
                 convertRHIDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
             return true;
@@ -785,8 +785,8 @@ namespace sw
     void VulkanRHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // 끝나지 않은 복사는 아직 이 구간에 쓴다. 시리얼을 붙여 워터마크가 지난 뒤에 돌아오게 한다(다음 되읽기가 같은 자리를 받지 않는다).
-        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( VulkanRHIDevice::VulkanPendingReadback& pending )
-        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( pending._span ), _transferSerials, ticket._serial ); } );
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( VulkanRHIDevice::VulkanPendingReadback& pending )
+        { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( pending._span ), _transferSerials, ticket._serial ); } );
     }
 
     // 길이 유지(긴 함수 정리 기준): 스테이징 생성 · 전이 · 복사 · 대기 · 매핑의 순서가 곧 의미라 나누지 않는다.
@@ -841,7 +841,7 @@ namespace sw
         ScopedLock<mutex>       transferLock{ _transferMutex };
         VkImageLayout           layoutAfter{ VK_IMAGE_LAYOUT_UNDEFINED }; // 기록이 정하고 레코드 갱신이 읽는다
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
-        return RHITextureTransferDriver::runReadbackJob<VulkanRHIDevice::VulkanTransferJob>(
+        return RHITextureTransferUtil::runReadbackJob<VulkanRHIDevice::VulkanTransferJob>(
             ring, span, _transferSerials, [this]( VulkanRHIDevice::VulkanTransferJob& job )
         { return beginTransferJob( job, false ); },
             [&]( VulkanRHIDevice::VulkanTransferJob& job )

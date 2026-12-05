@@ -90,7 +90,7 @@ namespace sw
         : _pEngine{ make_unique<AudioEngine>() }
         , _pOutputDevice{ pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
         , _soundPlayer{ *this }
-        , _engineAudioDriver{ *this }
+        , _engineAudio{ *this }
         , _listBusVolume{}
         , _listOfflineBlock{}
         , _musicPath{}
@@ -743,7 +743,7 @@ namespace sw
         const engine::StartupSetup& setup     = *build._pStartupSetup;
         const bool                  bNoDevice = setup._bDedicatedServer || setup._bHeadlessRequested || setup._bScenarioPlayback;
         AudioSubsystem&             audio     = scope.addSubsystem( bNoDevice ? AudioSubsystem::createNull() : AudioSubsystem::create() );
-        const bool                  bExposed  = scope.exposeMember<IEngineAudioDriver>( audio, audio.getEngineAudioDriver() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
+        const bool                  bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
         SW_ASSERT( bExposed );
         (void)bExposed;
     } );

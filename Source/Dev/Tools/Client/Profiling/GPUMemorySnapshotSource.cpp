@@ -8,7 +8,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 namespace sw
 {
@@ -17,8 +17,8 @@ namespace sw
         /** @brief 지금 그리는 장치의 메모리 추적기와 백엔드 이름을 싣습니다. 장치가 서기 전 · 잃은 뒤면 GPU 표가 빈다. */
         void fillGPUSource( MemorySnapshotSources& inoutSources )
         {
-            const IEngineRenderDriver* const pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
-            const IRHIDevice* const          pDevice       = pRenderDriver != nullptr ? pRenderDriver->findDevice() : nullptr;
+            const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+            const IRHIDevice* const      pDevice         = pEngineRenderer != nullptr ? pEngineRenderer->findDevice() : nullptr;
             if ( pDevice == nullptr )
                 return;
             inoutSources._pGPUTracker    = &pDevice->getMemoryTracker();

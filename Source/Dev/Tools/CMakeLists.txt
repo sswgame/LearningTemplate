@@ -6,7 +6,7 @@
 # ------------------------------------------------------------------------------
 # DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameHooks`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
 # 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `makeHostDevLayer` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), GameFramework 의 개발 감시.
-# 모듈 핫 리로드(`ModuleReload/` — ModuleHotReloadManager · 리로드 구동기)와 호스트 개발 계층(`Host/`)은 모듈 관리(ModuleManager.dll) 위에 서서 그 창구를 구현한다.
+# 모듈 핫 리로드(`ModuleReload/` — ModuleHotReloadManager · 핫 리로드 컨트롤러)와 호스트 개발 계층(`Host/`)은 모듈 관리(ModuleManager.dll) 위에 서서 그 창구를 구현한다.
 # 의존은 DevTools → ModuleManager 한 방향이다 — 동적 구성의 모듈 관리자(`ModuleReload/DynamicGameModuleManager`)가 ModuleManager 의 `GameModuleManager` 를 상속한다
 # (언리얼 HotReload 가 Core ModuleManager 위의 Developer 모듈인 자리).
 # 배포 구성은 타깃을 세우지 않는다(EngineDev · GameFrameworkDev 와 같다). `Source/Dev/` 전체가 개발 폴더라 배포에서 소스가 하나도 남지 않는다.

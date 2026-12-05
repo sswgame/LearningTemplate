@@ -1,6 +1,6 @@
 /**
- * @file Engine/Renderer/EngineRenderDriver.h
- * @brief 엔진 루프의 렌더러 몫(프레임 패킷 제출 · 창 크기 · 백엔드 교체 · 캡처 종료)을 맡는 서브시스템입니다. `IEngineRenderDriver` 로 찾습니다.
+ * @file Engine/Renderer/EngineRenderer.h
+ * @brief 엔진 루프의 렌더러 몫(프레임 패킷 제출 · 창 크기 · 백엔드 교체 · 캡처 종료)을 맡는 서브시스템입니다. `IEngineRenderer` 로 찾습니다.
  * @details 선언한 의존이 없습니다 — RHI 에 기대면 백엔드 교체(`shutdownDependents`)가 교체를 돌리는 자기를 내린다. 세 단계는 공장에서 빌리고 기동이 끝난 뒤에 읽습니다.
  *          전용 서버는 이 폴더를 짓지 않아 등록이 없고, 엔진 루프는 인터페이스가 없으면 건너뜁니다(docs/agents/CppStyle.md "Build configuration switches" 셋째 줄).
  */
@@ -15,7 +15,7 @@
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/View/DisplayOutputDesc.h"
-#include "Engine/Presentation/IEngineRenderDriver.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
@@ -38,14 +38,14 @@ namespace sw
     class UISubsystem;
 
     /**
-     * @class EngineRenderDriver
-     * @brief `IEngineRenderDriver` 의 구현입니다. 수명은 `EngineRenderDriverSubsystem` 이 맡는다(서브시스템과 창구를 함께 상속하지 않는다 — 린트 `cpp-style`).
+     * @class EngineRenderer
+     * @brief `IEngineRenderer` 의 구현입니다. 수명은 `EngineRendererSubsystem` 이 맡는다(서브시스템과 창구를 함께 상속하지 않는다 — 린트 `cpp-style`).
      */
-    class SW_API EngineRenderDriver final : public IEngineRenderDriver
+    class SW_API EngineRenderer final : public IEngineRenderer
     {
     public:
-        /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 드라이버를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
-        EngineRenderDriver( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 렌더러를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
+        EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
         void                              onStartupFinished() override;
         void                              onShutdownBegin() override;
@@ -131,17 +131,17 @@ namespace sw
     };
 
     /**
-     * @class EngineRenderDriverSubsystem
-     * @brief `EngineRenderDriver` 를 멤버로 들고 기동 범위의 수명 짝을 맡는 서브시스템입니다. 기동이 그 멤버를 `IEngineRenderDriver` 로 건다(`SubsystemCollection::exposeMember`).
+     * @class EngineRendererSubsystem
+     * @brief `EngineRenderer` 를 멤버로 들고 기동 범위의 수명 짝을 맡는 서브시스템입니다. 기동이 그 멤버를 `IEngineRenderer` 로 건다(`SubsystemCollection::exposeMember`).
      */
-    class SW_API EngineRenderDriverSubsystem final : public Subsystem
+    class SW_API EngineRendererSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName      = "EngineRenderDriver";
+        static constexpr const utf8* kSubsystemName      = "EngineRenderer";
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::RenderCPU;
 
-        /** @brief 인자는 `EngineRenderDriver` 의 것입니다. */
-        EngineRenderDriverSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        /** @brief 인자는 `EngineRenderer` 의 것입니다. */
+        EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -150,10 +150,10 @@ namespace sw
         /** @brief 받은 렌더 스레드 단계(그 아래 렌더러 · RHI)보다 늦게 서고 먼저 내린다 — 공장이 세 단계를 받아 든다(`EngineRegistrationList::findLifetimeMismatch`). */
         span<const utf8* const> getSubsystemDependencies() const override;
 
-        /** @brief 공개할 드라이버입니다. */
-        EngineRenderDriver& getRenderDriver() { return _driver; }
+        /** @brief 공개할 엔진 렌더러입니다. */
+        EngineRenderer& getEngineRenderer() { return _renderer; }
 
     private:
-        EngineRenderDriver _driver;
+        EngineRenderer _renderer;
     };
 } // namespace sw

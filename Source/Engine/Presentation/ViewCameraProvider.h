@@ -1,6 +1,6 @@
 /**
  * @file Engine/Presentation/ViewCameraProvider.h
- * @brief 이번 프레임의 뷰 카메라를 묻는 델리게이트(`ViewCameraProviderDelegate`)입니다 — 호스트의 뷰 요청(`FrameViewports`)과 렌더 창구(`IEngineRenderDriver`)가 함께 쓴다.
+ * @brief 이번 프레임의 뷰 카메라를 묻는 델리게이트(`ViewCameraProviderDelegate`)입니다 — 호스트의 뷰 요청(`FrameViewports`)과 렌더 창구(`IEngineRenderer`)가 함께 쓴다.
  * @details 렌더 창구가 층 2(Presentation)라 층 4(Graphics/View)의 뷰 요청 헤더를 읽지 못해 형식 이름만 여기 둔다.
  */
 #pragma once

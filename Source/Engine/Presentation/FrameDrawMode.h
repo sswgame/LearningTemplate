@@ -1,6 +1,6 @@
 /**
  * @file Engine/Presentation/FrameDrawMode.h
- * @brief 이번 프레임을 그리는가(`FrameDrawMode`)입니다 — 렌더러 창구(`IEngineRenderDriver::submitFrame`)와 렌더 패킷이 함께 쓴다.
+ * @brief 이번 프레임을 그리는가(`FrameDrawMode`)입니다 — 렌더러 창구(`IEngineRenderer::submitFrame`)와 렌더 패킷이 함께 쓴다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

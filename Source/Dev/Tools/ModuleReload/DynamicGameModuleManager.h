@@ -1,7 +1,7 @@
 /**
  * @file DynamicGameModuleManager.h
  * @brief 동적 모듈 구성의 게임 모듈 관리자입니다. 공통 `GameModuleManager`(게임 인스턴스 · 장치 교체 순서) 위에 라이브러리 올리기와 핫 리로드 콜백을 얹습니다.
- * @details 개발 계층(`IHostDevLayer::makeModuleManager`)이 리로드 구동기의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
+ * @details 개발 계층(`IHostDevLayer::makeModuleManager`)이 핫 리로드 컨트롤러의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
  *          정적 모듈 구성(배포 · 웹 · Android 개발)은 이 폴더를 짓지 않아 공통 `GameModuleManager` 를 그대로 쓴다. 언리얼 HotReload 가 Core `FModuleManager` 위의 Developer 모듈인 자리다.
  * @note 의존은 이쪽에서 `GameModuleManager` 로 한 방향입니다(ModuleManager 는 DevTools 를 보지 않는다).
  */
@@ -27,7 +27,7 @@ namespace sw
     class DynamicGameModuleManager : public GameModuleManager
     {
     public:
-        /** @param reloadManager 리로드 구동기(`ModuleReloadDriver`)의 매니저입니다. 이 관리자보다 오래 산다(엔진 종료의 씬 뒤 훅에서 내려간다). */
+        /** @param reloadManager 핫 리로드 컨트롤러(`ModuleHotReloadController`)의 매니저입니다. 이 관리자보다 오래 산다(엔진 종료의 씬 뒤 훅에서 내려간다). */
         explicit DynamicGameModuleManager( ModuleHotReloadManager& reloadManager );
         ~DynamicGameModuleManager() override;
 
@@ -109,7 +109,7 @@ namespace sw
             DynamicGameModuleManager& _owner;
         };
 
-        ModuleHotReloadManager&     _reloadManager; ///< 소유하지 않는다(리로드 구동기 소유).
+        ModuleHotReloadManager&     _reloadManager; ///< 소유하지 않는다(핫 리로드 컨트롤러 소유).
         GameReloadClient            _gameReloadClient{ *this };
         KitReloadClient             _kitReloadClient{ *this };
         unique_ptr<IModuleCompiler> _moduleCompiler; ///< 리로드 매니저에게서 받는다(`ModuleHotReloadManager::createModuleCompiler` — 빌드 시작 · 끝을 매니저에 알린다)

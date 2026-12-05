@@ -117,7 +117,7 @@ namespace sw
                 return "maxPerStageDescriptorUpdateAfterBindSampledImages / maxDescriptorSetUpdateAfterBindSampledImages";
             if ( _maxPerStageUpdateAfterBindStorageImages < shaderslot::bindless::kVkStorageImageCount || _maxSetUpdateAfterBindStorageImages < shaderslot::bindless::kVkStorageImageCount )
                 return "maxPerStageDescriptorUpdateAfterBindStorageImages / maxDescriptorSetUpdateAfterBindStorageImages";
-            // groupshared 는 쿠커가 하한 이하로 막으므로(`ShaderCookDriver`) 하한을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 상수 · 구조 버퍼 · 텍스처 하한은 엔진 콘텐츠가 기대는 값이다.
+            // groupshared 는 쿠커가 하한 이하로 막으므로(`ShaderBatchCooker`) 하한을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 상수 · 구조 버퍼 · 텍스처 하한은 엔진 콘텐츠가 기대는 값이다.
             return _limits.findBelowFloor();
         }
 

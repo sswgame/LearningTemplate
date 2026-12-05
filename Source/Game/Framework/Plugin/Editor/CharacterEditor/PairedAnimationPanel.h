@@ -24,7 +24,7 @@
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewDriver.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewController.h"
 
 namespace sw::editor
 {
@@ -78,8 +78,8 @@ namespace sw::editor
 
         PairedAnimationEditModel               _model;
         EditorPreviewGizmo                     _gizmo;
-        PairedAnimationPreviewDriver           _previewDriver;   ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
-        vector<uint32>                         _listFiredNotify; ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
+        PairedAnimationPreviewController       _previewController; ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
+        vector<uint32>                         _listFiredNotify;   ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
         string                                 _status;
         string                                 _editError;
         fixed_string<constant::buffer::kMax64> _newNotifyName;

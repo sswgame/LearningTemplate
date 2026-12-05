@@ -1,8 +1,8 @@
 /**
- * @file Engine/Presentation/IEngineRenderDriver.h
- * @brief 엔진 루프 · 호스트가 렌더러를 보는 유일한 창구입니다 — 구현은 렌더러 폴더(`EngineRenderDriver`)가 스스로 등록하고, 렌더러를 짓지 않는 구성(전용 서버)에는 없습니다.
+ * @file Engine/Presentation/IEngineRenderer.h
+ * @brief 엔진 루프 · 호스트가 렌더러를 보는 유일한 창구입니다 — 구현은 렌더러 폴더(`EngineRenderer`)가 스스로 등록하고, 렌더러를 짓지 않는 구성(전용 서버)에는 없습니다.
  * @details 언리얼 `IRendererModule` · Godot `RenderingServer` 와 같은 자리입니다. 엔진 루프는 렌더러 형식을 하나도 알지 못하고 이 포인터가 nullptr 이면 그리는 일을 건너뜁니다.
- *          렌더러는 층 7, 이 헤더는 층 2(Presentation — `IEngineUIDriver` · `IEngineAudioDriver` 와 한 자리)라 렌더러가 이것을 구현하고 층 8(엔진 루프 · 자동화)이 부른다.
+ *          렌더러는 층 7, 이 헤더는 층 2(Presentation — `IEngineUI` · `IEngineAudio` 와 한 자리)라 렌더러가 이것을 구현하고 층 8(엔진 루프 · 자동화)이 부른다.
  *          렌더 스레드를 직접 다뤄야 하는 클라이언트 전용 호스트(App)만 `findRenderThread` 를 쓴다. 그래픽 형식(뷰 요청 · RHI 열거형)은 앞 선언 · 참조로만 받는다 — 층 2 는 Graphics(4)를 읽지 못한다.
  */
 #pragma once
@@ -26,7 +26,7 @@ namespace sw
     enum class RHIWaitIdleReason : uint8;
 
     /**
-     * @brief 예약된 장치 교체 · 다시 만들기(`IEngineRenderDriver::applyPendingBackendChange`)의 결과입니다. 장치를 쓸 수 있는지가 결과 안에 있다 — 부르는 쪽이 RHI 를 다시 묻지 않는다.
+     * @brief 예약된 장치 교체 · 다시 만들기(`IEngineRenderer::applyPendingBackendChange`)의 결과입니다. 장치를 쓸 수 있는지가 결과 안에 있다 — 부르는 쪽이 RHI 를 다시 묻지 않는다.
      * @details 모듈 관리자(`GameModuleManager::applyPendingDeviceChange`)가 이것으로 모듈을 다시 세울지, 끝낼지를 가른다.
      */
     enum class BackendChangeResult : uint8
@@ -37,13 +37,13 @@ namespace sw
     };
 
     /**
-     * @class IEngineRenderDriver
+     * @class IEngineRenderer
      * @brief 프레임 제출 · 백엔드 교체 · 창 크기 · 캡처 준비를 렌더러에 맡기는 인터페이스입니다. 게임 스레드에서만 부릅니다.
      */
-    class IEngineRenderDriver
+    class IEngineRenderer
     {
     public:
-        virtual ~IEngineRenderDriver() = default;
+        virtual ~IEngineRenderer() = default;
 
         /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 선 RHI · 렌더 스레드를 잡고 주 창 크기를 따라가기 시작합니다. */
         virtual void onStartupFinished() = 0;

@@ -14,7 +14,7 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -497,18 +497,18 @@ namespace sw
     AsyncLoadState OpenGLRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
         // 컨텍스트를 기다리며 빌리지 않는다(계약 4) — 이미 쥐었거나 비어 있을 때만 펜스를 본다. 다른 스레드가 쥐었으면 그쪽이 올린 워터마크를 다음 폴링이 본다.
-        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
         { return tryRetireFinishedTransfers(); } );
     }
 
     bool OpenGLRHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( RHIStagingSpan& span )
+        return RHITextureTransferUtil::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( RHIStagingSpan& span )
         {
             // 펜스가 지났으므로 GPU 가 구간에 쓴 바이트가 COHERENT 매핑에 보인다. 복사는 컨텍스트 밖에서 하고, 다 읽은 구간을 링에 돌려준다.
             outBytes.resize( static_cast<size_t>( span.getSizeBytes() ) );
             Memory::copy( outBytes.data(), getReadbackBytes( span ), static_cast<size_t>( span.getSizeBytes() ) );
-            RHITextureTransferDriver::releaseTakenReadback( _readbackRing, std::move( span ) );
+            RHITextureTransferUtil::releaseTakenReadback( _readbackRing, std::move( span ) );
             return true;
         } );
     }
@@ -516,8 +516,8 @@ namespace sw
     void OpenGLRHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
         // Pending 이면 GPU 가 아직 구간에 쓰는 중이다 — 구간은 이 티켓의 펜스가 지난 뒤에 돌아온다(Vulkan · DX12 와 같은 꼬리).
-        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( RHIStagingSpan& span )
-        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing, std::move( span ), _transferSerials, ticket._serial ); } );
+        RHITextureTransferUtil::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( RHIStagingSpan& span )
+        { RHITextureTransferUtil::releaseDiscardedReadback( _readbackRing, std::move( span ), _transferSerials, ticket._serial ); } );
     }
 
     RHITransferSubmit OpenGLRHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )

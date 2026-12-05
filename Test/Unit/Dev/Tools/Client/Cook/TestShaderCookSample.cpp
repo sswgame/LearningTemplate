@@ -1,7 +1,7 @@
 // ShaderCookSampleTest — 표본 굽기(`-cook-shaders-sample`)가 규칙의 축마다 모든 값을 한 번씩 덮는 요청만 고르고, 규칙 파일의 틀린 값은 오류다(nogpu).
 #include "pch.h"
 
-#include "Dev/Tools/Client/Cook/ShaderCookDriver.h"
+#include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
@@ -36,7 +36,7 @@ SW_TEST_CASE( ShaderCookSampleTest, KeepsRequestsThatAddAnUncoveredValue )
         makeRequest( "engine/shaders/lit.hlsl", "PSMain", ShaderStage::Pixel, { "B=1", "A=1" } ), // 덮인 값뿐 — 빠진다
     };
     const vector<ShaderCookSampleAxis> listAll{ ShaderCookSampleAxis::Source, ShaderCookSampleAxis::EntryPoint, ShaderCookSampleAxis::Stage, ShaderCookSampleAxis::PermutationDefine };
-    const vector<ShaderCookRequest>    listSample = ShaderCookDriver::selectSample( listRequest, listAll );
+    const vector<ShaderCookRequest>    listSample = ShaderBatchCooker::selectSample( listRequest, listAll );
     SW_REQUIRE_EQUAL( size_t{ 5 }, listSample.size() );
     SW_EXPECT_EQUAL( string( "VSMain" ), listSample[0]._entryPoint );
     SW_EXPECT_TRUE( listSample[1]._listPermutation == vector<string>{ "A=1" } );
@@ -45,7 +45,7 @@ SW_TEST_CASE( ShaderCookSampleTest, KeepsRequestsThatAddAnUncoveredValue )
     SW_EXPECT_EQUAL( string( "engine/shaders/cull.hlsl" ), listSample[4]._shaderPath );
 
     // 소스 축 하나면 소스마다 첫 요청 하나다.
-    const vector<ShaderCookRequest> listBySource = ShaderCookDriver::selectSample( listRequest, { ShaderCookSampleAxis::Source } );
+    const vector<ShaderCookRequest> listBySource = ShaderBatchCooker::selectSample( listRequest, { ShaderCookSampleAxis::Source } );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listBySource.size() );
     SW_EXPECT_EQUAL( string( "engine/shaders/cull.hlsl" ), listBySource[1]._shaderPath );
 }

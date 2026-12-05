@@ -447,7 +447,7 @@ class ExportBoundaryTest(unittest.TestCase):
         self.assertEqual(find_new_static_declarations(text, {3}), [("Plain", "make"), ("Plain", "find")])   # 클래스 머리가 바뀌면(SW_API 뗌) 몸 전체
 
     def test_header_template_body_calling_static_without_export_fails_for_other_binaries(self) -> None:
-        """헤더 템플릿 몸이 내보내지 않은 정적 함수를 부르면, 헤더를 포함하는 다른 DLL 이 템플릿을 인스턴스화할 때 링크가 진다(RHITextureTransferDriver · 백엔드 DLL 다섯)."""
+        """헤더 템플릿 몸이 내보내지 않은 정적 함수를 부르면, 헤더를 포함하는 다른 DLL 이 템플릿을 인스턴스화할 때 링크가 진다(RHITextureTransferUtil · 백엔드 DLL 다섯)."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]

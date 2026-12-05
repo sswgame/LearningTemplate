@@ -29,14 +29,14 @@ namespace sw
 
     class CameraComponent;
 
-    class IEngineRenderDriver;
+    class IEngineRenderer;
     class GenericWindow;
     class IModuleCompiler;
     class QuitRequestSubsystem;
     class ModuleCatalog;
     class RHI;
     class SceneSubsystem;
-    class IEngineUIDriver;
+    class IEngineUI;
 
     /** @brief 모듈 인스턴스를 종료할 범위입니다. `Host` 는 호스트 모듈(App 의 에디터)이고, 그것이 없는 호스트(전용 서버)에서는 종료할 것이 없습니다. */
     enum class ModuleScope : uint8
@@ -128,9 +128,9 @@ namespace sw
          * @details 게임이 먼저, 호스트 모듈이 나중입니다(`startHostModule`). 전용 서버는 창, RHI, 렌더 스레드, 에디터가 없고 게임은 `initialize( nullptr )`(창 없음)를 받습니다.
          * @param pRHI 활성 RHI. 주면 게임은 디바이스가 있어야 만들어지고, nullptr 이면(전용 서버) 디바이스 없이 만듭니다.
          * @param pWindow 플랫폼 창(없으면 nullptr)
-         * @param pRenderDriver 렌더러 창구(워커 비우기용, 없으면 nullptr)
+         * @param pEngineRenderer 렌더러 창구(워커 비우기용, 없으면 nullptr)
          */
-        [[nodiscard]] bool initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderDriver* pRenderDriver );
+        [[nodiscard]] bool initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderer* pEngineRenderer );
         /**
          * @brief 모듈 인스턴스를 종료합니다. 동적 구성은 리로드 매니저에 건 이 객체의 콜백(구독)도 놓습니다(`DynamicGameModuleManager::shutdown`).
          * @details 콜백은 이 객체의 메서드를 가리킵니다. 실행 파일이 이 객체를 레지스트리보다 먼저 지우므로, 놓지 않으면 그 사이에
@@ -344,15 +344,15 @@ namespace sw
         /** @brief 게임 모듈에 넘긴 호스트 서브시스템 범위입니다(`relinkModuleSubsystems` 가 새로 만든다 — 모듈이 들고 있는 동안 산다). */
         unique_ptr<SubsystemCollection> _gameServices;
 
-        RHI*                 _pRHI;          // 소유하지 않는다.
-        GenericWindow*       _pWindow;       // 소유하지 않는다.
-        IEngineRenderDriver* _pRenderDriver; // 소유하지 않는다.
+        RHI*             _pRHI;            // 소유하지 않는다.
+        GenericWindow*   _pWindow;         // 소유하지 않는다.
+        IEngineRenderer* _pEngineRenderer; // 소유하지 않는다.
         /**
          * @brief 프레임 경로(`beginFrame`)가 쓰는 엔진 서비스입니다. `initialize` 가 바인딩된 서비스 테이블에서 한 번 읽습니다(소유하지 않음).
          * @details 비어 있으면 그 일을 건너뜁니다. 종료 · 리로드 경로는 서비스가 이미 해제됐을 수 있어 `engine::isEveryEngineSubsystemBound()` 로 확인한 뒤 전역 조회를 씁니다.
          */
-        SceneSubsystem*  _pSceneManager;
-        IEngineUIDriver* _pUIDriver;
+        SceneSubsystem* _pSceneManager;
+        IEngineUI*      _pEngineUI;
 
         /** @brief 이번 프레임에 고정한 모듈 상태입니다. */
         ModuleFrameState _frameState;

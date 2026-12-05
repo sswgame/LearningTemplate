@@ -1,5 +1,5 @@
 /**
- * @file RHITextureTransferDriver.h
+ * @file RHITextureTransferUtil.h
  * @brief 텍스처 전송(업로드 · 구간 갱신 · 되읽기)을 스테이징 구간을 잡은 뒤 큐에 내기까지, 그리고 되읽기를 폴링 · 가져가기 · 버리기까지의 순서를 한 곳에 둡니다.
  * @details 실패 갈래마다 스테이징 구간을 돌려줘야 하고(놓치면 링이 샌다), 업로드는 제출 시리얼을 구간에 붙인 뒤에 레코드를 고쳐야 하며
  *          (앞서면 폴링이 끝나지 않은 전송을 끝났다고 본다), 되읽기는 구간을 결과를 가져가거나 버릴 때까지 쥔다(버릴 때 복사가 아직 돌면 시리얼을 붙여
@@ -17,10 +17,10 @@
 namespace sw
 {
     /**
-     * @class RHITextureTransferDriver
+     * @class RHITextureTransferUtil
      * @brief 스테이징 구간 @p span 을 쥔 전송 하나를 큐에 냅니다. 업로드는 소스를 이미 구간에 복사했다(계약 1).
      */
-    class SW_API RHITextureTransferDriver
+    class SW_API RHITextureTransferUtil
     {
     public:
         /**

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewDriver.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationPreviewController.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -21,7 +21,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct PairedAnimationPreviewDriverInternal
+        struct PairedAnimationPreviewControllerInternal
         {
 
             /** @brief 자리 · 요(라디안)의 월드 변환입니다. */
@@ -32,7 +32,7 @@ namespace sw::editor
         };
     } // namespace
 
-    void PairedAnimationPreviewDriver::clearSpawned()
+    void PairedAnimationPreviewController::clearSpawned()
     {
         for ( PairedAnimationRoleSlot& slot : _listSlot )
         {
@@ -41,7 +41,7 @@ namespace sw::editor
         }
     }
 
-    void PairedAnimationPreviewDriver::destroySpawned( Scene* pScene )
+    void PairedAnimationPreviewController::destroySpawned( Scene* pScene )
     {
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         for ( PairedAnimationRoleSlot& slot : _listSlot )
@@ -52,7 +52,7 @@ namespace sw::editor
         clearSpawned();
     }
 
-    void PairedAnimationPreviewDriver::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
+    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outEdited, expected<void>& outEdit )
     {
         outEdited                   = false;
         GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
@@ -87,7 +87,7 @@ namespace sw::editor
             float3  target{};
             float32 targetYaw = 0.0f;
             model.computeRoleTarget( roleIndex, anchorPosition, anchorYaw, target, targetYaw );
-            pRoot->setWorldTransform( PairedAnimationPreviewDriverInternal::makeWorld( target, targetYaw ) );
+            pRoot->setWorldTransform( PairedAnimationPreviewControllerInternal::makeWorld( target, targetYaw ) );
             slot._placedPosition = pRoot->getWorldPosition();
             slot._placedYaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
 
@@ -97,7 +97,7 @@ namespace sw::editor
         }
     }
 
-    void PairedAnimationPreviewDriver::ensureRoleObject( GameObjectManager& manager, const PairedAnimationEditModel& model, uint32 roleIndex, string& inoutStatus )
+    void PairedAnimationPreviewController::ensureRoleObject( GameObjectManager& manager, const PairedAnimationEditModel& model, uint32 roleIndex, string& inoutStatus )
     {
         PairedAnimationRoleSlot& slot       = _listSlot[roleIndex];
         const string             prefabPath = string( slot._prefabPath.c_str() );
@@ -146,7 +146,7 @@ namespace sw::editor
         slot._clipLength = pClip->getDuration();
     }
 
-    void PairedAnimationPreviewDriver::poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const
+    void PairedAnimationPreviewController::poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const
     {
         const PairedAnimationRoleDef&    role    = model.getContent()._listRole[roleIndex];
         const PairedAnimationRolePreview preview = model.computeRolePreview( roleIndex, _listSlot[roleIndex]._clipLength );

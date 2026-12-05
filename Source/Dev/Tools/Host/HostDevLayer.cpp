@@ -26,7 +26,7 @@
 #if SW_WITH_DYNAMIC_MODULES
     #include "Dev/Tools/ModuleReload/DynamicGameModuleManager.h"
     #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
-    #include "Dev/Tools/ModuleReload/ModuleReloadDriver.h"
+    #include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 #endif
 
 namespace sw
@@ -66,8 +66,8 @@ namespace sw
 
         /**
          * @class HostDevLayer
-         * @brief 개발 구성의 개발 계층입니다 — 개발 도구 연결(`DevToolsHostBinding`), 동적 모듈 구성이면 핫 리로드(`ModuleReloadDriver`), App 의 자동화 · 기동 측정을 듭니다.
-         * @details 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 리로드 구동기(`ModuleReload/`)를 짓지 않는다 — 리로드 창구는 리로드가 없다고 답한다.
+         * @brief 개발 구성의 개발 계층입니다 — 개발 도구 연결(`DevToolsHostBinding`), 동적 모듈 구성이면 핫 리로드(`ModuleHotReloadController`), App 의 자동화 · 기동 측정을 듭니다.
+         * @details 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 핫 리로드 컨트롤러(`ModuleReload/`)를 짓지 않는다 — 리로드 창구는 리로드가 없다고 답한다.
          *          기동 단계표는 이 계층을 만든 때(호스트 `initialize` 의 첫 줄)부터 잰다.
          */
         class HostDevLayer final : public IHostDevLayer
@@ -219,7 +219,7 @@ namespace sw
             FileChangeWatcher   _fileWatch; ///< 프로세스의 파일 감시 창구 — 아래 둘이 빌려 써 맨 앞에 둔다(마지막에 사라진다)
             DevToolsHostBinding _devTools;
 #if SW_WITH_DYNAMIC_MODULES
-            ModuleReloadDriver _moduleReload;
+            ModuleHotReloadController _moduleReload;
 #endif
             Engine*              _pEngine     = nullptr; ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
             IAutomationRuntime*  _pAutomation = nullptr; ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr

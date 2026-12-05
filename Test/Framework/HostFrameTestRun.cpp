@@ -29,7 +29,7 @@ namespace sw::test
         bool _bPassed               SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 위와 같다
         thread                      _thread;                          ///< 마지막에 둔다 — 다른 칸이 다 선 뒤에 시작하고, 먼저 합류한다
 
-        /** @brief 실행기 스레드의 프레임 구동기입니다. 본문을 맡기고 호스트가 부를 때까지 기다린다. 실행을 거뒀으면 false 입니다. */
+        /** @brief 실행기 스레드의 호스트 프레임 디스패처입니다. 본문을 맡기고 호스트가 부를 때까지 기다린다. 실행을 거뒀으면 false 입니다. */
         bool handOff( TestStep wait, const TestHostCall& call )
         {
             UniqueLock<mutex> lock{ _mutex };
@@ -49,9 +49,9 @@ namespace sw::test
         /** @brief 실행기 스레드 본체입니다. */
         void run( TestRunParams params )
         {
-            params._frameDriver       = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
+            params._hostFrameDispatcher = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
             { return handOff( wait, call ); } );
-            const bool        bPassed = TestRunner::run( params );
+            const bool        bPassed   = TestRunner::run( params );
             ScopedLock<mutex> lock{ _mutex };
             _bPassed   = bPassed;
             _bFinished = true;

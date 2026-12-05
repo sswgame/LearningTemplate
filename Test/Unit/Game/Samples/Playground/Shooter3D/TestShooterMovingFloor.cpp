@@ -159,7 +159,7 @@ namespace
             GameObject*                   _pPlayer{ nullptr };
             ShooterNetPawnComponent*      _pNetPawn{ nullptr };
             ShooterBodyMovementComponent* _pMovement{ nullptr };
-            RemoteControllerComponent*    _pDriver{ nullptr };
+            RemoteControllerComponent*    _pRemoteController{ nullptr };
             ControlIntent                 _intent{};
             uint32                        _intentTick{ 0 };
             uint8                         _bStarted{ SW_FALSE };
@@ -221,8 +221,8 @@ namespace
             SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
             if ( sideIndex != 0 )
             {
-                side._pDriver = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "Driver" ), 0, *side._pPlayer->getComponent<PawnComponent>() );
-                SW_REQUIRE_NOT_NULL( side._pDriver );
+                side._pRemoteController = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "RemoteController" ), 0, *side._pPlayer->getComponent<PawnComponent>() );
+                SW_REQUIRE_NOT_NULL( side._pRemoteController );
             }
             side._manager.beginPlay();
             side._bStarted = SW_TRUE;
@@ -249,8 +249,8 @@ namespace
                 (void)side._router.poll( _cluster.getEndpoint( sideIndex ) );
                 if ( side._bStarted == SW_FALSE )
                     continue;
-                if ( side._pDriver != nullptr )
-                    side._pDriver->receiveIntent( side._intentTick++, side._intent );
+                if ( side._pRemoteController != nullptr )
+                    side._pRemoteController->receiveIntent( side._intentTick++, side._intent );
                 side._manager.update( kFrame );
             }
         }
