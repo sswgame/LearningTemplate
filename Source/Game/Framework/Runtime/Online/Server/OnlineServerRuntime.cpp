@@ -134,7 +134,7 @@ namespace sw
                 {
                     const IAfterDeleteAccount* pHook = _kit->getAfterDeleteAccount();
                     if ( pHook != nullptr )
-                        _context._listAfterDeleteAccount.push_back( pHook );
+                        _context._listAfterDeleteAccount.push_back( AfterDeleteAccountEntry{ pHook, _entry._name } );
                     return SubsystemInitResult::Succeeded;
                 }
                 _startupError = OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "initialize" );

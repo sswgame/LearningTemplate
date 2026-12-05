@@ -122,6 +122,13 @@ namespace sw
                 return s_table;
             }
 
+            /** @brief 판이 오른 탈퇴 훅의 다시 돌기 진행(키는 키트 이름)입니다. 진행 꼴은 TTL 색인 백필과 같은 판 있는 백필 진행이다. */
+            static const ServiceRecordTable<ServiceTTLBackfillRecord>& getAfterDeleteReplayTable()
+            {
+                static const ServiceRecordTable<ServiceTTLBackfillRecord> s_table{ "account_after_delete_replay" };
+                return s_table;
+            }
+
             static const ServiceIndexTable& getDeletionTable()
             {
                 static const ServiceIndexTable s_table{ "account_deletion" };
@@ -1096,7 +1103,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1131,7 +1138,66 @@ namespace sw
         return deletedCount;
     }
 
-    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )
+    ServiceStoreResult LoginStoreLogic::replayAfterDeleteAccount( IServiceStoreConnection& connection, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount, int32 maxCount,
+                                                                  UnixMilliseconds now, bool& outbDone )
+    {
+        using Internal = LoginStoreLogicInternal;
+        outbDone       = false;
+        if ( maxCount <= 0 )
+            return ServiceStoreResult::Invalid; // 빈 쪽은 끝으로 읽혀 훑지 않은 판에 끝 표지를 세운다
+        bool bPageRead = false;
+        for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
+        {
+            const uint32 version = entry._pHook->getVersion();
+            if ( version <= IAfterDeleteAccount::kFirstVersion )
+                continue; // 판 1 은 탈퇴 때 대기열로만 돈다
+            // 레코드가 없으면 판 1 을 다 돈 것이다. 깨진 진행(표가 오류 로그를 남겼다)도 그렇게 보고 이 판을 처음부터 돌며, 읽은 판 조건으로 덮어쓴다
+            ServiceTTLBackfillRecord progress;
+            progress._version                        = IAfterDeleteAccount::kFirstVersion;
+            progress._bDone                          = true;
+            uint64                   progressVersion = ServiceRecord::kAbsentVersion;
+            const ServiceStoreResult read            = Internal::getAfterDeleteReplayTable().read( connection, entry._kitName, progress, &progressVersion );
+            if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound && read != ServiceStoreResult::Corrupt )
+                return read;
+            const bool bVersionDone = progress._bDone && progress._version == version;
+            if ( bVersionDone || progress._version > version )
+                continue; // 다른 서버가 새 빌드의 판까지 돌았으면 옛 판으로 되돌리지 않는다
+            if ( bPageRead )
+                return ServiceStoreResult::Ok; // 한 호출은 쪽 하나만 돈다. 남은 훅은 다음 호출이 잇는다
+            bPageRead = true;
+            if ( progress._version != version )
+            {
+                progress            = ServiceTTLBackfillRecord{};
+                progress._version   = version;
+                progress._activated = now;
+                progress._passStart = now;
+            }
+            vector<uint64>          listAccountID;
+            const ServiceRecordPage page = Ledger::readDeletedAccounts( connection, progress._cursor, maxCount, listAccountID );
+            if ( page.isOk() == false )
+                return page._result;
+            for ( const uint64 accountID : listAccountID )
+            {
+                const ServiceStoreResult called = entry._pHook->afterDeleteAccount( connection, accountID, now );
+                if ( called != ServiceStoreResult::Ok )
+                    return called;
+            }
+            progress._cursor = page._nextCursor;
+            progress._bDone  = page.hasMore() == false;
+            ServiceTransaction transaction;
+            transaction.put( Internal::getAfterDeleteReplayTable(), entry._kitName, progress, progressVersion );
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+            if ( committed != ServiceStoreResult::Ok )
+                return committed;
+            if ( progress._bDone == false )
+                return ServiceStoreResult::Ok;
+            SW_LOG_INFO_ID( "LoginStoreLogic.AfterDeleteReplayFinished", "the after-delete hook of kit '%#' ran again for every deleted account (version %#)", entry._kitName.c_str(), version );
+        }
+        outbDone = true;
+        return ServiceStoreResult::Ok;
+    }
+
+    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
     {
         using Internal = LoginStoreLogicInternal;
         vector<ServiceRecord> listQueued;
@@ -1146,9 +1212,9 @@ namespace sw
                 continue;
             }
             bool bDone = true;
-            for ( const IAfterDeleteAccount* pHook : listAfterDeleteAccount )
+            for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
             {
-                const ServiceStoreResult result = pHook->afterDeleteAccount( _connection, accountID, now );
+                const ServiceStoreResult result = entry._pHook->afterDeleteAccount( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
                     return; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;

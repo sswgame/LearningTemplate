@@ -13,11 +13,10 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -873,8 +872,9 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 }
 
 /**
- * @brief [ChatLogicTest] 계정 삭제는 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
- * @details 변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남는다.
+ * @brief [ChatLogicTest] 채팅 탈퇴 훅(판 2)은 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
+ * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedAfterDeleteHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
+ *          변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남고, 판을 1 로 두면 지난 탈퇴 계정의 채널이 남는다.
  */
 SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
 {
@@ -887,53 +887,16 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
     SW_REQUIRE_EQUAL( 3, database.countRecords( historyTable ) );
 
-    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
-    SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
-    SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
-}
-
-/**
- * @brief [ChatLogicTest] 탈퇴 계정 귓속말 소급 정리: 묘비가 선 Bob 이 받기만 한 채널(Alice-Bob, Bob 이 큰 쪽)과 보낸 채널(Bob-Carol, Bob 이 작은 쪽)은 지우고
- *        둘 다 살아 있는 채널(Alice-Carol)은 남긴다. 상한 1 이면 채널 하나씩 나눠 돌고, 끝 표지가 선 뒤 다시 돌려도 훑지 않고 결과가 같다
- * @details 변이: 참여자 한쪽만 보면 두 채널 중 하나가 남고, 커서를 적지 않으면 상한 1 에서 첫 채널만 거듭 보다 끝나지 않는다.
- */
-SW_TEST_CASE( ChatLogicTest, WhisperSweepErasesChannelsOfDeletedAccounts )
-{
-    MemoryServiceDatabase database;
-    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
-    SW_REQUIRE_TRUE( rig.whisper( kAlice, kBob, "to bob" )._result == ChatResult::Ok );
-    SW_REQUIRE_TRUE( rig.whisper( kBob, kCarol, "from bob" )._result == ChatResult::Ok );
-    SW_REQUIRE_TRUE( rig.whisper( kAlice, kCarol, "both alive" )._result == ChatResult::Ok );
-    rig.flush();
-    const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
-    SW_REQUIRE_EQUAL( 3, database.countRecords( historyTable ) );
-    ServiceTransaction tombstone;
-    Ledger::stageAccountDeletion( kBob, kNow.count(), tombstone );
-    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( database, tombstone ) == ServiceStoreResult::Ok );
-
-    ChatWhisperSweepReport report;
-    int32                  callCount = 0;
-    do
+    const AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> hook{}; // 키트가 등록하는 훅과 같은 꼴
+    SW_EXPECT_TRUE( hook.getVersion() > IAfterDeleteAccount::kFirstVersion );
+    for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
-        SW_REQUIRE_TRUE( ChatLogic::sweepDeletedAccountWhisperChannels( database, 1, report ) == ServiceStoreResult::Ok );
-        ++callCount;
-    } while ( report._bDone == SW_FALSE && callCount < 8 );
-    SW_EXPECT_EQUAL( 4, callCount ); // 채널 셋에 끝을 확인하는 한 번
-    SW_EXPECT_TRUE( report._bFinished == SW_TRUE );
-    SW_EXPECT_EQUAL( int64( 2 ), report._erasedTotal );
-    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
-    SW_EXPECT_TRUE( rig.history( kAlice, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
-    SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kAlice, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.size() );
-
-    SW_REQUIRE_TRUE( ChatLogic::sweepDeletedAccountWhisperChannels( database, 1, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( report._bDone == SW_TRUE );
-    SW_EXPECT_TRUE( report._bFinished == SW_FALSE );
-    SW_EXPECT_EQUAL( 0, report._erasedCount );
-    SW_EXPECT_EQUAL( int64( 2 ), report._erasedTotal );
-    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
+        SW_REQUIRE_TRUE( hook.afterDeleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+        SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
+        SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
+        SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
+        SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
+    }
 }
 
 /** @brief [ChatLogicTest] 채널 수 · 신고 문맥 수는 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 서비스 설정으로는 서지 않는다 */

@@ -142,12 +142,12 @@ namespace sw
             }
 
         private:
-            SharedAssetRef<LeaderboardCatalog>                                           _pCatalog;          ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            vector<string>                                                               _listInlineBoardID; ///< 설정 `_listBoardID`
-            LeaderboardLogic                                                             _service;
-            LeaderboardService                                                           _server;
-            LeaderboardScoreSender                                                       _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)
-            AfterDeleteAccountMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount> _afterDeleteAccount; ///< `_service` 를 빌린다(뒤에 선언)
+            SharedAssetRef<LeaderboardCatalog>                                                                               _pCatalog;          ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
+            vector<string>                                                                                                   _listInlineBoardID; ///< 설정 `_listBoardID`
+            LeaderboardLogic                                                                                                 _service;
+            LeaderboardService                                                                                               _server;
+            LeaderboardScoreSender                                                                                           _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)
+            AfterDeleteAccountMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount; ///< `_service` 를 빌린다(뒤에 선언)
         };
     } // namespace
 } // namespace sw

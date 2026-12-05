@@ -27,3 +27,4 @@
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 서비스 저장소 키(만들기 · 읽기 · 열거 접두) | `ServiceKey<TShape>`(`kLayout` 한 줄, `tryParse` · `tryMake` · `makePrefix`) | Game/Framework/Runtime/Online/Store/ServiceKey.h | 접두 글자 상수, `substr` · `rfind` 로 키 자르기, `appendFormat` 키 조립 |
 | 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
+| 탈퇴 후속 작업(지운 계정의 키트 레코드 정리 · 고친 정리의 소급) | 판 있는 탈퇴 훅 `IAfterDeleteAccount`(`getVersion`). 판을 올리면 계정 키트가 묘비 선 계정 모두에 한 번 다시 부른다(`LoginStoreLogic::replayAfterDeleteAccount`, 진행은 판 있는 백필 진행 `ServiceTTLBackfillRecord`) | Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h | 키트마다 소급 정리 예약 작업 · 진행 레코드, 다른 키트가 원장 묘비로 탈퇴 판정 |

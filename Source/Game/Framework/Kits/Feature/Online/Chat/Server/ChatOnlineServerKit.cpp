@@ -108,7 +108,6 @@ namespace sw
                 dependencies._pPresence  = interfaces.find<AccountPresence>();
                 dependencies._pDirectory = &interfaces.get<IAccountDirectory>();       // 필수 키트라 정렬이 없으면 기동 오류로 막았다
                 dependencies._pBlockList = interfaces.find<const IAccountBlockList>(); // 친구 키트가 없으면 차단을 쓰지 않는다
-                dependencies._pScheduler = context._pScheduler;
                 dependencies._serverID   = context._serverID;
                 if ( _service.initialize( dependencies, _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
@@ -133,11 +132,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                             _service;
-            ChatService                                           _server;
-            ChatGroupChannels                                     _groupChannels;
-            ChatLogicDesc                                         _settings;
-            AfterDeleteAccountFunction<&ChatLogic::deleteAccount> _afterDeleteAccount;
+            ChatLogic                                                                                    _service;
+            ChatService                                                                                  _server;
+            ChatGroupChannels                                                                            _groupChannels;
+            ChatLogicDesc                                                                                _settings;
+            AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

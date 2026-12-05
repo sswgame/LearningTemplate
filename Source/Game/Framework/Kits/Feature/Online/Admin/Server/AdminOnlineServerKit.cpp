@@ -129,10 +129,10 @@ namespace sw
             }
 
         private:
-            AdminService                                                _service;
-            vector<AdminSeedEntry>                                      _listSeed;
-            AdminSanctionLimit                                          _sanctionLimit; ///< 키트 설정의 등급별 제재 최대 길이
-            AfterDeleteAccountFunction<&AdminStoreLogic::deleteAccount> _afterDeleteAccount;
+            AdminService                                                                                    _service;
+            vector<AdminSeedEntry>                                                                          _listSeed;
+            AdminSanctionLimit                                                                              _sanctionLimit; ///< 키트 설정의 등급별 제재 최대 길이
+            AfterDeleteAccountFunction<&AdminStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

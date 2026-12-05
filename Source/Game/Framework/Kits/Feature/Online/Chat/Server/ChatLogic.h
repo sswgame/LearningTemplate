@@ -18,7 +18,6 @@
  *            새 글이 없는 채널(귓속말 쌍, 해산된 길드)도 색인 줄이 남아 있어 함께 지워진다(개인정보 보존 기간).
  *            같은 트랜잭션에 보낸 사람 색인 `chat_history_sender`(`<보낸 계정>/<보낸 시각>/<기록 키>`)과 그 TTL 색인 줄도 넣는다 — 탈퇴 정리(`deleteAccount`)가
  *            계정이 보낸 기록을 찾는다. 이 색인도 기록과 같은 기간에 TTL 규칙(`makeSenderTTLRule`)이 지운다.
- *            이미 탈퇴한 계정의 귓속말 채널은 예약 작업 `chat.whisper_sweep` 가 한 번 훑어 지운다(`sweepDeletedAccountWhisperChannels`, 끝 표지가 서면 다시 돌지 않는다).
  *          - 신고(`reportMessage`)는 저장된 기록에서 그 메시지와 앞 메시지(키트 설정 `_reportContextCount` 개)를 읽어 신고 레코드(`ServiceReportStore`)로 남긴다.
  *            기록은 틱마다 쓰이므로 막 받은 메시지는 아직 없을 수 있다(NotFound). GM 키트가 목록을 읽고 처리한다. 계정마다 도배를 제한한다.
  *          - `shutdown` 은 맡긴 저장 작업을 회수하고(최대 5초) 접속 상태 찾기를 취소한다. 호스트(접속 상태, 저장소)보다 먼저 종료해도 늦게 종료해도 된다.
@@ -45,7 +44,6 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -84,20 +82,7 @@ namespace sw
         AccountPresence*         _pPresence{ nullptr };  ///< 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이며 다른 서버로 가는 귓속말이 없다
         const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
         const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(GF_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
-        ServiceScheduler*        _pScheduler{ nullptr }; ///< 서버 조립은 늘 넣는다. 탈퇴 계정 귓속말 소급 정리를 서버 하나가 회차로 돈다. null(로직만 띄운 테스트)이면 돌지 않는다
         uint64                   _serverID{ 1 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 탈퇴 계정 귓속말 소급 정리(`ChatLogic::sweepDeletedAccountWhisperChannels`) 한 번의 결과입니다. */
-    struct ChatWhisperSweepReport
-    {
-        int64 _erasedTotal{ 0 };      ///< 처음부터 지금까지 지운 채널 수(진행 레코드에 쌓인다)
-        int32 _erasedCount{ 0 };      ///< 이번에 지운 채널 수
-        uint8 _bDone{ SW_FALSE };     ///< 끝 표지가 저장소에 있다. 다시 불러도 훑지 않는다
-        uint8 _bFinished{ SW_FALSE }; ///< 이번 호출이 끝 표지를 적었다
     };
 } // namespace sw
 
@@ -150,6 +135,9 @@ namespace sw
         static const ServiceIndexTable&               getSenderTable();       ///< "chat_history_sender" 이다. 보낸 사람 색인 `<보낸 계정 16진>/<보낸 시각 16진>/<기록 키>`(값 없음)입니다. 탈퇴 정리가 계정의 기록을 찾는다. 접두어 아래가 시각 순서다.
         static const ServiceIndexTable&               getSenderIndexTable();  ///< "chat_history_sender_expiry" 이다. 보낸 사람 색인의 TTL 색인 `<날짜 끝 16진>/<보낸 계정 16진>/`(보낸 사람 · 날짜마다 한 줄)입니다.
 
+        /** @brief 탈퇴 훅(`deleteAccount`)의 판입니다. 2: 받기만 한 귓속말 채널도 지운다. 그 전에 탈퇴한 계정에도 계정 키트가 한 번 다시 부른다. */
+        static constexpr uint32 kAfterDeleteAccountVersion = 2;
+
         ChatLogic();
         ~ChatLogic();
 
@@ -174,13 +162,6 @@ namespace sw
          * @details 신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
-        /**
-         * @brief 이미 탈퇴한 계정이 참여자인 귓속말 채널 기록을 지웁니다(한 번만 도는 소급 정리). `deleteAccount` 가 받기만 한 채널을 고르기 전에 탈퇴한 계정의 기록이 대상이다.
-         * @details 귓속말 채널을 채널마다 하나씩 @p maxChannelCount 개까지 훑고, 참여자 둘 중 묘비가 선 계정(`Ledger::readAccountDeleted`)이 있으면 `deleteAccount` 와 같은 길로 채널째 지운다.
-         *          커서 · 끝 표지 · 지운 수는 진행 레코드(`chat_whisper_sweep`)에 버전 조건으로 적는다. 끝 표지가 있으면 읽기 하나로 돌아온다.
-         *          다른 서버가 그사이 진행을 옮겼으면 Conflict 이고, 다음 호출이 그 진행에서 잇는다. 저장소 스레드에서 부른다.
-         */
-        [[nodiscard]] static ServiceStoreResult sweepDeletedAccountWhisperChannels( IServiceStoreConnection& connection, int32 maxChannelCount, ChatWhisperSweepReport& outReport );
 
         // 클라이언트 요청이다. 결과는 같은 요청 태그로 takeCompletions 에서 받는다
         void joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag );
@@ -223,10 +204,6 @@ namespace sw
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
         void applyReport( uint64 requestTag, ChatServiceResult result );
-        /** @brief 예약 테이블이 차지한 소급 정리 회차입니다. 끝 표지를 본 뒤에는 저장소 일 없이 돌려준다. */
-        void onWhisperSweepRun( const ScheduledRun& run );
-        void startWhisperSweep();
-        void applyWhisperSweep( ServiceStoreResult result, const ChatWhisperSweepReport& report, ServiceStoreCompletion completion );
 
         struct PendingSend
         {
@@ -289,8 +266,6 @@ namespace sw
         ServiceStoreTracker                      _store;                  ///< 저장소에 맡긴 일의 앞이다(기록 · 제재 · 신고)
         unordered_set<string>                    _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
         UnixMilliseconds                         _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
-        ServicePeriodicJob                       _whisperSweepJob;        ///< 소급 정리. 주기 없이 예약 회차(`holdRun`)와 남은 것 다시 돌기(`request`)로만 돈다
         uint8                                    _bHistoryWriting;
-        uint8                                    _bWhisperSweepDone; ///< 이 서버가 끝 표지를 봤다
     };
 } // namespace sw

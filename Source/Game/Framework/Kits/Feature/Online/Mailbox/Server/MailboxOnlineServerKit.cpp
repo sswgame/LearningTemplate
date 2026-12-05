@@ -81,9 +81,9 @@ namespace sw
             }
 
         private:
-            MailboxService                                                _service;
-            MailboxServiceDesc                                            _settings;
-            AfterDeleteAccountFunction<&MailboxStoreLogic::deleteAccount> _afterDeleteAccount;
+            MailboxService                                                                                    _service;
+            MailboxServiceDesc                                                                                _settings;
+            AfterDeleteAccountFunction<&MailboxStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

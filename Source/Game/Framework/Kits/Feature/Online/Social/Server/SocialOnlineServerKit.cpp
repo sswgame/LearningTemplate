@@ -51,6 +51,7 @@ namespace sw
                 const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now );
                 return links == ServiceStoreResult::Ok ? GuildLogic::deleteAccount( connection, accountID, now ) : links;
             }
+            [[nodiscard]] uint32 getVersion() const override { return IAfterDeleteAccount::kFirstVersion; }
         };
 
         /**
