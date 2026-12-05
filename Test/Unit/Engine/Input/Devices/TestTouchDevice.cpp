@@ -33,6 +33,18 @@ SW_TEST_CASE( TouchDeviceTest, TracksEachPointerSeparately )
     SW_EXPECT_FALSE( touch.isControlDown( TouchDevice::kMaxPointerCount ) );
 }
 
+/** @brief [TouchDeviceTest] 종료 뒤 다시 초기화하면 `getTouch()` 가 새로 등록한 터치 장치를 가리킵니다(종료가 지운 장치를 가리키지 않는다). */
+SW_TEST_CASE( TouchDeviceTest, ReinitializeCachesTheNewTouchDevice )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    input.shutdown();
+    SW_EXPECT_NULL( input.getTouch() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_EXPECT_TRUE( input.getTouch() != nullptr && input.getTouch() == input.getDevice( InputDeviceKind::Touch, 0 ) );
+    input.shutdown();
+}
+
 /** @brief [TouchDeviceTest] 입력 맵 슬롯은 `Touch.<손가락>` 글로 왕복합니다. */
 SW_TEST_CASE( TouchDeviceTest, SlotTextRoundTrips )
 {

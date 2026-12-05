@@ -287,10 +287,16 @@ namespace sw
 
         const int2 currentMousePosition = _pInput->getMousePosition();
 
-        // 액션마다 런타임 평가와 ActionPhase 상태 머신을 돌린다
-        for ( auto& [actionName, actIndex] : _def._mapAction )
+        // 평가를 모두 마친 뒤 콜백을 부른다. 콜백이 액션을 만들거나 지우면(`bind*` · `removeAction`) 평가가 훑던 목록이 바뀌기 때문이다.
+        // 순서는 액션 목록(파일 순서)이라 해시 순서와 달리 실행마다 같다. 목록을 지역으로 옮겨 두어 콜백이 `update` 를 다시 불러도 이 순회는 그대로다.
+        vector<PendingDispatch> listDispatch = std::move( _listPendingDispatch );
+        listDispatch.clear();
+        for ( const hashed_string& actionName : _def._listActionName )
         {
-            ActionEntry& actionEntry = _def._listActionEntry[actIndex];
+            ActionEntry* pEntry = findAction( actionName );
+            if ( pEntry == nullptr )
+                continue;
+            ActionEntry& actionEntry = *pEntry;
 
             const size_t bindCount = actionEntry._definition._listBinding.size();
             if ( actionEntry._state._listBindingState.size() != bindCount )
@@ -325,8 +331,17 @@ namespace sw
             if ( actionEntry._state._bTriggered == SW_TRUE )
                 _actionBuffer.recordTriggered( actionName );
 
-            dispatchActionCallbacks( actionEntry, bPreviousDown );
+            listDispatch.push_back( PendingDispatch{ actionEntry._handleIndex, actionEntry._generation, bPreviousDown } );
         }
+
+        for ( const PendingDispatch& dispatch : listDispatch )
+        {
+            // 앞 콜백이 지웠거나(세대가 바뀜) 맵을 갈아 끼웠으면 건너뛴다
+            if ( dispatch._index >= _def._listActionEntry.size() || _def._listActionEntry[dispatch._index]._generation != dispatch._generation )
+                continue;
+            dispatchActionCallbacks( _def._listActionEntry[dispatch._index], dispatch._bPreviousDown );
+        }
+        _listPendingDispatch = std::move( listDispatch );
     }
 
     void InputMap::updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePosition, ActionFrameAccum& accum ) const

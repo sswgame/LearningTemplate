@@ -475,7 +475,7 @@ namespace sw
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
-        ShowCursor( bVisible ? TRUE : FALSE );
+        Win32CursorUtil::setDisplayed( bVisible );
     }
 
     void InputSubsystem::applyCursorShapePlatform()

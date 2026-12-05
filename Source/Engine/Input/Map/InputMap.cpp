@@ -76,6 +76,7 @@ namespace sw
         , _bReadsToolShortcut{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _layerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputMap::releaseLayer, this ) }
+        , _listPendingDispatch{}
     {
     }
 
@@ -568,18 +569,16 @@ namespace sw
             }
             else if ( strategy == ConflictResolution::Override && pConflictEntry != nullptr )
             {
-                pConflictEntry->_definition._listBinding[conflictingBindIndex]._arrSlot[*conflictingSlot] = InputSlot{};
-                pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot]                          = newSlot;
+                // 상대 바인딩을 통째로 지운다. 슬롯만 비우면 `Unknown` 이 저장되어 다음 읽기가 맵 전체를 거절한다(`removeBinding`).
+                (void)removeBinding( conflictingAction, conflictingBindIndex );
+                pEntry->_definition._listBinding[bindIndex]._arrSlot[targetSlot] = newSlot;
                 reseedBindingState( *pEntry, bindIndex );
-                reseedBindingState( *pConflictEntry, conflictingBindIndex );
                 return true;
             }
             else if ( strategy == ConflictResolution::AddSecondary )
             {
-                ActionBinding newBinding        = pEntry->_definition._listBinding[bindIndex];
-                newBinding._arrSlot[targetSlot] = newSlot;
-                pEntry->_definition._listBinding.push_back( newBinding );
-                pEntry->_state._listBindingState.push_back( makeBindingState( newBinding ) );
+                // 현재 · 기본 · 상태 세 목록의 인덱스가 같아야 하므로 `commitBinding` 으로 넣는다.
+                commitBinding( action, pEntry->_definition._valueType, candidate );
                 return true;
             }
         }
@@ -789,66 +788,59 @@ namespace sw
         return pEntry->_definition._listBinding[bindIndex]._trigger;
     }
 
+    template <class TEdit>
+    bool InputMap::editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit )
+    {
+        ActionEntry* pEntry = findAction( action );
+        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
+            return false;
+        edit( pEntry->_definition._listBinding[bindIndex] );
+        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
+            edit( pEntry->_definition._listDefaultBinding[bindIndex] );
+        reseedBindingState( *pEntry, bindIndex );
+        ++_bindingRevision;
+        return true;
+    }
+
     bool InputMap::setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger )
     {
-        ActionEntry* pEntry                = findAction( action );
-        const bool   bInvalidTriggerRebind = pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() || trigger >= ActionTrigger::Count;
-        if ( bInvalidTriggerRebind )
+        if ( trigger >= ActionTrigger::Count )
             return false;
-        pEntry->_definition._listBinding[bindIndex]._trigger = trigger;
-        return true;
+        return editBinding( action, bindIndex, [trigger]( ActionBinding& binding )
+        { binding._trigger = trigger; } );
     }
 
     bool InputMap::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time )
     {
-        ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
-            return false;
-        const Duration triggerSeconds                               = ( time > Duration{} ) ? time : Duration{};
-        pEntry->_definition._listBinding[bindIndex]._triggerSeconds = triggerSeconds;
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            pEntry->_definition._listDefaultBinding[bindIndex]._triggerSeconds = triggerSeconds;
-        return true;
+        const Duration triggerSeconds = ( time > Duration{} ) ? time : Duration{};
+        return editBinding( action, bindIndex, [triggerSeconds]( ActionBinding& binding )
+        { binding._triggerSeconds = triggerSeconds; } );
     }
 
     bool InputMap::setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate )
     {
-        ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
-            return false;
-        pEntry->_definition._listBinding[bindIndex]._bNegate = bNegate;
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            pEntry->_definition._listDefaultBinding[bindIndex]._bNegate = bNegate;
-        return true;
+        return editBinding( action, bindIndex, [bNegate]( ActionBinding& binding )
+        { binding._bNegate = bNegate; } );
     }
 
     bool InputMap::setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount )
     {
-        ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
-            return false;
-        const uint8 clampedCount                              = ( tapCount < 2 ) ? static_cast<uint8>( 2 ) : tapCount;
-        pEntry->_definition._listBinding[bindIndex]._tapCount = clampedCount;
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            pEntry->_definition._listDefaultBinding[bindIndex]._tapCount = clampedCount;
-        return true;
+        const uint8 clampedCount = ( tapCount < 2 ) ? static_cast<uint8>( 2 ) : tapCount;
+        return editBinding( action, bindIndex, [clampedCount]( ActionBinding& binding )
+        { binding._tapCount = clampedCount; } );
     }
 
     bool InputMap::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
-        ActionEntry* pEntry  = findAction( action );
-        const auto   itLayer = _def._mapLayer.find( layer );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() || itLayer == _def._mapLayer.end() )
+        const auto itLayer = _def._mapLayer.find( layer );
+        if ( itLayer == _def._mapLayer.end() )
             return false;
-        pEntry->_definition._listBinding[bindIndex]._layer            = layer;
-        pEntry->_definition._listBinding[bindIndex]._cachedLayerIndex = itLayer->second;
-        if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
+        const uint32 layerIndex = itLayer->second;
+        return editBinding( action, bindIndex, [&layer, layerIndex]( ActionBinding& binding )
         {
-            pEntry->_definition._listDefaultBinding[bindIndex]._layer            = layer;
-            pEntry->_definition._listDefaultBinding[bindIndex]._cachedLayerIndex = itLayer->second;
-        }
-        reseedBindingState( *pEntry, bindIndex );
-        return true;
+            binding._layer            = layer;
+            binding._cachedLayerIndex = layerIndex;
+        } );
     }
 
     bool InputMap::removeBinding( const hashed_string& action, uint32 bindIndex )

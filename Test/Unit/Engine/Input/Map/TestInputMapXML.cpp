@@ -107,3 +107,26 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenElement ) ); // 모르는 원소가 있는 액션은 통째로 읽지 않는다
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( sw::hashed_string( "Jump" ) ) );
 }
+
+/**
+ * @brief [InputMapXMLTest] 읽기가 실패하면 앞에서 읽은 성한 액션도 맵에 남기지 않는다. 있던 바인딩은 그대로다
+ */
+SW_TEST_CASE( InputMapXMLTest, FailedLoadLeavesTheMapUnchanged )
+{
+    SW_EXPECT_LOG( "InputMapXML.BindingRejected" );
+    SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
+    const sw::AbsolutePath path = sw::test::makeScratchPath( "partialload.xml" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
+                                                    "<action name=\"Jump\"><bind source=\"Key\" code=\"A\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Fire\"><bind source=\"Key\" code=\"B\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Broken\"><bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/></action>"
+                                                    "</UserBindings>" )
+                         .has_value() );
+    sw::InputMap map;
+    map.bind( sw::hashed_string( "Jump" ), sw::Key::Space, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+
+    SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, path ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( sw::hashed_string( "Jump" ) ) );
+    SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Fire" ) ) );
+    SW_EXPECT_FALSE( map.hasAction( sw::hashed_string( "Broken" ) ) );
+}

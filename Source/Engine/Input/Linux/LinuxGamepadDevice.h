@@ -42,9 +42,19 @@ namespace sw
          * @details 조이스틱이나 게임패드 버튼(BTN_JOYSTICK 부터 BTN_DIGI 앞까지, BTN_TRIGGER_HAPPY 대역)이 하나라도 있어야 true 이다.
          *          joydev 는 절대 좌표 축만 있으면 마우스나 태블릿에도 jsN 을 만든다. 가상 머신의 절대 좌표 마우스(Hyper-V)는
          *          (0, 0) 에서 축이 -32767 로 고정되어 왼쪽 스틱이 늘 (-1, 1) 로 기운 패드가 된다. 그런 장치는 열지 않는다.
-         *          플랫폼과 무관한 판정이라 모든 플랫폼에서 빌드하고 테스트한다.
          */
         static bool isGamepadButtonMap( const uint16* pButtonCode, uint32 buttonCount );
+
+        /** @brief non-blocking `read()` 한 번의 결과를 어떻게 다룰지입니다. */
+        enum class JoystickReadResult : uint8
+        {
+            Event,        ///< js_event 하나를 통째로 읽었다
+            Empty,        ///< 대기 중인 이벤트가 없다(EAGAIN)
+            Interrupted,  ///< 신호에 끊겼다(EINTR). 다시 읽는다
+            Disconnected, ///< 파일 끝(0) · 부분 읽기 · 그 밖의 오류(ENODEV 등). joydev 는 이벤트를 통째로만 주므로 셋 다 장치가 사라진 것이다
+        };
+        /** @brief `read()` 가 돌려준 @p bytesRead 와 그 직후의 @p errorCode(errno)로 결과를 가릅니다. */
+        [[nodiscard]] static JoystickReadResult classifyJoystickRead( int64 bytesRead, int32 errorCode );
 
     protected:
         bool isHardwareConnected() const override { return _bConnected == SW_TRUE; }

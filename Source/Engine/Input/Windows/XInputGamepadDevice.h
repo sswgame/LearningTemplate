@@ -1,6 +1,6 @@
 /**
  * @file XInputGamepadDevice.h
- * @brief Windows 입력 백엔드의 장치 형식입니다. XInput 게임패드 구현(GamepadDevice 상속)과 Win32 원시 마우스 보고(`RAWMOUSE`) 읽기.
+ * @brief Windows 입력 백엔드의 장치 형식입니다. XInput 게임패드 구현(GamepadDevice 상속)과 Win32 원시 마우스 보고(`RAWMOUSE`) 읽기, 커서 표시 카운터.
  * @details Windows 빌드만 짓는 폴더의 헤더라 OS 헤더를 include 한다.
  */
 #pragma once
@@ -102,6 +102,36 @@ namespace sw
                 motion = float2{ static_cast<float32>( absolute._x - inoutLastAbsolute->_x ), static_cast<float32>( absolute._y - inoutLastAbsolute->_y ) };
             inoutLastAbsolute = absolute;
             return motion;
+        }
+    };
+
+    /**
+     * @struct Win32CursorUtil
+     * @brief OS 커서 표시 카운터(`ShowCursor`)를 다루는 함수 묶음입니다.
+     */
+    struct Win32CursorUtil
+    {
+        /**
+         * @brief 표시 카운터를 보임(0 이상) 또는 숨김(음수) 쪽으로 넘기고, 넘긴 뒤의 카운터를 돌려줍니다.
+         * @details 카운터는 스레드 입력 큐마다 하나라 다른 코드(미들웨어 · 셸 확장)도 움직인다. 한 번 불러서는 문턱을 못 넘을 수 있어
+         *          넘을 때까지 부른다(언리얼 `FWindowsCursor::Show` 와 같다). 부를 때마다 카운터가 하나씩 움직이므로 반복은 끝난다.
+         */
+        static int32 setDisplayed( bool bVisible )
+        {
+            int32 count = 0;
+            if ( bVisible )
+            {
+                do
+                {
+                    count = ShowCursor( TRUE );
+                } while ( count < 0 );
+                return count;
+            }
+            do
+            {
+                count = ShowCursor( FALSE );
+            } while ( count >= 0 );
+            return count;
         }
     };
 } // namespace sw
