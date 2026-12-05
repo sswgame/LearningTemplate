@@ -25,4 +25,5 @@
 | 속도 제한 | `TokenBucket` | Game/Framework/Runtime/Online/RateLimit/TokenBucket.h | 손 창 · 손 카운터 |
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
+| 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 성공 값으로 맨 `string`, 실패 문구를 답 글로 돌려주기 |
 | 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |

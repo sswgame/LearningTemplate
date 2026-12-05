@@ -82,7 +82,7 @@ namespace sw
                     runner.recordFailure( step, text.view() );
                     return true;
                 }
-                SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), *result );
+                SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), result->toString() );
                 if ( bWantFailure )
                     runner.recordFailure( step, "the dev command succeeded but the step expects Failed" );
                 return true;

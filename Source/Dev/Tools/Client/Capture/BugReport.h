@@ -21,6 +21,7 @@ namespace sw
 {
     struct BugReportInputs;
     struct DevCommandFailure;
+    class DevCommandReply;
 
     class FrameProfilerSubsystem;
     class ReplayRawInputTrack;
@@ -113,7 +114,7 @@ namespace sw
          * @details 뷰포트 카메라를 옮기면 그 뷰포트를 그리는 도구가 옮긴 위치를 이어받습니다.
          * @return 옮긴 폴더와 카메라 위치를 적은 답. 폴더 · 씬 · 카메라가 없으면 까닭을 담은 실패입니다.
          */
-        [[nodiscard]] static expected<string, DevCommandFailure> goTo( SceneSubsystem& sceneManager, string_view folder );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> goTo( SceneSubsystem& sceneManager, string_view folder );
         /**
          * @brief @p folder 의 재현 환경을 지금 값(@p current)과 대조해 다른 칸을 `칸: 기록 -> 지금` 줄로 돌려줍니다. 같으면 빈 목록입니다.
          * @details 빈 칸(기록하지 못한 값)은 대조하지 않는다. 입력 재생(`bugreport.replay`)은 다른 칸이 있으면 경고를 남기고 재생한다 — 결정론 재생을 약속하지 않는다.

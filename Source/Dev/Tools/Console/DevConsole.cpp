@@ -196,7 +196,7 @@ namespace sw
             const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
             DevCommandResult     result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
             if ( result.has_value() )
-                return std::move( *result );
+                return string{ result->toString() };
             string reason = std::move( result.error()._reason );
             if ( reason.empty() == false )
                 reason += "\n";

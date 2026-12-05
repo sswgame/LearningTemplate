@@ -16,6 +16,7 @@ namespace sw
 {
     class GameObject;
     struct DevCommandFailure;
+    class DevCommandReply;
 
     /** @struct ExecFunctionCommand @brief 파일 머리말 참고. */
     struct SW_DEV_TOOLS_API ExecFunctionCommand
@@ -24,6 +25,6 @@ namespace sw
          * @brief @p object 의 컴포넌트에서 `Exec` 메서드 @p functionName 을 찾아 인자 글로 부릅니다. 여러 컴포넌트에 있으면 목록의 첫 컴포넌트다.
          * @return 부른 메서드와 반환값 글. 그런 메서드가 없거나 인자가 틀리거나 메서드가 bool false 를 돌려주면 까닭을 담은 실패다.
          */
-        [[nodiscard]] static expected<string, DevCommandFailure> run( GameObject& object, string_view functionName, const vector<string>& listArgument );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> run( GameObject& object, string_view functionName, const vector<string>& listArgument );
     };
 } // namespace sw
