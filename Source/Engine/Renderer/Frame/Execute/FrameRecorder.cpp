@@ -355,7 +355,7 @@ namespace sw
         {
             if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
-            const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._resolvedDepthAttachment );
+            const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._depthAttachment );
             if ( atlas._texture != nullptr )
                 (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
             return;
@@ -628,7 +628,7 @@ namespace sw
                 continue;
             for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
             {
-                if ( string_view( attachment._name ) == pass._listResolvedColorOutput[0]._attachment.view() )
+                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
                     return attachment._resolutionSpace;
             }
         }
@@ -806,7 +806,7 @@ namespace sw
         _pLastSwapchainWriter = nullptr;
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            if ( VectorUtil::contains( pass._listOutput, string( kSwapchainOutputName ) ) )
+            if ( VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) )
                 _pLastSwapchainWriter = &pass;
         }
         // 패스 종류가 쓰는 엔진 자원은 그래프보다 오래 산다(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸) — 수명은 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
@@ -906,18 +906,17 @@ namespace sw
             const bool                        bComputeOutput = pass.usesUAVOutputs( bNativeBindless );
             const bool                        bRWInput       = pass.usesUAVInputs(); // 이름 바인딩은 셰이더 읽기 번호로 읽는다(`executeNamedComputePass`)
             vector<RenderGraphResourceAccess> listAccess;
-            for ( const string& in : pass._listInput )
+            for ( const hashed_string& in : pass._listInput )
             {
-                addAttachmentAccess( listAccess, hashed_string( in.c_str() ), bRWInput ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead );
+                addAttachmentAccess( listAccess, in, bRWInput ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead );
             }
-            for ( const string& out : pass._listOutput )
+            for ( const hashed_string& outName : pass._listOutput )
             {
-                const hashed_string     outName( out.c_str() );
                 const RenderGraphAccess colorAccess = bComputeOutput ? RenderGraphAccess::UnorderedAccess : RenderGraphAccess::RenderTarget;
-                addAttachmentAccess( listAccess, outName, outName == pass._resolvedDepthAttachment ? RenderGraphAccess::DepthWrite : colorAccess );
+                addAttachmentAccess( listAccess, outName, outName == pass._depthAttachment ? RenderGraphAccess::DepthWrite : colorAccess );
             }
-            if ( pass._resolvedDepthAttachment.empty() == false )
-                addAttachmentAccess( listAccess, pass._resolvedDepthAttachment, RenderGraphAccess::DepthWrite );
+            if ( pass._depthAttachment.empty() == false )
+                addAttachmentAccess( listAccess, pass._depthAttachment, RenderGraphAccess::DepthWrite );
             appendEngineResourceAccesses( pass, &pass == pTonemapPass, listAccess );
 
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).

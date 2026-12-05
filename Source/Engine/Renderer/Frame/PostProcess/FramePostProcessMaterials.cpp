@@ -147,7 +147,7 @@ namespace sw
                 continue;
             for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
             {
-                if ( string_view( attachment._name ) == pass._listResolvedColorOutput[0]._attachment.view() )
+                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
                     return &attachment;
             }
         }

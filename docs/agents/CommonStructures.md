@@ -25,6 +25,7 @@
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 바깥 바이트의 개수 · 바이트 · 깊이 상한, 길이 접두 좁히기 | `ReadLimits` · `WriteLimits` · `narrowLength` | Core/Serialization/ReadLimits.h | 읽기기마다 손 개수 검사, `static_cast<uint32>( size )` 길이 접두 |
 | 유한한 실수인가(읽은 값 · 시간 길이 · 누적량, 상수 평가 포함) | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 마스크 손 판정, 형식마다 둔 `isFinite` 사본 |
+| 렌더 그래프 첨부 이름(파이프라인 서술의 첨부 선언 · 패스 입력 · 출력 · 깊이 첨부) | `hashed_string` 칸(대소문자 무시, 실행 열쇠와 같은 형식), 스왑체인 예약어는 `getSwapchainOutputName()` | Engine/Renderer/Pipeline/RenderGraphPassDesc.h | `string` 칸을 검사마다 `==` · `StringUtil::equals( IgnoreCase )` 로 골라 견주기, 이름을 intern 해 둔 `_resolved*` 사본 칸 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 등록 줄 거절 판정(null · 빈 이름 · 빈 필수 칸)과 사유 로그 | `validateRegistration`(이름 없는 표는 `validateUnnamedRegistration`) | Core/Registry/RegistrationList.h | 레지스트리마다 `p == nullptr \|\| isNullOrEmpty( p->_pName )` 손 조건 · 사유를 손으로 골라 `reportRegistrationRejected` 부르기 · 로그 없는 `return false` |

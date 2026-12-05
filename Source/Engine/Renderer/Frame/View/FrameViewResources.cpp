@@ -43,7 +43,7 @@ namespace sw
                 uint32 count = 0;
                 for ( const RenderGraphPassDesc& pass : listPass )
                 {
-                    count += VectorUtil::contains( pass._listResolvedOutput, name ) ? 1u : 0u;
+                    count += VectorUtil::contains( pass._listOutput, name ) ? 1u : 0u;
                 }
                 return count;
             }
@@ -86,18 +86,18 @@ namespace sw
             }
 
             /** @brief 파이프라인이 선언한 첨부 가운데 @p name 의 자리입니다. 선언되지 않은 이름(Swapchain)이면 비어 있습니다. */
-            static optional<size_t> findAttachmentIndex( const vector<RenderPassAttachment>& listAttachment, string_view name )
+            static optional<size_t> findAttachmentIndex( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name )
             {
                 for ( size_t index = 0; index < listAttachment.size(); ++index )
                 {
-                    if ( string_view( listAttachment[index]._name ) == name )
+                    if ( listAttachment[index]._name == name )
                         return index;
                 }
                 return nullopt;
             }
 
             /** @brief @p name 을 이번 프레임에 "읽힌다" 로 적습니다. 플래그는 선언한 첨부 자리마다 하나다(선언 밖 이름은 적지 않는다). */
-            static void markNeeded( const vector<RenderPassAttachment>& listAttachment, string_view name, vector<uint8>& outListNeeded )
+            static void markNeeded( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name, vector<uint8>& outListNeeded )
             {
                 const optional<size_t> index = findAttachmentIndex( listAttachment, name );
                 if ( index.has_value() && *index < outListNeeded.size() )
@@ -107,7 +107,7 @@ namespace sw
             /** @brief @p name 이 이번 프레임에 "읽힌다" 로 적혀 있으면 true 입니다. */
             static bool isNeeded( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name, const vector<uint8>& listNeeded )
             {
-                const optional<size_t> index = findAttachmentIndex( listAttachment, name.view() );
+                const optional<size_t> index = findAttachmentIndex( listAttachment, name );
                 return index.has_value() && *index < listNeeded.size() && listNeeded[*index] == SW_TRUE;
             }
 
@@ -119,15 +119,15 @@ namespace sw
                 {
                     if ( bSkipSceneCopyInputs && isSceneCopyInput( input ) )
                         continue;
-                    markNeeded( listAttachment, input._attachment.view(), outListNeeded );
+                    markNeeded( listAttachment, input._attachment, outListNeeded );
                 }
-                if ( pass._resolvedDepthAttachment.empty() == false )
-                    markNeeded( listAttachment, pass._resolvedDepthAttachment.view(), outListNeeded );
+                if ( pass._depthAttachment.empty() == false )
+                    markNeeded( listAttachment, pass._depthAttachment, outListNeeded );
                 if ( bIncludeOutputs == false )
                     return;
-                for ( const hashed_string& output : pass._listResolvedOutput )
+                for ( const hashed_string& output : pass._listOutput )
                 {
-                    markNeeded( listAttachment, output.view(), outListNeeded );
+                    markNeeded( listAttachment, output, outListNeeded );
                 }
             }
 
@@ -141,11 +141,11 @@ namespace sw
             /** @brief 도는 패스가 쓰는 첨부(모든 출력과 깊이 첨부 — 깊이는 읽기만 해도 렌더 패스에 걸린다)를 넣습니다. */
             static void addWrites( const RenderGraphPassDesc& pass, vector<hashed_string>& outListWritten )
             {
-                for ( const hashed_string& output : pass._listResolvedOutput )
+                for ( const hashed_string& output : pass._listOutput )
                 {
                     addWritten( output, outListWritten );
                 }
-                addWritten( pass._resolvedDepthAttachment, outListWritten );
+                addWritten( pass._depthAttachment, outListWritten );
             }
 
             /** @brief 패스의 원본(SourceColor 입력)입니다. 없으면 nullptr 입니다(꺼지면 원본을 가리키는 타입은 로드가 막는다). */
@@ -432,7 +432,7 @@ namespace sw
             const RenderPassAttachment* pAttachment = nullptr;
             for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
             {
-                if ( string_view( attachment._name ) == candidate._name.view() )
+                if ( attachment._name == candidate._name )
                     pAttachment = &attachment;
             }
             if ( pAttachment == nullptr || RHIFormatInfo::isDepth( pAttachment->_format ) )
@@ -637,7 +637,7 @@ namespace sw
             for ( const hashed_string& name : _listScratchWrittenAttachment )
             {
                 const hashed_string    aliasOwner = aliasPlan.findOwner( name );
-                const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( listAttachment, name.view() );
+                const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( listAttachment, name );
                 // 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다 — 코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다.
                 const bool bNotThisTurn = index.has_value() == false || aliasOwner.empty() == bAliasTurn || pool.contains( name );
                 if ( bNotThisTurn )
@@ -649,7 +649,7 @@ namespace sw
                     continue;
                 }
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
-                const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
+                const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name.view(), bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudSettings::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
@@ -701,11 +701,11 @@ namespace sw
         };
         for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )
         {
-            for ( const hashed_string& output : pass._listResolvedOutput )
+            for ( const hashed_string& output : pass._listOutput )
             {
                 ageIdle( output );
             }
-            ageIdle( pass._resolvedDepthAttachment );
+            ageIdle( pass._depthAttachment );
         }
         return bReleased;
     }
@@ -743,15 +743,16 @@ namespace sw
         {
             for ( const ExtensionPassRead& read : extension._params._listRead )
             {
-                Internal::markNeeded( listAttachment, read._attachment, listNeeded );
+                Internal::markNeeded( listAttachment, hashed_string::findInterned( read._attachment ), listNeeded );
             }
             for ( const string& write : extension._params._listWrite )
             {
-                Internal::markNeeded( listAttachment, write, listNeeded );
-                Internal::addWritten( hashed_string( write.c_str() ), _listScratchWrittenAttachment );
+                const hashed_string writeName( write.c_str() );
+                Internal::markNeeded( listAttachment, writeName, listNeeded );
+                Internal::addWritten( writeName, _listScratchWrittenAttachment );
             }
             if ( extension._depthTarget.empty() == false )
-                Internal::markNeeded( listAttachment, extension._depthTarget.view(), listNeeded );
+                Internal::markNeeded( listAttachment, extension._depthTarget, listNeeded );
             Internal::addWritten( extension._depthTarget, _listScratchWrittenAttachment );
         }
         // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
@@ -820,9 +821,9 @@ namespace sw
                 bForwardSet                       = pool.forward( pass._listResolvedColorOutput[0]._attachment, *pSource ) || bForwardSet;
                 view._listPassDisabled[passIndex] = SW_TRUE;
                 if ( bOutputNeeded )
-                    Internal::markNeeded( listAttachment, pSource->view(), listNeeded );
+                    Internal::markNeeded( listAttachment, *pSource, listNeeded );
                 if ( bOutputNeededIfVisible )
-                    Internal::markNeeded( listAttachment, pSource->view(), listNeededIfVisible );
+                    Internal::markNeeded( listAttachment, *pSource, listNeededIfVisible );
                 result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
                 continue;
             }
