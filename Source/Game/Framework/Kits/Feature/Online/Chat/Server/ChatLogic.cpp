@@ -6,7 +6,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -39,10 +38,20 @@ namespace sw
         using ChatHistoryKey = ServiceKey<ChatHistoryKeyShape>;
         using ChatSenderKey  = ServiceKey<ChatSenderKeyShape>;
 
+        /** @brief 기록 키의 칸입니다(`ChatHistoryKey`). */
+        struct ChatHistoryKeyParts
+        {
+            string_view      _channelID{};
+            UnixMilliseconds _sent{};
+            uint64           _serverID{ 0 };
+            uint32           _sequence{ 0 };
+
+            [[nodiscard]] bool tryParse( string_view key ) { return ChatHistoryKey::tryParse( key, _channelID, _sent, _serverID, _sequence ); }
+        };
+
         struct ChatLogicInternal
         {
-            static constexpr const utf8* kWhisperPrefix = "whisper.";
-            static constexpr Duration    kIndexDay      = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
+            static constexpr Duration kIndexDay = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
 
             static UnixMilliseconds getDayEnd( UnixMilliseconds sent )
             {
@@ -50,44 +59,32 @@ namespace sw
                 return UnixMilliseconds{ ( MathUtil::max<int64>( 0, sent.count() ) / dayMs + 1 ) * dayMs };
             }
 
-            static string makeSenderPrefix( AccountID senderID )
+            static string makeSenderIndexKey( AccountID senderID, UnixMilliseconds sent )
             {
-                StringBuilder<constant::buffer::kMax32> prefix;
-                prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( senderID ) );
-                return string( prefix.view() );
+                return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), ChatSenderKey::makePrefix( senderID ) );
             }
-
-            static string makeSenderIndexKey( AccountID senderID, UnixMilliseconds sent ) { return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), makeSenderPrefix( senderID ) ); }
 
             /** @brief 보낸 사람 색인 키에서 보낸 시각을 읽습니다(TTL 쓸기 · 탈퇴 정리). */
             [[nodiscard]] static bool readSenderTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
-                const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                uint64       sentMs = 0;
-                if ( record._key.size() < width * 2 + 2 || ServiceKeyUtil::parseHex64( string_view( record._key ).substr( width + 1, width ), sentMs ) == false )
-                    return false;
-                outTime = UnixMilliseconds{ static_cast<int64>( sentMs ) };
-                return true;
+                AccountID   senderID = kInvalidAccountID;
+                string_view historyKey;
+                return ChatSenderKey::tryParse( record._key, senderID, outTime, historyKey );
             }
 
             /** @brief 채널 · 날짜의 TTL 색인 키입니다. 시각은 날짜의 끝이라 그 줄이 기간을 넘기면 그 날짜의 기록이 모두 기간을 넘겼다. */
             static string makeGroupIndexKey( string_view channelID, UnixMilliseconds sent )
             {
-                string target{ channelID };
-                target.push_back( '/' );
-                return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), target );
+                return ServiceTTLRule::makeTTLIndexKey( getDayEnd( sent ), ChatHistoryKey::makePrefix( channelID ) );
             }
 
-            /** @brief 기록 키 `<채널>/<보낸 시각 16진>.<서버>.<순번>` 에서 보낸 시각을 읽습니다. */
+            /** @brief 기록 키에서 보낸 시각을 읽습니다. */
             [[nodiscard]] static bool readHistoryTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
-                const size_t slash  = record._key.rfind( '/' );
-                const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                uint64       sentMs = 0;
-                if ( slash == string::npos || record._key.size() < slash + 1 + width ||
-                     ServiceKeyUtil::parseHex64( string_view( record._key ).substr( slash + 1, width ), sentMs ) == false )
+                ChatHistoryKeyParts parts;
+                if ( parts.tryParse( record._key ) == false )
                     return false;
-                outTime = UnixMilliseconds{ static_cast<int64>( sentMs ) };
+                outTime = parts._sent;
                 return true;
             }
 
@@ -173,11 +170,10 @@ namespace sw
             /** @brief 기록을 최근 것부터 읽습니다. 커서는 앞 응답의 마지막 키이며 그보다 이전 기록부터 읽습니다. 손상된 영속 기록은 건너뛰지 않고 이 읽기를 실패로 돌려준다. */
             static ChatHistoryReadResult readHistory( IServiceStoreConnection& connection, const string& channelID, const string& cursor, int32 maxCount )
             {
-                ChatHistoryReadResult                    read;
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax256> channelPrefix;
-                channelPrefix.appendFormat( "%#/", channelID );
-                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), channelPrefix.view(), cursor, maxCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
+                ChatHistoryReadResult read;
+                vector<ServiceRecord> listRecord;
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( channelID ), cursor, maxCount, SortOrder::Descending, listRecord )._result !=
+                     ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
                 {
@@ -203,13 +199,12 @@ namespace sw
             static ChatServiceResult writeReport( IServiceStoreConnection& connection, const ChatReportRequest& request, AccountID reporterID, uint64 uniqueID, UnixMilliseconds now,
                                                   int32 contextCount )
             {
-                const ChatHistoryKey                     messageKey{ request._channelID, request._sent, request._serverID, request._sequence };
-                const ChatHistoryKey                     cursorKey{ request._channelID, request._sent, request._serverID, static_cast<uint64>( request._sequence ) + 1 };
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax256> channelPrefix;
-                channelPrefix.appendFormat( "%#/", request._channelID );
-                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), channelPrefix.view(), cursorKey.view(), contextCount, SortOrder::Descending, listRecord )._result !=
-                     ServiceStoreResult::Ok )
+                const ChatHistoryKey  messageKey{ request._channelID, request._sent, request._serverID, request._sequence };
+                const ChatHistoryKey  cursorKey{ request._channelID, request._sent, request._serverID, static_cast<uint64>( request._sequence ) + 1 };
+                vector<ServiceRecord> listRecord;
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( request._channelID ), cursorKey.view(), contextCount, SortOrder::Descending,
+                                                    listRecord )
+                         ._result != ServiceStoreResult::Ok )
                     return ChatServiceResult::fail( OnlineError::kUnavailable );
                 if ( listRecord.empty() || listRecord.front()._key != messageKey.str() )
                     return ChatServiceResult::fail( OnlineError::kNotFound );
@@ -249,10 +244,10 @@ namespace sw
             [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override
             {
                 (void)connection;
-                UnixMilliseconds sent{};
-                if ( ChatLogicInternal::readHistoryTimeMs( record, sent ) == false )
+                ChatHistoryKeyParts parts;
+                if ( parts.tryParse( record._key ) == false )
                     return false;
-                outIndexKey = ChatLogicInternal::makeGroupIndexKey( string_view( record._key ).substr( 0, record._key.rfind( '/' ) ), sent );
+                outIndexKey = ChatLogicInternal::makeGroupIndexKey( parts._channelID, parts._sent );
                 return true;
             }
         };
@@ -473,7 +468,7 @@ namespace sw
     ChatServiceResult ChatLogic::addMember( AccountID accountID, string_view channelID, UnixMilliseconds now )
     {
         ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::parseKind( channelID, kind ) == false || kind == ChatChannelKind::Whisper )
+        if ( ChatChannelID::tryParse( channelID, kind ) == false || kind == ChatChannelKind::Whisper )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         Member* pMember = ensureMember( accountID, now );
         if ( pMember == nullptr )
@@ -526,7 +521,7 @@ namespace sw
     void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
         ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::parseKind( channelID, kind ) == false )
+        if ( ChatChannelID::tryParse( channelID, kind ) == false )
         {
             completeSimple( ChatMethod::Join::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
@@ -542,7 +537,7 @@ namespace sw
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
     {
         ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::parseKind( channelID, kind ) == false || ChatLogicInternal::isClientJoinable( kind ) == false )
+        if ( ChatChannelID::tryParse( channelID, kind ) == false || ChatLogicInternal::isClientJoinable( kind ) == false )
         {
             completeSimple( ChatMethod::Leave::kID, requestTag, ChatResult::NotJoinable );
             return;
@@ -626,7 +621,7 @@ namespace sw
         if ( bWhisper == false )
         {
             const bool bMember = VectorUtil::contains( member._listChannel, send._channelID );
-            if ( ChatChannelID::parseKind( send._channelID, kind ) == false || bMember == false )
+            if ( ChatChannelID::tryParse( send._channelID, kind ) == false || bMember == false )
             {
                 completeSimple( method, send._requestTag, ChatResult::NotMember );
                 return;
@@ -836,8 +831,7 @@ namespace sw
     {
         (void)now;
         using Internal         = ChatLogicInternal;
-        const string    prefix = Internal::makeSenderPrefix( accountID );
-        const size_t    width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
+        const string    prefix = ChatSenderKey::makePrefix( accountID );
         constexpr int32 kPage  = 20; ///< 줄 하나에 지우기 셋(색인 · 기록 · TTL 색인 줄)까지라 트랜잭션 상한 안이다
         static_assert( kPage * 3 <= ServiceTransaction::kMaxWriteCount, "a page of sender rows must fit one transaction" );
         vector<string> listWhisperChannel;
@@ -854,10 +848,11 @@ namespace sw
             for ( const ServiceRecord& record : listSender )
             {
                 transaction.erase( ChatLogic::getSenderTable(), record._key, record._version );
+                AccountID        senderID = kInvalidAccountID;
                 UnixMilliseconds sent{};
-                if ( record._key.size() <= prefix.size() + width + 1 || Internal::readSenderTimeMs( record, sent ) == false )
-                    continue; // 깨진 색인 줄이다 — 지우기만 한다
-                const string historyKey = record._key.substr( prefix.size() + width + 1 );
+                string_view      historyKey;
+                if ( ChatSenderKey::tryParse( record._key, senderID, sent, historyKey ) == false || historyKey.empty() )
+                    continue; // 깨진 색인 줄이다. 지우기만 한다
                 transaction.erase( ChatLogic::getHistoryTable(), historyKey );
                 const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sent );
                 if ( VectorUtil::contains( listSenderIndexKey, senderIndexKey ) == false )
@@ -865,9 +860,11 @@ namespace sw
                     transaction.erase( ChatLogic::getSenderIndexTable(), senderIndexKey );
                     listSenderIndexKey.push_back( senderIndexKey );
                 }
-                const string channelID = historyKey.substr( 0, historyKey.rfind( '/' ) );
-                if ( StringUtil::startsWith( channelID, Internal::kWhisperPrefix ) && VectorUtil::contains( listWhisperChannel, channelID ) == false )
-                    listWhisperChannel.push_back( channelID );
+                ChatHistoryKeyParts parts;
+                ChatChannelKind     kind     = ChatChannelKind::World;
+                const bool          bWhisper = parts.tryParse( historyKey ) && ChatChannelID::tryParse( parts._channelID, kind ) && kind == ChatChannelKind::Whisper;
+                if ( bWhisper )
+                    VectorUtil::addUnique( listWhisperChannel, string( parts._channelID ) );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
             if ( committed != ServiceStoreResult::Ok )
@@ -876,9 +873,7 @@ namespace sw
         // 귓속말 채널은 id 에 두 계정이 있다 — 상대가 보낸 기록까지 채널째 지운다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다
         for ( const string& channelID : listWhisperChannel )
         {
-            StringBuilder<constant::buffer::kMax256> channelPrefix;
-            channelPrefix.appendFormat( "%#/", channelID );
-            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), channelPrefix.view() );
+            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( channelID ) );
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
@@ -904,23 +899,15 @@ namespace sw
 
     bool ChatLogic::isWhisperParticipant( AccountID accountID, string_view channelID ) const
     {
-        // 기록 키는 `whisper.<작은 계정 16진>.<큰 계정 16진>` 형식이며, 두 id 중 하나가 나여야 한다
-        const size_t prefixSize = string_view( ChatLogicInternal::kWhisperPrefix ).size();
-        const size_t hexWidth   = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-        if ( channelID.size() != prefixSize + hexWidth + 1 + hexWidth || channelID[prefixSize + hexWidth] != '.' )
-            return false;
-        uint64 low  = 0;
-        uint64 high = 0;
-        if ( ServiceKeyUtil::parseHex64( channelID.substr( prefixSize, hexWidth ), low ) == false ||
-             ServiceKeyUtil::parseHex64( channelID.substr( prefixSize + hexWidth + 1, hexWidth ), high ) == false )
-            return false;
-        return low == accountID || high == accountID;
+        AccountID low  = kInvalidAccountID;
+        AccountID high = kInvalidAccountID;
+        return ChatChannelID::tryParseWhisper( channelID, low, high ) && ( low == accountID || high == accountID );
     }
 
     void ChatLogic::readHistory( AccountID accountID, string_view channelID, string_view cursor, int32 maxCount, uint64 requestTag )
     {
         ChatChannelKind kind                   = ChatChannelKind::World;
-        const bool      bInvalidHistoryRequest = ChatChannelID::parseKind( channelID, kind ) == false || maxCount < 1 || maxCount > ChatLimit::kMaxHistoryPage ||
+        const bool      bInvalidHistoryRequest = ChatChannelID::tryParse( channelID, kind ) == false || maxCount < 1 || maxCount > ChatLimit::kMaxHistoryPage ||
                                             cursor.size() > static_cast<size_t>( ChatProtocol::kMaxCursorSize );
         if ( bInvalidHistoryRequest )
         {
@@ -982,7 +969,7 @@ namespace sw
     void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag )
     {
         ChatChannelKind kind           = ChatChannelKind::World;
-        const bool      bInvalidReport = ChatChannelID::parseKind( request._channelID, kind ) == false || request._sent.count() < 0 ||
+        const bool      bInvalidReport = ChatChannelID::tryParse( request._channelID, kind ) == false || request._sent.count() < 0 ||
                                     ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
         if ( bInvalidReport )
         {

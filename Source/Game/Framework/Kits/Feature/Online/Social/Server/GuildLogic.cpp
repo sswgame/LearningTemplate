@@ -128,7 +128,7 @@ namespace sw
             {
                 uint64 guildID   = 0;
                 uint64 accountID = 0;
-                if ( ServiceKeyUtil::parseHexPair( applicationKey, guildID, accountID ) )
+                if ( GuildApplicationKey::tryParse( applicationKey, guildID, accountID ) )
                     inoutTransaction.erase( GuildLogic::getAccountApplicationTable(), GuildAccountApplicationKey{ accountID, guildID }.view() );
             }
 
@@ -407,9 +407,7 @@ namespace sw
                     return fail( SocialResult::GuildClosed );
                 if ( info._memberCount >= _policy._maxMember )
                     return fail( SocialResult::GuildFull );
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", guildKey );
-                const string prefix( prefixBuilder.view() );
+                const string prefix = GuildApplicationKey::makePrefix( _request._guildID );
                 // 한 번에 지우는 죽은 신청 수 — 역색인까지 두 쓰기라 트랜잭션 상한에 맞춘다. 남은 것은 TTL 쓸기와 다음 신청이 지운다
                 constexpr int32           kMaxDeadRemoval = ( ServiceTransaction::kMaxWriteCount - 4 ) / 2;
                 const GuildApplicationKey selfKey{ _request._guildID, _request._accountID };
@@ -666,9 +664,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( listBalance.empty() == false )
                     return fail( SocialResult::StorageNotEmpty );
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( guildID ) );
-                const string prefix( prefixBuilder.view() );
+                const string prefix = GuildDepositorKey::makePrefix( guildID );
                 string       cursor;
                 while ( true ) // 맡긴 사람 기록을 끝까지 쪽으로 넘긴다 — 뒤를 못 보고 해산하면 그 몫이 주인 없이 남는다
                 {
@@ -678,8 +674,9 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listDepositorRecord )
                     {
+                        uint64    keyGuildID  = 0;
                         AccountID depositorID = kInvalidAccountID;
-                        if ( ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), depositorID ) == false )
+                        if ( GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) == false )
                             return ServiceStoreResult::Unavailable;
                         if ( Ledger::listBalances( connection, Internal::makeDepositorHolder( guildID, depositorID ), listBalance ) != ServiceStoreResult::Ok )
                             return ServiceStoreResult::Unavailable;
@@ -691,7 +688,7 @@ namespace sw
                         break;
                     cursor = page._nextCursor;
                 }
-                return stageGrantRemoval( connection, prefix, inoutTransaction ); // 떠난 맡긴 사람의 허용은 떠날 때 지웠으니 길드장의 것만 남지만 끝까지 지운다
+                return stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID ), inoutTransaction ); // 떠난 맡긴 사람의 허용은 떠날 때 지웠으니 길드장의 것만 남지만 끝까지 지운다
             }
 
             /**
@@ -710,11 +707,8 @@ namespace sw
              */
             ServiceStoreResult stageReceivedGrantRemoval( IServiceStoreConnection& connection, uint64 guildID, AccountID granteeID, ServiceTransaction& inoutTransaction )
             {
-                using Internal                                  = GuildLogicInternal;
-                constexpr size_t                         kWidth = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( guildID ) );
-                const string prefix( prefixBuilder.view() );
+                using Internal      = GuildLogicInternal;
+                const string prefix = GuildGrantKey::makePrefix( guildID );
                 string       cursor;
                 while ( true )
                 {
@@ -723,9 +717,11 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listGrantRecord )
                     {
-                        const string_view rest      = string_view( record._key ).substr( prefix.size() ); // <맡긴 사람>/<받는 계정>/<자산>
-                        AccountID         grantee   = kInvalidAccountID;
-                        const bool        bReceived = rest.size() > kWidth * 2 + 1 && ServiceKeyUtil::parseHex64( rest.substr( kWidth + 1, kWidth ), grantee ) && grantee == granteeID;
+                        uint64      keyGuildID  = 0;
+                        AccountID   depositorID = kInvalidAccountID;
+                        AccountID   grantee     = kInvalidAccountID;
+                        string_view assetID;
+                        const bool  bReceived = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, grantee, assetID ) && grantee == granteeID;
                         if ( bReceived )
                             inoutTransaction.erase( GuildLogic::getGrantTable(), record._key, record._version );
                     }
@@ -774,9 +770,7 @@ namespace sw
                         return failLedger( staged );
                 }
                 inoutTransaction.erase( GuildLogic::getDepositorTable(), depositorKey.view(), depositorRecord._version );
-                StringBuilder<constant::buffer::kMax128> grantPrefix; // 허용 키 `<길드>/<맡긴 사람>/…` 의 앞이다
-                grantPrefix.appendFormat( "%#/", depositorKey.view() );
-                return stageGrantRemoval( connection, string( grantPrefix.view() ), inoutTransaction );
+                return stageGrantRemoval( connection, GuildGrantKey::makePrefix( guildID, depositorID ), inoutTransaction );
             }
 
             /** @brief 키가 @p prefix 로 시작하는 꺼내기 허용을 끝까지 읽어 모두 지우는 쓰기를 붙입니다. 한 쪽만 지우면 남은 허용이 다시 들어온 멤버에게 살아난다. */
@@ -811,9 +805,7 @@ namespace sw
                                                                                           : Internal::makeDepositorHolder( guildID, cursor._depositorID );
                 if ( appendStoragePage( connection, firstHolder, cursor._depositorID, cursorAssetID, maxCount ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( guildID ) );
-                const string prefix( prefixBuilder.view() );
+                const string prefix    = GuildDepositorKey::makePrefix( guildID );
                 string       recordKey = cursor._depositorID == kInvalidAccountID ? string() : GuildDepositorKey{ guildID, cursor._depositorID }.str();
                 while ( static_cast<int32>( _serviceResult._listStorage.size() ) < maxCount )
                 {
@@ -823,8 +815,9 @@ namespace sw
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listDepositorRecord )
                     {
+                        uint64    keyGuildID  = 0;
                         AccountID depositorID = kInvalidAccountID;
-                        if ( ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), depositorID ) == false )
+                        if ( GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) == false )
                             return ServiceStoreResult::Unavailable;
                         if ( appendStoragePage( connection, Internal::makeDepositorHolder( guildID, depositorID ), depositorID, nullopt, maxCount ) != ServiceStoreResult::Ok )
                             return ServiceStoreResult::Unavailable;
@@ -866,17 +859,16 @@ namespace sw
                 using Internal = GuildLogicInternal;
                 if ( _request._operation == GuildOperation::ListApplications )
                 {
-                    StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                    prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( guildID ) );
-                    const string prefix( prefixBuilder.view() );
+                    const string prefix = GuildApplicationKey::makePrefix( guildID );
                     // 죽은 신청을 건너뛰며 끝까지 읽는다 — 한 쪽만 읽으면 죽은 신청이 앞을 채워 살아 있는 신청이 빠진다(살아 있는 수는 신청이 상한으로 막는다)
                     const ServiceStoreResult listed =
                         ServiceRecordReader::visitAll( connection, GuildLogic::getApplicationTable(), prefix, Internal::kApplicationPageSize, [&]( const ServiceRecord& record )
                     {
                         GuildApplication application;
                         UnixMilliseconds expires;
-                        const bool       bLive = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
-                                           ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), application._accountID );
+                        uint64           keyGuildID = 0;
+                        const bool       bLive      = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
+                                           GuildApplicationKey::tryParse( record._key, keyGuildID, application._accountID );
                         if ( bLive )
                             _serviceResult._listApplication.push_back( application );
                         return _serviceResult._listApplication.size() < static_cast<size_t>( GuildLimit::kMaxApplication );
@@ -1138,10 +1130,8 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( bExists == false )
                 {
-                    vector<ServiceRecord>                    listGrantRecord;
-                    StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                    prefixBuilder.appendFormat( "%#/", GuildDepositorKey{ guildID, _request._accountID }.view() ); // 허용 키 `<길드>/<맡긴 사람>/…` 의 앞이다
-                    const string prefix( prefixBuilder.view() );
+                    vector<ServiceRecord> listGrantRecord;
+                    const string          prefix = GuildGrantKey::makePrefix( guildID, _request._accountID );
                     if ( ServiceRecordReader::readPage( connection, GuildLogic::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, listGrantRecord )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     if ( listGrantRecord.size() >= static_cast<size_t>( _policy._maxStorageGrant ) )
@@ -1176,17 +1166,15 @@ namespace sw
                                    bApplication;
                 if ( bSkip )
                     return;
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( _serviceResult._guildID ) );
-                const string prefix( prefixBuilder.view() );
+                vector<ServiceRecord> listRecord;
+                const string          prefix = GuildMemberKey::makePrefix( _serviceResult._guildID );
                 if ( ServiceRecordReader::readPage( connection, GuildLogic::getMemberTable(), prefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
                     return; // 알림만 빠지며 클라이언트가 다시 조회한다
                 for ( const ServiceRecord& record : listRecord )
                 {
                     GuildMember member;
-                    const bool  bParsed = ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), member._accountID ) &&
-                                         GuildLogicInternal::decodeMember( record, member );
+                    uint64      keyGuildID = 0;
+                    const bool  bParsed    = GuildMemberKey::tryParse( record._key, keyGuildID, member._accountID ) && GuildLogicInternal::decodeMember( record, member );
                     if ( bParsed == false )
                         continue;
                     _serviceResult._listNotifyMember.push_back( member._accountID );
@@ -1284,12 +1272,8 @@ namespace sw
             /** @brief 길드 @p guildID 의 허용 중 @p accountID 가 주거나(@p bAll 이면 모두) 받은 것을 지웁니다. */
             static ServiceStoreResult removeGrants( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, bool bAll )
             {
-                using Internal                                  = GuildLogicInternal;
-                constexpr size_t                         kWidth = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( guildID ) );
-                const string prefix( prefixBuilder.view() );
-                const string self = ServiceKeyUtil::makeHex64( accountID );
+                using Internal      = GuildLogicInternal;
+                const string prefix = GuildGrantKey::makePrefix( guildID );
                 string       cursor;
                 while ( true )
                 {
@@ -1299,8 +1283,12 @@ namespace sw
                     ServiceTransaction transaction;
                     for ( const ServiceRecord& record : listGrant )
                     {
-                        const string_view rest      = string_view( record._key ).substr( prefix.size() ); // <맡긴 사람>/<받는 계정>/<자산>
-                        const bool        bInvolved = bAll || rest.substr( 0, kWidth ) == self || ( rest.size() > kWidth * 2 && rest.substr( kWidth + 1, kWidth ) == self );
+                        uint64      keyGuildID  = 0;
+                        AccountID   depositorID = kInvalidAccountID;
+                        AccountID   granteeID   = kInvalidAccountID;
+                        string_view assetID;
+                        const bool  bParsed   = GuildGrantKey::tryParse( record._key, keyGuildID, depositorID, granteeID, assetID );
+                        const bool  bInvolved = bAll || ( bParsed && ( depositorID == accountID || granteeID == accountID ) );
                         if ( bInvolved == false )
                             continue;
                         transaction.erase( GuildLogic::getGrantTable(), record._key, record._version );
@@ -1340,15 +1328,16 @@ namespace sw
             }
 
             /** @brief 남은 멤버 중 다음 길드장(가장 높은 역할, 같으면 먼저 들어온 사람, 같으면 작은 id)을 고릅니다. 없으면 false 입니다. */
-            static bool chooseSuccessor( const vector<ServiceRecord>& listMemberRecord, const string& prefix, AccountID deletedID, AccountID& outSuccessorID, GuildMember& outMember,
+            static bool chooseSuccessor( const vector<ServiceRecord>& listMemberRecord, AccountID deletedID, AccountID& outSuccessorID, GuildMember& outMember,
                                          uint64& outVersion )
             {
                 bool bFound = false;
                 for ( const ServiceRecord& record : listMemberRecord )
                 {
                     GuildMember member;
-                    AccountID   memberID = kInvalidAccountID;
-                    if ( ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), memberID ) == false || memberID == deletedID ||
+                    uint64      keyGuildID = 0;
+                    AccountID   memberID   = kInvalidAccountID;
+                    if ( GuildMemberKey::tryParse( record._key, keyGuildID, memberID ) == false || memberID == deletedID ||
                          GuildLogicInternal::decodeMember( record, member ) == false )
                         continue;
                     const bool bBetter = bFound == false || member._role > outMember._role ||
@@ -1367,11 +1356,9 @@ namespace sw
             /** @brief 길드 @p guildID 에서 지운 계정 @p accountID 를 뺍니다. 몫을 소각하고, 길드장이면 넘기거나 해산합니다. */
             static ServiceStoreResult removeMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, UnixMilliseconds now )
             {
-                using Internal                                    = GuildLogicInternal;
-                const string                             guildKey = ServiceKeyUtil::makeHex64( guildID );
-                StringBuilder<constant::buffer::kMax128> guildPrefixBuilder;
-                guildPrefixBuilder.appendFormat( "%#/", guildKey );
-                const string             guildPrefix( guildPrefixBuilder.view() );
+                using Internal                       = GuildLogicInternal;
+                const string             guildKey    = ServiceKeyUtil::makeHex64( guildID );
+                const string             guildPrefix = GuildMemberKey::makePrefix( guildID ); // 멤버 · 맡긴 사람 표가 같은 `<길드>/` 앞을 쓴다
                 const GuildMemberKey     memberKey{ guildID, accountID };
                 ServiceRecord            guildRecord;
                 ServiceRecord            memberRecord;
@@ -1410,8 +1397,9 @@ namespace sw
                     const ServiceStoreResult listed =
                         ServiceRecordReader::visitAll( connection, GuildLogic::getDepositorTable(), guildPrefix, GuildLimit::kMaxMember, [&]( const ServiceRecord& record )
                     {
+                        uint64    keyGuildID  = 0;
                         AccountID depositorID = kInvalidAccountID;
-                        if ( ServiceKeyUtil::parseHex64( string_view( record._key ).substr( guildKey.size() + 1 ), depositorID ) == false )
+                        if ( GuildDepositorKey::tryParse( record._key, keyGuildID, depositorID ) == false )
                             return true;
                         burned = burnShare( connection, guildID, depositorID, accountID, now );
                         return burned == ServiceStoreResult::Ok;
@@ -1435,7 +1423,7 @@ namespace sw
                     AccountID   successorID = kInvalidAccountID;
                     GuildMember successor;
                     uint64      successorVersion = 0;
-                    if ( chooseSuccessor( listMemberRecord, guildPrefix, accountID, successorID, successor, successorVersion ) )
+                    if ( chooseSuccessor( listMemberRecord, accountID, successorID, successor, successorVersion ) )
                     {
                         transaction.put( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, successorID }.view(), Internal::encodeMember( GuildRole::Master, successor._joined ),
                                          successorVersion );
@@ -1451,11 +1439,9 @@ namespace sw
 
     ServiceStoreResult GuildLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
-        using Internal = GuildLogicInternal;
-        StringBuilder<constant::buffer::kMax128> prefixBuilder;
-        prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        const string    prefix( prefixBuilder.view() );
-        constexpr int32 kPage = 32;
+        using Internal         = GuildLogicInternal;
+        const string    prefix = GuildInviteKey::makePrefix( accountID ); // 초대와 신청 역색인이 같은 `<계정>/` 앞을 쓴다
+        constexpr int32 kPage  = 32;
         // 받은 초대(`<나>/<길드>`)와 그 만료 색인
         while ( true )
         {
@@ -1492,7 +1478,7 @@ namespace sw
                 transaction.erase( GuildLogic::getAccountApplicationTable(), record._key, record._version );
                 uint64 reverseAccountID = 0;
                 uint64 reverseGuildID   = 0;
-                if ( ServiceKeyUtil::parseHexPair( record._key, reverseAccountID, reverseGuildID ) ) // 모양이 다른 역색인 줄에는 짝인 신청이 없다
+                if ( GuildAccountApplicationKey::tryParse( record._key, reverseAccountID, reverseGuildID ) ) // 모양이 다른 역색인 줄에는 짝인 신청이 없다
                     transaction.erase( GuildLogic::getApplicationTable(), GuildApplicationKey{ reverseGuildID, reverseAccountID }.view() );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );

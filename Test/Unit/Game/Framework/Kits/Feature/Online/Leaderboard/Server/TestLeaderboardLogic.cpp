@@ -926,7 +926,9 @@ SW_TEST_CASE( LeaderboardLogicTest, SettlementPagesKeepRanksContinuous )
 /** @brief [LeaderboardLogicTest] 예약 작업: 시즌이 끝나면 예약표가 정산을 부르고 다음 갱신에서 또 돌지 않는다. 작업 id 형식과 틀린 작업 id 도 본다 */
 SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
 {
-    SW_EXPECT_EQUAL( string( "lb.settle.season.00000001" ), LeaderboardLogic::makeSettlementJobID( "season", 1 ) );
+    const optional<string> jobID = LeaderboardLogic::makeSettlementJobID( "season", 1 );
+    SW_REQUIRE_TRUE( jobID.has_value() );
+    SW_EXPECT_EQUAL( string( "lb.settle.season.00000001" ), *jobID );
 
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
@@ -959,6 +961,15 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
 
     rig._service.setScheduler( nullptr );
     scheduler.shutdown();
+}
+
+/** @brief [LeaderboardLogicTest] 작업 id 의 보드 칸은 뒤의 '.' 까지라 '.' 든 보드 id 는 레이아웃 오류로 작업 id 가 없다 */
+SW_TEST_CASE( LeaderboardLogicTest, SettlementJobIDRejectsDottedBoardID )
+{
+    // 틀리면: 만들기가 글 칸의 구분 글자를 보지 않으면 "a.b" 가 작업 id 가 되어 읽기가 보드 "a" 로 잘라 다른 보드를 정산한다.
+    SW_EXPECT_FALSE( LeaderboardLogic::makeSettlementJobID( "a.b", 1 ).has_value() );
+    SW_EXPECT_FALSE( LeaderboardLogic::makeSettlementJobID( "season.", 1 ).has_value() );
+    SW_EXPECT_TRUE( LeaderboardLogic::makeSettlementJobID( "a_b", 1 ).has_value() );
 }
 
 /** @brief [LeaderboardLogicTest] 다시 시도할 공통 범주(일시 장애 · 경합)는 요청 층이 기억하지 않아 같은 멱등 키의 점수 제출 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */

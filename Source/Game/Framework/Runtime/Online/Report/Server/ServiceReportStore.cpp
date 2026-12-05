@@ -7,7 +7,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -15,17 +14,15 @@ namespace sw
     {
         struct ServiceReportInternal
         {
-            static constexpr string_view kOpenPrefix   = "open/";
-            static constexpr string_view kClosedPrefix = "closed/";
-
-            /** @brief 열린 키의 꼬리(`<시각>/<신고자>.<고유>`)를 닫힌 키 앞에 붙입니다. 열린 키가 아니면 빈 글입니다. */
+            /** @brief 열린 키의 칸을 그대로 옮긴 닫힌 키입니다. 열린 키 모양이 아니면 빈 글입니다. */
             static string makeClosedKey( string_view openKey )
             {
-                if ( StringUtil::startsWith( openKey, kOpenPrefix ) == false )
+                UnixMilliseconds created{};
+                AccountID        reporterID = kInvalidAccountID;
+                uint64           uniqueID   = 0;
+                if ( ServiceReportStore::OpenKey::tryParse( openKey, created, reporterID, uniqueID ) == false )
                     return {};
-                string key{ kClosedPrefix };
-                key.append( openKey.substr( kOpenPrefix.size() ) );
-                return key;
+                return ServiceReportStore::ClosedKey{ created, reporterID, uniqueID }.str();
             }
         };
     } // namespace
@@ -41,14 +38,9 @@ namespace sw
 
     bool ServiceReportStore::readClosedTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
-        const string_view key = record._key;
-        if ( StringUtil::startsWith( key, ServiceReportInternal::kClosedPrefix ) == false )
-            return false;
-        uint64 timeMs = 0;
-        if ( ServiceKeyUtil::parseHex64( key.substr( ServiceReportInternal::kClosedPrefix.size(), static_cast<size_t>( ServiceKeyUtil::kHexWidth ) ), timeMs ) == false )
-            return false;
-        outTime = UnixMilliseconds{ static_cast<int64>( timeMs ) };
-        return true;
+        AccountID reporterID = kInvalidAccountID;
+        uint64    uniqueID   = 0;
+        return ClosedKey::tryParse( record._key, outTime, reporterID, uniqueID );
     }
 
     const ServiceIndexTable& ServiceReportStore::getExpiryTable()
@@ -62,7 +54,7 @@ namespace sw
         ServiceTTLRule rule;
         rule._table           = getTable();
         rule._ttlIndexTable   = getExpiryTable();
-        rule._keyPrefix       = string( ServiceReportInternal::kClosedPrefix );
+        rule._keyPrefix       = ClosedKey::makePrefix();
         rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readClosedTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readClosedTimeMs>();
@@ -104,7 +96,7 @@ namespace sw
                                                         vector<ServiceReport>& outListReport, string& outNextCursor )
     {
         outNextCursor.clear();
-        const string_view        prefix = bOpen ? ServiceReportInternal::kOpenPrefix : ServiceReportInternal::kClosedPrefix;
+        const string             prefix = bOpen ? OpenKey::makePrefix() : ClosedKey::makePrefix();
         vector<ServiceRecord>    listRecord;
         const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), prefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
         if ( result != ServiceStoreResult::Ok )

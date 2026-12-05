@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -387,11 +388,10 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( makeCampaign( kNow + Duration::fromMilliseconds( 100000 ) ), create ) );
     SW_REQUIRE_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
 
-    CampaignEndingConnection                 connection( database );
-    MailboxClaimInput                        input;
-    StringBuilder<constant::buffer::kMax128> mailKey;
-    mailKey.appendFormat( "%#%#", MailboxProtocol::kCampaignPrefix, ServiceKeyUtil::makeHex64( kCampaignID ) );
-    input._mailKey          = string( mailKey.view() );
+    CampaignEndingConnection connection( database );
+    MailboxClaimInput        input;
+    input._mailKey          = MailboxCampaignMailKey{ kCampaignID }.str();
+    input._kind             = MailboxMailKind::Campaign;
     input._accountID        = kRecipient;
     input._now              = kNow + Duration::fromMilliseconds( 1000 ); // 끼운 일이 끝 시각을 kNow + Duration::fromMilliseconds( 500 ) 으로 당긴다
     input._claimedRetention = kClaimed;

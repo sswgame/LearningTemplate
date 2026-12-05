@@ -7393,6 +7393,18 @@
     "kReceiptScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
     "kRefundScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
     "kWithdrawScopePrefix": "EconomyProtocol::makeJournalScope — 분개 범위 접두는 EconomyJournalScope 표 하나에 두고 만들기 · 검증 짝만 읽는다",
+    "parseKind": "ChatChannelID::tryParse — 채널 종류는 접두 글자가 아니라 종류 표의 ServiceKey 모양으로 읽는다",
+    "kWhisperPrefix": "ChatChannelID::tryParse 의 ChatChannelKind::Whisper — 귓속말 채널은 종류로 고른다",
+    "hasPrefixWithName": "ChatChannelID::tryParse — 채널 id 는 종류 표의 모양으로 읽는다",
+    "parseHexPair": "ServiceKey<TShape>::tryParse — 키 칸은 그 표의 kLayout 으로 읽는다",
+    "makeSenderPrefix": "ServiceKey<TShape>::makePrefix — 열거 접두도 그 표의 kLayout 으로 만든다",
+    "makeScorePrefix": "LeaderboardScoreKey::makePrefix — 열거 접두도 그 표의 kLayout 으로 만든다",
+    "makeSeasonHex": "ServiceKey 의 \"%h\" 칸 — 시즌 id 8자는 모양 글이 정한다",
+    "kSeasonHexWidth": "ServiceKey 의 \"%h\" 칸 — 칸 폭은 모양 글이 정한다",
+    "kSettlementJobPrefix": "LeaderboardSettlementJobKey — 작업 id 는 모양 글 하나로 만들고 읽는다",
+    "kCampaignPrefix": "MailboxMailKind · MailboxCampaignMailKey — 우편 종류는 키 접두가 아니라 종류 칸이 말한다",
+    "kOpenPrefix": "ServiceReportStore::OpenKey::makePrefix — 신고 상태는 키 모양(OpenKey · ClosedKey)으로 가른다",
+    "kClosedPrefix": "ServiceReportStore::ClosedKey::makePrefix — 신고 상태는 키 모양(OpenKey · ClosedKey)으로 가른다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

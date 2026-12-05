@@ -13,33 +13,45 @@ namespace sw
         HexUtil::appendUint64( outKey, value, static_cast<uint32>( kHexWidth ) );
     }
 
+    namespace
+    {
+        struct ServiceKeyUtilInternal
+        {
+            [[nodiscard]] static bool parseHexFixed( string_view text, int32 width, uint64& outValue )
+            {
+                if ( text.size() != static_cast<size_t>( width ) )
+                    return false;
+                uint64 value = 0;
+                for ( const utf8 ch : text )
+                {
+                    uint32 digit = 0;
+                    // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
+                    if ( ( 'A' <= ch && ch <= 'F' ) || CharUtil::tryParseHexDigit( ch, digit ) == false )
+                        return false;
+                    value = ( value << 4 ) | digit;
+                }
+                outValue = value;
+                return true;
+            }
+        };
+    } // namespace
+
     bool ServiceKeyUtil::parseHex64( string_view text, uint64& outValue )
     {
-        if ( text.size() != static_cast<size_t>( kHexWidth ) )
-            return false;
-        uint64 value = 0;
-        for ( const utf8 ch : text )
-        {
-            uint32 digit = 0;
-            // 키는 소문자 하나로 정한다 — 대문자를 받으면 같은 값이 두 키가 된다.
-            if ( ( 'A' <= ch && ch <= 'F' ) || CharUtil::tryParseHexDigit( ch, digit ) == false )
-                return false;
-            value = ( value << 4 ) | digit;
-        }
-        outValue = value;
-        return true;
+        return ServiceKeyUtilInternal::parseHexFixed( text, kHexWidth, outValue );
     }
 
-    bool ServiceKeyUtil::parseHexPair( string_view key, uint64& outFirst, uint64& outSecond )
+    void ServiceKeyUtil::appendHex32( string& outKey, uint32 value )
     {
-        const size_t width  = static_cast<size_t>( kHexWidth );
-        uint64       first  = 0;
-        uint64       second = 0;
-        if ( key.size() != width * 2 + 1 || key[width] != '/' || parseHex64( key.substr( 0, width ), first ) == false ||
-             parseHex64( key.substr( width + 1 ), second ) == false )
+        HexUtil::appendUint64( outKey, value, static_cast<uint32>( kHex32Width ) );
+    }
+
+    bool ServiceKeyUtil::parseHex32( string_view text, uint32& outValue )
+    {
+        uint64 value = 0;
+        if ( ServiceKeyUtilInternal::parseHexFixed( text, kHex32Width, value ) == false )
             return false;
-        outFirst  = first;
-        outSecond = second;
+        outValue = static_cast<uint32>( value );
         return true;
     }
 

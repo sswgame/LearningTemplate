@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
@@ -295,17 +294,15 @@ namespace sw
                     continue;
                 if ( claimed != ServiceStoreResult::NotFound )
                     return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                MailView&                                view = outReply._listMail.emplace_back();
-                StringBuilder<constant::buffer::kMax128> mailKey;
-                mailKey.appendFormat( "%#%#", MailboxProtocol::kCampaignPrefix, ServiceKeyUtil::makeHex64( campaign._campaignID ) );
-                view._mailKey        = string( mailKey.view() );
+                MailView& view       = outReply._listMail.emplace_back();
+                view._mailKey        = MailboxCampaignMailKey{ campaign._campaignID }.str();
                 view._titleKey       = campaign._titleKey;
                 view._body           = campaign._body;
                 view._senderName     = campaign._senderName;
                 view._created        = campaign._start;
                 view._expires        = campaign._end;
                 view._bLiteralText   = campaign._bLiteralText;
-                view._bCampaign      = SW_TRUE;
+                view._kind           = MailboxMailKind::Campaign;
                 view._listAttachment = campaign._listAttachment;
             }
         }
@@ -351,10 +348,10 @@ namespace sw
     MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         const string_view mailKey = input._mailKey;
-        if ( StringUtil::startsWith( mailKey, MailboxProtocol::kCampaignPrefix ) )
+        if ( input._kind == MailboxMailKind::Campaign )
         {
             uint64 campaignID = 0;
-            if ( ServiceKeyUtil::parseHex64( mailKey.substr( string_view( MailboxProtocol::kCampaignPrefix ).size() ), campaignID ) == false )
+            if ( MailboxCampaignMailKey::tryParse( mailKey, campaignID ) == false )
                 return MailboxServiceResult::fail( OnlineError::kNotFound );
             return MailboxStoreLogicInternal::claimCampaign( connection, campaignID, input, ledgerPolicy, outReply );
         }
