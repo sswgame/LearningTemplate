@@ -19,6 +19,8 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     InstancedMeshComponent::InstancedMeshComponent()
@@ -81,7 +83,21 @@ namespace sw
                 _pBatch->markAllEntriesDirty();
             return;
         }
-        rebuildBatch();
+        if ( isBatchProperty( propertyName ) )
+            rebuildBatch();
+    }
+
+    bool InstancedMeshComponent::isBatchProperty( hashed_string propertyName ) const
+    {
+        // 동적 형식에서 이 형식까지 올라가며 각 형식이 제 손으로 밝힌 칸만 본다(SceneComponent 아래 기반 칸은 넣지 않는다).
+        for ( const TypeInfo* pType : getTypeInfo()->getTypeChain() )
+        {
+            if ( pType->findProperty( propertyName ) != nullptr )
+                return true;
+            if ( pType == StaticType() )
+                break;
+        }
+        return false;
     }
 
     void InstancedMeshComponent::onWorldTransformUpdated()

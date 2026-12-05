@@ -379,6 +379,11 @@ namespace sw
         UserSettingSetResult normalizeForSetting( uint32 settingIndex, string_view value, string& outNormalized ) const;
         void                 refreshScalabilityGroup( const ScalabilityGroupDef& group, bool bCommitted );
         void                 applyScalabilityPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, bool bCommitted );
+        /**
+         * @brief 프리셋 @p presetName 의 값을 묶인 설정의 기본값으로 둡니다. 확정 값이 기본값 그대로였으면 함께 바꿉니다. 프리셋이 아니면(custom) 그대로다.
+         * @details 스키마의 기본 프리셋(`appendSchema`)과 게임 기본값(`setGameDefault`)이 이 한 길을 지난다. 갈라지면 "기본값으로 되돌리기" 가 번들을 Custom 으로 떨어뜨린다.
+         */
+        void applyPresetDefaults( const ScalabilityGroupDef& group, const hashed_string& presetName );
         /** @brief 파일에 없던(@p listInFile 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
         void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile );
         [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputSlot& outSlot ) const;

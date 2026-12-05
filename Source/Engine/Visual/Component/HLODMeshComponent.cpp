@@ -36,9 +36,11 @@ namespace sw
             const optional<uint32> section = mesh.findSectionIndex( part._sectionName );
             if ( section.has_value() == false )
                 return false;
-            const bool bLODSection = pLOD != nullptr && *section < pLOD->_listSectionRange.size();
-            firstIndex             = bLODSection ? pLOD->_listSectionRange[*section]._firstIndex : mesh.getSections()[*section]._firstIndex;
-            indexCount             = bLODSection ? pLOD->_listSectionRange[*section]._indexCount : mesh.getSections()[*section]._indexCount;
+            const MeshLODSectionRange* pRange = pLOD != nullptr ? pLOD->findSectionRange( *section ) : nullptr;
+            if ( pLOD != nullptr && pRange == nullptr )
+                return false; // 단계에 이 구간의 범위가 없다 — LOD 0 범위로 바꿔 읽으면 단계 흐름이 아닌 곳을 합친다
+            firstIndex = pRange != nullptr ? pRange->_firstIndex : mesh.getSections()[*section]._firstIndex;
+            indexCount = pRange != nullptr ? pRange->_indexCount : mesh.getSections()[*section]._indexCount;
         }
         if ( baseVertexCount == 0 || indexCount < 3 )
             return false;

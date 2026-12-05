@@ -336,10 +336,13 @@ namespace sw
         if ( sectionIndex.has_value() == false )
             return false;
         // 낮은 단계면 그 단계의 구간 범위(`Mesh::setLODs` 가 구간마다 범위를 받았다).
+        // 렌더 수집 워커가 부르므로 범위가 없으면(어긋난 메시) 그리지 않는다.
         const MeshSection&         section = _mesh->getSections()[*sectionIndex];
-        const MeshLODSectionRange* pLower  = lodSlot > 0 ? &_mesh->getLODs()[lodSlot - 1]._listSectionRange[*sectionIndex] : nullptr;
-        outFirstIndex                      = pLower != nullptr ? pLower->_firstIndex : section._firstIndex;
-        outIndexCount                      = pLower != nullptr ? pLower->_indexCount : section._indexCount;
+        const MeshLODSectionRange* pLower  = lodSlot > 0 ? _mesh->getLODs()[lodSlot - 1].findSectionRange( *sectionIndex ) : nullptr;
+        if ( lodSlot > 0 && pLower == nullptr )
+            return false;
+        outFirstIndex = pLower != nullptr ? pLower->_firstIndex : section._firstIndex;
+        outIndexCount = pLower != nullptr ? pLower->_indexCount : section._indexCount;
         return outIndexCount > 0; // 빈 구간(조립이 덮인 삼각형을 모두 뺐다)은 그리지 않는다 — (0, 0) 은 "메시 전체" 라 넘기면 안 된다
     }
 

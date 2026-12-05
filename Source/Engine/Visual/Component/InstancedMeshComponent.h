@@ -61,8 +61,13 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
         /** @brief 읽은 값으로 배치를 다시 짓습니다(워커에서 불리면 틱 뒤로 미룬다). */
         void onPostLoad() override;
-        /** @brief 메시 · 머티리얼 · 인스턴스 목록이 바뀌면 배치를 다시 짓습니다. */
+        /** @brief 배치에 들어가는 칸(`isBatchProperty`)이 바뀌면 배치를 다시 짓습니다. 트랜스폼 같은 기반 칸은 `onWorldTransformUpdated` 가 항목 행렬만 다시 쓴다. */
         void onPropertyChanged( hashed_string propertyName ) override;
+        /**
+         * @brief @p propertyName 이 이 형식이나 파생 형식(HLOD 의 부품 목록)이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그)이 배치를 정한다.
+         * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
+         */
+        [[nodiscard]] bool isBatchProperty( hashed_string propertyName ) const;
         /** @brief 컴포넌트가 움직이면(앵커 이동 · 원점 이동) 항목의 월드 행렬을 다시 씁니다. */
         void onWorldTransformUpdated() override;
         /** @brief 소유 오브젝트를 켜고 끄면 항목을 더티로 표시합니다(빌더가 다시 확인한다). */

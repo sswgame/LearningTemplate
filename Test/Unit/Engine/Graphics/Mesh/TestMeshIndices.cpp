@@ -89,6 +89,40 @@ SW_TEST_CASE( MeshIndicesTest, LODIndicesFollowTheVertexStream )
 }
 
 /**
+ * @brief [MeshIndicesTest] 단계의 구간 범위는 `MeshLOD::findSectionRange` 로 읽는다. 있는 구간은 인덱스 흐름 기준 범위이고, 단계에 없는 구간 번호는 nullptr 이다
+ * @details 변이: 범위 검사 없이 `_listSectionRange[구간]` 을 읽으면(렌더 수집 워커의 `MeshComponent::findDrawSection`) 구간 수와 어긋난 단계에서 범위 밖을 읽는다.
+ */
+SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
+{
+    sw::shared_ptr<sw::Mesh> mesh = sw::Mesh::create( sw::MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( makeQuadVertices(), makeQuadIndices() ) );
+    sw::MeshSection section{};
+    section._name       = sw::hashed_string( "Body" );
+    section._indexCount = 6;
+    sw::vector<sw::MeshSection> listSection;
+    listSection.push_back( section );
+    SW_REQUIRE_TRUE( mesh->setSections( std::move( listSection ) ) );
+
+    sw::MeshLODLevel level{};
+    level._listVertex = makeQuadVertices();
+    level._listVertex.resize( 3 );
+    sw::Mesh::computeTangents( level._listVertex );
+    level._listIndex = sw::vector<uint32>{ 0, 1, 2 };
+    level._error     = 0.5f;
+    level._listSectionRange.push_back( sw::MeshLODSectionRange{ 0, 3 } );
+    sw::vector<sw::MeshLODLevel> listLevel;
+    listLevel.push_back( level );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );
+
+    const sw::MeshLOD&               lod    = mesh->getLODs()[0];
+    const sw::MeshLODSectionRange* const pRange = lod.findSectionRange( 0 );
+    SW_REQUIRE_NOT_NULL( pRange );
+    SW_EXPECT_EQUAL( 6u, pRange->_firstIndex );
+    SW_EXPECT_EQUAL( 3u, pRange->_indexCount );
+    SW_EXPECT_TRUE( lod.findSectionRange( 1 ) == nullptr );
+}
+
+/**
  * @brief [MeshIndicesTest] `.mesh` 가 인덱스와 인덱스 범위의 구간을 그대로 싣고 읽는지, 범위 밖 번호를 깨진 파일로 거절하는지 검증
  */
 SW_TEST_CASE( MeshIndicesTest, AssetRoundTripKeepsIndicesAndSections )

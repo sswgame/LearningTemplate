@@ -280,15 +280,21 @@ namespace sw
     {
     }
 
+    float2 UIWorldPointerRouter::resolveCapturedPoint( bool bHitPlane, const WorldWidgetHit& hit, const float2& lastPoint )
+    {
+        return bHitPlane ? hit._point : lastPoint;
+    }
+
     bool UIWorldPointerRouter::route( const vector<WidgetComponent*>& listComponent, const Ray& ray, UIPointerEvent event )
     {
         WidgetComponent* pTarget = nullptr;
         WorldWidgetHit   hit{};
         if ( _pCaptured != nullptr )
         {
-            // 끌기 중이다. 광선이 사각형을 벗어나도 평면 위의 점을 그 위젯이 받는다.
-            if ( _pCaptured->pickWorld( ray, false, hit ) )
-                pTarget = _pCaptured;
+            // 끌기 중이다. 광선이 사각형을 벗어나도 평면 위의 점을, 평면을 빗나가면 마지막 점을 그 위젯이 받는다.
+            const bool bHitPlane = _pCaptured->pickWorld( ray, false, hit );
+            hit._point           = resolveCapturedPoint( bHitPlane, hit, _lastPoint );
+            pTarget              = _pCaptured;
         }
         else
         {

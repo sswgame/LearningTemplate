@@ -309,6 +309,9 @@ namespace sw
         uint32                      _vertexCount{ 0 };
         float32                     _error{ 0.0f };      ///< 이 단계의 단순화 오차(메시 공간 단위, `MeshLODLevel::_error`)
         vector<MeshLODSectionRange> _listSectionRange{}; ///< 구간마다 그릴 인덱스 흐름 안의 범위(LOD 0 구간 순서). 구간 없는 메시는 비어 있다
+
+        /** @brief 구간 @p sectionIndex(`Mesh::findSectionIndex`)의 이 단계 범위입니다. 이 단계에 그 구간의 범위가 없으면 nullptr 입니다. 범위를 읽는 곳은 모두 이 함수를 지난다. */
+        const MeshLODSectionRange* findSectionRange( uint32 sectionIndex ) const { return sectionIndex < _listSectionRange.size() ? &_listSectionRange[sectionIndex] : nullptr; }
     };
 } // namespace sw
 

@@ -55,6 +55,22 @@ SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPres
 }
 
 /**
+ * @brief [UserSettingsScalabilityTest] 게임이 번들의 기본 프리셋을 바꾸면(`setGameDefault`) 묶인 설정의 기본값도 그 프리셋을 따른다. 스키마의 기본 프리셋과 같은 길이다
+ * @details 변이: 묶인 설정의 확정 값만 바꾸고 기본값을 두면 "기본값으로 되돌리기" 가 high 로 돌아가 번들이 Custom 으로 떨어진다.
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, GameDefaultPresetMovesBundledDefaults )
+{
+    sw::UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "high" );
+    SW_REQUIRE_TRUE( manager.setGameDefault( sw::hashed_string( "graphics.quality" ), "low" ) );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getDefaultValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.shadowQuality" ) ) == "low" );
+    SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
+}
+
+/**
  * @brief [UserSettingsScalabilityTest] 이름은 한 벌이다 — 옵션 `graphics.renderQuality` 의 선택지 = 커밋된 단계 표의 단계 = 품질 프리셋 이름이고, 프리셋마다 같은 이름의 단계를 고른다
  * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `gv_renderQuality` 에 선택지 이름 그대로 넣는다.
  */

@@ -44,6 +44,11 @@ namespace sw
          * @return 위젯이 이벤트를 처리했으면 true 입니다(부르는 쪽이 그 마우스 버튼을 소비한다).
          */
         bool route( const vector<WidgetComponent*>& listComponent, const Ray& ray, UIPointerEvent event );
+        /**
+         * @brief 포인터를 잡은 위젯이 받을 자리입니다. 광선이 평면을 맞혔으면(@p bHitPlane) 그 점, 빗나갔으면(평행 · 뒤 · 가림) @p lastPoint 입니다.
+         * @details 잡기 중에는 빗나가도 이벤트를 그 위젯에 보낸다. 안 보내면 Up 이 어디에도 가지 않아 잡기가 풀리지 않는다(언리얼 Slate 의 마우스 캡처도 커서 위치와 무관하게 잡은 위젯이 받는다).
+         */
+        static float2 resolveCapturedPoint( bool bHitPlane, const WorldWidgetHit& hit, const float2& lastPoint );
         /** @brief 호버를 모두 풉니다(포인터가 화면 위젯 위로 올라갔거나 잠겼다). 잡은 위젯은 유지한다. */
         void releaseHover();
         /** @brief @p component 를 더 쓰지 않습니다(컴포넌트가 끝나거나 UI 시스템이 내려간다). 호버와 잡기를 알림 없이 버린다. */
