@@ -140,11 +140,11 @@ SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
     sw::CompressionCodecRegistrySubsystem registry;
     registry.initialize();
 
-    sw::ICompressionCodec* pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
-    SW_REQUIRE_NOT_NULL( pRLE );
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
+    SW_REQUIRE_NOT_NULL( pRLE.get() );
     SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 
-    sw::ICompressionCodec* pNull = registry.getCodec( "Null" );
+    const sw::shared_ptr<sw::ICompressionCodec> pNull = registry.getCodec( "Null" );
     SW_EXPECT_TRUE( pNull != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecKind::None ), static_cast<uint32>( pNull->getCodecType() ) );
 }
@@ -248,9 +248,7 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
  * @brief [CompressionTest] 모르는 코덱이 든 스트림은 성공으로 돌아오지 않는다
  * @details 위 (2)번 경로다. 못 찾은 코덱을 Null 코덱으로 바꿔치면 페이로드를 그냥 복사해 놓고 성공이라고 답한다.
  *
- *          고정 용량 오버로드로 부른다. `vector` 오버로드는 "푼 크기 != 헤더의 원본 크기" 를 한 번
- *          더 보기 때문에 이 결함이 있어도 우연히 걸러진다 — 그 그물을 통과하는 쪽으로 물어야 실제로
- *          코덱 처리를 검사할 수 있다. 체크섬 플래그도 끈다: 그 플래그가 켜져 있으면 체크섬이 대신 막는다.
+ *          코덱을 찾는 자리에서 막혀야 한다(`Compression.UnsupportedCodec`). 크기 · 체크섬 검사에 가서야 걸리면 코덱 처리를 검사하지 못한다.
  */
 SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
 {
@@ -265,7 +263,6 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
     // 헤더의 코덱 종류만 이 빌드에 없는 것으로 바꾼다 — 페이로드는 여전히 RLE 다.
     sw::CompressionHeader* const pHeader = reinterpret_cast<sw::CompressionHeader*>( compressedStream.data() );
     pHeader->_codecType                  = sw::CompressionCodecKind::LZ4;
-    pHeader->_flags                      = 0;
 
     SW_EXPECT_LOG( "Compression.UnsupportedCodec" ); // 거절 · 실패 로그가 이 구간이 보려는 동작이다
     sw::vector<uint8> restored( source.size(), 0 );
@@ -520,4 +517,77 @@ SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejec
     sw::vector<uint8> out;
     SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( attack.data(), attack.size(), out ) );
     SW_EXPECT_TRUE_MSG( out.capacity() == 0, "an original size above the codec bound was allocated before the rejection" );
+}
+
+/**
+ * @brief [CompressionTest] 받은 코덱은 레지스트리가 그 종류를 교체하거나 구독을 풀어도 살아 있다
+ * @details 팩 쿠커 · 리더 · 네트워크가 코덱을 쓰는 동안 다른 스레드가 등록을 바꿀 수 있다. 맨 포인터로 내주면 아래 호출이 해제된 코덱을 부른다(ASan 이 잡는다).
+ */
+SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
+{
+    sw::CompressionCodecRegistrySubsystem       registry;
+    sw::Subscription                            first = registry.registerCodec( sw::make_unique<XorTestCodec>() );
+    const sw::shared_ptr<sw::ICompressionCodec> pHeld = registry.getCodec( sw::CompressionCodecKind::Custom );
+    SW_REQUIRE_NOT_NULL( pHeld.get() );
+
+    const sw::Subscription second = registry.registerCodec( sw::make_unique<XorTestCodec>() ); // 같은 종류 교체
+    first.reset();
+    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecKind::Custom ) != pHeld );
+
+    const uint8 source[3] = { 1, 2, 3 };
+    uint8       out[3]    = {};
+    size_t      outSize   = 0;
+    SW_EXPECT_TRUE( pHeld->compress( source, sizeof( source ), out, sizeof( out ), outSize, 0 ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 1 ^ XorTestCodec::kMask ), out[0] );
+}
+
+/**
+ * @brief [CompressionTest] 체크섬이 꺼졌거나 모르는 플래그 비트가 선 스트림은 헤더에서 거절한다
+ * @details 쓰는 쪽은 언제나 체크섬을 켠다. 꺼진 스트림을 받아 주면 망가진 페이로드가 무결성 검사 없이 성공으로 풀린다.
+ */
+SW_TEST_CASE( CompressionTest, StreamWithoutChecksumFlagIsRejected )
+{
+    const sw::string  original( 64, 'F' );
+    sw::vector<uint8> stream;
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+
+    sw::CompressionHeader  parsed{};
+    sw::CompressionHeader* pHead = reinterpret_cast<sw::CompressionHeader*>( stream.data() );
+    pHead->_flags                = 0;
+    SW_EXPECT_FALSE( sw::CompressionStream::verifyHeader( stream.data(), stream.size(), parsed ) );
+    pHead->_flags = static_cast<uint16>( sw::CompressionHeader::kFlagChecksum | 0x02 );
+    SW_EXPECT_FALSE( sw::CompressionStream::verifyHeader( stream.data(), stream.size(), parsed ) );
+    pHead->_flags = sw::CompressionHeader::kFlagChecksum;
+    SW_EXPECT_TRUE( sw::CompressionStream::verifyHeader( stream.data(), stream.size(), parsed ) );
+}
+
+/**
+ * @brief [CompressionTest] 고정 버퍼 해제는 헤더의 원본 크기만큼 풀리지 않으면 실패한다
+ * @details 헤더가 원본보다 크게 적혀 있고 버퍼도 그만큼 크면 코덱은 실제 원본만 풀고, 체크섬도 그 원본으로 맞는다. 크기를 보지 않으면 짧게 풀린 채 성공이다.
+ */
+SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
+{
+    const sw::string  original( 64, 'S' );
+    sw::vector<uint8> stream;
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = original.size() + 1;
+
+    SW_EXPECT_LOG( "Compression.SizeMismatch" );
+    sw::vector<uint8> restored( original.size() + 1, 0 );
+    size_t            restoredSize = 0;
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored.data(), restored.size(), restoredSize ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
+}
+
+/**
+ * @brief [CompressionTest] 읽는 쪽이 거절할 크기(`kMaxUncompressedSize` 초과)는 쓰지 않는다
+ * @details 크기 검사는 원본을 읽기 전에 끝나므로 1 바이트 버퍼에 큰 크기를 붙여 부른다(1 GiB 를 실제로 잡지 않는다).
+ */
+SW_TEST_CASE( CompressionTest, SourceAboveStreamLimitIsNotWritten )
+{
+    SW_EXPECT_LOG( "Compression.SourceTooLarge" );
+    const uint8       oneByte = 0;
+    sw::vector<uint8> stream;
+    SW_EXPECT_FALSE( sw::CompressionStream::compressBuffer( &oneByte, static_cast<size_t>( sw::CompressionStream::kMaxUncompressedSize ) + 1, stream ) );
+    SW_EXPECT_TRUE( stream.empty() );
 }
