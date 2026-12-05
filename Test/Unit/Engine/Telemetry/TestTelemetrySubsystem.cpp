@@ -219,6 +219,39 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentRemovesAfterQueuedWrites )
     fixture._service.shutdown();
 }
 
+/**
+ * @brief [TelemetrySubsystemTest] 올리기가 끝점에서 막힌 동안 동의를 거두면, 그 올리기가 끝난 뒤 줄에 남은 파일은 보내지 않고 지운다.
+ * @details 오용: 거두기 전에 넘긴 쓰기 일이 닫힌 파일을 차례로 올리므로, 지우기 일이 닿기 전에 남은 파일이 끝점으로 나갔다.
+ */
+SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentStopsQueuedUploads )
+{
+    TelemetrySubsystemTest fixture;
+    fixture._service.shutdown();
+    const AbsolutePath secondFile = fixture._folder.join( "telemetry_old_0001.jsonl" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( secondFile, "{\"type\":\"context\"}\n{\"type\":\"event\"}\n" ).has_value() );
+    TelemetryContext context;
+    context._sessionID = "now";
+    fixture._service.initialize( fixture._folder, context ); // 지난 실행의 닫힌 파일 둘을 이어 받는다
+    fixture._service.setConsent( true );
+    LatchedTelemetryUploader uploader;
+    fixture._service.setUploader( uploader );
+
+    SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
+    fixture._service.update( 0.5f ); // 첫 파일을 올리다 막힌다
+    SW_REQUIRE_TRUE( uploader.waitUntilEntered() );
+    fixture._service.setConsent( false );
+    uploader.open(); // 첫 올리기가 끝나고 워커가 둘째 파일로 넘어간다
+    fixture._service.flush();
+
+    SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
+    SW_EXPECT_FALSE( FileUtil::exists( secondFile ) );
+    vector<AbsolutePath> listSpool;
+    fixture._service.collectSpoolFiles( listSpool );
+    SW_EXPECT_TRUE( listSpool.empty() );
+    fixture._service.releaseUploader( uploader );
+    fixture._service.shutdown();
+}
+
 namespace
 {
     /** @brief 받은 요청의 키 머리만 적는 창구입니다. */

@@ -3,6 +3,7 @@
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
@@ -53,6 +54,24 @@ namespace sw
                 appendText( outBytes, ": " );
                 appendText( outBytes, value );
                 appendText( outBytes, "\r\n" );
+            }
+
+            /** @brief 메시지 틀(길이 · 연결)을 정하는 머리입니다. 쓰는 함수가 붙이므로 사용자 머리에서는 뺀다. 남기면 받는 쪽이 본문 경계를 다르게 읽는다(요청 밀반입). */
+            static bool isFramingHeader( string_view name )
+            {
+                return StringUtil::equals( name, "Host", TextCase::IgnoreCase ) || StringUtil::equals( name, "Connection", TextCase::IgnoreCase ) ||
+                       StringUtil::equals( name, "Content-Length", TextCase::IgnoreCase ) || StringUtil::equals( name, "Transfer-Encoding", TextCase::IgnoreCase );
+            }
+
+            /** @brief 사용자 머리 목록을 쓸 수 있으면 true 입니다. 하나라도 줄 주입 꼴이면 아무 머리도 쓰지 않는다. */
+            static bool canWriteHeaders( const vector<HTTPHeader>& listHeader )
+            {
+                for ( const HTTPHeader& header : listHeader )
+                {
+                    if ( header.isWritable() == false )
+                        return false;
+                }
+                return true;
             }
         };
     } // namespace
@@ -252,6 +271,23 @@ namespace sw
         header._value.reserve( kScheme.size() + token.size() ); // 한 번에 잡는다 — 늘리며 옮기면 옛 블록에 토큰이 남는다
         header._value.append( kScheme.data(), kScheme.size() ).append( token.data(), token.size() );
         return header;
+    }
+
+    bool HTTPHeader::isWritable() const
+    {
+        if ( _name.empty() )
+            return false;
+        for ( const utf8 ch : _name )
+        {
+            if ( CharUtil::isHTTPTokenChar( ch ) == false )
+                return false;
+        }
+        for ( const utf8 ch : _value )
+        {
+            if ( ch == '\r' || ch == '\n' || ch == '\0' )
+                return false;
+        }
+        return true;
     }
 
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
@@ -560,10 +596,12 @@ namespace sw
         return _state;
     }
 
-    void HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
+    bool HTTPClientRequest::write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes )
     {
         using Internal = HTTPMessageParserInternal;
         outBytes.secureZero();
+        if ( url.isWritable() == false || Internal::canWriteHeaders( request._listHeader ) == false )
+            return false;
         Internal::appendText( outBytes, toString( request._method ) );
         Internal::appendText( outBytes, " " );
         Internal::appendText( outBytes, url._target );
@@ -574,19 +612,20 @@ namespace sw
             Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( request._bodyBytes.size() ) ) );
         for ( const HTTPHeader& header : request._listHeader )
         {
-            const bool bOwned = StringUtil::equals( header._name, "Host", TextCase::IgnoreCase ) || StringUtil::equals( header._name, "Connection", TextCase::IgnoreCase ) ||
-                                StringUtil::equals( header._name, "Content-Length", TextCase::IgnoreCase );
-            if ( bOwned == false )
+            if ( Internal::isFramingHeader( header._name ) == false )
                 Internal::appendHeader( outBytes, header._name, header._value );
         }
         Internal::appendText( outBytes, "\r\n" );
         outBytes.append( request._bodyBytes.data(), request._bodyBytes.size() );
+        return true;
     }
 
-    void HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )
+    bool HTTPServerResponse::write( const HTTPServerResponse& response, vector<uint8>& outBytes )
     {
         using Internal = HTTPMessageParserInternal;
         outBytes.clear();
+        if ( Internal::canWriteHeaders( response._listHeader ) == false )
+            return false;
         Internal::appendText( outBytes, "HTTP/1.1 " );
         Internal::appendText( outBytes, to_string( response._statusCode ) );
         Internal::appendText( outBytes, " " );
@@ -599,13 +638,14 @@ namespace sw
             Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( response._bodyBytes.size() ) ) );
         for ( const HTTPHeader& header : response._listHeader )
         {
-            Internal::appendHeader( outBytes, header._name, header._value );
+            if ( Internal::isFramingHeader( header._name ) == false )
+                Internal::appendHeader( outBytes, header._name, header._value );
         }
         Internal::appendText( outBytes, "\r\n" );
         if ( response._bChunked == SW_FALSE )
         {
             outBytes.insert( outBytes.end(), response._bodyBytes.begin(), response._bodyBytes.end() );
-            return;
+            return true;
         }
         // 몸을 7 바이트 조각으로 — 받는 쪽이 조각 경계를 여러 번 지나게.
         static constexpr size_t kChunkBytes = 7;
@@ -618,5 +658,6 @@ namespace sw
             Internal::appendText( outBytes, "\r\n" );
         }
         Internal::appendText( outBytes, "0\r\n\r\n" );
+        return true;
     }
 } // namespace sw

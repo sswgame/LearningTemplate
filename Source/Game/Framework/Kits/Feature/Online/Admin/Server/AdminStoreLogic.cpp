@@ -2,8 +2,12 @@
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 
+#include "Core/Hash/Hash.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
+
+#include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
@@ -34,6 +38,14 @@ namespace sw
             {
                 outReply._result = result._result;
                 return result;
+            }
+
+            /** @brief 명령의 지문(메서드 + 요청 칸 전부의 와이어 바이트)입니다. 멱등 기록이 같은 키로 온 다른 명령을 가린다. */
+            static uint64 computeRequestHash( const AdminCommand& command )
+            {
+                BitWriter  body;
+                const bool bWritten = LayoutSerializer::write( command._request, body );
+                return Hasher{}.add( command._method ).add( bWritten ).add( body.getBytes().data(), body.getBytes().size() ).finish();
             }
 
             static string makeSubject( AccountID accountID )
@@ -563,7 +575,8 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const string scope = ServiceAuditLog::makeOperatorInstigator( command._adminID );
+        const string scope       = ServiceAuditLog::makeOperatorInstigator( command._adminID );
+        const uint64 requestHash = AdminStoreLogicInternal::computeRequestHash( command );
         return AdminStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Command", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
         {
             // 시도마다 운영자 등급부터 다시 읽어 커밋 조건으로 건다 — 읽기와 커밋 사이에 강등된 운영자의 명령이 들어가지 않는다(읽은 대상 상태 · 등급도 같이 조건이 된다).
@@ -574,7 +587,9 @@ namespace sw
             if ( attemptRole < required )
                 return AdminStoreLogicInternal::refuseForRole( attempt, command, outReply );
             vector<uint8>            listStoredReply;
-            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, scope, command._keyHigh, command._keyLow, listStoredReply );
+            const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, scope, command._keyHigh, command._keyLow, requestHash, listStoredReply );
+            if ( found == ServiceStoreResult::Invalid )
+                return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 명령을 보냈다
             if ( found == ServiceStoreResult::Ok )
             {
                 // 지난 결과이다. 멱등 기록에는 결과 한 바이트만 있고 세션 끊기 표시는 실리지 않으므로 재시도가 두 번 끊지 않는다.
@@ -594,7 +609,7 @@ namespace sw
                 return AdminStoreLogicInternal::finish( outReply, staged );
             }
             const ServiceStoreResult committed =
-                ServiceIdempotency::commit( attempt, transaction, scope, command._keyHigh, command._keyLow, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
+                ServiceIdempotency::commit( attempt, transaction, scope, command._keyHigh, command._keyLow, requestHash, vector<uint8>{ static_cast<uint8>( AdminResult::Ok ) } );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt; // 다음 시도의 멱등 기록 확인이 "이미 됐다" 를 가려 준다
             if ( committed != ServiceStoreResult::Ok )

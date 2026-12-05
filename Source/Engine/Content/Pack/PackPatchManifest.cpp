@@ -202,7 +202,7 @@ namespace sw
         return payload;
     }
 
-    bool PackPatchManifest::sign( INetSecurityProvider& provider, const string& privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
+    bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
     {
         // 서명은 팩 전체가 아니라 색인 구역의 요약에 건다 — 블록 요약이 색인 안에 있어 페이로드도 묶인다. 서명 비용이 팩 크기와 무관하다.
         inOutManifest._indexSHA256Hex = PackPatchInternal::toHex( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );

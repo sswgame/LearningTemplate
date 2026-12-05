@@ -217,11 +217,6 @@ namespace sw
 
 namespace sw
 {
-    PackPatchSigner::~PackPatchSigner()
-    {
-        Memory::secureZero( _privateKeyPem.data(), _privateKeyPem.size() );
-    }
-
     string PackPatchBuilder::makePatchPackFileName( string_view build )
     {
         StringBuilder<constant::buffer::kMax128> builder;
@@ -338,7 +333,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackPatchBuilder.PatchPackNoIndexDigest", "Patch pack '%#' has no index digest to sign", packPath.str() );
                 return false;
             }
-            if ( PackPatchManifest::sign( *params._signer._pProvider, params._signer._privateKeyPem, *writeResult._indexDigest, manifest ) == false )
+            if ( PackPatchManifest::sign( *params._signer._pProvider, params._signer._privateKeyPem.reveal(), *writeResult._indexDigest, manifest ) == false )
                 return false;
         }
         const bool bWritten = FileUtil::writeFile( manifestPath, PackManifestXML::makeText( manifest ) ).has_value() &&

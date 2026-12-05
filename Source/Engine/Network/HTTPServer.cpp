@@ -92,7 +92,13 @@ namespace sw
             _onRequest.get()( ready._request, response );
         _handledCount.add();
         vector<uint8> bytes;
-        HTTPServerResponse::write( response, bytes );
+        if ( HTTPServerResponse::write( response, bytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "HTTPServer.ResponseHeaderRejected", "HTTP server: a response header has a line break or is not a token - answered 500 instead" );
+            HTTPServerResponse failure;
+            failure._statusCode = HTTPConstant::kStatusServerError;
+            (void)HTTPServerResponse::write( failure, bytes ); // 사용자 머리가 없어 늘 쓴다
+        }
         ScopedLock<mutex> lock{ _mutex };
         const auto        peerIt = _mapPeer.find( ready._handle.packed() );
         if ( peerIt == _mapPeer.end() )

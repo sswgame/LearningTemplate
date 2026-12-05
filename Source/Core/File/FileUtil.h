@@ -167,6 +167,12 @@ namespace sw
 
         /** @brief 비교 · 맵 키가 아니라 실제 경로를 만듭니다(링크 · `.` · `..` · 8.3 짧은 이름을 풀어서). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
+        /**
+         * @brief @p path 가 폴더 @p folder 아래(폴더 자신은 아니다)면 true 입니다. 둘 다 디스크에 있으면 링크를 푼 실제 경로로도 다시 본다.
+         * @details 파일 · 설정이 적은 이름으로 지우거나 읽어 올리는 곳이 대상을 허용한 폴더 안으로 가둘 때 쓴다(폴더 안 링크가 밖을 가리키는 경우까지).
+         *          없는 대상은 글 판정만 한다(읽기 · 지우기가 어차피 실패한다).
+         */
+        [[nodiscard]] static bool isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path );
 
         /**
          * @brief 문자열에서 디스크 경로(`AbsolutePath`)를 만드는 명시적 입구입니다 — 디스크 I/O(`exists` · `readTextFile` · `writeFile` …)는 이 형식만 받는다(R2).

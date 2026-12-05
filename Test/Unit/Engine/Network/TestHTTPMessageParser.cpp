@@ -222,11 +222,12 @@ SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
     SW_EXPECT_EQUAL( sw::string( "api.test" ), secure->getAddress()._host );
 
     SW_EXPECT_TRUE( sw::SecureURL::parseFromConfig( "https://api.test/v1" ).has_value() );
-    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000" } )
+    // 루프백 판정은 저장소 드라이버와 같은 `TransportSecurity::isLocalHost` 다. 대문자 호스트는 `HTTPAddress::parse` 가 소문자로 맞춘다.
+    for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000", "http://LOCALHOST:9000" } )
     {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pLoopback ).has_value(), pLoopback );
     }
-    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/" } )
+    for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/", "http://localhost.example/" } )
     {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pRemote ).has_value() == false, pRemote );
     }
@@ -380,14 +381,48 @@ SW_TEST_CASE( HTTPMessageParserTest, RequestIsWrittenIntoASecretBuffer )
     request._listHeader.push_back( sw::HTTPHeader{ "Host", "other.test" } );
     request._bodyBytes.append( "a=1" );
     sw::SecretBuffer bytes;
-    sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes );
+    SW_REQUIRE_TRUE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
     SW_EXPECT_EQUAL( sw::string( "POST /v1/token HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\nContent-Length: 3\r\nAuthorization: Bearer test-only-value\r\n\r\na=1" ),
                      sw::string( bytes.view() ) );
 
     sw::HTTPClientRequest next;
     next._url = sw::SecureURL::parse( "https://api.test/" ).value();
-    sw::HTTPClientRequest::write( next, next._url.getAddress(), bytes );
+    SW_REQUIRE_TRUE( sw::HTTPClientRequest::write( next, next._url.getAddress(), bytes ) );
     SW_EXPECT_EQUAL( sw::string( "GET / HTTP/1.1\r\nHost: api.test\r\nConnection: close\r\n\r\n" ), sw::string( bytes.view() ) );
+}
+
+/**
+ * @brief [HTTPMessageParserTest] 머리 · 주소에 CR LF 가 든 요청 · 응답은 쓰지 않는다. 응답 목록의 틀 머리(`Content-Length` · `Transfer-Encoding`)는 서버 것이 이긴다
+ * @details 변이: 바깥 값(토큰 · 영수증)이 머리 값에 실리면 `\r\n` 뒤로 다른 머리나 두 번째 요청이 끼어들었다(요청 분할 · 응답 분할).
+ */
+SW_TEST_CASE( HTTPMessageParserTest, LineBreaksInHeadersAndTargetsAreNotWritten )
+{
+    sw::HTTPClientRequest request;
+    request._url = sw::SecureURL::parse( "https://api.test/v1" ).value();
+    request._listHeader.push_back( sw::HTTPHeader{ "X-Token", "abc\r\nX-Admin: 1" } );
+    sw::SecretBuffer bytes;
+    SW_EXPECT_FALSE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
+    SW_EXPECT_TRUE( bytes.empty() );
+    request._listHeader.clear();
+    request._listHeader.push_back( sw::HTTPHeader{ "X-Bad Name", "v" } );
+    SW_EXPECT_FALSE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
+
+    sw::HTTPAddress address;
+    SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https://api.test/a\r\nX-Admin: 1", address ) );
+    SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https://api.test/a b", address ) );
+    SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https://api\r\n.test/", address ) );
+
+    sw::HTTPServerResponse response;
+    response._listHeader.push_back( sw::HTTPHeader{ "Set-Cookie", "a=1\r\nLocation: https://evil.test" } );
+    sw::vector<uint8> responseBytes;
+    SW_EXPECT_FALSE( sw::HTTPServerResponse::write( response, responseBytes ) );
+    response._listHeader.clear();
+    response._listHeader.push_back( sw::HTTPHeader{ "Transfer-Encoding", "chunked" } );
+    response._bodyBytes = { 'h', 'i' };
+    SW_REQUIRE_TRUE( sw::HTTPServerResponse::write( response, responseBytes ) );
+    const sw::string text( reinterpret_cast<const utf8*>( responseBytes.data() ), responseBytes.size() );
+    SW_EXPECT_TRUE( text.find( "Transfer-Encoding" ) == sw::string::npos );
+    SW_EXPECT_TRUE( text.find( "Content-Length: 2\r\n" ) != sw::string::npos );
 }
 
 /** @brief [HTTPMessageParserTest] 폼은 지우는 버퍼에 퍼센트 인코딩으로 바로 쓰이고(앞 값은 지운 뒤 바뀐다), Bearer 머리는 토큰을 값에 그대로 싣는다. 머리를 짧은 값으로 덮어도 앞 값이 이어 붙지 않는다 */

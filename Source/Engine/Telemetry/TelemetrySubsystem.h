@@ -296,6 +296,7 @@ namespace sw
         uint64 _completedJob                 SW_GUARDED_BY( _spoolMutex ); ///< 스풀 워커가 마친 마지막 일의 id
         uint32 _fileIndex                    SW_GUARDED_BY( _spoolMutex );
         uint32 _currentFileEvents            SW_GUARDED_BY( _spoolMutex );
+        uint8 _bUploadConsent                SW_GUARDED_BY( _spoolMutex ); ///< `_bConsent` 의 스풀 쪽 사본. 워커가 보내기 직전에 본다(워커는 `_mutex` 를 잡지 않는다)
         string _buildID                      SW_GUARDED_BY( _spoolMutex ); ///< 문맥 줄의 빌드 id(`refreshBuildID`). 게임 스레드가 쓰고 스풀 워커가 읽는다
         DedicatedWorker<TelemetrySpoolJob>   _spoolWorker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
 

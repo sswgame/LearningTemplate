@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -1108,9 +1109,11 @@ namespace sw
                 const string             scope = Internal::makeGrantScope( _request._accountID );
                 const NetIdempotencyKey& key   = _request._idempotencyKey;
                 vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, scope, key.getHigh(), key.getLow(), listReply );
+                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, scope, key.getHigh(), key.getLow(), computeGrantRequestHash( guildID ), listReply );
                 if ( found == ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Ok; // 이미 적용한 요청이다 — 기록은 성공만 남는다
+                    return ServiceStoreResult::Ok; // 이미 적용한 요청이다(기록은 성공만 남는다)
+                if ( found == ServiceStoreResult::Invalid )
+                    return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 같은 키로 다른 상대 · 자산 · 한도를 보냈다
                 if ( found != ServiceStoreResult::NotFound )
                     return ServiceStoreResult::Unavailable;
                 ServiceRecord            grantRecord;
@@ -1124,7 +1127,7 @@ namespace sw
                 {
                     if ( bExists ) // 이미 없어도 기록은 남긴다 — 회수의 재전송도 같은 답이다
                         transaction.erase( GuildLogic::getGrantTable(), recordKey.view(), grantRecord._version );
-                    return changeGrant( connection, transaction, scope );
+                    return changeGrant( connection, transaction, scope, guildID );
                 }
                 ServiceRecord targetMemberRecord;
                 GuildMember   targetMember;
@@ -1145,14 +1148,20 @@ namespace sw
                         return fail( SocialResult::StorageLimit ); // 쓰지 않는 허용을 거둔 뒤에 준다
                 }
                 transaction.put( GuildLogic::getGrantTable(), recordKey.view(), Internal::encodeGrant( _request._amount ), bExists ? grantRecord._version : ServiceRecord::kAbsentVersion );
-                return changeGrant( connection, transaction, scope );
+                return changeGrant( connection, transaction, scope, guildID );
+            }
+
+            /** @brief 허용 부여 · 회수 요청의 지문입니다. 멱등 기록이 같은 키의 다른 요청을 가린다. */
+            uint64 computeGrantRequestHash( uint64 guildID ) const
+            {
+                return Hasher{}.add( _request._operation ).add( guildID ).add( _request._targetID ).add( _request._assetID.getText(), TextCase::Exact ).add( _request._amount ).finish();
             }
 
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
-            ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope ) const
+            ServiceStoreResult changeGrant( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope, uint64 guildID ) const
             {
                 return ServiceIdempotency::commit( attempt, inoutTransaction, scope, _request._idempotencyKey.getHigh(), _request._idempotencyKey.getLow(),
-                                                   vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
+                                                   computeGrantRequestHash( guildID ), vector<uint8>{ static_cast<uint8>( SocialResult::Ok ) } );
             }
 
             /** @brief 성공한 뒤 멤버 목록을 읽습니다. 조회이면 정보로, 변경이면 알림 대상으로 씁니다. 창고 요청(이동 · 목록 · 허용)은 멤버 정보가 바뀌지 않으므로 읽지 않습니다. */

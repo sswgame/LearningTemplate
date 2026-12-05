@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
@@ -33,6 +34,18 @@ namespace sw
                 int64        _writeTicks{ 0 };
                 bool         _bFolder{ false };
             };
+
+            /**
+             * @brief `Saved` 아래 한 층 이상 아래의 폴더 @p relative 면 그 경로이고, 아니면 빈 값입니다: 빈 글 · 절대 경로 · `Saved` 밖으로 나가는 `..` · `Saved` 자신.
+             * @details 폴더가 있으면 링크를 푼 실제 경로로도 한 번 더 본다(링크로 밖을 가리키는 폴더). 없는 폴더는 지울 것도 없다.
+             */
+            static optional<AbsolutePath> resolveUnderSaved( const AbsolutePath& saved, string_view relative )
+            {
+                if ( relative.empty() || PathText::isAbsolutePath( relative ) )
+                    return nullopt;
+                const AbsolutePath joined = saved.join( relative );
+                return FileUtil::isPathUnderFolder( saved, joined ) ? optional<AbsolutePath>{ joined } : nullopt;
+            }
 
             /** @brief @p folder 바로 아래 항목을 새것부터 줄 세웁니다. */
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
@@ -80,14 +93,14 @@ namespace sw
 
     void SavedCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
     {
-        const bool bEmpty = _trashFolder.empty() || VectorUtil::containsIf( _listRule, []( const RetentionRule& rule )
-        { return rule._folder.empty(); } );
-        if ( bEmpty )
-        {
-            context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must not be empty" );
-            return;
-        }
-        return;
+        // 이 폴더들 아래를 옮기고 지운다. `Saved` 밖(절대 경로 · `..`)이나 `Saved` 자신을 가리키면 다른 산출물 · 사용자 파일을 지우므로 설정째 거절한다.
+        const AbsolutePath saved     = ProcessRoots::get()._saved;
+        const auto         isOutside = [&saved]( const string& folder )
+        { return SavedCleanupSubsystemInternal::resolveUnderSaved( saved, folder ).has_value() == false; };
+        const bool bOutside = isOutside( _trashFolder ) || VectorUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
+        { return isOutside( rule._folder ); } );
+        if ( bOutside )
+            context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must be a non-empty folder below Saved (no absolute path, no '..' out of Saved, not Saved itself)" );
     }
 
     void SavedCleanupSubsystem::run( const StopToken& stopToken )

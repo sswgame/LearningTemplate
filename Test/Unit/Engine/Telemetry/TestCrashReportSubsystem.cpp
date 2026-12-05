@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "Core/String/fixed_string.h"
 
+#include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Network/IHTTPClient.h"
+#include "Engine/Network/SecureURL.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
 
@@ -79,6 +83,40 @@ namespace
         {
             _listPayload.push_back( payload );
             return _result;
+        }
+    };
+
+    /** @brief 올리는 도중 게임 프로세스가 동의를 거두는 것을 흉내 내는 업로더입니다. 받는 쪽은 받았다(`Sent`). */
+    class LocalConsentUploader final : public ICrashReportUploader
+    {
+    public:
+        explicit LocalConsentUploader( CrashReportSubsystem& service )
+            : _pService{ &service }
+        {
+        }
+
+        TelemetryUploadResult upload( const CrashReportPayload& ) override
+        {
+            _pService->setConsent( CrashReportConsent::Local );
+            return TelemetryUploadResult::Sent;
+        }
+
+    private:
+        CrashReportSubsystem* _pService;
+    };
+
+    /** @brief 보낸 수만 세고 200 으로 답하는 창구입니다. */
+    class CountingHTTPClient final : public IHTTPClient
+    {
+    public:
+        int32 _sendCount{ 0 };
+
+        HTTPResponse send( const HTTPRequest& ) override
+        {
+            ++_sendCount;
+            HTTPResponse response;
+            response._status = 200;
+            return response;
         }
     };
 } // namespace
@@ -182,6 +220,76 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterStopsAtTheAttemptLimit )
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
     SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
     SW_EXPECT_EQUAL( _service.countPendingUploads(), 0u );
+}
+
+// 오용: 올리는 동안 게임 프로세스가 동의를 거두면(Local), 보고 프로세스가 결과를 쓰며 그 철회를 Sent 로 덮고 덤프를 지웠다.
+SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterKeepsAWithdrawalMadeDuringUpload )
+{
+    _service.setConsent( CrashReportConsent::Send );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+
+    LocalConsentUploader uploader( _service );
+    SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Local );
+    SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
+}
+
+// 오용: 매니페스트는 디스크의 글이라 `files[].name` 에 `..` 를 적으면 묶음 밖 파일을 읽어 올렸다. 묶기가 쓰는 이름이 아니면 묶음째 보내지 않는다.
+SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterRejectsFilesOutsideTheReportFolder )
+{
+    SW_EXPECT_LOG( "CrashReport.ManifestFileRejected" );
+    _service.setConsent( CrashReportConsent::Send );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    const AbsolutePath manifestPath = makeReportFile( "old", CrashReportSubsystem::kManifestFileName );
+    string             text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( manifestPath, text ).has_value() );
+    JSONDocument manifest;
+    SW_REQUIRE_TRUE( manifest.tryParse( text ) );
+    manifest.getRoot().get( "files" ).at( size_t{ 0 } ).set( "name" ).setString( "../../crash/App_old.txt" );
+    SW_REQUIRE_TRUE( manifest.saveToFile( manifestPath, 2 ) );
+
+    FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
+    SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
+    SW_EXPECT_TRUE( uploader._listPayload.empty() );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
+}
+
+// 오용: 못 읽은 파일을 빼고 올려 2xx 를 받으면 Sent 가 되어 덤프를 지웠다. 하나라도 못 읽으면 보내지 않고, 묶음을 그대로 둔 채 실패로 센다.
+SW_TEST_CASE_F( CrashReportSubsystemTest, UnreadableFileKeepsTheReportAndCountsAFailure )
+{
+    SW_EXPECT_LOG( "File.NotFound" );
+    SW_EXPECT_LOG( "CrashReportUploader.FileUnreadable" );
+    _service.setConsent( CrashReportConsent::Send );
+    placeCrash( "old" );
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeReportFile( "old", "crash.breadcrumbs.txt" ) ).has_value() );
+
+    CountingHTTPClient      client;
+    HTTPCrashReportUploader uploader( client, SecureURL::parse( "https://crash.example/upload" ).value() );
+    SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
+    SW_EXPECT_EQUAL( client._sendCount, 0 );
+    SW_EXPECT_EQUAL( readOnlyReport()._attempts, 1u );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
+    SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
+}
+
+// 오용: 컨텍스트 파일의 `LogFile` 은 지난 실행이 쓴 글이라 크래시 폴더 밖 파일을 가리킬 수 있고, 그 파일을 묶음에 복사해 올렸다.
+SW_TEST_CASE_F( CrashReportSubsystemTest, LogFileOutsideTheCrashFolderIsNotBundled )
+{
+    SW_EXPECT_LOG( "CrashReport.LogFileOutsideCrashFolder" );
+    const AbsolutePath outsideFolder = test::makeScratchPath( "outside" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( outsideFolder ).has_value() );
+    const AbsolutePath outsideFile = outsideFolder.join( "secret.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( outsideFile, "secret" ).has_value() );
+    StringBuilder<constant::buffer::kMax512> context;
+    context.appendFormat( "reason : boom\n%# : %#\n", CrashContextTable::kLogFileKey, outsideFile.str() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( _crashFolder.join( "crash_old.txt" ), context.view() ).has_value() );
+
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    SW_EXPECT_FALSE( FileUtil::exists( makeReportFile( "old", "last.log" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.txt" ) ) );
 }
 
 // 묶음은 상한까지만 남는다.

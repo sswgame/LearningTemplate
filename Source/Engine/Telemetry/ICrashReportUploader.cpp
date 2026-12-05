@@ -69,9 +69,13 @@ namespace sw
         request._body += "\r\n";
         for ( const AbsolutePath& path : payload._listFilePath )
         {
+            // 못 읽은 파일을 빼고 보내면 받는 쪽이 받아도 그 파일(덤프일 수 있다)은 가지 않았는데 묶음이 Sent 가 되어 덤프가 지워진다. 실패로 두고 다음에 다시 보낸다.
             vector<uint8> bytes;
             if ( FileUtil::readFile( path, bytes ).has_value() == false )
-                continue;
+            {
+                SW_LOG_WARNING_ID( "CrashReportUploader.FileUnreadable", "Crash report '%#': '%#' could not be read - not sent", payload._sessionID.c_str(), path.str() );
+                return TelemetryUploadResult::Failed;
+            }
             const string fileName{ PathText::getFileNamePart( path.str() ) };
             Internal::appendPartHeader( request._body, Internal::makeFieldName( fileName ), fileName, "application/octet-stream" );
             request._body.append( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );

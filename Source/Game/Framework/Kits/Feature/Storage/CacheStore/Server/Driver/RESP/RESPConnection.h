@@ -81,8 +81,8 @@ namespace sw
          * @param maxBackoff   이 연결이 닫힌 뒤 물러섬의 상한입니다.
          */
         [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, Duration maxBackoff );
-        /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. */
-        [[nodiscard]] bool canConnect() const { return _state == RESPConnectionState::Closed && _clock.now() >= _nextConnectTime; }
+        /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. AUTH 가 거절된 연결은 다시 잇지 않습니다(같은 비밀로는 또 거절되고, 시도마다 서버 쪽 인증 실패가 쌓인다). */
+        [[nodiscard]] bool canConnect() const { return _bAuthRejected == SW_FALSE && _state == RESPConnectionState::Closed && _clock.now() >= _nextConnectTime; }
         /** @brief 명령 하나를 보내고 답 태그를 큐에 넣습니다. 열리기 전이면 모아 둡니다. 닫힌 연결이면 false 를 반환합니다. */
         bool sendCommand( IStreamTransport& transport, const RESPCommand& command, const RESPCommandTag& tag );
         /** @brief 바로 끊고(RST) 기다리던 태그를 모두 실패로 처리합니다. 이 핸들의 늦은 콜백은 버립니다. */
@@ -102,8 +102,6 @@ namespace sw
         RESPConnectionState    getState() const { return _state; }
         StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
         int32                  getAwaitingCount() const { return static_cast<int32>( _listAwaitTag.size() ); }
-        /** @brief 마지막으로 열렸다가 닫힌 이유가 AUTH 거절이면 true 입니다. 이때는 다시 연결해도 소용이 없습니다. */
-        bool wasAuthRejected() const { return _bAuthRejected == SW_TRUE; }
 
     private:
         /** @brief 파서에서 값을 꺼내 태그와 짝짓습니다. 프레임이 깨졌거나 태그 없는 답이면 false 를 반환합니다. */
@@ -128,6 +126,6 @@ namespace sw
         RESPConnectionState          _state;
         uint8                        _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다
         uint8                        _bPushMode;
-        uint8                        _bAuthRejected;
+        uint8                        _bAuthRejected; ///< 한 번 서면 내려가지 않는다(`canConnect`)
     };
 } // namespace sw

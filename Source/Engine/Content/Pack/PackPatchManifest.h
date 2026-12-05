@@ -129,7 +129,7 @@ namespace sw
          * @param privateKeyPem 개인 키(PKCS#8 PEM) — 저장소에 두지 않고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다.
          * @return 줄바꿈이 든 필드가 있거나 · 서명에 실패하면 이유를 남기고 false 입니다. 팩 바이트를 받지 않는다 — 통째 읽기를 형식으로 막는다.
          */
-        [[nodiscard]] static bool sign( INetSecurityProvider& provider, const string& privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest );
+        [[nodiscard]] static bool sign( INetSecurityProvider& provider, string_view privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest );
 
         /**
          * @brief 목록의 서명을 확인하고 그 팩을 열 신뢰(@p outTrust, 서명된 색인 요약과 제공자)를 줍니다. 팩 바이트는 읽지 않는다. 색인은 마운트가 여는 핸들로 견준다.

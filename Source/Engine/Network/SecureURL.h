@@ -26,8 +26,14 @@ namespace sw
         /**
          * @brief `http(s)://호스트[:포트][/경로][?쿼리]` 를 나눕니다. 사용자 정보, 조각(`#`), 빈 호스트, 틀린 포트가 있으면 false 입니다. 방식은 대소문자를 가리지 않고 호스트는 소문자로 둡니다.
          * @details IPv6 호스트는 대괄호로 감싼다(`https://[2001:db8::1]:8443/`, RFC 3986) — 대괄호 없는 쌍점 여럿 · 닫지 않은 대괄호 · IPv6 가 아닌 대괄호 글은 false 다.
+         *          `isWritable` 이 아닌 주소(공백 · 제어 문자가 든 경로, 이름 글자가 아닌 호스트)도 false 다.
          */
         [[nodiscard]] static bool parse( string_view url, HTTPAddress& outAddress );
+        /**
+         * @brief 요청 줄 · `Host` 머리에 그대로 써도 되면 true 입니다: 경로에 공백 · 제어 문자(0x00~0x20, 0x7F)가 없고, 호스트가 영숫자 · `-` · `.` · `_` · (IPv6 의) `:` 뿐이다.
+         * @details 칸이 열려 있어 `parse` 뒤에 바뀔 수 있으므로 쓰는 쪽(`HTTPClientRequest::write`)이 한 번 더 본다. CR LF 가 지나가면 요청 줄 뒤에 머리나 두 번째 요청이 끼어든다.
+         */
+        [[nodiscard]] bool isWritable() const;
         /** @brief `Host` · `:authority` 머리의 글입니다 — IPv6 는 대괄호로 감싸고, 그 방식의 기본 포트면 포트를 뺍니다. */
         [[nodiscard]] string makeAuthority() const;
     };

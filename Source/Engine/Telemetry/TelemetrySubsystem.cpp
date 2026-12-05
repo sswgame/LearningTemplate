@@ -212,6 +212,7 @@ namespace sw
         , _completedJob{ 0 }
         , _fileIndex{ 0 }
         , _currentFileEvents{ 0 }
+        , _bUploadConsent{ SW_FALSE }
         , _buildID{}
         , _spoolWorker{}
     {
@@ -237,7 +238,8 @@ namespace sw
         {
             for ( const AbsolutePath& path : listFile )
             {
-                if ( Internal::isSpoolFile( path.str() ) )
+                // 폴더 안 링크가 밖 파일을 가리키면 이어 받지 않는다 — 올리기는 이 목록의 파일을 읽어 보낸다.
+                if ( Internal::isSpoolFile( path.str() ) && FileUtil::isPathUnderFolder( folderPath, path ) )
                     listLeftover.push_back( path );
             }
             VectorUtil::sort( listLeftover, Internal::SpoolFileLess{} );
@@ -270,6 +272,7 @@ namespace sw
         _fileIndex         = 0;
         _uploadBackoff.reset();
         _uploadRetryAtSeconds = 0.0;
+        _bUploadConsent       = SW_FALSE;
     }
 
     void TelemetrySubsystem::shutdown()
@@ -395,6 +398,11 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         const bool              bWasEnabled = _bConsent == SW_TRUE;
         _bConsent                           = bEnabled ? SW_TRUE : SW_FALSE;
+        {
+            // 앞서 넘긴 쓰기 일이 지우기보다 먼저 돌며 파일을 올리지 않게, 워커가 보는 사본을 일을 넘기기 전에 바꾼다.
+            ScopedLock<mutex> spoolLock{ _spoolMutex };
+            _bUploadConsent = _bConsent;
+        }
         if ( _bInitialized == SW_FALSE )
             return;
         if ( bEnabled == false )
@@ -859,10 +867,16 @@ namespace sw
                 _pUploadingWith = pUploader; // `releaseUploader` 가 이 보내기가 끝나길 기다린다
             }
             // 잠금 밖 — 파일 읽기와 보내기. 끝점이 느려도 게임 스레드는 기다리지 않는다(목록을 바꾸는 것은 이 스레드뿐이라 맨 앞 파일은 그대로다).
-            batch._sessionID             = _context->_sessionID;
-            const bool            bRead  = FileUtil::readTextFile( batch._filePath, batch._content ).has_value();
-            TelemetryUploadResult result = TelemetryUploadResult::Kept;
-            if ( bRead )
+            batch._sessionID               = _context->_sessionID;
+            const bool            bRead    = FileUtil::readTextFile( batch._filePath, batch._content ).has_value();
+            TelemetryUploadResult result   = TelemetryUploadResult::Kept;
+            bool                  bConsent = false;
+            {
+                // 읽는 동안 동의를 거뒀을 수 있다 — 보내기 직전에 다시 본다. 거뒀으면 보내지 않고 두고(Kept), 뒤에 선 지우기 일이 지운다.
+                ScopedLock<mutex> spoolLock{ _spoolMutex };
+                bConsent = _bUploadConsent == SW_TRUE;
+            }
+            if ( bRead && bConsent )
             {
                 const uint32 lineCount = StringUtil::countChar( batch._content, '\n' );
                 batch._eventCount      = lineCount > 0 ? lineCount - 1 : 0; // 첫 줄은 문맥

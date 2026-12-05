@@ -4,6 +4,7 @@
 #include "Core/Process/Process.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -58,6 +59,32 @@ SW_TEST_CASE( SecretValueTest, TextFormatsNeverCarryTheValue )
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &restored }, SecretText::StaticType()->_name, kSecretRedactedText,
                                                       SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
     SW_EXPECT_TRUE( restored.empty() );
+}
+
+/**
+ * @brief [SecretValueTest] 글에 비밀 원문이 적혀 있으면 읽지 못한 칸(orphan)이 되지만, orphan 글에는 원문 대신 가린 글이 남는다
+ * @details 변이: orphan 이 원문을 그대로 들어 `Serialization.OrphanValue` 오류 로그 · 다시 쓰기로 비밀이 나갔다.
+ */
+SW_TEST_CASE( SecretValueTest, UnreadableSecretOrphanCarriesNoValue )
+{
+    const SecretValueSample sample = makeSample();
+    const expected<string>  json   = JSONSerializer::serialize( &sample, *SecretValueSample::StaticType() );
+    SW_REQUIRE_TRUE( json.has_value() );
+    const string_view whole( *json );
+    const size_t      redacted = whole.find( kSecretRedactedText );
+    SW_REQUIRE_TRUE( redacted != string_view::npos );
+    string text( whole.substr( 0, redacted ) );
+    text += "hunter2-plain";
+    text += whole.substr( redacted + string_view( kSecretRedactedText ).size() );
+
+    SecretValueSample         read;
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), text, SerializeReadParams::soft( listOrphan ) );
+    SW_REQUIRE_TRUE( listOrphan.empty() == false );
+    for ( const SchemaOrphanValue& orphan : listOrphan )
+    {
+        SW_EXPECT_TRUE( orphan._text.find( "hunter2" ) == string::npos );
+    }
 }
 
 /** @brief [SecretValueTest] 바이너리와 고정 배치는 값을 그대로 왕복한다 */

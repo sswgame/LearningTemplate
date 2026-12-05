@@ -11,9 +11,9 @@ using namespace sw;
 SW_TEST_CASE( CacheEndpointTest, AddressOnlyUsesDefaults )
 {
     CacheEndpoint endpoint;
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7", endpoint ).has_value() );
-    SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 10, 0, 0, 7, CacheEndpoint::kDefaultRESPPort ) );
-    SW_EXPECT_EQUAL( string( "10.0.0.7" ), endpoint._host );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "127.0.0.7", endpoint ).has_value() );
+    SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 127, 0, 0, 7, CacheEndpoint::kDefaultRESPPort ) );
+    SW_EXPECT_EQUAL( string( "127.0.0.7" ), endpoint._host );
     SW_EXPECT_TRUE( endpoint._bTLS == SW_FALSE );
     SW_EXPECT_TRUE( CacheEndpoint{}._timeout == endpoint._timeout );
 }
@@ -22,14 +22,15 @@ SW_TEST_CASE( CacheEndpointTest, AddressOnlyUsesDefaults )
 SW_TEST_CASE( CacheEndpointTest, ReadsEveryArgumentAndStartsClean )
 {
     CacheEndpoint endpoint;
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix=game1:&timeoutMs=500&tls=1&ca=Certificates/cache.pem", endpoint ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix=game1:&timeoutMs=500&tls=1&ca=Certificates/cache.pem&user=game", endpoint ).has_value() );
     SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 10, 0, 0, 7, 7000 ) );
     SW_EXPECT_EQUAL( string( "game1:" ), endpoint._keyPrefix );
     SW_EXPECT_TRUE( endpoint._timeout == Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( endpoint._bTLS == SW_TRUE );
     SW_EXPECT_EQUAL( string( "Certificates/cache.pem" ), endpoint._trustFile );
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.8:7001", endpoint ).has_value() );
-    SW_EXPECT_TRUE( endpoint._keyPrefix.empty() && endpoint._trustFile.empty() );
+    SW_EXPECT_EQUAL( string( "game" ), endpoint._userName );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "127.0.0.1:7001", endpoint ).has_value() );
+    SW_EXPECT_TRUE( endpoint._keyPrefix.empty() && endpoint._trustFile.empty() && endpoint._userName.empty() );
     SW_EXPECT_TRUE( endpoint._bTLS == SW_FALSE );
 }
 
@@ -46,7 +47,17 @@ SW_TEST_CASE( CacheEndpointTest, RejectsBrokenEndpoints )
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeoutMs=-1", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeoutMs=soon", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix", endpoint ).has_value() );
-    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?user=admin", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?password=admin", endpoint ).has_value() );
+}
+
+/** @brief [CacheEndpointTest] 이 기계 밖 host 는 TLS 없이 받지 않는다. 평문 AUTH 가 망에 비밀번호를 싣는다(Postgres 의 verify-full 과 같은 판정) */
+SW_TEST_CASE( CacheEndpointTest, RemoteHostNeedsTLS )
+{
+    CacheEndpoint endpoint;
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "[a::1]:7000?tls=0", endpoint ).has_value() );
+    SW_EXPECT_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?tls=1", endpoint ).has_value() );
+    SW_EXPECT_TRUE( CacheEndpoint::parseEndpoint( "[::1]:7000", endpoint ).has_value() );
 }
 
 /** @brief [CacheEndpointTest] IPv6 주소는 대괄호 없이 호스트(TLS 서버 이름)가 되고 포트는 대괄호 뒤에서만 읽는다 */
@@ -56,10 +67,10 @@ SW_TEST_CASE( CacheEndpointTest, ReadsIpv6Addresses )
     SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[2001:db8::7]:7000?tls=1", endpoint ).has_value() );
     SW_EXPECT_EQUAL( string( "2001:db8::7" ), endpoint._host );
     SW_EXPECT_TRUE( endpoint._address._port == 7000 && endpoint._bTLS == SW_TRUE );
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[2001:db8::7]", endpoint ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[2001:db8::7]?tls=1", endpoint ).has_value() );
     SW_EXPECT_EQUAL( string( "2001:db8::7" ), endpoint._host );
     SW_EXPECT_TRUE( endpoint._address._port == CacheEndpoint::kDefaultRESPPort );
-    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "2001:db8::7", endpoint ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "2001:db8::7?tls=1", endpoint ).has_value() );
     SW_EXPECT_EQUAL( string( "2001:db8::7" ), endpoint._host );
     SW_EXPECT_TRUE( endpoint._address._port == CacheEndpoint::kDefaultRESPPort );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "[2001:db8::7", endpoint ).has_value() );

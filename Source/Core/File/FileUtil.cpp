@@ -790,6 +790,15 @@ namespace sw
         return PlatformFileSystem::makeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
     }
 
+    bool FileUtil::isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path )
+    {
+        if ( folder.empty() || path.empty() || PathText::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
+            return false;
+        const optional<AbsolutePath> realFolder = makeCanonicalPath( folder );
+        const optional<AbsolutePath> realPath   = makeCanonicalPath( path );
+        return realFolder.has_value() == false || realPath.has_value() == false || PathText::isPathUnderRoot( realFolder->str(), realPath->str(), RootInclusion::ExcludeRoot );
+    }
+
     expected<void> FileUtil::ensureFolderExists( const AbsolutePath& folderPath )
     {
         if ( folderPath.empty() || isFolder( folderPath ) )
