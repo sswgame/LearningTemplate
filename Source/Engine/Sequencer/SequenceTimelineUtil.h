@@ -48,16 +48,17 @@ namespace sw
 {
     /**
      * @brief 시퀀스 카메라 신호 하나입니다. 항목은 신호를 낸 순간의 사본이라 에셋이 바뀌어도 유효합니다.
-     * @details 프레임 단위 값만 타임라인이 채우고, 초 단위 값(`_secondsUntil`, `_durationSeconds`)과 대상(`_target`)은 재생 빠르기와 바인딩을 아는 `SequencePlayerComponent` 가 채운다.
+     * @details 프레임 단위 값만 타임라인이 채우고, 초 단위 값(`_secondsUntil`, `_durationSeconds`, 컷 바뀜의 `_blendSeconds`)과 대상(`_target`)은 재생 빠르기와 바인딩을 아는
+     *          `SequencePlayerComponent` 가 채운다. 프레임에서 바꾼 초 칸은 모두 벽시계 초다(`SequenceTimelineUtil::toWallSeconds` — 2 배속이면 반).
      */
     struct SequenceCameraSignal
     {
         SequenceTrackItem        _item{};                               ///< 그 컷 · 흔들림 항목(끝 신호는 덮던 마지막 컷)
         GameObjectHandle         _target{};                             ///< 항목의 바인딩이 묶인 오브젝트(컷 카메라 · 흔들 카메라). 묶이지 않았으면 무효다
         int32                    _framesUntil{ 0 };                     ///< 대기 뷰: 컷 시작까지 남은 프레임
-        float32                  _secondsUntil{ 0.0f };                 ///< 대기 뷰: 컷 시작까지 남은 시간(초)
-        Duration                 _durationSeconds{};                    ///< 흔들림: 구간 길이
-        Duration                 _blendSeconds{};                       ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 에서 플레이어가 채운다)
+        float32                  _secondsUntil{ 0.0f };                 ///< 대기 뷰: 컷 시작까지 남은 벽시계 초
+        Duration                 _durationSeconds{};                    ///< 흔들림: 구간 길이(벽시계 초)
+        Duration                 _blendSeconds{};                       ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 를 플레이어가 벽시계 초로 바꾼다)
         int32                    _blendFrames{ 0 };                     ///< 컷 바뀜: 앞 컷에서 섞는 프레임(그 컷의 Ease In, 역방향이면 Ease Out). 0 이면 끊는다
         BlendCurve               _blendCurve{ BlendCurve::SmoothStep }; ///< 컷 바뀜: 섞는 곡선(그 컷의 이징 곡선)
         SequenceCameraSignalKind _kind{ SequenceCameraSignalKind::CutBegin };
@@ -123,7 +124,7 @@ namespace sw
      */
     struct SW_API SequenceRestoreEntry
     {
-        float32                _arrValue[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`)
+        float64                _arrValue[kSequenceMaxChannelCount]; ///< 키 트랙: 채널 순서의 값(`SequenceTimelineUtil::readTrackValues`). 프로퍼티 트랙의 int64 · float64 값을 반올림 없이 되돌리려고 float64 다
         uint32                 _sourceIndex;                        ///< 항목 또는 키 트랙 번호
         uint8                  _bFromTrack : 1;                     ///< 참이면 키 트랙, 거짓이면 항목
         uint8                  _bActive    : 1;                     ///< 항목: 재생 전 활성 상태
@@ -180,9 +181,12 @@ namespace sw
         const SequenceTrackItem* _pItem{ nullptr };
         GameObject*              _pTarget{ nullptr };
         SequenceSpanState*       _pState{ nullptr };
-        float32                  _framesPerSecond{ 30.0f };
-        float32                  _playRate{ 1.0f }; ///< 재생 속도의 크기 — 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ 속도
+        float32                  _framesPerSecond;
+        float32                  _playRate; ///< 재생 속도(부호는 방향). 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ |속도| 다(`SequenceTimelineUtil::toWallSeconds`)
         int32                    _frame{ 0 };
+
+        /** @brief fps 와 속도는 기본값 없이 받는다. 플레이어(`SequencePlayer::setFramesPerSecond` · `setPlayRate`)가 0 이하를 거절하므로 여기 오는 값은 fps > 0, 속도 ≠ 0 이다(단언). */
+        SequenceSpanContext( float32 framesPerSecond, float32 playRate );
     };
 
     /** @brief 구간 종류의 동작 — 들어갈 때, 머무는 프레임마다, 나갈 때(멈춤 · 되감기 포함)입니다. 없는 단계는 nullptr 입니다. 종류 표의 줄이 가리킨다(`SequenceItemKindInfo::_pSpanHandler`). */
@@ -229,12 +233,13 @@ namespace sw
         [[nodiscard]] static bool findTrackProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, const PropertyInfo*& pOutProperty );
         /**
          * @brief 키 트랙 대상의 지금 값을 채널 순서로 읽습니다(트랜스폼은 로컬 이동, 회전(라디안), 크기이고, 리그 슬롯은 가중치, 프로퍼티는 그 값, 렌즈는 화각 · 초점 · 조리개 · 시프트입니다).
-         * @details 에디터의 키 찍기(지금 상태를 키로)와 재생 전 상태 기억(`captureRestoreState`)이 같은 읽기를 쓴다.
+         * @details 에디터의 키 찍기(지금 상태를 키로)와 재생 전 상태 기억(`captureRestoreState`)이 같은 읽기를 쓴다. 값은 float64 다 — 프로퍼티(int32 · int64 · float64)를
+         *          되돌릴 때 float32 로 줄이면 2^24 위 정수가 반올림된다. 키는 float32 라 키를 찍는 쪽이 줄인다.
          * @return 대상, 컴포넌트, 숫자 프로퍼티를 찾지 못하거나 @p valueCapacity 가 채널 수보다 작으면 false 입니다.
          */
-        [[nodiscard]] static bool readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float32* pOutArrValue, uint32 valueCapacity );
+        [[nodiscard]] static bool readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity );
         /** @brief `readTrackValues` 가 읽은 값을 대상에 그대로 씁니다(되돌리기). 채널 수는 트랙 종류입니다. 대상 · 컴포넌트가 없으면 아무것도 하지 않습니다. */
-        static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float32* pArrValue );
+        static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue );
         /**
          * @brief 리그 슬롯 트랙의 @p frame 가중치입니다(0..1 로 자른다). 키가 없으면 1(슬롯을 정하지 않은 것과 같다)입니다.
          * @details 언리얼 Control Rig 트랙의 가중치 커브, 유니티 Animation Rigging 의 Rig Weight 키에 해당한다.
@@ -259,7 +264,13 @@ namespace sw
         static void applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond, float32 playRate,
                                 vector<SequenceSpanState>& inoutListSpan, vector<const SequenceTrackItem*>* pOutListEntered = nullptr );
         /** @brief 들어가 있는 구간을 모두 나가고 목록을 비웁니다(멈춤 · 씬 나감 — 소리를 멈추고 애니메이션 덮어쓰기를 끈다). */
-        static void releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, vector<SequenceSpanState>& inoutListSpan );
+        static void releaseSpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, float32 framesPerSecond, float32 playRate,
+                                  vector<SequenceSpanState>& inoutListSpan );
+        /**
+         * @brief 시퀀스 @p frames 프레임이 벽시계로 걸리는 시간입니다(÷ fps ÷ |속도|). 2 배속이면 반이다.
+         * @details 자막이 보이는 시간과 카메라 신호의 초 칸(대기 뷰까지 남은 시간 · 흔들림 길이 · 컷 사이 섞임)이 모두 이 한 식으로 바꾼다. fps > 0, 속도 ≠ 0 이어야 한다(단언).
+         */
+        [[nodiscard]] static Duration toWallSeconds( int32 frames, float32 framesPerSecond, float32 playRate );
         /** @brief 재생 전 상태(클립 대상의 활성 · 키 트랙 대상의 값)를 @p outListRestore 에 채웁니다(`SequenceFinishPolicy::RestoreState`). 묶이지 않은 대상은 건너뛴다. */
         static void captureRestoreState( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<SequenceRestoreEntry>& outListRestore );
         /** @brief `captureRestoreState` 가 기억한 상태로 대상을 되돌립니다(기억한 순서의 반대로 — 같은 대상의 두 기록은 처음 값이 남는다). */

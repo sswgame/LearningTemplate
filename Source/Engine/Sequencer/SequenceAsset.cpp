@@ -14,6 +14,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -95,13 +96,55 @@ namespace sw
 
         static_assert( isTrackKindTableOrdered(), "kArrSequenceTrackKindInfo must be ordered by SequenceTrackKind with 1..kSequenceMaxChannelCount channels" );
 
-        /** @brief 프레임 번호가 `kSequenceFrameLimit` 밖이면 오류를 적습니다(@p pWhat 은 칸 이름). */
-        void validateFrameLimit( float64 frame, ValidationContext& context, const utf8* pWhat )
+        /** @brief 프레임 번호가 `kSequenceFrameLimit` 밖이면 오류를 적고 false 입니다(@p pWhat 은 칸 이름). */
+        bool validateFrameLimit( float64 frame, ValidationContext& context, const utf8* pWhat )
         {
             const float64 limit = static_cast<float64>( kSequenceFrameLimit );
             if ( -limit <= frame && frame <= limit )
-                return;
+                return true;
             context.addError( "Sequence.FrameOutOfRange", "%# %# is outside +-%# frames", pWhat, frame, kSequenceFrameLimit );
+            return false;
+        }
+
+        /** @brief 목록 @p pWhat 의 수가 상한을 넘으면 오류를 적고 false 입니다. */
+        bool validateCount( size_t count, uint32 limit, ValidationContext& context, const utf8* pWhat )
+        {
+            if ( count <= limit )
+                return true;
+            context.addError( "Sequence.TooManyEntries", "%# has %# entries - at most %#", pWhat, count, limit );
+            return false;
+        }
+
+        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 보고, 있는 id 를 @p outSetID 에 채웁니다. 항목 · 트랙의 바인딩 검사가 이 집합을 본다(항목마다 표를 훑지 않는다). */
+        void validateBindings( const SequenceAsset& asset, ValidationContext& context, unordered_set<uint32>& outSetID )
+        {
+            for ( const SequenceBinding& binding : asset._listBinding )
+            {
+                if ( binding._id == kSequenceNoBinding || binding._id >= asset._nextBindingID )
+                    context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, asset._nextBindingID );
+                if ( outSetID.insert( binding._id ).second == false )
+                    context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
+            }
+        }
+
+        /** @brief 항목 하나의 구간을 봅니다. 한도 밖 · 거꾸로인 구간은 그 뒤 검사의 뺄셈을 믿을 수 없어 거기서 멈춘다. */
+        void validateItemFrames( const SequenceAsset& asset, const SequenceTrackItem& item, ValidationContext& context )
+        {
+            const bool bStartInLimit = validateFrameLimit( item._start, context, "_start" );
+            const bool bEndInLimit   = validateFrameLimit( item._end, context, "_end" );
+            if ( bStartInLimit == false || bEndInLimit == false )
+                return;
+            // 거꾸로인 구간은 어느 프레임도 덮지 않아 조용히 사라지고, 자막 길이가 0 이하가 된다.
+            if ( item._end < item._start )
+            {
+                context.addError( "Sequence.ItemFrameOrder", "item '%#' _end %# is before _start %#", item._name, item._end, item._start );
+                return;
+            }
+            if ( item._start < asset._frameMin || item._end > asset._frameMax )
+                context.addError( "Sequence.ItemOutsideSequence", "item '%#' span %#..%# is outside the sequence %#..%#", item._name, item._start, item._end, asset._frameMin, asset._frameMax );
+            const int32 spanFrames = item._end - item._start;
+            if ( item._easeInFrames > spanFrames || item._easeOutFrames > spanFrames )
+                context.addError( "Sequence.ItemEaseTooLong", "item '%#' ease in %# / ease out %# frames is longer than its span of %# frames", item._name, item._easeInFrames, item._easeOutFrames, spanFrames );
         }
 
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꾼다). */
@@ -167,31 +210,27 @@ namespace sw
         return true;
     }
 
-    void SequenceAsset::validateBindings( ValidationContext& context ) const
-    {
-        unordered_set<uint32> setID;
-        for ( const SequenceBinding& binding : _listBinding )
-        {
-            if ( binding._id == kSequenceNoBinding || binding._id >= _nextBindingID )
-                context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, _nextBindingID );
-            if ( setID.insert( binding._id ).second == false )
-                context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
-        }
-    }
-
     void SequenceAsset::validate( ValidationContext& context ) const
     {
+        // 상한을 넘는 파일은 아래의 항목 · 트랙 검사까지 가지 않는다.
+        const bool bBindingsFit = validateCount( _listBinding.size(), kSequenceMaxBindings, context, "_listBinding" );
+        const bool bItemsFit    = validateCount( _listItem.size(), kSequenceMaxItems, context, "_listItem" );
+        const bool bTracksFit   = validateCount( _listTrack.size(), kSequenceMaxTracks, context, "_listTrack" );
+        if ( bBindingsFit == false || bItemsFit == false || bTracksFit == false )
+            return;
         // 프레임 번호는 `kSequenceFrameLimit` 안이어야 아래의 `+ 1` 과 재생 · 타임라인 쪽의 뺄셈들이 넘치지 않는다.
         validateFrameLimit( _frameMin, context, "_frameMin" );
         validateFrameLimit( _frameMax, context, "_frameMax" );
         validateFrameLimit( _cameraPrerollFrames, context, "_cameraPrerollFrames" );
-        validateBindings( context );
+        unordered_set<uint32> setBindingID;
+        validateBindings( *this, context, setBindingID );
         if ( _frameMax <= _frameMin )
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
+        const auto isKnownBinding = [&setBindingID]( uint32 bindingID )
+        { return setBindingID.find( bindingID ) != setBindingID.end(); };
         for ( const SequenceTrackItem& item : _listItem )
         {
-            validateFrameLimit( item._start, context, "_start" );
-            validateFrameLimit( item._end, context, "_end" );
+            validateItemFrames( *this, item, context );
             validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
             if ( item._prerollFrames < SequenceTrackItem::kUseSequencePreroll )
                 context.addError( "SequenceAsset.SequenceItemPrerollFramesMust", "item '%#' _prerollFrames %# must be 0 or more (-1: the sequence value)", item._name, item._prerollFrames );
@@ -215,7 +254,7 @@ namespace sw
                     break;
                 }
             }
-            if ( item._binding != kSequenceNoBinding && findBinding( item._binding ) == nullptr )
+            if ( item._binding != kSequenceNoBinding && isKnownBinding( item._binding ) == false )
                 context.addError( "SequenceAsset.ItemBindingUnknown", "item '%#' refers to binding %# that the sequence does not have", item._name, item._binding );
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
@@ -233,13 +272,26 @@ namespace sw
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
             if ( channelCount == 0 || track._listChannel.size() != channelCount )
                 context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its kind, has %#", track._name, channelCount, track._listChannel.size() );
-            if ( findBinding( track._binding ) == nullptr )
+            if ( track._binding == kSequenceNoBinding || isKnownBinding( track._binding ) == false )
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
             for ( const FloatCurve& channel : track._listChannel )
             {
+                if ( validateCount( channel._listKey.size(), kSequenceMaxKeysPerChannel, context, "channel _listKey" ) == false )
+                    continue;
                 for ( const FloatCurveKey& key : channel._listKey )
                 {
                     validateFrameLimit( static_cast<float64>( key._time ), context, "key _time" );
+                }
+            }
+            // 화각 키는 카메라가 받는 범위 안이어야 한다 — 밖이면 재생 중에 카메라가 그 키를 거절해 화면이 키를 따르지 않는다.
+            if ( track._kind == SequenceTrackKind::CameraLens && track._listChannel.empty() == false )
+            {
+                for ( const FloatCurveKey& key : track._listChannel[0]._listKey )
+                {
+                    if ( CameraComponent::isFieldOfViewYInRange( key._value ) )
+                        continue;
+                    context.addError( "Sequence.LensFieldOfViewRange", "track '%#' field of view key %# at frame %# is outside %#..%# radians", track._name, key._value, key._time, CameraComponent::kMinFOVY,
+                                      CameraComponent::kMaxFOVY );
                 }
             }
         }
@@ -269,22 +321,22 @@ namespace sw
         return SequenceItemFieldIssue::None;
     }
 
-    float32 SequenceTrackItem::computeEaseWeight( float32 frame ) const
+    float32 SequenceTrackItem::computeEaseWeight( int32 frame ) const
     {
-        if ( frame < static_cast<float32>( _start ) || frame > static_cast<float32>( _end ) )
+        if ( containsFrame( frame ) == false )
             return 0.0f;
         float32 weight = 1.0f;
         if ( _easeInFrames > 0 )
         {
             BlendCurveDef curveDef{};
             curveDef._curve = _easeInCurve;
-            weight *= curveDef.evaluateWeight( ( frame - static_cast<float32>( _start ) ) / static_cast<float32>( _easeInFrames ) );
+            weight *= curveDef.evaluateWeight( static_cast<float32>( frame - _start ) / static_cast<float32>( _easeInFrames ) );
         }
         if ( _easeOutFrames > 0 )
         {
             BlendCurveDef curveDef{};
             curveDef._curve = _easeOutCurve;
-            weight *= curveDef.evaluateWeight( ( static_cast<float32>( _end ) - frame ) / static_cast<float32>( _easeOutFrames ) );
+            weight *= curveDef.evaluateWeight( static_cast<float32>( _end - frame ) / static_cast<float32>( _easeOutFrames ) );
         }
         return weight;
     }
@@ -442,7 +494,7 @@ namespace sw
         for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemKindInfo* pInfo            = findItemKindInfo( item._kind );
-            const bool                  bNotCuttingFrame = pInfo == nullptr || pInfo->_bCutsCamera == false || frame < item._start || item._end < frame;
+            const bool                  bNotCuttingFrame = pInfo == nullptr || pInfo->_bCutsCamera == false || item.containsFrame( frame ) == false;
             if ( bNotCuttingFrame )
                 continue;
             if ( pCut == nullptr || item._start >= pCut->_start )
@@ -461,7 +513,7 @@ namespace sw
         outListItem.clear();
         for ( const SequenceTrackItem& item : _listItem )
         {
-            if ( item._start <= frame && frame <= item._end )
+            if ( item.containsFrame( frame ) )
                 outListItem.push_back( &item );
         }
     }
@@ -493,15 +545,15 @@ namespace sw
             _listChannel.resize( channelCount );
     }
 
-    void SequenceKeyTrack::setKey( float32 frame, const float32* pArrValue, uint32 valueCount )
+    bool SequenceKeyTrack::setKey( float32 frame, span<const float32> values )
     {
-        if ( pArrValue == nullptr )
-            return;
-        const uint32 channelCount = static_cast<uint32>( _listChannel.size() );
-        for ( uint32 channelIndex = 0; channelIndex < channelCount && channelIndex < valueCount; ++channelIndex )
+        if ( values.size() != _listChannel.size() )
+            return false;
+        for ( size_t channelIndex = 0; channelIndex < values.size(); ++channelIndex )
         {
-            setCurveKey( _listChannel[channelIndex], frame, pArrValue[channelIndex] );
+            setCurveKey( _listChannel[channelIndex], frame, values[channelIndex] );
         }
+        return true;
     }
 
     bool SequenceKeyTrack::setChannelKey( uint32 channelIndex, float32 frame, float32 value )
@@ -606,16 +658,6 @@ namespace sw
     {
         struct SequenceSpanTracksInternal
         {
-            /** @brief 문맥에 프레임 속도가 없을 때 쓰는 값입니다. */
-            static constexpr float32 kFallbackFramesPerSecond = 30.0f;
-
-            /** @brief 항목 구간의 길이입니다. 끝 프레임도 구간이라 하나를 더한다. */
-            static Duration computeSpanSeconds( const SequenceSpanContext& context )
-            {
-                const float32 fps = context._framesPerSecond > 0.0f ? context._framesPerSecond : kFallbackFramesPerSecond;
-                return Duration::fromSeconds( static_cast<float32>( context._pItem->_end - context._pItem->_start + 1 ) / fps );
-            }
-
             static SkeletalAnimatorComponent* findAnimator( const SequenceSpanContext& context )
             {
                 return context._pTarget != nullptr ? context._pTarget->getComponent<SkeletalAnimatorComponent>() : nullptr;
@@ -647,10 +689,10 @@ namespace sw
                 SkeletalAnimatorComponent* pAnimator = findAnimator( context );
                 if ( pAnimator == nullptr || context._pState->_clip == nullptr )
                     return;
-                const float32 fps  = context._framesPerSecond > 0.0f ? context._framesPerSecond : kFallbackFramesPerSecond;
-                const float32 time = static_cast<float32>( context._frame - context._pItem->_start ) / fps;
-                // 섞임(Ease In · Out)이 세기를 구간 머리 · 꼬리에서 올리고 내린다 — 프레임의 값이라 역재생도 같다.
-                const float32 easeWeight = context._pItem->computeEaseWeight( static_cast<float32>( context._frame ) );
+                // 클립 시각은 시퀀스 초다(재생 속도는 프레임 진행이 이미 반영했다).
+                const float32 time = static_cast<float32>( context._frame - context._pItem->_start ) / context._framesPerSecond;
+                // 섞임(Ease In · Out)이 세기를 구간 머리 · 꼬리에서 올리고 내린다. 프레임의 값이라 역재생도 같다.
+                const float32 easeWeight = context._pItem->computeEaseWeight( context._frame );
                 pAnimator->setSequencerOverride( context._pState->_overrideID, context._pState->_clip, time, MathUtil::saturate( context._pItem->_amplitude ) * easeWeight );
             }
 
@@ -703,8 +745,9 @@ namespace sw
                 // 화자는 바인딩의 표시 이름(현지화 키 또는 글)이다 — 씬 오브젝트 이름은 찾기 · 표시에 쓰지 않는다. 바인딩이 없으면 화자 없는 줄이다.
                 const SequenceBinding* pBinding = context._pAsset != nullptr ? context._pAsset->findBinding( context._pItem->_binding ) : nullptr;
                 const string           speaker  = pBinding != nullptr && pBinding->_name.empty() == false ? LocalizedMessage( pBinding->_name ).str() : string{};
-                // 보이는 시간은 벽시계다 — 2 배속이면 구간이 반 시간에 지나간다(속도 0 은 플레이어가 거절한다).
-                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, computeSpanSeconds( context ).scaledBy( 1.0 / static_cast<float64>( MathUtil::abs( context._playRate ) ) ) );
+                // 보이는 시간은 벽시계다. 2 배속이면 구간이 반 시간에 지나간다.
+                const Duration shownTime         = SequenceTimelineUtil::toWallSeconds( context._pItem->getFrameCount(), context._framesPerSecond, context._playRate );
+                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, shownTime );
             }
 
             static void leaveSubtitle( const SequenceSpanContext& context )

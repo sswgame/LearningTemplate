@@ -294,7 +294,7 @@ SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
     SW_EXPECT_TRUE( listSpan[0]._bInside == SW_TRUE );
     SequenceTimelineUtil::applySpans( &manager, asset, view, 8, 30.0f, 1.0f, listSpan );
     SW_EXPECT_TRUE( listSpan[0]._bInside == SW_FALSE );
-    SequenceTimelineUtil::releaseSpans( &manager, asset, view, 30.0f, listSpan );
+    SequenceTimelineUtil::releaseSpans( &manager, asset, view, 30.0f, 1.0f, listSpan );
     SW_EXPECT_TRUE( listSpan.empty() );
 }
 
@@ -741,15 +741,80 @@ SW_TEST_CASE( SequencePlaybackTest, SectionEaseWeightRisesAndFalls )
     item._easeOutFrames = 2;
     item._easeInCurve   = BlendCurve::Linear;
     item._easeOutCurve  = BlendCurve::Linear;
-    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 0.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 2.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, item.computeEaseWeight( 5.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 9.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 10.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 11.0f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 0 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 2 ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, item.computeEaseWeight( 5 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 9 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 10 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, item.computeEaseWeight( 11 ), 1e-6f );
     item._easeInCurve = BlendCurve::SmoothStep;
-    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 2.0f ), 1e-6f );
-    SW_EXPECT_NEAR( 0.15625f, item.computeEaseWeight( 1.0f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, item.computeEaseWeight( 2 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.15625f, item.computeEaseWeight( 1 ), 1e-6f );
+}
+
+/** @brief [SequencePlaybackTest] 프레임 → 벽시계 초는 한 식이다(÷ fps ÷ |속도|) — 2 배속이면 자막 · 흔들림 · 대기 뷰 · 컷 섞임이 모두 반 시간이다 */
+SW_TEST_CASE( SequencePlaybackTest, WallSecondsDivideByTheRateMagnitude )
+{
+    SW_EXPECT_NEAR( 1.0, SequenceTimelineUtil::toWallSeconds( 30, 30.0f, 1.0f ).toSeconds(), 1e-6 );
+    SW_EXPECT_NEAR( 0.5, SequenceTimelineUtil::toWallSeconds( 30, 30.0f, 2.0f ).toSeconds(), 1e-6 );
+    SW_EXPECT_NEAR( 0.5, SequenceTimelineUtil::toWallSeconds( 30, 30.0f, -2.0f ).toSeconds(), 1e-6 ); // 역재생도 같은 길이
+    SequenceTrackItem item{};
+    item._start = 10;
+    item._end   = 19;
+    SW_EXPECT_EQUAL( 10, item.getFrameCount() ); // 끝 프레임도 구간이다
+}
+
+/** @brief [SequencePlaybackTest] 프로퍼티 트랙의 되돌림은 float64 다 — 2^24 를 넘는 int32 값이 반올림 없이 돌아온다 */
+SW_TEST_CASE( SequencePlaybackTest, RestoreKeepsLargeIntegerPropertiesExact )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Cam" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    CameraComponent* pCamera = pObject->addComponent<CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pCamera );
+    constexpr int32 kLargePriority = ( 1 << 24 ) + 1; // float32 로는 16777216 이 된다
+    pCamera->setPriority( kLargePriority );
+
+    SequenceAsset    asset;
+    const uint32     camID = asset.addBinding( "Cam" );
+    SequenceKeyTrack track{};
+    track._kind         = SequenceTrackKind::Property;
+    track._binding      = camID;
+    track._propertyPath = "CameraComponent._priority";
+    track.fitChannelsToKind();
+    (void)track.setChannelKey( 0, 0.0f, 3.0f );
+    asset._listTrack.push_back( track );
+
+    SequenceBindingSlot slot;
+    slot._binding = camID;
+    slot._object  = pObject->getHandle();
+    vector<SequenceBindingSlot> listSlot;
+    listSlot.push_back( slot );
+    SequenceBindingView view;
+    view._pAsset    = &asset;
+    view._pListSlot = &listSlot;
+
+    vector<SequenceRestoreEntry> listRestore;
+    SequenceTimelineUtil::captureRestoreState( &manager, asset, view, listRestore );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRestore.size() );
+    pCamera->setPriority( 3 );
+    SequenceTimelineUtil::applyRestoreState( &manager, asset, view, listRestore );
+    SW_EXPECT_EQUAL( kLargePriority, pCamera->getPriority() );
+}
+
+/** @brief [SequencePlaybackTest] 카메라는 범위 밖 화각(0 · π 이상)을 거절하고 지금 값을 둔다 — 렌즈 키 · 카메라 포즈 · 에디터가 모두 이 길로 쓴다 */
+SW_TEST_CASE( SequencePlaybackTest, CameraRefusesAFieldOfViewOutsideItsRange )
+{
+    SW_EXPECT_LOG( "Camera.FieldOfViewOutOfRange" );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Cam" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    CameraComponent* pCamera = pObject->addComponent<CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pCamera );
+    pCamera->setFieldOfViewY( 1.0f );
+    pCamera->setFieldOfViewY( 0.0f );
+    pCamera->setFieldOfViewY( MathUtil::kPi );
+    SW_EXPECT_NEAR( 1.0f, pCamera->getFieldOfViewY(), 1e-6f );
 }
 
 /** @brief [SequencePlaybackTest] 이징 키의 값은 프레임의 값이다 — 정방향으로 닿은 4 프레임과 역방향으로 닿은 4 프레임의 위치가 같고, 그 값이 스무스스텝 표본이다 */
