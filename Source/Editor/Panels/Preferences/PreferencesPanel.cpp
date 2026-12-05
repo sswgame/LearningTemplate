@@ -96,6 +96,16 @@ namespace sw::editor
         _model.savePendingChanges( true );
     }
 
+    void PreferencesPanel::onPanelCollapsed()
+    {
+        _model.savePendingChanges( false ); // 가려진 탭은 drawContent 가 돌지 않는다 — 지연 저장의 시계는 여기서 본다
+    }
+
+    void PreferencesPanel::onPanelClosed()
+    {
+        _model.closeView();
+    }
+
     uint32 PreferencesPanel::getVisibleSectionCount()
     {
         const PreferencesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)

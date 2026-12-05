@@ -49,7 +49,8 @@ namespace sw::editor
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         /** @brief 프로파일러 UI를 그립니다. */
         void drawContent() override;
-        /** @brief 필요할 때 여는 도구이므로 닫힌 채로 시작합니다. */
+        /** @brief 닫힌 창은 담지 않으므로 엔진 프로파일러에 건 켜 둘 요청을 놓습니다. */
+        void onPanelClosed() override;
 
     private:
         /** @brief 메모리 프로파일 탭을 그립니다. */

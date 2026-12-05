@@ -71,6 +71,14 @@ namespace sw::editor
         /** @brief 그리기 경로의 세션입니다. 탭은 에디터 안에서만 그려지므로 문맥이 없으면 버그다. */
         static EditorNetPlaySessionSubsystem& getSession();
 
+        /**
+         * @brief `netplay.start` 인자(`dedicated` · `listen` · 플레이어 수 · `scene=<경로>`)를 @p inOutParams 에 넣고 씬을 @p outScenePath 에 씁니다.
+         * @return 틀린 인자가 하나라도 있으면 false 이고, 그때 @p inOutParams · @p outScenePath 는 그대로입니다.
+         */
+        [[nodiscard]] static bool parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inOutParams, string& outScenePath );
+        /** @brief 세션 개발 명령(`netplay.wait` · `stats` · `profile` · `waitResent`)의 기다릴 초 인자를 읽습니다. 정수가 아니거나 음수면 false 이고 @p outSeconds 는 그대로입니다. */
+        [[nodiscard]] static bool parseWaitSeconds( const string& argument, int32& outSeconds );
+
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;
         /** @brief 모은 로그를 @p outListRow 에 다시 씁니다. @p processIndex 가 0 이상이면 그 프로세스의 줄만입니다(Session 탭이 보일 때만 부른다). */

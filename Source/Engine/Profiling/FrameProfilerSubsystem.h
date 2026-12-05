@@ -192,10 +192,22 @@ namespace sw
         /** @brief 이번 프레임 누적을 읽어 비우면서 통계에 합칩니다. */
         void endFrame();
 
-        /** @brief 켜져 있으면 true 입니다. 꺼져 있으면 스코프는 시계를 읽지 않습니다. */
-        bool isEnabled() const { return _bEnabled.get(); }
-        /** @brief 도구(Profiler 창 · HUD · 콘솔 · 프로파일 세션)가 계측을 켜거나 끕니다. 자동화 단계 사이에 시작 값으로 돌아간다. */
+        /** @brief 켜져 있으면 true 입니다(도구 층 · 시작 층이 켰거나 켜 둘 요청이 남았다). 꺼져 있으면 스코프는 시계를 읽지 않습니다. */
+        bool isEnabled() const { return _bEnabled.get() || _enableRequestCount.load( std::memory_order_relaxed ) != 0; }
+        /** @brief 도구(HUD · 콘솔 · 프로파일 세션)가 계측을 켜거나 끕니다. 자동화 단계 사이에 시작 값으로 돌아간다. 꺼도 남은 켜 둘 요청은 계측을 켜 둔다. */
         void setEnabled( bool bEnabled ) { _bEnabled.set( bEnabled ); }
+        /**
+         * @brief 켜 둘 것을 요청합니다. 쥔 쪽마다 한 번 부르고, 그만둘 때 `removeEnableRequest` 로 놓는다.
+         * @details 열려 있는 동안 계측이 필요한 도구(Profiler 창)가 쓴다. 한 칸(`setEnabled`)을 여럿이 켜고 끄면 한 도구가 그만둘 때 다른 도구(Tracy · 시나리오 · 녹화)의 계측까지 꺼진다.
+         *          언리얼 stats 의 구독 수와 같은 꼴이다.
+         */
+        void addEnableRequest() { _enableRequestCount.fetch_add( 1u, std::memory_order_relaxed ); }
+        /** @brief `addEnableRequest` 로 건 요청 하나를 놓습니다. 건 것보다 많이 놓으면 단언이다. */
+        void removeEnableRequest()
+        {
+            [[maybe_unused]] const uint32 previous = _enableRequestCount.fetch_sub( 1u, std::memory_order_relaxed );
+            SW_ASSERT( previous > 0u );
+        }
         /** @brief 프로세스 내내 켜 둡니다(기동 인자로 건 외부 출력 · 트레이스 기록). 도구가 끄고 켠 뒤에도 단계 사이에 이 값으로 돌아간다. */
         void enableForProcess() { _bEnabled.setStart( true ); }
 
@@ -291,6 +303,7 @@ namespace sw
         atomic<uint32>       _scopeCount{ 0 };
         atomic<uint64>       _frameCount{ 0 };
         ToolState<bool>      _bEnabled{ *this, false };
+        atomic<uint32>       _enableRequestCount{ 0 }; ///< 켜 둘 요청 수. 자동화 단계 되돌리기가 지우지 않는다(쥔 도구가 놓는다)
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required );
     };

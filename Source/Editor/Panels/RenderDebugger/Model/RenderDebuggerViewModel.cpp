@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
@@ -148,6 +149,13 @@ namespace sw::editor
         frameDebuggerSettings._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         _sources._pRegistry->setFrameDebugger( frameDebuggerSettings );
         _state._frameDebugger = frameDebuggerSettings;
+    }
+
+    void RenderDebuggerViewModel::hideView()
+    {
+        // 가려진 탭은 프레임마다 여기로 온다. 이 창이 본 설정이 켜져 있을 때만 끈다(우편함에 프레임마다 쓰지 않는다).
+        if ( _state._frameDebugger._bEnabled != SW_FALSE )
+            setFrameDebuggerEnabled( false );
     }
 
     void RenderDebuggerViewModel::stepFrameDebugger( int32 delta )
@@ -306,18 +314,38 @@ namespace sw::editor
                 name.append( pMember->_name );
                 if ( pMember->_sizeBytes > kCellBytes )
                     name.appendFormat( "[%#]", ( offset - pMember->_offset ) / kCellBytes );
-                const string_view type{ pMember->_type };
-                if ( type.find( "Float" ) == 0 )
-                    columnScalar = BufferViewScalar::Float;
-                else if ( type.find( "Int" ) == 0 )
-                    columnScalar = BufferViewScalar::Int;
-                else if ( type.find( "Uint" ) == 0 || type.find( "Bool" ) == 0 )
-                    columnScalar = BufferViewScalar::Uint;
+                columnScalar = toViewScalar( pMember->_scalar );
             }
             layout._listColumnName.emplace_back( name.view() );
             layout._listColumnScalar.push_back( columnScalar );
         }
         return layout;
+    }
+
+    BufferViewScalar BufferViewLayout::toViewScalar( ShaderScalarKind scalar )
+    {
+        switch ( scalar )
+        {
+            case ShaderScalarKind::Float:
+            {
+                return BufferViewScalar::Float;
+            }
+            case ShaderScalarKind::Int:
+            {
+                return BufferViewScalar::Int;
+            }
+            case ShaderScalarKind::Uint:
+            case ShaderScalarKind::Bool:
+            {
+                return BufferViewScalar::Uint;
+            }
+            case ShaderScalarKind::Unknown:
+            case ShaderScalarKind::Count:
+            {
+                break;
+            }
+        }
+        return BufferViewScalar::Hex;
     }
 
     uint32 BufferViewLayout::getRowCount( size_t byteCount ) const

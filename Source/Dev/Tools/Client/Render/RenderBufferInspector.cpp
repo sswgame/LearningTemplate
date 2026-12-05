@@ -32,7 +32,7 @@ namespace sw
                         continue;
                     for ( const ShaderVariableInfo& member : pSlot->_listElementMember )
                     {
-                        result._listMember.push_back( RenderBufferEntry::Member{ member._name, member._type, member._offset, member._size } );
+                        result._listMember.push_back( RenderBufferEntry::Member{ member._name, member._scalar, member._offset, member._size } );
                     }
                     break;
                 }

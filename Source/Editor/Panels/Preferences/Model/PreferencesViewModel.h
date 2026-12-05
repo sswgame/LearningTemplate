@@ -68,6 +68,8 @@ namespace sw::editor
         CommandStack& getCommandStack();
         /** @brief 기다리는 저장이 있고 첫 편집 뒤 `kSaveDelayNanoseconds` 가 지났거나 @p bForce 면 파일에 씁니다. */
         void savePendingChanges( bool bForce );
+        /** @brief 창이 닫힐 때 부릅니다. 닫힌 창은 그리지 않아 지연 저장이 돌지 않으므로 쥔 편집을 한 단계로 올리고 바로 씁니다. */
+        void closeView();
         /** @brief 파일에 쓰기를 기다리는 편집이 있으면 true 입니다. */
         bool hasPendingSave() const { return _pendingSaveTime.has_value(); }
 
