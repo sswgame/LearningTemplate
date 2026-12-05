@@ -311,7 +311,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     const uint32                       slotAlpha = pProfiler->registerScope( "Alpha" );
     const uint32                       slotBeta  = pProfiler->registerScope( "Beta" );
-    const uint32                       slotGPU   = pProfiler->registerScope( "GPU.Pass" );
+    const uint32                       slotGPU   = pProfiler->registerScope( "Pass", ProfileScopeKind::GPUPass ); // GPU 표는 이름이 아니라 종류로 고른다
     const uint32                       slotCount = pProfiler->registerScope( "Draws" );
     pProfiler->addSample( slotAlpha, 1000 );
     pProfiler->addSample( slotBeta, 3000 );
@@ -348,7 +348,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
     query._kind = ProfilerScopeKind::GPU;
     history.makeRows( query, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "GPU.Pass" );
+    SW_EXPECT_TRUE( listRow[0]._name == "Pass" );
 
     query._kind = ProfilerScopeKind::Counter;
     history.makeRows( query, listRow );
@@ -397,7 +397,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     const uint32                       slot      = pProfiler->registerScope( "A" );
-    const uint32                       slotGPU   = pProfiler->registerScope( "GPU.Pass" );
+    const uint32                       slotGPU   = pProfiler->registerScope( "GPU.Pass", ProfileScopeKind::GPUPass );
     ProfilerScopeHistory               history( 4 );
     pProfiler->addSample( slotGPU, 2000 );
     Util::addFrame( *pProfiler, history, slot, 1 );

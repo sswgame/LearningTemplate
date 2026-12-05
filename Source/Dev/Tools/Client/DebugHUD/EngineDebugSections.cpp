@@ -119,7 +119,7 @@ namespace sw
                 FrameProfilerSubsystem& profiler  = engine::getSubsystem<FrameProfilerSubsystem>();
                 static const uint32     s_gtSlot  = profiler.registerScope( ProfileKey::kGameFrame.c_str() );
                 static const uint32     s_rtSlot  = profiler.registerScope( ProfileKey::kRenderFrame.c_str() );
-                static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
+                static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), ProfileScopeKind::GPUFrame );
                 writer.addLineFormat( "game thread", "%.2f ms", readLastFrameMilliseconds( s_gtSlot ) );
                 writer.addLineFormat( "render thread", "%.2f ms", readLastFrameMilliseconds( s_rtSlot ) );
                 writer.addLineFormat( "GPU", "%.2f ms", readLastFrameMilliseconds( s_gpuSlot ) );

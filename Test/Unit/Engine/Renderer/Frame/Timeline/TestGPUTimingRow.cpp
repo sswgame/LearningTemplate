@@ -8,27 +8,27 @@
 using namespace sw;
 
 /**
- * @brief [GPUTimingRowTest] GPU 구간만 모아 앞머리를 떼고 느린 순서로 늘어놓으며, 나노초를 밀리초로 바꾼다(카운터 · CPU 구간은 빠진다)
+ * @brief [GPUTimingRowTest] GPU 패스 구간만 모아 느린 순서로 늘어놓으며, 나노초를 밀리초로 바꾼다(카운터 · CPU 구간은 빠진다)
  */
 SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
-    const uint32 slotLighting = pProfiler->registerScope( "GPU.Lighting" );
-    const uint32 slotFrame    = pProfiler->registerScope( "GPU.Frame" );
+    const uint32 slotLighting = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Lighting" ).c_str(), ProfileScopeKind::GPUPass );
+    const uint32 slotShadow   = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Shadow" ).c_str(), ProfileScopeKind::GPUPass );
     const uint32 slotCPU      = pProfiler->registerScope( "RT.Frame" );
     const uint32 slotCounter  = pProfiler->registerScope( "GPU.Draws" );
     pProfiler->addSample( slotLighting, 1'500'000 );
-    pProfiler->addSample( slotFrame, 4'000'000 );
+    pProfiler->addSample( slotShadow, 4'000'000 );
     pProfiler->addSample( slotCPU, 9'000'000 );
     pProfiler->addCount( slotCounter, 12 );
     pProfiler->endFrame();
 
     const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._name == "Frame" );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Shadow" ) );
     SW_EXPECT_NEAR( 4.0, listRow[0]._milliseconds, 1e-9 );
-    SW_EXPECT_TRUE( listRow[1]._name == "Lighting" );
+    SW_EXPECT_TRUE( listRow[1]._name == GPUTimingRow::makePassScopeName( "Lighting" ) );
     SW_EXPECT_NEAR( 1.5, listRow[1]._milliseconds, 1e-9 );
 
     float64 milliseconds = 0;
@@ -36,4 +36,54 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
     SW_EXPECT_NEAR( 1.5, milliseconds, 1e-9 );
     SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Light", milliseconds ) ); // 이름 전체가 같아야 한다
     SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Draws", milliseconds ) ); // 카운터는 시간이 아니다
+}
+
+/**
+ * @brief [GPUTimingRowTest] 프레임 합계 · 컴퓨트 합계는 패스 행에 들지 않고, 프레임 합계는 따로 읽는다
+ */
+SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
+{
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    pProfiler->setEnabled( true );
+    const uint32 slotPass    = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Opaque" ).c_str(), ProfileScopeKind::GPUPass );
+    const uint32 slotFrame   = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), ProfileScopeKind::GPUFrame );
+    const uint32 slotCompute = pProfiler->registerScope( "GPU.Compute", ProfileScopeKind::GPUCompute );
+    pProfiler->addSample( slotPass, 1'000'000 );
+    pProfiler->addSample( slotFrame, 4'000'000 );
+    pProfiler->addSample( slotCompute, 2'000'000 );
+    pProfiler->endFrame();
+
+    const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._name == GPUTimingRow::makePassScopeName( "Opaque" ) );
+
+    float64 milliseconds = 0;
+    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Frame", milliseconds ) );
+    SW_EXPECT_FALSE( GPUTimingRow::findMilliseconds( *pProfiler, "Compute", milliseconds ) );
+    SW_REQUIRE_TRUE( GPUTimingRow::tryFindFrameMilliseconds( *pProfiler, milliseconds ) );
+    SW_EXPECT_NEAR( 4.0, milliseconds, 1e-9 );
+}
+
+/**
+ * @brief [GPUTimingRowTest] 분류는 등록할 때 밝힌 종류만 본다. 이름을 바꿔도(앞머리가 없거나 CPU 구간이 GPU 꼴 이름이어도) 같은 행이 나온다
+ */
+SW_TEST_CASE( GPUTimingRowTest, ClassifiesByKindNotByName )
+{
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    pProfiler->setEnabled( true );
+    const uint32 slotPass = pProfiler->registerScope( "Opaque", ProfileScopeKind::GPUPass );
+    const uint32 slotCPU  = pProfiler->registerScope( "GPU.Opaque" );
+    const uint32 slotSame = pProfiler->registerScope( "Opaque" ); // 이름이 같아도 종류가 다르면 다른 구간이다
+    SW_EXPECT_TRUE( slotSame != slotPass );
+    SW_EXPECT_TRUE( pProfiler->getScopeKind( slotPass ) == ProfileScopeKind::GPUPass );
+    SW_EXPECT_TRUE( pProfiler->getScopeKind( slotCPU ) == ProfileScopeKind::CPU );
+    pProfiler->addSample( slotPass, 1'000'000 );
+    pProfiler->addSample( slotCPU, 3'000'000 );
+    pProfiler->addSample( slotSame, 5'000'000 );
+    pProfiler->endFrame();
+
+    const vector<GPUTimingRow> listRow = GPUTimingRow::collect( *pProfiler );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._name == "Opaque" );
+    SW_EXPECT_NEAR( 1.0, listRow[0]._milliseconds, 1e-9 );
 }
