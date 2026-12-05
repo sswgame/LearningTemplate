@@ -6,6 +6,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileStatGroup.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -35,13 +36,13 @@ namespace
         return FrameProfilerSubsystem::kInvalidSlot;
     }
 
-    /** @brief 엔진 프로파일러에서 씬 서브시스템 `update` 구간(`ProfileScopeKind::CPUSceneService`)이면서 마지막 프레임에 불린 것의 수를 셉니다. */
+    /** @brief 엔진 프로파일러에서 씬 서브시스템 `update` 구간(`ProfileStatGroup::kSceneService`)이면서 마지막 프레임에 불린 것의 수를 셉니다. */
     uint32 countCalledSceneServiceScopes( const FrameProfilerSubsystem& profiler )
     {
         uint32 count = 0;
         for ( uint32 slot = 0; slot < profiler.getScopeCount(); ++slot )
         {
-            if ( profiler.getScopeKind( slot ) == ProfileScopeKind::CPUSceneService && profiler.getLastFrameCount( slot ) > 0 )
+            if ( profiler.findScopeGroup( slot ) == &ProfileStatGroup::kSceneService && profiler.getLastFrameCount( slot ) > 0 )
                 ++count;
         }
         return count;

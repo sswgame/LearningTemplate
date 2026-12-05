@@ -46,7 +46,7 @@ SW_TEST_CASE( GPUPassTimelineTest, SlotMaskCrossesWords )
     SW_EXPECT_FALSE( atomicMask.load().any() );
 }
 
-/** @brief [GPUPassTimelineTest] 프레임 패스의 칸 쌍이 GPU 패스 구간(`ProfileScopeKind::GPUPass`)이 된다(gpu.timings · 감시 값 GPU.PassMs 가 읽는다). 기록되지 않은 칸 쌍은 구간이 없다. */
+/** @brief [GPUPassTimelineTest] 프레임 패스의 칸 쌍이 GPU 패스 구간(`ProfileStatGroup::kGPUPass`)이 된다(gpu.timings · 감시 값 GPU.PassMs 가 읽는다). 기록되지 않은 칸 쌍은 구간이 없다. */
 SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
