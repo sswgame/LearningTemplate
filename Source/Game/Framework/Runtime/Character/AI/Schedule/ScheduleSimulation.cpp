@@ -1415,6 +1415,14 @@ namespace sw
             summary._segmentIndex      = Internal::readValue<int16>( bytes, offset );
             summary._phase             = Internal::readValue<uint8>( bytes, offset );
             summary._interruptionDepth = Internal::readValue<uint8>( bytes, offset );
+            // 받은 바이트라 자리는 유한해야 하고(보간이 NaN 을 퍼뜨린다), 칸 번호 · 상태는 쓰는 쪽(`fillNetSummary`)이 내는 범위여야 한다.
+            const bool bInRange = MathUtil::isFinite( summary._position._x ) && MathUtil::isFinite( summary._position._y ) && MathUtil::isFinite( summary._position._z ) &&
+                                  summary._segmentIndex >= ScheduleNetSummary::kNoSegment && summary._phase <= static_cast<uint8>( NPCSchedulePhase::Interrupted );
+            if ( bInRange == false )
+            {
+                outListSummary.clear();
+                return false;
+            }
             outListSummary.push_back( summary );
         }
         outMinute = minute;

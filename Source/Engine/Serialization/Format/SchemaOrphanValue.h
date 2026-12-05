@@ -61,7 +61,7 @@ namespace sw
         /** @brief 경고 · 오류에 적을 이름입니다 — 텍스트에 적힌 이름(`_writtenName`)이 먼저이고, 없으면 intern 이름(`_name`)입니다. 둘 다 없으면(바이너리의 해시뿐인 값) 빈 글입니다. */
         const utf8* getDisplayName() const { return _writtenName.empty() ? _name.c_str() : _writtenName.c_str(); }
 
-        // orphan 을 만드는 곳은 아래 셋뿐이다(세 형식의 객체 읽기가 `ObjectReadSession::keepOrphan` 으로 모은다).
+        // orphan 을 만드는 곳은 아래 셋뿐이다. 세 형식의 객체 읽기는 `ObjectReadSession::appendOrphan` 으로만 목록에 넣는다(읽기 한 번의 개수 · 바이트 상한).
         /**
          * @brief 텍스트 형식에 적힌 모르는 이름(JSON 키 · XML 태그 · 속성) 하나의 원문 @p text 입니다.
          * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent._clipPth`).

@@ -31,7 +31,14 @@ namespace sw
         {
             return declaredCount <= _maxCount && canHoldCount( declaredCount, minElementSize, availableSize );
         }
+        /** @brief 읽으면서 센 개수 @p countedSoFar 가 상한 안이면 true 입니다. 바깥이 미리 적은 개수는 남은 크기까지 보는 `allowsCount` 로 거른다. */
+        [[nodiscard]] constexpr bool allowsCounted( uint64 countedSoFar ) const noexcept { return countedSoFar <= _maxCount; }
         [[nodiscard]] constexpr bool allowsByteCount( uint64 byteCount ) const noexcept { return byteCount <= _maxByteCount; }
+        /** @brief 이미 받은 @p currentByteCount 에 @p appendedByteCount 를 더해도 상한 안이면 true 입니다. 더하면 넘칠 수 있어 상한에서 빼서 비교한다. */
+        [[nodiscard]] constexpr bool allowsAppendedBytes( uint64 currentByteCount, uint64 appendedByteCount ) const noexcept
+        {
+            return currentByteCount <= _maxByteCount && appendedByteCount <= _maxByteCount - currentByteCount;
+        }
         [[nodiscard]] constexpr bool allowsDepth( uint32 depth ) const noexcept { return depth <= _maxDepth; }
 
         /**

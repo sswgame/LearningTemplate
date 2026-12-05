@@ -257,7 +257,7 @@ namespace sw
                     DWORD maxLength     = 0;
                     DWORD currentLength = 0;
                     pBuffer->Lock( &pData, &maxLength, &currentLength );
-                    const bool bFits = AudioPCM::isWithinDecodeLimit( pcm._listData.size(), currentLength );
+                    const bool bFits = AudioPCM::kDecodeLimits.allowsAppendedBytes( pcm._listData.size(), currentLength );
                     if ( bFits && pData != nullptr && currentLength > 0 )
                         pcm._listData.insert( pcm._listData.end(), pData, pData + currentLength );
                     pBuffer->Unlock();

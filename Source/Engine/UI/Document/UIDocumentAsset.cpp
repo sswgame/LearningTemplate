@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -40,10 +41,11 @@ namespace sw
             static constexpr utf8   kItemElement[]           = "item";
             static constexpr utf8   kFragmentProperty[]      = "_document";
             static constexpr uint32 kMaxFragmentDepth        = 16; ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
-            /// 문서 한 장의 요소 중첩 깊이 상한입니다. 파서 · 스타일 · 레이아웃 · 그리기가 이 깊이만큼 재귀하므로 모드 · 외부 팩 문서가 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
-            static constexpr uint32 kMaxElementDepth = 64;
-            /// 문서 한 장의 위젯 수 상한입니다. 노드마다 속성 XML 사본을 만들므로 메모리를 묶는다.
-            static constexpr uint32 kMaxWidgetCount = 16384;
+            /**
+             * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
+             * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
+             */
+            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, 64 };
 
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
@@ -63,10 +65,10 @@ namespace sw
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
                 bool failIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
                 {
-                    if ( depth < kMaxElementDepth )
+                    if ( kDocumentLimits.allowsDepth( depth ) )
                         return false;
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "'%#' is nested deeper than %# elements", element.getName(), kMaxElementDepth );
+                    message.assignFormatTruncated( "'%#' is nested deeper than %# elements", element.getName(), kDocumentLimits._maxDepth );
                     fail( context, element, message );
                     return true;
                 }
@@ -107,10 +109,10 @@ namespace sw
                 {
                     if ( failIfTooDeep( element, depth, context ) )
                         return false;
-                    if ( _pAsset->_listNode.size() >= kMaxWidgetCount )
+                    if ( kDocumentLimits.allowsCounted( _pAsset->_listNode.size() + 1 ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "document has more than %# widgets", kMaxWidgetCount );
+                        message.assignFormat( "document has more than %# widgets", kDocumentLimits._maxCount );
                         return fail( context, element, message );
                     }
                     const utf8*     pTag  = element.getName();
@@ -223,7 +225,7 @@ namespace sw
                 [[nodiscard]] bool parseRootWidget( const XMLNode& element, ValidationContext& context ) const
                 {
                     uint32 rootIndex{ 0 };
-                    return parseWidget( element, 0, rootIndex, context );
+                    return parseWidget( element, 1, rootIndex, context );
                 }
 
                 /** @brief 스타일 시트 목록(`<item>경로</item>`)을 읽습니다. */
@@ -518,6 +520,8 @@ namespace sw
         if ( AssetComposer::compose( sourceText, path, composeContext, flatText, bComposed ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
         const string_view text = bComposed ? string_view( flatText ) : sourceText;
+        if ( Internal::kDocumentLimits.allowsByteCount( text.size() ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is larger than the document byte limit", path } );
 
         XMLDocument document;
         if ( document.parse( text, path ) == false )

@@ -3,6 +3,8 @@
  * @brief 객체 하나를 읽는 동안의 상태입니다. 세 형식(JSON · XML · 바이너리 태그 스트림)의 객체 읽기가 함께 씁니다.
  */
 #pragma once
+#include "Core/Serialization/ReadLimits.h"
+
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
@@ -73,12 +75,20 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) orphan
         // ------------------------------------------------------------------------------
-        /** @brief orphan 하나를 모읍니다. 모을 곳이 없으면 버립니다. */
-        void keepOrphan( SchemaOrphanValue&& orphan ) const
-        {
-            if ( _pOutListOrphan != nullptr )
-                _pOutListOrphan->push_back( std::move( orphan ) );
-        }
+        /**
+         * @brief 읽기 한 번(최상위 객체와 그 안쪽 객체 · 컨테이너)이 모으는 orphan 의 상한입니다. 개수는 목록 원소, 바이트는 원문(바이너리 · 글 · 적힌 이름)의 합이다.
+         * @details 중첩은 세지 않는다(문서 입구 `XMLDocument::kMaxDepth` · JSON 파서가 묶는다). 몇 바이트짜리 모르는 칸 하나가 큰 orphan 항목이 되므로 개수를 따로 묶는다.
+         *          개수 상한은 `appendOrphan` 의 바이트 셈(더할 때마다 목록 전체)이 상한 개수에서도 수백만 번 덧셈에 그치게 정했다.
+         */
+        static constexpr ReadLimits kOrphanLimits{ 4096, uint64{ 64 } << 20, 0 };
+
+        /**
+         * @brief orphan 하나를 @p outListOrphan 에 더합니다. 더하면 `kOrphanLimits` 를 넘으면 오류를 남기고 더하지 않은 채 false 입니다(부르는 쪽은 객체째 실패로 받는다).
+         * @details 세 형식의 orphan 은 모두 이 함수로 목록에 든다. 안쪽 객체의 세션과 컨테이너 읽기가 vector 하나를 함께 쓰므로 바이트 합을 들 칸이 없어 더할 때마다 다시 센다.
+         */
+        [[nodiscard]] static bool appendOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue&& orphan );
+        /** @brief orphan 하나를 모읍니다. 모을 곳이 없으면 버리고 true, 상한을 넘으면 false 입니다(`appendOrphan`). */
+        [[nodiscard]] bool                       keepOrphan( SchemaOrphanValue&& orphan ) const;
         [[nodiscard]] vector<SchemaOrphanValue>* getOrphanList() const { return _pOutListOrphan; }
 
         // ------------------------------------------------------------------------------
