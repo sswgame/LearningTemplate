@@ -10,7 +10,7 @@
     "_maxHolePercent": 25
   },
   "_split": {
-    "_maxPackBytes": 4294967295,
+    "_maxPackBytes": 4294967040,
     "_listChunkRule": [],
     "_listScenePattern": [ "game/*/maps/*.scene.xml", "game/*/*/maps/*.scene.xml" ]
   },
