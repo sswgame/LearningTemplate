@@ -344,7 +344,7 @@ namespace sw
             return false;
 
         // 리더가 제공자를 쥐기 전에 구독한다. 연 뒤에 구독하면 그 사이 내려간 제공자를 리더가 계속 쥔다.
-        if ( pTrust != nullptr && followTrustProvider( *pTrust->_pProvider ) == false )
+        if ( pTrust != nullptr && followTrustProvider( pTrust->getProvider() ) == false )
             return false;
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
         if ( pReader->open( packFilePath, pTrust ) == false )
@@ -813,12 +813,17 @@ namespace sw
         if ( state._trust._pProvider == nullptr )
             return true; // 신뢰 설정이 없는 채널은 서명을 보지 않는다
         // 목록의 서명만 본다 — 팩 바이트는 읽지 않는다. 색인 요약은 마운트가 여는 핸들로 견주고 페이로드는 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들).
-        outListTrust.resize( listOrder.size() );
-        for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+        outListTrust.reserve( listOrder.size() );
+        for ( const size_t manifestIndex : listOrder )
         {
-            const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
-            if ( PackPatchManifest::verify( *state._trust._pProvider, state._trust._publicKey, manifest, manifest._packFileName, outListTrust[orderIndex] ) == false )
+            const PackPatchManifest&       manifest = listManifest[manifestIndex];
+            const optional<PackIndexTrust> trust    = PackPatchManifest::verify( *state._trust._pProvider, state._trust._publicKey, manifest, manifest._packFileName );
+            if ( trust.has_value() == false )
+            {
+                outListTrust.clear();
                 return false;
+            }
+            outListTrust.push_back( *trust );
         }
         return true;
     }

@@ -212,7 +212,7 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "benc
     PackReader      reader;
     if ( pProvider != nullptr )
     {
-        const PackIndexTrust trust{ pProvider, *written->_indexDigest };
+        const PackIndexTrust trust{ *pProvider, *written->_indexDigest };
         SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     }
     else

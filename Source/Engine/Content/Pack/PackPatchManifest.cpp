@@ -237,47 +237,45 @@ namespace sw
         return true;
     }
 
-    bool PackPatchManifest::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName,
-                                    PackIndexTrust& outTrust )
+    optional<PackIndexTrust> PackPatchManifest::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName )
     {
-        outTrust = PackIndexTrust{};
         if ( manifest._signatureHex.empty() || manifest._indexSHA256Hex.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNot2", "Pack patch manifest %# is not signed but a signature is required", sourceName );
-            return false;
+            return nullopt;
         }
         if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );
-            return false;
+            return nullopt;
         }
         if ( PackPatchInternal::hasLineBreakField( manifest ) )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestLine", "Pack patch manifest %# has a line break in a field", sourceName );
-            return false;
+            return nullopt;
         }
         vector<uint8> listIndexDigest;
         if ( PackPatchInternal::fromHex( manifest._indexSHA256Hex, listIndexDigest ) == false || listIndexDigest.size() != kPackDigestSize )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformedIndex", "Pack patch manifest %# has a malformed indexSHA256", sourceName );
-            return false;
+            return nullopt;
         }
         vector<uint8> listSignature;
         if ( PackPatchInternal::fromHex( manifest._signatureHex, listSignature ) == false || listSignature.size() != PackPatchInternal::kSignatureSize )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformed", "Pack patch manifest %# has a malformed signature", sourceName );
-            return false;
+            return nullopt;
         }
         const string payload = makeSigningPayload( manifest );
         if ( provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature2", "Pack patch manifest %# signature does not verify with the trusted key", sourceName );
-            return false;
+            return nullopt;
         }
-        // 팩 바이트는 여기서 읽지 않는다 — 마운트가 여는 핸들로 색인을 이 요약과 견주고, 읽을 때 블록마다 견준다(`PackReader::open`).
-        outTrust._pProvider = &provider;
-        Memory::copy( outTrust._indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
-        return true;
+        // 팩 바이트는 여기서 읽지 않는다. 마운트가 여는 핸들로 색인을 이 요약과 견주고, 읽을 때 블록마다 견준다(`PackReader::open`).
+        PackDigest indexDigest;
+        Memory::copy( indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
+        return PackIndexTrust{ provider, indexDigest };
     }
 
     bool PackPatchManifest::orderChain( string_view installedBuild, string_view targetBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder )

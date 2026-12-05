@@ -20,14 +20,26 @@ namespace sw
     class INetSecurityProvider;
 
     /**
-     * @struct PackIndexTrust
-     * @brief 서명 채널의 팩을 열 때 믿을 색인 요약입니다 — 서명을 확인한 패치 목록의 `indexSHA256` 과 SHA-256 제공자(`PackManager` 가 채운다).
+     * @class PackIndexTrust
+     * @brief 서명 채널의 팩을 열 때 믿을 색인 요약입니다. 서명을 확인한 패치 목록의 `indexSHA256` 과 SHA-256 제공자를 든다(`PackPatchManifest::verify` 가 만든다).
      * @details 리더는 여는 핸들로 읽은 색인 구역의 요약이 이것과 같을 때만 열고, 읽을 때마다 블록 요약을 견준다. 제공자가 내려가기 전에 `PackManager` 가 리더의 칸을 비운다(`releaseDigestProvider`).
      */
-    struct PackIndexTrust
+    class PackIndexTrust
     {
-        INetSecurityProvider* _pProvider{ nullptr };
-        PackDigest            _indexDigest{};
+    public:
+        /** @brief 제공자는 참조로 받는다. 제공자 없는 신뢰는 만들 수 없고, "신뢰 없음" 은 `const PackIndexTrust*` 의 nullptr 하나다. */
+        PackIndexTrust( INetSecurityProvider& provider, const PackDigest& indexDigest )
+            : _pProvider{ &provider }
+            , _indexDigest{ indexDigest }
+        {
+        }
+
+        INetSecurityProvider& getProvider() const { return *_pProvider; }
+        const PackDigest&     getIndexDigest() const { return _indexDigest; }
+
+    private:
+        INetSecurityProvider* _pProvider; ///< null 이 아니다. 참조 대신 포인터인 까닭은 대입(`vector` 칸)뿐이다
+        PackDigest            _indexDigest;
     };
 
     /**
@@ -63,7 +75,10 @@ namespace sw
          * @brief 열려 있는 팩 파일을 닫고 인덱스 메모리를 해제합니다. 진행 중인 읽기는 제 파일 핸들 사본으로 끝까지 읽습니다.
          */
         void close();
-        /** @brief 블록 요약을 셀 제공자를 놓습니다(제공자가 내려간다). 신뢰를 받아 연 팩이면 그 뒤의 읽기는 오류로 집니다 — 요약을 견주지 않고 읽지 않는다. 도는 읽기가 없을 때 부릅니다. */
+        /**
+         * @brief 블록 요약을 셀 제공자를 놓습니다(제공자가 내려간다). 신뢰를 받아 연 팩이면 그 뒤의 읽기는 오류로 집니다(요약을 견주지 않고는 읽지 않는다).
+         * @details 이미 걸린 비동기 읽기도 같은 칸을 보므로 놓은 뒤에는 제공자를 부르지 않는다. 요약을 세는 중인 읽기가 있으면 그 셈이 끝날 때까지 기다린다.
+         */
         void releaseDigestProvider();
 
         /** @brief 팩 파일이 열려 있는지 반환합니다. */
@@ -144,23 +159,26 @@ namespace sw
             EntryIndex _entryIndex{ 0 };
         };
 
+        /** @brief 블록 요약을 셀 제공자 칸입니다(.cpp). 리더와 걸린 읽기 계획이 함께 들어, 제공자가 내려갈 때 한 번 비우면 모두 본다. */
+        struct DigestProviderSlot;
+
         /**
          * @brief 항목 하나의 원본 범위를 읽고 풀 때 필요한 것 — 잠금 안에서 찍어 두고 잠금 밖에서 씁니다. 걸친 블록 줄을 사본으로 든다(비동기 완료가 리더보다 오래 산다).
          */
         struct PackReadPlan
         {
-            uint64                       _storedOffset{ 0 };     ///< 첫 블록의 저장 바이트가 파일에서 시작하는 자리
-            uint32                       _storedBegin{ 0 };      ///< 첫 블록의 저장 바이트가 항목 안에서 시작하는 자리(앞 블록의 누적 끝)
-            uint32                       _firstBlockIndex{ 0 };  ///< 항목 안 첫 블록 번호
-            uint32                       _uncompressedSize{ 0 }; ///< 항목의 원본 크기(마지막 블록의 크기를 정한다)
-            uint32                       _blockSize{ 0 };
-            uint32                       _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
-            uint32                       _sliceSize{ 0 };   ///< 돌려줄 크기
-            CompressionCodecKind         _compression{ CompressionCodecKind::None };
-            bool                         _bVerifyCRC{ false };
-            vector<PackBlockEntryOnDisk> _listBlock;                  ///< 걸친 블록 줄
-            vector<PackDigest>           _listBlockDigest;            ///< 걸친 블록의 요약 — 신뢰를 받아 연 팩만(아니면 비어 있다)
-            INetSecurityProvider*        _pDigestProvider{ nullptr }; ///< 블록 요약을 셀 제공자 — 신뢰를 받아 연 팩만(요약은 있는데 이것이 없으면 제공자가 내려갔다)
+            uint64                         _storedOffset{ 0 };     ///< 첫 블록의 저장 바이트가 파일에서 시작하는 자리
+            uint32                         _storedBegin{ 0 };      ///< 첫 블록의 저장 바이트가 항목 안에서 시작하는 자리(앞 블록의 누적 끝)
+            uint32                         _firstBlockIndex{ 0 };  ///< 항목 안 첫 블록 번호
+            uint32                         _uncompressedSize{ 0 }; ///< 항목의 원본 크기(마지막 블록의 크기를 정한다)
+            uint32                         _blockSize{ 0 };
+            uint32                         _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
+            uint32                         _sliceSize{ 0 };   ///< 돌려줄 크기
+            CompressionCodecKind           _compression{ CompressionCodecKind::None };
+            bool                           _bVerifyCRC{ false };
+            vector<PackBlockEntryOnDisk>   _listBlock;       ///< 걸친 블록 줄
+            vector<PackDigest>             _listBlockDigest; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
+            shared_ptr<DigestProviderSlot> _pDigestSlot;     ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
 
             /** @brief 디스크에서 읽을 바이트 수입니다. */
             uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
@@ -198,26 +216,25 @@ namespace sw
          */
         void populateFolderIndex() SW_REQUIRES_LOCK( _fileMutex );
         /**
-         * @brief @p other 의 파일 · 헤더 · 인덱스를 넘겨받고 @p other 의 파일 핸들을 비웁니다. 두 쪽의 `_fileMutex` 를 잡은 채로 부릅니다.
-         * @details 이동 생성자와 이동 대입이 함께 씁니다. 멤버를 더하면 여기 한 곳만 고칩니다.
+         * @brief @p other 의 파일 · 헤더 · 인덱스를 넘겨받고 @p other 를 닫힌 상태(`closeLocked`)로 둡니다. 두 쪽의 `_fileMutex` 를 잡은 채로 부릅니다.
+         * @details 이동 생성자와 이동 대입이 함께 씁니다. 멤버를 더하면 여기와 `closeLocked` 만 고칩니다.
          */
         void takeFromLocked( PackReader& other ) SW_REQUIRES_LOCK( _fileMutex, other._fileMutex );
         /** @brief 파일을 닫고 인덱스를 비웁니다(`close` · `open` · 이동 대입의 잠금 안 부분). */
         void closeLocked() SW_REQUIRES_LOCK( _fileMutex );
 
     private:
-        mutable mutex                           _fileMutex;
-        AsyncFileHandle _file                   SW_GUARDED_BY( _fileMutex ); ///< 위치 지정 읽기 핸들(사본을 든 읽기는 닫힌 뒤에도 끝까지 읽는다)
-        DiskPath _packFilePath                  SW_GUARDED_BY( _fileMutex );
-        PackHeader _header                      SW_GUARDED_BY( _fileMutex );
-        vector<PackFileEntryOnDisk> _listEntry  SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
-        vector<PackBlockEntryOnDisk> _listBlock SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
-        vector<FolderEntry> _listFolderEntry    SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다
-        string _mountDomain                     SW_GUARDED_BY( _fileMutex ); ///< 스트링 풀 맨 앞의 마운트 도메인
-        vector<utf8> _stringPoolBytes           SW_GUARDED_BY( _fileMutex );
-        vector<PackDigest> _listBlockDigest     SW_GUARDED_BY( _fileMutex ); ///< 블록 해시 표(`PackFlag::HasBlockHash` 일 때)
-        INetSecurityProvider* _pDigestProvider  SW_GUARDED_BY( _fileMutex ); ///< 신뢰를 받아 열었으면 블록 요약을 셀 제공자, 아니거나 놓았으면 nullptr
-        uint8 _bDigestRequired                  SW_GUARDED_BY( _fileMutex ); ///< 신뢰를 받아 열었다 — 요약 없이는 읽지 않는다
+        mutable mutex                               _fileMutex;
+        AsyncFileHandle _file                       SW_GUARDED_BY( _fileMutex ); ///< 위치 지정 읽기 핸들(사본을 든 읽기는 닫힌 뒤에도 끝까지 읽는다)
+        DiskPath _packFilePath                      SW_GUARDED_BY( _fileMutex );
+        PackHeader _header                          SW_GUARDED_BY( _fileMutex );
+        vector<PackFileEntryOnDisk> _listEntry      SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
+        vector<PackBlockEntryOnDisk> _listBlock     SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
+        vector<FolderEntry> _listFolderEntry        SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다
+        string _mountDomain                         SW_GUARDED_BY( _fileMutex ); ///< 스트링 풀 맨 앞의 마운트 도메인
+        vector<utf8> _stringPoolBytes               SW_GUARDED_BY( _fileMutex );
+        vector<PackDigest> _listBlockDigest         SW_GUARDED_BY( _fileMutex ); ///< 블록 해시 표. 신뢰를 받아 열었을 때만 든다(신뢰 없이는 쓰지 않는다)
+        shared_ptr<DigestProviderSlot> _pDigestSlot SW_GUARDED_BY( _fileMutex ); ///< 신뢰를 받아 열었으면 있다. 있으면 요약 없이는 읽지 않는다
     };
 
 } // namespace sw

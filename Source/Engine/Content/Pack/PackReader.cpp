@@ -47,12 +47,53 @@ namespace sw
                     return nullopt;
                 return path.substr( 0, slash );
             }
+
+            /**
+             * @brief 헤더의 압축 방식 값이 열거자 가운데 하나인지 봅니다. 코덱이 등록됐는지는 읽을 때 본다(코덱 레지스트리 없이 여는 도구가 있다).
+             * @details switch 에 default 가 없어 열거자를 더하면 -Wswitch 가 이 자리를 가리킨다.
+             */
+            static bool isKnownCompression( uint8 value )
+            {
+                switch ( static_cast<CompressionCodecKind>( value ) )
+                {
+                    case CompressionCodecKind::None:
+                    case CompressionCodecKind::RLE:
+                    case CompressionCodecKind::LZ4:
+                    case CompressionCodecKind::Zstd:
+                    case CompressionCodecKind::Zlib:
+                    case CompressionCodecKind::Custom:
+                        return true;
+                }
+                return false;
+            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 블록 요약을 셀 제공자 칸입니다. 리더와 그 리더가 찍은 읽기 계획(비동기 완료 포함)이 함께 든다.
+     * @details 요약은 공유 잠금 안에서 세고, 제공자가 내려갈 때(`release`)는 독점 잠금으로 비운다. 그래서 내려감은 세는 중인 셈을 기다리고, 그 뒤의 완료는 빈 칸을 본다.
+     *          잠금 순서는 `_vfsMutex` → `_fileMutex` → 이 잠금이고, 이 잠금 안에서는 제공자 함수만 부른다.
+     */
+    struct PackReader::DigestProviderSlot
+    {
+        mutable shared_mutex             _mutex;
+        INetSecurityProvider* _pProvider SW_GUARDED_BY( _mutex );
+
+        explicit DigestProviderSlot( INetSecurityProvider& provider )
+            : _mutex{}
+            , _pProvider{ &provider }
+        {
+        }
+
+        void release()
+        {
+            ScopedLock<shared_mutex> lock{ _mutex };
+            _pProvider = nullptr;
+        }
+    };
     PackReader::PackReader()
         : _fileMutex{}
         , _file{}
@@ -64,8 +105,7 @@ namespace sw
         , _mountDomain{}
         , _stringPoolBytes{}
         , _listBlockDigest{}
-        , _pDigestProvider{ nullptr }
-        , _bDigestRequired{ SW_FALSE }
+        , _pDigestSlot{}
     {
     }
 
@@ -85,8 +125,7 @@ namespace sw
         , _mountDomain{}
         , _stringPoolBytes{}
         , _listBlockDigest{}
-        , _pDigestProvider{ nullptr }
-        , _bDigestRequired{ SW_FALSE }
+        , _pDigestSlot{}
     {
         // 새 객체의 잠금도 잡는다 — 아직 아무도 보지 않지만, 그래야 넘겨받는 칸이 `_fileMutex` 아래라는 선언과 맞는다.
         ScopedLockPair<mutex> lock{ _fileMutex, other._fileMutex };
@@ -115,9 +154,9 @@ namespace sw
         _mountDomain     = std::move( other._mountDomain );
         _stringPoolBytes = std::move( other._stringPoolBytes );
         _listBlockDigest = std::move( other._listBlockDigest );
-        _pDigestProvider = other._pDigestProvider;
-        _bDigestRequired = other._bDigestRequired;
-        other._file.close();
+        _pDigestSlot     = std::move( other._pDigestSlot );
+        // 옮겨진 쪽의 헤더 사본 · 옮긴 벡터(유효하나 내용 불특정)가 옛 팩 값으로 남지 않게 닫힌 상태로 되돌린다.
+        other.closeLocked();
     }
 
     bool PackReader::open( const DiskPath& packFilePath, const PackIndexTrust* pTrust )
@@ -167,6 +206,15 @@ namespace sw
             closeLocked();
             lock.unlock();
             SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
+            return false;
+        }
+        // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다.
+        if ( PackReaderInternal::isKnownCompression( _header._compressionType ) == false )
+        {
+            const uint32 compressionType = static_cast<uint32>( _header._compressionType );
+            closeLocked();
+            lock.unlock();
+            SW_LOG_ERROR_ID( "PackReader.UnknownCompressionType", "Pack has an unknown compression type %#: %#", compressionType, packFilePath.str() );
             return false;
         }
 
@@ -220,14 +268,14 @@ namespace sw
         _mountDomain.clear();
         _stringPoolBytes.clear();
         _listBlockDigest.clear();
-        _pDigestProvider = nullptr;
-        _bDigestRequired = SW_FALSE;
+        _pDigestSlot.reset(); // 걸린 읽기의 계획은 제 사본을 들고 끝까지 간다
     }
 
     void PackReader::releaseDigestProvider()
     {
         ScopedLock<mutex> lock{ _fileMutex };
-        _pDigestProvider = nullptr;
+        if ( _pDigestSlot != nullptr )
+            _pDigestSlot->release();
     }
 
     bool PackReader::isOpen() const
@@ -379,8 +427,8 @@ namespace sw
         outPlan._compression = bStored ? CompressionCodecKind::None : static_cast<CompressionCodecKind>( _header._compressionType );
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
-        outPlan._pDigestProvider = _pDigestProvider;
-        if ( _bDigestRequired == SW_TRUE ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
+        outPlan._pDigestSlot = _pDigestSlot;
+        if ( _pDigestSlot != nullptr ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
             outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableBegin, _listBlockDigest.begin() + tableBegin + ( endBlock - firstBlock ) );
         outFile = _file;
         return ReadResult::Read;
@@ -438,16 +486,23 @@ namespace sw
             const size_t                rawSize    = getRawSize( ordinal );
             storedBegin                            = block._compressedEnd;
             // 서명 채널이면 풀기 전에 저장 바이트의 요약을 견준다 — 바뀐 바이트가 코덱에 닿지 않는다.
-            if ( plan._listBlockDigest.empty() == false )
+            if ( plan._pDigestSlot != nullptr )
             {
-                if ( plan._pDigestProvider == nullptr )
+                PackDigest actualDigest;
+                bool       bRetired = false;
+                bool       bHashed  = false;
+                {
+                    const DigestProviderSlot&      slot = *plan._pDigestSlot;
+                    ScopedSharedLock<shared_mutex> providerLock{ slot._mutex };
+                    bRetired = slot._pProvider == nullptr;
+                    bHashed  = bRetired == false && slot._pProvider->computeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
+                }
+                if ( bRetired )
                 {
                     SW_LOG_ERROR_ID( "PackReader.DigestProviderRetired", "A block of a signed pack cannot be checked - the crypto provider is gone: %#", packPath );
                     outBytes.clear();
                     return false;
                 }
-                PackDigest actualDigest;
-                const bool bHashed = plan._pDigestProvider->computeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 if ( bHashed == false || actualDigest != plan._listBlockDigest[ordinal] )
                 {
                     SW_LOG_ERROR_ID( "PackReader.BlockDigestMismatch", "Block %# of a signed pack does not match its digest - the pack was changed after signing: %#",
@@ -615,8 +670,8 @@ namespace sw
         {
             PackDigest actualDigest;
             const bool bHashed = listIndexByte.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
-                                 pTrust->_pProvider->computeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), actualDigest._arrByte );
-            if ( bHashed == false || actualDigest != pTrust->_indexDigest )
+                                 pTrust->getProvider().computeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), actualDigest._arrByte );
+            if ( bHashed == false || actualDigest != pTrust->getIndexDigest() )
             {
                 SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath.str() );
                 return false;
@@ -633,8 +688,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackReader.TrustedPackWithoutBlockHashes", "Signed pack has no block hash table - make the patch again with a signer: %#", _packFilePath.str() );
                 return false;
             }
-            _pDigestProvider = pTrust->_pProvider;
-            _bDigestRequired = SW_TRUE;
+            _pDigestSlot = sw::make_shared<DigestProviderSlot>( pTrust->getProvider() );
         }
         // 잠금을 쥔 이 함수에서 값을 떠 넘긴다 — 람다 본문은 쥔 잠금을 물려받지 않는다(스레드 안전성 분석).
         const uint64 indexOffset   = _header._indexOffset;
@@ -645,7 +699,7 @@ namespace sw
         };
         vector<PackFileEntryOnDisk> listDiskEntry( _header._fileCount );
         _listBlock.resize( _header._blockCount );
-        _listBlockDigest.resize( bHasBlockHash ? _header._blockCount : 0 );
+        _listBlockDigest.resize( pTrust != nullptr ? _header._blockCount : 0 ); // 신뢰 없이 연 팩은 블록 요약을 견주지 않으므로 표를 들지 않는다
         _stringPoolBytes.resize( static_cast<size_t>( _header._stringPoolSize ) );
         copyIndexPart( _header._indexOffset, listDiskEntry.data(), listDiskEntry.size() * sizeof( PackFileEntryOnDisk ) );
         copyIndexPart( _header._blockTableOffset, _listBlock.data(), _listBlock.size() * sizeof( PackBlockEntryOnDisk ) );
@@ -677,7 +731,7 @@ namespace sw
             const PackFileEntryOnDisk& diskEntry = listDiskEntry[entryIndex];
             // 항목도 페이로드 구역 안을 가리켜야 하고 블록 줄이 맞아야 한다. `readFile` 은 항목 · 블록이 적어 둔 크기를 그대로 `resize` 에 넣는다 —
             // 손상된 32바이트 항목 하나가 4GB 할당 요청이 된다. 여기서 한 번 걸러 두면 `readFile` 은 그 값을 믿어도 된다.
-            if ( validateFileEntry( diskEntry, _header._indexOffset, expectedFirstBlock ) == false )
+            if ( validateFileEntry( diskEntry, _header._totalDataSize, expectedFirstBlock ) == false )
                 return false;
             expectedFirstBlock += static_cast<uint32>( ( static_cast<uint64>( diskEntry._uncompressedSize ) + _header._blockSize - 1 ) / _header._blockSize );
 
@@ -761,6 +815,13 @@ namespace sw
         if ( bContiguous == false )
         {
             SW_LOG_ERROR_ID( "PackReader.IndexNotContiguous", "Pack index sections do not follow each other up to the header: %#", _packFilePath.str() );
+            return false;
+        }
+        // 쓰는 쪽이 적는 칸은 읽는 쪽도 본다. 섹터 경계가 다르면 배치 규칙이 다른 쓰기의 팩이고, 페이로드 구역 끝(항목이 가리킬 수 있는 끝)은 색인 앞이어야 한다.
+        if ( _header._sectorAlignment != kPackSectorAlignment || _header._totalDataSize > _header._indexOffset )
+        {
+            SW_LOG_ERROR_ID( "PackReader.PayloadRegionInvalid", "Pack sector alignment %# or payload size %# does not fit the index at %#: %#", static_cast<uint32>( _header._sectorAlignment ),
+                             static_cast<uint64>( _header._totalDataSize ), static_cast<uint64>( _header._indexOffset ), _packFilePath.str() );
             return false;
         }
         return true;

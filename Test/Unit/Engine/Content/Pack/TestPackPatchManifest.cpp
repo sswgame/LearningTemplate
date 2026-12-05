@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
@@ -8,8 +10,11 @@
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 
+#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/Pack/PackTestUtil.h"
+
+#include <type_traits>
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 // 색인 서명(PK-5) — 패치 목록은 팩 전체가 아니라 색인 구역의 요약에 서명하고, 리더는 여는 핸들로 색인을 견준 뒤에만 열며 읽을 때 블록마다 견준다.
@@ -78,7 +83,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     const AbsolutePath packPath = test::makeScratchPath( "patch_2.pack" );
     const auto         written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
-    const PackIndexTrust trust{ &provider, *written->_indexDigest };
+    const PackIndexTrust trust{ provider, *written->_indexDigest };
 
     PackManager packs;
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
@@ -95,9 +100,10 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
     const PackHeader unsignedHeader = Util::readHeader( packPath );
-    PackIndexTrust   unsignedTrust{ &provider, {} };
+    PackDigest       unsignedDigest;
     test::FakeNetSecurityProvider::computeFakeDigest( fileBytes.data() + unsignedHeader._indexOffset, static_cast<int32>( fileBytes.size() - unsignedHeader._indexOffset ),
-                                                      unsignedTrust._indexDigest._arrByte );
+                                                      unsignedDigest._arrByte );
+    const PackIndexTrust unsignedTrust{ provider, unsignedDigest };
     SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &unsignedTrust ) );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -111,7 +117,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     const AbsolutePath packPath = test::makeScratchPath( "patch_3.pack" );
     const auto         written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
-    const PackIndexTrust trust{ &provider, *written->_indexDigest };
+    const PackIndexTrust trust{ provider, *written->_indexDigest };
 
     // 페이로드는 오프셋 0 부터다 — 그 자리의 항목(경로 해시 순 첫 항목)의 첫 블록을 바꾼다.
     SW_REQUIRE_TRUE( Util::writeFlippedByte( packPath, 0 ) );
@@ -144,7 +150,7 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
         provider._bHashOk  = SW_TRUE;
         const auto written = Util::writeSignedPack( packPath, provider );
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
-        const PackIndexTrust trust{ &provider, *written->_indexDigest };
+        const PackIndexTrust trust{ provider, *written->_indexDigest };
         SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
         SW_EXPECT_TRUE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
         provider.retire();
@@ -152,6 +158,72 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     SW_EXPECT_FALSE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
     packs.unmountAll();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+/**
+ * @brief [PackPatchTest] 제공자를 놓기 전에 걸린 비동기 읽기도 놓은 뒤에 끝나면 제공자를 부르지 않고 오류로 진다
+ * @details IO 스레드가 하나이고, 앞 읽기(신뢰 없이 연 리더라 제공자를 쓰지 않는다)의 완료 콜백이 래치를 기다리며 그 스레드를 붙잡는다. 그동안 서명 리더의
+ *          읽기는 계획만 찍혀 있다. 그 사이 제공자를 놓고 래치를 푼다. 계획이 제공자 포인터의 사본을 들면 이 읽기는 놓은 제공자로 요약을 세어 성공한다.
+ */
+SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
+{
+    SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
+    test::FakeNetSecurityProvider provider;
+    provider._bHashOk           = SW_TRUE;
+    const AbsolutePath packPath = test::makeScratchPath( "patch_6.pack" );
+    const auto         written  = Util::writeSignedPack( packPath, provider );
+    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
+    const PackIndexTrust trust{ provider, *written->_indexDigest };
+    PackReader           reader;
+    SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
+    PackReader blocker;
+    SW_REQUIRE_TRUE( blocker.open( packPath ) );
+
+    AsyncFileIODesc desc;
+    desc._backendKind           = AsyncIOBackendKind::ThreadPool;
+    desc._threadPoolThreadCount = 1;
+    desc._maxInFlightCount      = 1;
+    AsyncFileIOSubsystem io;
+    SW_REQUIRE_TRUE( io.initialize( desc ) );
+
+    mutex             latch;
+    UniqueLock<mutex> latchLock{ latch };
+    bool              bFirstSucceeded  = false;
+    bool              bSecondSucceeded = true;
+    const uint64      pathHash         = PackStreamWriter::makePathHash( "game/test/data/a.xml" );
+    AsyncReadHandle   first            = blocker.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
+                                                           SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&latch, &bFirstSucceeded]( bool bSuccess, vector<uint8>& )
+    {
+        bFirstSucceeded = bSuccess;
+        const ScopedLock<mutex> waitLatch{ latch }; // 하나뿐인 IO 스레드를 래치가 풀릴 때까지 붙잡는다
+    } ) );
+    AsyncReadHandle   second           = reader.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
+                                                           SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSecondSucceeded]( bool bSuccess, vector<uint8>& )
+    { bSecondSucceeded = bSuccess; } ) );
+    SW_REQUIRE_TRUE( first.isValid() && second.isValid() );
+    reader.releaseDigestProvider();
+    latchLock.unlock();
+    first.wait();
+    second.wait();
+    SW_EXPECT_TRUE( bFirstSucceeded );
+    SW_EXPECT_FALSE( bSecondSucceeded );
+    io.shutdown();
+    reader.close();
+    blocker.close();
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+// 신뢰는 제공자 없이 만들 수 없다. 확인한 목록에서 받은 신뢰는 확인에 쓴 제공자를 든다.
+SW_TEST_CASE( PackPatchTest, IndexTrustAlwaysHasAProvider )
+{
+    static_assert( std::is_default_constructible_v<PackIndexTrust> == false, "a trust without a provider must not be constructible" );
+    static_assert( std::is_constructible_v<PackIndexTrust, INetSecurityProvider*, PackDigest> == false, "the provider is taken by reference" );
+    test::FakeNetSecurityProvider provider;
+    PackDigest                    digest{};
+    digest._arrByte[0] = 3;
+    const PackIndexTrust trust{ provider, digest };
+    SW_EXPECT_TRUE( &trust.getProvider() == &provider );
+    SW_EXPECT_FALSE( trust.getIndexDigest() != digest );
 }
 
 /**
@@ -168,8 +240,8 @@ SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
     second._bHashOk    = SW_TRUE;
     const auto written = Util::writeSignedPack( packPath, first );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
-    const PackIndexTrust firstTrust{ &first, *written->_indexDigest };
-    const PackIndexTrust secondTrust{ &second, *written->_indexDigest };
+    const PackIndexTrust firstTrust{ first, *written->_indexDigest };
+    const PackIndexTrust secondTrust{ second, *written->_indexDigest };
 
     PackManager packs;
     SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &firstTrust ) );
@@ -243,8 +315,9 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     SW_REQUIRE_TRUE( file.append( listIndexByte.data(), listIndexByte.size() ).has_value() );
     SW_REQUIRE_TRUE( file.commit().has_value() );
 
-    PackIndexTrust trust{ &provider, {} };
-    test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), trust._indexDigest._arrByte );
+    PackDigest indexDigest;
+    test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte );
+    const PackIndexTrust trust{ provider, indexDigest };
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     vector<uint8> bytes;
