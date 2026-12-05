@@ -194,15 +194,7 @@ namespace sw::editor
         // 닫힐 때는 오프스크린 화면 서비스가 먼저 내려갔을 수 있다(소멸자 · 종료) — 풀 화면이 이미 사라진 것이라 오류가 아니다.
         UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
         if ( pOffscreen != nullptr && _screen != kInvalidUIScreenHandle )
-        {
-            UIScreen* pScreen = pOffscreen->findScreen( _screen );
-            if ( pScreen != nullptr )
-            {
-                _pointer.removeTree( pScreen->getTree() ); // 트리를 지우기 전에 호버와 포커스를 놓는다
-                _focus.removeTree( pScreen->getTree() );
-            }
-            pOffscreen->remove( _screen );
-        }
+            pOffscreen->remove( _screen ); // 호버 · 잡기 · 포커스는 트리 소멸자가 끊는다
         _screen = kInvalidUIScreenHandle;
         _openedDocument.clear();
         _targetPath.clear();

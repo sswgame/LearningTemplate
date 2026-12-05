@@ -7,6 +7,7 @@
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
+#include "Engine/UI/WidgetTree/UIPointerState.h"
 
 namespace sw
 {
@@ -35,6 +36,7 @@ namespace sw
         , _listLayoutPassScratch{}
         , _listStylePassScratch{}
         , _pFocusManager{ nullptr }
+        , _listPointerState{}
         , _pScreen{ nullptr }
         , _focusedWidget{ kInvalidWidgetID }
         , _layoutUIScale{ 0.0f }
@@ -59,6 +61,10 @@ namespace sw
         SW_ASSERT( _dispatchDepth == 0 ); // 전달 중에 트리(화면)를 지우면 돌아온 핸들러가 지운 트리를 읽는다 — 화면 닫기는 `UISubsystem::applyPendingCloses` 로 미룬다
         if ( _pFocusManager != nullptr )
             _pFocusManager->removeTree( *this );
+        while ( _listPointerState.empty() == false ) // removeTree 가 목록에서 제 줄을 뺀다
+        {
+            _listPointerState.back()->removeTree( *this );
+        }
         setRoot( nullptr );
     }
 

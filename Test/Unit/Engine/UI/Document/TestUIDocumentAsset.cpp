@@ -99,6 +99,23 @@ namespace
     };
 } // namespace
 
+/** @brief [UIDocumentTest] 읽기: 위젯 중첩이 깊이 상한을 넘으면 재귀로 스택을 다 쓰기 전에 읽기 오류다 */
+SW_TEST_CASE( UIDocumentTest, RefusesTooDeepNesting )
+{
+    constexpr uint32 kDepth = 200;
+    string           xml    = "<UIDocument _schemaVersion=\"0\">";
+    for ( uint32 index = 0; index < kDepth; ++index )
+    {
+        xml += "<BoxPanel>";
+    }
+    for ( uint32 index = 0; index < kDepth; ++index )
+    {
+        xml += "</BoxPanel>";
+    }
+    xml += "</UIDocument>";
+    expectRefused( xml.c_str(), "nested deeper than" );
+}
+
 /** @brief [UIDocumentTest] 읽기: 화면 서술 · 스타일 시트 · 애니메이션 · 노드 트리가 담기고 바인딩 식은 값이 아니라 따로 분리된다 */
 SW_TEST_CASE( UIDocumentTest, ParsesEverything )
 {
