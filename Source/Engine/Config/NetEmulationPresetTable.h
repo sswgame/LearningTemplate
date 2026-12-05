@@ -31,10 +31,10 @@ namespace sw
         PROPERTY( Meta = "NotLocalizable" )
         string _label; ///< 에디터 단추에 보이는 이름(예: `LTE`) — 개발자 도구라 번역하지 않는다
 
-        PROPERTY( Min = 0 )
-        Duration _latencyMs{}; ///< 한쪽 지연(XML 값은 ms)
+        PROPERTY( Min = 0, Max = 10000 )
+        Duration _latencyMs{}; ///< 한쪽 지연(XML 값은 ms). 10 초 넘는 지연은 연결 시한에 걸려 흉내가 아니라 끊김이다
 
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = 10000 )
         Duration _jitterMs{}; ///< ± 흔들림(XML 값은 ms)
 
         PROPERTY( Min = 0, Max = 100 )
@@ -46,8 +46,9 @@ namespace sw
         PROPERTY( Min = 0, Max = 100 )
         float32 _reorderPercent{ 0.0f };
 
-        PROPERTY( Min = 0 )
-        int32 _bandwidthKilobytesPerSecond{ 0 }; ///< 0 이면 제한 없음
+        /** @brief 0 이면 제한 없음. 상한(1 GiB/s)은 바이트로 바꾼 값(× 1024)이 `NetEmulationConditions` 의 int32 칸에 들게 한다. */
+        PROPERTY( Min = 0, Max = 1048576 )
+        int32 _bandwidthKilobytesPerSecond{ 0 };
 
         /** @brief 이 프리셋의 조건입니다(나머지 칸은 `NetEmulationConditions` 기본값). */
         NetEmulationConditions makeConditions() const;

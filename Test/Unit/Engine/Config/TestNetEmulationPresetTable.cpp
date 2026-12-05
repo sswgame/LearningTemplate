@@ -36,6 +36,13 @@ SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
     SW_EXPECT_NEAR( 1.0f, conditions._lossRate, 1.0e-6 );
     SW_EXPECT_FALSE( table.tryGetConditions( "dialup", conditions ) );
     SW_EXPECT_TRUE( table.makePresetNames().find( "badwifi" ) != string::npos );
+
+    // 이름은 쉼표 · 공백 하나로 잇고 앞뒤에 구분자가 남지 않는다.
+    NetEmulationPresetTable pair;
+    pair._listPreset.resize( 2 );
+    pair._listPreset[0]._name = "off";
+    pair._listPreset[1]._name = "lte";
+    SW_EXPECT_EQUAL( string( "off, lte" ), pair.makePresetNames() );
 }
 
 namespace
@@ -54,6 +61,10 @@ namespace
         {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\"/><NetEmulationPresetDef _name=\"A\" _label=\"B\"/></_listPreset></NetEmulationPresetTable>",
          "Net.PresetDuplicate"                                                                                                                                                                                     },
         {                                                                                                  "<NetEmulationPresetTable><_listPreset></_listPreset></NetEmulationPresetTable>", "Net.PresetTableEmpty"},
+        // 대역폭 × 1024 가 int32 를 넘는 값(2,097,152 KB/s 부터) · 연결 시한을 넘는 지연은 범위 밖이다
+        {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _bandwidthKilobytesPerSecond=\"2097152\"/></_listPreset></NetEmulationPresetTable>",
+         "Serialization.ValueOutOfRange"},
+        {"<NetEmulationPresetTable><_listPreset><NetEmulationPresetDef _name=\"a\" _label=\"A\" _latencyMs=\"60000\"/></_listPreset></NetEmulationPresetTable>", "Serialization.ValueOutOfRange"},
     };
 } // namespace
 

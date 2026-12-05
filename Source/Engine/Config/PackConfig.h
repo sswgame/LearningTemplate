@@ -25,6 +25,7 @@
 namespace sw
 {
     enum class ScanDepth : uint8; // Core/File/FileUtil.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+    class ValidationContext;
 
     /**
      * @struct PackEntryStorageRule
@@ -56,14 +57,17 @@ namespace sw
         PROPERTY( Required )
         CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< 팩 코덱
 
-        PROPERTY( Required, Min = 0 )
-        int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값)
+        PROPERTY( Required, Min = 0, Max = 22 )
+        int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값). 상한은 코덱 가운데 가장 높은 Zstd 의 22 다
 
-        PROPERTY( Required, Min = 65536, Max = 262144 )
-        uint32 _blockSize{ 0 }; ///< 압축 전 블록 크기(2 의 거듭제곱, `kPackMinBlockSize` ~ `kPackMaxBlockSize`). 범위 읽기의 단위이자 CRC 단위다 — 언리얼 IoStore 의 64 KiB 압축 블록 자리
+        PROPERTY( Required, Min = kPackMinBlockSize, Max = kPackMaxBlockSize )
+        uint32 _blockSize{ 0 }; ///< 압축 전 블록 크기(2 의 거듭제곱 — `validate`). 범위 읽기의 단위이자 CRC 단위다(언리얼 IoStore 의 64 KiB 압축 블록 자리)
 
-        PROPERTY( Required, Min = 1 )
-        uint64 _writeWindowBytes{ 0 }; ///< 쓰기가 이만큼의 원본을 모아 병렬로 압축한다. 쓰기의 최고 메모리가 이 값의 몇 배다(콘텐츠 크기와 무관)
+        PROPERTY( Required, Min = 1, Max = 1073741824 )
+        uint64 _writeWindowBytes{ 0 }; ///< 쓰기가 이만큼의 원본을 모아 병렬로 압축한다. 쓰기의 최고 메모리가 이 값의 몇 배라 1 GiB 에서 막는다(콘텐츠 크기와 무관)
+
+        /** @brief 블록 크기가 2 의 거듭제곱인지 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw
 
@@ -120,9 +124,9 @@ namespace sw
         /**
          * @brief 팩 파일 하나의 크기 한도입니다. 나누기는 항목마다 섹터로 올린 크기와 색인 줄로 어림해 몫을 고르고(`PackCooker::estimateEntryPackBytes`), 쓰기 끝에 실제 크기가 넘으면 오류다.
          * @details 형식의 한계가 아니다 — 페이로드 오프셋은 56 비트(`PackFileEntryOnDisk::kMaxDataOffset`)이고 32 비트 칸은 항목 하나의 크기(1 GiB 한도)뿐이다.
-         *          설정 값 4 GiB − 1 은 FAT32 볼륨(SD 카드 · 외장 저장소)의 파일 크기 상한이다.
+         *          상한 4 GiB − 1 은 FAT32 볼륨(SD 카드 · 외장 저장소)의 파일 크기 상한이다.
          */
-        PROPERTY( Required, Min = 65536 )
+        PROPERTY( Required, Min = 65536, Max = 4294967295 )
         uint64 _maxPackBytes{ 0 };
 
         PROPERTY( Required )
@@ -249,8 +253,10 @@ namespace sw
          * @details 합치기 규칙은 여기 하나다. 합친 규칙은 팩 단위다(`PackRuleScope`) — 모든 게임을 한 번에 구워도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정한다.
          *          - 항상 담기: 게임 규칙의 패턴은 그 게임 팩 루트(@p gamePackRoot, `game/playground/nilecity`) 기준이라 앞에 루트를 붙이고, 그 게임 팩에만 닿는다.
          *          - 엔진 규칙과 이름(항상 담기) · 칸 이름(id 칸)이 같으면 게임 쪽이 이긴다 — 엔진 규칙은 그 게임 팩에서만 물러나고 다른 팩에는 그대로 닿는다.
+         *          - 같은 게임을 다시 합쳐도 결과가 같다(엔진 규칙의 물러날 팩 목록에 같은 루트가 두 번 들지 않는다).
+         * @return @p gamePackRoot 가 (끝 `/` 를 뗀 뒤) 비면 오류를 남기고 false 이고 규칙은 그대로다. 빈 루트는 패턴을 `/패턴` 으로 만들고 엔진 규칙을 모든 팩에서 물린다.
          */
-        void mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules );
+        [[nodiscard]] bool mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules );
     };
 } // namespace sw
 
@@ -292,5 +298,8 @@ namespace sw
 
         PROPERTY( Required )
         PackCookRules _cookRules; ///< 담을 뿌리 규칙 — 제외를 지난 파일 가운데 뿌리에서 참조로 닿는 것만 담는다
+
+        /** @brief 칸 사이 규칙을 봅니다. 읽을 때 `ConfigSubsystem` 이 부른다. */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

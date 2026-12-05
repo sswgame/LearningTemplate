@@ -2,8 +2,11 @@
 
 #include "Engine/Config/PackConfig.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -28,8 +31,9 @@ namespace sw
                         existing                  = std::move( gameRule ); // 같은 게임이 다시 합친다
                         return;
                     }
-                    if ( existing._scope._packRoot.empty() )
-                        existing._scope._listExcludedPackRoot.push_back( root ); // 엔진 규칙은 이 게임 팩에서만 물러난다
+                    // 엔진 규칙은 이 게임 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
+                    if ( existing._scope._packRoot.empty() && VectorUtil::contains( existing._scope._listExcludedPackRoot, root ) == false )
+                        existing._scope._listExcludedPackRoot.push_back( root );
                 }
                 gameRule._scope._packRoot = root;
                 inoutList.push_back( std::move( gameRule ) );
@@ -40,9 +44,14 @@ namespace sw
 
 namespace sw
 {
-    void PackCookRules::mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules )
+    bool PackCookRules::mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules )
     {
         const string root = PathText::trimTrailingSlashes( gamePackRoot );
+        if ( root.empty() )
+        {
+            SW_LOG_ERROR_ID( "PackCookRules.EmptyGamePackRoot", "Game cook rules need the game pack root (got '%#') - the rules are not merged", gamePackRoot );
+            return false;
+        }
         for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
             // 게임 규칙의 패턴은 담을 것 · 뺄 것 모두 그 게임 팩 루트 기준이다 — 루트를 붙인다(닿는 범위는 `_scope` 가 따로 막는다).
@@ -64,6 +73,18 @@ namespace sw
             PackConfigInternal::mergeScoped( _listEntryIDField, gameField, root, []( const PackEntryIDField& field ) -> const string&
             { return field._field; } );
         }
+        return true;
+    }
+
+    void PackCompressionSettings::validate( ValidationContext& context ) const
+    {
+        if ( ( _blockSize & ( _blockSize - 1 ) ) != 0 )
+            context.addError( "PackConfig.BlockSizeNotPowerOfTwo", "_compression._blockSize %# is not a power of two", _blockSize );
+    }
+
+    void PackConfig::validate( ValidationContext& context ) const
+    {
+        _compression.validate( context );
     }
 } // namespace sw
 
