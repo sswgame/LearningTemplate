@@ -219,12 +219,14 @@ namespace sw
         AsyncFileIOSubsystem& operator=( const AsyncFileIOSubsystem& ) = delete;
 
         /**
-         * @brief 백엔드를 골라 IO 스레드를 띄웁니다.
+         * @brief 백엔드를 골라 IO 스레드를 띄웁니다. 다른 스레드가 요청하기 전에, 인스턴스마다 한 번 부릅니다.
          * @return 시작했으면 true. 명시한 백엔드(`Iocp` · `IOUring`)를 이 플랫폼 · 커널에서 쓸 수 없으면 폴백하지 않고 false 입니다.
+         *         이미 시작했으면 같은 설정일 때만 true 이고, 다른 설정이거나 내린 뒤면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool initialize( const AsyncFileIODesc& settings );
         /**
          * @brief 큐에 남은 요청을 `Canceled` 로 끝내고, OS 에 걸린 요청과 완료 콜백이 모두 끝나기를 기다린 뒤 IO 스레드를 내립니다.
+         * @details 큐는 소멸자까지 남아 그 뒤 요청을 `ShutDown` 으로 끝낸다. 다른 스레드가 내리는 동안 요청해도 된다.
          * @note 완료 콜백을 태스크로 싣는 설정이면 그 `TaskSubsystem` 가 아직 돌고 있어야 합니다(엔진은 Task 단계가 FileIO 보다 늦게 내려간다).
          */
         void shutdown();
@@ -236,9 +238,9 @@ namespace sw
         /** @brief 완료 콜백을 태스크로 싣는다 — 태스크 매니저가 이것보다 늦게 내려간다. */
         span<const utf8* const> getSubsystemDependencies() const override;
 
-        /** @brief 시작했으면 true 입니다. */
+        /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
         bool isInitialized() const;
-        /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto` 입니다. */
+        /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
         AsyncIOBackendKind getBackendKind() const;
 
         /** @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`). */
@@ -266,9 +268,12 @@ namespace sw
         AsyncReadHandle submit( const shared_ptr<AsyncReadRequest>& pRequest );
 
     private:
+        // 큐 · 백엔드는 `initialize` 가 한 번 넣고 소멸자까지 지우지 않는다. 다른 스레드의 요청이 잠금 없이 읽는다.
         unique_ptr<AsyncFileIOQueue>    _queue;
         unique_ptr<IAsyncFileIOBackend> _backend;
         AsyncFileIODesc                 _subsystemSettings; ///< `initializeSubsystem` 이 넘길 설정(`setSubsystemSettings`)
+        AsyncFileIODesc                 _startedSettings;   ///< 시작한 설정. 두 번째 `initialize` 가 다른 설정이면 거절한다
+        uint8                           _bShutDown : 1;     ///< `shutdown` 을 마쳤다(소유 스레드만 읽고 쓴다)
 
         SW_SUBSYSTEM_SLOT( AsyncFileIOSubsystem, Required );
     };

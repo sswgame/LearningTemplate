@@ -58,6 +58,7 @@ namespace sw
             iovec                        _iov;
             shared_ptr<AsyncReadRequest> _pRequest;
             size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`AsyncReadOperationList`)
+            vector<uint8>                _abandonedBytes; ///< 커널이 놓지 않은 채 버린 연산의 버퍼(`AsyncReadOperationList::abandonAll`)
         };
     } // namespace
 } // namespace sw
@@ -253,7 +254,8 @@ namespace sw
         /**
          * @brief 링이 다시 쓸 수 없게 됐습니다. 이 스레드가 맡은 요청을 모두 끝낸 뒤에야 돌아온다(큐에 남은 것 · 커널에 걸린 것 모두).
          * @details 걸린 읽기는 커널이 아직 버퍼에 쓸 수 있어 바로 실패로 끝내지 않는다. 시스템 호출 없이 완료 링을 거두며 기다리고, 시한이 지나면
-         *          링을 닫아 커널이 취소하게 한 뒤 남은 것을 실패로 끝낸다(잃은 완료 — EBADR — 는 영영 오지 않는다).
+         *          남은 연산 · 버퍼를 새게 두고 실패로 끝낸 뒤 링을 닫는다(`AsyncReadOperationList::abandonAll`, IOCP `failPort` 와 같은 규칙). 링 fd 를 닫으면
+         *          커널이 취소를 비동기로 끝내 그 뒤에도 버퍼에 쓸 수 있고, 닫은 링의 완료는 거둘 수 없다(잃은 완료 EBADR 은 영영 오지 않는다).
          */
         void failRing()
         {
@@ -267,12 +269,10 @@ namespace sw
             }
             if ( _listOperation.empty() )
                 return;
-            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringAbandonedReads", "io_uring failed with %# read(s) still in the kernel - closing the ring and failing them", _listOperation.size() );
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringAbandonedReads", "io_uring failed with %# read(s) still in the kernel - leaking their buffers, failing them and closing the ring",
+                             _listOperation.size() );
+            _listOperation.abandonAll();
             releaseRing();
-            while ( _listOperation.empty() == false )
-            {
-                _listOperation.finish( _listOperation.back(), AsyncIOStatus::ReadFailed );
-            }
         }
 
         /** @brief 상한까지 큐에서 꺼내 SQE 를 채웁니다. */
@@ -485,7 +485,7 @@ namespace sw
         AsyncReadOperationList<IOUringReadOperation> _listOperation;
         uint8                                        _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
 
-        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한입니다. 지나면 링을 닫아 커널이 취소하게 한다.
+        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 링을 닫는다.
         static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
     };
 } // namespace sw
