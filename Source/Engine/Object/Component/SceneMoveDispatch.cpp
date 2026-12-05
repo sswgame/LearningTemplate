@@ -5,8 +5,8 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformPage.h"
 #include "Engine/Object/Component/SceneTransformStorageSubsystem.h"

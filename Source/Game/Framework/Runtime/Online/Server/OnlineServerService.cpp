@@ -6,10 +6,10 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Server/IServerService.h"
 

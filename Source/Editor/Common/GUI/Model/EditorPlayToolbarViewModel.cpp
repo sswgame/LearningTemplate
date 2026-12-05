@@ -11,7 +11,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 
 namespace sw::editor
 {

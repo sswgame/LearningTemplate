@@ -8,7 +8,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 

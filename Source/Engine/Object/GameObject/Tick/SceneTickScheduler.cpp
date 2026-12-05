@@ -8,8 +8,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"

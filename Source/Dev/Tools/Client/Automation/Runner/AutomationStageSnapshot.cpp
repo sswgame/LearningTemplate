@@ -7,7 +7,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"

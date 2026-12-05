@@ -14,7 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/SQLServiceStore.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"

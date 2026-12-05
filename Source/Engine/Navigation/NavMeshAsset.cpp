@@ -10,7 +10,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"

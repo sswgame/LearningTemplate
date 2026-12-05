@@ -14,11 +14,11 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"

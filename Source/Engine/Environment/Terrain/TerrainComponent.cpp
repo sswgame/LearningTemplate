@@ -11,8 +11,8 @@
 #include "Core/Math/PackedValues.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"

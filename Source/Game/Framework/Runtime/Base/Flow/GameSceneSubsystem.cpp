@@ -6,8 +6,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineScope.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

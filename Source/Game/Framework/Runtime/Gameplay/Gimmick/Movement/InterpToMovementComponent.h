@@ -9,7 +9,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/GameFrameworkExports.h"

@@ -22,7 +22,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Window/GenericWindow.h"

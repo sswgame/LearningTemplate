@@ -13,7 +13,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"

@@ -24,7 +24,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/CompareOp.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Behavior/RegisteredParams.h"
 #include "Engine/Reflection/InstancedStruct.h"

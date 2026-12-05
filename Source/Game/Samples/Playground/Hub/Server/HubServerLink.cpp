@@ -9,7 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

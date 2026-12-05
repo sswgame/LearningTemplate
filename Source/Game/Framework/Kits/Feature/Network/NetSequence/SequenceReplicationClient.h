@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/GameFrameworkExports.h"

@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/ProcessorKind.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Presentation/InstanceSpriteFrame.h"

@@ -21,7 +21,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 
 #include <type_traits>
 

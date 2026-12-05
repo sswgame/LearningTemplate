@@ -3,7 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -12,6 +12,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/CharacterLODSettings.h"
@@ -21,7 +22,6 @@
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"

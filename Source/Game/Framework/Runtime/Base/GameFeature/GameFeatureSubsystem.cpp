@@ -2,7 +2,9 @@
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 namespace sw
 {

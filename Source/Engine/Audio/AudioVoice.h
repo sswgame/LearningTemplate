@@ -17,7 +17,7 @@
 #include "Engine/Audio/AudioPanDirection.h"
 #include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {

@@ -6,7 +6,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"

@@ -26,7 +26,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/NetObjectID.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 

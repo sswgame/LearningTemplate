@@ -12,7 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/AnimationNotifyPhase.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PhysicsHandle.h"
 
 #include "Foundation/Object/ComponentHandle.h"

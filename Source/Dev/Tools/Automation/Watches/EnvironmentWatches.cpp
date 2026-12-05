@@ -30,8 +30,8 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"

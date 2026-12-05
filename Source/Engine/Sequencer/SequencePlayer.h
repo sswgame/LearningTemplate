@@ -9,7 +9,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/PlaybackSegment.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw

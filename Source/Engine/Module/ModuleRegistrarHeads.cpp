@@ -14,11 +14,11 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

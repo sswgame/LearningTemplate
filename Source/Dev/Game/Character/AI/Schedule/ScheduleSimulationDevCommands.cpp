@@ -12,8 +12,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"

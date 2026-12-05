@@ -3,7 +3,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
