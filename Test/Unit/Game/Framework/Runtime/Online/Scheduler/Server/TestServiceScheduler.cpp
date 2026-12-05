@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceTTLMonitor.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -578,7 +579,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillReadsLegacyDoneState )
     rule._backfillVersion = 0;
 
     // 옛 빌드가 쓴 진행 줄: 끝남을 `_state` 칸에 열거자 이름 해시로 실었다. 지금 빌드에는 모르는 칸이다
-    ServiceTTLBackfillRecord legacy;
+    ServiceBackfillRecord legacy;
     legacy._activated = kNow - Duration::fromSeconds( 100 );
     legacy._passStart = legacy._activated;
     vector<uint8> stateBytes;
@@ -602,10 +603,37 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillReadsLegacyDoneState )
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, rig.countIndex() ); // 같은 키라 덮었다
-    ServiceTTLBackfillRecord rewritten;
+    ServiceBackfillRecord rewritten;
     SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( rig._database, "ttl_test/", rewritten ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rewritten._unknownProperties.isEmpty() );
     SW_EXPECT_TRUE( rewritten._bDone );
+}
+
+/**
+ * @brief [ServiceTTLTest] 색인 백필: 진행의 판이 규칙의 판보다 높으면(새 빌드가 먼저 돌았다) 옛 빌드는 줄을 넣지도 커서를 옮기지도 않는다
+ * @details 변이: 판이 높은 진행을 이어 돌면 옛 빌드가 새 판의 커서를 옮겨 새 판이 그 사이 레코드를 건너뛴다(`ServiceBackfillRecord` 의 판 비교).
+ */
+SW_TEST_CASE( ServiceTTLTest, IndexBackfillLeavesNewerVersionAlone )
+{
+    TTLFixture rig;
+    rig.put( "a", kNow - Duration::fromMilliseconds( 10 ) );
+    rig.put( "b", kNow - Duration::fromMilliseconds( 20 ) );
+    ServiceTTLRule rule   = rig.makeIndexRule( Duration::fromSeconds( 60 ) );
+    rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
+    rule._backfillVersion = 2;
+
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 새 판이 한 줄을 넣고 커서를 남겼다
+
+    rule._backfillVersion = 1; // 아직 내려가지 않은 옛 빌드다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, report._backfilledCount );
+    ServiceBackfillRecord progress;
+    SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( rig._database, "ttl_test/", progress ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( uint32{ 2 }, progress._version );
+    SW_EXPECT_FALSE( progress._bDone );
+    SW_EXPECT_EQUAL( string( "a" ), progress._cursor );
 }
 
 /** @brief [ServiceTTLTest] 예약 작업: 회차를 차지하면 쓸고 끝을 적는다. 회차 시각을 기준으로 지운다. 규칙이 없으면 등록하지 않고, 틀린 규칙은 거절한다 */

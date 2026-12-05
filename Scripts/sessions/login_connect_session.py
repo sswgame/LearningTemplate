@@ -74,7 +74,7 @@ def make_online_config(list_kit: list[dict], server_id: int = 1, topology: str =
         **{name: {"_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1}
            for name in ("_auditRetention", "_ledgerRetention", "_closedReportTTL", "_mailSentTTL", "_scheduleRunTTL")},
         "_ttlSweepMinuteOfDay": 300,
-        "_ttlBackfillRolloutHours": 0,
+        "_backfillRolloutHours": 0,
         "_maxPendingCallsPerService": 1024,
         "_maxDecompressRatio": 256,
         "_maxPingsPerSecond": 4,

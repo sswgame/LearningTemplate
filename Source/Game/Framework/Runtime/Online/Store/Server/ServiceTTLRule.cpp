@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/ByteReader.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -24,29 +24,49 @@ namespace sw
             static constexpr const utf8* kLayout = "%t/%s";
         };
 
-        struct ServiceTTLRuleInternal
+        /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
+        class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
         {
-            using BackfillProgress = ServiceTTLBackfillRecord;
-
-            /**
-             * @brief 옛 꼴 진행 줄의 `_state` 칸(지운 열거 Running/Done)을 `_bDone` 으로 옮기고 모르는 칸 목록에서 뺍니다.
-             * @details 열거를 지운 빌드는 그 칸을 모르는 칸으로 들고 다시 쓸 때 그대로 싣는다. 두면 끝난 판도 `_bDone` 이 거짓으로 읽혀 백필이 한 바퀴 더 돈다.
-             *          값은 열거자 이름 해시 하나다(`ValueSerializer` 의 열거 바이너리). 칸을 빼 두면 다음 쓰기는 새 꼴로만 쓴다.
-             */
-            static void applyLegacyState( BackfillProgress& inoutProgress )
+        public:
+            explicit ServiceTTLIndexBackfillStep( const ServiceTTLRule& rule )
+                : _pRule{ &rule }
+                , _indexedCount{ 0 }
             {
-                vector<SchemaOrphanValue>& listField = inoutProgress._unknownProperties._listField;
-                const uint32               stateHash = hashed_string( "_state" ).getHash();
-                const auto                 itState   = std::find_if( listField.begin(), listField.end(), [&]( const SchemaOrphanValue& field )
-                                  { return field._nameHash == stateHash; } );
-                if ( itState == listField.end() )
-                    return;
-                ByteReader   reader( itState->_listBinary.data(), itState->_listBinary.size() );
-                const uint32 valueHash = reader.readUint32();
-                if ( reader.hasFailed() == false && valueHash == hashed_string( "Done" ).getHash() )
-                    inoutProgress._bDone = true;
-                listField.erase( itState );
             }
+
+            [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
+                                                      ServiceBackfillPage& outPage ) override
+            {
+                _indexedCount = 0;
+                vector<ServiceRecord>    listRecord;
+                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, _pRule->_table, _pRule->_keyPrefix, cursor, maxCount, SortOrder::Ascending, listRecord )._result;
+                if ( listed != ServiceStoreResult::Ok )
+                    return listed;
+                vector<string> listIndexKey; // 묶음 색인(우편 캠페인 수령 표식 — 캠페인 하나에 줄 하나)은 여러 레코드가 같은 줄을 낸다. 한 트랜잭션에 같은 키를 두 번 쓰면 커밋이 거절한다
+                for ( const ServiceRecord& record : listRecord )
+                {
+                    string indexKey;
+                    if ( _pRule->_pBackfillSource->makeIndexKey( connection, record, indexKey ) == false )
+                        continue; // 기준 시각이 아직 없는 레코드(열린 거래 · 열린 신고)다. 시각이 생기는 쓰기가 줄을 넣는다
+                    if ( std::find( listIndexKey.begin(), listIndexKey.end(), indexKey ) != listIndexKey.end() )
+                        continue;
+                    inoutTransaction.put( _pRule->_ttlIndexTable, indexKey, ServiceRecord::kAnyVersion ); // 버전 조건이 없어 있는 줄은 덮는다(upsert). 몇 바퀴를 돌아도 줄 수는 같다
+                    listIndexKey.push_back( std::move( indexKey ) );
+                    ++_indexedCount;
+                }
+                outPage._scannedCount = static_cast<int32>( listRecord.size() );
+                outPage._bHasMore     = outPage._scannedCount == maxCount;
+                if ( listRecord.empty() == false )
+                    outPage._nextCursor = listRecord.back()._key;
+                return ServiceStoreResult::Ok;
+            }
+
+            /** @brief 마지막 쪽이 넣은 색인 줄 수입니다. */
+            int32 getIndexedCount() const { return _indexedCount; }
+
+        private:
+            const ServiceTTLRule* _pRule;
+            int32                 _indexedCount;
         };
     } // namespace
 } // namespace sw
@@ -144,86 +164,34 @@ namespace sw
         return isValid() && _maxScanPerSweep > 0 && _maxDeletePerSweep > 0;
     }
 
-    const ServiceRecordTable<ServiceTTLBackfillRecord>& ServiceTTLRule::getBackfillTable()
+    const ServiceRecordTable<ServiceBackfillRecord>& ServiceTTLRule::getBackfillTable()
     {
-        static const ServiceRecordTable<ServiceTTLBackfillRecord> s_table{ "service_ttl_backfill" };
+        static const ServiceRecordTable<ServiceBackfillRecord> s_table{ "service_ttl_backfill" };
         return s_table;
     }
 
     ServiceStoreResult ServiceTTLRule::backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                          ServiceTTLSweepReport& inoutReport )
     {
-        using Internal = ServiceTTLRuleInternal;
-        StringBuilder<constant::buffer::kMax128> progressKeyBuilder;
-        progressKeyBuilder.appendFormat( "%#/%#", rule._table.view(), rule._keyPrefix );
-        string progressKey( progressKeyBuilder.view() );
-        int32  scannedCount = 0;
+        StringBuilder<constant::buffer::kMax128> progressKey;
+        progressKey.appendFormat( "%#/%#", rule._table.view(), rule._keyPrefix );
+        ServiceTTLIndexBackfillStep step( rule );
+        int32                       scannedCount = 0;
         while ( scannedCount < maxScanCount )
         {
-            Internal::BackfillProgress progress;
-            uint64                     progressVersion = ServiceRecord::kAbsentVersion;
-            const ServiceStoreResult   read            = getBackfillTable().read( connection, progressKey, progress, &progressVersion );
-            if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound && read != ServiceStoreResult::Corrupt )
-                return read;
-            const bool bKnown = read == ServiceStoreResult::Ok; // 깨진 진행(표가 오류 로그를 남긴다)은 처음부터 다시 훑는다 — 겹쳐 넣어도 같은 줄이다
-            if ( bKnown )
-                Internal::applyLegacyState( progress );
-            if ( bKnown && progress._version >= *rule._backfillVersion && progress._bDone )
-                return ServiceStoreResult::Ok; // 이 판은 끝났다
-            if ( bKnown == false || progress._version < *rule._backfillVersion )
-            {
-                // 처음이거나 판이 올랐다(모르는 값도 처음부터 다시 훑는다 - 겹쳐 넣어도 같은 줄이다)
-                progress            = Internal::BackfillProgress{};
-                progress._version   = *rule._backfillVersion;
-                progress._activated = now;
-                progress._passStart = now;
-            }
             // 한 트랜잭션에 진행 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             const int32              pageSize = MathUtil::min( ServiceTransaction::kMaxWriteCount - 1, maxScanCount - scannedCount );
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._table, rule._keyPrefix, progress._cursor, pageSize, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            ServiceTransaction transaction;
-            int32              indexedCount = 0;
-            vector<string>     listIndexKey; // 묶음 색인(우편 캠페인 수령 표식 — 캠페인 하나에 줄 하나)은 여러 레코드가 같은 줄을 낸다. 한 트랜잭션에 같은 키를 두 번 쓰면 커밋이 거절한다
-            for ( const ServiceRecord& record : listRecord )
-            {
-                string indexKey;
-                if ( rule._pBackfillSource->makeIndexKey( connection, record, indexKey ) == false )
-                    continue; // 기준 시각이 아직 없는 레코드(열린 거래 · 열린 신고)다. 시각이 생기는 쓰기가 줄을 넣는다
-                if ( std::find( listIndexKey.begin(), listIndexKey.end(), indexKey ) != listIndexKey.end() )
-                    continue;
-                transaction.put( rule._ttlIndexTable, indexKey, ServiceRecord::kAnyVersion ); // 버전 조건이 없어 있는 줄은 덮는다(upsert). 몇 바퀴를 돌아도 줄 수는 같다
-                listIndexKey.push_back( std::move( indexKey ) );
-                ++indexedCount;
-            }
-            scannedCount += static_cast<int32>( listRecord.size() );
-            const bool bPassEnded = static_cast<int32>( listRecord.size() ) < pageSize;
-            bool       bNewPass   = false;
-            if ( bPassEnded == false )
-            {
-                progress._cursor = listRecord.back()._key;
-            }
-            else if ( progress._passStart >= progress._activated + rule._backfillRollout )
-            {
-                progress._bDone = true; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
-            }
-            else
-            {
-                progress._cursor.clear(); // 창 안에 끝난 바퀴다. 아직 옛 판으로 쓰는 서버가 있을 수 있어 처음부터 다시 돈다
-                progress._passStart = now;
-                bNewPass            = true;
-            }
-            transaction.put( getBackfillTable(), progressKey, progress, progressVersion ); // 없으면 "없어야 함"이다
-            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
-            if ( committed == ServiceStoreResult::Conflict )
+            ServiceBackfillReport    report;
+            const ServiceStoreResult ran = ServiceBackfillRecord::runPage( connection, getBackfillTable(), progressKey.view(), *rule._backfillVersion, rule._backfillRollout, now, pageSize,
+                                                                           step, report );
+            if ( ran == ServiceStoreResult::Conflict )
                 return ServiceStoreResult::Ok; // 다른 쓸기가 같은 진행을 옮겼다. 다음 회차가 이어 간다
-            if ( committed != ServiceStoreResult::Ok )
-                return committed;
-            inoutReport._backfilledCount += indexedCount;
-            if ( bPassEnded || bNewPass )
-                return ServiceStoreResult::Ok; // 새 바퀴는 다음 회차부터 돈다 - 한 회차에 같은 표를 두 번 훑지 않는다
+            if ( ran != ServiceStoreResult::Ok || report._bRan == false )
+                return ran;
+            inoutReport._backfilledCount += step.getIndexedCount();
+            scannedCount += report._scannedCount;
+            if ( report._bPassEnded )
+                return ServiceStoreResult::Ok; // 새 바퀴는 다음 회차부터 돈다. 한 회차에 같은 표를 두 번 훑지 않는다
         }
         return ServiceStoreResult::Ok;
     }

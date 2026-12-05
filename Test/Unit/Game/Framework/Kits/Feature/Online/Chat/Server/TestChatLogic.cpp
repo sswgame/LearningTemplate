@@ -16,7 +16,9 @@
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -131,6 +133,7 @@ namespace
     struct ChatFixture
     {
         MemoryServiceStore         _store;
+        ServiceScheduler           _scheduler;
         FakeDirectory              _directory;
         FakePolicy                 _policy;
         FakePresence               _presence;
@@ -141,6 +144,7 @@ namespace
 
         ChatFixture( MemoryServiceDatabase& database, LocalServerBusHub* pHub, uint64 serverID, ChatLogicDesc settings = makeChatSettings() )
             : _store{ &database }
+            , _scheduler{}
             , _directory{}
             , _policy{}
             , _presence{}
@@ -148,10 +152,12 @@ namespace
             , _bus{}
             , _service{}
         {
+            _scheduler.initialize( _store, serverID );
             ChatLogicDependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pDirectory = &_directory;
             dependencies._pBlockList = &_policy;
+            dependencies._pScheduler = &_scheduler;
             dependencies._serverID   = serverID;
             if ( pHub != nullptr )
             {
@@ -283,6 +289,17 @@ namespace
             settings._spam._maxRepeatCount = 1000;
             return settings;
         }
+
+        /** @brief 귓속말 참여자 색인 백필을 끝까지 돌립니다(예약 작업이 하는 일). 끝나야 탈퇴 정리가 귓속말 채널을 지운다. */
+        static void finishParticipantBackfill( MemoryServiceDatabase& database )
+        {
+            bool bDone = false;
+            for ( int32 callIndex = 0; callIndex < 16 && bDone == false; ++callIndex )
+            {
+                SW_EXPECT_TRUE( ChatLogic::backfillWhisperParticipants( database, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Ok );
+            }
+            SW_EXPECT_TRUE( bDone );
+        }
     };
 } // namespace
 
@@ -295,13 +312,16 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     SW_EXPECT_LOG( "File.NotFound" );
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
+    ServiceScheduler      scheduler;
     FakeDirectory         directory;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
+    scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;
     dependencies._pStore            = &store;
     dependencies._pDirectory        = &directory;
+    dependencies._pScheduler        = &scheduler;
     ChatLogicDesc settings          = makeChatSettings();
     settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/chat_ignored_characters.txt" );
     settings._bannedWordsPath       = test::makeScratchPath( "missing_banned.txt" );
@@ -851,6 +871,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_EQUAL( 4, database.countRecords( historyTable ) );
     SW_REQUIRE_EQUAL( 4, database.countRecords( senderTable ) );
 
+    ChatTestUtil::finishParticipantBackfill( database );
     SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob 의 월드 글만 남는다
     const ChatCompletion left = rig.history( kBob );
@@ -874,6 +895,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 /**
  * @brief [ChatLogicTest] 채팅 탈퇴 훅(판 2)은 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
  * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedAfterDeleteHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
+ *          참여자 색인은 Alice 의 줄과 상대 쪽 짝 줄이 함께 지워져 Bob-Carol 의 줄 둘만 남는다.
  *          변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남고, 판을 1 로 두면 지난 탈퇴 계정의 채널이 남는다.
  */
 SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
@@ -884,19 +906,59 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     SW_REQUIRE_TRUE( rig.whisper( kCarol, kAlice, "to alice from carol" )._result == ChatResult::Ok );
     SW_REQUIRE_TRUE( rig.whisper( kCarol, kBob, "to bob" )._result == ChatResult::Ok );
     rig.flush();
-    const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
+    const hashed_string& historyTable     = ChatLogic::getHistoryTable().getName();
+    const hashed_string& participantTable = ChatLogic::getWhisperParticipantTable().getName();
     SW_REQUIRE_EQUAL( 3, database.countRecords( historyTable ) );
+    SW_REQUIRE_EQUAL( 6, database.countRecords( participantTable ) ); // 채널 셋 × 참여자 둘을 기록과 같은 트랜잭션에 넣었다
 
+    ChatTestUtil::finishParticipantBackfill( database );
     const AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> hook{}; // 키트가 등록하는 훅과 같은 꼴
     SW_EXPECT_TRUE( hook.getVersion() > IAfterDeleteAccount::kFirstVersion );
     for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
         SW_REQUIRE_TRUE( hook.afterDeleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
         SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
+        SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
         SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
         SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
         SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
     }
+}
+
+/**
+ * @brief [ChatLogicTest] 참여자 색인보다 먼저 쓴 귓속말 채널: 백필이 끝나기 전 탈퇴 정리는 아무것도 지우지 않고 Conflict 로 미루고, 백필이 채널마다 참여자 줄을 넣은 뒤에는 그 채널을 지운다.
+ *        참여자 줄은 기록과 같은 기간에 TTL 규칙이 지운다
+ * @details 변이: 백필 전 정리를 막지 않으면 옛 채널이 남고, 백필이 참여자 둘의 줄을 넣지 않으면 정리가 받기만 한 채널을 찾지 못하고,
+ *          백필이 TTL 색인 줄을 넣지 않으면 쓸기 뒤에도 참여자 줄이 남는다.
+ */
+SW_TEST_CASE( ChatLogicTest, AccountDeletionWaitsForParticipantBackfill )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_REQUIRE_TRUE( rig.whisper( kBob, kAlice, "to alice" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.whisper( kCarol, kBob, "to bob" )._result == ChatResult::Ok );
+    rig.flush();
+    const hashed_string& historyTable          = ChatLogic::getHistoryTable().getName();
+    const hashed_string& participantTable      = ChatLogic::getWhisperParticipantTable().getName();
+    const hashed_string& participantIndexTable = ChatLogic::getWhisperParticipantIndexTable().getName();
+    // 색인보다 먼저 쓴 채널로 만든다
+    SW_REQUIRE_TRUE( ServiceCommitRunner::erasePrefix( database, participantTable, "" ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceCommitRunner::erasePrefix( database, participantIndexTable, "" ) == ServiceStoreResult::Ok );
+
+    SW_EXPECT_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_EQUAL( 2, database.countRecords( historyTable ) );
+
+    ChatTestUtil::finishParticipantBackfill( database );
+    SW_EXPECT_EQUAL( 4, database.countRecords( participantTable ) ); // 채널 둘 × 참여자 둘
+    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob-Carol 만 남는다
+    SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
+
+    ServiceTTLRule        participantRule = ChatLogic::makeWhisperParticipantTTLRule( 30 * kChatDay );
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, participantRule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( participantTable ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( participantIndexTable ) );
 }
 
 /** @brief [ChatLogicTest] 채널 수 · 신고 문맥 수는 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 서비스 설정으로는 서지 않는다 */
@@ -916,11 +978,14 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     SW_EXPECT_LOG( "ChatLogic.ChatLogicNoLimits" );
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
+    ServiceScheduler      scheduler;
     FakeDirectory         directory;
     ChatLogic             service;
+    scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;
     dependencies._pStore          = &store;
     dependencies._pDirectory      = &directory;
+    dependencies._pScheduler      = &scheduler;
     ChatLogicDesc settings        = makeChatSettings();
     settings._maxChannelPerMember = 0;
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) );
