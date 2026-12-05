@@ -41,6 +41,11 @@ namespace sw
         static constexpr uint32 kObjectIDBits = 48;
         /** @brief 담을 수 있는 가장 큰 objectID 입니다. */
         static constexpr uint64 kMaxObjectID = ( uint64{ 1 } << kObjectIDBits ) - 1;
+        /**
+         * @brief 가장 큰 핸들 세대입니다. 여기서 한 번 더 올리면 0 으로 감겨 첫 생의 핸들이 새 생으로 풀리므로, 이 세대에 닿은 오브젝트는 풀에 돌려 쓰지 않고 지운다(`GameObject::invalidateHandles`).
+         * @details 유니티 DOTS `Entity.Version` · 언리얼 `FWeakObjectPtr` 일련번호는 32 비트지만 여기서는 objectID 48 비트와 한 정수에 싣는다(핸들 값이 아카이브 · 텍스트 키라 넓히면 와이어가 바뀐다).
+         */
+        static constexpr uint16 kMaxGeneration = 0xFFFF;
 
         /** @brief 오브젝트의 id 와 지금 핸들 세대로 핸들을 만듭니다. 오브젝트가 있으면 `GameObject::getHandle` 을 부르십시오 — id 만 알면 그 생을 모릅니다. */
         static constexpr GameObjectHandle make( uint64 objectID, uint16 generation ) noexcept { return fromValue( objectID | ( static_cast<uint64>( generation ) << kObjectIDBits ) ); }

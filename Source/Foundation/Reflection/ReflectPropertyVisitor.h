@@ -155,8 +155,12 @@ namespace sw
         template <typename TObject, typename TVisitor>
         ReflectVisitFlow visitObject( const TypeInfo& type, TObject* pInstance, TVisitor& visitor, const uint32 depth ) const
         {
-            if ( depth > constant::reflection::kMaxParentChainDepth )
-                return ReflectVisitFlow::Continue;
+            if ( depth > constant::reflection::kMaxValueDepth )
+            {
+                SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
+                                 type._fullyQualifiedName.c_str(), constant::reflection::kMaxValueDepth );
+                return ReflectVisitFlow::Stop;
+            }
             const PropertyListView listProperty = depth == 0 && _params._bWithBase == SW_FALSE ? PropertyListView{ type._listProperty } : type.getPropertiesWithBase();
             for ( const PropertyInfo& prop : listProperty )
             {

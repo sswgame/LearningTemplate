@@ -122,6 +122,16 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 정수 @p value 가 정수 형식 T 에 담기면 true 입니다. NaN 은 두 비교가 모두 거짓이라 거절됩니다.
+         * @details 위쪽은 열린 상한(`< max + 1`)이다. int64 · uint64 의 max 는 float64 로 바꾸면 2^63 · 2^64 로 올라가서, 닫힌 상한이면 그 경계값이 통과해 `INT64_MIN` 으로 접힌다.
+         */
+        template <typename T>
+        [[nodiscard]] bool isInIntegerRange( const float64 value )
+        {
+            return static_cast<float64>( std::numeric_limits<T>::lowest() ) <= value && value < static_cast<float64>( std::numeric_limits<T>::max() ) + 1.0;
+        }
+
         /** @brief 바꾸기 전에 원본 값을 한 꼴로 읽어 둔 것입니다 — 숫자거나 글이거나 둘 다 아니거나. 읽기(`read` · `readBuiltin`)와 바꾸기(`convertToBuiltin` · `readEnum`)가 이 타입의 일이다. */
         class ReflectSourceValue
         {
@@ -212,11 +222,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    if ( source._bNumber == SW_FALSE || source._bInteger == SW_FALSE )
-                        return false;
-                    const bool bInRange = static_cast<float64>( std::numeric_limits<T>::lowest() ) <= source._floatValue &&
-                                          source._floatValue <= static_cast<float64>( std::numeric_limits<T>::max() );
-                    if ( bInRange == false )
+                    if ( source._bNumber == SW_FALSE || source._bInteger == SW_FALSE || isInIntegerRange<T>( source._floatValue ) == false )
                         return false;
                     outValue = TaskValue{ static_cast<T>( source._intValue ) };
                     return true;
@@ -551,11 +557,8 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    // max + 1 은 int64 · uint64 에서 2^63 · 2^64 로 접히므로 열린 상한으로 비교한다(NaN 은 두 비교 모두 거짓이라 거절된다).
-                    const float64 rounded  = std::round( value );
-                    const bool    bInRange = static_cast<float64>( std::numeric_limits<T>::lowest() ) <= rounded &&
-                                          rounded < static_cast<float64>( std::numeric_limits<T>::max() ) + 1.0;
-                    if ( bInRange == false )
+                    const float64 rounded = std::round( value );
+                    if ( isInIntegerRange<T>( rounded ) == false )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( rounded );
                     return true;

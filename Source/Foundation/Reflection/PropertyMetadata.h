@@ -207,7 +207,7 @@ namespace sw
         /**
          * @brief 이 프로퍼티를 가진 객체 @p pOwner 에서 허용 범위를 풉니다. 숫자 경계는 그 값, 필드 경계는 그 필드의 지금 값입니다.
          * @details 인스펙터의 막기와 읽기 공통 끝(`PropertyConstraints::isWithinDeclaredRanges`)이 이 함수 하나로 범위를 얻는다 — 둘이 따로 풀면 필드 경계를 한쪽만 지킨다.
-         *          필드 경계가 있으면 @p pOwner 가 있어야 한다.
+         *          필드 경계가 있으면 @p pOwner 가 있어야 한다. 없으면 호출 오류로 멈춘다(Release 포함).
          */
         PropertyAllowedRange computeAllowedRange( const void* pOwner ) const noexcept;
 

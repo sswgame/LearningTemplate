@@ -172,3 +172,23 @@ SW_TEST_CASE( ObjectLifetimeTest, DestroyByHandleRemovesOnlyThatLife )
     manager.update( kFrameSeconds );
     SW_EXPECT_TRUE( manager.resolveGameObject( keptHandle ) == nullptr );
 }
+
+/**
+ * @brief [ObjectLifetimeTest] 핸들 세대는 끝에서 감기지 않는다 — 끝에 닿으면 `invalidateHandles` 가 거절해 풀이 그 오브젝트를 지운다
+ * @details 변이: 세대를 그대로 올리면 65,536 번째에 0 으로 감겨 첫 생의 핸들이 다시 풀리고, 이 케이스의 첫 핸들 단언이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, HandleGenerationDoesNotWrap )
+{
+    GameObjectManager      manager;
+    GameObject*            pObject   = manager.createGameObject( hashed_string( "Pooled" ) );
+    const GameObjectHandle firstLife = pObject->getHandle();
+    uint32                 bumpCount = 0;
+    while ( pObject->invalidateHandles() )
+    {
+        ++bumpCount;
+    }
+    SW_EXPECT_EQUAL( uint32{ GameObjectHandle::kMaxGeneration } - firstLife.generation(), bumpCount );
+    SW_EXPECT_EQUAL( uint32{ GameObjectHandle::kMaxGeneration }, uint32{ pObject->getHandle().generation() } );
+    SW_EXPECT_TRUE( manager.resolveGameObject( firstLife ) == nullptr );
+    SW_EXPECT_TRUE( manager.resolveGameObject( pObject->getHandle() ) == pObject );
+}

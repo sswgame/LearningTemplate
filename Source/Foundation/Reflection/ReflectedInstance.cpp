@@ -39,7 +39,7 @@ namespace sw
         const bool          bHasDtor     = type._destroyInstance != nullptr && type._size != 0;
         if ( ( bHasCtor && bHasDtor ) == false )
             return {};
-        MemoryBlock block = MemoryBlock::allocateAligned( type._size, alignof( std::max_align_t ) );
+        MemoryBlock block = MemoryBlock::allocateAligned( type._size, type._alignment );
         if ( block.get() == nullptr )
             return {};
         (void)pConstructor->_invoker( block.get(), TaskArgs{} );

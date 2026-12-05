@@ -286,14 +286,18 @@ namespace sw
         uint32                   _removedFieldCount{ 0 };
         uint32                   _aliasCount{ 0 };
         uint32                   _retiredTypeNameCount{ 0 };
-        uint32                   _version{ 0 }; ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
-        uint32                   _flags{ 0 };   ///< `TypeDescFlag` 비트
+        uint32                   _version{ 0 };                             ///< `REFLECT( Version = N )`. 적지 않았으면 첫 판(0)
+        uint32                   _flags{ 0 };                               ///< `TypeDescFlag` 비트
+        uint32                   _alignment{ alignof( std::max_align_t ) }; ///< 인스턴스 정렬(`alignof`). 내장 타입은 기본값이다
 
-        /** @brief C++ 타입 @p T 의 서술자입니다 — 크기와 소멸 함수를 채운다. */
+        /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
         template <typename T>
         static constexpr TypeDesc of( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFQN, const utf8* pModuleName )
         {
-            return TypeDesc{ pName, pFullyQualifiedName, pParentFQN, pModuleName, sizeof( T ), &destroyInstance<T> };
+            static_assert( alignof( T ) <= std::numeric_limits<uint8>::max(), "TypeInfo keeps the alignment in one byte" );
+            TypeDesc desc{ pName, pFullyQualifiedName, pParentFQN, pModuleName, sizeof( T ), &destroyInstance<T> };
+            desc._alignment = static_cast<uint32>( alignof( T ) );
+            return desc;
         }
 
         /** @brief 내장 타입(`ReflectBuiltins.xxx`)의 서술자입니다 — 이름이 곧 FQN 이고 소멸 함수가 없다. */

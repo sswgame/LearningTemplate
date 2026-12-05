@@ -126,6 +126,19 @@ SW_TEST_CASE( ReflectionInvokeTest, DurationArgumentReadsNanosecondText )
 }
 
 /**
+ * @brief [ReflectionInvokeTest] uint64 2^63 은 int64 에 담기지 않아 거절한다(int64 max 를 float64 로 바꾸면 2^63 이라 닫힌 상한이면 `INT64_MIN` 으로 접혔다)
+ */
+SW_TEST_CASE( ReflectionInvokeTest, IntegerConversionRejectsTwoToThe63IntoInt64 )
+{
+    sw::TaskValue value;
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( sw::uint64{ 1 } << 63 ), sw::ReflectBuiltinIndex::kint64, value ) );
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( sw::uint64{ 1 } << 62 ), sw::ReflectBuiltinIndex::kint64, value ) );
+    const sw::int64* pValue = value.getPointer<sw::int64>();
+    SW_REQUIRE_NOT_NULL( pValue );
+    SW_EXPECT_EQUAL( *pValue, sw::int64{ 1 } << 62 );
+}
+
+/**
  * @brief [ReflectionInvokeTest] 넘길 수 없는 인자는 부르지 않고 이유를 돌려준다(조용히 0 이나 깎은 값으로 부르지 않는다)
  */
 SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )

@@ -156,10 +156,9 @@ namespace sw
             // "타입 T 인 것을 모두 돌기" 는 캐스트가 싸도 전체 수에 비례하므로 등록부(`PrimitiveRegistry` 등)를 쓴다.
             if ( isTypeDerivedFrom( pSourceType, pToType ) == false )
                 return nullptr;
-            if constexpr ( std::is_base_of_v<From, To> )
-                return static_cast<To*>( pSource );
-            else
-                return reinterpret_cast<To*>( pSource );
+            // C++ 상속이 없는 두 타입 사이를 주소 그대로 옮기면 다중 상속 교차 캐스트에서 오프셋이 틀린다. TypeInfo 가 파생이라 답해도 C++ 관계가 있어야 한다.
+            static_assert( std::is_void_v<From> || std::is_base_of_v<From, To>, "castTo needs To to derive from From in C++ - a cross cast between unrelated bases keeps the wrong address" );
+            return static_cast<To*>( pSource );
         }
     }
 
