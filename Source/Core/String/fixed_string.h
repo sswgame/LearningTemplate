@@ -11,6 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 
 namespace sw
 {
@@ -69,8 +70,10 @@ namespace sw
      *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_arrData[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
      * - 용량을 넘으면 자릅니다:
      *   `N` 을 넘는 입력은 `N` 까지만 담고 경고를 남깁니다. 넘는 부분은 버려지고, 버퍼 밖은 절대 건드리지 않습니다.
-     *   잘림이 문제인 곳은 `try_assign` · `try_append`(넘치면 바꾸지 않고 false, 로그 없음)를 씁니다.
-     *   길이를 잃으면 안 되는 문자열에는 `sw::string` 을 쓰십시오.
+     *   잘림이 문제인 곳은 `try_assign` · `try_append`(넘치면 바꾸지 않고 false, 로그 없음)를 씁니다. 서식 글은 `assignFormat` ·
+     *   `appendFormat` 이고 넘치면 멈춥니다. 잘라도 되는 곳(로그 백엔드처럼 경고가 재귀가 되는 곳)은 `assignTruncated` ·
+     *   `appendTruncated` 로 드러내 씁니다. 길이를 잃으면 안 되는 문자열에는 `sw::string` 을 쓰십시오.
+     * - 생성자는 `explicit` 입니다: `fixed_string<8> x = 긴글;` 처럼 눈에 안 띄는 잘림 복사를 막습니다.
      * - 할당 없음과 캐시 지역성:
      *   문자열 데이터를 객체 안에 바로 들고 있어 힙 단편화가 생기지 않고 캐시 적중률이 높습니다.
      * - std::basic_string_view 호환:
@@ -111,23 +114,23 @@ namespace sw
         ~basic_fixed_string() = default;
 
         /** @brief 널 종료 C 문자열을 복사해 만듭니다. */
-        basic_fixed_string( const T* pStr );
+        explicit basic_fixed_string( const T* pStr );
 
         /** @brief std::basic_string 의 내용을 복사해 만듭니다. */
-        basic_fixed_string( const std::basic_string<T>& str );
+        explicit basic_fixed_string( const std::basic_string<T>& str );
 
         /** @brief std::basic_string_view 의 내용을 복사해 만듭니다. */
-        basic_fixed_string( const std::basic_string_view<T>& str );
+        explicit basic_fixed_string( const std::basic_string_view<T>& str );
 
         /** @brief 문자 ch 를 count 개 채워 만듭니다. */
-        basic_fixed_string( uint32 count, T ch );
+        explicit basic_fixed_string( uint32 count, T ch );
 
         /** @brief 복사 생성자입니다. 배열 전체(0 으로 채운 꼬리 포함)를 그대로 복사합니다. */
         basic_fixed_string( const basic_fixed_string& rhs ) = default;
 
         /** @brief 용량이 다른 고정 문자열을 복사해 만듭니다. */
         template <uint32 M>
-        basic_fixed_string( const basic_fixed_string<T, M>& rhs )
+        explicit basic_fixed_string( const basic_fixed_string<T, M>& rhs )
             : _arrData{}
         {
             const uint32 length = clampToCapacity( rhs.c_str(), rhs.size() );
@@ -271,6 +274,38 @@ namespace sw
         [[nodiscard]] bool try_append( const T* pStr ) noexcept;
         [[nodiscard]] bool try_append( const std::basic_string_view<T>& str ) noexcept;
 
+        /**
+         * @brief 서식 글(`formatInto` 문법)을 대입합니다. 용량 N 을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`).
+         * @details `formatstring( s.data(), s.capacity() + 1, … )` 의 용량 짝짓기를 대신한다. 글 인자가 이 버퍼 안을 가리키면 멈춘다(쓰는 중인
+         *          버퍼를 인자로 읽어 글이 섞인다). `appendFormat` 도 같다.
+         */
+        template <typename... Args>
+        basic_fixed_string& assignFormat( string_view format, Args&&... args ) noexcept;
+
+        /** @brief 서식 글을 끝에 붙입니다. 용량 N 을 넘으면 멈춥니다. */
+        template <typename... Args>
+        basic_fixed_string& appendFormat( string_view format, Args&&... args ) noexcept;
+
+        /**
+         * @brief 넘치면 글자 경계에서 잘라 대입합니다. 경고를 남기지 않습니다.
+         * @details 잘려도 되는 글(로그 줄처럼 넘쳐서 남기는 경고가 다시 로그를 부르는 곳)에서만 씁니다. 그 밖은 `try_assign` 이나 `sw::string`.
+         */
+        basic_fixed_string& assignTruncated( const std::basic_string_view<T>& str ) noexcept
+        {
+            assignKnownLength( str.data(), fitWithin( str.data(), str.length(), N ) );
+            return *this;
+        }
+
+        /** @brief 남은 공간을 넘치면 글자 경계에서 잘라 붙입니다. 경고를 남기지 않습니다(`assignTruncated` 와 같은 자리에서만). */
+        basic_fixed_string& appendTruncated( const std::basic_string_view<T>& str ) noexcept
+        {
+            const uint32 currentSize = size();
+            const uint32 length      = fitWithin( str.data(), str.length(), N - currentSize );
+            std::char_traits<T>::copy( _arrData + currentSize, str.data(), length );
+            _arrData[currentSize + length] = T{ 0 };
+            return *this;
+        }
+
         /** @brief offset 부터 C 문자열이 처음 나오는 위치를 찾습니다. */
         uint32 find( const T* pStr, uint32 offset = 0 ) const;
         uint32 find( T c, uint32 offset = 0 ) const;
@@ -353,14 +388,14 @@ namespace sw
             const FixedStringWarningGuard guard;
             if ( guard )
                 SW_LOW_LEVEL_WARNING_ID( "FixedString.Truncated", "basic_fixed_string capacity %u exceeded by length %u - truncated", static_cast<uint32>( N ), static_cast<uint32>( length ) );
-            return backOffToCharacterStart( pSource, N );
+            return fitWithin( pSource, length, N );
         }
 
         /** @brief 남은 공간(N - currentSize)에 맞게 추가할 길이를 잘라 반환합니다. `pSource` 는 글자 경계를 보려고 받습니다(채우기는 nullptr). */
         static uint32 clampToRemaining( uint32 currentSize, const T* pSource, size_t length )
         {
-            const size_t remaining = static_cast<size_t>( N ) - static_cast<size_t>( currentSize );
-            if ( length <= remaining )
+            const uint32 remaining = N - currentSize;
+            if ( length <= static_cast<size_t>( remaining ) )
                 return static_cast<uint32>( length );
 
             const FixedStringWarningGuard guard;
@@ -369,7 +404,48 @@ namespace sw
                 SW_LOW_LEVEL_WARNING_ID( "FixedString.Truncated", "basic_fixed_string capacity %u exceeded - %u of %u characters truncated", static_cast<uint32>( N ), static_cast<uint32>( length - remaining ),
                                          static_cast<uint32>( length ) );
             }
-            return backOffToCharacterStart( pSource, static_cast<uint32>( remaining ) );
+            return fitWithin( pSource, length, remaining );
+        }
+
+        /** @brief @p length 가 @p room 을 넘으면 @p room 안의 마지막 글자 경계까지로 줄인 길이입니다. 경고는 부르는 쪽이 정합니다. */
+        static uint32 fitWithin( const T* pSource, size_t length, uint32 room ) noexcept
+        {
+            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : backOffToCharacterStart( pSource, room );
+        }
+
+        /**
+         * @brief 서식 글이 용량을 넘었을 때 멈춥니다.
+         * @details 멈추기 전에 로그로도 한 줄을 남기므로, 로그 백엔드 안에서 넘치면 재귀한다. 그쪽은 `formatInto` 결과를 보고 `*Truncated` 로 자른다.
+         */
+        static void reportFormatOverflow( uint32 requiredLength ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "basic_fixed_string capacity %u exceeded - format needs %u characters", static_cast<uint32>( N ), requiredLength );
+        }
+
+        /** @brief 서식 인자 @p argument 가 글이고 이 버퍼 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
+        template <typename TArg>
+        bool isArgumentInside( const TArg& argument ) const noexcept
+        {
+            using TDecay = std::decay_t<TArg>;
+            const T* pText{ nullptr };
+            if constexpr ( std::is_pointer_v<TDecay> )
+            {
+                if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, T> )
+                    pText = argument;
+            }
+            else if constexpr ( std::is_convertible_v<const TDecay&, std::basic_string_view<T>> )
+            {
+                pText = std::basic_string_view<T>( argument ).data();
+            }
+            return pText != nullptr && _arrData <= pText && pText < _arrData + N + 1;
+        }
+
+        /** @brief 서식 인자가 이 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
+        template <typename... Args>
+        void assertArgumentsOutside( const Args&... args ) const noexcept
+        {
+            if ( ( isArgumentInside( args ) || ... ) )
+                SW_LOW_LEVEL_FATAL( "basic_fixed_string format argument points into the destination buffer" );
         }
 
         /**
@@ -717,6 +793,32 @@ namespace sw
         Memory::copy( _arrData + currentSize, str.data(), sizeof( T ) * str.length() );
         _arrData[currentSize + str.length()] = T{ 0 };
         return true;
+    }
+
+    template <typename T, uint32 N>
+    template <typename... Args>
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::assignFormat( string_view format, Args&&... args ) noexcept
+    {
+        static_assert( std::is_same_v<T, utf8>, "assignFormat: formatInto 는 UTF-8 만 쓴다" );
+        assertArgumentsOutside( args... );
+        const FormatResult result = formatInto( _arrData, N + 1, format, std::forward<Args>( args )... );
+        if ( result.isTruncated() )
+            reportFormatOverflow( result.getRequiredLength() );
+        fillZeroFrom( result.getLength() );
+        return *this;
+    }
+
+    template <typename T, uint32 N>
+    template <typename... Args>
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::appendFormat( string_view format, Args&&... args ) noexcept
+    {
+        static_assert( std::is_same_v<T, utf8>, "appendFormat: formatInto 는 UTF-8 만 쓴다" );
+        assertArgumentsOutside( args... );
+        const uint32       currentSize = size();
+        const FormatResult result      = formatInto( _arrData + currentSize, N + 1 - currentSize, format, std::forward<Args>( args )... );
+        if ( result.isTruncated() )
+            reportFormatOverflow( currentSize + result.getRequiredLength() );
+        return *this;
     }
 
     template <typename T, uint32 N>

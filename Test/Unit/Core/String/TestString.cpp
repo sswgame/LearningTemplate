@@ -770,10 +770,10 @@ SW_TEST_CASE( StringTest, FixedStringComparisonAndOperators )
     sw::fixed_string<64> sum1 = strA + strB;
     SW_EXPECT_EQUAL( sw::string_view( "AlphaBeta" ), sw::string_view( sum1.c_str() ) );
 
-    sw::fixed_string<64> sum2 = strA + "Gamma";
+    const sw::fixed_string<64> sum2{ strA + "Gamma" };
     SW_EXPECT_EQUAL( sw::string_view( "AlphaGamma" ), sw::string_view( sum2.c_str() ) );
 
-    sw::fixed_string<64> sum3 = "Prefix" + strA;
+    const sw::fixed_string<64> sum3{ "Prefix" + strA };
     SW_EXPECT_EQUAL( sw::string_view( "PrefixAlpha" ), sw::string_view( sum3.c_str() ) );
 
     sw::fixed_string<64> mutStr( "Base" );
@@ -1378,6 +1378,34 @@ SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
 }
 
 /**
+ * @brief [StringTest] `fixed_string::assignFormat` · `appendFormat` 은 용량 짝짓기 없이 쓰고, 꼭 맞는 길이까지 담는다. `*Truncated` 는 글자 경계에서 자른다
+ * @details 대입은 앞 글보다 짧아도 꼬리를 0 으로 채운다(`data()` 로 직접 쓴 뒤 `size()` 가 맞아야 한다). 넘치는 서식은 멈추므로 여기서 부르지 않는다.
+ */
+SW_TEST_CASE( StringTest, FixedStringFormatAndTruncatedNames )
+{
+    sw::fixed_string<8> text;
+    text.assignFormat( "%#-%#", 1234, "xyz" );
+    SW_EXPECT_EQUAL( sw::string_view( "1234-xyz" ), text.view() );
+
+    text.assignFormat( "%#", 7 );
+    SW_EXPECT_EQUAL( sw::string_view( "7" ), text.view() );
+    SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[2] );
+
+    text.appendFormat( "/%#", 8 );
+    text.appendFormat( "%03d", 5 );
+    SW_EXPECT_EQUAL( sw::string_view( "7/8005" ), text.view() );
+
+    // "가나다" 는 9 바이트 — 8 칸에는 "가나"(6 바이트)까지만 든다.
+    sw::fixed_string<8> cut;
+    cut.assignTruncated( "가나다" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나" ), cut.view() );
+    cut.appendTruncated( "abc" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나ab" ), cut.view() );
+    cut.appendTruncated( "z" );
+    SW_EXPECT_EQUAL( sw::string_view( "가나ab" ), cut.view() );
+}
+
+/**
  * @brief [StringTest] `contains` 는 `startsWith` · `endsWith` 와 같은 규칙을 따른다
  * @details 셋은 같은 질문의 세 자리다. 가운데가 빠지면 부르는 쪽이 `str.find( sub ) != npos` 로
  *          손수 적고 그때마다 `bIgnoreCase` 를 잃는다. 빈 부분 문자열은 표준 `find` 와 같이 참이다.
@@ -1636,13 +1664,13 @@ SW_TEST_CASE( StringTest, FixedStringAndBuilderSelfReference )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> source;
     sw::Memory::copy( source.data(), "hello", 6 ); // ImGui 입력칸처럼 버퍼에 직접 쓴다
-    sw::fixed_string<sw::constant::buffer::kMax64> target = "world";
+    sw::fixed_string<sw::constant::buffer::kMax64> target{ "world" };
     target                                                = source;
     SW_EXPECT_EQUAL( sw::string_view( "hello" ), sw::string_view( target.c_str() ) );
     const sw::fixed_string<sw::constant::buffer::kMax64> copied( source );
     SW_EXPECT_EQUAL( sw::string_view( "hello" ), sw::string_view( copied.c_str() ) );
 
-    sw::fixed_string<sw::constant::buffer::kMax64> selfInsert = "abc";
+    sw::fixed_string<sw::constant::buffer::kMax64> selfInsert{ "abc" };
     selfInsert.insert( 1, selfInsert.c_str() );
     SW_EXPECT_EQUAL( sw::string_view( "aabcbc" ), sw::string_view( selfInsert.c_str() ) );
 
@@ -1749,7 +1777,7 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesOnCharacterBoundary )
  */
 SW_TEST_CASE( StringTest, FixedStringAssignFromItsOwnInterior )
 {
-    sw::fixed_string<sw::constant::buffer::kMax32> text = "abcdef";
+    sw::fixed_string<sw::constant::buffer::kMax32> text{ "abcdef" };
     text                                                = text.c_str() + 2;
     SW_EXPECT_EQUAL( sw::string_view( "cdef" ), sw::string_view( text.c_str() ) );
 
@@ -1810,7 +1838,7 @@ SW_TEST_CASE( StringTest, FixedStringSizeAfterWritingThroughData )
     SW_EXPECT_EQUAL( 4u, text.size() );
 
     text                              = "abcdefgh";
-    const sw::fixed_string<4> shorter = "wx"; // 다른 용량에서 대입
+    const sw::fixed_string<4> shorter{ "wx" }; // 다른 용량에서 대입
     text                              = shorter;
     sw::Memory::copy( text.data(), "12345", 5 );
     SW_EXPECT_EQUAL( 5u, text.size() );
