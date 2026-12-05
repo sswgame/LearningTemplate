@@ -52,13 +52,20 @@ namespace sw
 
     bool AutomationLogPolicy::isDeclaredIDLocked( string_view id ) const
     {
-        return id.empty() == false && VectorUtil::containsIf( _listExpectedID, [&]( const string& expected )
+        if ( id.empty() )
+            return false;
+        for ( const utf8* pRunnerID : kArrRunnerDeclaredID )
+        {
+            if ( string_view( pRunnerID ) == id )
+                return true;
+        }
+        return VectorUtil::containsIf( _listExpectedID, [&]( const string& expected )
         { return string_view( expected ) == id; } );
     }
 
-    LogCheckResult AutomationLogPolicy::classify( LogLevel level, string_view id, string_view message ) const
+    LogCheckResult AutomationLogPolicy::classify( LogLevel level, string_view id ) const
     {
-        if ( LogCheck::isCheckedLevel( level ) == false || isExemptMessage( message ) )
+        if ( LogCheck::isCheckedLevel( level ) == false )
             return LogCheckResult::NotChecked;
         ScopedLock<mutex> lock{ _mutex };
         const bool        bDeclared = isDeclaredIDLocked( id );
@@ -68,7 +75,7 @@ namespace sw
 
     void AutomationLogPolicy::evaluate( LogLevel level, string_view id, string_view message, AutomationLogCheckResult& inoutResult ) const
     {
-        const LogCheckResult result = classify( level, id, message );
+        const LogCheckResult result = classify( level, id );
         if ( result == LogCheckResult::Allowed )
         {
             const string idText{ id };

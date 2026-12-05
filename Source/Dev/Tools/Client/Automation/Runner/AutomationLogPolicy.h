@@ -2,11 +2,11 @@
  * @file AutomationLogPolicy.h
  * @brief 자동화 실행의 로그 게이트입니다. 시나리오 구간에 남은 `[Warning]` · `[Error]` 줄 가운데 처리하지 않은 줄을 가려냅니다.
  * @details 언리얼 Automation 의 `AddExpectedError`(기대한 줄 선언)와 "경고를 실패로" 설정을 합친 자리다. 줄 하나는 아래 순서로 판정한다(`classify`).
- *          1. 실행기 줄(`[Scenario]`)은 보지 않는다.
- *          2. 시나리오의 `<ExpectLog id="…">` 가 선언한 id 의 줄은 통과다(`count="0"` 은 선언이 아니다). 선언은 id 로만 한다 — 문장으로는 선언하지 못한다.
- *          3. 로그 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)가 없는 줄은 허용할 수 없다 — 소스에 id 를 붙인다(`MissingID`).
- *          4. id 가 있으면 그 시나리오의 `<AllowLog id="…" reason="…"/>` 가 허용한다. 없으면 `NotAllowed` 다.
- *          허용은 시나리오 파일 안에 사유와 함께 둔다 — 예전의 전역 허용 목록(모든 시나리오의 허용이 한 파일에 모이고 범위 · 계획 칸을 손으로 맞추던 것)은 없다.
+ *          1. 시나리오의 `<ExpectLog id="…">` 가 선언한 id 와 실행기가 선언한 id(`kArrRunnerDeclaredID`)의 줄은 통과다(`count="0"` 은 선언이 아니다).
+ *             선언은 id 로만 한다. 본문(`[Scenario]` 접두)으로 면제하면 어느 모듈이든 그 접두로 시작한 경고 · 오류가 게이트를 빠져나간다.
+ *          2. 로그 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)가 없는 줄은 허용할 수 없다 — 소스에 id 를 붙인다(`MissingID`).
+ *          3. id 가 있으면 그 시나리오의 `<AllowLog id="…" reason="…"/>` 가 허용한다. 없으면 `NotAllowed` 다.
+ *          허용은 시나리오 파일 안에 사유와 함께 둔다.
  *          한 벌을 세션(`AutomationSessionSubsystem`)이 들고 단계의 판정(`AutomationEvaluator`)과 에디터 콘솔이 함께 읽는다 — 선언한 줄을 게이트는 통과시키고 콘솔은 흐리게 그린다.
  */
 #pragma once
@@ -49,8 +49,13 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationLogPolicy
     {
     public:
-        /** @brief 실행기 자신의 줄 앞부분입니다(게이트가 보지 않는다). */
+        /** @brief 실행기 자신의 줄 앞부분입니다. 로그 수집의 글 찾기(`AutomationLogCapture::containsLine`)만 이 줄을 건너뛴다. 게이트는 보지 않는다. */
         static constexpr const utf8* kRunnerPrefix = "[Scenario]";
+        /**
+         * @brief 시나리오 동안 실행기가 남기고 판정을 스스로 정하는 경고 id 입니다. 근접 골든은 일부러 지게 하지 않고(경고로 묶음 끝 로그 분류에 남긴다),
+         *        판정 경고는 이미 실패로 적은 단언을 되풀이한다. 그 밖의 실행기 줄은 다른 모듈의 줄처럼 게이트를 지난다.
+         */
+        static constexpr const utf8* kArrRunnerDeclaredID[] = { "Automation.GoldenNearLimit", "Automation.EvaluationWarning" };
 
         /**
          * @brief 시나리오 하나의 선언과 허용으로 바꿉니다(앞 단계의 것은 지운다). `<AllowLog id>` 는 허용, `<ExpectLog id>` 는 선언이다 — `count="0"` 은
@@ -60,11 +65,14 @@ namespace sw
         /** @brief 선언과 허용을 지웁니다(단계의 판정이 사라질 때 — 단계 사이의 줄은 어느 시나리오의 선언도 아니다). */
         void clear();
 
-        /** @brief 게이트가 보지 않는 줄(실행기 줄)이면 true 입니다. @p message 는 로그 본문입니다. */
+        /** @brief 실행기 줄(`kRunnerPrefix` 로 시작)이면 true 입니다. @p message 는 로그 본문입니다. 게이트 판정은 이것을 보지 않는다. */
         static bool isExemptMessage( string_view message );
 
-        /** @brief 줄 하나를 판정합니다(단위 테스트와 같은 `LogCheck::classify`). @p id 가 비었으면 id 없는 줄입니다. 아무 스레드에서나 부를 수 있다(에디터 콘솔은 `Declared` 를 흐리게 그린다). */
-        LogCheckResult classify( LogLevel level, string_view id, string_view message ) const;
+        /**
+         * @brief 줄 하나를 판정합니다(단위 테스트와 같은 `LogCheck::classify`). @p id 가 비었으면 id 없는 줄입니다. 아무 스레드에서나 부를 수 있다(에디터 콘솔은 `Declared` 를 흐리게 그린다).
+         *        본문을 받지 않는다 — 판정은 id 로만 한다.
+         */
+        LogCheckResult classify( LogLevel level, string_view id ) const;
         /** @brief 줄 하나를 판정해 처리하지 않은 줄이면 @p inoutJudgement 에 더하고, 허용이 맞았으면 그 id 를 적습니다. */
         void evaluate( LogLevel level, string_view id, string_view message, AutomationLogCheckResult& inoutResult ) const;
 
