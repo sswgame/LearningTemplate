@@ -25,6 +25,7 @@
     #include <ctime>
     #include <fcntl.h>
     #include <sys/stat.h>
+    #include <sys/syscall.h>
     #include <unistd.h>
 #else
     #error "Unsupported platform"
@@ -349,10 +350,11 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath )
+    bool PlatformFileUtil::replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath, ReplaceMode mode )
     {
         if ( sourcePath.empty() || targetPath.empty() )
             return false;
+        const bool bReplace = mode == ReplaceMode::Replace;
 
 #if defined( SW_PLATFORM_WINDOWS )
         const wstring wideSource = toWindowsFilePath( sourcePath.str() );
@@ -376,7 +378,7 @@ namespace sw
                 const size_t      nameBytes = fullTarget.size() * sizeof( utf16 );
                 vector<uint8>     infoBytes( sizeof( FILE_RENAME_INFO ) + nameBytes, 0 );
                 FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
-                pInfo->Flags            = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+                pInfo->Flags            = ( bReplace ? FILE_RENAME_FLAG_REPLACE_IF_EXISTS : 0 ) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
                 pInfo->RootDirectory    = nullptr;
                 pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
                 std::memcpy( pInfo->FileName, fullTarget.c_str(), nameBytes );
@@ -392,9 +394,29 @@ namespace sw
         }
 
         // 2) POSIX 방식을 모르는 파일 시스템(FAT · exFAT · 일부 네트워크 드라이브) · 오래된 Windows.
-        return MoveFileExW( wideSource.c_str(), wideTarget.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) != FALSE;
-#elif defined( SW_PLATFORM_POSIX )
+        return MoveFileExW( wideSource.c_str(), wideTarget.c_str(), ( bReplace ? MOVEFILE_REPLACE_EXISTING : 0 ) | MOVEFILE_WRITE_THROUGH ) != FALSE;
+#elif defined( SW_PLATFORM_WEB )
+        // 탭 하나의 메모리 파일 시스템이라 다른 프로세스가 이름을 만들 수 없다. Emscripten 에는 renameat2 · link 가 없다.
+        if ( bReplace == false && ::access( targetPath.c_str(), F_OK ) == 0 )
+            return false;
         return std::rename( sourcePath.c_str(), targetPath.c_str() ) == 0;
+#elif defined( SW_PLATFORM_POSIX )
+        if ( bReplace )
+            return std::rename( sourcePath.c_str(), targetPath.c_str() ) == 0;
+    #if defined( SYS_renameat2 )
+        constexpr uint32 kRenameNoReplace = 1; // linux/fs.h 의 RENAME_NOREPLACE(glibc 2.28 전에는 헤더에 없다)
+        if ( ::syscall( SYS_renameat2, AT_FDCWD, sourcePath.c_str(), AT_FDCWD, targetPath.c_str(), kRenameNoReplace ) == 0 )
+            return true;
+        if ( errno != ENOSYS && errno != EINVAL && errno != EPERM )
+            return false; // EEXIST 포함 — 대상이 있다
+    #endif
+        // renameat2 를 모르는 커널(3.15 전) · 파일 시스템 · seccomp. link 는 대상이 있으면 EEXIST 로 진다(폴더는 링크할 수 없어 진다).
+        if ( ::link( sourcePath.c_str(), targetPath.c_str() ) != 0 )
+            return false;
+        if ( ::unlink( sourcePath.c_str() ) == 0 )
+            return true;
+        (void)::unlink( targetPath.c_str() ); // 원본을 못 지웠으면 옮기지 못한 것이다 — 새 이름을 거둔다
+        return false;
 #else
     #error "Unsupported platform"
 #endif

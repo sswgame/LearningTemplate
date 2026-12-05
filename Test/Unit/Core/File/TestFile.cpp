@@ -594,6 +594,64 @@ SW_TEST_CASE( FileTest, ReadRangeRespectsOffsetAndRejectsPastEnd )
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
 }
 
+#if defined( SW_PLATFORM_WEB )
+/**
+ * @brief [FileTest] wasm32 에서 `size_t` 에 담기지 않는 읽기 크기(4 GiB 넘는 파일)는 구간 판정에서 진다 — 잘린 크기로 버퍼를 잡고 성공하지 않는다
+ */
+SW_TEST_CASE( FileTest, ReadRangeRejectsSizeBeyondSizeT )
+{
+    static_assert( sizeof( size_t ) < sizeof( uint64 ), "wasm32 를 가정한다" );
+    const uint64 kPastSizeT = static_cast<uint64>( static_cast<size_t>( -1 ) ) + 1;
+    uint64       size       = 0;
+    SW_EXPECT_FALSE( sw::ByteRange::whole().resolveSize( kPastSizeT, size ) );
+    SW_EXPECT_TRUE( sw::ByteRange{ kPastSizeT - 16, 16 }.resolveSize( kPastSizeT, size ) ); // 큰 파일의 작은 구간은 된다
+    SW_EXPECT_EQUAL( uint64{ 16 }, size );
+}
+#endif
+
+/**
+ * @brief [FileTest] 덮지 않는 이름 바꾸기 원시(`ReplaceMode::FailIfExists`)는 대상이 있으면 지고 대상 내용을 그대로 둔다 — `renamePath` 가 따로 있는지 보지 않고 이 한 호출로 막는다
+ */
+SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
+{
+    const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwRenameNoReplaceTest" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( dir ).has_value() );
+    const sw::AbsolutePath source = dir.join( "source.txt" );
+    const sw::AbsolutePath target = dir.join( "target.txt" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( source, "new" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target, "kept" ).has_value() );
+
+    SW_EXPECT_FALSE( sw::PlatformFileUtil::replaceFile( source, target, sw::PlatformFileUtil::ReplaceMode::FailIfExists ) );
+    SW_EXPECT_FALSE( sw::FileUtil::renamePath( source, target ).has_value() );
+    sw::string text;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( target, text ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "kept" ), text );
+    SW_EXPECT_TRUE( sw::FileUtil::exists( source ) );
+
+    const sw::AbsolutePath moved = dir.join( "moved.txt" );
+    SW_EXPECT_TRUE( sw::PlatformFileUtil::replaceFile( source, moved, sw::PlatformFileUtil::ReplaceMode::FailIfExists ) ); // 없는 이름으로는 옮긴다
+    SW_EXPECT_FALSE( sw::FileUtil::exists( source ) );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
+}
+
+/**
+ * @brief [FileTest] 같은 파일로 복사하면 지고 원본은 그대로다 — POSIX 가 대상을 O_TRUNC 로 열면 원본이 0 바이트가 됐다(Windows `CopyFileW` 는 진다)
+ */
+SW_TEST_CASE( FileTest, CopyFileOntoItselfFailsAndKeepsContent )
+{
+    SW_EXPECT_LOG( "FileUtil.CopyFileFailed" );
+    const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwCopySelfTest" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( dir ).has_value() );
+    const sw::AbsolutePath filePath = dir.join( "self.txt" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "payload" ).has_value() );
+
+    SW_EXPECT_FALSE( sw::FileUtil::copyFile( filePath, filePath ).has_value() );
+    sw::string text;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "payload" ), text );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
+}
+
 /**
  * @brief [FileTest] 읽기 전용 파일을 읽기 전용이라고 답한다 — 없는 파일 · 폴더는 false
  * @details 에디터는 git LFS 잠금(잠그기 전까지 읽기 전용)을 이 답으로 보여 준다. 쓰기를 다시 허락하면 false 로 돌아온다.

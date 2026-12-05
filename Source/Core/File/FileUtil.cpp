@@ -197,7 +197,7 @@ namespace sw
                 constexpr uint32 kReplaceAttemptCount = 10;
                 for ( uint32 attemptIndex = 0; attemptIndex < kReplaceAttemptCount; ++attemptIndex )
                 {
-                    if ( PlatformFileUtil::replaceFile( tempPath, filePath ) )
+                    if ( PlatformFileUtil::replaceFile( tempPath, filePath, PlatformFileUtil::ReplaceMode::Replace ) )
                     {
                         if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushFolderToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
@@ -1032,7 +1032,7 @@ namespace sw
 
     expected<void> FileUtil::renamePath( const AbsolutePath& from, const AbsolutePath& to )
     {
-        if ( from.empty() || to.empty() || exists( to ) )
+        if ( from.empty() || to.empty() )
             return FileUtilInternal::failIO( "renamePath", from.str() );
         const expected<void> allowed = FileWritePolicy::validateWriteAllowed( from );
         if ( allowed.has_value() == false )
@@ -1040,7 +1040,8 @@ namespace sw
         const expected<void> targetAllowed = FileWritePolicy::validateWriteAllowed( to );
         if ( targetAllowed.has_value() == false )
             return targetAllowed;
-        if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
+        // 대상이 있는지는 옮기는 호출이 함께 본다. 따로 본 뒤 옮기면 그 사이 생긴 이름(`reserveUniquePath` 가 잡은 이름)을 덮는다.
+        if ( PlatformFileUtil::replaceFile( from, to, PlatformFileUtil::ReplaceMode::FailIfExists ) == false )
             return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
         PlatformFileUtil::recordFileWritten( from );

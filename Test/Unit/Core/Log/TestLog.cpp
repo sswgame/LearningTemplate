@@ -830,6 +830,29 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
     SW_EXPECT_FALSE_MSG( sw::StringUtil::contains( firstText, "probe error in hour 4" ), "a line of another hour leaked into the file" );
 }
 
+/**
+ * @brief [LogTest] 로그 파일을 열지 못하면 줄마다 다시 열지 않는다(디스크 가득 · 권한 거절에 줄마다 시스템 호출 · stderr 가 쏟아졌다). 시각이 바뀌어 새 이름이 되면 바로 열어 본다
+ * @details 판정은 사건이다: 막던 폴더를 치운 뒤 같은 시각의 줄은 재시도 간격(5 초) 안이라 파일을 만들지 않고, 다음 시각의 줄은 만든다.
+ */
+SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
+{
+    SW_EXPECT_LOG( "FileLogOutput.OpenFailed" ); // 실패는 한 번 알린다
+    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::makeScratchPath( "Logs" ) } };
+    SW_REQUIRE_TRUE( output.open() );
+    const sw::AbsolutePath blockedPath = makeProbeLogPath( output, 5 );
+    const sw::AbsolutePath nextPath    = makeProbeLogPath( output, 6 );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( blockedPath ).has_value() ); // 파일 이름 자리를 폴더가 막는다 — 열기가 진다
+
+    output.write( makeProbeRecord( 5, sw::LogLevel::Info, "lost while blocked\n" ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( blockedPath ).has_value() );
+    output.write( makeProbeRecord( 5, sw::LogLevel::Error, "still within the retry interval\n" ) );
+    SW_EXPECT_FALSE_MSG( sw::FileUtil::exists( blockedPath ), "the device reopened the log file on the next line instead of backing off" );
+
+    output.write( makeProbeRecord( 6, sw::LogLevel::Error, "new hour opens at once\n" ) );
+    output.close();
+    SW_EXPECT_TRUE( sw::FileUtil::exists( nextPath ) );
+}
+
 // ------------------------------------------------------------------------------
 // 자식 역할 — 교착(같은 프로세스에서 돌면 실행 전체가 멈춘다) · 표준 출력 · 표준 에러 · 전역 백엔드 떼기(프로세스 전역)를 자식 프로세스에서 본다.
 // 자식 App 기동이 Debug 에서 몇 초라 부모 케이스의 시한을 넉넉히 둔다.

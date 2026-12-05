@@ -42,10 +42,11 @@ namespace sw
     private:
         /** @brief 읽기 스레드 본문입니다. @p stopToken 이 정지를 받거나 입력이 닫히면 끝납니다. */
         void readLoop( const StopToken& stopToken );
-        /** @brief 한 줄을 읽습니다. 멈춤 요청(@p stopToken) · EOF 면 false — EOF 는 `_endOfInput` 을 켠다(종료가 아니다). 플랫폼 파일이 정의한다. */
+        /**
+         * @brief 한 줄을 읽습니다. 멈춤 요청(@p stopToken) · EOF 면 false 이고, EOF 는 `_endOfInput` 을 켠다(종료가 아니다). 플랫폼 파일이 정의한다.
+         * @details 줄 나누기는 `Process::takeBufferedLine` 하나다. 플랫폼 · 입력 종류(파이프 · 파일 · 콘솔)와 상관없이 EOF 에서 개행 없는 마지막 줄을 같은 길로 꺼낸다.
+         */
         [[nodiscard]] bool readLinePlatform( const StopToken& stopToken, string& outLine );
-        /** @brief 쌓인 조각에서 줄 하나를 분리합니다(끝의 CR 은 버린다). 줄이 아직 없으면 false 입니다. */
-        bool takeLine( string& outLine );
 
     private:
         sw::thread               _thread;

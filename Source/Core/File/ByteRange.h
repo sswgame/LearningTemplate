@@ -25,14 +25,18 @@ namespace sw
         /** @brief 파일 전체를 가리키면 true 입니다. */
         constexpr bool isWhole() const { return _offset == 0 && _size == kToEnd; }
         /**
-         * @brief 크기 @p fileSize 인 파일에서 읽을 바이트 수를 @p outSize 에 담습니다. 구간이 파일 끝을 넘으면 false 이고 짧게 읽어 주지 않는다.
+         * @brief 크기 @p fileSize 인 파일에서 읽을 바이트 수를 @p outSize 에 담습니다. 구간이 파일 끝을 넘거나 그 수가 `size_t` 에 담기지 않으면 false 이고 짧게 읽어 주지 않는다.
          * @details 동기 · 비동기 읽기 입구가 모두 이 판정 하나를 쓴다. `_offset + _size` 는 넘칠 수 있어 뺄셈으로 잰다.
+         *          읽기 버퍼는 `size_t` 로 잡으므로 wasm32 에서 4 GiB 넘는 구간은 여기서 진다(잘린 크기로 읽고 성공하지 않게).
          */
         [[nodiscard]] constexpr bool resolveSize( const uint64 fileSize, uint64& outSize ) const
         {
             if ( _offset > fileSize || ( _size != kToEnd && _size > fileSize - _offset ) )
                 return false;
-            outSize = _size == kToEnd ? fileSize - _offset : _size;
+            const uint64 size = _size == kToEnd ? fileSize - _offset : _size;
+            if ( static_cast<uint64>( static_cast<size_t>( size ) ) != size )
+                return false;
+            outSize = size;
             return true;
         }
     };

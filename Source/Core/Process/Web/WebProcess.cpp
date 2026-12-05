@@ -49,7 +49,7 @@ namespace sw
         return true; // 띄운 프로세스가 없다
     }
 
-    bool Process::launchURL( string_view url )
+    bool Process::launchURLPlatform( string_view url )
     {
         const string text( url );
         return swWebOpenURL( text.c_str() ) != 0; // 팝업 차단이면 null — 실패로 알린다

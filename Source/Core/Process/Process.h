@@ -42,6 +42,12 @@ namespace sw
         /** @brief 이름 @p executableName(`git` · `py`)을 검색 경로(PATH)에서 찾아 띄우는 명령입니다. 이름에 구분자가 있으면 띄울 때 실패한다(경로는 `at`). */
         [[nodiscard]] static ProcessCommand fromSearchPath( string_view executableName, vector<string> listArgument );
         /**
+         * @brief 검색 경로 글 @p searchPath(플랫폼 구분자 — Windows `;`, 그 밖 `:`)의 칸마다 @p fileName 을 붙여 @p isExecutableFile 이 참인 첫 경로를 돌려줍니다. 없으면 빈 글입니다.
+         * @details 절대 경로 칸만 본다. 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이라 거기 심은 실행 파일이 PATH 의 것보다 먼저 돈다(Go `os/exec.LookPath` 가 1.19 부터 거절하는 자리).
+         *          Windows 는 따옴표로 감싼 칸을 벗긴다. 두 플랫폼의 `launch` 가 이 함수 하나로 찾는다.
+         */
+        [[nodiscard]] static string findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) );
+        /**
          * @brief 엔진 실행 파일(App · Server) @p executablePath 를 @p listArgument 로 띄우는 명령입니다. @p parent 가 자동화 실행이면 `-unattended` 를 더합니다(이미 있으면 그대로).
          * @details 자동화 실행(`-unattended` · `-scenario` — `CommandLine::isAutomatedRun`)의 자식도 자동화 실행이어야 한다. 빠지면 자식이 사람의 실행으로 떠
          *          사용자 설정을 읽고 사양으로 품질을 골라(WSL 의 클라이언트가 low) 서버와 합성이 갈렸고, 사람의 설정 · 세이브를 건드렸다.
@@ -178,6 +184,7 @@ namespace sw
         /**
          * @brief @p inoutBuffer 에 끝난 줄이 있으면 떼어 @p outLine 에 담고(개행 문자는 뺀다) true 입니다. CRLF 는 개행 하나다.
          * @details 버퍼 끝의 `\r` 은 다음 조각이 `\n` 일 수 있어 @p bEndOfStream 이 아니면 보류한다(조각 경계의 CRLF 가 빈 줄을 만들지 않는다).
+         *          @p bEndOfStream 이면 개행 없이 남은 마지막 줄도 꺼낸다(`echo -n quit | server` 의 마지막 명령). 자식 출력과 표준 입력(`StandardInputReader`)이 이 함수 하나로 나눈다.
          */
         [[nodiscard]] static bool takeBufferedLine( string& inoutBuffer, bool bEndOfStream, string& outLine );
 
@@ -186,9 +193,8 @@ namespace sw
          * @return 프로세스 종료 코드. 기다릴 자식이 없거나(띄우지 않음 · 이미 거둠 · 웹) OS 대기가 실패하면 그 까닭의 오류입니다 — 예전에는 -1 이라
          *         -1 로 끝난 프로세스와 갈리지 않았다. POSIX 에서 시그널로 죽은 자식은 `128 + 시그널 번호` 입니다(셸 규약.
          *         예: SIGKILL 이면 137). 시그널로 죽은 프로세스에는 종료 코드가 없기 때문입니다.
-         * @details POSIX 는 여기서 자식을 회수하고 pid 를 놓습니다. 그 번호는 OS 가 곧 재사용하므로, 계속 보관하면 나중에 다른
-         *          프로세스의 자식을 회수하게 됩니다. 그래서 `waitForExit` 뒤의 `getProcessID` 는 0 이고, 두 번째 `waitForExit` 은
-         *          오류입니다.
+         * @details 두 플랫폼 모두 여기서 자식을 놓습니다(POSIX 는 회수하고 pid 를, Windows 는 프로세스 핸들을). POSIX 의 pid 는 OS 가 곧 재사용하므로
+         *          계속 보관하면 나중에 다른 자식을 회수하게 됩니다. 그래서 `waitForExit` 뒤의 `getProcessID` 는 0 이고, 두 번째 `waitForExit` 은 오류입니다.
          */
         [[nodiscard]] expected<int32> waitForExit();
 
@@ -205,7 +211,10 @@ namespace sw
          */
         bool terminate( int32 exitCode = 1 );
 
-        /** @brief 자식의 표준 입력에 씁니다(`_bPipeStandardInput` 으로 띄웠을 때만). 다 쓰면 true 입니다. */
+        /**
+         * @brief 자식의 표준 입력에 씁니다(`_bPipeStandardInput` 으로 띄웠을 때만). 다 쓰면 true, 자식이 입력을 닫았으면(EPIPE) false 입니다.
+         * @details POSIX 는 쓰는 동안만 이 스레드에서 SIGPIPE 를 막는다. 처리기를 전역으로 무시로 바꾸면 그 설정이 exec 를 넘어 이후 띄우는 모든 자식에 상속된다.
+         */
         [[nodiscard]] bool writeInput( string_view text );
         /** @brief 자식의 표준 입력을 닫습니다(자식은 EOF 를 받는다). 두 번 불러도 됩니다. */
         void closeInput();
@@ -239,8 +248,7 @@ namespace sw
 
         /**
          * @brief 프로세스 ID 를 반환합니다. 시작하기 전에는 0 입니다.
-         * @details POSIX 는 `waitForExit` 이 거둔 뒤에도 0 입니다. 그 시점에 pid 를 놓기 때문입니다. Windows 는 핸들을 닫을
-         *          때까지 값이 남습니다.
+         * @details `waitForExit` 이 자식을 놓은 뒤에도 0 입니다.
          */
         int32 getProcessID() const { return _processID.load(); }
         /** @brief 네이티브 프로세스 핸들입니다(Windows: HANDLE, POSIX: pid 를 그대로 담은 값). */
@@ -274,12 +282,18 @@ namespace sw
         [[nodiscard]] static bool waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds );
 
         /**
-         * @brief 기본 브라우저(주소의 기본 처리기)로 @p url 을 엽니다. 기다리지 않습니다. 띄웠으면 true 입니다.
-         * @details Windows 는 `ShellExecuteW( "open" )`, POSIX 는 `xdg-open <주소>`(인자 하나)입니다. 주소가 http(s) 인지는 부르는 쪽이 가린다 —
-         *          이 함수는 무엇이든 그 형식의 기본 처리기에 넘긴다. 언리얼 `FPlatformProcess::LaunchURL` 에 해당합니다.
-         *          예전에는 `rundll32 url.dll,FileProtocolHandler` 를 띄웠는데, rundll32 는 뒤 줄을 인자로 나누지 않아 인용 규칙 밖의 예외가 필요했다.
+         * @brief 기본 브라우저로 @p url 을 엽니다. 기다리지 않습니다. 띄웠으면 true, `isOpenableURL` 이 거절하거나 띄우지 못하면 오류를 남기고 false 입니다.
+         * @details Windows 는 `ShellExecuteW( "open" )`(언리얼 `FPlatformProcess::LaunchURL` 과 같다), POSIX 는 `xdg-open <주소>` 를 셸 없이 인자 하나로, 웹은 `window.open` 입니다.
+         *          세 처리기 모두 주소의 스킴에 걸린 프로그램을 띄우므로(`file:` 은 실행 파일, `ms-msdt:` 같은 처리기) 입구에서 http(s) 만 통과시킨다.
+         *          주소는 로그인 흐름에서 서버 · 플랫폼 응답으로 올 수 있다.
          */
         static bool launchURL( string_view url );
+        /**
+         * @brief @p url 이 `http://` · `https://`(대소문자 무시) 뒤에 비지 않은 호스트가 오고, RFC 3986 글자(비예약 · 예약 · `%`) 가운데 따옴표 · `$` 를 뺀 것만 쓰면 true 입니다.
+         * @details 공백 · 따옴표 · 역슬래시 · 백틱 · `$` · 제어 문자를 거절한다. 셸을 거치지는 않지만 `xdg-open` 이 셸 스크립트라 잘못 만든 주소를 입구에서 거른다.
+         *          외부 로그인 주소는 쿼리를 퍼센트 인코딩하므로(`PercentUtil::encode`) 이 규칙에 걸리지 않는다.
+         */
+        [[nodiscard]] static bool isOpenableURL( string_view url );
 
         /**
          * @brief 파일 관리자에서 @p filePath 를 고른 채 엽니다. 기다리지 않습니다. 열었으면 true 입니다.
@@ -362,6 +376,8 @@ namespace sw
         void shutdown();
         /** @brief (플랫폼) 출력 파이프에서 바이트를 @p capacity 까지 읽습니다. 끝(EOF · 닫힘)이면 0 입니다. 읽을 것이 올 때까지 막힌다. */
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
+        /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
+        [[nodiscard]] static bool launchURLPlatform( string_view url );
 
     private:
         void*  _pNativeHandle;

@@ -1,14 +1,13 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -181,9 +180,10 @@ namespace sw
             }
             for ( const ProcessEnvironmentEntry& entry : listEntry )
             {
-                StringBuilder<constant::buffer::kMax1024> textBuilder;
-                textBuilder.appendFormat( "%#=%#", entry._name, entry._value );
-                inoutImage._listEnvironmentText.push_back( string( textBuilder.view() ) );
+                string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH · LD_LIBRARY_PATH)이 말없이 잘린 채 자식에게 간다
+                text += '=';
+                text += entry._value;
+                inoutImage._listEnvironmentText.push_back( std::move( text ) );
             }
             inoutImage._listEnvironmentPointer.clear();
             for ( const string& line : inoutImage._listEnvironmentText )
@@ -233,17 +233,8 @@ namespace sw
                 string searchPath;
                 if ( Process::tryReadEnvironmentNonEmpty( "PATH", searchPath ) )
                 {
-                    size_t begin = 0;
-                    while ( begin <= searchPath.size() && outImage._path.empty() )
-                    {
-                        const size_t                              end       = MathUtil::min( searchPath.find( ':', begin ), searchPath.size() );
-                        const string                              directory = end == begin ? string( "." ) : searchPath.substr( begin, end - begin ); // 빈 칸은 현재 폴더(POSIX)
-                        StringBuilder<constant::buffer::kMax1024> candidate;
-                        candidate.appendFormat( "%#/%#", directory, command._executable );
-                        if ( access( candidate.c_str(), X_OK ) == 0 )
-                            outImage._path = string( candidate.view() );
-                        begin = end + 1;
-                    }
+                    outImage._path = ProcessCommand::findInSearchPath( command._executable, searchPath, []( const string& path )
+                    { return access( path.c_str(), X_OK ) == 0; } );
                 }
                 if ( outImage._path.empty() )
                 {
@@ -626,7 +617,7 @@ namespace sw
         return true;
     }
 
-    bool Process::launchURL( string_view url )
+    bool Process::launchURLPlatform( string_view url )
     {
         return launchDetached( ProcessCommand::fromSearchPath( "xdg-open", { string( url ) } ) ).has_value();
     }
@@ -711,20 +702,39 @@ namespace sw
     {
         if ( _pStdInWrite == nullptr )
             return false;
-        // 자식이 먼저 끝났으면 SIGPIPE 가 이 프로세스를 죽인다 — 테스트 실행 파일은 신호 처리기를 두지 않으므로 여기서 한 번 무시로 등록한다(프로세스 전역).
-        (void)signal( SIGPIPE, SIG_IGN );
+        // 자식이 먼저 끝났으면 쓰기가 SIGPIPE 로 이 프로세스를 죽인다. 이 스레드에서만 막고, 이 쓰기가 만든 SIGPIPE 는 마스크를 되돌리기 전에 거둔다
+        // (처리기를 전역 무시로 바꾸면 exec 를 넘어 이후의 모든 자식에 상속된다). 파이프에는 소켓의 MSG_NOSIGNAL 이 없다.
+        sigset_t pipeSignal;
+        sigemptyset( &pipeSignal );
+        sigaddset( &pipeSignal, SIGPIPE );
+        sigset_t pendingSignal;
+        sigpending( &pendingSignal );
+        const bool bAlreadyPending = sigismember( &pendingSignal, SIGPIPE ) == 1;
+        sigset_t   previousMask;
+        pthread_sigmask( SIG_BLOCK, &pipeSignal, &previousMask );
+
         const int32 descriptor = static_cast<int32>( reinterpret_cast<intptr_t>( _pStdInWrite ) - 1 );
         size_t      written    = 0;
+        bool        bWritten   = true;
         while ( written < text.size() )
         {
             const ssize_t chunk = write( descriptor, text.data() + written, text.size() - written );
             if ( chunk < 0 && errno == EINTR )
                 continue;
             if ( chunk <= 0 )
-                return false;
+            {
+                if ( chunk < 0 && errno == EPIPE && bAlreadyPending == false )
+                {
+                    const timespec noWait{ 0, 0 };
+                    (void)sigtimedwait( &pipeSignal, nullptr, &noWait );
+                }
+                bWritten = false;
+                break;
+            }
             written += static_cast<size_t>( chunk );
         }
-        return true;
+        pthread_sigmask( SIG_SETMASK, &previousMask, nullptr );
+        return bWritten;
     }
 
     void Process::closeInput()
@@ -957,7 +967,7 @@ namespace sw
     {
         for ( ;; )
         {
-            if ( takeLine( outLine ) )
+            if ( Process::takeBufferedLine( _partialLine, false, outLine ) )
                 return true;
             if ( stopToken.isStopRequested() )
                 return false;
@@ -969,6 +979,8 @@ namespace sw
             const ssize_t count = read( STDIN_FILENO, arrBuffer, sizeof( arrBuffer ) );
             if ( count <= 0 )
             {
+                if ( Process::takeBufferedLine( _partialLine, true, outLine ) )
+                    return true;
                 _endOfInput.store( 1 );
                 return false;
             }
