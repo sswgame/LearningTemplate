@@ -559,7 +559,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     sw::ScavengerCatalog locked;
     SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
     sw::GameFlags flags;
-    flags.setFlag( "story.beat" );
+    flags.setFlag( sw::test::declareTestFlag( "story.beat" ) );
     _facility.initialize( locked, flags );
     SW_REQUIRE_TRUE( _facility.createLayout( locked, *locked.findMoon( "rust" ), 7u, 1.0f ) );
     SW_EXPECT_EQUAL( 2, _facility.getLockedDoorCount() );
@@ -570,12 +570,12 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_TRUE( _facility.unlockDoor( "room1" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "entrance", "room1" ) );
     SW_EXPECT_FALSE( _facility.unlockDoor( "room1" ) ); // 이미 열었다
-    SW_EXPECT_TRUE( flags.hasFlag( "scavengerTest.unlocked.room1" ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
-    SW_EXPECT_FALSE( flags.hasFlag( "scavengerTest.unlocked.room2" ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
 
     _facility.clear();
-    SW_EXPECT_FALSE( flags.hasFlag( "scavengerTest.unlocked.room1" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( "story.beat" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "story.beat" ) ) );
 
     sw::ScavengerFacility noFlags;
     SW_REQUIRE_TRUE( noFlags.createLayout( locked, *locked.findMoon( "rust" ), 7u, 1.0f ) );

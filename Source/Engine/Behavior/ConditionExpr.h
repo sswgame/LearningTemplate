@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
     };
 
-    /** @brief 이름 하나를 받는 조건의 칸입니다(`flag(hasKey)`). */
+    /** @brief 이름 하나를 받는 조건의 칸입니다(`blackboard(target)`). 선언 표가 있는 이름은 제 형식의 칸을 쓴다(`flag` 는 `FlagName`, `tag` 는 `TagID`). */
     REFLECT()
     struct SW_API ConditionNameArgument
     {
@@ -85,7 +85,7 @@ namespace sw
         using IsDeclaredFunction = bool ( * )( string_view name );
 
         const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
-        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 이름인가. 같은 조건의 명시 호출(`flag(x)`) 인자도 이것과 대조한다. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`)
+        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 그냥 이름인가. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`). 명시 호출(`flag(x)`)의 인자는 칸 형식이 대조한다
 
         /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
         static ConditionNameResolver none() { return {}; }

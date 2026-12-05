@@ -827,7 +827,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
     _mansion.update( GameSeconds{ 0.01f } );
 
     SW_EXPECT_TRUE( _mansion.isRoomLit( "foyer" ) );
-    SW_EXPECT_TRUE( _flags.hasFlag( "lit.foyer" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "lit.foyer" ) ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventKind::RoomLit ) );
@@ -947,7 +947,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, DoorsUseKeysAndFlags )
     SW_EXPECT_TRUE( _mansion.unlockDoor( "parlorDoor" ) == GhostDoorResult::AlreadyOpen );
 
     SW_EXPECT_TRUE( _mansion.unlockDoor( "openDoor" ) == GhostDoorResult::Opened );
-    SW_EXPECT_TRUE( _flags.hasFlag( "doorOpen" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "doorOpen" ) ) );
 }
 
 /**

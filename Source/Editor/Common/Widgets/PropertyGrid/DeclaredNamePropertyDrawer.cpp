@@ -1,21 +1,18 @@
 /**
  * @file DeclaredNamePropertyDrawer.cpp
- * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 그리기 확장입니다. 등록 표에 선언된 이름 목록을 검색해 고른다(언리얼 GameplayTag 선택기 자리).
+ * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 그리기 확장과, 그 칸 · CallInEditor 인자 입력란이 함께 쓰는 콤보(`DeclaredNameCombo`)입니다.
  * @details 글로 치는 칸은 표에 없는 이름을 넣어 볼 수 있어 읽기에서야 오류가 났다. 고르는 목록이 곧 표라서 선언되지 않은 이름은 칸에 들어가지 않는다.
- *          값은 모델에 글로 넣어(`setPropertyText`) 직렬화 처리기가 표로 다시 풀고 되돌리기 한 단계가 된다.
+ *          속성 칸의 값은 모델에 글로 넣어(`setPropertyText`) 직렬화 처리기가 표로 다시 풀고 되돌리기 한 단계가 된다.
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
@@ -28,13 +25,57 @@
 
 namespace sw::editor
 {
+    template <typename TName>
+    bool DeclaredNameCombo<TName>::draw( const utf8* pID, string_view current, TName& outPicked )
+    {
+        const uint32 comboID = ImGui::GetID( pID );
+        const string currentText{ current };
+        ImGui::SetNextItemWidth( -1.0f );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.empty() ? "(none)" : currentText.c_str() );
+        if ( combo.isOpen() == false )
+        {
+            if ( _openID == comboID )
+                _openID = constant::invalid_index::kUint32;
+            return false;
+        }
+        if ( _openID != comboID )
+        {
+            _openID = comboID;
+            _search.clear();
+            TName::Registry::collectAll( _listName );
+        }
+        (void)EditorWidgets::drawSearchField( "##search", _search );
+        bool bPicked = false;
+        if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) && current.empty() == false )
+        {
+            outPicked = TName{};
+            bPicked   = true;
+        }
+        if ( _listName.empty() )
+            EditorWidgets::drawEmptyHint( "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml" );
+        const EditorListFilter filter{ _search.c_str() };
+        for ( const TName& name : _listName )
+        {
+            const utf8* pName = name.getString();
+            if ( filter.matches( pName ) == false )
+                continue;
+            const bool bSelected = current == string_view( pName );
+            if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
+            {
+                outPicked = name;
+                bPicked   = true;
+            }
+            EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
+        }
+        return bPicked;
+    }
+
+    template class DeclaredNameCombo<TagID>;
+    template class DeclaredNameCombo<FlagName>;
+
     namespace
     {
-        /**
-         * @class DeclaredNamePropertyDrawer
-         * @brief 선언 표 `TName::Registry` 의 이름을 콤보에서 고릅니다. 목록은 콤보를 연 프레임에 한 번 모은다(열려 있는 동안 표가 바뀌지 않는다).
-         * @details 위젯 하나가 그 형식의 행을 모두 그리므로 연 행을 기억한다(`CatalogKeyProperty` 와 같은 꼴).
-         */
+        /** @brief 선언된 이름 칸입니다. 위젯 하나가 그 형식의 행을 모두 그린다(콤보는 한 번에 하나만 열린다). */
         template <typename TName>
         class DeclaredNamePropertyDrawer final : public IPropertyDrawer
         {
@@ -48,37 +89,11 @@ namespace sw::editor
                     ImGui::TextUnformatted( current.c_str() );
                     return true;
                 }
-                const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
-                ImGui::SetNextItemWidth( -1.0f );
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##name", current.empty() ? "(none)" : current.c_str() );
-                if ( combo.isOpen() == false )
-                {
-                    if ( _openRowID == row._rowID )
-                        _openRowID = constant::invalid_index::kUint32;
+                TName picked{};
+                if ( _combo.draw( "##name", current, picked ) == false )
                     return true;
-                }
-                if ( _openRowID != row._rowID )
-                {
-                    _openRowID = row._rowID;
-                    _search.clear();
-                    TName::Registry::collectAll( _listName );
-                }
-                (void)EditorWidgets::drawSearchField( "##search", _search );
-                if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) && current.empty() == false )
-                    model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
-                if ( _listName.empty() )
-                    EditorWidgets::drawEmptyHint( "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml" );
-                const EditorListFilter filter{ _search.c_str() };
-                for ( const TName& name : _listName )
-                {
-                    const utf8* pName = name.getString();
-                    if ( filter.matches( pName ) == false )
-                        continue;
-                    const bool bSelected = string_view( current ) == string_view( pName );
-                    if ( EditorWidgets::drawSelectable( { pName, bSelected } ) && bSelected == false )
-                        model.setPropertyText( row._rowID, string{ pName }, undoLabel.c_str() );
-                    EditorAutomationMarks::recordFormat( "inspector.declaredname.choice.%#", pName );
-                }
+                const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
+                model.setPropertyText( row._rowID, picked.isValid() ? string{ picked.getString() } : string{}, undoLabel.c_str() );
                 return true;
             }
 
@@ -93,9 +108,7 @@ namespace sw::editor
             }
 
         private:
-            vector<TName>                          _listName{};                                    ///< 연 콤보의 선언된 이름(이름순)
-            fixed_string<constant::buffer::kMax64> _search{};                                      ///< 연 콤보의 검색 글
-            uint32                                 _openRowID{ constant::invalid_index::kUint32 }; ///< 콤보가 열린 행 — 바뀌면 다시 모은다
+            DeclaredNameCombo<TName> _combo{};
         };
     } // namespace
 

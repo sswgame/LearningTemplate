@@ -222,7 +222,7 @@ SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
     sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
     context._pFlags                      = &flags;
     SW_EXPECT_FALSE( declaredCondition.matches( context ) );
-    flags.setFlag( sw::hashed_string( "bridgeFixed" ) );
+    flags.setFlag( sw::test::declareTestFlag( "bridgeFixed" ) );
     SW_EXPECT_TRUE( declaredCondition.matches( context ) );
 
     SW_EXPECT_LOG( "Schedule.FlagsInvalid" );

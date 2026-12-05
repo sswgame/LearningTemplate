@@ -43,7 +43,7 @@ SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
     SW_EXPECT_TRUE( locked._pBlocked->_kind == hashed_string( "vaultDoor" ) );
     SW_EXPECT_NULL( locked._pEntered );
     SW_EXPECT_TRUE( locked._position._x < 4.0f );
-    flags.setFlag( hashed_string( "vaultOpen" ) );
+    flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );
     const AreaWalk opened = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_EXPECT_NOT_NULL( opened._pEntered );
     const AreaWalk wall = graph.walk( hashed_string( "hall" ), float2{ 0.5f, 1.0f }, float2{ -1.0f, 0.0f }, flags );
@@ -57,6 +57,7 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
 {
     test::declareTestFlags( { "vaultOpen" } );
     SW_EXPECT_LOG( "AreaGraph.LinkConditionInvalid" );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // `flag(vaultOpn)` 의 인자는 칸 형식(`FlagName`)이 거절한다
     AreaGraph graph;
     SW_EXPECT_FALSE( graph.loadFromDetachedText( R"(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
   <Link from="hall" to="vault" requires="vaultOpn"/></AreaGraph>)",
@@ -72,6 +73,6 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
                                                         "AreaGraphTest" ) );
     GameFlags flags;
     SW_EXPECT_FALSE( explicitCall.canTraverse( hashed_string( "hall" ), hashed_string( "vault" ), flags ) );
-    flags.setFlag( hashed_string( "vaultOpen" ) );
+    flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );
     SW_EXPECT_TRUE( explicitCall.canTraverse( hashed_string( "hall" ), hashed_string( "vault" ), flags ) );
 }

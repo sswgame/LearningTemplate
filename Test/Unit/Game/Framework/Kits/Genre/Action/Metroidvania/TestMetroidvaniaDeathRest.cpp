@@ -285,9 +285,9 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, KillsRewardOncePerSpawn )
     SW_EXPECT_EQUAL( 0, bench.kill( sw::hashed_string( "spawnC" ), sw::hashed_string( "poor" ) ) );
     SW_EXPECT_FALSE( bench._state.isSpawnAlive( sw::hashed_string( "spawnC" ) ) );
 
-    SW_EXPECT_FALSE( bench._flags.hasFlag( sw::hashed_string( "boss.hornet" ) ) );
+    SW_EXPECT_FALSE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 300, bench.kill( kSpawnB, kHornet ) );
-    SW_EXPECT_TRUE( bench._flags.hasFlag( sw::hashed_string( "boss.hornet" ) ) );
+    SW_EXPECT_TRUE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventKind::BossDefeated ) );
 }
 

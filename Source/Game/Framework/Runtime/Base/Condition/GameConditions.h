@@ -133,6 +133,16 @@ namespace sw
         TagID _tag{};
     };
 
+    /** @brief 플래그 하나를 받는 조건의 칸입니다(`flag(hasKey)`, 그냥 이름 `hasKey`). 칸이 `FlagName` 이라 선언 표에 없는 이름은 실행기의 이름 표와 상관없이 컴파일 오류다. */
+    REFLECT()
+    struct SW_GAME_API ConditionFlagArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        FlagName _flag{};
+    };
+
     // 동작 칸 이름은 행동 트리 노드의 속성(`id` · `name` · `task`)과 겹치지 않게 짓는다 — 칸이 곧 그 노드의 XML 속성이다.
 
     /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). */

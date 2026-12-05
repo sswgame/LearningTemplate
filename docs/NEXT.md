@@ -97,6 +97,7 @@
 - Vulkan 핸들 소유 형식 `VulkanOwned<T>`(멤버 선언 순서로 해제)를 두고 손 해제 사슬 · `abandonReleases()` 두 번 부르기를 지운다.
 - 같은 일 두 벌: 형상 `MergedMesh::merge` · 메시 `CharacterMeshUtil::mergeMeshes`(메시 수준 하나로), 리매핑 파일 형식 `<UserBindings>` · `DebugKeyActionsSubsystem` `<bind>`, 입력 맵 세 목록을 한 구조체로(G2), 2D · 3D 강체 컴포넌트 몸통(S11).
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), RHI 텍스처 한 변 상한 상수, WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
+- 태그 선택기 `DeclaredNameCombo<TagID>`(속성 칸 · CallInEditor 인자)를 이름순 납작한 목록에서 `TagRegistry` 의 부모 · 자식으로 접고 펴는 나무로 바꾼다(언리얼 GameplayTag 선택기). 플래그는 계층이 없어 목록 그대로 둔다.
 - `PrimitiveRegistry::getAll` 을 `MeshComponent*` 로 바꿔 `SceneVoxelizer` 의 `static_cast` 를 지운다. 레지스트리 버퍼 표 키를 열거자로 바꿔 `getEngineStructuredBufferKey` 의 `g_` 떼기를 지운다.
 
 ## 4. 리플레이

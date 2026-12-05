@@ -80,11 +80,11 @@ namespace
     const sw::hashed_string kLatch{ "latch" };
     const sw::hashed_string kTorches{ "torches" };
     const sw::hashed_string kSlowTorches{ "slowTorches" };
-    const sw::hashed_string kFlagEye{ "forest.eye" };
-    const sw::hashed_string kFlagClock{ "forest.clock" };
-    const sw::hashed_string kFlagPlate{ "forest.plate" };
-    const sw::hashed_string kFlagLatch{ "forest.latch" };
-    const sw::hashed_string kFlagTorches{ "forest.torches" };
+    constexpr const utf8* kFlagEye     = "forest.eye";
+    constexpr const utf8* kFlagClock   = "forest.clock";
+    constexpr const utf8* kFlagPlate   = "forest.plate";
+    constexpr const utf8* kFlagLatch   = "forest.latch";
+    constexpr const utf8* kFlagTorches = "forest.torches";
 
     struct AdventureDungeonTestUtil
     {
@@ -174,8 +174,8 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
     SW_EXPECT_TRUE( state.openDoor( kCave, kDoor1, flags ) == sw::AdventureDoorResult::NeedSmallKey ); // 다른 던전의 열쇠
 
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::Opened );
-    SW_EXPECT_TRUE( flags.hasFlag( sw::hashed_string( "forest.d1" ) ) );
-    SW_EXPECT_FALSE( flags.hasFlag( sw::hashed_string( "cave.d1" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "forest.d1" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "cave.d1" ) ) );
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::AlreadyOpen );
     SW_EXPECT_EQUAL( 1, state.findProgress( kForest )->_smallKeyCount );
     SW_EXPECT_EQUAL( 1, state.findProgress( kForest )->_smallKeyUsedCount );
@@ -211,7 +211,7 @@ SW_TEST_CASE( AdventureDungeonTest, BossAndConditionDoors )
     SW_EXPECT_TRUE( state.findProgress( kForest )->_bBossKey == SW_TRUE );
 
     SW_EXPECT_TRUE( state.openDoor( kForest, kCrackDoor, flags ) == sw::AdventureDoorResult::ConditionNotMet );
-    flags.setFlag( sw::hashed_string( "bombs" ), 1 );
+    flags.setFlag( sw::test::declareTestFlag( "bombs" ), 1 );
     SW_EXPECT_TRUE( state.openDoor( kForest, kCrackDoor, flags ) == sw::AdventureDoorResult::Opened );
 }
 
@@ -303,13 +303,13 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
     sw::GameFlags flags;
 
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagEye ) ); // 입력은 다음 스텝에 반영된다
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) ); // 입력은 다음 스텝에 반영된다
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeFlag" ), "On" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) );
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) ); // 켜진 채 다시 쳐도 알림은 하나다
     AdventureDungeonTestUtil::runSteps( state, 40, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagEye ) ) );
 
     SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "eyeOn" ) ) ); // 연산자
     SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "ghost" ) ) );
@@ -338,15 +338,15 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) );
     AdventureDungeonTestUtil::runSteps( state, 4, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) ); // 다시 8 스텝
     state.update( sw::GameSeconds{ 0.0f }, flags );
     state.update( sw::GameSeconds{ -5.0f }, flags );
     AdventureDungeonTestUtil::runSteps( state, 8, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "clockFlag" ), "On" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagClock ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
@@ -367,16 +367,16 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 1.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagPlate ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagPlate ) ) );
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 0.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagPlate ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagPlate ) ) );
 
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 1.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 0.0f ) );
     AdventureDungeonTestUtil::runSteps( state, 4, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagLatch ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagLatch ) ) );
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
@@ -404,16 +404,16 @@ SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
     AdventureDungeonTestUtil::runSteps( state, 1, flags ); // 12 스텝째에 창이 닫힌다
     SW_EXPECT_EQUAL( 0, AdventureDungeonTestUtil::readLitCount( state, lit ) );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "OnFail" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
 
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
     AdventureDungeonTestUtil::runSteps( state, 8, flags ); // 첫 불에서 창이 다시 열린다
     SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
     AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "Reached" ) );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
     AdventureDungeonTestUtil::runSteps( state, 400, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( kFlagTorches ) ) );
     SW_EXPECT_EQUAL( 2, AdventureDungeonTestUtil::readLitCount( state, lit ) );
 
     // 창이 없는 Counter 는 기다려도 0 으로 돌아가지 않는다.
@@ -491,9 +491,9 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 
     sw::GameFlags restoredFlags = flags;
     AdventureDungeonTestUtil::runSteps( restored, 4, restoredFlags ); // 원본에서 4 스텝 지났으니 8 스텝 시간제의 마지막 스텝이다
-    SW_EXPECT_TRUE( restoredFlags.hasFlag( kFlagClock ) );
+    SW_EXPECT_TRUE( restoredFlags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags );
-    SW_EXPECT_FALSE( restoredFlags.hasFlag( kFlagClock ) );
+    SW_EXPECT_FALSE( restoredFlags.hasFlag( sw::test::declareTestFlag( kFlagClock ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 2, restoredFlags );
     SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
     AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags ); // 12 스텝 창도 닫힌다

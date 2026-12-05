@@ -9,11 +9,13 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
@@ -221,6 +223,7 @@ namespace sw::editor
         unordered_map<string, vector<PropertyGridMethodArgumentSlot>>  _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입과 메서드 이름 원문
         unordered_map<uint32, fixed_string<constant::buffer::kMax256>> _mapContainerAddText;      ///< 컨테이너 "추가" 입력란의 텍스트. 키는 그 입력란의 ImGui id
         vector<PropertyGridComponentChoice>                            _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열린 프레임에만 채운다
+        DeclaredNameCombo<TagID>                                       _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
         PropertyGridViewModel                                          _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
         PropertyGridViewState                                          _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
         vector<OpenRowScope>                                           _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)

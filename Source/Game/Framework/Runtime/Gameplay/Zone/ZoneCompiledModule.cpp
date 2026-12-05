@@ -111,7 +111,8 @@ namespace sw
 
             /**
              * @brief 식을 컴파일하고, 식이 읽는 속성이 카탈로그의 어빌리티 세트에 있는지 봅니다. 하나라도 없으면 오류를 남기고 false 이며 @p outExpr 는 빈 식입니다.
-             * @details 그냥 이름은 받지 않는다(nullptr). 기본(`flag`)에 넘기면 `targt.fire` 같은 오타가 플래그 0 으로 읽혀 효과가 조용히 꺼진다.
+             * @details 지역 식의 이름은 인자 없는 등록 조건(`timeInside` · `zoneDepth01`)뿐이라 이름 표는 `none` 이다. 속성은 범위를 함께 적는다(`zoneAttribute(Target, FireResist)`,
+             *          언리얼 `FAttributeBasedFloat` 가 속성과 출처 · 대상을 함께 고르는 것과 같다). 속성 대조는 게임마다 다른 카탈로그가 하므로 컴파일 뒤에 본다.
              */
             static bool compileExpr( string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ConditionExpr& outExpr )
             {
