@@ -79,6 +79,9 @@
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - 서버 기동 · 명령줄: `-workers` 범위를 명령줄 인자 표(Min · Max 칸)가 보게 한다. `AudioSubsystem::initialize` 의 다시 열기 간격 검사가 `AudioSettings::validate` 와 따로 있다. `PackPatchTrust::resolve` 의 NotConfigured 갈래는 부르는 곳이 없다.
+- Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
+- 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
+- Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
 
 ## 3. 단일화
 
@@ -99,6 +102,11 @@
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), RHI 텍스처 한 변 상한 상수, WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
 - 태그 선택기 `DeclaredNameCombo<TagID>`(속성 칸 · CallInEditor 인자)를 이름순 납작한 목록에서 `TagRegistry` 의 부모 · 자식으로 접고 펴는 나무로 바꾼다(언리얼 GameplayTag 선택기). 플래그는 계층이 없어 목록 그대로 둔다.
 - `PrimitiveRegistry::getAll` 을 `MeshComponent*` 로 바꿔 `SceneVoxelizer` 의 `static_cast` 를 지운다. 레지스트리 버퍼 표 키를 열거자로 바꿔 `getEngineStructuredBufferKey` 의 `g_` 떼기를 지운다.
+- `XMLCatalogLoader::readAndValidate` 가 문맥 오류가 하나라도 있으면 실패로 판정하게 한다. 오류를 적고도 로드에 성공하는 길(FighterCatalog `FighterMoveNotRead` · LootCatalog Entry/Always · ScheduleCatalog `(void)addUnique` 6 곳 · `CameraPresetCatalog::validateContextList` · Western `BondExperienceNotRising` · Scavenger `BuyRateDaysLeft` · `NoMoonsNowhereLand`)이 한 번에 막힌다.
+- 렌더 이름 칸을 `hashed_string` 으로: 패스 이름(`_name` · `_resolvedName`)과 프레임 그래프 자원 이름 칸 넷(`_name` · `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination`).
+- Windows 핸들을 손으로 닫는 곳(`CloseHandle` 8 파일 33 곳)을 `ScopedWindowsHandle` 로 옮긴다(이동 지원부터). `Engine::update` 가 받는 게임 시간을 `GameSeconds` 로.
+- 문서 입구 깊이 256 과 자산별 깊이 상수 약 10 곳을 `ReadLimits` 로 옮긴다(가장 큰 자산을 재 XML · JSON 읽기 전체의 개수 · 바이트 상한부터 정한다).
+- 조건식 컴파일 뒤 `forEachCall` 로 인자를 따로 대조하는 곳(`AssetTags::compileTest` · 지역 `compileExpr`)을 칸 형식으로 모은다(어트리뷰트 이름 등록표가 먼저 있어야 한다).
 
 ## 4. 리플레이
 

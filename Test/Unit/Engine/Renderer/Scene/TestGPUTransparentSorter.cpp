@@ -35,10 +35,10 @@ SW_TEST_CASE( GPUTransparentSorterTest, DrawOrderIsLayerThenFartherThenIndex )
  */
 SW_TEST_CASE( GPUTransparentSorterTest, NonFiniteDepthKeepsStrictWeakOrder )
 {
-    const sw::float32               nan = std::numeric_limits<sw::float32>::quiet_NaN();
+    const float32               nan = std::numeric_limits<float32>::quiet_NaN();
     const sw::float3                eye{ 0.0f, 0.0f, 0.0f };
     const sw::GPUTransparentSortKey nanKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, sw::float3{ nan, 0.0f, 0.0f }, eye, sw::float3{}, 0u );
-    const sw::GPUTransparentSortKey infKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, eye, eye, sw::float3{ std::numeric_limits<sw::float32>::infinity(), 0.0f, 0.0f }, 1u );
+    const sw::GPUTransparentSortKey infKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, eye, eye, sw::float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f }, 1u );
     const sw::GPUTransparentSortKey farKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, sw::float3{ 3.0f, 0.0f, 0.0f }, eye, sw::float3{}, 2u );
     SW_EXPECT_EQUAL( 0.0f, nanKey._depth );
     SW_EXPECT_TRUE( sw::MathUtil::isFinite( infKey._depth ) );
