@@ -376,6 +376,6 @@ namespace sw
         uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
         uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
         uint8          _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
-        uint8          _bUploadRetry{ SW_FALSE };                ///< 갱신이 `Busy` 였다. 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
+        uint8          _bUploadRetry{ SW_FALSE };                ///< 갱신을 받지 않았다(`Busy` · `Rejected`). 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
     };
 } // namespace sw

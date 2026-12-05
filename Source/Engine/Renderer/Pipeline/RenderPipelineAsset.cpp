@@ -319,11 +319,23 @@ namespace sw
          */
         struct RenderPipelineValidationInternal
         {
+            /**
+             * @brief 두 첨부 이름이 같은 첨부를 가리키면 true 입니다. 실행은 첨부를 `hashed_string`(대소문자 무시)으로 찾으므로 검증도 같은 규칙 하나로 견준다.
+             * @details 검사마다 `==` 와 대소문자 무시가 섞이면 `Foo` · `foo` 가 검증을 지나 실행에서 다른 첨부를 집는다.
+             */
+            static bool isSameAttachmentName( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
+
+            static bool containsAttachmentName( const vector<string>& listName, string_view name )
+            {
+                return VectorUtil::containsIf( listName, [name]( const string& entry )
+                { return isSameAttachmentName( entry, name ); } );
+            }
+
             static const RenderPassAttachment* findAttachment( const RenderPipelineDesc& desc, string_view name )
             {
                 for ( const RenderPassAttachment& attachment : desc._listAttachment )
                 {
-                    if ( attachment._name == name )
+                    if ( isSameAttachmentName( attachment._name, name ) )
                         return &attachment;
                 }
                 return nullptr;
@@ -349,8 +361,7 @@ namespace sw
                     }
                     for ( uint32 otherIndex = 0; otherIndex < attachmentIndex; ++otherIndex )
                     {
-                        // 대소문자만 달라도 겹침이다 — 실행 때 첨부는 `hashed_string` 이름(대소문자 무시)으로 찾는다.
-                        if ( StringUtil::equals( desc._listAttachment[otherIndex]._name, attachment._name, TextCase::IgnoreCase ) )
+                        if ( isSameAttachmentName( desc._listAttachment[otherIndex]._name, attachment._name ) )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentNameDuplicated", "[%#] attachment '%#' name is duplicated", sourcePath, attachment._name );
                             ++issueCount;
@@ -620,8 +631,8 @@ namespace sw
                     bool   bRead{ false };
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
-                        bRead = bRead || VectorUtil::contains( pass._listInput, attachment._name );
-                        if ( VectorUtil::contains( pass._listOutput, attachment._name ) || pass._depthAttachment == attachment._name )
+                        bRead = bRead || containsAttachmentName( pass._listInput, attachment._name );
+                        if ( containsAttachmentName( pass._listOutput, attachment._name ) || isSameAttachmentName( pass._depthAttachment, attachment._name ) )
                             ++useCount;
                     }
                     if ( bRead || useCount > 1 )

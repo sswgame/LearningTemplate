@@ -60,9 +60,10 @@ namespace sw
         /**
          * @brief (머티리얼, 인스턴스) 쌍을 그룹에 넣고 원소 인덱스(materialIndex)를 반환합니다(배치를 방출할 때 인스턴스마다 부릅니다).
          * @details 같은 쌍은 같은 원소를 공유합니다. 배치를 합치면 한 배치 안에 원소가 여러 개 들어갑니다. 이번 빌드 번호로 스탬프를 찍습니다.
+         *          머티리얼이 없거나 그룹이 없으면 오류를 남기고 `kInvalidMaterialElement` 입니다.
          */
-        uint32 assignMaterialElement( const shared_ptr<Material>& material, const shared_ptr<MaterialInstance>& instance, uint32 groupIndex,
-                                      GPUSceneSnapshot& inoutSnapshot );
+        [[nodiscard]] uint32 assignMaterialElement( const shared_ptr<Material>& material, const shared_ptr<MaterialInstance>& instance, uint32 groupIndex,
+                                                    GPUSceneSnapshot& inoutSnapshot );
         /**
          * @brief 배치 구성을 그대로 둔 프레임(제자리 갱신)에 회수 시계를 돌립니다. 빌드 번호를 증가시키고 배치가 쓰는 원소에 스탬프를 찍습니다.
          * @details 스탬프는 원소에 찍습니다. 인스턴스를 돌 필요 없이 배치가 기록해 둔 (배치, 원소) 쌍만 돕니다.

@@ -196,8 +196,13 @@ namespace sw
         Material* const         pMaterial             = material.get();
         MaterialInstance* const pInstance             = instance.get();
         const bool              bInvalidMaterialGroup = pMaterial == nullptr || groupIndex >= inoutSnapshot.getMaterialGroups().size() || groupIndex >= _listMaterialGroupState.size();
+        // 0 을 돌려주면 그룹의 0 번 원소(다른 머티리얼)로 그려진다. 부르는 쪽은 이 인스턴스를 구멍으로 싣는다.
         if ( bInvalidMaterialGroup )
-            return 0;
+        {
+            SW_LOG_ERROR_ID( "GPUMaterialRegistry.InvalidMaterialGroup", "Material element requested without a material or with group %# of %# - the instance is not drawn", groupIndex,
+                             static_cast<uint32>( _listMaterialGroupState.size() ) );
+            return kInvalidMaterialElement;
+        }
         MaterialGroupState&         state = _listMaterialGroupState[groupIndex];
         const GPUMaterialElementKey key{ pMaterial, pInstance };
         // 배치 안의 인스턴스는 같은 원소를 연속으로 조회한다. 포인터 비교 한 번으로 끝낸다.

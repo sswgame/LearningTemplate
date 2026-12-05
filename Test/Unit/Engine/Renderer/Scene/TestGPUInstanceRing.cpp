@@ -94,3 +94,19 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
     SW_EXPECT_NEAR( 20.0f, caughtUp[2]._world._41, 0.0f );
     SW_EXPECT_NEAR( 1.0f, caughtUp[1]._world._41, 0.0f );
 }
+
+/** @brief [GPUInstanceRingTest] 렌더 큐가 모든 슬롯을 쥐면 상한에서 더 자라지 않고 `canAcquireWrite` 가 false 다. 하나를 놓으면 다시 잡힌다 */
+SW_TEST_CASE( GPUInstanceRingTest, FullRingAppliesBackpressure )
+{
+    GPUInstanceRing                                    ring;
+    vector<shared_ptr<const vector<GPUInstance>>> listHeld;
+    for ( size_t slot = 0; slot < GPUInstanceRing::kMaxSlotCount; ++slot )
+    {
+        SW_EXPECT_TRUE( ring.canAcquireWrite() );
+        ring.acquireWrite().push_back( InstanceRingTestUtil::makeInstance( static_cast<float32>( slot ) ) );
+        listHeld.push_back( ring.publish( true, vector<GPUInstanceDirtyRange>{} ) ); // 렌더 큐의 패킷이 쥔 발행본
+    }
+    SW_EXPECT_FALSE( ring.canAcquireWrite() );
+    listHeld.erase( listHeld.begin() ); // 가장 오래된 패킷을 렌더 스레드가 놓는다
+    SW_EXPECT_TRUE( ring.canAcquireWrite() );
+}

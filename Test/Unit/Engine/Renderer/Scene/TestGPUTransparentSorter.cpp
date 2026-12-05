@@ -31,6 +31,24 @@ SW_TEST_CASE( GPUTransparentSorterTest, DrawOrderIsLayerThenFartherThenIndex )
 }
 
 /**
+ * @brief [GPUTransparentSorterTest] NaN 위치의 키는 깊이 0 으로 고정돼 다른 키와 엄격 약순서를 지킨다(std::sort 의 정의되지 않은 동작을 막는다)
+ */
+SW_TEST_CASE( GPUTransparentSorterTest, NonFiniteDepthKeepsStrictWeakOrder )
+{
+    const sw::float32               nan = std::numeric_limits<sw::float32>::quiet_NaN();
+    const sw::float3                eye{ 0.0f, 0.0f, 0.0f };
+    const sw::GPUTransparentSortKey nanKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, sw::float3{ nan, 0.0f, 0.0f }, eye, sw::float3{}, 0u );
+    const sw::GPUTransparentSortKey infKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, eye, eye, sw::float3{ std::numeric_limits<sw::float32>::infinity(), 0.0f, 0.0f }, 1u );
+    const sw::GPUTransparentSortKey farKey  = sw::GPUTransparentSorter::makeTransparentSortKey( 1u, sw::float3{ 3.0f, 0.0f, 0.0f }, eye, sw::float3{}, 2u );
+    SW_EXPECT_EQUAL( 0.0f, nanKey._depth );
+    SW_EXPECT_TRUE( sw::MathUtil::isFinite( infKey._depth ) );
+    // 먼 키가 앞서고, NaN 키와 먼 키가 서로 앞서지 않는 일(비교 불가)이 없다.
+    SW_EXPECT_TRUE( sw::GPUTransparentSorter::isDrawnBefore( farKey, nanKey ) );
+    SW_EXPECT_FALSE( sw::GPUTransparentSorter::isDrawnBefore( nanKey, farKey ) );
+    SW_EXPECT_TRUE( sw::GPUTransparentSorter::isDrawnBefore( nanKey, infKey ) != sw::GPUTransparentSorter::isDrawnBefore( infKey, nanKey ) );
+}
+
+/**
  * @brief [GPUTransparentSorterTest] 머티리얼의 그리기 순서가 레이어 · 깊이보다 앞이다. 입자(순서 0)도 같은 규칙으로 메시 사이에 선다
  */
 SW_TEST_CASE( GPUTransparentSorterTest, RenderQueueComesFirst )

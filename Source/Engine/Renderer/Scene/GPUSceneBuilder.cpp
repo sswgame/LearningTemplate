@@ -618,10 +618,15 @@ namespace sw
             instance._meshBatchIndex                   = enter._batchIndex;
             instance._materialIndex                    = _materialRegistry.assignMaterialElement( candidate._material, candidate._instance, listBatch[enter._batchIndex]._materialGroup, _snapshot );
             _listCandidateMaterialElement[enter._slot] = instance._materialIndex;
+            _listScratchDirtySlot.push_back( enter._slot );
+            if ( instance._materialIndex == kInvalidMaterialElement )
+            {
+                pendingJob[enter._slot] = GPUSceneSlotBuffer::makeHole(); // 원소가 없으면 그리지 않는다(`emitBatch` 와 같다)
+                continue;
+            }
             if ( instance._spinSeed != 0u )
                 ++_snapshot._spinInstanceCount;
             pendingJob[enter._slot] = instance;
-            _listScratchDirtySlot.push_back( enter._slot );
         }
         VectorUtil::sort( _listScratchDirtySlot );
         for ( size_t index = 0; index < _listScratchDirtySlot.size(); ++index )
@@ -1011,6 +1016,14 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "GT.GPUScene.build.flushTransforms" );
             pObjects->flushSceneTransforms();
+        }
+        // 배압: 렌더 큐가 막혀 인스턴스 링의 모든 슬롯이 읽히는 중이면 이번 빌드를 미룬다. 더티는 레지스트리에 남아 다음 빌드가 받는다.
+        // 슬롯을 계속 늘리면 막힌 동안 프레임마다 인스턴스 배열을 새로 잡는다.
+        if ( _instanceRing.canAcquireWrite() == false )
+        {
+            SW_LOG_WARNING_ONCE_ID( "GPUSceneBuilder.InstanceRingFull", "Every instance ring slot (%#) is still read by the render queue - the scene build waits a frame",
+                                    static_cast<uint32>( GPUInstanceRing::kMaxSlotCount ) );
+            return;
         }
 
         // GPU 인스턴스 LOD 를 쓰는지는 수집 전에 정한다(수집 워커가 읽는다). 고정 단계 · 대기 뷰 · 뷰 없음은 CPU 가 고르므로 그 프레임은 그룹을 만들지 않고,
@@ -2490,15 +2503,21 @@ namespace sw
                 gpuInstance._materialIndex = _materialRegistry.assignMaterialElement( candidate._material, candidate._instance, batch._materialGroup, _snapshot );
             if ( sourceIndex < _listCandidateMaterialElement.size() )
                 _listCandidateMaterialElement[sourceIndex] = gpuInstance._materialIndex;
-            _batchElementTable.appendElement( gpuInstance._materialIndex );
             if ( entryIndex == begin )
                 batch._materialIndex = gpuInstance._materialIndex;
-            if ( gpuInstance._spinSeed != 0 )
-                ++_snapshot._spinInstanceCount;
             if ( sourceIndex < _listCandidateToInstance.size() )
                 _listCandidateToInstance[sourceIndex] = static_cast<uint32>( _listInstanceSourceIndex.size() );
             _listInstanceSourceIndex.push_back( sourceIndex );
             SW_ASSERT( sourceIndex < pendingJob.size() ); // 칸 순 배열은 후보 수만큼이다(전체 방출은 구멍으로 채우고, 꼬리 재방출은 발행본 크기다)
+            // 원소를 못 받은 인스턴스는 구멍으로 싣는다. 원소 번호를 지어 넣으면 다른 머티리얼로 그려진다(오류는 레지스트리가 남겼다).
+            if ( gpuInstance._materialIndex == kInvalidMaterialElement )
+            {
+                pendingJob[sourceIndex] = GPUSceneSlotBuffer::makeHole();
+                continue;
+            }
+            _batchElementTable.appendElement( gpuInstance._materialIndex );
+            if ( gpuInstance._spinSeed != 0 )
+                ++_snapshot._spinInstanceCount;
             pendingJob[sourceIndex] = gpuInstance;
         }
 

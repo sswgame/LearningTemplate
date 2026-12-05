@@ -37,6 +37,8 @@ namespace sw
 
     /// @brief 배치에 머티리얼 데이터 그룹이 없음을 나타냅니다(GPUMeshBatch::_materialGroup).
     inline constexpr uint32 kInvalidMaterialGroup = constant::invalid_index::kUint32;
+    /// @brief 인스턴스가 받을 머티리얼 원소가 없음을 나타냅니다(`GPUMaterialRegistry::assignMaterialElement`). 그 인스턴스는 그리지 않습니다(구멍으로 싣는다).
+    inline constexpr uint32 kInvalidMaterialElement = constant::invalid_index::kUint32;
     /// @brief 배치에 셰이더 퍼뮤테이션이 없음을 나타냅니다. 이 경우 패스가 자기 PSO 로 그립니다(GPUMeshBatch::_shaderPermutation).
     inline constexpr uint32 kInvalidShaderPermutation = constant::invalid_index::kUint32;
 

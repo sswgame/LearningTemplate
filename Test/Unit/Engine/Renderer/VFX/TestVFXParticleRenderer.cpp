@@ -80,3 +80,13 @@ SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
     // 입자 번호 칸(9 비트)이 한도를 담는다.
     SW_EXPECT_TRUE( VFXEmitterDef::kMaxGPUSortedParticles <= ( 1u << 9u ) );
 }
+
+/** @brief [VFXParticleRendererTest] 입자가 둘 못 되는 띠는 인스턴스 0 이다(`count - 1` 언더플로로 2^32 - 1 인스턴스를 그리지 않는다). */
+SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
+{
+    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 0u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 1u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 5u ), 4u );
+    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 0u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 5u ), 5u );
+}

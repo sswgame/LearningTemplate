@@ -95,7 +95,9 @@ namespace sw
          * @brief 디스크 파일 @p path 를 읽어 `read` 합니다(명령줄 `-replay` 의 읽는 경계).
          * @return 파일이 없거나 `kMaxFileBytes` 를 넘거나 읽지 못하거나 `read` 가 거절하면 까닭을 남기고 false 이며 이 파일은 그대로입니다.
          */
-        [[nodiscard]] bool readFile( const AbsolutePath& path, uint64 expectedBuildID );
+        [[nodiscard]] bool readFile( const DiskPath& path, uint64 expectedBuildID );
+        /** @brief `readFile` 과 같되 빌드 id 를 대조하지 않습니다(`readFromAnyBuild` 의 파일 판). 크기 상한 검사는 같다. */
+        [[nodiscard]] bool readFileFromAnyBuild( const DiskPath& path );
         /** @brief `write` 한 바이트를 디스크 파일 @p path 에 씁니다. `kMaxFileBytes` 를 넘거나 쓰지 못하면 실패입니다. */
         [[nodiscard]] expected<void> writeFile( const AbsolutePath& path ) const;
 
@@ -105,6 +107,8 @@ namespace sw
     private:
         /** @brief 두 읽기의 몸통입니다. @p pExpectedBuildID 가 nullptr 이면 빌드 id 를 대조하지 않습니다. */
         [[nodiscard]] bool readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName );
+        /** @brief 두 파일 읽기의 몸통입니다. 크기를 먼저 재어 `kMaxFileBytes` 를 넘으면 읽지 않는다. */
+        [[nodiscard]] bool readFileChecked( const DiskPath& path, const uint64* pExpectedBuildID );
 
     private:
         vector<ReplayChunk> _listChunk;

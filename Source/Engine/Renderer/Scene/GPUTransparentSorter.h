@@ -101,13 +101,15 @@ namespace sw
         static constexpr uint32 kNoBatchHeadLayer = 0xFFFFFFFFu;
         /**
          * @brief 투명 인스턴스 하나의 정렬 키를 채웁니다. 주 뷰(`GPUSceneBuilder::sortTransparent`)와 추가 뷰가 같은 규칙을 씁니다.
-         * @details 키를 채우는 루프가 원소마다 부르므로 헤더에 둡니다(인라인).
+         * @details 키를 채우는 루프가 원소마다 부르므로 헤더에 둡니다(인라인). 깊이를 쓰는 곳은 여기뿐이다.
+         *          NaN · 무한 깊이(망가진 월드 행렬)는 0 으로 고정한다. NaN 이 비교에 들어가면 `isDrawnBefore` 의 엄격 약순서가 깨져 `std::sort` 가 정의되지 않은 동작이 된다.
          */
         static GPUTransparentSortKey makeTransparentSortKey( uint32 sortLayer, const float3& center, const float3& eye, const float3& axis, uint32 orderIndex )
         {
             GPUTransparentSortKey key;
             key._sortKey        = sortLayer;
-            key._depth          = axis.getLengthSquared() > MathUtil::kEpsilon ? ( center - eye ).dot( axis ) : float3::getDistanceSquared( center, eye );
+            const float32 depth = axis.getLengthSquared() > MathUtil::kEpsilon ? ( center - eye ).dot( axis ) : float3::getDistanceSquared( center, eye );
+            key._depth          = MathUtil::isFinite( depth ) ? depth : 0.0f;
             key._candidateIndex = orderIndex;
             return key;
         }

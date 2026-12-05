@@ -21,12 +21,25 @@ namespace sw
                 return *_pWrite;
             }
         }
-        // 모자라면 하나 더 만든다. 렌더 큐가 깊은 만큼만 자란다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다).
+        // 모자라면 하나 더 만든다(패킷이 슬롯을 놓으면 그 슬롯이 다시 골라진다). 상한은 부르는 쪽이 `canAcquireWrite` 로 먼저 본다.
+        SW_ASSERT( _listSlot.size() < kMaxSlotCount );
         _listSlot.push_back( make_shared<vector<GPUInstance>>() );
         _listSlotBuild.push_back( 0 );
         _writeSlotIndex = static_cast<uint32>( _listSlot.size() - 1 );
         _pWrite         = _listSlot.back();
         return *_pWrite;
+    }
+
+    bool GPUInstanceRing::canAcquireWrite() const
+    {
+        if ( _pWrite != nullptr || _listSlot.size() < kMaxSlotCount )
+            return true;
+        for ( const shared_ptr<vector<GPUInstance>>& slot : _listSlot )
+        {
+            if ( slot != nullptr && slot.use_count() == 1 )
+                return true;
+        }
+        return false;
     }
 
     shared_ptr<const vector<GPUInstance>> GPUInstanceRing::publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& listDirtyRun )

@@ -176,7 +176,7 @@ namespace sw
             uploadInstanceAndVisibleBuffers( phase );
 
         SW_PROFILE_SCOPE( "RT.GPUScene.batchTables" );
-        uploadBatchTable( phase, argsCount );
+        bool bTablesUploaded = uploadBatchTable( phase, argsCount );
         // 컴퓨트가 개수를 만들려면 가시 목록과 배치 구간이 둘 다 있어야 한다. 하나라도 없으면 개수를
         // 0 으로 올리면 안 된다. 컬링이 못 도는데 개수가 0 이면 그 프레임은 아무것도 안 그려진다.
         // 그래서 "요청했다"(_bGPUIndirectCountsRequested)와 "실제로 된다"(_bGPUFillsIndirectCounts)를 나눠 둔다.
@@ -184,7 +184,7 @@ namespace sw
             ( _bGPUIndirectCountsRequested != SW_FALSE && _batchInfo._buffer != nullptr && argsCount > 0 && hasAllVisibleBuffers() ) ? 1u : 0u;
         populateIndirectCommands( argsCount );
         refreshCPUFilteredSlotLists( phase );
-        uploadIndirectArgs( phase, argsCount );
+        bTablesUploaded = uploadIndirectArgs( phase, argsCount ) && bTablesUploaded;
 
         // 인자 버퍼를 하나라도 못 만들었으면 컴퓨트가 개수를 만들 수 없다. 개수 0 짜리 인자로 그리면
         // 그 뷰는 빈 화면이 된다. 플래그를 내리고 CPU 개수로 다시 올린다(컬링이 없는 길 — 능력이 아니라 버퍼가 없을 때).
@@ -192,7 +192,7 @@ namespace sw
         {
             _bGPUFillsIndirectCounts = SW_FALSE;
             refreshCPUFilteredSlotLists( phase );
-            uploadCPUIndirectCounts( pDevice );
+            bTablesUploaded = uploadCPUIndirectCounts( pDevice ) && bTablesUploaded;
         }
         // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 마지막 슬롯의 그리는 칸 끝까지다(`fillSlotArgs` — 성긴 칸 · 블록 칸은 그리지 않는다).
         // 컬링이 없으면 거는 목록의 길이다.
@@ -201,7 +201,8 @@ namespace sw
 
         _indirectCommandCount = argsCount;
         _snapshot._bCPUDirty  = SW_FALSE;
-        _bBatchTablesDirty    = SW_FALSE;
+        // 표 · 간접 인자를 못 올렸으면(Busy · Rejected · 버퍼 생성 실패) 더티로 남겨 다음 호출이 다시 낸다.
+        _bBatchTablesDirty = bTablesUploaded ? SW_FALSE : SW_TRUE;
 
         return _instances._buffer != nullptr && getIndirectArgsBuffer() != nullptr;
     }
@@ -555,7 +556,7 @@ namespace sw
         _previousInstanceWorldCount = count;
     }
 
-    void GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )
+    bool GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // 배치 표: 컬링 컴퓨트는 "이 배치의 인스턴스는 어디서 시작하나" 를, 정점 셰이더는 모프 · 정점 풀 오프셋을 읽는다.
@@ -615,9 +616,10 @@ namespace sw
             _listScratchBatchInfo[argumentIndex]._compactCount = _listCompactSegmentCount[argumentIndex];
         }
         constexpr RHIBufferUsage kBatchInfoUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        // 배치 표는 부를 때마다 통째로 올린다. 못 올리면 다음 호출이 다시 낸다.
-        if ( _batchInfo.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUBatchInfo ) ), argsCount, kBatchInfoUsage, true, false, nullptr ) )
-            (void)_batchInfo.upload( phase, _listScratchBatchInfo.data(), argsCount * static_cast<uint32>( sizeof( GPUBatchInfo ) ) );
+        // 배치 표는 부를 때마다 통째로 올린다.
+        if ( _batchInfo.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUBatchInfo ) ), argsCount, kBatchInfoUsage, true, false, nullptr ) == false )
+            return false;
+        return _batchInfo.upload( phase, _listScratchBatchInfo.data(), argsCount * static_cast<uint32>( sizeof( GPUBatchInfo ) ) ) == RHISubmitResult::Accepted;
     }
 
     void GPUScene::collectCompactSegments( vector_reference<const GPUMeshBatch> listBatch, vector_reference<const GPUMeshBatchBinding> listBinding, uint32 opaqueCount,
@@ -730,7 +732,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GPUScene.FailedCreateInstanceSlot", "Failed to create the instance slot stream (%# instances) - scene draws cannot find their instances.", capacity );
     }
 
-    void GPUScene::uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount )
+    bool GPUScene::uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // 간접 인자는 슬롯마다 구간이 따로다. 슬롯마다 개수가 다르게 나오기 때문이다.
@@ -739,8 +741,9 @@ namespace sw
         SW_ASSERT( _listScratchIndirectCommand.size() >= argsCount );
         fillSlotArgs();
         const uint32 elementCount = _cullLayout.getArgsCount();
-        if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) )
-            (void)_cullArgs.upload( phase, _listScratchSlotArgs.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+        if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) == false )
+            return false;
+        return _cullArgs.upload( phase, _listScratchSlotArgs.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) ) == RHISubmitResult::Accepted;
     }
 
     void GPUScene::fillSlotArgs()
@@ -777,18 +780,19 @@ namespace sw
         }
     }
 
-    void GPUScene::uploadCPUIndirectCounts( IRHIDevice* pDevice )
+    bool GPUScene::uploadCPUIndirectCounts( IRHIDevice* pDevice )
     {
         const uint32 argsCount      = static_cast<uint32>( _snapshot.getAllBatches().size() );
         const bool   bNothingToFill = pDevice == nullptr || argsCount == 0 || _listScratchBatchInfo.size() < argsCount;
         if ( bNothingToFill )
-            return;
+            return true;
         // 컬링 여부가 바뀌었으니 개수와 시작을 populateIndirectCommands 와 같은 규칙으로 다시 정한다 — 예전 길은 GPU 개수(0)를 그대로 올려 이 뷰들이 빈 화면이었다.
         populateIndirectCommands( argsCount );
         fillSlotArgs();
         if ( _cullArgs._buffer == nullptr || _cullArgs._capacityElements < _cullLayout.getArgsCount() )
-            return;
-        (void)pDevice->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+            return false;
+        return pDevice->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) ) ==
+               RHISubmitResult::Accepted;
     }
 
     void GPUScene::setCullSlots( const vector<GPUCullSlotVisibility>& listSlot )
@@ -1030,14 +1034,14 @@ namespace sw
         return stride;
     }
 
-    void GPUScene::uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group )
+    bool GPUScene::uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // stride 는 셰이더가 선언한 원소 크기 그대로다. DX11 은 SRV 의 구조 stride 가 셰이더 선언(24 등)과 다르면 디버그 레이어가
         // 오류로 잡고, 네 백엔드가 DX 패킹(-fvk-use-dx-layout)으로 같은 stride 를 쓴다. 16 정렬로 키우면 DX11 이 "32 vs 24" 를 낸다.
         const uint32 stride = computeMaterialGroupStride( group );
         if ( stride == 0 )
-            return;
+            return true;
 
         const uint32            elementCount = static_cast<uint32>( group._listEntry.size() );
         const uint32            needBytes    = stride * elementCount;
@@ -1050,8 +1054,8 @@ namespace sw
         const bool   bRecreate        = ( bFits == false );
         if ( gpu._slot.ensureCapacity( pDevice, stride, capacityElements, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
-            SW_LOG_ERROR_ID( "GPUScene.FailedCreateMaterialData", "Failed to create the material data buffer (%#, stride %#, %# elements).", group._shaderPath.c_str(), stride, elementCount );
-            return;
+            SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateMaterialData", "Failed to create the material data buffer (%#, stride %#, %# elements).", group._shaderPath.c_str(), stride, elementCount );
+            return false;
         }
         // 원소 하나의 바이트를 stride 칸에 놓는다(짧으면 뒤는 0 — 레이아웃 오류로 빈 사본도 0 칸이다).
         auto packElement = [stride]( const MaterialRenderSnapshot* pData, uint8* pDestination )
@@ -1091,11 +1095,12 @@ namespace sw
                 else
                     _listMaterialRegionScratch.push_back( RHIBufferCopyRegion{ offset, offset, stride } );
             }
-            // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.
-            if ( gpu._slot.uploadRegions( phase, gpu._lastBytes.data(), _listMaterialRegionScratch ) != RHISubmitResult::Accepted )
-                gpu._lastBytes.clear();
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
-            return;
+            // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.
+            if ( gpu._slot.uploadRegions( phase, gpu._lastBytes.data(), _listMaterialRegionScratch ) == RHISubmitResult::Accepted )
+                return true;
+            gpu._lastBytes.clear();
+            return false;
         }
 
         // 처음 · 다시 만든 버퍼 · stride 나 원소 수가 바뀐 그룹은 통째로 짓는다. 바이트가 지난 업로드와 같으면 올리지 않는다.
@@ -1108,11 +1113,14 @@ namespace sw
         }
         const bool bChanged = bRecreate || gpu._lastBytes.size() != needBytes || Memory::compare( gpu._lastBytes.data(), _listMaterialScratch.data(), needBytes ) != 0;
         if ( bChanged == false )
-            return;
-        if ( gpu._slot.upload( phase, _listMaterialScratch.data(), needBytes ) == RHISubmitResult::Accepted )
-            gpu._lastBytes.assign( _listMaterialScratch.begin(), _listMaterialScratch.begin() + needBytes );
-        else
-            gpu._lastBytes.clear(); // 다음 호출이 다시 낸다
+            return true;
+        if ( gpu._slot.upload( phase, _listMaterialScratch.data(), needBytes ) != RHISubmitResult::Accepted )
+        {
+            gpu._lastBytes.clear();
+            return false;
+        }
+        gpu._lastBytes.assign( _listMaterialScratch.begin(), _listMaterialScratch.begin() + needBytes );
+        return true;
     }
 
     void GPUScene::bindBatchMaterials()
@@ -1159,15 +1167,20 @@ namespace sw
         // 게임 스레드는 공유 중인 목록을 베껴 고친다(`GPUSceneSnapshot::editMaterialGroups`) — 지난번 올린 목록과 같은 객체면 어느 원소도 바뀌지 않았다.
         // 지난 목록을 붙들고 있어 주소가 다시 쓰이지 않고, 게임 스레드도 이 목록을 제자리에서 고치지 않는다.
         shared_ptr<const vector<GPUMaterialGroup>> pGroups = _snapshot.shareMaterialGroups();
+        // 한 그룹이라도 못 올렸으면 목록을 "올린 것" 으로 닫지 않는다. 닫으면 값이 바뀌기 전까지 다시 내지 않아 낡은 버퍼로 그린다.
         if ( pGroups != _pUploadedMaterialGroups )
         {
+            bool bAllUploaded = true;
             for ( const GPUMaterialGroup& group : _snapshot.getMaterialGroups() )
             {
                 if ( group._listEntry.empty() )
                     continue;
-                uploadMaterialGroup( phase, group );
+                bAllUploaded = uploadMaterialGroup( phase, group ) && bAllUploaded;
             }
-            _pUploadedMaterialGroups = std::move( pGroups );
+            if ( bAllUploaded )
+                _pUploadedMaterialGroups = std::move( pGroups );
+            else
+                _pUploadedMaterialGroups.reset();
         }
         bindBatchMaterials();
     }

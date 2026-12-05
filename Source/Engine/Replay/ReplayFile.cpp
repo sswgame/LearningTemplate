@@ -85,7 +85,17 @@ namespace sw
         return readChecked( pData, byteCount, nullptr, sourceName );
     }
 
-    bool ReplayFile::readFile( const AbsolutePath& path, uint64 expectedBuildID )
+    bool ReplayFile::readFile( const DiskPath& path, uint64 expectedBuildID )
+    {
+        return readFileChecked( path, &expectedBuildID );
+    }
+
+    bool ReplayFile::readFileFromAnyBuild( const DiskPath& path )
+    {
+        return readFileChecked( path, nullptr );
+    }
+
+    bool ReplayFile::readFileChecked( const DiskPath& path, const uint64* pExpectedBuildID )
     {
         FileStat stat;
         if ( FileUtil::getFileStat( path, stat ) == false )
@@ -102,7 +112,7 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes, ByteRange{ 0, stat._sizeBytes } ).has_value() == false )
             return false; // 파일 입구가 까닭을 남겼다
-        return read( bytes.data(), bytes.size(), expectedBuildID, path.str() );
+        return readChecked( bytes.data(), bytes.size(), pExpectedBuildID, path.str() );
     }
 
     expected<void> ReplayFile::writeFile( const AbsolutePath& path ) const

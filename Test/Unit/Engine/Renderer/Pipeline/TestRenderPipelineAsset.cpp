@@ -288,6 +288,17 @@ SW_TEST_CASE( RenderPipelineAssetTest, ComputePassLoads )
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Compute ).isPipelineComputePass() );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 첨부 참조의 대소문자는 실행(`hashed_string`)과 같은 규칙으로 본다 — `a` 입력은 선언한 첨부 `A` 다
+ * @details 변이: 검증의 첨부 찾기를 대소문자 구분으로 되돌리면 없는 첨부로 거절되어 첫 단언이 진다(실행은 같은 첨부를 집는다).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, AttachmentReferenceIgnoresCaseLikeExecution )
+{
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, ComputePassTestUtil::makeXML( ComputePassTestUtil::withShader(), "<item>a</item>", "<item>B</item>" ) ) );
+    SW_EXPECT_TRUE( asset.getGraphPass()[0]._listResolvedInput[0]._attachment == hashed_string( "A" ) );
+}
+
 /** @brief [RenderPipelineAssetTest] 컴퓨트 패스: 실행이 받아 줄 수 없는 선언은 읽기 오류다. 진입점 칸은 컴퓨트 패스만 쓴다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ComputePassRejectsBadDeclarations )
 {
