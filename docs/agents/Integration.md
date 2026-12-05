@@ -22,6 +22,7 @@
 
 ## 작업자
 
+- 역할은 셋으로 나눈다. 결함 수정 · 기능(`implement`)은 맡은 폴더 안에서만 고치고 공용 형식을 만들지 않는다. 공용 형식(`restructure`)은 [CommonStructures](CommonStructures.md) 표에 줄을 더하는 갈래만 만든다. 합치기는 통합 담당(에이전트 `integrator`, 종류 `restructure`) 하나가 하며, 합칠 때 갈래끼리 따로 든 같은 일 형식을 정본 하나로 모은다. 작업자 물결을 띄울 때 통합 담당을 함께 띄우고 끝난 갈래는 `SendMessage` 로 넘긴다.
 - 종류 · 모델은 `HookRules.json` 의 `_agentPrompt.kinds` 에서 낮은 쪽부터 고른다: 판단(설계 · 이름 결정)은 restructure/opus, 표 적용 · 스크립트는 mechanical/sonnet, 작은 후속은 implement/opus medium. restructure 를 기본값처럼 쓰지 않는다.
 - 한 작업자의 일은 한 시간 · 커밋 둘 크기로 끊는다(이어 붙이면 토큰이 크게 늘고 끝나지 않는다). 새 줄 · 남은 몫은 새 작업자에게, `SendMessage` 로 잇는 것은 그 결과의 고치기 한 번까지.
 - 같은 폴더 · 파일을 건드리는 정리 갈래는 작업자 하나가 차례로 한다(겹치면 병합 충돌과 문맥 중복만 는다). 겹치지 않는 일만 동시에 돌린다. 끝난 워크트리는 `git switch -c` 로 다시 쓴다.

@@ -17,6 +17,7 @@
 | Android · 웹(WebGPU) · 능력 깃발 · 형식 대체를 건드린다 | [Platform](docs/agents/Platform.md) |
 | 단위 테스트 · 벤치 · 시나리오를 쓴다 | [Testing](docs/agents/Testing.md) |
 | 작업자를 띄우거나 갈래를 합치거나 검증 · push 한다 | [Integration](docs/agents/Integration.md) |
+| 새 형식 · 결과 형식 · 도움 함수를 만들기 전 | [CommonStructures](docs/agents/CommonStructures.md) |
 
 ## 구조 규칙
 

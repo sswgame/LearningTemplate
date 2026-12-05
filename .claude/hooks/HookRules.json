@@ -31,7 +31,7 @@
         ]
       },
       "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기", "subagentTypes": ["general-purpose"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
-      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계", "subagentTypes": ["general-purpose"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
+      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계", "subagentTypes": ["general-purpose", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
       "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer"], "models": ["opus"], "efforts": ["high"], "edits": false },
       "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan"], "models": ["opus"], "efforts": ["high"], "edits": false }
     },
@@ -44,6 +44,7 @@
       { "name": "docs 에는 계획 · 할 일 · 규칙만(설명 · 감사 기록 · 설계 문서를 새로 만들지 않는다 — 할 일은 docs/NEXT.md, 규칙은 docs/agents)", "anyOf": ["docs[^\\n]{0,20}계획[^\\n]{0,10}할 일[^\\n]{0,10}규칙"] },
       { "name": "헤더 포함 상한 · 기준선 표를 올리지 않는다(늘려야 하면 표가 아니라 헤더 구조를 고친다)", "anyOf": ["상한[^\\n]{0,20}기준선[^\\n]{0,10}올리지 않"] },
       { "name": "NEXT 줄을 끝낸 커밋은 본문에 꼬리말 NEXT: <줄 앞말> 끝 을 적는다(preflight 의 next-done 이 남은 줄을 잡는다)", "anyOf": ["NEXT:[^\\n]{0,40}끝"] },
+      { "name": "같은 일의 정본은 docs/agents/CommonStructures.md 에서 먼저 찾는다(있으면 쓰거나 넓히고 옆에 새로 만들지 않는다. 표에 없는 공용 형식은 implement 작업자가 만들지 않고 보고에 적는다)", "anyOf": ["CommonStructures"] },
       { "name": "따로 둘 근거는 둘뿐이다(합치면 성능이 숫자로 떨어짐 · 형식으로 막던 결함을 옮길 수 없음). 고칠 양 · '지금은 둘뿐' · 출력 · 바이트 · 칸이 바뀜은 근거가 아니다", "anyOf": ["따로 둘 근거"] }
     ],
     "_forbiddenComment": "지시문이 이 꼴을 담으면 거절한다. 통합 담당이 '출력 · 바이트 · JSON 칸은 바꾸지 않는다' 를 붙여 작업자가 합칠 것을 남겼다(2026-12-01 사용자 \"합칠 수 있으면 변경하고 합치는게 낫지 않나\"). unlessAnyOf 가 맞으면(차이가 결함이면 옳은 쪽으로 맞춘다고 함께 적으면) 통과한다.",
