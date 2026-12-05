@@ -125,6 +125,31 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     (void)IContentFileSource::exchangeCurrent( pPrevious );
 }
 
+/**
+ * @brief [PackManagerTest] 필수 도메인 둘 가운데 하나만 폴더에 있으면 마운트가 실패하고, 오류에 빠진 도메인이 실리고, 붙였던 팩도 내린다
+ * @details 팩 하나만 붙어도 성공으로 보면 게임 팩 없이 엔진 팩만으로 기동한다.
+ */
+SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
+{
+    using Internal          = TestPackManagerInternal;
+    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine.pack" ), "engine", {
+                                                                                    { "data/a.txt", "a" }
+    } ) );
+
+    PackManager    packs;
+    PackFolderScan folder;
+    SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, folder ) );
+    folder._listRequiredDomain = { "engine", "game/playground" };
+    SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
+    const expected<void> result = packs.mountPackFolder( folder );
+    SW_REQUIRE_FALSE( result.has_value() );
+    SW_EXPECT_TRUE( result.error().detail() == "game/playground" );
+    SW_EXPECT_EQUAL( size_t{ 0 }, packs.getMountedPackCount() );
+    SW_EXPECT_TRUE( packs.getPacksFolder().empty() );
+}
+
 SW_TEST_CASE( PackManagerTest, PackOutsideTheSearchPriorityNeedsAnExplicitPriority )
 {
     // 우선순위 목록(game · common · engine · editor)에 없는 도메인은 기본 우선순위를 정할 수 없다 — 말없이 가장 낮게 붙이지 않는다.

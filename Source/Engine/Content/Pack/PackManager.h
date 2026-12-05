@@ -45,11 +45,12 @@ namespace sw
      */
     struct PackFolderScan
     {
-        AbsolutePath              _packsFolder{};       ///< 훑은 팩 폴더
-        vector<DiskPath>          _listFile{};          ///< 폴더의 모든 파일(팩 · 목록)
-        PackChunkManifest         _chunkManifest{};     ///< 도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것
-        vector<PackPatchManifest> _listPatchManifest{}; ///< 폴더의 패치 목록(`*.packpatch.xml`)
-        optional<PackBuildRecord> _installedBuild{};    ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
+        AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
+        vector<DiskPath>          _listFile{};           ///< 폴더의 모든 파일(팩 · 목록)
+        PackChunkManifest         _chunkManifest{};      ///< 도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것
+        vector<PackPatchManifest> _listPatchManifest{};  ///< 폴더의 패치 목록(`*.packpatch.xml`)
+        optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
+        vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
     };
 } // namespace sw
 
@@ -177,13 +178,13 @@ namespace sw
 
         /**
          * @brief 훑은 팩 폴더 @p scan(`PackManifestXML::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @return 팩을 하나 이상 마운트하면 true 입니다.
+         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 패치를 다 적용하지 못하면 오류입니다.
+         *         오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
          * @details 청크 목록에 든 팩(씬 청크 · 공유 청크)은 기동 필수가 아니라 마운트하지 않는다. 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          *          패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 `_installedBuild` 가 밝히고, 거기서 이어지는 패치를
-         *          모두 적용한다(`mountPatchChain`). 빌드 기록이 없거나 · 사슬이 끊기거나 갈리거나 · 패치 팩이 없으면 이 호출이 마운트한 팩을 모두 해제하고 false 다.
-         *          패치가 덜 적용된 채 돌지 않는다.
+         *          모두 적용한다(`mountPatchChain`). 빌드 기록이 없거나 사슬이 끊기거나 갈리거나 패치 팩이 없으면 실패다.
          */
-        bool mountPackFolder( const PackFolderScan& scan );
+        [[nodiscard]] expected<void> mountPackFolder( const PackFolderScan& scan );
         /**
          * @brief `mountPackFolder` 가 받은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
@@ -208,8 +209,12 @@ namespace sw
          * @details 팩 바이트는 읽지 않는다 — 리더가 여는 핸들로 색인 요약을 견주고 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들이라 틈이 없다).
          */
         [[nodiscard]] bool verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const;
-        /** @brief 제공자가 내려가기 전에 놓게 구독합니다(이미 했으면 아무 일도 없습니다). 게임 스레드입니다. */
-        void followTrustProvider( INetSecurityProvider& provider );
+        /**
+         * @brief 제공자 @p provider 가 내려가기 전에 알림을 받게 구독합니다. 이미 그 제공자를 구독했으면 아무 일도 없습니다.
+         * @return 다른 제공자를 구독하고 있으면 오류를 남기고 false 입니다(알림을 하나만 받는다).
+         * @details 제공자의 알림 목록(`MulticastDelegate`)은 잠금이 없어 제공자를 내리는 스레드(기동 스레드)에서만 부른다.
+         */
+        [[nodiscard]] bool followTrustProvider( INetSecurityProvider& provider );
         /** @brief 제공자가 내려갑니다 — 신뢰 설정과 서명한 팩의 리더가 쥔 포인터를 비우고 그 뒤의 확인을 거절합니다. */
         void onTrustProviderRetiring();
         /**
@@ -245,13 +250,14 @@ namespace sw
             PackPatchTrust _trust{};              ///< `_pProvider` 가 null 이면 서명을 보지 않는다
             uint8          _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
         };
-        DLCEntitlementDelegate _dlcValidator SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
-        atomic<ContentSource>                _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
-        atomic<uint32>                       _patchPackCount;            ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
-        PatchTrustState _patchTrust          SW_GUARDED_BY( _vfsMutex );
-        Subscription                         _trustRetiring; ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
-        PackChunkManifest                    _chunkManifest; ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
-        AbsolutePath                         _packsFolder;   ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
+        DLCEntitlementDelegate _dlcValidator     SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
+        atomic<ContentSource>                    _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
+        atomic<uint32>                           _patchPackCount;            ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
+        PatchTrustState _patchTrust              SW_GUARDED_BY( _vfsMutex );
+        Subscription _trustRetiring              SW_GUARDED_BY( _vfsMutex ); ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
+        INetSecurityProvider* _pFollowedProvider SW_GUARDED_BY( _vfsMutex ); ///< `_trustRetiring` 이 구독한 제공자. 내려가면 null
+        PackChunkManifest                        _chunkManifest;             ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
+        AbsolutePath                             _packsFolder;               ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional );
     };

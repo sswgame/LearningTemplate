@@ -15,6 +15,7 @@
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
@@ -197,7 +198,14 @@ namespace sw
 
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
         PackFolderScan packFolder;
-        if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, packFolder ) == false || _pPackManager->mountPackFolder( packFolder ) == false )
+        if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, packFolder ) == false )
+            return false;
+        // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다. 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
+        packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );
+        const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
+        if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
+            packFolder._listRequiredDomain.push_back( pGameConfig->_packRoot.get() );
+        if ( _pPackManager->mountPackFolder( packFolder ).has_value() == false )
             return false;
         _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource() );
         return true;
