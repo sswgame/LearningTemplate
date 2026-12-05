@@ -2,7 +2,6 @@
 
 #include "Engine/Navigation/Scene/NavAgentCrowdSync.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
@@ -291,7 +290,7 @@ namespace sw
         if ( bTurnToVelocity )
         {
             float3        rotation = pScene->getLocalRotation();
-            const float32 wantYaw  = DeterministicMathUtil::atan2( state._velocity._x, state._velocity._z );
+            const float32 wantYaw  = MathUtil::atan2( state._velocity._x, state._velocity._z );
             const float32 delta    = MathUtil::wrapAngle( wantYaw - rotation._y );
             const float32 maxTurn  = agent._turnRate * deltaTime;
             rotation._y            = MathUtil::wrapAngle( rotation._y + MathUtil::clamp( delta, -maxTurn, maxTurn ) );

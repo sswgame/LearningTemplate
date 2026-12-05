@@ -1,6 +1,6 @@
 /**
  * @file MathUtil.h
- * @brief 각도 · 보간 · 클램프 · 난수 같은 스칼라 수학 도우미입니다(전부 static).
+ * @brief 각도 · 보간 · 클램프 · 난수 같은 스칼라 수학 도우미입니다(전부 static). float32 삼각함수는 결정적 구현이라 줄 밖(MathUtil.cpp)에 있다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -274,30 +274,36 @@ namespace sw
         /** @brief 밑이 2 인 로그 log2(x)를 계산합니다(셰이더 `log2` 와 같은 함수 — 클러스터 깊이 조각이 쓴다). */
         [[nodiscard]] static SW_INLINE float32 log2( const float32 x ) noexcept { return ::log2f( x ); }
 
-        /** @brief 삼각함수 sin을 계산합니다. */
-        [[nodiscard]] static SW_INLINE float32 sin( const float32 radian ) noexcept { return ::sinf( radian ); }
+        // 삼각함수. float32 판은 같은 입력이면 구성(Debug · Release · Shipping)과 컴파일러 옵션을 넘어 같은 비트를 내는 결정적 구현이다(MathUtil.cpp, 줄 밖).
+        // libm(`::sinf`)은 CRT 판 · 벡터화 판 · 상수 접기에 따라 끝 비트가 달라져 롤백 · 결정적 시뮬레이션이 어긋난다. 렌더 · 애니메이션도 같은 함수를 써서
+        // 시뮬레이션이 libm 판을 실수로 부를 길을 없앤다(유니티 Burst `FloatMode.Deterministic` 도 새 함수를 두지 않고 수학 함수를 바꾼다). 범위는 같은 플랫폼 안의
+        // 구성 간 결정성이고(결정 D7-8, 언리얼 Chaos 도 같다) 정확도는 libm 과 1 ulp 안이다. 무한대 · NaN 입력의 결과는 libm 과 같다.
+        // float64 판은 libm 이다. 오디오 · 립싱크 분석 · MSDF 처럼 정밀도가 필요한 곳이 쓰고, 시뮬레이션은 float32 만 쓴다.
+
+        /** @brief 삼각함수 sin 입니다. 무한대 · NaN 이면 NaN 입니다. */
+        [[nodiscard]] SW_API static float32    sin( float32 radian ) noexcept;
         [[nodiscard]] static SW_INLINE float64 sin( const float64 radian ) noexcept { return ::sin( radian ); }
 
-        /** @brief 삼각함수 cos을 계산합니다. */
-        [[nodiscard]] static SW_INLINE float32 cos( const float32 radian ) noexcept { return ::cosf( radian ); }
+        /** @brief 삼각함수 cos 입니다. 무한대 · NaN 이면 NaN 입니다. */
+        [[nodiscard]] SW_API static float32    cos( float32 radian ) noexcept;
         [[nodiscard]] static SW_INLINE float64 cos( const float64 radian ) noexcept { return ::cos( radian ); }
 
-        /** @brief 삼각함수 tan을 계산합니다. */
-        [[nodiscard]] static SW_INLINE float32 tan( const float32 radian ) noexcept { return ::tanf( radian ); }
+        /** @brief 삼각함수 tan 입니다. 무한대 · NaN 이면 NaN 입니다. */
+        [[nodiscard]] SW_API static float32    tan( float32 radian ) noexcept;
         [[nodiscard]] static SW_INLINE float64 tan( const float64 radian ) noexcept { return ::tan( radian ); }
 
         /**
-         * @brief 아크사인 asin(x)를 계산합니다. 입력을 [-1, 1] 로 자릅니다 — 정규화한 두 벡터의 내적이 반올림으로 1 을 살짝 넘어도 NaN 이 되지 않는다(NaN 입력은 NaN).
+         * @brief 아크사인 asin(x)입니다(라디안, [-π/2, π/2]). 입력을 [-1, 1] 로 자릅니다. 정규화한 두 벡터의 내적이 반올림으로 1 을 살짝 넘어도 NaN 이 되지 않는다(NaN 입력은 NaN).
          */
-        [[nodiscard]] static SW_INLINE float32 asin( const float32 x ) noexcept { return ::asinf( clamp( x, -1.0f, 1.0f ) ); }
+        [[nodiscard]] SW_API static float32    asin( float32 x ) noexcept;
         [[nodiscard]] static SW_INLINE float64 asin( const float64 x ) noexcept { return ::asin( clamp( x, -1.0, 1.0 ) ); }
 
-        /** @brief 아크코사인 acos(x)를 계산합니다. 입력을 [-1, 1] 로 자릅니다(`asin` 과 같은 까닭). */
-        [[nodiscard]] static SW_INLINE float32 acos( const float32 x ) noexcept { return ::acosf( clamp( x, -1.0f, 1.0f ) ); }
+        /** @brief 아크코사인 acos(x)입니다(라디안, [0, π]). 입력을 [-1, 1] 로 자릅니다(`asin` 과 같은 까닭). */
+        [[nodiscard]] SW_API static float32    acos( float32 x ) noexcept;
         [[nodiscard]] static SW_INLINE float64 acos( const float64 x ) noexcept { return ::acos( clamp( x, -1.0, 1.0 ) ); }
 
-        /** @brief 아크탄젠트 atan2(y, x)를 계산합니다. */
-        [[nodiscard]] static SW_INLINE float32 atan2( const float32 y, const float32 x ) noexcept { return ::atan2f( y, x ); }
+        /** @brief 아크탄젠트 atan2(y, x)입니다(라디안, [-π, π]). 0 의 부호 · 무한대 규칙은 libm 과 같다. */
+        [[nodiscard]] SW_API static float32    atan2( float32 y, float32 x ) noexcept;
         [[nodiscard]] static SW_INLINE float64 atan2( const float64 y, const float64 x ) noexcept { return ::atan2( y, x ); }
 
         /** @brief 부동소수점 나머지(fmod)를 계산합니다. */

@@ -29,7 +29,7 @@ namespace sw
 //      되돌리기를 `contract( on )` 으로 적으면 결정성 TU 의 나머지가 축약 켜짐으로 바뀌므로 쓰지 않는다. `#pragma once` 라 묶음 안에서 구간은 한 번이다.
 //    - GCC: `push_options` · `optimize( "fp-contract=off" )` · `pop_options`. GCC 는 최적화 옵션이 다른 함수를 인라인하지 않아 호출로 남는다(비트는 같다).
 //    - cl.exe: `/fp:precise` 는 VS2022 부터 축약하지 않고 이 저장소는 `/fp:contract` 를 켜지 않는다. pragma 가 없어도 같다.
-//    libm 을 부르는 것(`getAngleBetween`)과 행렬 · 쿼터니언이 필요한 것(`transform*`)은 `VectorMath.cpp` 의 줄 밖에 남는다.
+//    행렬 · 쿼터니언 형식이 필요한 `transform*` 과 `getAngleBetween` 은 `VectorMath.cpp` 의 줄 밖에 있다(인라인 판은 따로 없다).
 // ------------------------------------------------------------------------------
 #if defined( SW_COMPILER_CLANG )
     #pragma float_control( push )

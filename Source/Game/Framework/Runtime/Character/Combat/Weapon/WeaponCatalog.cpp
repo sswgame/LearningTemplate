@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
@@ -44,11 +43,11 @@ namespace sw
                 axisA               = axisA * ( 1.0f / MathUtil::max( MathUtil::kEpsilon, axisA.getLength() ) );
                 const float3 axisB  = direction.cross( axisA );
 
-                const float32 cosMax   = DeterministicMathUtil::cos( coneHalfAngle );
+                const float32 cosMax   = MathUtil::cos( coneHalfAngle );
                 const float32 cosTheta = random.nextRange( cosMax, 1.0f );
                 const float32 sinTheta = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f - cosTheta * cosTheta ) );
                 const float32 phi      = random.nextRange( 0.0f, 2.0f * MathUtil::kPi );
-                return direction * cosTheta + axisA * ( sinTheta * DeterministicMathUtil::cos( phi ) ) + axisB * ( sinTheta * DeterministicMathUtil::sin( phi ) );
+                return direction * cosTheta + axisA * ( sinTheta * MathUtil::cos( phi ) ) + axisB * ( sinTheta * MathUtil::sin( phi ) );
             }
         };
     } // namespace

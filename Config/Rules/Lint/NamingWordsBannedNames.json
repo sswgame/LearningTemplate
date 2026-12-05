@@ -7327,6 +7327,7 @@
     "GameFrameworkComponent": "GameComponent — Game 층의 게임 모드 연결 컴포넌트 기반 — GameFramework 는 옛 층 이름이다",
     "hasParentFolderComponent": "PathText::hasParentComponent — `..` 구간 판정은 Core 의 경로 글 함수 하나다(AssetPaths 에 몸통이 같은 복사본이 있었다)",
     "splitPathSegmentsInternal": "StringUtil::split( path, \"/\", StringUtil::kSplitDropEmpty ) — 나누기 규칙은 StringUtil::takeToken 하나다",
+    "DeterministicMathUtil": "MathUtil — float32 삼각함수는 MathUtil 이 결정적 구현 하나만 둔다(두 벌이면 시뮬레이션이 libm 판을 실수로 불러도 막지 못했다)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

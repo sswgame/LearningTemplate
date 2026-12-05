@@ -776,7 +776,7 @@ namespace sw
                     hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
                     hop._bLeaveEarly       = hopStart == startMinute ? SW_TRUE : SW_FALSE;
                     hop._target._area      = placeLocation._area;
-                    hop._target._position  = _services._pPlanning->offsetInPlane( placeLocation._position, length * ::cosf( angle ), length * ::sinf( angle ) );
+                    hop._target._position  = _services._pPlanning->offsetInPlane( placeLocation._position, length * MathUtil::cos( angle ), length * MathUtil::sin( angle ) );
                     outListSegment.push_back( hop );
                 }
                 return;

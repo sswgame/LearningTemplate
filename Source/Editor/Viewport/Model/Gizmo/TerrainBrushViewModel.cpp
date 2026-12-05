@@ -151,7 +151,7 @@ namespace sw::editor
                 for ( uint32 segment = 0; segment <= TerrainBrushViewModel::kCircleSegment; ++segment )
                 {
                     const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( TerrainBrushViewModel::kCircleSegment );
-                    float3        point{ center._x + std::cos( angle ) * radius, center._y, center._z + std::sin( angle ) * radius };
+                    float3        point{ center._x + MathUtil::cos( angle ) * radius, center._y, center._z + MathUtil::sin( angle ) * radius };
                     if ( const TerrainComponent* pTerrain = TerrainComponent::findTerrainAt( manager, point._x, point._z ) )
                     {
                         float32 height = 0.0f;

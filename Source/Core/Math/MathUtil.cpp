@@ -1,9 +1,8 @@
 #include "pch.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/MathUtil.h"
 
 #include <array>
 #include <cmath>
@@ -14,10 +13,11 @@ namespace sw
     namespace
     {
         /**
-         * @brief 계산은 전부 float64 의 IEEE 기본 연산이고 마지막에 한 번 float32 로 줄인다 — 중간 오차가 1e-15 아래라 줄인 값이 거의 늘 올바로 반올림된 값이다.
-         *        연산 순서를 바꾸면 기록값 테스트(`DeterministicMathTest`)의 비트가 바뀐다.
+         * @brief float32 삼각함수의 결정적 구현입니다. 계산은 전부 float64 의 IEEE 기본 연산(+ − × ÷ sqrt floor)이고 마지막에 한 번 float32 로 줄인다.
+         * @details 중간 오차가 1e-15 아래라 줄인 값이 거의 늘 올바로 반올림된 값이다. 연산 순서를 바꾸면 기록값 테스트(`DeterministicMathTest`)의 비트가 바뀐다.
+         *          이 TU 는 결정성 표(`Config/Build/DeterministicSources.json`, Math 폴더)에 들어 축약(FMA 합치기)이 꺼진다. 부르는 TU 의 옵션은 줄 밖이라 닿지 않는다.
          */
-        struct DeterministicMathUtilInternal
+        struct MathUtilInternal
         {
             static constexpr float64 kInvHalfPi = 0.63661977236758134308;
             // π/2 를 두 조각(fdlibm 의 Cody-Waite 상수 pio2_1 · pio2_1t, 비트가 뜻이라 16진 실수로 적는다)으로 뺀다 — 앞 조각은 33 비트라 몫(2^20 미만)과의 곱이 정확하다.
@@ -161,9 +161,9 @@ namespace sw
 
 namespace sw
 {
-    float32 DeterministicMathUtil::sin( float32 radian ) noexcept
+    float32 MathUtil::sin( float32 radian ) noexcept
     {
-        using Internal = DeterministicMathUtilInternal;
+        using Internal = MathUtilInternal;
         if ( std::isfinite( radian ) == false )
             return std::numeric_limits<float32>::quiet_NaN();
         float64       rest     = 0.0;
@@ -172,9 +172,9 @@ namespace sw
         return static_cast<float32>( quadrant >= 2 ? -value : value );
     }
 
-    float32 DeterministicMathUtil::cos( float32 radian ) noexcept
+    float32 MathUtil::cos( float32 radian ) noexcept
     {
-        using Internal = DeterministicMathUtilInternal;
+        using Internal = MathUtilInternal;
         if ( std::isfinite( radian ) == false )
             return std::numeric_limits<float32>::quiet_NaN();
         float64       rest     = 0.0;
@@ -184,48 +184,67 @@ namespace sw
         return static_cast<float32>( quadrant == 1 || quadrant == 2 ? -value : value );
     }
 
-    float32 DeterministicMathUtil::asin( float32 x ) noexcept
+    float32 MathUtil::tan( float32 radian ) noexcept
     {
-        using Internal       = DeterministicMathUtilInternal;
-        const bool bInDomain = -1.0f <= x && x <= 1.0f; // NaN 도 여기서 걸린다
-        if ( bInDomain == false )
+        using Internal = MathUtilInternal;
+        if ( std::isfinite( radian ) == false )
             return std::numeric_limits<float32>::quiet_NaN();
-        const float64 angle = Internal::asinUnit( std::fabs( static_cast<float64>( x ) ) );
-        return static_cast<float32>( std::signbit( x ) ? -angle : angle ); // -0 은 -0 이다(libm 과 같다)
+        float64       rest     = 0.0;
+        const int32   quadrant = Internal::reduce( static_cast<float64>( radian ), rest );
+        const float64 sine     = Internal::sinKernel( rest );
+        const float64 cosine   = Internal::cosKernel( rest );
+        // 주기가 π 라 사분면 0 · 2 는 tan(r), 1 · 3 은 -cot(r) 이다.
+        return static_cast<float32>( ( quadrant & 1 ) == 0 ? sine / cosine : -cosine / sine );
     }
 
-    float32 DeterministicMathUtil::acos( float32 x ) noexcept
+    float32 MathUtil::asin( float32 x ) noexcept
     {
-        using Internal       = DeterministicMathUtilInternal;
-        const bool bInDomain = -1.0f <= x && x <= 1.0f; // NaN 도 여기서 걸린다
-        if ( bInDomain == false )
+        using Internal       = MathUtilInternal;
+        const float32 inside = clamp( x, -1.0f, 1.0f );
+        if ( std::isnan( inside ) )
             return std::numeric_limits<float32>::quiet_NaN();
-        const float64 value = static_cast<float64>( x );
+        const float64 angle = Internal::asinUnit( std::fabs( static_cast<float64>( inside ) ) );
+        return static_cast<float32>( std::signbit( inside ) ? -angle : angle ); // -0 은 -0 이다(libm 과 같다)
+    }
+
+    float32 MathUtil::acos( float32 x ) noexcept
+    {
+        using Internal       = MathUtilInternal;
+        const float32 inside = clamp( x, -1.0f, 1.0f );
+        if ( std::isnan( inside ) )
+            return std::numeric_limits<float32>::quiet_NaN();
+        const float64 value = static_cast<float64>( inside );
         if ( -0.5 <= value && value <= 0.5 )
             return static_cast<float32>( Internal::kHalfPi - Internal::asinSeries( value ) );
-        // 끝 쪽은 반각 공식으로 급수 범위(|z| <= 0.5) 안에 넣는다 — acos(x) = 2 asin(sqrt((1 - x) / 2)).
+        // 끝 쪽은 반각 공식으로 급수 범위(|z| <= 0.5) 안에 넣는다. acos(x) = 2 asin(sqrt((1 - x) / 2)).
         if ( value > 0.0 )
             return static_cast<float32>( 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 - value ) * 0.5 ) ) );
-        return static_cast<float32>( MathUtil::kPi64 - 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 + value ) * 0.5 ) ) );
+        return static_cast<float32>( kPi64 - 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 + value ) * 0.5 ) ) );
     }
 
-    float32 DeterministicMathUtil::atan2( float32 y, float32 x ) noexcept
+    float32 MathUtil::atan2( float32 y, float32 x ) noexcept
     {
-        using Internal = DeterministicMathUtilInternal;
-        if ( std::isfinite( y ) == false || std::isfinite( x ) == false )
+        using Internal = MathUtilInternal;
+        if ( std::isnan( y ) || std::isnan( x ) )
             return std::numeric_limits<float32>::quiet_NaN();
+        if ( std::isinf( y ) || std::isinf( x ) )
+        {
+            // libm 과 같은 값을 낸다. 무한대 성분은 ±1, 유한 성분은 ±0 으로 바꾸면 아래 식이 축 방향(±π/2 · 0 · ±π)과 대각선(±π/4 · ±3π/4)을 낸다.
+            y = std::copysign( std::isinf( y ) ? 1.0f : 0.0f, y );
+            x = std::copysign( std::isinf( x ) ? 1.0f : 0.0f, x );
+        }
         const float64 absY   = std::fabs( static_cast<float64>( y ) );
         const float64 absX   = std::fabs( static_cast<float64>( x ) );
         const float64 radius = std::sqrt( absX * absX + absY * absY );
         float64       angle  = 0.0;
         if ( radius == 0.0 )
-            angle = std::signbit( x ) ? MathUtil::kPi64 : 0.0; // libm 과 같은 부호 규칙(±0, -0 → ±π)
+            angle = std::signbit( x ) ? kPi64 : 0.0; // libm 과 같은 부호 규칙(±0, -0 → ±π)
         else if ( absY <= absX )
             angle = Internal::asinUnit( absY / radius ); // 비율이 1/√2 이하라 반각 공식의 상쇄가 작다
         else
             angle = Internal::kHalfPi - Internal::asinUnit( absX / radius );
         if ( radius != 0.0 && x < 0.0f )
-            angle = MathUtil::kPi64 - angle;
+            angle = kPi64 - angle;
         return static_cast<float32>( std::signbit( y ) ? -angle : angle );
     }
 } // namespace sw

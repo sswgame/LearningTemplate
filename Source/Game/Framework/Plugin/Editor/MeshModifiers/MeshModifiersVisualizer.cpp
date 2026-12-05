@@ -88,7 +88,7 @@ namespace sw::editor
                 for ( uint32 segment = 1; segment <= kRingSegmentCount; ++segment )
                 {
                     const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( kRingSegmentCount );
-                    const float3  next  = center + axisU * ( ::cosf( angle ) * radius ) + axisV * ( ::sinf( angle ) * radius );
+                    const float3  next  = center + axisU * ( MathUtil::cos( angle ) * radius ) + axisV * ( MathUtil::sin( angle ) * radius );
                     drawSegment( args, previous, next, color, thickness );
                     previous = next;
                 }

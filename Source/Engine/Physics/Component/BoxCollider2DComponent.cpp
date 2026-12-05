@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/AABB.h"
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -82,7 +81,7 @@ namespace sw
 
     float32 BoxCollider2DShape::getAngle() const
     {
-        return DeterministicMathUtil::atan2( _axisX._y, _axisX._x );
+        return MathUtil::atan2( _axisX._y, _axisX._x );
     }
 
     void BoxCollider2DShape::computeBounds( float2& outMin, float2& outMax ) const

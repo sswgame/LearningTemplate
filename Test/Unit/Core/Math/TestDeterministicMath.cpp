@@ -1,9 +1,8 @@
-// 결정적 삼각함수 — 기록해 둔 비트와 같아야 한다(구성 · 컴파일러 옵션을 넘어). 기록값은 같은 식을 파이썬 float(IEEE double)으로 따라 계산한 값이고
+// MathUtil 의 float32 결정적 삼각함수 — 기록해 둔 비트와 같아야 한다(구성 · 컴파일러 옵션을 넘어). 기록값은 같은 식을 파이썬 float(IEEE double)으로 따라 계산한 값이고
 // 올바로 반올림한 sin · cos · acos 와도 같다. 식을 일부러 바꾸면 새 값을 적고 커밋 메시지에 이유를 적는다.
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/ValueNoise.h"
@@ -46,10 +45,10 @@ SW_TEST_CASE( DeterministicMathTest, SinCosMatchRecordedBits )
     };
     for ( const DeterministicMathTestSample& sample : kArrSample )
     {
-        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( DeterministicMathUtil::sin( sample._input ) ) );
-        SW_EXPECT_EQUAL( sample._second, BitUtil::floatToBits( DeterministicMathUtil::cos( sample._input ) ) );
+        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::sin( sample._input ) ) );
+        SW_EXPECT_EQUAL( sample._second, BitUtil::floatToBits( MathUtil::cos( sample._input ) ) );
     }
-    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( DeterministicMathUtil::sin( std::numeric_limits<float32>::infinity() ) ) ) );
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( MathUtil::sin( std::numeric_limits<float32>::infinity() ) ) ) );
 }
 
 /**
@@ -62,13 +61,13 @@ SW_TEST_CASE( DeterministicMathTest, SinCosStayAccurateForLargeAngles )
     {
         const float64 expectedSin = std::sin( static_cast<float64>( input ) );
         const float64 expectedCos = std::cos( static_cast<float64>( input ) );
-        SW_EXPECT_TRUE( std::fabs( static_cast<float64>( DeterministicMathUtil::sin( input ) ) - expectedSin ) < 2.0e-7 );
-        SW_EXPECT_TRUE( std::fabs( static_cast<float64>( DeterministicMathUtil::cos( input ) ) - expectedCos ) < 2.0e-7 );
+        SW_EXPECT_TRUE( std::fabs( static_cast<float64>( MathUtil::sin( input ) ) - expectedSin ) < 2.0e-7 );
+        SW_EXPECT_TRUE( std::fabs( static_cast<float64>( MathUtil::cos( input ) ) - expectedCos ) < 2.0e-7 );
     }
 }
 
 /**
- * @brief [DeterministicMathTest] acos 는 양 끝 · 반각 공식 구간 · 가운데에서 기록한 비트를 내고 정의역 밖은 NaN 이다
+ * @brief [DeterministicMathTest] acos 는 양 끝 · 반각 공식 구간 · 가운데에서 기록한 비트를 내고 정의역 밖은 [-1, 1] 로 잘라 계산한다
  */
 SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
 {
@@ -83,13 +82,14 @@ SW_TEST_CASE( DeterministicMathTest, AcosMatchesRecordedBits )
     };
     for ( const DeterministicMathTestSample& sample : kArrSample )
     {
-        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( DeterministicMathUtil::acos( sample._input ) ) );
+        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::acos( sample._input ) ) );
     }
-    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( DeterministicMathUtil::acos( 1.5f ) ) ) );
+    SW_EXPECT_EQUAL( 0x0u, BitUtil::floatToBits( MathUtil::acos( 1.5f ) ) );
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( MathUtil::acos( std::numeric_limits<float32>::quiet_NaN() ) ) ) );
 }
 
 /**
- * @brief [DeterministicMathTest] asin 은 양 끝 · 반각 공식 구간 · 가운데 · -0 에서 기록한 비트를 내고 정의역 밖은 NaN 이다
+ * @brief [DeterministicMathTest] asin 은 양 끝 · 반각 공식 구간 · 가운데 · -0 에서 기록한 비트를 내고 정의역 밖은 [-1, 1] 로 잘라 계산한다
  */
 SW_TEST_CASE( DeterministicMathTest, AsinMatchesRecordedBits )
 {
@@ -105,9 +105,10 @@ SW_TEST_CASE( DeterministicMathTest, AsinMatchesRecordedBits )
     };
     for ( const DeterministicMathTestSample& sample : kArrSample )
     {
-        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( DeterministicMathUtil::asin( sample._input ) ) );
+        SW_EXPECT_EQUAL( sample._first, BitUtil::floatToBits( MathUtil::asin( sample._input ) ) );
     }
-    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( DeterministicMathUtil::asin( -1.5f ) ) ) );
+    SW_EXPECT_EQUAL( 0xbfc90fdbu, BitUtil::floatToBits( MathUtil::asin( -1.5f ) ) );
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( MathUtil::asin( std::numeric_limits<float32>::quiet_NaN() ) ) ) );
 }
 
 /**
@@ -134,8 +135,41 @@ SW_TEST_CASE( DeterministicMathTest, Atan2MatchesRecordedBits )
     };
     for ( const Atan2Sample& sample : kArrSample )
     {
-        SW_EXPECT_EQUAL( sample._bits, BitUtil::floatToBits( DeterministicMathUtil::atan2( sample._y, sample._x ) ) );
+        SW_EXPECT_EQUAL( sample._bits, BitUtil::floatToBits( MathUtil::atan2( sample._y, sample._x ) ) );
     }
+}
+
+/**
+ * @brief [DeterministicMathTest] atan2 의 무한대 입력은 libm 과 같은 값(축 방향 · 대각선)이고 NaN 이 있으면 NaN 이다
+ */
+SW_TEST_CASE( DeterministicMathTest, Atan2MatchesLibmForInfinity )
+{
+    constexpr float32 kInfinity      = std::numeric_limits<float32>::infinity();
+    constexpr float32 kArrValue[]    = { kInfinity, -kInfinity, 1.0f, -1.0f, 0.0f, -0.0f };
+    for ( const float32 y : kArrValue )
+    {
+        for ( const float32 x : kArrValue )
+        {
+            const float32 expected = static_cast<float32>( std::atan2( static_cast<float64>( y ), static_cast<float64>( x ) ) );
+            SW_EXPECT_EQUAL( BitUtil::floatToBits( expected ), BitUtil::floatToBits( MathUtil::atan2( y, x ) ) );
+        }
+    }
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( MathUtil::atan2( std::numeric_limits<float32>::quiet_NaN(), kInfinity ) ) ) );
+}
+
+/**
+ * @brief [DeterministicMathTest] tan 은 사분면 넷과 큰 각도에서 float64 libm 과 상대 2e-7 안이고 무한대는 NaN 이다
+ */
+SW_TEST_CASE( DeterministicMathTest, TanStaysAccurate )
+{
+    constexpr float32 kArrInput[] = { 0.0f, 0.5f, -0.6981317f, 1.5f, 1.6f, 2.5f, -3.0f, 10.0f, -1234.5f, 1.7e6f, 1.0e20f };
+    for ( const float32 input : kArrInput )
+    {
+        const float64 expected = std::tan( static_cast<float64>( input ) );
+        const float64 actual   = static_cast<float64>( MathUtil::tan( input ) );
+        SW_EXPECT_TRUE( std::fabs( actual - expected ) <= 2.0e-7 * MathUtil::max( 1.0, std::fabs( expected ) ) );
+    }
+    SW_EXPECT_TRUE( MathUtil::isNan( static_cast<float64>( MathUtil::tan( std::numeric_limits<float32>::infinity() ) ) ) );
 }
 
 /**

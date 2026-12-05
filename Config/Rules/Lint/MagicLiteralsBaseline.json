@@ -33,7 +33,7 @@
     "Source/Core/Math/BitUtil.h": {"hex": 13},
     "Source/Core/Math/Color.cpp": {"float": 10, "integer": 3},
     "Source/Core/Math/Color.h": {"float": 3, "integer": 2},
-    "Source/Core/Math/DeterministicMathUtil.cpp": {"float": 17},
+    "Source/Core/Math/MathUtil.cpp": {"float": 17},
     "Source/Core/Math/DeterministicRandom32.h": {"float": 1},
     "Source/Core/Math/Frustum.h": {"integer": 1},
     "Source/Core/Math/MatrixMath.cpp": {"float": 9, "integer": 1},

@@ -70,7 +70,7 @@ namespace sw
             {
                 const float32 dot     = std::fabs( left._x * right._x + left._y * right._y + left._z * right._z + left._w * right._w );
                 const float32 cosHalf = dot > 1.0f ? 1.0f : dot;
-                return 2.0f * std::acos( cosHalf ) * MathUtil::kRadianToDegree;
+                return 2.0f * MathUtil::acos( cosHalf ) * MathUtil::kRadianToDegree;
             }
 
             static void appendFloat3( StringBuilder<constant::buffer::kMax4096>& outText, const float3& value )

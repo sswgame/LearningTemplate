@@ -2,7 +2,6 @@
 
 #include "Engine/Environment/Water/WaterWaveMath.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -30,7 +29,7 @@ namespace sw
                 const bool bInactiveWave = wave._z <= 0.0f || wave._y <= 0.0f || activeCount == 0;
                 if ( bInactiveWave )
                     return false;
-                outTerm._direction  = float2{ DeterministicMathUtil::cos( wave._x ), DeterministicMathUtil::sin( wave._x ) };
+                outTerm._direction  = float2{ MathUtil::cos( wave._x ), MathUtil::sin( wave._x ) };
                 outTerm._waveNumber = MathUtil::kTwoPi / wave._y;
                 outTerm._amplitude  = wave._z;
                 outTerm._sharpness  = wave._w / ( outTerm._waveNumber * wave._z * static_cast<float32>( activeCount ) );
@@ -65,8 +64,8 @@ namespace sw
             Internal::WaveTerm term;
             if ( Internal::makeTerm( wave, activeCount, origin, time, gravity, term ) == false )
                 continue;
-            const float32 cosine = DeterministicMathUtil::cos( term._phase );
-            const float32 sine   = DeterministicMathUtil::sin( term._phase );
+            const float32 cosine = MathUtil::cos( term._phase );
+            const float32 sine   = MathUtil::sin( term._phase );
             displacement._x += term._sharpness * term._amplitude * term._direction._x * cosine;
             displacement._y += term._amplitude * sine;
             displacement._z += term._sharpness * term._amplitude * term._direction._y * cosine;
@@ -86,8 +85,8 @@ namespace sw
             Internal::WaveTerm term;
             if ( Internal::makeTerm( wave, activeCount, origin, time, gravity, term ) == false )
                 continue;
-            const float32 cosine     = DeterministicMathUtil::cos( term._phase );
-            const float32 sine       = DeterministicMathUtil::sin( term._phase );
+            const float32 cosine     = MathUtil::cos( term._phase );
+            const float32 sine       = MathUtil::sin( term._phase );
             const float32 slope      = term._waveNumber * term._amplitude;
             const float32 crest      = term._sharpness * slope * sine;
             const float32 directionX = term._direction._x;
