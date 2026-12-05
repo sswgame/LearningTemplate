@@ -515,7 +515,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     float32 CitySimulation::update( GameSeconds frameTime, float32 timeScale )
     {
-        const int32 stepCount = _stepTimer.consumeScaled( frameTime, timeScale );
+        constexpr int32 kMaxStepsPerFrame = 1024; // 한 프레임 상한이 5 초라 빨리 감기는 수백 걸음을 낸다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 그보다 넉넉히 자른다
+        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed( _stepTimer.getStep() );

@@ -193,8 +193,13 @@ namespace sw
 
         constexpr RateAccumulator() = default;
 
-        /** @brief @p amount(비율 × 시간)를 쌓습니다. */
-        constexpr void add( float32 amount ) { _fraction += amount; }
+        /** @brief @p amount(비율 × 시간)를 쌓습니다. NaN · 무한이면 멈춥니다(쌓인 몫이 영영 NaN 이 되어 `takeOne` 이 다시 참이 되지 않는다). */
+        constexpr void add( float32 amount )
+        {
+            if ( ( amount - amount == 0.0f ) == false ) // NaN · 무한에서는 x - x 가 NaN 이다
+                CountdownInternal::reportOutOfRange( "RateAccumulator::add needs a finite amount" );
+            _fraction += amount;
+        }
 
         /** @brief 쌓인 양이 1 이상이면 하나를 빼고 true 를 반환합니다. */
         constexpr bool takeOne()

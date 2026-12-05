@@ -606,7 +606,7 @@ namespace sw
     void Gimmick::saveState( GimmickState& outState ) const
     {
         outState._stepIndex   = _stepIndex;
-        outState._accumulator = _timer._accumulator;
+        outState._accumulator = _timer.getAccumulator();
         outState._listNode.resize( _listNode.size() );
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
@@ -639,8 +639,9 @@ namespace sw
     void Gimmick::copyState( const GimmickState& state )
     {
         SW_ASSERT( state._listNode.size() == _listNode.size() );
-        _stepIndex          = state._stepIndex;
-        _timer._accumulator = state._accumulator;
+        _stepIndex                                 = state._stepIndex;
+        [[maybe_unused]] const bool bTimerRestored = _timer.restoreAccumulator( state._accumulator );
+        SW_ASSERT( bTimerRestored ); // 처음 상태 · 되감기 사본은 이 회로가 쓴 값이다
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             writeNode( nodeIndex, state._listNode[nodeIndex] );
@@ -702,11 +703,14 @@ namespace sw
         if ( static_cast<uint8>( result._match ) > static_cast<uint8>( weakestAccepted ) )
             return result;
 
-        // 3) 옮기기: 짝이 없는 회로 노드(새로 더한 노드)는 처음 상태다.
+        // 3) 옮기기: 짝이 없는 회로 노드(새로 더한 노드)는 처음 상태다. 쌓인 시간을 타이머가 거절하면(음수 · NaN · 상한 넘음) 아무것도 옮기지 않는다.
+        FixedStepTimer timer = _timer;
+        if ( timer.restoreAccumulator( state._accumulator ) == false )
+            return result;
         if ( result._match != GimmickStateMatch::Exact )
             copyState( _initialState );
-        _stepIndex          = state._stepIndex;
-        _timer._accumulator = state._accumulator;
+        _stepIndex = state._stepIndex;
+        _timer     = timer;
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             if ( listSavedIndex[nodeIndex].has_value() )

@@ -241,7 +241,8 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return;
-        const int32 stepCount = _stepTimer.consumeScaled( frameTime, minutesPerSecond );
+        constexpr int32 kMaxStepsPerFrame = static_cast<int32>( constant::time::kMinutesPerDay / kStepMinutes ); // 한 프레임에 하루까지
+        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, minutesPerSecond, kMaxStepsPerFrame );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed();

@@ -34,14 +34,15 @@ SW_TEST_CASE( StateIOTest, StepTimerRefusesAccumulatorPastOneFrame )
     };
     sw::FixedStepTimer timer( 0.05f, 0.25f );
     SW_REQUIRE_TRUE( readCrafted( 0.03f, timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer._accumulator, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
     SW_EXPECT_TRUE( readCrafted( 0.2f, timer ) ); // 걸음을 줄인 핫 리로드는 그대로 읽힌다
     SW_EXPECT_TRUE( readCrafted( 0.03f, timer ) );
 
     SW_EXPECT_FALSE( readCrafted( -0.1f, timer ) );
     SW_EXPECT_FALSE( readCrafted( 0.26f, timer ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer._accumulator, 1.0e-6f );
+    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), timer ) );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
 
     sw::FixedStepTimer longStep( 2.0f, 0.25f ); // 걸음이 한 프레임 상한보다 길면 걸음까지 찬다
     SW_EXPECT_TRUE( readCrafted( 1.5f, longStep ) );
@@ -67,6 +68,7 @@ SW_TEST_CASE( StateIOTest, RateAccumulatorRefusesWholeAmounts )
     SW_EXPECT_FALSE( readCrafted( -0.1f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, accumulator ) );
+    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), accumulator ) ); // 범위 밖 비교(f < 0 || 1 <= f)는 NaN 을 통과시켰다
     SW_EXPECT_NEAR( 0.5f, accumulator.getFraction(), 1.0e-6f );
 }
 

@@ -374,7 +374,7 @@ namespace sw
         vector<uint8> bytes3D;
         if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( bytes3D ) == false )
             return false;
-        ByteOrderCodec::appendFloat32( outBytes, _stepTimer._accumulator );
+        ByteOrderCodec::appendFloat32( outBytes, _stepTimer.getAccumulator() );
         ByteOrderCodec::appendUint64( outBytes, _stepCount );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( bytes3D.size() ) );
         outBytes.insert( outBytes.end(), bytes3D.begin(), bytes3D.end() );
@@ -387,12 +387,11 @@ namespace sw
         const float32       accumulator = reader.readFloat32();
         const uint64        stepCount   = reader.readUint64();
         const vector<uint8> bytes3D     = reader.readByteVector();
-        if ( reader.isFullyRead() == false || MathUtil::isFinite( accumulator ) == false || accumulator < 0.0f )
+        if ( reader.isFullyRead() == false || _stepTimer.restoreAccumulator( accumulator ) == false )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
             return false;
         }
-        _stepTimer._accumulator   = accumulator;
         _stepCount                = stepCount;
         _pendingSimulationState3D = bytes3D;
         _mapPendingObjectID       = context._mapObjectID;
@@ -509,9 +508,9 @@ namespace sw
         const uint32        subStepCount = pSettings->_subStepCount;
         const float32       fixedStep    = _fixedStepOverride > Duration::zero() ? _fixedStepOverride.toSecondsFloat32() : engineConfig._fixedDeltaTime;
         // 쌓인 시간은 그대로 두고 스텝과 프레임당 상한(스텝 수 × 스텝 길이)만 바꾼다.
-        _stepTimer._step         = fixedStep / static_cast<float32>( subStepCount );
-        _stepTimer._maxFrameTime = _stepTimer._step * static_cast<float32>( engineConfig._maxFixedStepPerFrame * subStepCount );
-        _bConfigured             = SW_TRUE;
+        const float32 subStep = fixedStep / static_cast<float32>( subStepCount );
+        _stepTimer.configure( subStep, subStep * static_cast<float32>( engineConfig._maxFixedStepPerFrame * subStepCount ) );
+        _bConfigured = SW_TRUE;
     }
 
     void ScenePhysicsSubsystem::setFixedStepOverride( Duration step )
