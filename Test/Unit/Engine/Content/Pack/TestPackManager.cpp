@@ -14,6 +14,9 @@
 
 using namespace sw;
 
+// 옮긴 관리자는 서명 신뢰 · 제공자 구독을 잃어 서명 없는 패치를 붙였다. 옮길 수 없어야 그 길이 없다.
+static_assert( std::is_move_constructible_v<PackManager> == false && std::is_move_assignable_v<PackManager> == false, "PackManager carries the patch trust - it must not move" );
+
 namespace
 {
     struct TestPackManagerInternal

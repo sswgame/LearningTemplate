@@ -68,8 +68,9 @@ namespace sw
         PackManager( const PackManager& )            = delete;
         PackManager& operator=( const PackManager& ) = delete;
 
-        PackManager( PackManager&& ) noexcept;
-        PackManager& operator=( PackManager&& ) noexcept;
+        // 잠금 · 원자값 · 제공자 구독을 든 관리자는 옮길 일이 없다. 옮기면 서명 신뢰 · 구독이 따라가지 않아 받은 쪽이 서명 없는 패치를 붙였다.
+        PackManager( PackManager&& )            = delete;
+        PackManager& operator=( PackManager&& ) = delete;
 
         /**
          * @brief .pack 파일을 VFS 에 마운트합니다.
@@ -238,14 +239,19 @@ namespace sw
     private:
         mutable mutex                        _vfsMutex;
         vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
-        DLCEntitlementDelegate               _dlcValidator;
-        atomic<ContentSource>                _contentSource;  ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
-        atomic<uint32>                       _patchPackCount; ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
-        PackPatchTrust                       _patchTrust;     ///< 기동 스레드가 마운트 전에 한 번 정한다(`setPatchTrust`). `_pProvider` 가 null 이면 서명을 보지 않는다
-        Subscription                         _trustRetiring;  ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
-        uint8                                _bTrustRetired;  ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
-        PackChunkManifest                    _chunkManifest;  ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
-        AbsolutePath                         _packsFolder;    ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
+        /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */
+        struct PatchTrustState
+        {
+            PackPatchTrust _trust{};              ///< `_pProvider` 가 null 이면 서명을 보지 않는다
+            uint8          _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
+        };
+        DLCEntitlementDelegate _dlcValidator SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
+        atomic<ContentSource>                _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
+        atomic<uint32>                       _patchPackCount;            ///< 도메인 없는 팩 수(`hasPatchFile` 이 모든 에셋 읽기에서 잠금 없이 0 을 본다). 목록을 바꿀 때 잠금 안에서 다시 센다
+        PatchTrustState _patchTrust          SW_GUARDED_BY( _vfsMutex );
+        Subscription                         _trustRetiring; ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
+        PackChunkManifest                    _chunkManifest; ///< 기동 스레드가 `mountPackFolder` 에서 한 번 받는다 — 그 뒤로는 읽기만 한다
+        AbsolutePath                         _packsFolder;   ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional );
     };

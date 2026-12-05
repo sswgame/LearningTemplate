@@ -287,7 +287,6 @@ namespace sw
         , _patchPackCount{ 0 }
         , _patchTrust{}
         , _trustRetiring{}
-        , _bTrustRetired{ SW_FALSE }
         , _chunkManifest{}
         , _packsFolder{}
     {
@@ -296,35 +295,6 @@ namespace sw
     PackManager::~PackManager()
     {
         unmountAll();
-    }
-
-    PackManager::PackManager( PackManager&& other ) noexcept
-        : _bTrustRetired{ SW_FALSE }
-    {
-        ScopedLock<mutex> lock{ other._vfsMutex };
-        _listMountedPack = std::move( other._listMountedPack );
-        _dlcValidator    = std::move( other._dlcValidator );
-        _chunkManifest   = std::move( other._chunkManifest );
-        _packsFolder     = std::move( other._packsFolder );
-        _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
-        _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
-        other._patchPackCount.store( 0, std::memory_order_release );
-    }
-
-    PackManager& PackManager::operator=( PackManager&& other ) noexcept
-    {
-        if ( this != &other )
-        {
-            ScopedLockPair<mutex> lock{ _vfsMutex, other._vfsMutex };
-            _listMountedPack = std::move( other._listMountedPack );
-            _dlcValidator    = std::move( other._dlcValidator );
-            _chunkManifest   = std::move( other._chunkManifest );
-            _packsFolder     = std::move( other._packsFolder );
-            _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
-            refreshPatchPackCount();
-            other._patchPackCount.store( 0, std::memory_order_release );
-        }
-        return *this;
     }
 
     bool PackManager::findSiblingOverlapLocked( const DiskPath& packPath, const string& mountDomain, const vector<uint64>& listPathHash, DiskPath& outSiblingPath, uint64& outPathHash ) const
@@ -403,12 +373,17 @@ namespace sw
         const uint32 dlcAppID = pReader->getDLCAppID();
         if ( dlcAppID > 0 )
         {
-            if ( _dlcValidator.isBound() == false )
+            DLCEntitlementDelegate dlcValidator;
+            {
+                ScopedLock<mutex> lock{ _vfsMutex };
+                dlcValidator = _dlcValidator;
+            }
+            if ( dlcValidator.isBound() == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.NoDLCValidator", "DLC pack %# (DLC AppID %#) needs an entitlement validator (setDLCEntitlementValidator) - not mounted", packFilePath.str(), dlcAppID );
                 return false;
             }
-            if ( _dlcValidator( dlcAppID ) == false )
+            if ( dlcValidator( dlcAppID ) == false )
             {
                 SW_LOG_WARNING_ID( "PackManager.AccessDeniedDLCPack", "Access denied for DLC pack %# (DLC AppID %# not owned)", packFilePath.str(), dlcAppID );
                 return false;
@@ -769,8 +744,10 @@ namespace sw
             SW_LOG_ERROR_ID( "PackManager.PackPatchTrustNo", "Pack patch trust has no crypto provider - a signature requirement that cannot be checked is not accepted" );
             return false;
         }
-        _patchTrust    = trust;
-        _bTrustRetired = SW_FALSE;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            _patchTrust = PatchTrustState{ trust, SW_FALSE };
+        }
         followTrustProvider( *trust._pProvider );
         return true;
     }
@@ -783,11 +760,11 @@ namespace sw
 
     void PackManager::onTrustProviderRetiring()
     {
-        if ( _patchTrust._pProvider != nullptr )
-            _bTrustRetired = SW_TRUE;
-        _patchTrust._pProvider = nullptr;
         _trustRetiring.reset();
         ScopedLock<mutex> lock{ _vfsMutex };
+        if ( _patchTrust._trust._pProvider != nullptr )
+            _patchTrust._bRetired = SW_TRUE;
+        _patchTrust._trust._pProvider = nullptr;
         for ( const MountedPack& mounted : _listMountedPack )
         {
             if ( mounted._pReader != nullptr )
@@ -798,19 +775,24 @@ namespace sw
     bool PackManager::verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const
     {
         outListTrust.clear();
-        if ( _bTrustRetired == SW_TRUE )
+        PatchTrustState state;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            state = _patchTrust;
+        }
+        if ( state._bRetired == SW_TRUE )
         {
             SW_LOG_ERROR_ID( "PackManager.TrustProviderRetired", "Pack patch signatures cannot be checked - the crypto provider is gone" );
             return false;
         }
-        if ( _patchTrust._pProvider == nullptr )
+        if ( state._trust._pProvider == nullptr )
             return true; // 신뢰 설정이 없는 채널은 서명을 보지 않는다
         // 목록의 서명만 본다 — 팩 바이트는 읽지 않는다. 색인 요약은 마운트가 여는 핸들로 견주고 페이로드는 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들).
         outListTrust.resize( listOrder.size() );
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
-            if ( PackPatchManifest::verify( *_patchTrust._pProvider, _patchTrust._publicKey, manifest, manifest._packFileName, outListTrust[orderIndex] ) == false )
+            if ( PackPatchManifest::verify( *state._trust._pProvider, state._trust._publicKey, manifest, manifest._packFileName, outListTrust[orderIndex] ) == false )
                 return false;
         }
         return true;
