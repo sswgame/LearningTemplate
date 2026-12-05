@@ -11,6 +11,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/MonotonicClock.h"
 
 namespace sw
 {
@@ -32,8 +33,10 @@ namespace sw
         , _currentLogFileName{}
         , _pFile{ nullptr }
         , _lastLogHour{ -1 }
+        , _nextOpenAttempt{}
         , _bOpened{ false }
         , _bFixedFileStarted{ false }
+        , _bOpenFailureReported{ false }
     {
     }
 
@@ -98,39 +101,43 @@ namespace sw
             (void)std::fclose( _pFile );
             _pFile = nullptr;
         }
-        _lastLogHour = -1;
-        _bOpened     = false;
+        _lastLogHour          = -1;
+        _nextOpenAttempt      = MonotonicNanoseconds{};
+        _bOpenFailureReported = false;
+        _bOpened              = false;
     }
 
     void FileLogOutput::write( const LogRecord& record )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        writeLocked( record );
+        string failedPath;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            failedPath = writeLocked( record );
+        }
+        reportOpenFailure( failedPath );
     }
 
     void FileLogOutput::writeWithoutWaiting( const LogRecord& record )
     {
         if ( _mutex.try_lock() == false )
             return;
-        writeLocked( record );
+        (void)writeLocked( record ); // 기다리지 않는 길(크래시 · 멈춤 보고)에서는 로그를 새로 남기지 않는다
         _mutex.unlock();
     }
 
-    void FileLogOutput::writeLocked( const LogRecord& record )
+    void FileLogOutput::reportOpenFailure( const string& failedPath )
+    {
+        // `_mutex` 밖에서 남긴다. 이 줄은 이 장치로 되돌아오고, 재시도 시각 전이라 다시 열지 않고 버려진다.
+        if ( failedPath.empty() == false )
+            SW_LOG_ERROR_ID( "FileLogOutput.OpenFailed", "Could not open the log file '%#' - retrying every few seconds, lines are dropped until then", failedPath );
+    }
+
+    string FileLogOutput::writeLocked( const LogRecord& record )
     {
         if ( _bOpened == false )
-            return;
+            return {};
 
-        if ( _fixedFilePath.empty() == false )
-        {
-            // 고정 경로는 시간으로 나누지 않는다. 앞선 실행의 글은 처음 열 때 한 번만 지운다(닫고 다시 열면 이어 쓴다).
-            if ( _pFile == nullptr )
-            {
-                _pFile             = PlatformFileUtil::openFile( FileUtil::toDiskPath( _currentLogFileName ), _bFixedFileStarted ? "a" : "w" );
-                _bFixedFileStarted = true;
-            }
-        }
-        else if ( _pFile == nullptr || record._hour != _lastLogHour )
+        if ( _fixedFilePath.empty() && record._hour != _lastLogHour )
         {
             if ( _pFile != nullptr )
             {
@@ -143,16 +150,42 @@ namespace sw
             formatstring( expectedFileName.data(), expectedFileName.capacity(), "LOG_%#-%#-%#-%#_%#.txt",
                           record._year, record._month, record._day, record._hour, Process::getSessionID() );
             _currentLogFileName = expectedFileName.c_str();
-
-            _pFile = PlatformFileUtil::openFile( _logFolderPath.join( _currentLogFileName ), "a" );
+            _nextOpenAttempt    = MonotonicNanoseconds{}; // 새 이름은 바로 열어 본다
         }
-
+        if ( _pFile == nullptr && MonotonicClock::now() >= _nextOpenAttempt )
+        {
+            string failedPath = openFileLocked();
+            if ( _pFile == nullptr )
+                return failedPath;
+        }
         if ( _pFile == nullptr )
-            return;
+            return {};
 
         (void)std::fputs( record._formatted.c_str(), _pFile );
         if ( record._level == LogLevel::Error )
             (void)std::fflush( _pFile );
+        return {};
+    }
+
+    string FileLogOutput::openFileLocked()
+    {
+        // 고정 경로는 시간으로 나누지 않는다. 앞선 실행의 글은 처음 연 때 한 번만 지운다(닫고 다시 열면 이어 쓴다).
+        const bool         bFixed   = _fixedFilePath.empty() == false;
+        const AbsolutePath filePath = bFixed ? _fixedFilePath : _logFolderPath.join( _currentLogFileName );
+        _pFile                      = PlatformFileUtil::openFile( filePath, bFixed && _bFixedFileStarted == false ? "w" : "a" );
+        if ( _pFile != nullptr )
+        {
+            _bFixedFileStarted    = _bFixedFileStarted || bFixed;
+            _bOpenFailureReported = false;
+            return {};
+        }
+        // 디스크 가득 · 권한 거절은 곧 풀리지 않는다. 줄마다 다시 열면 줄마다 시스템 호출이고, 실패 알림이 이 장치로 되돌아와 줄마다 쏟아진다.
+        constexpr Duration kOpenRetryInterval = Duration::fromSeconds( 5 );
+        _nextOpenAttempt                      = MonotonicClock::now() + kOpenRetryInterval;
+        if ( _bOpenFailureReported )
+            return {};
+        _bOpenFailureReported = true;
+        return string( filePath.str() );
     }
 
     string FileLogOutput::getCurrentLogFilePath()

@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Log/Output/ILogOutput.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -61,18 +62,24 @@ namespace sw
     private:
         /** @brief 두 공개 생성자의 본체입니다 — 고정 파일과 시간별 폴더 가운데 많아야 하나가 찬다. */
         FileLogOutput( AbsolutePath fixedFilePath, FileLogOutputFolder rollingFolder );
-        /** @brief `write` · `writeWithoutWaiting` 의 본체입니다. */
-        void writeLocked( const LogRecord& record ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief `write` · `writeWithoutWaiting` 의 본체입니다. 파일 열기에 처음 졌으면 그 경로(`_mutex` 밖에서 알릴 것), 아니면 빈 글입니다. */
+        [[nodiscard]] string writeLocked( const LogRecord& record ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 지금 쓸 파일을 엽니다. 지면 `_nextOpenAttempt` 까지 다시 열지 않고, 이번 실패의 첫 번째면 그 경로를 돌려줍니다. */
+        [[nodiscard]] string openFileLocked() SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p failedPath 가 있으면 열기 실패를 로그로 한 번 남깁니다. 남긴 줄이 이 장치로 되돌아오므로 `_mutex` 밖에서 부른다. */
+        static void reportOpenFailure( const string& failedPath );
 
     private:
-        mutex                      _mutex;             ///< 이 장치 전용. 콘솔 출력과 락을 공유하지 않는다
-        const AbsolutePath         _fixedFilePath;     ///< 비면 날짜 · 세션 이름으로 시간마다 바꾼다
-        const AbsolutePath         _rollingFolderPath; ///< 시간별 파일의 폴더(비면 `Saved/Logs`)
-        AbsolutePath               _logFolderPath;
-        string _currentLogFileName SW_GUARDED_BY( _mutex );
-        std::FILE* _pFile          SW_GUARDED_BY( _mutex );
-        int32 _lastLogHour         SW_GUARDED_BY( _mutex ); ///< 시간별 로그 파일 교체를 감지하는 데 쓴다
-        bool _bOpened              SW_GUARDED_BY( _mutex );
-        bool _bFixedFileStarted    SW_GUARDED_BY( _mutex ); ///< 고정 경로를 한 번 열었다(다시 열면 덮어쓰지 않고 이어 쓴다)
+        mutex                                 _mutex;             ///< 이 장치 전용. 콘솔 출력과 락을 공유하지 않는다
+        const AbsolutePath                    _fixedFilePath;     ///< 비면 날짜 · 세션 이름으로 시간마다 바꾼다
+        const AbsolutePath                    _rollingFolderPath; ///< 시간별 파일의 폴더(비면 `Saved/Logs`)
+        AbsolutePath                          _logFolderPath;
+        string _currentLogFileName            SW_GUARDED_BY( _mutex );
+        std::FILE* _pFile                     SW_GUARDED_BY( _mutex );
+        int32 _lastLogHour                    SW_GUARDED_BY( _mutex ); ///< 시간별 로그 파일 교체를 감지하는 데 쓴다
+        MonotonicNanoseconds _nextOpenAttempt SW_GUARDED_BY( _mutex ); ///< 열기에 진 뒤 이 시각 전에는 다시 열지 않는다(줄마다 열지 않게)
+        bool _bOpened                         SW_GUARDED_BY( _mutex );
+        bool _bFixedFileStarted               SW_GUARDED_BY( _mutex ); ///< 고정 경로를 한 번 열었다(다시 열면 덮어쓰지 않고 이어 쓴다)
+        bool _bOpenFailureReported            SW_GUARDED_BY( _mutex ); ///< 이번 실패를 알렸다(열리면 다시 false)
     };
 } // namespace sw
