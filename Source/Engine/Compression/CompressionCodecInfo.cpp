@@ -87,9 +87,7 @@ namespace sw
         {
             // HC 는 상태(~256 KB)를 힙에 둔다. LZ4_compress_HC 는 그것을 CRT malloc 으로 잡으므로 상태를 sw 할당자로 잡아 넘긴다.
             const MemoryBlock state = MemoryBlock::allocate( static_cast<size_t>( LZ4_sizeofStateHC() ) );
-            if ( state.isValid() == false )
-                return false;
-            written = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
+            written                 = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
         }
         else
         {

@@ -200,9 +200,13 @@ namespace sw
         /** @brief `readFloatCurve` 의 몸통입니다 — 이미 찾은 곡선 원소(카탈로그 표의 줄)를 읽습니다. */
         [[nodiscard]] static bool readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context );
 
-    private:
-        /** @brief 카탈로그에 더하지 못한 까닭을 @p context 에 오류로 적습니다(`GameDataXML.DuplicateID` · `GameDataXML.EmptyID`). 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다. */
+        /**
+         * @brief 카탈로그에 더하지 못한 까닭(`GameCatalog::tryAdd` 의 오류 꼴)을 @p context 에 오류로 적습니다(`GameDataXML.DuplicateID` · `GameDataXML.EmptyID`).
+         * @details `GameCatalog` 가 아닌 표로 같은 판정을 하는 카탈로그(`AbilityCatalog`)도 이것으로 적는다. 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다.
+         */
         static void reportAddFailed( ValidationContext& context, const Error& error );
+
+    private:
         template <typename TLoader, typename TResult>
         struct RootCall
         {

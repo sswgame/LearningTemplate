@@ -7370,6 +7370,7 @@
     "XMLCatalogReadResult": "XMLElementReadResult — 카탈로그 루트 읽기의 결과와 표 읽기를 한 형식에 둔다(읽은 수 · 틀린 수가 공개면 루트 읽기가 읽은 수만 골라 넘겨 틀린 행을 뺀 채 로드가 성공했다)",
     "formatstring": "formatInto · fixed_string::assignFormat · formatTruncated — 결과를 버려 잘림을 부른 쪽이 몰랐다(물결 1S)",
     "CatalogReadResult": "XMLElementReadResult — 엔진 표 읽기와 카탈로그 루트 읽기가 같은 결과(읽은 수 · 틀린 수)를 두 형식으로 들었다. 결과는 엔진 한 형식이고 카탈로그 표 읽기는 XMLCatalogLoader::readInDocumentOrder · readInTableOrder 다",
+    "pushBounded": "BoundedLockedSwapQueue::push — 상한을 부르는 쪽이 매번 넘기면 다른 쌓는 길이 상한을 빼먹는다. 용량은 큐가 생성 인자로 든다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

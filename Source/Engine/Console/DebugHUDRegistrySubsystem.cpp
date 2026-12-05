@@ -131,17 +131,12 @@ namespace sw
 
     bool DebugHUDRegistrySubsystem::registerEntry( const DebugHUDSectionRegistration* pRegistration )
     {
-        // 거절은 사유마다 로그를 남긴다. 조용히 지면 등록자가 그 섹션 없이 기동한다.
-        if ( pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) )
-        {
-            reportRegistrationRejected( pRegistration == nullptr ? RegistrationResult::NullItem : RegistrationResult::EmptyName, "Debug HUD section", string_view{} );
+        const auto getName = []( const DebugHUDSectionRegistration& registration )
+        { return registration._pName; };
+        const auto hasBody = []( const DebugHUDSectionRegistration& registration )
+        { return registration._pFunc != nullptr || registration._pDrawFunc != nullptr; };
+        if ( validateRegistration( pRegistration, "Debug HUD section", getName, hasBody ) == false )
             return false;
-        }
-        if ( pRegistration->_pFunc == nullptr && pRegistration->_pDrawFunc == nullptr )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Debug HUD section", pRegistration->_pName );
-            return false;
-        }
         const string_view name          = pRegistration->_pName;
         bool              bHasSeparator = name[0] == '-';
         for ( const utf8 character : name )

@@ -161,6 +161,78 @@ namespace sw
 
     namespace internal
     {
+        /** @brief 등록 줄이 내는 이름(`const utf8*` · `string_view` · `string`)을 거절 판정 · 로그에 쓰는 글로 바꿉니다. null 글은 빈 이름입니다. */
+        inline string_view toRegistrationName( const utf8* pName )
+        {
+            return pName != nullptr ? string_view{ pName } : string_view{};
+        }
+        inline string_view toRegistrationName( string_view name )
+        {
+            return name;
+        }
+        inline string_view toRegistrationName( const string& name )
+        {
+            return string_view{ name };
+        }
+    } // namespace internal
+
+    /**
+     * @brief 목록에 올리기 전에 등록 줄 하나를 봅니다. null 이면 `NullItem`, 이름이 비면 `EmptyName`, 필수 칸이 비면 `NullItem` 으로 거절하고 사유마다 공용 로그를 남깁니다.
+     * @param getName 줄의 이름을 내는 함수입니다(`const utf8*` · `string_view` · `string`).
+     * @param isComplete 줄의 필수 칸(본문 함수 등)이 다 찼으면 true 를 내는 함수입니다.
+     * @details 레지스트리마다 사유를 손으로 고르면 순서와 사유가 갈라지고, 로그 없이 false 만 내면 등록자가 그 줄 없이 조용히 기동한다.
+     */
+    template <typename T, typename TGetName, typename TIsComplete>
+    [[nodiscard]] bool validateRegistration( const T* pItem, const utf8* pWhat, TGetName&& getName, TIsComplete&& isComplete )
+    {
+        if ( pItem == nullptr )
+        {
+            reportRegistrationRejected( RegistrationResult::NullItem, pWhat, string_view{} );
+            return false;
+        }
+        const auto&       itemName = getName( *pItem ); // 값으로 짓는 이름도 이 함수 끝까지 산다
+        const string_view name     = internal::toRegistrationName( itemName );
+        if ( name.empty() )
+        {
+            reportRegistrationRejected( RegistrationResult::EmptyName, pWhat, name );
+            return false;
+        }
+        if ( isComplete( *pItem ) == false )
+        {
+            reportRegistrationRejected( RegistrationResult::NullItem, pWhat, name );
+            return false;
+        }
+        return true;
+    }
+
+    /** @brief 필수 칸이 없는 표의 `validateRegistration` 입니다(null · 빈 이름만 거절). */
+    template <typename T, typename TGetName>
+    [[nodiscard]] bool validateRegistration( const T* pItem, const utf8* pWhat, TGetName&& getName )
+    {
+        return validateRegistration( pItem, pWhat, std::forward<TGetName>( getName ), []( const T& )
+        { return true; } );
+    }
+
+    /** @brief 이름으로 찾지 않는 표의 `validateRegistration` 입니다. null 이거나 필수 칸이 빈 줄을 `NullItem` 으로 거절합니다. */
+    template <typename T, typename TIsComplete>
+    [[nodiscard]] bool validateUnnamedRegistration( const T* pItem, const utf8* pWhat, TIsComplete&& isComplete )
+    {
+        if ( pItem != nullptr && isComplete( *pItem ) )
+            return true;
+        reportRegistrationRejected( RegistrationResult::NullItem, pWhat, string_view{} );
+        return false;
+    }
+
+    /** @brief 필수 칸이 없는 표의 `validateUnnamedRegistration` 입니다(null 만 거절). */
+    template <typename T>
+    [[nodiscard]] bool validateUnnamedRegistration( const T* pItem, const utf8* pWhat )
+    {
+        return validateUnnamedRegistration( pItem, pWhat, []( const T& )
+        { return true; } );
+    }
+
+    namespace internal
+    {
         /** @brief `RegistrationList` 이름 색인의 찾기 키입니다. 비교자에 상태가 없어 목록의 대소문자 규칙을 키에 싣는다. */
         struct RegistrationNameQuery
         {

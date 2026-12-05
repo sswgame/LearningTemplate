@@ -557,8 +557,6 @@ namespace sw
             return {};
         // 블록은 생성자를 부르는 동안만 `MemoryBlock` 이 쥐고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
         MemoryBlock block = MemoryBlock::allocate( type._size );
-        if ( block.get() == nullptr )
-            return {};
         (void)pCtor->_invoker( block.get(), TaskArgs{} );
         return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
     }

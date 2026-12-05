@@ -27,6 +27,8 @@
 | 유한한 실수인가(읽은 값 · 시간 길이 · 누적량, 상수 평가 포함) | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 마스크 손 판정, 형식마다 둔 `isFinite` 사본 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
+| 등록 줄 거절 판정(null · 빈 이름 · 빈 필수 칸)과 사유 로그 | `validateRegistration`(이름 없는 표는 `validateUnnamedRegistration`) | Core/Registry/RegistrationList.h | 레지스트리마다 `p == nullptr \|\| isNullOrEmpty( p->_pName )` 손 조건 · 사유를 손으로 골라 `reportRegistrationRejected` 부르기 · 로그 없는 `return false` |
+| 믿을 수 없는 쪽(네트워크 · 파일)이 쌓고 한 스레드가 가져가는 큐 | `BoundedLockedSwapQueue`(용량은 생성 인자, 차면 `push` · `pushOrAssign` 이 false) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 쌓기, 쌓는 길마다 손 개수 검사 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
 | 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · 표 줄 `XMLCatalogElement`, 더하기는 `[[nodiscard]] tryAdd`(XML 읽기는 `GameDataXML::addUnique`, 공개 더하기 API 의 결과는 `GameDataXML::isAdded`) | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 · 겹친 id 를 로그만 남기는 `add` · 결과를 돌려주지 않는 `void addX` |
 | XML 표 읽기 · 카탈로그 루트 읽기 결과 | `[[nodiscard]] XMLElementReadResult`(비공개 읽은 수 · 틀린 수, 판정은 `isClean` · 항목이 있어야 하면 `isLoaded`, 표로 못 적는 손 읽기만 `makeCounted`), 표 줄 · 몸통은 `XMLElementRow.h`, 카탈로그 루트는 `XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder`, 필수 섹션은 표 줄 `.required()` | Engine/Serialization/XML/XMLElementReadResult.h · Game/Framework/Runtime/Base/GameData/XMLCatalog.h | `loadRoot` 가 `uint32` 읽은 수를 돌려줌 · `CatalogReadResult` · `XMLCatalogReadResult` · 공개 수 칸 · `_rulesCount` 를 세는 손 검사 |

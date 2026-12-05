@@ -163,11 +163,6 @@ namespace sw
         }
 
         MemoryBlock data = MemoryBlock::allocateAligned( capacity, alignof( std::max_align_t ) );
-        if ( data.isValid() == false )
-        {
-            SW_LOW_LEVEL_ERROR( "Failed to allocate a %u byte block.", static_cast<uint32>( capacity ) );
-            return false;
-        }
 
         // 락 없이 읽는 표(`_arrBlock`)에 올릴 때만 소유를 놓는다. 표의 블록은 `clear()` 가 `sw_delete` 로 푼다.
         unique_ptr<Block> block = make_unique<Block>();

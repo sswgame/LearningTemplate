@@ -53,7 +53,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     AbilityPresentationDef blastCue;
     blastCue._cueTag = TagID::request( "Explosion" );
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
-    catalog.addCue( blastCue );
+    SW_REQUIRE_TRUE( catalog.addCue( blastCue ).has_value() );
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
@@ -115,7 +115,7 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     AbilityCatalog         catalog;
     AbilityPresentationDef noiseCue;
     noiseCue._cueTag = TagID::request( "Noise" );
-    catalog.addCue( noiseCue );
+    SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
     RecordingCueSink    sink;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );

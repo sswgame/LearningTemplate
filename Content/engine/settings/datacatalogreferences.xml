@@ -25,11 +25,6 @@
 		<Reference owner="AbilityEffect/GrantAbility" attribute="id" target="Ability"/>
 		<Reference owner="AbilitySet/Ability" attribute="id" target="Ability"/>
 		<Reference owner="AbilitySet/Effect" attribute="id" target="AbilityEffect"/>
-		<!-- 한 글 안의 같은 종류 id 는 오류다. 코드 추가 API 의 교체와 여러 글을 차례로 읽는 합치기(뒤 글이 이긴다)는 그대로다. -->
-		<Unique owner="AbilityEffect" attribute="id"/>
-		<Unique owner="Ability" attribute="id"/>
-		<Unique owner="AbilitySet" attribute="id"/>
-		<Unique owner="AbilityPresentation" attribute="tag"/>
 	</Catalog>
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
