@@ -18,7 +18,7 @@ namespace sw
     {
         hashed_string _name;
         uint64        _sizeBytes{ 0 };
-        uint64        _alignment{ 1 }; ///< 2 의 거듭제곱
+        uint64        _alignment{ 1 }; ///< 2 의 거듭제곱(`make` 가 단언한다)
         uint32        _firstLevel{ 0 };
         uint32        _lastLevel{ 0 };
     };

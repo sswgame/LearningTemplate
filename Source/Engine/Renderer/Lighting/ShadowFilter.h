@@ -34,7 +34,8 @@ namespace sw
 
         /**
          * @brief 이번 프레임의 필터 품질입니다. @p value 는 프레임 설정 사본의 요청(`RenderFrameSettings::_shadowFilter` — 사용자 설정 graphics.shadowFilter)입니다.
-         * @details 범위 밖 값은 오류 로그를 남기고 3x3 PCF 로 그립니다 — 설정 스키마의 Enum 은 범위 밖을 넣지 못하므로 명령줄(`-gv_shadowFilter=`)에서만 난다.
+         * @details 범위 밖 값은 단언한다. 설정 스키마의 Enum 은 범위 밖을 넣지 못하지만 정수 전역 변수는 범위를 선언할 수 없어 명령줄(`-gv_shadowFilter=`) · 시나리오 값은 막지 못한다.
+         *          검사 없는 구성은 오류를 한 번 남기고 3x3 PCF 로 그린다.
          */
         [[nodiscard]] static ShadowFilterMode getActiveMode( int32 value );
 

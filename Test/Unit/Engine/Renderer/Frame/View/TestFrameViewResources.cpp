@@ -11,6 +11,7 @@
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
@@ -180,6 +181,27 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_FALSE( fixture.has( "DBufferA" ) );
     SW_EXPECT_FALSE( fixture.has( "LocalShadowMap" ) );
     SW_EXPECT_TRUE( fixture.has( "GBufferAlbedo" ) );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] HZB 를 못 만든 깊이 크기로는 다시 만들지 않는다. 다른 첨부(DBuffer)가 새로 생긴 프레임에도 같은 할당 실패를 되풀이하지 않는다
+ * @details 변이: 실패한 크기를 기억하지 않으면 데칼을 켠 프레임에 HZB 만들기를 한 번 더 시도해 거절 수가 2 가 된다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, FailedHZBIsNotRetriedAtTheSameSize )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_EXPECT_LOG( "RHIStructuredBuffer.FailedCreateStructuredBuffer" );
+    SW_EXPECT_LOG( "FrameViewResources.FailedCreateHZB" );
+    fixture._device._failStructuredElementCount = HZBLayout::make( 64, 64 )._texelCount;
+    FrameViewResources::ViewPassSceneState sceneState{};
+    SW_EXPECT_TRUE( fixture.select( sceneState ) );
+    SW_EXPECT_EQUAL( 1u, fixture._device._failedStructuredCreateCount );
+    SW_EXPECT_FALSE( fixture._view._hzb.isValid() );
+
+    sceneState._bDecals = SW_TRUE;
+    SW_EXPECT_TRUE( fixture.select( sceneState ) ); // DBuffer 가 새로 생겨 크기를 따르는 자원을 다시 본다
+    SW_EXPECT_EQUAL( 1u, fixture._device._failedStructuredCreateCount );
 }
 
 /**

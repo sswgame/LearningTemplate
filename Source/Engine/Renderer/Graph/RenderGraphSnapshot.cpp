@@ -35,16 +35,37 @@ namespace sw
             snapshot._listResource.push_back( std::move( resource ) );
         }
 
-        // 실행과 같은 추론을 빈 문맥으로 돌린다. 들인 버퍼는 처음 접근을 심고(전이로 세지 않는다, `RenderGraph::importResource`), 패스마다 늘어난 수가 그 패스의 전이다.
-        RenderGraphExecutionContext context{};
-        context.reset();
         for ( const RenderGraphResourceAccess& imported : graph.getImportedResources() )
         {
-            if ( imported._viewable == RenderGraphViewableKind::Buffer )
-                context.seedAccess( imported._resource, imported._access );
             const auto it = mapResourceIndex.find( imported._resource );
             if ( it != mapResourceIndex.end() )
                 snapshot._listResource[it->second]._bImported = SW_TRUE;
+        }
+
+        // 실행과 같은 입력으로 센다: 고른 실행 계획(`selectPlan`)의 패스를 그 차례로, 계획의 접근(꺼진 효과의 읽기는 원본 이름)으로 돌린다.
+        // 노드의 선언 접근으로 세면 뷰마다 빠진 패스 · 바뀐 이름의 전이가 들어가 실제와 어긋난다.
+        struct PlannedPass
+        {
+            const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr };
+            uint32                                   _transitionCount{ 0 };
+        };
+        unordered_map<size_t, PlannedPass> mapPlanned;
+        RenderGraphExecutionContext        context{};
+        graph.beginExecution( context );
+        if ( graph._listPlan.empty() == false )
+        {
+            for ( const vector<RenderGraph::PlanPass>& listLevelPass : graph._listPlan[graph._activePlanIndex]._listLevel )
+            {
+                for ( const RenderGraph::PlanPass& planPass : listLevelPass )
+                {
+                    const uint32 transitionsBefore = context._lastTransitionCount;
+                    for ( const RenderGraphResourceAccess& access : planPass._listAccess )
+                    {
+                        (void)context.transitionTo( access._resource, access._access );
+                    }
+                    mapPlanned[planPass._nodeIndex] = PlannedPass{ &planPass._listAccess, context._lastTransitionCount - transitionsBefore };
+                }
+            }
         }
 
         const vector<hashed_string>&        listOrder     = graph.getExecutionOrder();
@@ -52,12 +73,13 @@ namespace sw
         snapshot._listPass.reserve( listOrder.size() );
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
-            const RenderGraphNode* pNode = graph.findNode( listOrder[orderIndex] );
-            if ( pNode == nullptr )
+            const auto itNode = graph._mapNameToIndex.find( listOrder[orderIndex] );
+            if ( itNode == graph._mapNameToIndex.end() )
                 continue;
+            const RenderGraphNode&  node = graph._listNode[itNode->second];
             RenderGraphSnapshotPass pass{};
-            pass._name             = pNode->_name.c_str();
-            const auto itPassLevel = mapPassLevel.find( pNode->_name );
+            pass._name             = node._name.c_str();
+            const auto itPassLevel = mapPassLevel.find( node._name );
             if ( itPassLevel != mapPassLevel.end() )
                 pass._level = itPassLevel->second;
             if ( orderIndex < listQueueStep.size() )
@@ -65,17 +87,20 @@ namespace sw
                 pass._queue      = listQueueStep[orderIndex]._queue;
                 pass._asyncBatch = listQueueStep[orderIndex]._batch;
             }
-            const uint32 transitionsBefore = context._lastTransitionCount;
-            for ( const RenderGraphResourceAccess& access : pNode->_listAccess )
+            // 계획에 없는 패스는 이번 실행에서 빠졌다. 선언한 접근만 보이고 전이는 없다.
+            const auto                               itPlanned  = mapPlanned.find( itNode->second );
+            const bool                               bPlanned   = itPlanned != mapPlanned.end();
+            const vector<RenderGraphResourceAccess>& listAccess = bPlanned ? *itPlanned->second._pListAccess : node._listAccess;
+            pass._bSkipped                                      = bPlanned ? SW_FALSE : SW_TRUE;
+            pass._transitionCount                               = bPlanned ? itPlanned->second._transitionCount : 0u;
+            for ( const RenderGraphResourceAccess& access : listAccess )
             {
-                (void)context.transitionTo( access._resource, access._access );
                 const auto it = mapResourceIndex.find( access._resource );
                 if ( it == mapResourceIndex.end() )
                     continue;
                 snapshot._listResource[it->second]._viewable = access._viewable;
                 pass._listAccess.push_back( RenderGraphSnapshotAccess{ it->second, access._access } );
             }
-            pass._transitionCount = context._lastTransitionCount - transitionsBefore;
             snapshot._transitionCount += pass._transitionCount;
             snapshot._listPass.push_back( std::move( pass ) );
         }

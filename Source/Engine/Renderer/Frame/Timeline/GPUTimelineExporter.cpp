@@ -135,17 +135,12 @@ namespace sw
             if ( bWritten )
                 _listScratchSpan.push_back( Span{ beginNanos, endNanos, listPassSite[passIndex] } );
         }
-        {
-            int64      beginNanos{ 0 };
-            int64      endNanos{ 0 };
-            const bool bWritten = findSlotNanos( frame, GPUTimestampSlotLayout::kComputeBegin, beginNanos ) &&
-                                  findSlotNanos( frame, GPUTimestampSlotLayout::kComputeEnd, endNanos ) &&
-                                  endNanos >= beginNanos;
-            if ( bWritten )
-                _listScratchSpan.push_back( Span{ beginNanos, endNanos, &computeSite } );
-        }
-        if ( _listScratchSpan.empty() )
-            return 0;
+        int64      computeBeginNanos{ 0 };
+        int64      computeEndNanos{ 0 };
+        const bool bFrameGraphWritten = findSlotNanos( frame, GPUTimestampSlotLayout::kComputeBegin, computeBeginNanos ) &&
+                                        findSlotNanos( frame, GPUTimestampSlotLayout::kComputeEnd, computeEndNanos ) && computeEndNanos >= computeBeginNanos;
+        if ( bFrameGraphWritten )
+            _listScratchSpan.push_back( Span{ computeBeginNanos, computeEndNanos, &computeSite } );
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 구간 안의 조각이다 — 형제가 아니라 그 구간의 자식으로 낸다(형제로 내면 겹쳐 잘린다).
         // 비동기 컴퓨트 큐의 프레임 패스는 그 구간과 겹치거나 구간 뒤에 끝나므로 컴퓨트 큐 컨텍스트에 낸다. 그 컨텍스트가 없으면 내지 않는다(트리를 깨지 않는다).
         _listScratchChildSpan.clear();
@@ -164,42 +159,52 @@ namespace sw
             vector<Span>& listQueueSpan = frame._computeQueueMask.test( beginSlot ) ? _listScratchComputeSpan : _listScratchChildSpan;
             listQueueSpan.push_back( Span{ beginNanos, endNanos, listFramePassSite[framePassIndex] } );
         }
+        // 프레임 그래프 구간이 기록되지 않은 프레임은 부모가 없다. 그 자식은 프레임 구간 바로 아래 형제로 낸다(버리면 그 프레임의 패스가 조용히 빠진다).
+        if ( bFrameGraphWritten == false )
+        {
+            _listScratchSpan.insert( _listScratchSpan.end(), _listScratchChildSpan.begin(), _listScratchChildSpan.end() );
+            _listScratchChildSpan.clear();
+        }
 
         // 2) 시작 순으로 정렬한다.
         sortSpanByBegin( _listScratchSpan );
         sortSpanByBegin( _listScratchChildSpan );
         sortSpanByBegin( _listScratchComputeSpan );
 
-        // 3) 프레임 구간 = 프레임 첫 명령 ~ 가장 늦은 끝. 첫 명령 슬롯이 없으면 가장 이른 시작으로 둔다.
-        int64 frameBegin{ 0 };
-        if ( findSlotNanos( frame, GPUTimestampSlotLayout::kFrameBegin, frameBegin ) == false )
-            frameBegin = _listScratchSpan.front()._beginNanos;
-        int64 frameEnd = frameBegin;
-        for ( const Span& span : _listScratchSpan )
-        {
-            frameBegin = MathUtil::min( frameBegin, span._beginNanos );
-            frameEnd   = MathUtil::max( frameEnd, span._endNanos );
-        }
-
-        // 4) 트리로 낸다. 형제는 앞 형제의 끝보다 앞서 시작하지 않게 자른다(겹치면 뷰어가 중첩으로 읽는다).
-        backend.beginGPUZone( _gpuContext, frameSite, frameBegin );
-        int64  previousEnd = frameBegin;
         uint32 exportedCount{ 0 };
-        for ( const Span& span : _listScratchSpan )
+        if ( _listScratchSpan.empty() == false )
         {
-            const int64 beginNanos = MathUtil::max( span._beginNanos, previousEnd );
-            const int64 endNanos   = MathUtil::max( span._endNanos, beginNanos );
-            backend.beginGPUZone( _gpuContext, *span._pSite, beginNanos );
-            // 자식도 같은 규칙이다 — 앞 형제의 끝과 부모(프레임 그래프) 범위로 자른다.
-            const uint32 childCount = span._pSite == &computeSite ? exportSiblings( backend, _gpuContext, _listScratchChildSpan, beginNanos, endNanos ) : 0u;
-            backend.endGPUZone( _gpuContext, endNanos );
-            previousEnd = endNanos;
-            exportedCount += 1u + childCount;
+            // 3) 프레임 구간 = 프레임 첫 명령 ~ 가장 늦은 끝. 첫 명령 슬롯이 없으면 가장 이른 시작으로 둔다.
+            int64 frameBegin{ 0 };
+            if ( findSlotNanos( frame, GPUTimestampSlotLayout::kFrameBegin, frameBegin ) == false )
+                frameBegin = _listScratchSpan.front()._beginNanos;
+            int64 frameEnd = frameBegin;
+            for ( const Span& span : _listScratchSpan )
+            {
+                frameBegin = MathUtil::min( frameBegin, span._beginNanos );
+                frameEnd   = MathUtil::max( frameEnd, span._endNanos );
+            }
+
+            // 4) 트리로 낸다. 형제는 앞 형제의 끝보다 앞서 시작하지 않게 자른다(겹치면 뷰어가 중첩으로 읽는다).
+            backend.beginGPUZone( _gpuContext, frameSite, frameBegin );
+            int64 previousEnd = frameBegin;
+            for ( const Span& span : _listScratchSpan )
+            {
+                const int64 beginNanos = MathUtil::max( span._beginNanos, previousEnd );
+                const int64 endNanos   = MathUtil::max( span._endNanos, beginNanos );
+                backend.beginGPUZone( _gpuContext, *span._pSite, beginNanos );
+                // 자식도 같은 규칙이다 — 앞 형제의 끝과 부모(프레임 그래프) 범위로 자른다.
+                const uint32 childCount = span._pSite == &computeSite ? exportSiblings( backend, _gpuContext, _listScratchChildSpan, beginNanos, endNanos ) : 0u;
+                backend.endGPUZone( _gpuContext, endNanos );
+                previousEnd = endNanos;
+                exportedCount += 1u + childCount;
+            }
+            backend.endGPUZone( _gpuContext, frameEnd );
+            ++exportedCount;
         }
-        backend.endGPUZone( _gpuContext, frameEnd );
         // 5) 컴퓨트 큐 줄. 부모 구간이 없다 — 같은 큐 안의 형제끼리만 자른다.
         if ( _computeQueueContext != IProfilerGPUTimeline::kInvalidGPUContext && _listScratchComputeSpan.empty() == false )
             exportedCount += exportSiblings( backend, _computeQueueContext, _listScratchComputeSpan, _listScratchComputeSpan.front()._beginNanos, std::numeric_limits<int64>::max() );
-        return exportedCount + 1u;
+        return exportedCount;
     }
 } // namespace sw

@@ -207,6 +207,8 @@ namespace sw::test
         uint64                         _bufferAccessBytes{ ~uint32{ 0 } };               /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
         uint32                         _structuredCreateCount{ 0 };                      /**< `createBuffer(Structured)` 호출 수 */
         uint32                         _lastStructuredElementCount{ 0 };                 /**< 마지막으로 만든 구조 버퍼의 원소 수 */
+        uint32                         _failStructuredElementCount{ 0 };                 /**< 이 원소 수의 구조 버퍼는 만들지 못한다(0 이면 모두 만든다) */
+        uint32                         _failedStructuredCreateCount{ 0 };                /**< `_failStructuredElementCount` 로 거절한 만들기 수 */
         vector<uint8>                  _lastIndexContent;                                /**< 마지막으로 백엔드에 닿은 인덱스 버퍼의 첫 내용(크기 그대로) */
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
         uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
@@ -422,6 +424,11 @@ namespace sw::test
                 {
                     ++_structuredCreateCount;
                     _lastStructuredElementCount = desc._elementCount;
+                    if ( _failStructuredElementCount != 0 && desc._elementCount == _failStructuredElementCount )
+                    {
+                        ++_failedStructuredCreateCount;
+                        return nullptr;
+                    }
                     return uploadInitialContent( makeBuffer(), desc );
                 }
                 case RHIBufferKind::GPUVertex:

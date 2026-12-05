@@ -128,6 +128,8 @@ namespace sw
         HZBLayout           _hzbLayout{};
         float4x4            _hzbViewProj{};
         uint8               _bHZBValid{ SW_FALSE };
+        uint32              _hzbFailedWidth{ 0 }; ///< HZB · 가림 타일을 만들지 못한 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 0)
+        uint32              _hzbFailedHeight{ 0 };
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.

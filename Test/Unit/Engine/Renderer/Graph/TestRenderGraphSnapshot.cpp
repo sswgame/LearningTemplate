@@ -59,3 +59,38 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._bImported != SW_FALSE );
     SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._viewable == RenderGraphViewableKind::Buffer );
 }
+
+/**
+ * @brief [RenderGraphSnapshotTest] 전이는 고른 실행 계획으로 센다 — 빠진 패스는 빠졌다고 적고 전이가 없으며, 꺼진 효과를 읽던 패스는 원본 읽기 전이를 받는다
+ * @details 변이: 노드의 선언 접근으로 세면 빠진 블룸의 두 전이(장면 색 읽기 · 블룸 쓰기)가 들어가 합이 5 가 된다.
+ */
+SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
+{
+    const hashed_string color( "SceneColor" );
+    const hashed_string bloom( "BloomColor" );
+    RenderGraph         graph;
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphRenderTarget{ color } }, {}, RHIQueueKind::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, {}, RHIQueueKind::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } }, {}, RHIQueueKind::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.compile() );
+    graph.addPlan( { 0, 1, 0 }, {
+                                    { bloom, color }
+    } );
+
+    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "view" );
+    SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._listPass.size() );
+    SW_EXPECT_EQUAL( string( "Bloom" ), snapshot._listPass[1]._name );
+    SW_EXPECT_TRUE( snapshot._listPass[1]._bSkipped != SW_FALSE );
+    SW_EXPECT_EQUAL( 0u, snapshot._listPass[1]._transitionCount );
+    // 장면 색 쓰기, 톤맵의 장면 색 읽기(블룸 대신) · 스왑체인 쓰기
+    SW_EXPECT_EQUAL( 3u, snapshot._transitionCount );
+    SW_EXPECT_EQUAL( 2u, snapshot._listPass[2]._transitionCount );
+    const optional<uint32> colorIndex = snapshot.findResource( "SceneColor" );
+    SW_REQUIRE_TRUE( colorIndex.has_value() );
+    bool bReadsSource = false; // 원본 이름으로 바뀐 읽기
+    for ( const RenderGraphSnapshotAccess& access : snapshot._listPass[2]._listAccess )
+    {
+        bReadsSource = bReadsSource || access._resource == *colorIndex;
+    }
+    SW_EXPECT_TRUE( bReadsSource );
+}

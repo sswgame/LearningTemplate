@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
@@ -43,7 +44,7 @@ namespace sw
             uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
         };
 
-        PassVisibilityReadback()                                           = default;
+        PassVisibilityReadback();
         PassVisibilityReadback( const PassVisibilityReadback& )            = delete;
         PassVisibilityReadback& operator=( const PassVisibilityReadback& ) = delete;
 
@@ -74,9 +75,10 @@ namespace sw
         const DevCounter& getHiddenDrawnFrames() const { return _hiddenDrawnFrames; }
 
     private:
-        /** @brief 요청 때의 값입니다(요청 번호 % 개수 로 찾는다). 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다. */
+        /** @brief 요청 때의 값입니다(요청 번호 % 개수 로 찾고 `_serial` 로 맞춰 본다). 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다. */
         struct ReadbackMeta
         {
+            uint64                              _serial{ 0 }; ///< 이 칸을 채운 요청 번호
             vector<GPUScene::ScreenEffectBatch> _listBatch;
             uint64                              _frameNumber{ 0 };
             uint32                              _candidateInstances{ 0 };
@@ -89,22 +91,24 @@ namespace sw
         static constexpr uint32 kCullReasonHoldFrames = 60; ///< 요청이 끊긴 뒤에도 세는 프레임(읽는 쪽이 매 프레임 묻지 않아도 수가 끊기지 않는다)
         static constexpr uint32 kKindCount            = static_cast<uint32>( RenderPassVisibility::Count );
 
+        void publishStats( const CullStats& stats );
+        /** @brief 요청 @p serial 때 적은 값입니다. 그 칸을 다른 요청이 덮었으면 nullptr 입니다. */
+        const ReadbackMeta* findMeta( uint64 serial ) const;
+
+        friend struct PassVisibilityReadbackTestAccess; ///< 테스트가 칸을 채우고 `findMeta` 를 부른다
+
     private:
-        AsyncBufferReadback _readback{};
-        ReadbackMeta        _arrMeta[kReadbackMetaCount]{};
-        uint64              _readbackSerial{ 0 };
-        uint64              _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
-        uint64              _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        uint8               _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값
-        uint8               _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
-        DevCounter          _frustumOverrideFrames{};
-        DevCounter          _hiddenDrawnFrames{};
-        atomic<uint64>      _packedStats{ 0 }; ///< 보인 수(하위 32) · 후보 수(상위 32)
-        atomic<uint32>      _statsBatchCount{ 0 };
-        atomic<uint8>       _bStatsValid{ 0 };
-        atomic<uint64>      _packedCullReasons{ 0 }; ///< 절두체 밖(하위 32) · 가림(상위 32)
-        atomic<uint8>       _bCullReasonsValid{ 0 };
-        atomic<uint8>       _bCullReasonsRequested{ 0 };
-        uint32              _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
+        AsyncBufferReadback                              _readback{};
+        ReadbackMeta                                     _arrMeta[kReadbackMetaCount]{};
+        uint64                                           _readbackSerial{ 0 };
+        uint64                                           _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
+        uint64                                           _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
+        uint8                                            _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값
+        uint8                                            _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다
+        DevCounter                                       _frustumOverrideFrames{};
+        DevCounter                                       _hiddenDrawnFrames{};
+        SeqlockCell<CullStats, SeqlockWriters::Multiple> _stats; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다)
+        atomic<uint8>                                    _bCullReasonsRequested{ 0 };
+        uint32                                           _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
     };
 } // namespace sw

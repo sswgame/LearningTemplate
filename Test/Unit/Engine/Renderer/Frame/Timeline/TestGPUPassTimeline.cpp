@@ -156,6 +156,37 @@ SW_TEST_CASE( GPUPassTimelineTest, ExportNestsFramePassesUnderCompute )
 }
 
 /**
+ * @brief [GPUPassTimelineTest] 프레임 그래프 구간이 기록되지 않은 프레임의 프레임 패스는 프레임 구간 바로 아래로 나간다
+ * @details 변이: 부모가 없을 때 자식을 버리면 낸 구간이 0 이고 그 프레임의 컬링 구간이 뷰어에서 빠진다.
+ */
+SW_TEST_CASE( GPUPassTimelineTest, ExportKeepsFramePassesWithoutFrameGraphSpan )
+{
+    const ProfileZoneSite frameSite{ "Frame", "", "", 0, 0 };
+    const ProfileZoneSite computeSite{ "Compute", "", "", 1, 0 };
+    const ProfileZoneSite framePassSite{ "Culling", "", "", 3, 0 };
+
+    RHITimestampFrame frame;
+    frame._listMicro.assign( constant::render::kMaxGPUTimestampSlot, -1.0f );
+    const uint32 framePassSlot           = GPUTimestampSlotLayout::findFramePassSlot( 0 );
+    frame._listMicro[framePassSlot]      = 2.0f;
+    frame._listMicro[framePassSlot + 1u] = 5.0f;
+
+    RecordingGPUTimeline backend;
+    GPUTimelineExporter  exporter;
+    SW_REQUIRE_TRUE( exporter.openContext( backend, ProfilerGraphicsAPI::Vulkan, "test", nullptr, &backend, 0 ) );
+    const vector<const ProfileZoneSite*> listPassSite{};
+    const vector<const ProfileZoneSite*> listFramePassSite{ &framePassSite };
+    SW_EXPECT_EQUAL( 2u, exporter.exportFrame( backend, frame, frameSite, computeSite, listPassSite, listFramePassSite ) );
+    SW_EXPECT_EQUAL( 0u, backend._depth );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, backend._listZone.size() );
+    SW_EXPECT_TRUE( backend._listZone[0]._pSite == &frameSite );
+    SW_EXPECT_TRUE( backend._listZone[1]._pSite == &framePassSite );
+    SW_EXPECT_EQUAL( 1u, backend._listZone[1]._depth );
+    SW_EXPECT_EQUAL( int64{ 2000 }, backend._listZone[1]._beginNanos );
+    SW_EXPECT_EQUAL( int64{ 5000 }, backend._listZone[1]._endNanos );
+}
+
+/**
  * @brief [GPUPassTimelineTest] 비동기 컴퓨트 큐의 프레임 패스가 그래픽스 큐 패스와 겹치면 컴퓨트 큐 줄에 나가고, 두 줄 모두 제 길이를 지킨다
  * @details 한 트리에 담으면 뒤에 시작한 그래픽스 패스가 컴퓨트 패스의 끝으로 잘려 길이 0 이 되고, 프레임 그래프 구간 뒤에 끝난 컴퓨트 패스도 그 끝에서 잘린다.
  */
