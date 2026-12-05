@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/OutputLayout.cmake
-# @brief 산출물이 어디에 놓이나 — 출력 경로, 전역 옵션 타겟, IPO, 런타임 복사 큐, `Bin` 의 옛 자리 산출물 지우기
+# @brief 산출물이 어디에 놓이나 — 출력 경로, 전역 옵션 타겟, IPO, 런타임 복사 큐. 모듈 산출물의 자리와 낡은 산출물 지우기는 ModuleOutputs.cmake
 # ==============================================================================
 
 # 이 파일은 함수만 정의하지 않는다. include 되는 순간 출력 경로와 sw_global_options 가 정해진다.
@@ -42,8 +42,8 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
 # Dev(Release 포함)는 `Bin/Symbols/` 다 — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
-# 찾아 섀도 복사본 옆에 복사한다. 테스트 실행 파일은 TestBin 옆에 둔다(크래시 스택이 이름을 낸다).
-# 모듈 DLL(GF_* · RHI_* · EditorModule · SWGame)은 `Bin/Modules/`(`sw_set_module_bin_output`), Engine · GameFramework · 서드파티 DLL 은 `Bin/` 이다.
+# 찾아 섀도 복사본 옆에 복사한다.
+# 매니페스트가 있는 모듈의 DLL 은 `Bin/Modules/`(GameFramework 종류만 `Bin/`, `sw_get_module_output_dir`)이고, Engine · 서드파티 DLL 은 `Bin/` 이다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Symbols")
@@ -276,67 +276,4 @@ function(sw_keep_import_library_if_unchanged TARGET_NAME)
 	)
 endfunction()
 
-# ------------------------------------------------------------------------------
-# sw_remove_stale_binary_outputs — Dev `Bin` 의 옛 산출물을 configure 때 지운다(ninja 는 지어 놓은 파일을 치우지 않는다).
-#   1) `Bin/Modules` 의 모듈 산출물(GF_* · RHI_* · EditorModule · SWGame*) 가운데 이 구성에서 꺼진 모듈의 것 — 켜진 모듈 것은 건드리지 않는다.
-#      서드파티 DLL · PDB(모듈 이름 꼴이 아닌 것 — 서드파티는 `Bin` 에 한 벌, `sw_deploy_module_runtime_dlls`)와 옛 자리의 섀도 복사본(`<모듈>_temp_…` 파일 · Windows 폴더 —
-#      지금 복사본은 실행 뿌리 아래 `ModuleShadow` 에 둔다, `ModuleShadowCopy`). 아직 도는 옛 App 이 쓰는 것은 잠겨 있어 지워지지 않는다 — 아래 경고로 남는다.
-#   2) `Bin` 바로 아래의 옛 자리 산출물 — 모듈 DLL · PDB · 매니페스트(지금은 `Bin/Modules`), 테스트 실행 파일(지금은 `TestBin`),
-#      `Bin/Symbols` 에 같은 이름이 생긴 PDB(옛 자리).
-#   실행 중인 App · 테스트가 DLL 을 쥐고 있으면 지우지 못한다 — 경고만 하고 넘어간다(다음 configure 가 다시 지운다).
-# ------------------------------------------------------------------------------
-function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
-	set(bin_dir "${CMAKE_BINARY_DIR}/Bin")
-	set(module_pattern "^(GF_.+|RHI_.+|EditorModule|SWGame.*)$")
-	set(image_suffixes ".dll;.pdb;.so;.exp;.lib;.ilk;.debug")
-	set(stale "")
-
-	file(GLOB module_folder_files LIST_DIRECTORIES false "${bin_dir}/Modules/*")
-	file(GLOB old_shadow_folders LIST_DIRECTORIES true "${bin_dir}/Modules/*_temp_*")
-	foreach(path IN LISTS old_shadow_folders)
-		if(IS_DIRECTORY "${path}")
-			list(APPEND stale "${path}")
-		endif()
-	endforeach()
-	foreach(path IN LISTS module_folder_files)
-		get_filename_component(stem "${path}" NAME_WE)
-		get_filename_component(suffix "${path}" LAST_EXT)
-		string(REGEX REPLACE "^lib" "" stem_no_prefix "${stem}")
-		get_filename_component(file_name "${path}" NAME)
-		if(file_name MATCHES "_temp_")
-			list(APPEND stale "${path}")
-		elseif(suffix IN_LIST image_suffixes AND stem_no_prefix MATCHES "${module_pattern}" AND NOT stem_no_prefix IN_LIST ACTIVE_MODULES)
-			list(APPEND stale "${path}")
-		elseif((suffix STREQUAL ".dll" OR suffix STREQUAL ".pdb") AND NOT stem_no_prefix MATCHES "${module_pattern}")
-			list(APPEND stale "${path}")
-		endif()
-	endforeach()
-
-	file(GLOB bin_files LIST_DIRECTORIES false "${bin_dir}/*")
-	foreach(path IN LISTS bin_files)
-		get_filename_component(file_name "${path}" NAME)
-		get_filename_component(stem "${path}" NAME_WE)
-		get_filename_component(suffix "${path}" LAST_EXT)
-		string(REGEX REPLACE "^lib" "" stem_no_prefix "${stem}")
-		if(stem_no_prefix MATCHES "${module_pattern}" AND (suffix IN_LIST image_suffixes OR file_name MATCHES "\\.module\\.json$"))
-			list(APPEND stale "${path}")
-		elseif(stem MATCHES "Test$" AND (suffix STREQUAL ".exe" OR suffix STREQUAL ".pdb" OR suffix STREQUAL ""))
-			list(APPEND stale "${path}")
-		elseif(suffix STREQUAL ".pdb" AND EXISTS "${bin_dir}/Symbols/${file_name}")
-			list(APPEND stale "${path}")
-		endif()
-	endforeach()
-
-	set(removed_count 0)
-	foreach(path IN LISTS stale)
-		execute_process(COMMAND "${CMAKE_COMMAND}" -E rm -rf "${path}" RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
-		if(result EQUAL 0 AND NOT EXISTS "${path}")
-			math(EXPR removed_count "${removed_count} + 1")
-		else()
-			message(WARNING "[Module] Could not remove a stale output (in use?): ${path}")
-		endif()
-	endforeach()
-	if(removed_count GREATER 0)
-		message(STATUS "[Module] Removed ${removed_count} stale output(s) from Bin (old layout or modules this configuration turns off)")
-	endif()
-endfunction()
+include("${CMAKE_CURRENT_LIST_DIR}/ModuleOutputs.cmake") # 모듈 산출물의 자리 · 낡은 산출물 지우기

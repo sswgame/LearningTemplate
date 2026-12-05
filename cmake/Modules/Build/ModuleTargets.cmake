@@ -3,9 +3,8 @@
 # @brief 모듈 라이브러리 팩토리 — sw_add_module_library(기본값 한 자리)와 그것을 부르는 RHI 백엔드 · 키트 · 게임 모듈, 모듈 출력 폴더 · 서드파티 DLL 모으기
 # ==============================================================================
 
-# 모듈 · 핫 리로드 타깃의 런타임 출력 — 모듈 DLL(rhi · kit · game · editor)은 `Bin/Modules/`, 모두가 링크하는 GameFramework 는 `Bin/` 이다.
-# 런타임은 `DynamicLibrary::findModuleLibraryPath` 로 같은 순서(Modules → Bin)로 찾는다. SHARED/MODULE 은 플랫폼에 따라 LIBRARY 출력(Lib/)으로
-# 갈 수 있어 둘 다 정한다. `$<0:>` 는 OutputLayout 과 같다.
+# 모듈 타깃의 런타임 출력 폴더는 `sw_get_module_output_dir`(ModuleOutputs.cmake)가 매니페스트 종류로 정한다. SHARED/MODULE 은 플랫폼에 따라
+# LIBRARY 출력(Lib/)으로 갈 수 있어 둘 다 정한다. `$<0:>` 는 OutputLayout 과 같다.
 # vcpkg 의 applocal 이 `Bin/Modules` 의 모듈 옆에 서드파티 DLL 을 복사하지 않게 하고, 같은 일을 모듈마다 스테이지 폴더에서 해 `Bin` 으로 옮긴다
 # (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin` 에 한 벌이다 — 모듈 로드(`LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS`)는 모듈 폴더 다음에
 # 실행 파일 폴더를 본다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간 `VCPKG_APPLOCAL_DEPS` 를 읽으므로 부르는 쪽(`sw_add_module_library`)이 그 순간만 끈다.
@@ -25,11 +24,8 @@ function(sw_deploy_module_runtime_dlls TARGET_NAME)
 	)
 endfunction()
 
-function(sw_set_module_bin_output TARGET_NAME KIND)
-	set(output_dir "${CMAKE_BINARY_DIR}/Bin/Modules")
-	if(KIND STREQUAL "gameframework")
-		set(output_dir "${CMAKE_BINARY_DIR}/Bin")
-	endif()
+function(sw_set_module_bin_output TARGET_NAME MODULE_NAME)
+	sw_get_module_output_dir(${MODULE_NAME} output_dir)
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		RUNTIME_OUTPUT_DIRECTORY "${output_dir}$<0:>"
 		LIBRARY_OUTPUT_DIRECTORY "${output_dir}$<0:>"
@@ -47,16 +43,18 @@ function(sw_configure_kit_module_compile TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAM
 	set(list_pch_definition "")
 	if(LIB_TYPE STREQUAL "SHARED")
 		# 키트 TU 는 `SW_GAME_EXPORTS` 를 주지 않는다 — 주면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
-		# 서버 키트(`GF_Server_<X>`)는 `SW_KIT_SERVER_EXPORTS`, 클라이언트 키트(`GF_Client_<X>`)는 `SW_KIT_CLIENT_EXPORTS`, 그 밖은 `SW_KIT_EXPORTS` 만 내보낸다 — 서버 · 클라이언트 키트가 include 한 런타임 키트 헤더(`SW_KIT_API`)는
-		# dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다. `SW_KIT_IMPORTS` 는 모든 키트 TU 가 가진다(자기 내보내기 매크로가 먼저 읽힌다) —
-		# 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 한다.
-		# 다른 서버 키트가 링크하는 `GF_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다 — `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
+		# 내보내기 매크로는 매니페스트 `_listTarget` 이 정한다(언리얼 `<MODULE>_API` 가 `.Build.cs` 선언에서 나오는 것과 같은 자리). Server 뿐이면 `SW_KIT_SERVER_EXPORTS`,
+		# Client 뿐이면 `SW_KIT_CLIENT_EXPORTS`, 그 밖(런타임 키트)은 `SW_KIT_EXPORTS` 만 내보낸다. 서버 · 클라이언트 키트가 include 한 런타임 키트 헤더(`SW_KIT_API`)는
+		# dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다. `SW_KIT_IMPORTS` 는 모든 키트 TU 가 가진다(자기 내보내기 매크로가 먼저 읽힌다).
+		# 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 하기 때문이다.
+		# 다른 서버 키트가 링크하는 `GF_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
 		# 서버 키트 TU 에서 OnlineCore 클래스가 dllexport 로 풀린다(같은 C-3).
-		if(TARGET_NAME STREQUAL "GF_Server_OnlineCore")
+		get_property(list_module_target GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TARGETS)
+		if(MODULE_NAME STREQUAL "GF_Server_OnlineCore")
 			list(APPEND list_target_defs_option ONLINE_CORE_SERVER_EXPORTS)
-		elseif(TARGET_NAME MATCHES "^GF_Server_")
+		elseif(list_module_target STREQUAL "Server")
 			list(APPEND list_target_defs_option KIT_SERVER_EXPORTS)
-		elseif(TARGET_NAME MATCHES "^GF_Client_")
+		elseif(list_module_target STREQUAL "Client")
 			list(APPEND list_target_defs_option KIT_CLIENT_EXPORTS)
 		else()
 			list(APPEND list_target_defs_option KIT_EXPORTS)
@@ -168,7 +166,7 @@ function(sw_add_module_library TARGET_NAME)
 	endif()
 
 	if(NOT lib_type STREQUAL "STATIC")
-		sw_set_module_bin_output(${TARGET_NAME} ${ARG_KIND})
+		sw_set_module_bin_output(${TARGET_NAME} ${ARG_MODULE_NAME})
 	endif()
 
 	if(NOT ARG_NO_REGISTRY)
@@ -599,14 +597,19 @@ function(sw_apply_editor_input_guard TARGET_NAME)
 	else()
 		target_compile_options(${TARGET_NAME} PRIVATE "SHELL:-include ${guard_header}")
 	endif()
+	# 어댑터는 파일 넷이다. 경로 끝 글자로 맞추면 확장 모듈의 같은 이름 파일까지 금지가 풀리므로 절대 경로로 맞춘다.
+	set(editor_common_dir "${CMAKE_SOURCE_DIR}/Source/Editor/Common")
+	set(list_input_adapter "${editor_common_dir}/Input/EditorInputGUI.cpp" "${editor_common_dir}/Backend/ImGuiKeyForward.cpp")
+	get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	foreach(source IN LISTS list_source)
+		get_filename_component(source_path "${source}" ABSOLUTE BASE_DIR "${target_source_dir}")
 		set(adapter_mark "")
-		if(source MATCHES "Common/Input/EditorInputGUI\\.cpp$|Common/Backend/ImGuiKeyForward\\.cpp$")
+		if(source_path IN_LIST list_input_adapter)
 			set(adapter_mark "SW_EDITOR_INPUT_ADAPTER=1")
-		elseif(source MATCHES "Common/Widgets/EditorNodeGraph\\.cpp$")
+		elseif(source_path STREQUAL "${editor_common_dir}/Widgets/EditorNodeGraph.cpp")
 			set(adapter_mark "SW_EDITOR_NODE_GRAPH_ADAPTER=1")
-		elseif(source MATCHES "Common/Widgets/EditorWidgets\.cpp$")
+		elseif(source_path STREQUAL "${editor_common_dir}/Widgets/EditorWidgets.cpp")
 			set(adapter_mark "SW_EDITOR_WIDGET_ADAPTER=1")
 		endif()
 		if(adapter_mark)
