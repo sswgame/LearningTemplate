@@ -2,6 +2,8 @@
 
 #include "Core/Encoding/HexUtil.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
     void HexUtil::appendBytes( string& inoutText, const uint8* pData, size_t size, HexCase hexCase )
@@ -44,7 +46,7 @@ namespace sw
             ++digitCount;
         }
         if ( digitCount < minDigits )
-            digitCount = minDigits > 16 ? 16 : minDigits;
+            digitCount = MathUtil::min( minDigits, 16u );
         appendUint64( inoutText, value, digitCount, hexCase );
     }
 

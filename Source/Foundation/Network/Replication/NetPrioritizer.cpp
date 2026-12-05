@@ -113,7 +113,7 @@ namespace sw
     {
         Entry* pEntry = findEntry( netObjectID );
         if ( pEntry != nullptr )
-            _listEntry.erase( _listEntry.begin() + ( pEntry - _listEntry.data() ) );
+            VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
     }
 
     void NetPrioritizer::clear()

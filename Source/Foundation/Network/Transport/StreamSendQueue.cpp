@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 
 #include <cstring>
@@ -32,7 +34,7 @@ namespace sw
     {
         _highWatermarkBytes = highWatermarkBytes;
         _lowWatermarkBytes  = lowWatermarkBytes < highWatermarkBytes ? lowWatermarkBytes : highWatermarkBytes / 2;
-        _maxQueuedBytes     = maxQueuedBytes > highWatermarkBytes ? maxQueuedBytes : highWatermarkBytes;
+        _maxQueuedBytes     = MathUtil::max( maxQueuedBytes, highWatermarkBytes );
     }
 
     StreamSendResult StreamSendQueue::append( const uint8* pData, int32 size )
@@ -60,7 +62,7 @@ namespace sw
             }
             SecretBuffer& bytes = _listChunk.back()._bytes;
             const int32   room  = kChunkBytes - static_cast<int32>( bytes.size() );
-            const int32   take  = remaining < room ? remaining : room;
+            const int32   take  = MathUtil::min( remaining, room );
             bytes.append( pData + ( size - remaining ), static_cast<size_t>( take ) );
             remaining -= take;
         }
@@ -81,7 +83,7 @@ namespace sw
             const int32 available = static_cast<int32>( chunk._bytes.size() ) - chunk._readOffset;
             if ( available <= 0 )
                 continue;
-            const int32 take      = available < maxBytes - byteCount ? available : maxBytes - byteCount;
+            const int32 take      = MathUtil::min<int32>( available, maxBytes - byteCount );
             pOutSpan[spanCount++] = StreamSendSpan{ chunk._bytes.data() + chunk._readOffset, take };
             byteCount += take;
         }
@@ -90,13 +92,13 @@ namespace sw
 
     bool StreamSendQueue::consume( int32 byteCount )
     {
-        int32 remaining = byteCount < _queuedBytes ? byteCount : _queuedBytes;
+        int32 remaining = MathUtil::min<int32>( byteCount, _queuedBytes );
         _queuedBytes -= remaining;
         while ( remaining > 0 && _listChunk.empty() == false )
         {
             Chunk&      front     = _listChunk.front();
             const int32 available = static_cast<int32>( front._bytes.size() ) - front._readOffset;
-            const int32 take      = remaining < available ? remaining : available;
+            const int32 take      = MathUtil::min( remaining, available );
             front._readOffset += take;
             remaining -= take;
             if ( front._readOffset >= static_cast<int32>( front._bytes.size() ) )

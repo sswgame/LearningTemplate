@@ -13,6 +13,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/File/PlatformFileSystem.h"
     #include "Core/File/PlatformFileUtil.h"
+    #include "Core/Math/MathUtil.h"
     #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -135,7 +136,7 @@ namespace sw
                         return true;
                     }
                     // 두 호출 사이에 경로가 바뀌어도(현재 폴더) 버퍼는 늘 커진다 - 상한에서 멈춘다.
-                    buffer.resize( std::max<size_t>( written, buffer.size() + 1 ) );
+                    buffer.resize( MathUtil::max<size_t>( written, buffer.size() + 1 ) );
                 }
                 return false;
             }

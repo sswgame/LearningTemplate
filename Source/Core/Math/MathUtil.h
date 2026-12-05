@@ -75,11 +75,11 @@ namespace sw
         static constexpr uint32  kMaxUInt32  = constant::invalid_index::kUint32;
         static constexpr uint64  kMaxUInt64  = constant::invalid_index::kUint64;
 
-        /** @brief 최솟값을 반환합니다. */
+        /** @brief 최솟값을 반환합니다(`a < b ? a : b`). 같으면 @p b, 비교가 거짓인 NaN 이 끼면 @p b 입니다(`min( x, kMax )` 는 NaN 을 `kMax` 로 바꾼다). */
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T min( T a, T b ) noexcept { return ( a < b ) ? a : b; }
 
-        /** @brief 최댓값을 반환합니다. */
+        /** @brief 최댓값을 반환합니다(`a > b ? a : b`). 같으면 @p b, NaN 이 끼면 @p b 입니다(`max( x, 0.0f )` 는 NaN 을 0 으로, `max( 0.0f, x )` 는 NaN 을 그대로 둔다). */
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T max( T a, T b ) noexcept { return ( a > b ) ? a : b; }
 
@@ -87,7 +87,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T abs( T a ) noexcept { return ( a < T( 0 ) ) ? -a : a; }
 
-        /** @brief 값을 [minValue, maxValue] 범위로 자릅니다(clamp). */
+        /**
+         * @brief 값을 [minValue, maxValue] 범위로 자릅니다(clamp). 경계 값은 그대로 둡니다.
+         * @details 하한을 먼저 본다. NaN 은 두 비교가 모두 거짓이라 그대로 나온다(NaN 을 0 으로 내리려면 `saturate`). @p minValue 가 @p maxValue 보다 크면
+         *          하한보다 작은 값은 하한, 나머지는 상한이 된다 — 빈 목록의 `clamp( index, 0, count - 1 )` 은 부르는 쪽이 먼저 걸러야 한다.
+         */
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T clamp( const T value, const T minValue, const T maxValue ) noexcept
         {
@@ -112,6 +116,32 @@ namespace sw
             }
             return index;
 #endif
+        }
+
+        /**
+         * @brief @p mask 에서 켜진 비트의 번호(0 ~ 63)마다 낮은 비트부터 @p function 을 부릅니다(언리얼 `TConstSetBitIterator` 를 한 워드에 쓴 꼴).
+         * @details `countTrailingZeros` + `bits &= bits - 1` 반복과 `bound >>= 1` 로 한 비트씩 훑는 반복을 손으로 적지 않습니다. @p mask 는 값으로 받아
+         *          부르는 동안 원래 워드를 고쳐도 순회가 바뀌지 않습니다. 비어 있으면 한 번도 부르지 않습니다.
+         */
+        template <typename TFunction>
+        static SW_INLINE void forEachSetBit( uint64 mask, TFunction&& function )
+        {
+            for ( ; mask != 0; mask &= mask - 1u )
+            {
+                function( countTrailingZeros( mask ) );
+            }
+        }
+
+        /**
+         * @brief 밉 @p mip 단계의 한 축 크기 `max( extent >> mip, 1 )` 입니다(D3D · Vulkan 의 밉 크기 규칙, 내림).
+         * @details 0 크기 축도 1 로 셉니다. @p mip 이 32 이상이면 시프트가 정의되지 않으므로 1 을 돌려준다. 올림 크기(HZB 의 `ceil( extent / 2^mip )`)와는 다르다.
+         */
+        [[nodiscard]] static SW_INLINE constexpr uint32 getMipExtent( const uint32 extent, const uint32 mip ) noexcept
+        {
+            if ( mip >= static_cast<uint32>( std::numeric_limits<uint32>::digits ) )
+                return 1u;
+            const uint32 shifted = extent >> mip;
+            return shifted > 0u ? shifted : 1u;
         }
 
         /** @brief 2의 거듭제곱인지 확인합니다. */
@@ -165,9 +195,13 @@ namespace sw
         /** @brief 값을 0.0 ~ 1.0 범위로 자릅니다. NaN 은 0 입니다(HLSL `saturate` 와 같다. `clamp` 는 NaN 을 그대로 넘긴다). */
         [[nodiscard]] static SW_INLINE constexpr float32 saturate( const float32 value ) noexcept { return ( value > 0.f ) ? ( ( value < 1.f ) ? value : 1.f ) : 0.f; }
 
-        /** @brief 거의 같은지 비교합니다. */
+        /**
+         * @brief |@p a - @p b| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyEqual`).
+         * @details 엄격한 `<` 라 차이가 꼭 @p epsilon 이면 false 이고, @p epsilon 이 0 이면 언제나 false 입니다. NaN 이 끼면 false, 같은 부호의 무한대끼리도
+         *          차이가 NaN 이라 false 입니다. 차이가 허용치와 같을 때도 같다고 봐야 하면(`<=`) 이것을 쓰지 말고 비교를 그대로 적는다.
+         */
         [[nodiscard]] static SW_INLINE bool nearEqual( const float32 a, const float32 b, const float32 epsilon = kEpsilon ) noexcept { return abs( a - b ) < epsilon; }
-        /** @brief 거의 같은지 비교합니다. */
+        /** @brief float64 판입니다. 경계는 float32 판과 같습니다. */
         [[nodiscard]] static SW_INLINE bool nearEqual( const float64 a, const float64 b, const float64 epsilon = kEpsilon64 ) noexcept { return abs( a - b ) < epsilon; }
 
         /** @brief 무한대(Infinity)인지 확인합니다. */
@@ -181,7 +215,7 @@ namespace sw
         [[nodiscard]] static SW_INLINE bool isNan( const float64 value ) noexcept { return std::isnan( value ); }
         [[nodiscard]] static SW_INLINE bool isFinite( const float64 value ) noexcept { return std::isfinite( value ); }
 
-        /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). NaN 은 false 입니다. */
+        /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
         [[nodiscard]] static SW_INLINE bool nearZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
 
         /** @brief 부호입니다 — 음수 -1, 0 은 0, 양수 1(언리얼 `FMath::Sign`). */

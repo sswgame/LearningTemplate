@@ -56,7 +56,7 @@ namespace sw
             const bool    bPositive = deltaTime > 0.0f && timeScale > 0.0f; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
             if ( bPositive == false )
                 return 0;
-            _accumulator += ( deltaTime < _maxFrameTime ? deltaTime : _maxFrameTime ) * timeScale;
+            _accumulator += MathUtil::min( deltaTime, _maxFrameTime ) * timeScale;
             const float32 tolerance = _step * 1.0e-5f;
             int32         stepCount = 0;
             while ( _accumulator + tolerance >= _step )
@@ -82,7 +82,7 @@ namespace sw
         constexpr float32 getAlpha() const
         {
             const float32 alpha = _accumulator / _step;
-            return alpha < 1.0f ? alpha : 1.0f;
+            return MathUtil::min( alpha, 1.0f );
         }
     };
 } // namespace sw

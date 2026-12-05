@@ -147,6 +147,66 @@ SW_TEST_CASE( VectorUtilTest, RemoveValueKeepsOrderAndCounts )
 }
 
 /**
+ * @brief [VectorUtilTest] removeAt 은 그 자리만 지우고 남은 순서를 지킨다. extractBy 는 키가 같은 첫 원소를 옮겨 꺼내고, 없으면 빈 값이다
+ */
+SW_TEST_CASE( VectorUtilTest, RemoveAtAndExtractByKeepOrder )
+{
+    sw::vector<int32> list{ 1, 2, 3, 4 };
+    sw::VectorUtil::removeAt( list, 1 );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, list.size() );
+    SW_EXPECT_EQUAL( 1, list[0] );
+    SW_EXPECT_EQUAL( 3, list[1] );
+    SW_EXPECT_EQUAL( 4, list[2] );
+    sw::VectorUtil::removeAt( list, 2 );
+    SW_EXPECT_EQUAL( size_t{ 2 }, list.size() );
+
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 0},
+        {2, 0, 1},
+        {2, 0, 2},
+        {3, 0, 3}
+    };
+    const sw::optional<KeyedItem> extracted = sw::VectorUtil::extractBy<&KeyedItem::_id>( listItem, 2 );
+    SW_REQUIRE_TRUE( extracted.has_value() );
+    SW_EXPECT_EQUAL( 1, extracted->_order );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listItem.size() );
+    SW_EXPECT_EQUAL( 2, listItem[1]._order );
+    SW_EXPECT_EQUAL( 3, listItem[2]._id );
+    SW_EXPECT_FALSE( sw::VectorUtil::extractBy<&KeyedItem::_id>( listItem, 9 ).has_value() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listItem.size() );
+
+    sw::vector<sw::unique_ptr<KeyedItem>> listOwned;
+    listOwned.push_back( sw::make_unique<KeyedItem>( KeyedItem{ 7, 0, 0 } ) );
+    const sw::optional<sw::unique_ptr<KeyedItem>> owned = sw::VectorUtil::extractBy<&KeyedItem::_id>( listOwned, 7 ); // 이동만 되는 원소
+    SW_EXPECT_TRUE( owned.has_value() && *owned != nullptr );
+    SW_EXPECT_TRUE( listOwned.empty() );
+}
+
+/**
+ * @brief [VectorUtilTest] 찾기 · allOf 는 C 배열도 받는다(`std::size` · `std::begin` 으로 돈다)
+ */
+SW_TEST_CASE( VectorUtilTest, SearchesAcceptCArrays )
+{
+    const KeyedItem arrItem[] = {
+        {4, 0, 0},
+        {5, 1, 0}
+    };
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( arrItem, 5 ) == &arrItem[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( arrItem, 6 ) == nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::findIndexBy<&KeyedItem::_layer>( arrItem, 1 ).value_or( 0 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::containsBy<&KeyedItem::_id>( arrItem, 4 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::findIf( arrItem, []( const KeyedItem& item )
+    { return item._layer == 1; } ) == &arrItem[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::allOf( arrItem, []( const KeyedItem& item )
+    { return item._order == 0; } ) );
+
+    const int32 arrValue[] = { 7, 8, 9 };
+    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::findIndex( arrValue, 9 ).value_or( 0 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::allOf( sw::vector<int32>{}, []( int32 )
+    { return false; } ) ); // 빈 목록은 true
+}
+
+/**
  * @brief [VectorUtilTest] sortUnique 는 정렬한 뒤 같은 이웃을 하나만 남기고, 비교자를 주면 그 비교자로 같음을 판단한다
  */
 SW_TEST_CASE( VectorUtilTest, SortUniqueDropsDuplicates )

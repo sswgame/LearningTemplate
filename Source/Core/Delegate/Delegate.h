@@ -633,7 +633,7 @@ namespace sw
                 // 아직 붙지 않은 항목은 순회가 부르지 않으므로 바로 지운다
                 if ( const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&DelegateEntry::_handle>( _listPendingAdd, handle ) )
                 {
-                    _listPendingAdd.erase( _listPendingAdd.begin() + static_cast<ptrdiff_t>( *pendingIndex ) );
+                    VectorUtil::removeAt( _listPendingAdd, *pendingIndex );
                     return;
                 }
                 if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_handle>( _listDelegate, handle ) )
@@ -647,7 +647,7 @@ namespace sw
         void removeNow( const DelegateHandle& handle )
         {
             if ( const optional<size_t> index = VectorUtil::findIndexBy<&DelegateEntry::_handle>( _listDelegate, handle ) )
-                _listDelegate.erase( _listDelegate.begin() + static_cast<ptrdiff_t>( *index ) );
+                VectorUtil::removeAt( _listDelegate, *index );
         }
 
     private:

@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include <algorithm>
@@ -105,7 +106,7 @@ namespace sw
             const uint32  slot = s_staticRegistration._rejectedCount++;
             if ( slot >= StaticRegistrationState::kKeptLineCount )
                 return;
-            const size_t length = std::min<size_t>( line.size(), StaticRegistrationState::kLineBytes - 1 );
+            const size_t length = MathUtil::min<size_t>( line.size(), StaticRegistrationState::kLineBytes - 1 );
             std::memcpy( s_staticRegistration._arrRejectedLine[slot], line.data(), length );
             s_staticRegistration._arrRejectedLine[slot][length] = '\0';
         }

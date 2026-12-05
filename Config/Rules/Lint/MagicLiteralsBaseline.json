@@ -18,7 +18,7 @@
     "Source/Core/Diagnostics/ProfilerTimeline.cpp": {"integer": 1},
     "Source/Core/Diagnostics/Windows/WindowsCrashHandlerProcessHook.cpp": {"integer": 6},
     "Source/Core/Encoding/Base64Util.cpp": {"integer": 1, "hex": 2},
-    "Source/Core/Encoding/HexUtil.cpp": {"integer": 3},
+    "Source/Core/Encoding/HexUtil.cpp": {"integer": 2},
     "Source/Core/Encoding/HexUtil.h": {"integer": 1},
     "Source/Core/Event/EventBase.h": {"integer": 2},
     "Source/Core/Event/EventDispatcherSubsystem.cpp": {"integer": 1},

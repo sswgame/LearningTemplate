@@ -57,8 +57,8 @@ namespace sw
         /** @brief 두 표본의 순간 이동 번호가 다르면 잇지 않습니다 — 뒤 표본의 시각이 되어야 옮겨진다. */
         void breakAt( uint32 fromTeleportCount, uint32 toTeleportCount ) { _bContinuous = _bContinuous && fromTeleportCount == toTeleportCount; }
 
-        float32    interpolate( float32 from, float32 to ) const { return from + ( to - from ) * getBlend(); }
-        float3     interpolate( const float3& from, const float3& to ) const { return from + ( to - from ) * getBlend(); }
+        float32    interpolate( float32 from, float32 to ) const { return MathUtil::lerpDelta( from, to, getBlend() ); }
+        float3     interpolate( const float3& from, const float3& to ) const { return float3::lerpDelta( from, to, getBlend() ); }
         quaternion interpolate( const quaternion& from, const quaternion& to ) const { return quaternion::slerp( from, to, getBlend() ); }
         /** @brief 각도(라디안)를 가까운 쪽으로 잇습니다. */
         float32 interpolateAngle( float32 from, float32 to ) const { return MathUtil::wrapAngle( from + MathUtil::wrapAngle( to - from ) * getBlend() ); }

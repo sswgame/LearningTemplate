@@ -2,6 +2,7 @@
 
 #include "Core/Serialization/JSONWriter.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include <charconv>
@@ -249,7 +250,7 @@ namespace sw
         if ( _pBuffer == nullptr || _capacity == 0 )
             return;
         const size_t room  = _capacity - 1 - _writtenSize;
-        const size_t count = text.size() < room ? text.size() : room;
+        const size_t count = MathUtil::min<size_t>( text.size(), room );
         std::memcpy( _pBuffer + _writtenSize, text.data(), count );
         _writtenSize += count;
         _pBuffer[_writtenSize] = '\0';
@@ -279,7 +280,7 @@ namespace sw
         size_t remaining = static_cast<size_t>( _indent ) * depth;
         while ( remaining > 0 )
         {
-            const size_t count = remaining < kSpaces.size() ? remaining : kSpaces.size();
+            const size_t count = MathUtil::min<size_t>( remaining, kSpaces.size() );
             append( kSpaces.substr( 0, count ) );
             remaining -= count;
         }

@@ -196,7 +196,7 @@ namespace sw
                         outListIndex.push_back( listPolygon[earAt] );
                         outListIndex.push_back( listPolygon[( earAt + 1 ) % count] );
                     }
-                    listPolygon.erase( listPolygon.begin() + static_cast<std::ptrdiff_t>( earAt ) );
+                    VectorUtil::removeAt( listPolygon, earAt );
                 }
                 if ( listPolygon.size() == 3 )
                 {

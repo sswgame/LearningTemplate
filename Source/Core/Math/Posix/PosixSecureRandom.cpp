@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
@@ -16,7 +17,7 @@ namespace sw
         static constexpr size_t kMaxChunk = 256; // getentropy 의 한 번 상한(POSIX)
         while ( byteCount > 0 )
         {
-            const size_t chunk = byteCount < kMaxChunk ? byteCount : kMaxChunk;
+            const size_t chunk = MathUtil::min( byteCount, kMaxChunk );
             if ( getentropy( pOutBytes, chunk ) != 0 )
             {
                 if ( errno == EINTR )

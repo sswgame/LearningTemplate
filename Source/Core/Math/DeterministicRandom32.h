@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/MathUtil.h"
 
 #include <type_traits>
 #include <utility>
@@ -80,7 +81,7 @@ namespace sw
         float32 nextFloat() { return toUnit24( nextUint() ); }
 
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
-        float32 nextRange( float32 minValue, float32 maxValue ) { return minValue + ( maxValue - minValue ) * nextFloat(); }
+        float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
 
         /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 곱셈 위 32 비트를 써서 나머지 연산의 치우침이 없습니다. */
         int32 nextInt( int32 minValue, int32 maxValue )
@@ -112,7 +113,7 @@ namespace sw
             for ( const auto& element : list )
             {
                 const TWeight weight = static_cast<TWeight>( getWeight( element ) );
-                total += weight > 0 ? weight : 0;
+                total += MathUtil::max( weight, TWeight{ 0 } );
             }
             return total;
         }
@@ -251,7 +252,7 @@ namespace sw
         float32 nextFloat() { return DeterministicRandom32::toUnit24( static_cast<uint32>( nextUint64() >> 32 ) ); }
 
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
-        float32 nextRange( float32 minValue, float32 maxValue ) { return minValue + ( maxValue - minValue ) * nextFloat(); }
+        float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
 
         /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 위 32 비트와 곱셈 위 32 비트로 고릅니다. */
         int32 nextInt( int32 minValue, int32 maxValue )

@@ -374,6 +374,47 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 }
 
 /**
+ * @brief [MathTest] min · max · clamp · nearEqual 의 경계: NaN 은 min/max 의 둘째 인자로, clamp 는 그대로 나가고 nearEqual 은 엄격한 `<` 다
+ */
+SW_TEST_CASE( MathTest, MathUtilComparisonEdges )
+{
+    const float32 nan = std::numeric_limits<float32>::quiet_NaN();
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::max( nan, 0.0f ) );
+    SW_EXPECT_TRUE( sw::MathUtil::isNan( sw::MathUtil::max( 0.0f, nan ) ) );
+    SW_EXPECT_EQUAL( 1.0f, sw::MathUtil::min( nan, 1.0f ) );
+    SW_EXPECT_TRUE( sw::MathUtil::isNan( sw::MathUtil::clamp( nan, 0.0f, 1.0f ) ) );
+
+    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( 1.0f, 1.5f, 0.5f ) ); // 차이가 꼭 허용치면 같지 않다
+    SW_EXPECT_TRUE( sw::MathUtil::nearEqual( 1.0f, 1.25f, 0.5f ) );
+    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( 1.0f, 1.0f, 0.0f ) );
+    SW_EXPECT_FALSE( sw::MathUtil::nearEqual( nan, nan ) );
+    SW_EXPECT_FALSE( sw::MathUtil::nearZero( 0.5f, 0.5f ) );
+}
+
+/**
+ * @brief [MathTest] forEachSetBit 는 켜진 비트 번호를 낮은 쪽부터 한 번씩 넘기고, getMipExtent 는 내림 크기를 1 아래로 내리지 않는다
+ */
+SW_TEST_CASE( MathTest, ForEachSetBitAndMipExtent )
+{
+    sw::vector<uint32> listBit;
+    sw::MathUtil::forEachSetBit( ( uint64{ 1 } << 63 ) | 0b1010u, [&listBit]( uint32 bit )
+    { listBit.push_back( bit ); } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listBit.size() );
+    SW_EXPECT_EQUAL( 1u, listBit[0] );
+    SW_EXPECT_EQUAL( 3u, listBit[1] );
+    SW_EXPECT_EQUAL( 63u, listBit[2] );
+    sw::MathUtil::forEachSetBit( 0u, [&listBit]( uint32 bit )
+    { listBit.push_back( bit ); } );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listBit.size() );
+
+    SW_EXPECT_EQUAL( 256u, sw::MathUtil::getMipExtent( 1024u, 2u ) );
+    SW_EXPECT_EQUAL( 2u, sw::MathUtil::getMipExtent( 5u, 1u ) ); // 내림
+    SW_EXPECT_EQUAL( 1u, sw::MathUtil::getMipExtent( 5u, 3u ) );
+    SW_EXPECT_EQUAL( 1u, sw::MathUtil::getMipExtent( 0u, 0u ) );
+    SW_EXPECT_EQUAL( 1u, sw::MathUtil::getMipExtent( 0xFFFFFFFFu, 40u ) );
+}
+
+/**
  * @brief [MathTest] float4x4 TRS 합성, 전치, 역행렬 및 벡터 변환 검증
  */
 SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )

@@ -2,6 +2,7 @@
 
 #include "Core/Module/ModuleBuildID.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
@@ -190,8 +191,7 @@ namespace sw
             listKey.push_back( find( pAddress )._id );
         }
         // 모듈 표는 해시 맵이라 차례가 실행마다 다를 수 있다. 열쇠로 정렬하고 겹친 것을 지운다(빈 열쇠가 있으면 맨 앞에 온다).
-        std::sort( listKey.begin(), listKey.end() );
-        listKey.erase( std::unique( listKey.begin(), listKey.end() ), listKey.end() );
+        VectorUtil::sortUnique( listKey );
         if ( listKey.front().empty() )
             return nullopt;
         Hasher hasher;
