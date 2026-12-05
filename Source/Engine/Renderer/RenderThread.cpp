@@ -226,6 +226,7 @@ namespace sw
         if ( _bRunning.exchange( false, std::memory_order_acq_rel ) == false )
         {
             discardPendingRenderTargetRead(); // 인라인 제출은 호출한 스레드가 읽기를 이었다 — 티켓이 팩토리보다 오래 살지 않게 한다
+            _queuedCommand.clear();           // 아래 멈춤과 같은 까닭
             _pDevice             = nullptr;
             _pFrameRenderer      = nullptr;
             _pOffscreenRenderers = nullptr;
@@ -248,6 +249,9 @@ namespace sw
                 _thread.join();
         }
         discardPendingRenderTargetRead(); // 스레드가 끝난 뒤, 디바이스를 놓기 전에
+        // 남은 명령은 그것을 넣은 쪽(`this` 를 잡은 서브시스템 · 렌더러)을 가리키고, 그쪽은 이 뒤에 내려간다. 다음 시작으로 넘기지 않는다.
+        // 다시 서는 서브시스템은 초기화에서 지금 값(고른 파이프라인 · 셰이더 캐시)을 처음부터 읽는다.
+        _queuedCommand.clear();
         if ( _pDevice != nullptr )
             _pDevice->setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
         _pDevice             = nullptr;
@@ -291,9 +295,16 @@ namespace sw
             else
             {
                 waitIdle( RHIWaitIdleReason::Tool ); // `gv_useRenderThread` 토글은 개발 토글이다(프레임 경로가 아니다)
+                // 같은 렌더러로 인라인 제출을 잇는다. 멈춤이 버리는 명령을 넘겨 다음 프레임이 그대로 돌린다.
+                vector<RenderCommandDelegate> listCarriedCommand;
+                (void)_queuedCommand.takeAll( listCarriedCommand );
                 stop();
                 if ( linkInline( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                     SW_LOG_ERROR_ID( "RenderThread.RenderThreadCouldNot", "Render thread could not go back to inline submit - no device is bound" );
+                for ( RenderCommandDelegate& command : listCarriedCommand )
+                {
+                    _queuedCommand.push( std::move( command ) );
+                }
             }
         }
 

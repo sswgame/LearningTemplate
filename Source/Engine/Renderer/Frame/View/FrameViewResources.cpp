@@ -180,9 +180,8 @@ namespace sw
                 if ( info.shouldSkipWithoutPostProcess() && ( settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality ) )
                     return false;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
-                // 값 보기(노멀 · 깊이 · 오버드로)와 와이어프레임은 장면 색을 덮지 않는다(안개와 같은 판정).
-                const bool         bShowsScene = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
-                const PassViewRule rule        = findPassViewRule( pass._type );
+                const bool                bShowsScene  = viewModeInfo.usesSceneEffects();
+                const PassViewRule        rule         = findPassViewRule( pass._type );
                 SW_ASSERT( rule != nullptr ); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
                 return rule( PassViewRuleInput{ pass, settings, frameSettings, sceneState, viewModeInfo, bMotionStill, bShowsScene } );
             }

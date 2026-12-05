@@ -52,6 +52,35 @@ namespace sw
     enum class RHISurfaceTransform : uint8;
 
     /**
+     * @class FramePassContextSlots
+     * @brief 그래프 패스 번호마다의 패스 컨텍스트 칸입니다. 칸 수는 기록 밖(`ensureCount`)에서만 늘리고, 병렬 기록의 워커는 제 칸(`slot`)만 고칩니다.
+     * @details 칸마다 따로 잡아 두어 칸을 고쳐도 칸 목록은 읽기만 한다. `vector<FramePassContext>` 의 비-const 인덱싱은 컨테이너 레이스 탐지기가 목록 쓰기로 잡아,
+     *          칸이 달라도 워커 둘이 들어오면 울렸다. 늘려도 있던 칸은 옮기지 않아 그 주소와 안의 용량(값 목록 · 레지스트리)이 남는다.
+     */
+    class FramePassContextSlots
+    {
+    public:
+        /** @brief 칸을 @p count 개 이상으로 늘립니다. 기록 밖에서만 부릅니다(기록 중에 늘리면 워커가 읽는 목록을 바꾼다). */
+        void ensureCount( size_t count )
+        {
+            while ( _listSlot.size() < count )
+            {
+                _listSlot.push_back( make_unique<FramePassContext>() );
+            }
+        }
+        size_t size() const { return _listSlot.size(); }
+        /** @brief 칸 @p index 입니다. 목록은 읽기만 하므로 여러 워커가 서로 다른 칸을 함께 받아도 된다. */
+        FramePassContext& slot( size_t index ) const
+        {
+            SW_ASSERT( index < _listSlot.size() );
+            return *_listSlot[index];
+        }
+
+    private:
+        vector<unique_ptr<FramePassContext>> _listSlot;
+    };
+
+    /**
      * @class FrameRecorder
      * @brief 렌더러가 소유하는 패스 실행기입니다. 프레임 데이터와 협력 객체(PSO · 후처리 · 확장 · 캡처)를 참조로 받고, 기록에만 쓰는 상태(커맨드 리스트 · 패스 컨텍스트 슬롯 ·
      *        래치 · 컬링 자리표 · 가림 되읽기 · GPU assert · NaN 감시)를 가집니다.
@@ -741,11 +770,10 @@ namespace sw
         IRHICommandList*            _pCmd;
         /**
          * @brief 패스 슬롯별 컨텍스트입니다. 프레임마다 `_frameContext` 를 대입해 씁니다. 용량이 남아 있어 힙을 건드리지 않습니다.
-         * @details 패스마다 지역 복사본을 만들면 상수 값 목록과 레지스트리 맵이 프레임마다 패스 수만큼 새로
-         *          늘어난다. 크기는 병렬 기록 전(`submitGraph`)에 맞춘다. 기록 중에 늘리면 워커끼리 경합한다.
+         * @details 패스마다 지역 복사본을 만들면 상수 값 목록과 레지스트리 맵이 프레임마다 패스 수만큼 새로 늘어난다. 크기는 병렬 기록 전(`submitGraph`)에 맞춘다.
          *          칸 번호는 그래프 패스 번호(`RenderGraphPassContext::_payload`)다 — 파이프라인 패스 차례, 그 뒤가 모듈 확장 패스다.
          */
-        vector<FramePassContext> _listPassContext;
+        FramePassContextSlots _passContextSlots;
         /// @brief 그래프 실행 상태(이름별 리소스 상태 추적)입니다. 디바이스가 바뀌면 버린다(`clearDevice`).
         RenderGraphExecutionContext _graphContext;
         /// @brief 프레임 끝 타임스탬프(`GPUFrameClock::writeFrameEnd`)만 기록하는 리스트입니다. 모든 뷰를 낸 뒤에 제출한다. 시계가 재지 않으면 만들지 않는다.

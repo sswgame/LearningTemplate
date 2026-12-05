@@ -970,9 +970,8 @@ namespace sw
     void FrameRecorder::executeMeshOutlinePass( const PassExecuteInput& input )
     {
         // 인버티드 헐(inverted hull) 외곽선이다. 불투명 패스가 그린 색과 깊이 위에, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다(shouldDrawBatchInPass).
-        // 와이어프레임과 표면 값 보기(Normals, Depth, Overdraw)에서는 빠진다(껍질이 선과 값 위를 덮는다). 타깃은 선언한 컬러 출력이다(불투명 패스와 같은 규칙).
-        const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
-        if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer ) // 겹침(ShadedWireframe)은 Lit 그림이라 그린다
+        // 장면 효과를 빼는 보기 모드에서는 그리지 않는다(`RenderViewModeInfo::usesSceneEffects`). 타깃은 선언한 컬러 출력이다(불투명 패스와 같은 규칙).
+        if ( RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects() == false )
             return;
         FramePassContext&    context     = input._context;
         const hashed_string& passDepth   = input._passDepth;
@@ -987,9 +986,8 @@ namespace sw
     void FrameRecorder::executeHighlightPass( const PassExecuteInput& input )
     {
         // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 이 패스의 강조 방식이 있는 불투명 배치만 그리고(`shouldDrawHighlightBatch`), 그 안에서 그 방식의 인스턴스만 정점이 남는다.
-        // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다. 와이어프레임과 표면 값 보기에서는 빠진다(메시 외곽선과 같다).
-        const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
-        if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer )
+        // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다.
+        if ( RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects() == false )
             return;
         // 이 패스의 방식인 배치가 하나도 없으면 렌더 패스도 열지 않는다.
         if ( ( _state._gpuScene.getHighlightStyleMask() & RenderPassKindInfo::find( input._passType ).getHighlightStyleMask() ) == 0u )
@@ -1011,14 +1009,13 @@ namespace sw
     void FrameRecorder::executeSkyPass( const PassExecuteInput& input )
     {
         // 하늘이다. 깊이 1 의 풀스크린 삼각형을 깊이 테스트(LessEqual, 쓰기 없음)로 그려 아무것도 그리지 않은 곳만 칠한다(sky.hlsl).
-        // 씬에 하늘이 없으면 그리지 않는다 — 배경은 컬러 첨부의 클리어 색이다. 와이어프레임과 표면 값 보기에서도 빠진다(값 위를 덮는다).
+        // 씬에 하늘이 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 배경은 컬러 첨부의 클리어 색이다.
         // 뎁스나 선언한 컬러 출력이 없으면 그리지 않는다(장면을 통째로 덮거나 백버퍼에 그린다 — 그런 파이프라인은 검증이 거부한다).
         // 앞의 불투명 패스가 색과 깊이를 이미 썼으므로 둘 다 불러온다(지우지 않는다).
-        const RenderViewModeInfo&    viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
-        const RHIPipelineStateHandle skyPSO       = _psoManager.getPassPSO( input._passDesc );
-        const bool                   bShowsSky    = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
-        const bool                   bHasTargets  = input._passDepth.empty() == false;
-        const bool                   bDrawsSky    = _state._bHasFrameSky == SW_TRUE && bHasTargets && skyPSO != nullptr && bShowsSky;
+        const RHIPipelineStateHandle skyPSO      = _psoManager.getPassPSO( input._passDesc );
+        const bool                   bShowsSky   = RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects();
+        const bool                   bHasTargets = input._passDepth.empty() == false;
+        const bool                   bDrawsSky   = _state._bHasFrameSky == SW_TRUE && bHasTargets && skyPSO != nullptr && bShowsSky;
         if ( bDrawsSky == false )
             return;
         FramePassContext&    context     = input._context;
@@ -1116,12 +1113,11 @@ namespace sw
     void FrameRecorder::executeFogPass( const PassExecuteInput& input )
     {
         // 안개다. 장면 깊이로 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(fog.hlsl).
-        // 씬에 안개가 없거나 표면 값 보기(Normals, Depth, Overdraw)와 와이어프레임에서는 그리지 않는다 — 값 위를 덮는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
+        // 씬에 안개가 없거나 장면 효과를 빼는 보기 모드면 그리지 않는다. 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
         // 출력이 곧 입력의 위(블렌드)라 출력 위 그리기 길(`executeFullscreenOverOutput`)을 탄다.
         // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
-        const RenderViewModeInfo&                      viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
         const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
-        const bool                                     bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
+        const bool                                     bShowsScene  = RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects();
         const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SkyAerialPerspective );
         const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != nullptr;
         const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != nullptr && bShowsScene;
@@ -1282,11 +1278,11 @@ namespace sw
 
     void FrameRecorder::executeLensFlarePass( const PassExecuteInput& input )
     {
-        // 스프라이트는 주 시점의 투영으로 펼쳤다 — 추가 뷰 · 표면 값 보기에서는 그리지 않는다(값 위를 덮는다). 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
-        const RenderViewModeInfo&    viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
-        const RHIPipelineStateHandle pso          = _psoManager.getPassPSO( input._passDesc );
-        const LensFlareSpriteBuffer& sprites      = _state._lensFlare;
-        const bool                   bDraws       = pso != nullptr && sprites.getSpriteCount() > 0 && _pActiveView == &_state.getMainView() && viewModeInfo._bShowsBuffer == false && viewModeInfo._bWireframe == false;
+        // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰와 장면 효과를 빼는 보기 모드에서는 그리지 않는다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
+        const RHIPipelineStateHandle pso     = _psoManager.getPassPSO( input._passDesc );
+        const LensFlareSpriteBuffer& sprites = _state._lensFlare;
+        const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && _pActiveView == &_state.getMainView() &&
+                            RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects();
         if ( bDraws == false )
             return;
 

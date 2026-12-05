@@ -100,7 +100,7 @@ namespace sw
         const size_t mask = _listIndex.size() - 1;
         for ( size_t slot = name.getIndex() & mask; _listIndex[slot] != 0; slot = ( slot + 1 ) & mask )
         {
-            const uint32 entryIndex = static_cast<uint32>( _listIndex[slot] ) - 1u;
+            const uint32 entryIndex = _listIndex[slot] - 1u;
             if ( _listEntry[entryIndex]._name == name )
                 return entryIndex;
         }
@@ -121,12 +121,12 @@ namespace sw
         {
             slot = ( slot + 1 ) & mask;
         }
-        _listIndex[slot] = static_cast<uint16>( entryIndex + 1u );
+        _listIndex[slot] = entryIndex + 1u;
     }
 
     void PassConstantValues::rebuildIndex( size_t capacity )
     {
-        _listIndex.assign( capacity, uint16{ 0 } );
+        _listIndex.assign( capacity, 0u );
         for ( uint32 entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
         {
             insertIndex( entryIndex );

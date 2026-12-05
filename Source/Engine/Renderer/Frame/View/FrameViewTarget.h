@@ -81,11 +81,11 @@ namespace sw
     };
 
     /**
-     * @brief 뷰 하나가 프레임을 넘어 유지하는 상태입니다. 트랜지언트 풀, 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
-     * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 지금 그리는 뷰
-     *          (`FrameRecorder::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
+     * @brief 뷰 하나가 프레임을 넘어 유지하는 상태 가운데 트랜지언트 풀을 뺀 전부입니다. 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
+     * @details 풀은 뮤텍스를 들어 옮길 수 없으므로 `FrameViewTarget` 이 따로 든다. 이 부분은 옮길 수 있어 통째로 새 값으로 바꾼다(`FrameViewTarget::resetState`).
+     *          멤버를 하나씩 되돌리는 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
      */
-    struct FrameViewTarget
+    struct FrameViewState
     {
         /** @brief 이번 프레임 이 뷰가 그릴 후처리 머티리얼 하나(PSO · 원소 버퍼 · 텍스처 번호 · 무게 · 자리)입니다. 셋업(`FramePostProcessMaterials::prepareView`)이 정한다. */
         struct PostProcessMaterialPass
@@ -99,7 +99,6 @@ namespace sw
             const RHITextureSlot*        _pChainSource{ nullptr }; ///< 같은 자리의 앞 머티리얼 결과 사본 — 있으면 원본 대신 읽는다(둘째부터). 뷰가 가진다
         };
 
-        TransientAttachmentPool     _transientPool;
         RenderView                  _cullInput;   ///< 이 뷰의 컬링 입력(행렬, 절두체, 자기 컬링 · 정렬 상수 버퍼)
         unique_ptr<IRHICommandList> _commandList; ///< 이 뷰를 직렬로 기록하는 리스트(주 시점은 병렬 경로가 아닐 때만 쓴다)
         RenderViewSettings          _settings;
@@ -238,6 +237,22 @@ namespace sw
         float2 _previousRectScale{ 1.0f, 1.0f };
         /// @brief 지난 프레임에 실제로 그린 사각형(픽셀)입니다 — 깊이 히스토리를 읽는 쪽이 그대로 쓴다(`scaleToPreviousRect`).
         RenderViewRect _previousRect{};
+    };
+
+    /**
+     * @brief 뷰 하나가 프레임을 넘어 유지하는 상태입니다. 트랜지언트 풀과 나머지 상태(`FrameViewState`)를 가집니다.
+     * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 지금 그리는 뷰
+     *          (`FrameRecorder::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
+     */
+    struct FrameViewTarget : FrameViewState
+    {
+        TransientAttachmentPool _transientPool;
+
+        /**
+         * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameRecorder::_pActiveView`)가 쥔 포인터가 산다.
+         * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::discardViewTargets`). 풀도 그쪽이 비운다.
+         */
+        void resetState() { static_cast<FrameViewState&>( *this ) = FrameViewState{}; }
 
         /**
          * @brief 이번 프레임 시간 누적 기록을 시작합니다 — 기록을 버릴지(`_bHistoryReset`)를 정하고 그렸다고 표시합니다.
