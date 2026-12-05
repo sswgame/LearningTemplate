@@ -3,7 +3,7 @@
  * @brief 우편함 서비스의 와이어 형식입니다. 메서드와 요청 · 응답의 짝(`MailboxMethod`), 결과, 화면에 보이는 우편을 정의합니다. 프로토콜 서술자로 옮긴 첫 키트이고, 나머지 키트의 본보기입니다.
  * @details 메서드마다 요청과 응답 타입이 있어 메서드가 쓰지 않는 칸이 없다. 본문은 스키마 결합형이고 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          결과는 두 층이다. 업무 결과(`MailboxResult`)는 응답의 `_result` 이고, 로그인 없음 · 깨진 요청 · 충돌 · 일시 장애는 공통 범주(`OnlineError`)로 `OnlineResult::_errorCode` 에 온다.
- *          캠페인 우편의 키는 `campaign/<id 16진>` 이다. 개인 우편의 키는 받는 계정의 16진 문자열로 시작하므로 겹치지 않는다.
+ *          우편이 캠페인인지는 목록이 실은 종류 칸(`MailView::_kind`)이 말하고, 수령 요청은 그 종류를 되돌려 보낸다. 서버는 종류로 수령 길을 고르고 키는 그 종류의 모양으로만 읽는다.
  *          수령으로 바뀐 잔액은 서버가 경제 키트의 잔액 변경 알림(`EconomyMethod::BalanceChanged`)으로도 보내 지갑(`EconomyClient`)이 스스로 맞는다. 응답의 잔액은 표시용이다.
  */
 #pragma once
@@ -64,6 +64,15 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 우편의 종류입니다. 와이어 값이므로 새 값은 `Count` 앞에만 더합니다. */
+    ENUM()
+    enum class MailboxMailKind : uint8
+    {
+        Account = 0, ///< 계정 앞으로 온 우편(`mail_item`)
+        Campaign,    ///< 운영 캠페인. 계정마다 한 번 받는다(`mail_campaign_claim`)
+        Count
+    };
+
     /** @brief 화면에 보이는 우편 하나입니다. */
     REFLECT()
     struct MailView
@@ -87,8 +96,8 @@ namespace sw
         ServiceMailState _state{ ServiceMailState::Unread };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
-        PROPERTY( Min = 0, Max = 1 )
-        uint8 _bCampaign{ SW_FALSE };
+        PROPERTY()
+        MailboxMailKind _kind{ MailboxMailKind::Account };
     };
 } // namespace sw
 
@@ -112,6 +121,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
         string _mailKey{}; ///< 상한은 `OnlineLimit::kMaxKeySize` 와 같다
+        PROPERTY()
+        MailboxMailKind _kind{ MailboxMailKind::Account }; ///< 목록이 준 `MailView::_kind` 이다. 수령이 길을 고른다
     };
 
     /** @brief 목록 응답입니다. */
@@ -193,8 +204,7 @@ namespace sw
         using ResultName   = MailboxResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-        static constexpr int32           kMaxListCount   = 50;
-        static constexpr int32           kMaxViewCount   = kMaxListCount * 2; ///< 응답 한 번의 우편 수. 캠페인이 개인 우편 앞에 끼어든다
-        static constexpr const utf8*     kCampaignPrefix = "campaign/";
+        static constexpr int32           kMaxListCount = 50;
+        static constexpr int32           kMaxViewCount = kMaxListCount * 2; ///< 응답 한 번의 우편 수. 캠페인이 개인 우편 앞에 끼어든다
     };
 } // namespace sw

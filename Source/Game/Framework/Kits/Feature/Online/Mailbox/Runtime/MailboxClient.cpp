@@ -65,7 +65,7 @@ namespace sw
         if ( mailIndex.has_value() == false )
             return;
         MailView& mail = _listMail[static_cast<size_t>( *mailIndex )];
-        if ( mail._bCampaign == SW_TRUE )
+        if ( mail._kind == MailboxMailKind::Campaign )
             _listMail.erase( _listMail.begin() + static_cast<ptrdiff_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
         else
             mail._state = ServiceMailState::Claimed;

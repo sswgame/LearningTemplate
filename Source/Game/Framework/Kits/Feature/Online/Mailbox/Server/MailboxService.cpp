@@ -58,6 +58,7 @@ namespace sw
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
                 claimInput._claimedRetention             = input._claimedRetention;
+                claimInput._kind                         = request._kind;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, input._policy, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;

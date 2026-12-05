@@ -34,13 +34,19 @@ namespace sw
         static ServiceTTLRule makeClosedTTLRule( Duration expireAfter );
         /**
          * @brief 열린 신고의 키 `open/<만든 시각 16 진>/<신고자 16 진>.<고유 16 진>` 입니다. 고유 값은 같은 신고자가 같은 밀리초에 낸 신고를 가릅니다.
-         * @details 처리하면 앞 `open/` 만 `closed/` 로 바꾼 키로 옮긴다(`stageResolve`). 시각이 음수인 신고는 `isValidReport` 가 막는다.
+         * @details 처리하면 칸을 그대로 닫힌 키(`ClosedKey`)로 옮긴다(`stageResolve`). 시각이 음수인 신고는 `isValidReport` 가 막는다.
          */
         struct OpenKeyShape
         {
             static constexpr const utf8* kLayout = "open/%t/%x.%x";
         };
         using OpenKey = ServiceKey<OpenKeyShape>;
+        /** @brief 처리한 신고의 키입니다. 칸은 열린 키와 같다. */
+        struct ClosedKeyShape
+        {
+            static constexpr const utf8* kLayout = "closed/%t/%x.%x";
+        };
+        using ClosedKey = ServiceKey<ClosedKeyShape>;
         /** @brief 비어 있지 않고 @p maxSize 바이트 이하이며 `[0-9a-z_.]` 만 있으면 true 입니다. 종류와 사유 코드의 규칙입니다. */
         static bool isValidCode( string_view text, int32 maxSize );
         /** @brief 종류, 사유, 문맥, 줄 수, 신고자가 규칙에 맞으면 true 입니다. */

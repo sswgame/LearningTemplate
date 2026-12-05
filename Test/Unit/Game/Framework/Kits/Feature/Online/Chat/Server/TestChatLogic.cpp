@@ -319,8 +319,9 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
 
     SW_EXPECT_TRUE( rig.join( kAlice, "Bad Channel" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.join( kAlice, "nope.kr" ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.join( kAlice, "guild.1" ) == ChatResult::NotJoinable );
-    SW_EXPECT_TRUE( rig.join( kAlice, "party.1" ) == ChatResult::NotJoinable );
+    SW_EXPECT_TRUE( rig.join( kAlice, "guild.1" ).hasError( OnlineError::kInvalidRequest ) ); // 길드 id 칸은 16진 16자다
+    SW_EXPECT_TRUE( rig.join( kAlice, ChatChannelID::makeGuild( 1 ) ) == ChatResult::NotJoinable );
+    SW_EXPECT_TRUE( rig.join( kAlice, ChatChannelID::makeParty( 1 ) ) == ChatResult::NotJoinable );
     SW_EXPECT_TRUE( rig.join( 99 ) == ChatResult::TargetOffline );
 
     SW_EXPECT_TRUE( rig.join( kAlice ) == ChatResult::Ok );
@@ -336,7 +337,7 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
     SW_EXPECT_TRUE( rig.join( kAlice, "custom.over" ) == ChatResult::TooManyChannels );
     SW_EXPECT_TRUE( rig._service.addMember( kAlice, "whisper.x", kNow ).hasError( OnlineError::kInvalidRequest ) ); // 서버 시스템도 귓속말 채널은 못 넣는다
 
-    rig._service.leaveChannel( kAlice, "guild.1", 50 );
+    rig._service.leaveChannel( kAlice, ChatChannelID::makeGuild( 1 ), 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == ChatResult::NotJoinable );
     rig._service.leaveChannel( kAlice, kWorld, 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result == ChatResult::Ok );

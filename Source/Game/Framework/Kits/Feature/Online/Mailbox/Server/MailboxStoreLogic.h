@@ -29,6 +29,8 @@
 namespace sw
 {
     class ILedgerPolicy;
+    template <typename TShape>
+    class ServiceKey;
 
     /** @brief 저장 함수의 결과입니다. 업무 결과이거나 공통 범주(충돌 `kBusy` · 일시 장애 `kUnavailable`)입니다. */
     using MailboxServiceResult = OnlineServiceResult<MailboxResult>;
@@ -40,7 +42,15 @@ namespace sw
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
         Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
+        MailboxMailKind  _kind{ MailboxMailKind::Account };
     };
+
+    /** @brief 목록에 실린 캠페인 우편의 키 `campaign/<캠페인 16진>` 입니다. 개인 우편 키는 받는 계정 16진으로 시작하므로 겹치지 않는다. */
+    struct MailboxCampaignMailKeyShape
+    {
+        static constexpr const utf8* kLayout = "campaign/%x";
+    };
+    using MailboxCampaignMailKey = ServiceKey<MailboxCampaignMailKeyShape>;
 } // namespace sw
 
 namespace sw
