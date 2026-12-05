@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -59,30 +60,28 @@ namespace sw::editor
 
     void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {
-        SW_ASSERT( desc._durationSeconds > Duration::zero() ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( desc._durationSeconds > Duration::zero() );       // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( TaskSubsystem::isOnPoolWorkerThread() == false ); // 목록에 잠금이 없다(헤더의 `push` 설명)
         if ( desc._key.empty() == false )
         {
             for ( NotificationItem& item : _listNotification )
             {
                 if ( item._key != desc._key )
                     continue;
-                item._title   = string{ desc._title };
-                item._message = string{ desc._message };
-                item._type    = desc._type;
+                item.assignFrom( desc ); // 진행 막대 · 단추도 바뀐다. 지난 시간은 둔다
                 return;
             }
         }
+        if ( _listNotification.size() >= kMaxNotificationCount )
+        {
+            // 열쇠 없는 가장 오래된 알림을 먼저 버린다 — 열쇠 있는 알림은 주인이 닫을 때까지 진행을 보여야 한다.
+            const NotificationItem* pOldest     = VectorUtil::findIf( _listNotification, []( const NotificationItem& item )
+                { return item._key.empty(); } );
+            const ptrdiff_t         oldestIndex = pOldest != nullptr ? pOldest - _listNotification.data() : 0;
+            _listNotification.erase( _listNotification.begin() + oldestIndex );
+        }
         NotificationItem item;
-        item._title           = string{ desc._title };
-        item._message         = string{ desc._message };
-        item._type            = desc._type;
-        item._durationSeconds = desc._durationSeconds;
-        item._elapsed         = Duration::zero();
-        item._progress        = desc._progress;
-        item._revealPath      = string{ desc._revealPath };
-        item._key             = string{ desc._key };
-        item._bReloadShaders  = desc._bReloadShaders ? SW_TRUE : SW_FALSE;
-
+        item.assignFrom( desc );
         _listNotification.push_back( std::move( item ) );
     }
 
