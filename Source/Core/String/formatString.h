@@ -297,9 +297,33 @@ namespace sw
         return FormattedValue<T>( std::forward<T>( value ), format );
     }
 
+    /**
+     * @brief `formatInto` 가 버퍼에 쓴 결과입니다. 길이는 모두 종료 문자를 뺀 바이트입니다.
+     * @details 버퍼가 모자라도 끝까지 세므로 `getRequiredLength() + 1` 칸이면 한 번에 다 들어간다(`std::format_to_n` 의 `size`,
+     *          `snprintf` 의 반환과 같다). 잘린 글은 UTF-8 글자 경계에서 끝난다. 형식에 `[[nodiscard]]` 를 붙여 잘림을 버리는 호출이 경고로 드러난다.
+     */
+    class [[nodiscard]] FormatResult
+    {
+    public:
+        constexpr FormatResult( const uint32 length, const uint32 requiredLength ) noexcept
+            : _length{ length }
+            , _requiredLength{ requiredLength } {}
+
+        /** @brief 버퍼에 실제로 쓴 바이트입니다. */
+        [[nodiscard]] constexpr uint32 getLength() const noexcept { return _length; }
+        /** @brief 자르지 않고 다 쓰려면 드는 바이트입니다. */
+        [[nodiscard]] constexpr uint32 getRequiredLength() const noexcept { return _requiredLength; }
+        /** @brief 버퍼가 모자라 뒤를 버렸으면 true 입니다. */
+        [[nodiscard]] constexpr bool isTruncated() const noexcept { return _requiredLength > _length; }
+
+    private:
+        uint32 _length;
+        uint32 _requiredLength;
+    };
+
     // ------------------------------------------------------------------------------
     // 3) FormatString. %# 를 인자로 바꿔 버퍼에 쓴다.
-    //    자유 함수 formatstring 이 이 static 함수를 부른다.
+    //    자유 함수 formatInto 가 이 static 함수를 부른다.
     // ------------------------------------------------------------------------------
     /**
      * @brief 포맷 문자열을 버퍼에 씁니다. 플레이스홀더는 두 종류입니다.
@@ -316,22 +340,21 @@ namespace sw
     class FormatString
     {
     public:
-        /** @brief 포맷 문자열을 버퍼에 씁니다. */
+        /**
+         * @brief 포맷 문자열을 @p pBuffer 에 쓰고 쓴 길이 · 다 쓰는 데 드는 길이를 돌려줍니다.
+         * @details @p capacity 는 종료 문자를 넣은 칸 수다. 0 이면 아무것도 쓰지 않고 길이만 잰다(`snprintf( nullptr, 0, … )` 와 같다).
+         *          칸이 있는데 버퍼가 없으면 호출하는 쪽의 결함이라 멈춘다.
+         */
         template <typename... Args>
-        static void formatstring( utf8* SW_RESTRICT pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
+        static FormatResult formatInto( utf8* SW_RESTRICT pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
         {
-            SW_ASSERT( pBuffer != nullptr && capacity > 0 );
-            // 단언은 배포(Shipping)에서는 통째로 사라진다. 그런데 `capacity` 는 곳곳에서 `capacity - 1` 로 쓰인다(`write` 의
-            // 남은 공간 계산, 아래 종료 문자 위치). 0 이면 그 뺄셈이 언더플로해 4,294,967,295 가 되고, 그러면 `write` 가 **길이
-            // 제한 없이** 복사하며 종료 문자도 버퍼 밖에 쓴다. 지금 호출하는 곳은 0 을 넘기지 않지만(`StringBuilder` 는 2 미만이면
-            // 버퍼를 늘리고 `CrashContext` 는 남은 공간을 먼저 확인한다) 이 함수는 공개 API 다.
-            if ( pBuffer == nullptr || capacity == 0 )
-                return;
+            if ( pBuffer == nullptr && capacity > 0 )
+                SW_LOW_LEVEL_FATAL( "formatInto: null buffer with capacity %u", capacity );
 
-            uint32 position{ 0 };
+            Sink sink{ pBuffer, capacity };
             if constexpr ( sizeof...( args ) > 0 )
             {
-                position = formatInternal( pBuffer, 0, capacity, format, std::forward<Args>( args )... );
+                formatInternal( sink, format, std::forward<Args>( args )... );
             }
             else
             {
@@ -340,10 +363,12 @@ namespace sw
                 if ( findNextPlaceholder( format )._position != string_view::npos )
                     reportArgumentMismatch( format, "placeholders but no arguments" );
 #endif
-                position = write( pBuffer, 0, capacity, format );
+                write( sink, format );
             }
 
-            pBuffer[MathUtil::min( position, capacity - 1 )] = '\0';
+            if ( capacity > 0 )
+                pBuffer[sink._length] = '\0';
+            return FormatResult{ sink._length, sink._requiredLength };
         }
 
         /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
@@ -429,6 +454,22 @@ namespace sw
 
         template <typename T>
         static constexpr bool has_display_text_v = has_display_text<std::decay_t<T>>::value;
+
+        /**
+         * @brief 쓰는 중인 버퍼와 길이입니다. `_length` 는 실제로 쓴 바이트, `_requiredLength` 는 다 쓰면 될 바이트입니다.
+         * @details 한 번 잘리면(`_requiredLength > _length`) 그 뒤로는 세기만 한다. 잘린 자리 뒤에 다음 인자를 이어 쓰면
+         *          가운데가 빠진 글이 남는다(UTF-8 경계로 물러난 몇 바이트에 짧은 값이 들어가는 경우).
+         */
+        struct Sink
+        {
+            utf8*  _pBuffer;
+            uint32 _capacity;
+            uint32 _length{ 0 };
+            uint32 _requiredLength{ 0 };
+
+            /** @brief 종료 문자 칸을 뺀 남은 바이트입니다. 잘렸거나 칸이 없으면 0 입니다. */
+            uint32 getRoom() const noexcept { return ( _capacity == 0 || _requiredLength > _length ) ? 0 : _capacity - 1 - _length; }
+        };
 
         /** @brief %# 위치와 그 위치에 쓸 Format 입니다. */
         struct PlaceholderMatch
@@ -658,42 +699,39 @@ namespace sw
         }
 
         /**
-         * @brief 플레이스홀더 사이의 리터럴 구간을 씁니다. `%%` 는 `%` 하나로 씁니다. 넘치면 바이트 단위로 자릅니다.
+         * @brief 플레이스홀더 사이의 리터럴 구간을 씁니다. `%%` 는 `%` 하나로 씁니다.
          * @details '%' 까지의 구간을 find(memchr) 로 찾아 memcpy 한 번으로 옮긴다. 바이트마다 `%%` 인지 보던 루프는 앞 구간이 긴 로그 줄에서
          *          리터럴만 쓰는 길보다 스무 배 느렸다. 알아볼 수 없는 `%…` 의 '%' 는 그대로 남는다(findNextPlaceholder 가 리터럴로 둔 것).
          */
-        static uint32 writeFormatPrefix( utf8* SW_RESTRICT pBuffer, uint32 position, uint32 capacity, string_view prefix ) noexcept
+        static void writeFormatPrefix( Sink& sink, string_view prefix ) noexcept
         {
             size_t start{ 0 };
-            while ( start < prefix.size() && position < capacity - 1 )
+            while ( start < prefix.size() )
             {
                 const size_t percentIndex = prefix.find( '%', start );
                 const bool   bHasPercent  = percentIndex != string_view::npos;
                 const size_t chunkEnd     = bHasPercent ? percentIndex + 1 : prefix.size(); // '%' 하나까지 쓴다
-                const size_t room         = static_cast<size_t>( capacity - 1 - position );
-                const size_t copyLength   = MathUtil::min( chunkEnd - start, room );
-                std::memcpy( pBuffer + position, prefix.data() + start, copyLength );
-                position += static_cast<uint32>( copyLength );
+                write( sink, prefix.substr( start, chunkEnd - start ) );
                 const bool bEscapedPercent = bHasPercent && percentIndex + 1 < prefix.size() && prefix[percentIndex + 1] == '%';
                 start                      = chunkEnd + ( bEscapedPercent ? 1 : 0 ); // `%%` 의 뒤 '%' 를 건너뛴다
             }
-            return position;
         }
 
         /** @brief 플레이스홀더 하나에 인자 하나를 붙이고 나머지로 재귀합니다. */
         template <typename T, typename... Args>
-        static uint32 formatInternal( utf8* SW_RESTRICT pBuffer, uint32 position, uint32 capacity, string_view format, T&& value, Args&&... args ) noexcept
+        static void formatInternal( Sink& sink, string_view format, T&& value, Args&&... args ) noexcept
         {
             PlaceholderMatch match = findNextPlaceholder( format );
             if ( match._position != string_view::npos )
             {
-                position = writeFormatPrefix( pBuffer, position, capacity, format.substr( 0, match._position ) );
-                position = addValue( pBuffer, position, capacity, std::forward<T>( value ), match._bHasOverrideFormat ? &match._overrideFormat : nullptr );
+                writeFormatPrefix( sink, format.substr( 0, match._position ) );
+                addValue( sink, std::forward<T>( value ), match._bHasOverrideFormat ? &match._overrideFormat : nullptr );
 
                 string_view nextFormat = format.substr( match._position + match._length );
                 if constexpr ( sizeof...( args ) > 0 )
                 {
-                    return formatInternal( pBuffer, position, capacity, nextFormat, std::forward<Args>( args )... );
+                    formatInternal( sink, nextFormat, std::forward<Args>( args )... );
+                    return;
                 }
                 else
                 {
@@ -702,7 +740,8 @@ namespace sw
                     if ( findNextPlaceholder( nextFormat )._position != string_view::npos )
                         reportArgumentMismatch( nextFormat, "more placeholders than arguments" );
 #endif
-                    return writeFormatPrefix( pBuffer, position, capacity, nextFormat );
+                    writeFormatPrefix( sink, nextFormat );
+                    return;
                 }
             }
 
@@ -710,24 +749,32 @@ namespace sw
 #if defined( SW_DO_CHECKS )
             reportArgumentMismatch( format, "more arguments than placeholders" );
 #endif
-            return writeFormatPrefix( pBuffer, position, capacity, format );
+            writeFormatPrefix( sink, format );
         }
 
-        /** @brief 문자열을 용량 안에서 복사합니다. 잘리면 앞부분만 남습니다. */
-        SW_INLINE static uint32 write( utf8* SW_RESTRICT pBuffer, const uint32 position, const uint32 capacity, string_view str ) noexcept
+        /** @brief 글을 남은 칸 안에서 복사합니다. 넘치면 앞부분만 남기고 그 뒤로는 세기만 합니다. */
+        SW_INLINE static void write( Sink& sink, string_view str ) noexcept
         {
-            if ( position >= capacity - 1 )
-                return position;
-
-            uint32 copyLength = MathUtil::min( static_cast<uint32>( str.length() ), capacity - 1 - position );
-            // 잘리는 위치가 UTF-8 글자 한가운데면 그 글자의 선두 바이트 앞까지 물러난다. 바이트 단위로 자르면 버퍼 끝에 걸친
-            // 한글 한 글자가 깨진 바이트로 남는다(로그, 경로 표시).
-            if ( copyLength < str.length() )
-                copyLength = static_cast<uint32>( StringUtil::backOffToUTF8CharacterStart( str.data(), copyLength ) );
+            const uint32 strLength  = static_cast<uint32>( str.length() );
+            uint32       copyLength = strLength;
+            const uint32 room       = sink.getRoom();
+            // 버퍼 끝에 걸친 UTF-8 글자는 통째로 뺀다. 바이트 단위로 자르면 깨진 바이트가 남는다(로그, 경로 표시).
+            if ( copyLength > room )
+                copyLength = static_cast<uint32>( StringUtil::floorToUTF8Boundary( str, room ) );
             // 길이는 위에서 봤다. 짧은 글 · 고정 길이 복사가 대부분이라 검사 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(vector 와 같은 까닭).
             if ( copyLength > 0 )
-                std::memcpy( pBuffer + position, str.data(), copyLength );
-            return position + copyLength;
+                std::memcpy( sink._pBuffer + sink._length, str.data(), copyLength );
+            sink._length += copyLength;
+            sink._requiredLength += strLength;
+        }
+
+        /** @brief 채움 글자 @p ch 를 @p count 개 씁니다. 넘치면 들어가는 만큼만 씁니다. */
+        static void writeFill( Sink& sink, const utf8 ch, const uint32 count ) noexcept
+        {
+            const uint32 fillLength = MathUtil::min( count, sink.getRoom() );
+            std::fill_n( sink._pBuffer + sink._length, fillLength, ch );
+            sink._length += fillLength;
+            sink._requiredLength += count;
         }
 
         /**
@@ -738,7 +785,7 @@ namespace sw
          *          리터럴도 C++17 에서는 string_view 로 변환 "가능"하다).
          */
         template <typename T>
-        static uint32 addValue( utf8* SW_RESTRICT pBuffer, const uint32 position, const uint32 capacity, T&& value, const Format* pSpecifier ) noexcept
+        static void addValue( Sink& sink, T&& value, const Format* pSpecifier ) noexcept
         {
             if constexpr ( is_formatted_value_v<T> == false && std::is_convertible_v<std::decay_t<T>, string_view> &&
                            std::is_null_pointer_v<std::decay_t<T>> == false )
@@ -748,23 +795,29 @@ namespace sw
                     text = ( value == nullptr ) ? string_view{ "(null)" } : string_view{ value };
                 else
                     text = string_view{ value };
-                return pSpecifier != nullptr ? addPadding( pBuffer, position, capacity, text, *pSpecifier ) : write( pBuffer, position, capacity, text );
+                if ( pSpecifier != nullptr )
+                    addPadding( sink, text, *pSpecifier );
+                else
+                    write( sink, text );
             }
             else if constexpr ( has_display_text_v<T> )
             {
                 // 이름은 표시 글로 쓴다 — 빈 이름은 "None"(FName 의 ToString). `c_str()` 을 넘기면 빈 글이다.
                 const string_view text = value.toString();
-                return pSpecifier != nullptr ? addPadding( pBuffer, position, capacity, text, *pSpecifier ) : write( pBuffer, position, capacity, text );
+                if ( pSpecifier != nullptr )
+                    addPadding( sink, text, *pSpecifier );
+                else
+                    write( sink, text );
             }
             else if constexpr ( is_formatted_value_v<T> )
             {
                 const Format& padFormat = pSpecifier != nullptr ? *pSpecifier : value.getFormat();
-                return appendConverted( pBuffer, position, capacity, value.getValue(), value.getFormat(), padFormat );
+                appendConverted( sink, value.getValue(), value.getFormat(), padFormat );
             }
             else
             {
                 const Format format = pSpecifier != nullptr ? *pSpecifier : Format{};
-                return appendConverted( pBuffer, position, capacity, std::forward<T>( value ), format, format );
+                appendConverted( sink, std::forward<T>( value ), format, format );
             }
         }
 
@@ -774,16 +827,19 @@ namespace sw
          *          write 가 지킨다.
          */
         template <typename T>
-        static uint32 appendConverted( utf8* SW_RESTRICT pBuffer, const uint32 position, const uint32 capacity, T&& value,
-                                       const Format& convertFormat, const Format& padFormat ) noexcept
+        static void appendConverted( Sink& sink, T&& value, const Format& convertFormat, const Format& padFormat ) noexcept
         {
-            const uint32 remaining = ( position + 1 < capacity ) ? ( capacity - 1 - position ) : 0;
-            if ( padFormat.hasWidth() == false && remaining >= kTempBufferSize )
-                return position + valueToString( pBuffer + position, std::forward<T>( value ), convertFormat );
+            if ( padFormat.hasWidth() == false && sink.getRoom() >= kTempBufferSize )
+            {
+                const uint32 valueLength = valueToString( sink._pBuffer + sink._length, std::forward<T>( value ), convertFormat );
+                sink._length += valueLength;
+                sink._requiredLength += valueLength;
+                return;
+            }
 
             utf8         arrTemp[kTempBufferSize];
             const uint32 valueLength = valueToString( arrTemp, std::forward<T>( value ), convertFormat );
-            return addPadding( pBuffer, position, capacity, string_view{ arrTemp, valueLength }, padFormat );
+            addPadding( sink, string_view{ arrTemp, valueLength }, padFormat );
         }
 
         /** @brief 값을 문자열로 바꿉니다. */
@@ -1027,55 +1083,58 @@ namespace sw
         }
 
         /** @brief 너비 · 정렬 · 0 채움을 적용해 씁니다. 너비가 없으면 write 와 같습니다. */
-        static uint32 addPadding( utf8* SW_RESTRICT pBuffer, uint32 position, const uint32 capacity, string_view str, const Format& formatting ) noexcept
+        static void addPadding( Sink& sink, string_view str, const Format& formatting ) noexcept
         {
             const int32 padding = formatting.hasWidth() ? ( formatting.getWidth() - static_cast<int32>( str.size() ) ) : 0;
             if ( padding <= 0 )
-                return write( pBuffer, position, capacity, str );
-
-            const utf8 padChar = formatting.isZeroPad() ? '0' : ' ';
-
-            if ( formatting.isLeftAlign() == false )
             {
-                // 0 으로 채울 때 부호는 채움 앞에 온다(printf 의 "%05d" 로 -42 는 "-0042", "00-42" 가 아니다).
-                const bool bSignFirst = formatting.isZeroPad() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
-                if ( bSignFirst )
-                {
-                    position = write( pBuffer, position, capacity, str.substr( 0, 1 ) );
-                    str      = str.substr( 1 );
-                }
-                for ( int32 paddingIndex = 0; paddingIndex < padding && position < capacity - 1; ++paddingIndex )
-                {
-                    pBuffer[position++] = padChar;
-                }
-                position = write( pBuffer, position, capacity, str );
-            }
-            else
-            {
-                position = write( pBuffer, position, capacity, str );
-                for ( int32 paddingIndex = 0; paddingIndex < padding && position < capacity - 1; ++paddingIndex )
-                {
-                    pBuffer[position++] = ' ';
-                }
+                write( sink, str );
+                return;
             }
 
-            return position;
+            if ( formatting.isLeftAlign() )
+            {
+                write( sink, str );
+                writeFill( sink, ' ', static_cast<uint32>( padding ) );
+                return;
+            }
+
+            // 0 으로 채울 때 부호는 채움 앞에 온다(printf 의 "%05d" 로 -42 는 "-0042", "00-42" 가 아니다).
+            const bool bSignFirst = formatting.isZeroPad() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
+            if ( bSignFirst )
+            {
+                write( sink, str.substr( 0, 1 ) );
+                str = str.substr( 1 );
+            }
+            writeFill( sink, formatting.isZeroPad() ? '0' : ' ', static_cast<uint32>( padding ) );
+            write( sink, str );
         }
     };
 
     // ------------------------------------------------------------------------------
-    // 4) formatstring. FormatString::formatstring 의 자유 함수 진입점이다.
+    // 4) 자유 함수 진입점.
     // ------------------------------------------------------------------------------
     /**
-     * @brief 서식에 맞춘 문자열을 버퍼에 씁니다.
-     * @param pBuffer 결과를 담을 버퍼
-     * @param capacity 버퍼의 최대 크기
+     * @brief 서식에 맞춘 글을 @p pBuffer 에 쓰고 결과(쓴 길이 · 잘림)를 돌려줍니다.
+     * @param pBuffer 결과를 담을 버퍼. @p capacity 가 0 이면 nullptr 이어도 된다(길이만 잰다)
+     * @param capacity 종료 문자를 넣은 버퍼 칸 수
      * @param format 서식 문자열(예: "Value = %d")
      * @param args 가변 인자
      */
     template <typename... Args>
+    FormatResult formatInto( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
+    {
+        return FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... );
+    }
+
+    /**
+     * @brief 잘림을 알리지 않는 옛 판입니다. 인자는 `formatInto` 와 같다.
+     * @details 일괄 변환(물결 1S)이 호출을 `fixed_string::assignFormat` · `formatInto` 로 옮긴 뒤 지우고 금지 이름에 올린다. 새 코드는 쓰지 않는다.
+     */
+    template <typename... Args>
     void formatstring( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
     {
-        FormatString::formatstring( pBuffer, capacity, format, std::forward<Args>( args )... );
+        const FormatResult ignoredResult = FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... );
+        static_cast<void>( ignoredResult );
     }
 } // namespace sw

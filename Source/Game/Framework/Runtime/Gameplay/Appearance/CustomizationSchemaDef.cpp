@@ -760,9 +760,9 @@ namespace sw
     {
         if ( hash == 0 )
             return hashed_string{};
-        utf8 arrBuffer[constant::buffer::kMax16];
-        FormatString::formatstring( arrBuffer, constant::buffer::kMax16, "#%#", Fmt( hash, Format().hex().width( CustomizationSchemaInternal::kHashPlaceholderDigits ).zeroPad() ) );
-        return hashed_string( string_view( arrBuffer ) );
+        utf8               arrBuffer[constant::buffer::kMax16];
+        const FormatResult result = formatInto( arrBuffer, constant::buffer::kMax16, "#%#", Fmt( hash, Format().hex().width( CustomizationSchemaInternal::kHashPlaceholderDigits ).zeroPad() ) );
+        return hashed_string( string_view( arrBuffer, result.getLength() ) );
     }
 
     uint32 CustomizationSchemaDef::toSavedHash( const hashed_string& name )
