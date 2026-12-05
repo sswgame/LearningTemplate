@@ -29,9 +29,12 @@ namespace sw
 
 namespace sw
 {
-    void GameDataXML::reportDuplicateID( ValidationContext& context, const utf8* pID )
+    void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error )
     {
-        context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice", pID );
+        if ( error.kind() == ErrorKind::AlreadyExists )
+            context.addError( "GameDataXML.DuplicateID", "id '%#' is defined twice", error.detail() );
+        else
+            context.addError( "GameDataXML.EmptyID", "an entry has an empty id" );
     }
 
     bool GameDataXML::readFloatCurve( const XMLNode& parent, const utf8* pElement, float32 minValue, FloatCurve& outCurve, ValidationContext& context )

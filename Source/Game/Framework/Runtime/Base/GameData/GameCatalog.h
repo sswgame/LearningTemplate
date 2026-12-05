@@ -44,23 +44,34 @@ namespace sw
         static const KeyType& getKey( const TDef& def ) { return def.*TKeyMember; }
 
         /**
-         * @brief 정의를 더하고 인덱스를 돌려줍니다. id 가 비거나 이미 있으면 더하지 않고 -1 입니다(겹침은 오류를 남깁니다).
+         * @brief 정의를 더하고 인덱스를 돌려줍니다. id 가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 더하지 않습니다.
          * @details 앞 정의를 바꾸지 않는다. 데이터의 오타 하나로 다른 정의가 말없이 사라지면 찾을 길이 없다. 다시 읽을 때는 `clear` 뒤에 더한다.
+         *          오류를 어디에 적을지는 부르는 쪽이 정한다. 데이터 읽기는 검사 문맥에 적어 그 파일의 로드를 실패시킨다(`GameDataXML::addUnique`).
          */
-        int32 add( const TDef& def )
+        [[nodiscard]] expected<int32> tryAdd( const TDef& def )
         {
             const KeyType& key = getKey( def );
             if ( key.empty() )
-                return constant::invalid_index::kInt32;
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
             if ( _mapIndex.find( key ) != _mapIndex.end() )
-            {
-                SW_LOG_ERROR_ID( "GameCatalog.DuplicateID", "id '%#' is defined twice - the later definition is ignored", key.c_str() );
-                return constant::invalid_index::kInt32;
-            }
+                return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", key.c_str() } );
             const uint32 index = static_cast<uint32>( _listDef.size() );
             _listDef.push_back( def );
             _mapIndex[key] = index;
             return static_cast<int32>( index );
+        }
+        /**
+         * @brief `tryAdd` 와 같되 실패를 -1 로 돌려주고 겹침은 로그로만 남깁니다.
+         * @details shortcut: 결과를 버려도 컴파일된다(`RuleViewCatalog::loadView` 의 `(void)add` 가 겹친 id 를 버리고 읽기 성공을 냈다). 물결 1S 가 부르는 곳을 `tryAdd` 로 옮기고 지운다.
+         */
+        int32 add( const TDef& def )
+        {
+            const expected<int32> added = tryAdd( def );
+            if ( added.has_value() )
+                return *added;
+            if ( added.error().kind() == ErrorKind::AlreadyExists )
+                SW_LOG_ERROR_ID( "GameCatalog.DuplicateID", "id '%#' is defined twice - the later definition is ignored", added.error().detail() );
+            return constant::invalid_index::kInt32;
         }
 
         /** @brief 이미 있는 정의를 @p def 로 바꿉니다(읽은 뒤 해석한 값을 채울 때 쓴다). 없는 id 면 false 입니다. */
