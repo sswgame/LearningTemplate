@@ -569,6 +569,7 @@ namespace sw
         {
             uniqueOverride.insert( overridePath );
         }
+        uint64 unpackedBytes = 0; // 항목마다 상한 아래라 항목 수 상한(uint32) 안에서 합이 넘치지 않는다
         for ( const string& entryPath : listEntryPath )
         {
             // 층 폴더의 파일은 엔진 층이 기본 에셋에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
@@ -582,6 +583,12 @@ namespace sw
             if ( reader.getFileEntry( entryPath, entry ) == false || entry._uncompressedSize > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModSession.EntryTooLarge", "Mod pack '%#': '%#' is unreadable or larger than %# bytes", packPath.str(), entryPath, settings._maxEntryBytes );
+                return false;
+            }
+            unpackedBytes += entry._uncompressedSize;
+            if ( unpackedBytes > settings._maxUnpackedBytes )
+            {
+                SW_LOG_ERROR_ID( "ModSession.PackUnpackedTooLarge", "Mod pack '%#' unpacks to more than %# bytes", packPath.str(), settings._maxUnpackedBytes );
                 return false;
             }
             if ( AssetPaths::normalizeAssetID( entryPath ) != entryPath )

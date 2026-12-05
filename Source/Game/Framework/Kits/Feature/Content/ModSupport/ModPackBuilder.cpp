@@ -72,6 +72,7 @@ namespace sw
         // 스트림 쓰기는 경로 해시 순만 받는다 — 경로를 먼저 다 보고(정규형 · 크기) 해시로 세운 뒤 하나씩 읽어 담는다(팩 전체를 들지 않는다).
         vector<std::pair<uint64, AbsolutePath>> listOrdered; // (경로 해시, 원본 파일 경로)
         listOrdered.reserve( listFilePath.size() );
+        uint64 unpackedBytes = 0;
         for ( const AbsolutePath& filePath : listFilePath )
         {
             string relativePath;
@@ -90,6 +91,12 @@ namespace sw
             if ( FileUtil::getFileStat( filePath, entryStat ) == false || entryStat._sizeBytes > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.FileTooLarge", "Mod source file '%#' is unreadable or larger than %# bytes", relativePath, settings._maxEntryBytes );
+                return false;
+            }
+            unpackedBytes += entryStat._sizeBytes; // 마운트 전 검사(`ModSession::validatePack`)와 같은 합 상한 — 묶은 팩이 그 검사에서 지지 않게 한다
+            if ( unpackedBytes > settings._maxUnpackedBytes )
+            {
+                SW_LOG_ERROR_ID( "ModPackBuilder.FolderTooLarge", "Mod source folder '%#' holds more than %# bytes", contentFolder.str(), settings._maxUnpackedBytes );
                 return false;
             }
             listOrdered.emplace_back( PackStreamWriter::makePathHash( relativePath ), filePath );

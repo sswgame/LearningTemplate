@@ -61,7 +61,16 @@ namespace sw
     class SW_KIT_API VoxelBody
     {
     public:
+        /** @brief 몸이 설 수 있는 좌표 성분의 절댓값 상한(m)입니다. 블록 좌표의 int32 변환이 정의되고 float 이 블록 안을 가르는 범위다. */
+        static constexpr float32 kMaxCoordinate = 1.0e6f;
+
         VoxelBody();
+
+        /**
+         * @brief 바깥 값(세이브)으로 받는 몸 위치가 유한하고 `kMaxCoordinate` 안이면 true 입니다(NaN 은 거짓).
+         * @details 월드 범위는 보지 않는다 — 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 밖에 놓인 몸은 떨어져 디렉터가 되돌린다.
+         */
+        [[nodiscard]] static bool isAcceptablePosition( const float3& position );
 
         void setSettings( const VoxelBodySettings& settings ) { _settings = settings; }
         void setPosition( const float3& position );

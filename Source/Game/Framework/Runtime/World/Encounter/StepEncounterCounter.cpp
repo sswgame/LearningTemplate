@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
@@ -61,5 +63,15 @@ namespace sw
 
         const uint32 period = static_cast<uint32>( 1.0f / rate );
         return period <= 1u || ( stepCount % period ) == 0u;
+    }
+
+    int32 StepEncounterCounter::takeWholeSteps( float32& inOutStride, float32 stepLength )
+    {
+        SW_ASSERT( 0.0f < stepLength && MathUtil::isFinite( inOutStride ) && 0.0f <= inOutStride );
+        // fmod 는 정확한 나머지라 플랫폼마다 같은 비트다. 한 걸음 남짓 걸은 프레임은 빼기 한 번과 같은 값이 된다.
+        const float32 remainder = MathUtil::fmod( inOutStride, stepLength );
+        const int32   stepCount = MathUtil::roundToInt<int32>( ( inOutStride - remainder ) / stepLength );
+        inOutStride             = remainder;
+        return stepCount;
     }
 } // namespace sw

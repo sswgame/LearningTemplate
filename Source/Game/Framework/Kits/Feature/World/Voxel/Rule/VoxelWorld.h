@@ -113,7 +113,10 @@ namespace sw
         /** @brief 블록을 씁니다. 월드 밖이거나 청크가 올라오지 않았으면 false 를 반환합니다. 같은 값이면 판 번호를 올리지 않고 true 를 반환합니다. */
         [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );
         [[nodiscard]] bool setBlock( const VoxelCoord& coord, VoxelBlockIndex block ) { return setBlock( coord._x, coord._y, coord._z, block ); }
-        /** @brief 몸이 통과하지 못하는 블록이면 true 입니다. 월드 아래(y < 0)는 막혀 있고, 옆쪽과 위쪽 밖은 비어 있습니다. */
+        /**
+         * @brief 몸이 통과하지 못하는 블록이면 true 입니다. 월드 밖은 어느 쪽이든 비어 있습니다(`getBlock` 과 같은 규칙).
+         * @details 가장자리를 넘은 몸은 떨어져 디렉터의 되돌림 높이에 닿는다(마인크래프트의 공허와 같다). 아래만 막으면 몸이 y = 0 의 보이지 않는 바닥에 선다.
+         */
         bool isSolid( int32 x, int32 y, int32 z ) const;
         bool isOpaque( int32 x, int32 y, int32 z ) const;
         bool isInside( int32 x, int32 y, int32 z ) const;

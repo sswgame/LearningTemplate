@@ -173,9 +173,9 @@ namespace sw
         const float32 walkedY = _playerPosition._y - before._y;
         _strideProgress += MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY );
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
-        while ( _stepLength <= _strideProgress )
+        const int32             stepCount = StepEncounterCounter::takeWholeSteps( _strideProgress, _stepLength );
+        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
-            _strideProgress -= _stepLength;
             _encounterCounter.advance();
             if ( _encounterCounter.roll( rule, &_random ) == false )
                 continue;
@@ -358,6 +358,9 @@ namespace sw
             return;
         const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
                                  _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
-        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
+        // 자리 · 걸음 거리는 상태 칸이라 앞에서 읽혔다. 큰 값 · NaN 은 걸음 세기와 들판 자르기를 망치니 고쳐 받지 않고 거절한다.
+        const bool bInField = _fieldMin._x <= _playerPosition._x && _playerPosition._x <= _fieldMax._x && _fieldMin._y <= _playerPosition._y && _playerPosition._y <= _fieldMax._y;
+        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && StepEncounterCounter::isValidStride( _strideProgress, _stepLength ) &&
+                  _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
     }
 } // namespace sw

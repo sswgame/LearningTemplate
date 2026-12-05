@@ -2,24 +2,13 @@
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct ModAllowListInternal
-        {
-            static constexpr size_t kHashTextLength = 16;
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -58,21 +47,15 @@ namespace sw
         if ( bDefRead == false )
             return false;
         ModDigestEntry entry;
-        const bool     bRead = ModManifest::isValidID( def._id ) && ModVersion::parse( def._version, entry._version ) && def._contentHash.size() == ModAllowListInternal::kHashTextLength &&
-                           StringUtil::parseUint64( def._contentHash, entry._contentHash, 16 );
-        if ( bRead == false )
+        if ( ModSetDigest::readEntry( def._id, def._version, def._contentHash, entry ) == false )
         {
             context.addError( "ModAllowList.BadEntry", "<Mod> needs id (a-z, 0-9, _), version (major.minor.patch) and contentHash (16 hex digits)" );
             return false;
         }
-        entry._id = std::move( def._id );
-        for ( const ModDigestEntry& listed : _listEntry )
+        if ( VectorUtil::findBy<&ModDigestEntry::_id>( _listEntry, entry._id ) != nullptr )
         {
-            if ( listed._id == entry._id )
-            {
-                context.addError( "ModAllowList.DuplicateID", "mod '%#' is listed twice", entry._id );
-                return false;
-            }
+            context.addError( "ModAllowList.DuplicateID", "mod '%#' is listed twice", entry._id );
+            return false;
         }
         _listEntry.push_back( std::move( entry ) );
         return true;

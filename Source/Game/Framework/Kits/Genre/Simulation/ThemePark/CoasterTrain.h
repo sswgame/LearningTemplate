@@ -46,12 +46,14 @@ namespace sw
     class SW_KIT_API CoasterTrain
     {
     public:
+        /** @brief 세이브에서 받는 속도의 절댓값 상한(m/s)입니다. 가장 빠른 실제 코스터(약 67 m/s)의 세 배쯤이고, 이보다 빠른 저장 값은 거절한다. */
+        static constexpr float32 kMaxSavedSpeed = 200.0f;
+
         CoasterTrain();
 
         /**
          * @brief 트랙과 매개변수를 정하고 @p startDistance 에 멈춘 채로 둡니다.
          * @return 적분 간격이 1/2000..1/30 초 밖이거나 중력이 0 이하(G 의 분모다)이거나 다른 상수가 음수이면 오류를 남기고 false 입니다(가까운 값으로 자르지 않는다). 그러면 열차는 그대로입니다.
-         *         기본 중력이 물리 설정에서 오는 값이라 리플렉션 범위(`PROPERTY`)로 선언하지 않고 손으로 본다.
          */
         [[nodiscard]] bool initialize( const CoasterTrack* pTrack, const CoasterPhysicsParams& params, float32 startDistance = 0.0f );
         /** @brief @p deltaTime 만큼 진행합니다(고정 간격으로 나눠 돕니다). */
@@ -119,8 +121,10 @@ namespace sw
         uint8   _bCompleted{ SW_FALSE }; ///< 한 바퀴를 돌아 시작점을 지났는지 나타낸다
         uint8   _bStalled{ SW_FALSE };   ///< 어디선가 멈춰 버렸는지 나타낸다(언덕을 못 넘은 경우)
 
-        // 열차를 스테이션에서 띄워 한 바퀴를 시뮬레이션하고 `CoasterRideStats` 를 만듭니다(타이쿤의 "테스트 운행" 에 해당합니다).
-        // 실시간 열차와 같은 물리를 쓴다. 시작점은 거리 0 이고 속도 0 에서 출발한다(스테이션과 체인이 끌어 준다). @p maxTime 안에
+        /**
+         * @brief 열차를 거리 0 · 속도 0 에서 띄워 한 바퀴를 실시간 열차와 같은 물리로 돌리고 결과를 냅니다(타이쿤의 "테스트 운행").
+         * @details @p maxTime 초 안에 한 바퀴를 못 돌거나 멈추면 `_bCompleted` 가 꺼진 채 끝난다.
+         */
         static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = 600.0f );
         /** @brief 측정값으로 세 평가를 채웁니다. `analyze` 가 호출하며, 측정을 따로 모은 쪽도 쓸 수 있게 공개합니다. */
         static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights );

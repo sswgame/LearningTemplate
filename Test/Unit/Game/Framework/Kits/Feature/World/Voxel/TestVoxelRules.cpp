@@ -14,6 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -250,8 +252,8 @@ SW_TEST_CASE( VoxelWorldTest, OutsideReadsAirAndRefusesWrites )
     SW_EXPECT_TRUE( rig._world.getBlock( -1, 0, 0 ) == kVoxelAirBlock );
     SW_EXPECT_FALSE( rig._world.setBlock( 32, 0, 0, rig._stone ) );
     SW_EXPECT_FALSE( rig._world.setBlock( 0, kVoxelChunkHeight, 0, rig._stone ) );
-    SW_EXPECT_TRUE( rig._world.isSolid( 5, -1, 5 ) );   // 월드 아래는 막혔다
-    SW_EXPECT_FALSE( rig._world.isSolid( -1, 5, 5 ) );  // 옆은 비었다
+    SW_EXPECT_FALSE( rig._world.isSolid( 5, -1, 5 ) );  // 월드 밖은 어느 쪽이든 비었다
+    SW_EXPECT_FALSE( rig._world.isSolid( -1, 5, 5 ) );
     SW_EXPECT_FALSE( rig._world.isSolid( 5, 100, 5 ) ); // 위도 비었다
     SW_EXPECT_FALSE( rig._world.findTopSolidY( 5, 5 ).has_value() );
 
@@ -673,6 +675,22 @@ SW_TEST_CASE( VoxelBodyTest, WaterSlowsAndJumpSwimsUp )
     dry.setPosition( float3{ 5.5f, 10.0f, 5.5f } );
     VoxelBodyTestUtil::run( dry, rig._world, float3{}, false, 0.2f );
     SW_EXPECT_FALSE( dry.isInWater() );
+}
+
+// 가장자리를 넘은 몸은 보이지 않는 바닥에 서지 않고 월드 아래로 떨어진다(디렉터의 되돌림 높이 -10 에 닿는다). 세이브의 큰 값 · NaN 위치는 받지 않는다.
+SW_TEST_CASE( VoxelBodyTest, BodyPastTheEdgeFallsOutOfTheWorld )
+{
+    VoxelFixture rig;
+    rig.layFloor( 2 );
+    VoxelBody body = VoxelBodyTestUtil::makeBody();
+    body.setPosition( float3{ -2.0f, 3.0f, 5.5f } ); // 바닥이 깔린 월드의 옆 밖
+    VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 2.0f );
+    SW_EXPECT_FALSE( body.isOnGround() );
+    SW_EXPECT_TRUE( body.getPosition()._y < -10.0f );
+
+    SW_EXPECT_TRUE( VoxelBody::isAcceptablePosition( float3{ -2.0f, -20.0f, 5.5f } ) );
+    SW_EXPECT_FALSE( VoxelBody::isAcceptablePosition( float3{ 1.0e9f, 3.0f, 5.5f } ) );
+    SW_EXPECT_FALSE( VoxelBody::isAcceptablePosition( float3{ std::numeric_limits<float32>::quiet_NaN(), 3.0f, 5.5f } ) );
 }
 
 SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
