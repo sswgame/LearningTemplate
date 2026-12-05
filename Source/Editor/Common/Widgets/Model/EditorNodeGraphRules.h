@@ -185,10 +185,12 @@ namespace sw::editor
         static bool canConnect( uint32 pinA, const EditorGraphPinInfo& infoA, uint32 pinB, const EditorGraphPinInfo& infoB, uint32& outFromPin, uint32& outToPin,
                                 const utf8*& outReason );
         /**
-         * @brief 들어오는 핀이 있는데 아무 링크도 닿지 않는 노드를 문제로 모읍니다. 먼저 출력 목록을 비웁니다. 그런 노드는 실행 중에 도달하지 못합니다.
-         * @param listInputNode 들어오는 핀이 있는 노드 id 입니다. 시작 노드처럼 들어오는 핀이 없는 노드는 넣지 않습니다.
+         * @brief @p listNode 가운데 시작 노드에서 링크를 따라 닿지 못하는 노드를 문제로 모읍니다. 먼저 출력 목록을 비웁니다. 그런 노드는 실행 중에 돌지 않습니다.
+         * @param listNode      검사할 노드 id 입니다.
+         * @param listStartNode 실행이 시작하는 노드 id 입니다(상태 기계의 진입, 대화의 시작). 비어 있으면 모든 노드가 문제다.
          */
-        static void collectUnreachableNodes( const vector<uint32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue );
+        static void collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<EditorGraphEdge>& listEdge,
+                                             vector<EditorGraphNodeIssue>& outListIssue );
         /**
          * @brief @p ioListRect 의 위치를 @p align 대로 바꿉니다. 노드가 둘 미만이면(나누기는 셋 미만이면) 그대로 두고 false 입니다.
          * @details 나누기는 양 끝 노드를 두고 노드 사이 빈칸을 같게 한다(크기가 다른 노드도 간격이 같다). 결과의 순서는 입력 순서다.

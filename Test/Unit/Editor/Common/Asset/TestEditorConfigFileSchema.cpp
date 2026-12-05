@@ -178,3 +178,14 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
     // 임포트 규칙 둘 + 도구 시드 + 개발 정책 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
     SW_EXPECT_EQUAL( 4u, loadedCount );
 }
+
+/**
+ * @brief [EditorConfigFileSchemaTest] 필수 키가 빠진 도구 시드는 엄격한 JSON 읽기가 거절한다
+ * @details 형식마다 따로 두던 빠짐 검사 없이 `readConfigJSON` 하나가 막는지 본다. 거절되면 대상은 그대로다.
+ */
+SW_TEST_CASE( EditorConfigFileSchemaTest, EditorToolDefaultsMissingRequiredKeyIsRejected )
+{
+    sw::editor::EditorToolDefaults defaults;
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( defaults, "{}", "missing-required" ) );
+}

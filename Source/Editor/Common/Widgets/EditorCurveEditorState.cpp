@@ -86,21 +86,22 @@ namespace sw::editor
                 const float32                          right     = left + view._frameSize._x;
                 const float32                          bottom    = top + view._frameSize._y;
                 fixed_string<constant::buffer::kMax32> label;
+                vector<float32>                        listTick;
 
                 const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, gridMin );
-                for ( int32 timeTick = static_cast<int32>( std::ceil( view._timeMin / timeStep ) ); static_cast<float32>( timeTick ) * timeStep <= view._timeMax; ++timeTick )
+                EditorCurveView::collectGridTicks( view._timeMin, view._timeMax, timeStep, listTick );
+                for ( const float32 time : listTick )
                 {
-                    const float32 time = static_cast<float32>( timeTick ) * timeStep;
-                    const float32 x    = view.toScreen( time, 0.0f )._x;
+                    const float32 x = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
                     label.assignFormat( getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
-                for ( int32 valueTick = static_cast<int32>( std::ceil( view._valueMin / valueStep ) ); static_cast<float32>( valueTick ) * valueStep <= view._valueMax; ++valueTick )
+                EditorCurveView::collectGridTicks( view._valueMin, view._valueMax, valueStep, listTick );
+                for ( const float32 value : listTick )
                 {
-                    const float32 value = static_cast<float32>( valueTick ) * valueStep;
-                    const float32 y     = view.toScreen( 0.0f, value )._y;
+                    const float32 y = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
                     label.assignFormat( getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
                     drawList.AddText( ImVec2{ left + 2.0f, y - ImGui::GetTextLineHeight() }, textColor, label.c_str() );

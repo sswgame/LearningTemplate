@@ -49,3 +49,19 @@ SW_TEST_CASE( EditorSourceControlLocksTest, ChangingTheProviderDropsTheLocks )
     sourceControl.setProvider( nullptr ); // 없음 공급자로 돌아간다
     SW_EXPECT_NULL( sourceControl.findLock( root.join( "Content/hero.prefab.xml" ) ) );
 }
+
+/**
+ * @brief [EditorSourceControlLocksTest] 줄에 선 작업을 지금 공급자가 할 수 없으면 조용히 버리지 않고 실패로 알린 뒤 줄에서 뺀다
+ */
+SW_TEST_CASE( EditorSourceControlLocksTest, QueuedOperationWithoutCommandIsReportedAsFailed )
+{
+    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    EditorSourceControlSubsystem sourceControl{ root.str() };
+    sourceControl.setProvider( make_unique<GitLfsSourceControlProvider>() );
+    SW_REQUIRE_TRUE( sourceControl.requestLock( root.join( "Content/hero.prefab.xml" ) ) );
+    sourceControl.setProvider( nullptr ); // 잠금 명령이 없는 공급자로 바뀐다
+
+    SW_EXPECT_LOG( "SourceControl.SourceControlFailedExit" );
+    sourceControl.update();
+    SW_EXPECT_FALSE( sourceControl.isBusy() );
+}
