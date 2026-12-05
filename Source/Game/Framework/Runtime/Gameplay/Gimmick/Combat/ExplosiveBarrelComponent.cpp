@@ -41,7 +41,7 @@ namespace sw
     void ExplosiveBarrelComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const int32 stepCount = context.getIntervalCount();
+        const int32 stepCount = context.getIntervalCount( *this );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepOnce();
@@ -57,7 +57,7 @@ namespace sw
         if ( _fuseTimeSeconds > Duration::zero() )
         {
             if ( _fuseStepsLeft < 0 )
-                _fuseStepsLeft = TickTurn::countIntervals( kFixedStepTickInterval, _fuseTimeSeconds, 1 );
+                _fuseStepsLeft = TickTurn::countIntervals( kTickInterval, _fuseTimeSeconds, 1 );
             if ( --_fuseStepsLeft <= 0 )
             {
                 explode( *pOwner );

@@ -241,7 +241,7 @@ namespace sw
         {
             ++_tickCount;
             _tickElapsedSeconds += context.getDeltaTime().count();
-            for ( int32 index = 0; index < context.getIntervalCount(); ++index )
+            for ( int32 index = 0; index < context.getIntervalCount( *this ); ++index )
             {
                 _listTickFrame.push_back( *_pFrame );
             }

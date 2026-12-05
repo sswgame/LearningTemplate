@@ -14,7 +14,7 @@
 2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
 3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
 4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
-   - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 `TickContext::getIntervalCount` 만큼 돈다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
+   - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 주 틱은 `context.getIntervalCount( *this )` 만큼 돈다(형식이 `kTickInterval` 을 선언하지 않으면 컴파일되지 않는다). 서브틱은 `getDeltaTime` 을 쓴다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
 5. **프레임마다 씬 전체를 한 번 본다** → `ISceneFrameSystem` 을 처음 쓰는 쪽이 붙이고 마지막 쓰는 쪽이 떼며, 읽기 · 쓰기는 `getFrameAccess` 에 선언한다. 자기 멤버만 만지면 `ISceneParallelFrameSystem`, 아니면 `ISceneMainFrameSystem`. 공간 질의는 주인이 `onRegister` 에서 채우는 `SceneSpatialGridSubsystem` 층이고 프레임 시스템이 아니다.
 6. **구조를 바꾸거나 남의 오브젝트에 쓴다**(생성 · 파괴 · 부모 바꾸기 · 붙이기 · 프리미티브 등록 · 남에게 피해) → `executeOrDeferPostTickOnComponent( *this, … )` 또는 `executeOrDeferPostTick`.
    - **순서를 얻으려고 미루지 않는다.** 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 선행 조건 서브틱을 쓴다.
