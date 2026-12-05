@@ -3,7 +3,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"

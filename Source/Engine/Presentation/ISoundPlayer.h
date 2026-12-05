@@ -8,8 +8,8 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/TypedID.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"

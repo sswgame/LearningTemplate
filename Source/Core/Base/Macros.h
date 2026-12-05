@@ -266,7 +266,7 @@ namespace sw::internal
     /** @brief 대화상자 함수입니다. @p pMessage 는 `SW_LOG_ASSERT` 의 메시지이며, 없으면 nullptr 입니다. */
     using AssertDialogFunc = AssertAction ( * )( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line );
 
-    // 대화상자를 거는 함수(`registerAssertDialog`, 등록 토큰)는 `Core/Base/AssertDialogSlot.h` 에 있다.
+    // 대화상자를 거는 함수(`registerAssertDialog`, 등록 토큰)는 `Core/Base/ObserverSlot.h` 에 있다.
     /** @brief 대화상자가 설치돼 있으면 true 를 반환합니다. */
     [[nodiscard]] SW_API bool hasAssertDialog() noexcept;
     /** @brief "늘 무시" 로 기억한 자리 수입니다(최대 256). */
@@ -334,7 +334,7 @@ namespace sw::internal
      */
     using LowLevelReporterFunc = bool ( * )( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept;
 
-    // 보고자를 거는 함수(`registerLowLevelReporter`, 등록 토큰)는 `Core/Base/LowLevelReporterSlot.h` 에 있다.
+    // 보고자를 거는 함수(`registerLowLevelReporter`, 등록 토큰)는 `Core/Base/ObserverSlot.h` 에 있다.
     /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 끝을 `...[truncated]` 로 바꿔 잘렸음을 드러냅니다. */
     SW_API void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
     /** @brief 한 줄을 보고합니다. `Error` 는 stderr 에 먼저 쓰고 보고자에게 넘기며, `Warning` 은 보고자가 받지 못할 때만 stderr 로 갑니다. @p pID 는 로그 id 입니다. */

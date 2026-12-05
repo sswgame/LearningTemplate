@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Base/AssertDialogSlot.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CommandLine/CommandLine.h"

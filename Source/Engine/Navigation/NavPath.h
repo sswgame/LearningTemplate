@@ -7,8 +7,8 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/TypedID.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 

@@ -12,7 +12,7 @@
  * 예외). 언리얼 `FJsonObjectConverter` 가 Core 의 직렬화에 있는 것과 같은 자리입니다.
  */
 #pragma once
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Path/AbsolutePath.h"

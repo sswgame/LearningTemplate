@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"

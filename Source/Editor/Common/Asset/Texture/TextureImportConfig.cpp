@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 
-#include "Core/Base/StagedRead.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
