@@ -50,6 +50,8 @@ namespace sw
         const auto   iter = _mapGlyph.find( key );
         if ( iter != _mapGlyph.end() )
         {
+            if ( iter->second._bFailed == SW_TRUE )
+                return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
             iter->second._lastUsedFrame = frameIndex;
             if ( iter->second._rect._width > 0 )
                 _atlas.markPageUsed( iter->second._rect._page, frameIndex );
@@ -76,11 +78,20 @@ namespace sw
     GlyphLookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
         const uint64 key = makeKey( face, glyphIndex );
+        // 같은 면 · 글리프 · 래스터 인자로 다시 해도 같은 실패다. 사각형 없는 항목으로 남겨 프레임마다 다시 굽고 경고하지 않게 한다
+        // (사각형이 없어 페이지 비우기 · 압축은 건드리지 않고, 면을 닫는 `removeFace` 만 지운다).
+        const auto rememberFailure = [this, key]()
+        {
+            CachedGlyph failed{};
+            failed._bFailed = SW_TRUE;
+            _mapGlyph.emplace( key, failed );
+            return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
+        };
 
         const bool bRasterized = _atlas.getFieldKind() == GlyphFieldKind::MSDF ? _rasterizer.rasterizeMSDF( face, glyphIndex, _rasterParams, _scratchBitmap )
                                                                                : _rasterizer.rasterizeSDF( face, glyphIndex, _rasterParams, _scratchBitmap );
         if ( bRasterized == false )
-            return GlyphLookup{};
+            return rememberFailure();
         SW_PROFILE_COUNT( "Text.GlyphsRasterized", 1 );
 
         CachedGlyph glyph{};
@@ -97,7 +108,7 @@ namespace sw
             {
                 SW_LOG_WARNING_ID( "GlyphCache.GlyphLargerThanAtlasPage", "[Text] Glyph %# of face %# (%#x%#) is larger than a glyph atlas page (%#) - it is not drawn", glyphIndex, face.getValue(),
                                    _scratchBitmap._width, _scratchBitmap._height, _atlas.getPageSize() );
-                return GlyphLookup{};
+                return rememberFailure();
             }
             if ( allocateOrEvictStalePage( _scratchBitmap._width, _scratchBitmap._height, frameIndex, glyph._rect ) == false )
             {

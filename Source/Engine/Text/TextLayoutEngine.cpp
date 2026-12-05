@@ -132,6 +132,7 @@ namespace sw
                 hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._overflow ) );
                 hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._maxLines ) );
                 hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._paragraphDirection ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( style._language.data(), style._language.size(), TextCase::IgnoreCase ) );
                 return Hash::compute<HashAlgorithm::Local>( hash, style._bWrap ? 1u : 0u );
             }
 
@@ -536,6 +537,7 @@ namespace sw
         for ( ShapingRun& run : _listRunScratch )
         {
             run._byteOffset += static_cast<uint32>( segmentStart ); // 클러스터를 전체 텍스트 기준으로 맞춘다
+            run._language = style._language;
             _pShaper->shape( rasterizer, run, _listShapedScratch );
         }
         for ( size_t index = firstGlyph; index < _listShapedScratch.size(); ++index )

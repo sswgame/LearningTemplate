@@ -86,6 +86,36 @@ SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
     SW_EXPECT_NOT_EQUAL( hangulFace, latinFace );
 }
 
+/**
+ * @brief [FontSubsystemTest] 전역 대체 가족이 사슬 칸보다 많아도 마지막 칸은 기본 가족이다 — 대체의 뒤쪽만 버린다
+ * @details 변이: 기본 가족 몫의 칸을 남기지 않으면 고른 가족 + 대체 9 개가 8 칸을 다 채워 기본 가족이 빠진다.
+ */
+SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow )
+{
+    sw::test::FakeFontSubsystemFixture fixture;
+    sw::FontCatalogDef                 catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
+    for ( uint32 index = 0; index < sw::FontFaceChain::kMaxFaceCount + 1; ++index )
+    {
+        sw::string name( "Fallback" );
+        name += static_cast<utf8>( 'A' + index );
+        sw::string path( "test/fonts/" );
+        path += name;
+        path += ".ttf";
+        sw::test::FakeFontSubsystemFixture::addFamily( catalog, name, path );
+        catalog._listGlobalFallbackFamily.push_back( name );
+    }
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+
+    sw::FontDesc latin{};
+    latin._family                        = "Latin";
+    const sw::FontFaceID    defaultFace = fixture._fontService->getFaceChain( latin )._arrFace[0];
+    sw::FontDesc            hangul{};
+    hangul._family                       = "Hangul";
+    const sw::FontFaceChain chain       = fixture._fontService->getFaceChain( hangul );
+    SW_REQUIRE_EQUAL( sw::FontFaceChain::kMaxFaceCount, static_cast<uint32>( chain._faceCount ) );
+    SW_EXPECT_EQUAL( defaultFace, chain._arrFace[sw::FontFaceChain::kMaxFaceCount - 1] );
+}
+
 /** @brief [FontSubsystemTest] 없는 가족 이름은 사슬에서 빠지고 경고는 한 번뿐이다 — 어디에도 없는 글자도 두부 + 경고 한 번 */
 SW_TEST_CASE( FontSubsystemTest, MissingFamilyWarnsOnceAndIsSkipped )
 {

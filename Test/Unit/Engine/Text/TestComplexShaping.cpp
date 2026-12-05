@@ -3,6 +3,8 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/IFontRasterizer.h"
@@ -27,13 +29,63 @@ namespace
 
         static sw::vector<uint8> makeFontBytes() { return sw::vector<uint8>( std::begin( sw::test::kArrShapingTestFontByte ), std::end( sw::test::kArrShapingTestFontByte ) ); }
 
+        /**
+         * @brief 면 둘의 컬렉션(.ttc)입니다. 면 0 은 표가 하나도 없는 빈 면(모든 글자가 글리프 0)이고, 면 1 이 테스트 글꼴이다.
+         * @details TTC 머리는 `ttcf` · 판 1.0 · 면 수 · 면마다 표 디렉터리 위치다. 표 레코드의 위치는 파일 머리 기준이라 테스트 글꼴 앞에 붙인 길이를 더한다.
+         *          출처: https://learn.microsoft.com/en-us/typography/opentype/spec/otff#collections
+         */
+        static sw::vector<uint8> makeCollectionBytes()
+        {
+            using sw::ByteOrder;
+            constexpr uint32 kCollectionTag   = sw::ByteOrderCodec::makeFourCC( "ttcf" );
+            constexpr uint32 kVersionOne      = 0x00010000u;                // TTC 판 1.0 · sfnt 판 1.0(TrueType 윤곽) 둘 다 이 값이다
+            constexpr uint32 kFaceCount       = 2;
+            constexpr uint32 kHeaderSize      = 12 + 4 * kFaceCount;        // 태그 · 판 · 면 수 + 면 위치들
+            constexpr uint32 kOffsetTableSize = 12;                         // sfnt 판 · 표 수 · 검색 칸 셋
+            constexpr uint32 kSearchFieldSize = 6;                          // searchRange · entrySelector · rangeShift
+            constexpr uint32 kFontOffset      = kHeaderSize + kOffsetTableSize;
+
+            sw::vector<uint8> bytes;
+            sw::ByteWriter    writer( bytes );
+            writer.writeUint32<ByteOrder::Little>( kCollectionTag ); // FourCC 는 낮은 바이트가 첫 글자다
+            writer.writeUint32<ByteOrder::Big>( kVersionOne );
+            writer.writeUint32<ByteOrder::Big>( kFaceCount );
+            writer.writeUint32<ByteOrder::Big>( kHeaderSize );
+            writer.writeUint32<ByteOrder::Big>( kFontOffset );
+            writer.writeUint32<ByteOrder::Big>( kVersionOne ); // 빈 면: 표 수 · 검색 칸이 모두 0
+            writer.writeUint64<ByteOrder::Big>( 0 );
+
+            const sw::vector<uint8> font = makeFontBytes();
+            sw::ByteReader          reader( font.data(), font.size() );
+            writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() ); // sfnt 판
+            const uint16 tableCount = reader.readUint16<ByteOrder::Big>();
+            writer.writeUint16<ByteOrder::Big>( tableCount );
+            writer.writeBytes( reader.readView( kSearchFieldSize ), kSearchFieldSize );
+            for ( uint16 table = 0; table < tableCount; ++table )
+            {
+                writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() ); // 태그
+                writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() ); // 체크섬
+                writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() + kFontOffset );
+                writer.writeUint32<ByteOrder::Big>( reader.readUint32<ByteOrder::Big>() ); // 길이
+            }
+            const size_t restCount = reader.getRemainingByteCount();
+            writer.writeBytes( reader.readView( restCount ), restCount );
+            return bytes;
+        }
+
         /** @brief 글꼴을 연 FreeType 래스터라이저와 면 번호를 내고, 그 래스터라이저의 셰이퍼로 @p text 한 런을 셰이핑합니다. */
         static bool shapeRun( sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outListGlyph )
+        {
+            return shapeRunInFace( makeFontBytes(), 0, text, direction, outListGlyph );
+        }
+
+        /** @brief @p fontBytes 의 면 @p faceIndex 를 열어 `shapeRun` 처럼 셰이핑합니다. */
+        static bool shapeRunInFace( sw::vector<uint8> fontBytes, uint32 faceIndex, sw::string_view text, sw::TextDirection direction, sw::vector<sw::ShapedGlyph>& outListGlyph )
         {
             const sw::unique_ptr<sw::IFontRasterizer> rasterizer = sw::IFontRasterizer::createDefault();
             if ( rasterizer == nullptr )
                 return false;
-            const sw::FontFaceID face = rasterizer->loadFace( makeFontBytes(), 0, kFontVirtualPath );
+            const sw::FontFaceID face = rasterizer->loadFace( std::move( fontBytes ), faceIndex, kFontVirtualPath );
             if ( face == sw::kInvalidFontFaceID )
                 return false;
             const sw::unique_ptr<sw::ITextShaper> shaper = rasterizer->createShaper();
@@ -41,6 +93,7 @@ namespace
             run._text      = text;
             run._face      = face;
             run._direction = direction;
+            run._language  = "ar";
             shaper->shape( *rasterizer, run, outListGlyph );
             return true;
         }
@@ -150,5 +203,41 @@ SW_TEST_CASE( ComplexShapingTest, LayoutPlacesShapedFormsInVisualOrder )
     SW_EXPECT_EQUAL( Util::kBehIsolated, result._listGlyph[0]._glyphIndex );
     SW_EXPECT_EQUAL( Util::kBehIsolated, result._listGlyph[1]._glyphIndex );
     SW_EXPECT_NEAR( 7.0f, result._listGlyph[1]._origin._x, 1e-3f );
+#endif
+}
+
+/**
+ * @brief [ComplexShapingTest] 컬렉션(.ttc)의 면 1 을 열면 셰이퍼도 면 1 의 글리프 번호를 낸다 — 낱글자 바는 어느 빌드든 독립형(1)이고 전진 0.7 이다
+ * @details 면 0 은 표가 없는 빈 면이다. 변이: 셰이퍼가 면 번호를 버리고 면 0 을 열면(`hb_face_create( blob, 0 )`) 글리프 0 · 전진 0 이 나와 진다.
+ */
+SW_TEST_CASE( ComplexShapingTest, CollectionFaceIndexReachesTheShaper )
+{
+    sw::vector<sw::ShapedGlyph> listGlyph;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRunInFace( ComplexShapingTestUtil::makeCollectionBytes(), 1, "\xD8\xA8", sw::TextDirection::RightToLeft, listGlyph ),
+                         "collection face 1 did not open" );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listGlyph.size() ) );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[0]._glyphIndex );
+    SW_EXPECT_NEAR( 0.7f, listGlyph[0]._advance, 1e-4f );
+}
+
+/**
+ * @brief [ComplexShapingTest] 한 런에 라틴 글자가 먼저 와도 뒤의 아랍 글자는 아랍 문자 체계로 셰이핑된다 — "aبب" 의 바 둘은 어두 · 어말형(복합 문자 빌드)
+ * @details 결과는 논리 순서이고 클러스터는 0 · 1 · 3 이다. 변이: 런의 첫 강한 글자로 문자 체계를 하나만 정하면 라틴이 되어 바 둘이 잇지 않고 독립형이 된다.
+ *          언어는 런이 준 "ar" 이다(기계 로캘을 읽지 않는다).
+ */
+SW_TEST_CASE( ComplexShapingTest, MixedScriptRunShapesEachScriptOnItsOwn )
+{
+    sw::vector<sw::ShapedGlyph> listGlyph;
+    SW_REQUIRE_TRUE_MSG( ComplexShapingTestUtil::shapeRun( "a\xD8\xA8\xD8\xA8", sw::TextDirection::RightToLeft, listGlyph ), "test font did not open" );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listGlyph.size() ) );
+    SW_EXPECT_EQUAL( 0u, listGlyph[0]._cluster );
+    SW_EXPECT_EQUAL( 1u, listGlyph[1]._cluster );
+    SW_EXPECT_EQUAL( 3u, listGlyph[2]._cluster );
+#if defined( SW_TEXT_COMPLEX_SHAPING )
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehInitial, listGlyph[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehFinal, listGlyph[2]._glyphIndex );
+#else
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[1]._glyphIndex );
+    SW_EXPECT_EQUAL( ComplexShapingTestUtil::kBehIsolated, listGlyph[2]._glyphIndex );
 #endif
 }

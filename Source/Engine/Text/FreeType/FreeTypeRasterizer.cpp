@@ -153,9 +153,11 @@ namespace sw
         FontFaceID loadFace( vector<uint8> fileBytes, uint32 faceIndex, string_view debugName ) override
         {
             FaceEntry entry{};
-            entry._bytes         = std::move( fileBytes );
-            FT_Face        pFace = nullptr;
-            const FT_Error error = FT_New_Memory_Face( _pLibrary, entry._bytes.data(), static_cast<FT_Long>( entry._bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
+            entry._source._bytes       = std::move( fileBytes );
+            entry._source._faceIndex   = faceIndex;
+            const vector<uint8>& bytes = entry._source._bytes;
+            FT_Face              pFace = nullptr;
+            const FT_Error       error = FT_New_Memory_Face( _pLibrary, bytes.data(), static_cast<FT_Long>( bytes.size() ), static_cast<FT_Long>( faceIndex ), &pFace );
             if ( error != 0 || pFace == nullptr )
             {
                 SW_LOG_ERROR_ID( "FreeTypeRasterizer.FailedOpenFontFace", "[Text] Failed to open font face '%#' (index %#, FreeType error %#)", debugName, faceIndex, static_cast<int32>( error ) );
@@ -307,10 +309,10 @@ namespace sw
             return static_cast<float32>( delta.x ) / pEntry->_unitsPerEm;
         }
 
-        const vector<uint8>* findFaceBytes( FontFaceID face ) const override
+        const FontFaceBytes* findFaceBytes( FontFaceID face ) const override
         {
             const FaceEntry* pEntry = findEntry( face );
-            return pEntry != nullptr ? &pEntry->_bytes : nullptr;
+            return pEntry != nullptr ? &pEntry->_source : nullptr;
         }
 
         bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
@@ -358,7 +360,7 @@ namespace sw
     private:
         struct FaceEntry
         {
-            vector<uint8> _bytes{};            ///< FreeType 가 읽는 동안 살아 있어야 하는 파일 바이트(메모리 면)
+            FontFaceBytes _source{};           ///< FreeType 가 읽는 동안 살아 있어야 하는 파일 바이트(메모리 면)와 면 번호
             FT_Face       _pFace{ nullptr };   ///< 면 핸들입니다.
             float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
         };

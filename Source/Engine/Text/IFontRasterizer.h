@@ -19,6 +19,16 @@ namespace sw
     class ITextShaper;
 
     /**
+     * @brief 면을 연 파일 바이트와 그 파일 안의 면 번호입니다. 셰이퍼가 래스터라이저와 같은 면을 열려면 둘이 함께 있어야 한다
+     *        (컬렉션 `.ttc` 에서 번호를 빠뜨리면 면 0 을 열어 글리프 번호가 다른 면의 것이 된다).
+     */
+    struct FontFaceBytes
+    {
+        vector<uint8> _bytes{};        ///< `loadFace` 가 받은 파일 바이트
+        uint32        _faceIndex{ 0 }; ///< `loadFace` 가 받은 컬렉션 안 면 번호
+    };
+
+    /**
      * @class IFontRasterizer
      * @brief 폰트 면과 글리프 래스터화를 담당하는 인터페이스입니다(언리얼 `FFreeTypeFace`, 유니티 `FontEngine` 에 해당).
      */
@@ -61,8 +71,8 @@ namespace sw
          *        FreeType 은 이 빌드의 기본 셰이퍼(`ITextShaper::createDefault`, 복합 문자 빌드는 HarfBuzz)이고, 폰트 바이트가 없는 테스트의 가짜는 단순 셰이퍼다.
          */
         [[nodiscard]] virtual unique_ptr<ITextShaper> createShaper() const = 0;
-        /** @brief 면을 열 때 받은 파일 바이트입니다(셰이퍼가 같은 바이트로 자기 면을 만듭니다). 없는 면이면 nullptr 입니다. */
-        virtual const vector<uint8>* findFaceBytes( FontFaceID face ) const = 0;
+        /** @brief 면을 열 때 받은 파일 바이트와 면 번호입니다(셰이퍼가 같은 면을 만듭니다). 없는 면이면 nullptr 입니다. */
+        virtual const FontFaceBytes* findFaceBytes( FontFaceID face ) const = 0;
 
         /**
          * @brief 글리프를 SDF 로 래스터화합니다.

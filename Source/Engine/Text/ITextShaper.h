@@ -3,7 +3,8 @@
  * @brief 셰이핑 계약을 정의합니다. 같은 면과 같은 방향의 텍스트 한 런을 글리프 열(번호, 클러스터, 전진, 오프셋)로 바꿉니다.
  * @details 언리얼 `FShapedGlyphSequence` 와 HarfBuzz `hb_shape` 의 입출력과 같은 구조다. 길이는 em 비율이고 크기는 배치가 곱한다.
  *          클러스터는 그 글리프가 나온 텍스트의 바이트 위치다. 커서, 선택, 줄 바꿈이 텍스트 위치로 되돌아가는 근거가 된다.
- *          HarfBuzz 는 같은 계약으로 끼운다(런 하나이며, 같은 폰트 바이트 `IFontRasterizer::findFaceBytes` 로 `hb_face` 를 만든다).
+ *          HarfBuzz 는 같은 계약으로 끼운다(런 하나이며, 같은 폰트 바이트와 면 번호 `IFontRasterizer::findFaceBytes` 로 `hb_face` 를 만든다).
+ *          결과는 런(글 · 면 · 방향 · 언어)만으로 정해진다. 기계 로캘 같은 프로세스 상태를 읽지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -44,6 +45,7 @@ namespace sw
         uint32        _byteOffset{ 0 };                         ///< 전체 텍스트 안의 시작 바이트입니다. 클러스터를 전체 기준으로 맞춥니다.
         FontFaceID    _face{ kInvalidFontFaceID };              ///< 런의 면입니다.
         TextDirection _direction{ TextDirection::LeftToRight }; ///< 런의 방향입니다.
+        string_view   _language{};                              ///< 셰이핑 언어(BCP 47)입니다. 비면 언어 없음(`und`)이며 기계 로캘로 짐작하지 않는다.
     };
 } // namespace sw
 
