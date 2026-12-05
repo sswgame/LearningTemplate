@@ -17,9 +17,9 @@ import re
 from typing import Any, Mapping
 
 from assets.asset_guid import (
-    FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_staged_asset_guid_problems, is_guid,
-    iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, parse_meta, read_header, read_worktree_texts,
-    write_header,
+    CONTENT_RAW_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
+    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, parse_meta, read_header,
+    read_worktree_texts, write_header,
 )
 from assets.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
 from lint.index_cache import Facts, get_index_keys, open_facts
@@ -81,17 +81,24 @@ class IdentityPart(RulePart):
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
         assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 커밋한 14e2857fcdbad500.png.meta 의 줄, 같은 C++ 테스트
-        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == ("common/models_raw/a/b/c.glb", ".mesh")
-        assert make_output_id("common/models_raw/a.glb", "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
-        assert make_output_id("common/models_raw/A.glb", ".mesh", rules.list_imported) == "common/models/a.mesh"
-        assert make_output_id("common/models_raw/a.glb", ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
-        assert make_output_id("common/models_raw/a.vrm", "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
+        # 원본 자리는 배치 규칙(`ImportedFolder.make_source_path`)으로 짓는다 — 사례가 배치를 따로 적지 않게 한다.
+        models = next(imported for imported in rules.list_imported if imported.folder == "models")
+        glb = models.make_source_path("common", "a.glb")
+        for source_id in (glb, models.make_source_path("game/x", ""), models.make_source_path("common", "a/b.glb")):
+            assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
+            assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
+        assert find_asset_id("Content/common/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
+        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
+        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
+        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "common/models/a.mesh"
+        assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
+        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
         assert make_output_id("common/sounds/a.ogg", ".mesh", rules.list_imported) is None
         third = create_guid()
-        model_meta = make_meta_text("common/models_raw/a.glb", sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
-        list_issue, map_guid = collect_issues({"common/models_raw/a.glb": "", "common/models_raw/a.glb.meta": model_meta}, rules)
-        assert not list_issue and map_guid == {sample: "common/models_raw/a.glb", other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
-        list_issue, _ = collect_issues({"common/models_raw/a.glb": "", "common/models_raw/a.glb.meta": make_meta_text("common/models_raw/a.glb", sample, outputs=((".mesh", sample),))}, rules)
+        model_meta = make_meta_text(glb, sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
+        list_issue, map_guid = collect_issues({glb: "", glb + ".meta": model_meta}, rules)
+        assert not list_issue and map_guid == {sample: glb, other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
+        list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue   # 임포트하지 않는 자리의 원본에 산출물 표
@@ -102,7 +109,7 @@ class IdentityPart(RulePart):
                                       "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/golden/q.ppm": ""}, rules)
         misplaced = write_header("<F/>", create_guid())
         kept, _ = collect_issues({"game/x/models/head.facial.xml": misplaced, "game/x/data/head.facial.xml": write_header("<F/>", sample),
-                                 "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other), "game/x/models_raw/head.facial.xml": write_header("<F/>", create_guid())}, rules)
+                                 "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other), models.make_source_path("game/x", "head.facial.xml"): write_header("<F/>", create_guid())}, rules)
         assert [(issue.kind, issue.asset_id) for issue in kept] == [("kept-in-derived", "game/x/models/head.facial.xml")], kept
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
@@ -165,12 +172,11 @@ class ReferencePart(RulePart):
         (칸 목록이 바뀌면 `inputs` 가 저장소 전체로 돌린다).
         """
         config = load_config(self.root)
-        if not scope.whole_repo and not scope.touches((CONTENT_FOLDER,), files=config.list_cmake_file):
+        if not scope.whole_repo and not scope.touches((CONTENT_FOLDER, CONTENT_RAW_FOLDER), files=config.list_cmake_file):
             return []
         map_key = get_index_keys(self.root)
         list_index = list(map_key)
-        prefix = CONTENT_FOLDER + "/"
-        assets = AssetSet(path[len(prefix):] for path in list_index if path.startswith(prefix))
+        assets = AssetSet(asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None)
         list_referrer = [path for path in list_index if is_referrer(path, config)]
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
@@ -198,16 +204,17 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     접미사가 표에 있으면 그 폴더, 이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다. 게임 팩 뿌리(소유자 없음)에는 `_packRoot` 에 적은 것만 둔다.
     """
     segments = path.split("/")
-    if segments[0] != CONTENT_FOLDER or path.endswith(".meta") or len(segments) < 3:
+    if segments[0] not in (CONTENT_FOLDER, CONTENT_RAW_FOLDER) or path.endswith(".meta") or len(segments) < 3:
         return None
+    is_raw = segments[0] == CONTENT_RAW_FOLDER   # 원본 트리는 같은 상대 경로의 임포트 종류 폴더(`_rawFolders`)에만 둔다
     owner_domain = segments[1] in table["_ownerDomains"]
     domain_length = 3 if owner_domain else 2
     rest = segments[domain_length:]
     asset_id = "/".join(segments[1:])
-    if len(rest) < 2 or any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"]):
+    if len(rest) < 2 or (not is_raw and any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"])):
         return None   # 도메인 뿌리 파일(credits.md · *.sources.json)은 형식 폴더 밖이다
     map_format: Mapping[str, str] = table["_formatFolders"]
-    set_folder = {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
+    set_folder = set(table["_rawFolders"]) if is_raw else {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
     domain = "/".join(segments[1:domain_length])
     owner = ""
     if rest[0] not in set_folder:
@@ -217,7 +224,7 @@ def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
         if len(rest) < 2 or rest[0] not in set_folder:
             return f"{path}: 소유자 '{owner}' 아래 '{rest[0] if len(rest) > 1 else rest[-1]}' 는 형식 폴더가 아니다({CONTENT_FOLDERS_PATH})"
     folder = rest[0]
-    if folder in table["_exemptFolders"]:
+    if is_raw or folder in table["_exemptFolders"]:
         return None
     if owner_domain and not owner:
         pack_relative = "/".join(rest)
@@ -248,7 +255,7 @@ class PlacementPart(RulePart):
         return {path: problem for path in list_path if (problem := find_placement_problem(path, table))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        list_path = scope.select((CONTENT_FOLDER,))
+        list_path = scope.select((CONTENT_FOLDER, CONTENT_RAW_FOLDER))
         map_problem = self.find_problems(list_path)
         baseline = Baseline.load(self.root, self.id)
         map_old = read_staged_renames(self.root, scope) if list_path else {}
@@ -259,7 +266,7 @@ class PlacementPart(RulePart):
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
             table = read_table(self.root, CONTENT_FOLDERS_PATH)
-            set_pack_relative = {"/".join(path.split("/")[3:]) for path in list_path if path.split("/")[1] in table["_ownerDomains"]}
+            set_pack_relative = {"/".join(path.split("/")[3:]) for path in list_path if path.split("/")[0] == CONTENT_FOLDER and path.split("/")[1] in table["_ownerDomains"]}
             list_problem += [f"{CONTENT_FOLDERS_PATH}: 낡은 _packRoot '{key}' — 팩 뿌리에 맞는 파일이 없다, 줄을 지운다" for key in table["_packRoot"]
                              if not any(relative == key or (key.endswith("/") and relative.startswith(key)) for relative in set_pack_relative)]
         return list_problem
@@ -267,13 +274,14 @@ class PlacementPart(RulePart):
     def self_check(self) -> None:
         table = {"_ownerDomains": ["game", "dlc"], "_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
                  "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models_raw": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
-                 "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}}
-        list_pass = ["Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
+                 "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}, "_rawFolders": {"textures": "", "models": ""}}
+        list_pass = ["Content_Raw/game/p/textures/a.png", "Content_Raw/game/p/arena/models/a.glb", "Content_Raw/common/textures/ui/a.png", "Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
                      "Content/game/p/arena/models_raw/a.clips.json", "Content/game/p/automation/x/a.scene.xml", "Content/engine/textures/test/a.sprite.xml",
                      "Content/game/p/data/game.settings.xml", "Content/game/p/input/a.input.xml", "Content/common/sounds/a.ogg", "Content/game/p/arena/maps/a.scene.xml.meta"]
         assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
         list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/p/data/other.xml",
-                     "Content/game/p/arena/stuff/a.xml", "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml"]
+                     "Content/game/p/arena/stuff/a.xml", "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml",
+                     "Content_Raw/common/data/a.png", "Content_Raw/game/p/arena/maps/a.png", "Content/game/p/arena/textures_raw/a.png"]
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
@@ -292,4 +300,4 @@ class AssetsRule(LintRule):
     def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
         """배치는 경로만 보므로 `inspect` 결과가 아니라 범위의 경로로 센다."""
         part = next(part for part in self.list_part if isinstance(part, PlacementPart))
-        return {path: {PLACEMENT: 1} for path in part.find_problems(scope.select((CONTENT_FOLDER,)))}
+        return {path: {PLACEMENT: 1} for path in part.find_problems(scope.select((CONTENT_FOLDER, CONTENT_RAW_FOLDER)))}

@@ -5,10 +5,11 @@
   py -3 -m Scripts move-asset game/playground/materials game/playground/surfaces
   py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로 — 끊어진 참조 검사(4)는 끝에 한 번
 
-경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다)다. 하는 일:
+경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
+콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로 따라 옮긴다. 하는 일:
   1. `git mv`: 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
-     에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(`models_raw/x.glb`)이면 그 임포트 산출물 경로(`models/x…`)도.
+     에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
      코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
      칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
   3. 팩 이름 바꾸기(`game/<옛>` → `game/<새>`)면 팩 이름이 든 이름도 함께: 골든 파일(`<Scenario name>.<이름>.<백엔드>…` — `AutomationGoldenUtil::makeGoldenID`)의
@@ -36,7 +37,8 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
-from assets.asset_guid import META_EXTENSION, make_meta_text, parse_meta
+from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_source_disk_path,
+                               parse_meta)
 from assets.asset_reference_scan import FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config, make_redirect_table_id
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -218,24 +220,35 @@ def list_golden_renames(list_index: list[str], rename: PackRename) -> list[tuple
 
 
 def to_asset_id(argument: str) -> str:
-    """인자를 에셋 id(`Content/` 뒤)로 바꾼다. 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 `Content/` 밖을 옮길 수 있으므로 ValueError."""
+    """인자를 에셋 id 로 바꾼다(`Content/` · `Content_Raw/` 를 붙여도 된다 — 뒤쪽은 원본 도메인 `raw/…`). 빈 마디 · `.` · `..` · 드라이브(`:`)가 있으면 두 뿌리 밖을 옮길 수 있으므로 ValueError."""
     normalized = argument.replace("\\", "/").strip("/")
-    if normalized.lower().startswith(CONTENT_FOLDER.lower() + "/"):
-        normalized = normalized[len(CONTENT_FOLDER) + 1:]
-    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")):
-        raise ValueError(f"'{argument}' 는 Content/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
+    normalized = find_asset_id(normalized) or normalized
+    if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() == IMPORT_SOURCE_DOMAIN:
+        raise ValueError(f"'{argument}' 는 Content/ · Content_Raw/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
     return normalized
 
 
+def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: bool) -> list[tuple[str, str]]:
+    """콘텐츠 쪽을 옮기는 쌍마다, 같은 상대 경로의 원본(`raw/<옛>`)이 있으면 그 쌍(`raw/<옛>` → `raw/<새>`)을 바로 뒤에 붙인다 — 원본이 산출물 자리를 따라간다."""
+    list_result = []
+    for old_id, new_id in list_pair:
+        list_result.append((old_id, new_id))
+        if find_import_source_content_id(old_id) or find_import_source_content_id(new_id):
+            continue
+        old_source, new_source = make_import_source_id(old_id), make_import_source_id(new_id)
+        if (root / make_source_disk_path(new_source if resume else old_source)).exists():
+            list_result.append((old_source, new_source))
+    return list_result
+
+
 def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
-    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본이면 그 임포트 산출물 자리."""
+    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리."""
     list_rule = [(old_id.lower(), new_id.lower(), is_folder)]
     for imported in config.list_imported:
-        marker = "/" + imported.source_folder + "/"
-        if marker not in "/" + old_id or marker not in "/" + new_id:
+        old_split, new_split = imported.split_source_path(old_id), imported.split_source_path(new_id)
+        if old_split is None or new_split is None:
             continue
-        old_imported = ("/" + old_id).replace(marker, "/" + imported.folder + "/", 1)[1:]
-        new_imported = ("/" + new_id).replace(marker, "/" + imported.folder + "/", 1)[1:]
+        old_imported, new_imported = (f"{head}/{imported.folder}" + (f"/{tail}" if tail else "") for head, tail in (old_split, new_split))
         if not is_folder:
             if not old_id.lower().endswith(imported.list_source_extension) or not new_id.lower().endswith(imported.list_source_extension):
                 continue
@@ -279,13 +292,13 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
         body = match.group("body")
         if body is None:
             return match.group(0)
-        prefix = CONTENT_FOLDER + "/" if body.startswith(CONTENT_FOLDER + "/") else ""
-        rewritten = rewrite_path(body[len(prefix):], list_rule)
+        asset_id = find_asset_id(body)   # `Content/…` · `Content_Raw/…` 는 디스크 경로 꼴로 되돌려 쓴다
+        rewritten = rewrite_path(body if asset_id is None else asset_id, list_rule)
         if rewritten is None:
             return match.group(0)
         count += 1
         start, end = match.start("body") - match.start(), match.end("body") - match.start()
-        return match.group(0)[:start] + prefix + rewritten + match.group(0)[end:]
+        return match.group(0)[:start] + (rewritten if asset_id is None else make_source_disk_path(rewritten)) + match.group(0)[end:]
 
     return pattern.sub(replace, text), count
 
@@ -293,7 +306,7 @@ def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[s
 def git_move(root: Path, old_path: str, new_path: str) -> None:
     move_tracked_file(root, old_path, new_path)
     folder = (root / old_path).parent
-    content = root / CONTENT_FOLDER
+    content = root / old_path.split("/", 1)[0]   # 뿌리(Content · Content_Raw)는 남긴다
     while folder != content and folder.is_dir() and not any(folder.iterdir()):   # 비워진 옛 폴더를 남기지 않는다
         folder.rmdir()
         folder = folder.parent
@@ -346,6 +359,7 @@ class MoveAssetCommand(Command):
             self.parser.error(str(error))   # 한 쌍이라도 틀리면 아무것도 옮기기 전에 멈춘다
 
         root = context.root
+        list_pair = list_companion_pairs(root, list_pair, args.resume)
         config = load_config(root)
         for old_id, new_id in list_pair:
             exit_code = move_one(root, config, old_id, new_id, args.dry_run, args.resume)
@@ -365,7 +379,7 @@ class MoveAssetCommand(Command):
 
 def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run: bool, resume: bool) -> ExitCode:
     """한 쌍을 옮기고 참조 · 이름 · 옛 경로 표를 고칩니다(끊어진 참조 검사는 부르는 쪽이 끝에 한 번). 옮길 수 없으면 까닭을 찍고 USAGE_ERROR."""
-    old_path, new_path = f"{CONTENT_FOLDER}/{old_id}", f"{CONTENT_FOLDER}/{new_id}"
+    old_path, new_path = make_source_disk_path(old_id), make_source_disk_path(new_id)
     if not set(new_id) <= NAME_CHARACTERS:
         print(f"[move-asset] '{new_id}' 는 에셋 이름 규칙(소문자 · 숫자 · '_' · '-' · '.' · '/')에 맞지 않습니다")
         return ExitCode.USAGE_ERROR

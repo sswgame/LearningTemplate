@@ -24,6 +24,7 @@ from common.git import get_main_working_tree, list_changed_files, list_tracked_f
 from common.paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
+from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, find_asset_id
 from verify.affected_scenarios import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
 from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_scenario_names, select_scenarios
 from verify.verify_record import find_input_changes
@@ -105,9 +106,10 @@ def decide_scope(list_changed: Sequence[str], map_scenario_name: Mapping[str, st
     set_asset: set[str] = set()
     list_unreached: list[str] = []
     for path in list_changed:
-        if not path.startswith("Content/") or not is_asset_change(path):
+        asset_id = find_asset_id(path)
+        if asset_id is None or not is_asset_change(path):
             continue
-        closure = find_referrer_closure(find_asset_of(path[len("Content/"):]), map_referrer)
+        closure = find_referrer_closure(find_asset_of(asset_id), map_referrer)
         reached = {asset for asset in closure if asset.endswith(SCENARIO_SUFFIX)}
         if not reached and not closure & set_command_asset:
             list_unreached.append(path)
@@ -165,7 +167,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None) -
         return apply_changed_passed(None, list_passed, "--full - 전체", list_passed_scenario)
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
     from sessions.ctest_items import read_items as read_net_items
-    list_content = list_tracked_files(project_root, "Content")
+    list_content = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     map_scenario_name = read_scenario_names(project_root, [path for path in list_content if path.endswith(SCENARIO_SUFFIX)])

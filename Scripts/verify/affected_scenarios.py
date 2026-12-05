@@ -4,7 +4,7 @@
 묶음 검증의 changed 단계(`verify-history changed`)는 시나리오 XML · 골든이 바뀐 것만 골라, 셰이더 · 머티리얼 · 게임 데이터 · 감시 값이 바뀌어 지는 시나리오는 gpu-release 끝에서야 졌다.
 
   에셋   시나리오 글(주석 밖)이 적은 Content 경로 · GUID 에서 시작해, 그 파일들이 적은 것을 끝까지 따라간다(씬 → 프리팹 → 머티리얼 → 셰이더 → `#include`).
-         임포트 산출물(`models/` · `textures/` …)은 커밋하지 않으므로 같은 자리의 원본(`models_raw/` …)으로 푼다(`Config/Dev/AssetIdentity.json`).
+         임포트 산출물(`models/` · `textures/` …)은 커밋하지 않으므로 같은 상대 경로의 원본(`ImportedFolder.make_source_path`)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
   소스   바뀐 .cpp 가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
@@ -23,7 +23,7 @@ from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
 from common.paths import is_test_path  # noqa: E402
-from assets.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
+from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, make_source_disk_path, parse_meta  # noqa: E402
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
@@ -64,7 +64,7 @@ def resolve_token(token: str, set_content: frozenset[str] | set[str], list_impor
         if imported.folder not in parts[:-1]:
             continue
         index = parts.index(imported.folder)
-        source_folder = "/".join(parts[:index] + [imported.source_folder] + parts[index + 1:-1])
+        source_folder = imported.make_source_path("/".join(parts[:index]), "/".join(parts[index + 1:-1]))
         stem = parts[-1].split(".")[0]
         # 산출물 이름은 원본 이름으로 시작한다(`tree.glb` → `tree.mesh` · `tree_leaf.material`) — 가장 긴 이름이 그 원본이다.
         for length in range(len(stem), 0, -1):
@@ -196,7 +196,7 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     map_text, map_reference = read_reference_map(project_root, list_content)
-    list_changed_content = [path[len("Content/"):] for path in list_changed if path.startswith("Content/")]
+    list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
     map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
                   for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and not is_test_path(path)}
     map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
@@ -206,10 +206,9 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
 def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, str], dict[str, set[str]]]:
     """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from assets.asset_guid import load_rules
-    content_root = project_root / "Content"
-    list_id = [path[len("Content/"):] for path in list_content if path.startswith("Content/") and not is_golden_path(path)]
+    list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None and not is_golden_path(path)]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
-    read: Callable[[str], str] = lambda path: (content_root / path).read_text(encoding="utf-8", errors="replace")
+    read: Callable[[str], str] = lambda asset_id: (project_root / make_source_disk_path(asset_id)).read_text(encoding="utf-8", errors="replace")
     map_text = {path: read(path) for path in list_id if path.endswith(TEXT_SUFFIXES)}
     map_guid: dict[str, str] = {}
     for path in list_id:
