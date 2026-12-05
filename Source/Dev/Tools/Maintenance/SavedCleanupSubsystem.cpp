@@ -44,13 +44,7 @@ namespace sw
                 if ( relative.empty() || PathText::isAbsolutePath( relative ) )
                     return nullopt;
                 const AbsolutePath joined = saved.join( relative );
-                if ( PathText::isPathUnderRoot( saved.str(), joined.str(), RootInclusion::ExcludeRoot ) == false )
-                    return nullopt;
-                const optional<AbsolutePath> realSaved  = FileUtil::makeCanonicalPath( saved );
-                const optional<AbsolutePath> realJoined = FileUtil::makeCanonicalPath( joined );
-                if ( realSaved.has_value() && realJoined.has_value() && PathText::isPathUnderRoot( realSaved->str(), realJoined->str(), RootInclusion::ExcludeRoot ) == false )
-                    return nullopt;
-                return joined;
+                return FileUtil::isPathUnderFolder( saved, joined ) ? optional<AbsolutePath>{ joined } : nullopt;
             }
 
             /** @brief @p folder 바로 아래 항목을 새것부터 줄 세웁니다. */

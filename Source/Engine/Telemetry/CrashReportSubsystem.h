@@ -112,7 +112,7 @@ namespace sw
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
         void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
 
-        /** @brief 지난 실행의 크래시를 묶습니다. 새로 만든 묶음 수입니다. */
+        /** @brief 지난 실행의 크래시를 묶습니다(원본은 매니페스트를 쓴 뒤에 지운다). 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
         /** @brief 묶음들의 요약(크래시 시각 순)입니다. */
         void collectReports( vector<CrashReportSummary>& outListReport ) const;
@@ -133,6 +133,8 @@ namespace sw
          * @brief 보고 프로세스의 일 — 보낼 줄의 묶음을 업로더로 올립니다. `Sent` 면 상태를 바꾸고 덤프를 지우며(매니페스트 · 작은 파일은 남긴다),
          *        실패(`Failed`)면 시도 수만 올리고, 보내지 않은 업로더(`Kept`)면 매니페스트를 건드리지 않습니다. 올린 수입니다.
          * @details 보고 프로세스와 게임 프로세스(`TelemetryUploadSubsystem` 가 끝점을 받았을 때)가 같은 폴더로 부를 수 있습니다.
+         *          매니페스트의 파일 이름은 묶기가 쓰는 이름만, 묶음 폴더 안(링크를 푼 실제 경로)만 올립니다. 결과를 쓰기 전에 매니페스트를 다시 읽어,
+         *          올리는 동안 동의를 거둬 보낼 줄에서 빠진 묶음은 그 상태를 덮어쓰지 않습니다.
          */
         static uint32 runReporter( const AbsolutePath& reportsFolder, IUploader<CrashReportPayload>& uploader );
 

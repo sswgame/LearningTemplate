@@ -149,8 +149,24 @@ namespace sw
                 VectorUtil::sort( outListFolder );
             }
 
-            /** @brief 그 세션의 로그(`*_<세션>.txt`)를 이름 순으로 이어 끝 @p maxBytes 만 남깁니다. */
-            /** @brief 세션의 로그 — 고정 이름(@p fixedLogPath, 크래시 컨텍스트의 `LogFile`)이면 그 파일, 아니면 크래시 폴더의 `*_<세션>.txt` 를 시간 순으로 잇는다. */
+            /** @brief 묶음이 담는 로그 파일 이름입니다. */
+            static constexpr const utf8* kLogFileName = "last.log";
+
+            /** @brief 묶음 폴더가 담을 수 있는 파일 이름(묶기가 쓰는 이름)이면 true 입니다. 매니페스트의 `files[].name` 은 이 이름만 받는다. */
+            [[nodiscard]] static bool isReportFileName( string_view name )
+            {
+                for ( const CrashFileKind& kind : kArrCrashFile )
+                {
+                    if ( StringUtil::equals( name, kind._pReportFileName ) )
+                        return true;
+                }
+                return StringUtil::equals( name, kLogFileName );
+            }
+
+            /**
+             * @brief 세션의 로그 — 고정 이름(@p fixedLogPath, 크래시 컨텍스트의 `LogFile`)이면 그 파일, 아니면 크래시 폴더의 `*_<세션>.txt` 를 이름 순으로 이어 끝 @p maxBytes 만 남긴다.
+             * @details 폴더 안 링크가 밖 파일을 가리키면 읽지 않는다(읽은 로그는 끝점으로 올라간다).
+             */
             static string collectSessionLog( const AbsolutePath& crashFolder, string_view sessionID, const AbsolutePath& fixedLogPath, uint64 maxBytes )
             {
                 vector<AbsolutePath> listFile;
@@ -166,7 +182,8 @@ namespace sw
                 for ( const AbsolutePath& path : listFile )
                 {
                     const string name{ PathText::getFileNamePart( path.str() ) };
-                    if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false )
+                    if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false ||
+                         FileUtil::isPathUnderFolder( crashFolder, path ) == false )
                         continue;
                     log += readText( path );
                 }
@@ -274,8 +291,14 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> reportName;
         reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
         const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
-        if ( FileUtil::isFolder( reportFolder ) || FileUtil::ensureFolderExists( reportFolder ).has_value() == false )
+        // 묶음은 매니페스트를 쓰고서야 끝난다. 매니페스트 없이 남은 폴더는 원본이 그대로라 다시 묶는다.
+        if ( FileUtil::exists( reportFolder.join( kManifestFileName ) ) || FileUtil::ensureFolderExists( reportFolder ).has_value() == false )
             return false;
+        if ( FileUtil::isPathUnderFolder( _crashFolder, contextPath ) == false )
+        {
+            SW_LOG_WARNING_ID( "CrashReport.ContextOutsideCrashFolder", "Crash report: '%#' resolves outside '%#' - not bundled", contextPath.str(), _crashFolder.str() );
+            return false;
+        }
 
         JSONDocument    manifest;
         const JSONValue root = manifest.makeObject();
@@ -295,13 +318,30 @@ namespace sw
         Internal::readContextInto( contextText, context );
         // 자주 보는 칸은 맨 위에 — 받는 쪽 목록 화면이 컨텍스트를 풀지 않고 보인다.
         // 값을 먼저 꺼낸다 — 루트에 칸을 더하면 루트의 멤버 저장소가 옮겨 가 앞서 받은 핸들(context)이 낡는다.
-        const string       reason       = context.get( "reason" ).asString();
-        const string       buildID      = context.get( "BuildID" ).asString();
-        const string       build        = context.get( "Build" ).asString();
-        const string       platform     = context.get( "Platform" ).asString();
-        const string       rhi          = context.get( "RHI" ).asString();
-        const string       gpu          = context.get( "GPU" ).asString();
-        const AbsolutePath fixedLogPath = FileUtil::toDiskPath( context.get( CrashContextTable::kLogFileKey ).asString() );
+        const string reason      = context.get( "reason" ).asString();
+        const string buildID     = context.get( "BuildID" ).asString();
+        const string build       = context.get( "Build" ).asString();
+        const string platform    = context.get( "Platform" ).asString();
+        const string rhi         = context.get( "RHI" ).asString();
+        const string gpu         = context.get( "GPU" ).asString();
+        const string logFileText = context.get( CrashContextTable::kLogFileKey ).asString();
+        // 컨텍스트 파일은 지난 실행이 쓴 글이라 `LogFile` 이 아무 파일이나 가리킬 수 있다. 크래시(로그) 폴더 아래 파일만 읽어 올린다.
+        AbsolutePath fixedLogPath;
+        bool         bCarryLog = true;
+        if ( logFileText.empty() == false )
+        {
+            const optional<AbsolutePath> logFile = AbsolutePath::tryMake( logFileText );
+            bCarryLog                            = logFile.has_value() && FileUtil::isPathUnderFolder( _crashFolder, *logFile );
+            if ( bCarryLog )
+            {
+                fixedLogPath = *logFile;
+            }
+            else
+            {
+                SW_LOG_WARNING_ID( "CrashReport.LogFileOutsideCrashFolder", "Crash report: the log file '%#' of session %# is not under '%#' - the bundle carries no log", logFileText,
+                                   sessionID, _crashFolder.str() );
+            }
+        }
         root.set( "reason" ).setString( reason );
         root.set( "buildID" ).setString( buildID );
         root.set( "build" ).setString( build );
@@ -315,15 +355,22 @@ namespace sw
         system.set( "logicalCores" ).setUint( hardware._logicalCoreCount );
         system.set( "memoryMb" ).setUint( hardware._systemMemoryMb );
 
-        // 크래시 파일은 묶음으로 옮긴다(다시 묶지 않게). 로그는 복사한다 — 로그 폴더의 것은 로그 정리가 맡는다.
+        // 크래시 파일은 묶음에 복사하고, 원본은 매니페스트를 쓴 뒤에 지운다(다시 묶지 않게). 먼저 지우면 매니페스트 쓰기가 질 때 크래시가 사라진다.
+        // 로그는 복사만 한다. 로그 폴더의 것은 로그 정리가 맡는다.
         const JSONValue files = root.set( "files" );
         files.setArray();
-        uint32 breadcrumbCount = 0;
+        uint32               breadcrumbCount = 0;
+        vector<AbsolutePath> listCopiedSource;
         for ( const Internal::CrashFileKind& kind : Internal::kArrCrashFile )
         {
             const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, kind._pExtension );
             if ( FileUtil::exists( source ) == false )
                 continue;
+            if ( FileUtil::isPathUnderFolder( _crashFolder, source ) == false )
+            {
+                SW_LOG_WARNING_ID( "CrashReport.CrashFileOutsideCrashFolder", "Crash report: '%#' resolves outside '%#' - not bundled", source.str(), _crashFolder.str() );
+                continue;
+            }
             const AbsolutePath target = reportFolder.join( kind._pReportFileName );
             if ( FileUtil::copyFile( source, target ).has_value() == false )
             {
@@ -332,7 +379,7 @@ namespace sw
             }
             if ( StringUtil::equals( kind._pExtension, "breadcrumbs.txt" ) )
                 breadcrumbCount = StringUtil::countChar( Internal::readText( target ), '\n' );
-            (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다 — 사본은 이미 묶음에 있다
+            listCopiedSource.push_back( source );
             const JSONValue entry = files.pushBack();
             entry.setObject();
             entry.set( "name" ).setString( kind._pReportFileName );
@@ -344,12 +391,12 @@ namespace sw
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );
             entry.set( "bytes" ).setUint( byteCount );
         }
-        const string log = Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes );
-        if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( "last.log" ), log ).has_value() )
+        const string log = bCarryLog ? Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes ) : string{};
+        if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( Internal::kLogFileName ), log ).has_value() )
         {
             const JSONValue entry = files.pushBack();
             entry.setObject();
-            entry.set( "name" ).setString( "last.log" );
+            entry.set( "name" ).setString( Internal::kLogFileName );
             entry.set( "bytes" ).setUint( log.size() );
         }
         root.set( "breadcrumbCount" ).setUint( breadcrumbCount );
@@ -364,6 +411,10 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", reportFolder.c_str() );
             return false;
+        }
+        for ( const AbsolutePath& source : listCopiedSource )
+        {
+            (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다. 사본과 매니페스트는 이미 묶음에 있다
         }
         SW_LOG_INFO_ID( "CrashReport.CrashReportBundledSession", "Crash report: bundled session %# (%#) into '%#' - %#", sessionID, reason.c_str(), reportFolder.c_str(),
                         toString( state ) );
@@ -499,6 +550,11 @@ namespace sw
         uint32 sentCount = 0;
         for ( const AbsolutePath& folder : listFolder )
         {
+            if ( FileUtil::isPathUnderFolder( reportsFolder, folder ) == false )
+            {
+                SW_LOG_WARNING_ID( "CrashReport.ReportOutsideReportsFolder", "Crash report: '%#' resolves outside '%#' - not sent", folder.str(), reportsFolder.str() );
+                continue;
+            }
             JSONDocument manifest;
             if ( Internal::loadManifest( folder, manifest ) == false || Internal::getState( manifest ) != CrashReportState::Queued )
                 continue;
@@ -516,27 +572,44 @@ namespace sw
                                  manifestText.error().detail() );
                 continue;
             }
-            report._manifest      = std::move( *manifestText );
-            const JSONValue files = root.get( "files" );
-            for ( size_t index = 0; index < files.size(); ++index )
+            report._manifest = std::move( *manifestText );
+            // 매니페스트는 디스크의 글이다. 묶기가 쓰는 이름만 받고, 링크를 푼 실제 경로도 묶음 폴더 안이어야 읽어 올린다.
+            const JSONValue files       = root.get( "files" );
+            bool            bFilesValid = true;
+            for ( size_t index = 0; index < files.size() && bFilesValid; ++index )
             {
-                report._listFilePath.push_back( folder.join( files.at( index ).get( "name" ).asString() ) );
+                const string       name = files.at( index ).get( "name" ).asString();
+                const AbsolutePath path = folder.join( name );
+                bFilesValid             = Internal::isReportFileName( name ) && FileUtil::isPathUnderFolder( folder, path );
+                if ( bFilesValid )
+                    report._listFilePath.push_back( path );
+                else
+                    SW_LOG_ERROR_ID( "CrashReport.ManifestFileRejected", "Crash report manifest in %# lists '%#', which is not a bundle file inside the folder - not sent", folder.str(), name );
             }
+            if ( bFilesValid == false )
+                continue;
             const TelemetryUploadResult result = uploader.upload( report );
             if ( result == TelemetryUploadResult::Kept )
                 continue; // 보내지 않은 업로더(기본)는 시도가 아니다 — 시도 수를 쓰면 끝점을 나중에 정해도 묶음이 상한에 걸려 영영 못 간다. 매니페스트도 쓰지 않아 같은 묶음을 올리는 다른 프로세스와 겹쳐 쓰지 않는다
+            // 올리는 동안 게임 프로세스가 동의를 거뒀으면(`applyConsentToExisting` 이 Local 로 썼다) 그 결정을 결과로 덮어쓰지 않는다.
+            JSONDocument latest;
+            if ( Internal::loadManifest( folder, latest ) == false || Internal::getState( latest ) != CrashReportState::Queued )
+            {
+                SW_LOG_INFO_ID( "CrashReport.StateChangedDuringUpload", "Crash report in %# left the upload queue while it was being sent - the manifest keeps the new state", folder.str() );
+                continue;
+            }
             if ( result == TelemetryUploadResult::Sent )
             {
-                Internal::setState( manifest, CrashReportState::Sent );
-                // 받는 쪽이 덤프를 가졌다 — 큰 파일만 지우고 매니페스트 · 글 파일은 "무엇을 보냈나" 로 남긴다.
-                (void)FileUtil::removeFile( folder.join( "crash.dmp" ) );
+                Internal::setState( latest, CrashReportState::Sent );
+                // 받는 쪽이 덤프를 가졌다. 큰 파일만 지우고 매니페스트 · 글 파일은 "무엇을 보냈나" 로 남긴다.
+                // 매니페스트를 Sent 로 쓴 뒤에만 지운다 — 못 쓰면 다음 보내기가 덤프째 다시 보낸다(최소 한 번 전송).
+                if ( Internal::saveManifest( folder, latest ) )
+                    (void)FileUtil::removeFile( folder.join( "crash.dmp" ) );
                 ++sentCount;
+                continue;
             }
-            else
-            {
-                root.set( "attempts" ).setUint( attempts + 1 );
-            }
-            (void)Internal::saveManifest( folder, manifest ); // 못 쓰면 옛 상태로 남아 다음 보내기가 다시 시도한다(최소 한 번 전송)
+            latest.getRoot().set( "attempts" ).setUint( attempts + 1 );
+            (void)Internal::saveManifest( folder, latest ); // 못 쓰면 옛 시도 수로 남아 다음 보내기가 다시 시도한다
         }
         return sentCount;
     }
