@@ -3,6 +3,7 @@
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -151,7 +152,7 @@ namespace sw
         const string_view prefix{ WebSocketProtocol::kRequestPrefix };
         if ( connection._mode == ConnectionMode::Sniff )
         {
-            const size_t compared = received.size() < prefix.size() ? received.size() : prefix.size();
+            const size_t compared = MathUtil::min( received.size(), prefix.size() );
             if ( received.substr( 0, compared ) != prefix.substr( 0, compared ) )
             {
                 // 원시 스트림 — 쌓아 둔 보내기를 먼저 흘리고(위 층이 보낸 순서) 받은 바이트를 그대로 올린다.

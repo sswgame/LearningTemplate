@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -25,7 +26,7 @@ namespace sw
     void NetSlotTable::reset( int32 slotCount )
     {
         _listSlot.clear();
-        _listSlot.resize( static_cast<size_t>( slotCount > 0 ? slotCount : 0 ) );
+        _listSlot.resize( static_cast<size_t>( MathUtil::max( slotCount, 0 ) ) );
         _mapSlotByToken.clear();
         _mapSlotByAddress.clear();
         _mapSlotByAddress.reserve( _listSlot.size() * 2 );
@@ -111,7 +112,7 @@ namespace sw
         MonotonicNanoseconds nextDueTime = MonotonicNanoseconds::max();
         for ( const NetLiveSlot& live : _listLiveSlot )
         {
-            nextDueTime = live._dueTime < nextDueTime ? live._dueTime : nextDueTime;
+            nextDueTime = MathUtil::min( live._dueTime, nextDueTime );
         }
         return nextDueTime;
     }

@@ -2,6 +2,7 @@
 
 #include "Core/Task/TaskNode.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 namespace sw
@@ -9,7 +10,7 @@ namespace sw
     void InlineSuccessorList::clearAndRelease()
     {
         lock();
-        const uint32 inlineCount = _count < kInlineCapacity ? _count : kInlineCapacity;
+        const uint32 inlineCount = MathUtil::min<uint32>( _count, kInlineCapacity );
         for ( uint32 index = 0; index < inlineCount; ++index )
         {
             if ( _arrInlineNode[index] != nullptr )

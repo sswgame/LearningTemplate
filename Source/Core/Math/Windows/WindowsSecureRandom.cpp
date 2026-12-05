@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -15,7 +16,7 @@ namespace sw
         constexpr size_t kMaxChunk = 0xFFFFFFFFu; // BCryptGenRandom 은 길이를 ULONG 으로 받는다
         while ( byteCount > 0 )
         {
-            const size_t   chunk  = byteCount < kMaxChunk ? byteCount : kMaxChunk;
+            const size_t   chunk  = MathUtil::min( byteCount, kMaxChunk );
             const NTSTATUS status = BCryptGenRandom( nullptr, pOutBytes, static_cast<ULONG>( chunk ), BCRYPT_USE_SYSTEM_PREFERRED_RNG );
             if ( BCRYPT_SUCCESS( status ) == false )
                 SW_LOW_LEVEL_FATAL( "BCryptGenRandom failed (NTSTATUS 0x%08x) - no OS randomness, refusing a predictable value", static_cast<uint32>( status ) );

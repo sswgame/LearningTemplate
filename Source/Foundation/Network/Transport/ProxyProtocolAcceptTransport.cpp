@@ -3,6 +3,7 @@
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -36,7 +37,7 @@ namespace sw
         if ( pData == nullptr || size < 0 )
             return ProxyHeaderResult::Invalid;
         // 서명은 받은 만큼만 먼저 본다 — 머리가 아닌 스트림을 끝까지 기다리지 않고 바로 거절한다
-        const int32 signatureSeen = size < kSignatureSize ? size : kSignatureSize;
+        const int32 signatureSeen = MathUtil::min<int32>( size, kSignatureSize );
         for ( int32 index = 0; index < signatureSeen; ++index )
         {
             if ( pData[index] != static_cast<uint8>( Internal::kSignature[static_cast<size_t>( index )] ) )

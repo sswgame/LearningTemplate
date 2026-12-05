@@ -26,8 +26,7 @@ namespace sw
             /** @brief 통계 값 하나(`float32`)를 표본 쪽으로 @p factor 만큼 옮깁니다. 계산은 `float64` 로 합니다. */
             static float32 smoothTowards( float32 current, float64 sample, float64 factor )
             {
-                const float64 value = static_cast<float64>( current );
-                return static_cast<float32>( value + ( sample - value ) * factor );
+                return static_cast<float32>( MathUtil::lerpDelta( static_cast<float64>( current ), sample, factor ) );
             }
             static constexpr int32    kMessageCountMax = 255;
             static constexpr Duration kMinLostAge      = Duration::fromMilliseconds( 500 ); ///< 확인이 이보다 늦으면 잃은 것으로 센다. 유지 간격(0.25초)보다 길게 잡는다(답을 잃으면 다음 교환의 ack 비트가 확인한다).

@@ -3,6 +3,7 @@
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
@@ -82,7 +83,7 @@ namespace sw
         {
             NetDatagramView arrValid[PlatformSocketUtil::kMaxBatch];
             int32           validCount = 0;
-            const int32     last       = first + PlatformSocketUtil::kMaxBatch < count ? first + PlatformSocketUtil::kMaxBatch : count;
+            const int32     last       = MathUtil::min<int32>( first + PlatformSocketUtil::kMaxBatch, count );
             for ( int32 index = first; index < last; ++index )
             {
                 if ( pViews[index]._size <= 0 || pViews[index]._size > kNetMaxPacketSize )
@@ -100,7 +101,7 @@ namespace sw
     {
         if ( isOpen() == false || maxCount <= 0 )
             return 0;
-        const int32 batchCount = maxCount < PlatformSocketUtil::kMaxBatch ? maxCount : PlatformSocketUtil::kMaxBatch;
+        const int32 batchCount = MathUtil::min<int32>( maxCount, PlatformSocketUtil::kMaxBatch );
         // 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다(단건 `receive` 와 같다). 걸러 내고 남으면 앞으로 모은다.
         // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `secureZero` 다.
         for ( int32 attempt = 0; attempt < 4; ++attempt )
@@ -112,7 +113,7 @@ namespace sw
                 arrEntry[index]._bufferSize = kNetMaxPacketSize + 1;
             }
             const int32 receivedCount = PlatformSocketUtil::receiveBatch( _socketHandle, arrEntry, batchCount );
-            const int32 writtenCount  = receivedCount > 0 ? receivedCount : 0;
+            const int32 writtenCount  = MathUtil::max( receivedCount, 0 );
             for ( int32 index = writtenCount; index < batchCount; ++index )
             {
                 pOut[index]._buffer.commitWrite( 0 );

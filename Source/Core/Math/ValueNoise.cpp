@@ -87,9 +87,9 @@ namespace sw
         const float32 v10     = hashLattice( cellX + 1, cellZ, seed );
         const float32 v01     = hashLattice( cellX, cellZ + 1, seed );
         const float32 v11     = hashLattice( cellX + 1, cellZ + 1, seed );
-        const float32 rowNear = v00 + ( v10 - v00 ) * tx;
-        const float32 rowFar  = v01 + ( v11 - v01 ) * tx;
-        return rowNear + ( rowFar - rowNear ) * tz;
+        const float32 rowNear = MathUtil::lerpDelta( v00, v10, tx );
+        const float32 rowFar  = MathUtil::lerpDelta( v01, v11, tx );
+        return MathUtil::lerpDelta( rowNear, rowFar, tz );
     }
 
     float32 ValueNoise::sampleFractal( float32 x, float32 z, uint32 seed, int32 octaveCount )
@@ -117,7 +117,7 @@ namespace sw
         const float32 valueA = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index ) ) );
         const float32 valueB = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index + 1 ) ) );
         const float32 weight = MathUtil::smoothstep( 0.0f, 1.0f, ratio );
-        return ( valueA + ( valueB - valueA ) * weight ) * 2.0f - 1.0f;
+        return MathUtil::lerpDelta( valueA, valueB, weight ) * 2.0f - 1.0f;
     }
 
     float32 ValueNoise::sampleValue3D( const float3& point, uint32 seed )

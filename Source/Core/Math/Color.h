@@ -90,7 +90,7 @@ namespace sw
         /** @brief 채널마다 @p from 에서 @p to 로 @p t 만큼 섞은 색입니다(t 는 자르지 않는다). */
         [[nodiscard]] static constexpr Color lerp( const Color& from, const Color& to, const float32 t ) noexcept
         {
-            return Color{ from._r + ( to._r - from._r ) * t, from._g + ( to._g - from._g ) * t, from._b + ( to._b - from._b ) * t, from._a + ( to._a - from._a ) * t };
+            return Color{ MathUtil::lerpDelta( from._r, to._r, t ), MathUtil::lerpDelta( from._g, to._g, t ), MathUtil::lerpDelta( from._b, to._b, t ), MathUtil::lerpDelta( from._a, to._a, t ) };
         }
         /** @brief RGB 를 @p factor 배한 색입니다(알파는 그대로). 1 보다 작으면 어둡고 크면 밝습니다. */
         [[nodiscard]] constexpr Color scaleBrightness( const float32 factor ) const noexcept { return Color{ _r * factor, _g * factor, _b * factor, _a }; }
@@ -176,7 +176,7 @@ namespace sw
         /** @brief 채널마다 적은 값끼리 섞습니다(값 트랙 · 보간이 쓴다, 유니티 `Color.Lerp` 와 같다). */
         [[nodiscard]] static constexpr SRGBColor lerp( const SRGBColor& from, const SRGBColor& to, const float32 t ) noexcept
         {
-            return SRGBColor{ from._r + ( to._r - from._r ) * t, from._g + ( to._g - from._g ) * t, from._b + ( to._b - from._b ) * t, from._a + ( to._a - from._a ) * t };
+            return SRGBColor{ MathUtil::lerpDelta( from._r, to._r, t ), MathUtil::lerpDelta( from._g, to._g, t ), MathUtil::lerpDelta( from._b, to._b, t ), MathUtil::lerpDelta( from._a, to._a, t ) };
         }
 
         constexpr bool operator==( const SRGBColor& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
