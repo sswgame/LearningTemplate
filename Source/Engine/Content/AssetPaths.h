@@ -14,7 +14,7 @@
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 도메인을 떼면 `onDiskDomainUnmounted` 를 알리고, 합성 기록(`AssetComposition`, 직렬화 층)은
  *     같은 주인(`ContentRootSubsystem`)이 이 알림에 묶어 그 도메인의 기록을 지운다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가
- *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentFolderComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
+ *     객체로 가진다 — 여기서도 상태 없는 규칙(`isAssetIDChar` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -64,12 +64,6 @@ namespace sw
          *          목록을 끝까지 읽지 못하면(빠진 팩을 모른 채 넘어간다) 이유를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectGamePackDomains( const AbsolutePath& contentRoot, vector<string>& outListDomain );
-
-        /**
-         * @brief 에셋 id 에 `..` 성분이 있으면 true 입니다. 콘텐츠 루트 밖으로 나가는 id 입니다.
-         * @details `findLooseFile` 과 `AssetIO` 의 읽기가 이런 id 를 해석하지 않는 기준 하나다.
-         */
-        static bool hasParentFolderComponent( string_view path );
 
         /**
          * @brief @p ch 가 에셋 id 에 오는 글자(`[a-z0-9_.-/]`, 대소문자 무시)면 true 입니다. 에셋 id 의 문자 집합은 여기 하나다.

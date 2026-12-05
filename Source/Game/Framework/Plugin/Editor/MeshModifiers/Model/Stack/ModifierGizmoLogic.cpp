@@ -7,6 +7,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include <cmath>
 
@@ -16,34 +17,6 @@ namespace sw::editor
     {
         struct ModifierGizmoLogicInternal
         {
-            static utf8 toLower( utf8 value )
-            {
-                return ( 'A' <= value && value <= 'Z' ) ? static_cast<utf8>( value - 'A' + 'a' ) : value;
-            }
-
-            /** @brief 대소문자를 무시하고 @p text 안에 @p word 가 있는지 봅니다. */
-            static bool containsIgnoreCase( string_view text, string_view word )
-            {
-                if ( word.empty() || text.size() < word.size() )
-                    return false;
-                for ( size_t start = 0; start + word.size() <= text.size(); ++start )
-                {
-                    size_t matched = 0;
-                    while ( matched < word.size() && toLower( text[start + matched] ) == toLower( word[matched] ) )
-                    {
-                        ++matched;
-                    }
-                    if ( matched == word.size() )
-                        return true;
-                }
-                return false;
-            }
-
-            static bool equalsIgnoreCase( string_view text, string_view word )
-            {
-                return text.size() == word.size() && containsIgnoreCase( text, word );
-            }
-
             /** @brief 낱말 표의 한 줄입니다. 힌트에서 찾을 낱말과 이름 규칙이 같다. */
             struct RangeWord
             {
@@ -274,7 +247,7 @@ namespace sw::editor
         {
             for ( const Internal::RangeWord& word : Internal::kArrRangeWord )
             {
-                if ( Internal::containsIgnoreCase( def._pHint, word._pWord ) )
+                if ( StringUtil::contains( def._pHint, word._pWord, TextCase::IgnoreCase ) )
                     return Internal::isKindAccepted( word._kind, def._kind ) ? word._kind : ModifierRangeKind::None;
             }
         }
@@ -282,7 +255,7 @@ namespace sw::editor
             return ModifierRangeKind::None;
         for ( const Internal::RangeWord& word : Internal::kArrRangeWord )
         {
-            if ( Internal::equalsIgnoreCase( def._pName, word._pWord ) )
+            if ( StringUtil::equals( def._pName, word._pWord, TextCase::IgnoreCase ) )
                 return Internal::isKindAccepted( word._kind, def._kind ) ? word._kind : ModifierRangeKind::None;
         }
         return ModifierRangeKind::None;

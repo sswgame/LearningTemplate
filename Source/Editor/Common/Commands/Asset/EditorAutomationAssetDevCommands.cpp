@@ -139,7 +139,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -175,7 +175,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
-                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentFolderComponent( id ) == false; };
+                { return StringUtil::startsWith( id, scratchPrefix ) && PathText::hasParentComponent( id ) == false; };
                 if ( listArgument.size() != 2 || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -217,7 +217,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
@@ -295,7 +295,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -338,7 +338,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
-                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentFolderComponent( id ) == false; };
+                { return StringUtil::startsWith( id, scratchPrefix ) && PathText::hasParentComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );

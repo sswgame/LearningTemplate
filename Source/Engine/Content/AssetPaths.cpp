@@ -571,30 +571,9 @@ namespace sw
         return _pState->_cookSessionDepth.load( std::memory_order_acquire ) > 0;
     }
 
-    /**
-     * @brief 상대 id 에 `..` 성분이 있으면 true 입니다 — 콘텐츠 루트 밖으로 나가는 id 입니다.
-     * @details 거르지 않으면 `engine/../../x` 같은 id 가 도메인 루트에 붙어 루트 밖 파일을 읽는다(언리얼은 경로를 가상
-     *          경로 · 팩 마운트 지점 안으로 가둔다). 저장소의 데이터 · 코드에는 `..` 를 쓰는 id 가 없다.
-     */
-    bool AssetPaths::hasParentFolderComponent( string_view path )
-    {
-        size_t start{ 0 };
-        while ( start <= path.size() )
-        {
-            size_t end = path.find_first_of( "/\\", start );
-            if ( end == string_view::npos )
-                end = path.size();
-            if ( path.substr( start, end - start ) == ".." )
-                return true;
-            start = end + 1;
-        }
-        return false;
-    }
-
     bool AssetPaths::isAssetIDChar( utf8 ch )
     {
-        const utf8 lower = StringUtil::toLowerChar( ch );
-        return ( 'a' <= lower && lower <= 'z' ) || ( '0' <= lower && lower <= '9' ) || lower == '_' || lower == '.' || lower == '/' || lower == '-';
+        return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, "./-" );
     }
 
     bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
@@ -692,7 +671,7 @@ namespace sw
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
         // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
-        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || hasParentFolderComponent( assetID ) )
+        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || PathText::hasParentComponent( assetID ) )
             return nullopt;
 
         State& state = *_pState;
@@ -728,7 +707,7 @@ namespace sw
     void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
         outListFolder.clear();
-        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || hasParentFolderComponent( folderID ) )
+        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || PathText::hasParentComponent( folderID ) )
             return;
         State&       state       = *_pState;
         const string lowerFolder = PathText::normalizePath( folderID ).str();

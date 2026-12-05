@@ -208,13 +208,8 @@ namespace sw
 
         // `.` · `..` 를 글로 정리한다(`realpath` 와 달리 파일이 없어도 된다). 링크는 풀지 않는다.
         string result;
-        size_t begin = 0;
-        while ( begin <= native.size() )
+        PathRules::forEachComponent( native, [&result]( string_view part )
         {
-            size_t end = native.find( '/', begin );
-            if ( end == string::npos )
-                end = native.size();
-            const string_view part{ native.data() + begin, end - begin };
             if ( part == ".." )
             {
                 const size_t slash = result.rfind( '/' );
@@ -226,8 +221,7 @@ namespace sw
                 result.push_back( '/' );
                 result.append( part.data(), part.size() );
             }
-            begin = end + 1;
-        }
+        } );
         outResult = result.empty() ? string( "/" ) : result;
         return true;
     }

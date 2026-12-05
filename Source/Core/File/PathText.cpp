@@ -101,14 +101,7 @@ namespace sw
 
     bool PathText::isAbsolutePath( string_view path )
     {
-        if ( path.empty() )
-            return false;
-
-        const bool bHasDriveLetterPrefix = path.size() >= 2 && ( ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' ) ) && path[1] == ':';
-        if ( bHasDriveLetterPrefix )
-            return true;
-
-        return path[0] == '/' || path[0] == '\\';
+        return PathRules::hasDrivePrefix( path ) || ( path.empty() == false && PathRules::isSeparator( path[0] ) );
     }
 
     PathKey PathText::normalizePath( string_view path )
@@ -164,7 +157,7 @@ namespace sw
             return normalizeSeparators( r );
 
         string_view rel = relative;
-        while ( rel.empty() == false && ( rel.front() == '/' || rel.front() == '\\' ) )
+        while ( rel.empty() == false && PathRules::isSeparator( rel.front() ) )
         {
             rel.remove_prefix( 1 );
         }
@@ -191,17 +184,13 @@ namespace sw
 
     bool PathText::hasParentComponent( string_view path )
     {
-        size_t start = 0;
-        while ( start <= path.size() )
+        bool bFound = false;
+        PathRules::forEachComponent( path, [&bFound]( string_view component )
         {
-            size_t end = path.find_first_of( "/\\", start );
-            if ( end == string_view::npos )
-                end = path.size();
-            if ( path.substr( start, end - start ) == ".." )
-                return true;
-            start = end + 1;
-        }
-        return false;
+            bFound = component == "..";
+            return bFound == false;
+        } );
+        return bFound;
     }
 
     bool PathText::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
@@ -211,7 +200,7 @@ namespace sw
         // 비교용 글은 구분자 · 대소문자만 접어 원래 글과 길이가 같다. 아래 부분은 원래 철자로 돌려준다.
         // 남은 루트(`/` · `C:/`)는 구분자로 끝나 그 뒤가 곧 아래 부분이다. 그 밖의 루트는 사이 구분자 하나를 건너뛴다.
         const string_view rootText               = PathRules::trimTrailingSlashes( root );
-        const bool        bRootEndsWithSeparator = rootText.back() == '/' || rootText.back() == '\\';
+        const bool        bRootEndsWithSeparator = PathRules::isSeparator( rootText.back() );
         outRelative                              = normalizeSeparators( path.substr( rootText.size() + ( bRootEndsWithSeparator ? 0 : 1 ) ) );
         return true;
     }

@@ -339,41 +339,10 @@ namespace sw
                 vector<uint8>  _listFolder; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
             };
 
-            /** @brief 경로를 구간으로 나눕니다(빈 구간 제외). 글을 가리키는 뷰라 @p path 가 살아 있는 동안만 유효합니다. */
-            static vector<string_view> splitComponents( const string& path )
-            {
-                vector<string_view> listComponent;
-                size_t              begin = 0;
-                while ( begin < path.size() )
-                {
-                    size_t end = path.find( '/', begin );
-                    if ( end == string::npos )
-                        end = path.size();
-                    if ( end > begin )
-                        listComponent.push_back( string_view{ path.data() + begin, end - begin } );
-                    begin = end + 1;
-                }
-                return listComponent;
-            }
-
             /** @brief 두 경로 구간이 같은지입니다(Windows 는 대소문자 무시 — 영문자만 접는다). */
             static bool isSameComponent( string_view left, string_view right )
             {
-                if ( left.size() != right.size() )
-                    return false;
-                for ( size_t index = 0; index < left.size(); ++index )
-                {
-                    if ( PlatformFileSystem::kPathsAreCaseInsensitive )
-                    {
-                        if ( StringUtil::toLowerChar( left[index] ) != StringUtil::toLowerChar( right[index] ) )
-                            return false;
-                    }
-                    else if ( left[index] != right[index] )
-                    {
-                        return false;
-                    }
-                }
-                return true;
+                return StringUtil::equals( left, right, PlatformFileSystem::kPathsAreCaseInsensitive ? TextCase::IgnoreCase : TextCase::Exact );
             }
 
             /** @brief 폴더 하나와 그 아래를 만듭니다. 이 호출이 하나라도 만들었으면 true 입니다(이미 있거나 다른 스레드가 먼저 만들었으면 false). */
@@ -774,8 +743,8 @@ namespace sw
         string absolutePath;
         if ( PlatformFileSystem::makeAbsolute( rootDir.str(), absoluteRoot ) == false || PlatformFileSystem::makeAbsolute( path.str(), absolutePath ) == false )
             return false;
-        const vector<string_view> listRoot = FileUtilInternal::splitComponents( absoluteRoot );
-        const vector<string_view> listPath = FileUtilInternal::splitComponents( absolutePath );
+        const vector<string_view> listRoot = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
+        const vector<string_view> listPath = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
 
         size_t commonCount = 0;
         while ( commonCount < listRoot.size() && commonCount < listPath.size() && FileUtilInternal::isSameComponent( listRoot[commonCount], listPath[commonCount] ) )

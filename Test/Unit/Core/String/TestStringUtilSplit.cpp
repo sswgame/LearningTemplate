@@ -88,6 +88,24 @@ SW_TEST_CASE( StringUtilSplitTest, ForEachTokenSkipsEmptyTokensAndStops )
     SW_EXPECT_EQUAL( 2u, count );
 }
 
+SW_TEST_CASE( StringUtilSplitTest, TakeTokenKeepsTrailingEmptyTokenAndHonorsQuotes )
+{
+    size_t      cursor = 0;
+    string_view token;
+    SW_REQUIRE_TRUE( StringUtil::takeToken( "a,", cursor, ",", {}, token ) );
+    SW_EXPECT_TRUE( token == "a" );
+    SW_REQUIRE_TRUE( StringUtil::takeToken( "a,", cursor, ",", {}, token ) );
+    SW_EXPECT_TRUE( token.empty() ); // 구분자 뒤의 빈 토큰도 토큰이다(`split` 과 같다)
+    SW_EXPECT_FALSE( StringUtil::takeToken( "a,", cursor, ",", {}, token ) );
+
+    vector<string> listToken;
+    StringUtil::forEachToken( R"( x , "y, z" ,, )", ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"' }, [&]( string_view value )
+    { listToken.push_back( string( value ) ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listToken.size() );
+    SW_EXPECT_TRUE( listToken[0] == "x" );
+    SW_EXPECT_TRUE( listToken[1] == "\"y, z\"" );
+}
+
 SW_TEST_CASE( StringUtilSplitTest, ParseExactFloatsRequiresExactCountOfNumbers )
 {
     float32 arrValue[3]{ 9.0f, 9.0f, 9.0f };

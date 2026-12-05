@@ -6,9 +6,11 @@
  *          로그 · 디스크를 쓰지 않는 순수 함수다. 언리얼 `FPaths` 의 내부 규칙(`GetPath` · `GetExtension`)을 한 곳에 두는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {
@@ -34,7 +36,39 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
+        /** @brief 경로 구분자 글자들입니다(`find_first_of` · 나누기용). */
+        static constexpr string_view kSeparators{ "/\\" };
+
         [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return ch == '/' || ch == '\\'; }
+
+        /** @brief @p path 가 드라이브 표기(`C:`, ASCII 영문자 하나와 `:`)로 시작하는지 봅니다. 뒤가 구분자인지(`C:/` 절대 · `C:foo` 드라이브 상대)는 부르는 쪽이 가른다. */
+        [[nodiscard]] static constexpr bool hasDrivePrefix( string_view path ) noexcept { return path.size() >= 2 && CharUtil::isAlpha( path[0] ) && path[1] == ':'; }
+
+        /**
+         * @brief @p path 를 구분자(`/` · `\`)로 나눈 구간마다 @p callback( string_view component ) 을 부릅니다. 할당하지 않습니다.
+         * @details 빈 구간(`a//b` · 앞뒤 구분자)도 넘긴다 — 정규화 · `..` 판정이 빈 구간을 제 규칙으로 다룬다. 나누기는 `StringUtil::forEachToken` 이고
+         *          콜백이 `bool` 을 돌려주면 false 에서 멈춘다. 언리얼 `FPathViews::IterateComponents` 자리다.
+         */
+        template <typename TCallback>
+        static void forEachComponent( string_view path, TCallback&& callback )
+        {
+            StringUtil::forEachToken( path, kSeparators, StringSplitParams{}, std::forward<TCallback>( callback ) );
+        }
+
+        /**
+         * @brief @p path 의 조상 폴더마다 안쪽부터 @p callback( string_view folder ) 을 부릅니다(`a/b/c.x` → `a/b`, `a`). 할당하지 않습니다.
+         * @details 글 맨 앞 구분자는 조상이 아니다(`/a/b` → `/a` 만). 콜백이 `bool` 을 돌려주면 false 에서 멈춘다. 언리얼 `FPathViews::IterateAncestors` 자리다.
+         *          뒤에서 오르는 걸음이라 앞에서 나누는 `forEachComponent` 위에 두지 않는다.
+         */
+        template <typename TCallback>
+        static void forEachAncestorFolder( string_view path, TCallback&& callback )
+        {
+            for ( size_t separator = path.find_last_of( kSeparators ); separator != string_view::npos && separator > 0; separator = path.find_last_of( kSeparators, separator - 1 ) )
+            {
+                if ( StringUtil::invokeTokenCallback( callback, path.substr( 0, separator ) ) == false )
+                    return;
+            }
+        }
 
         /**
          * @brief @p path 의 뿌리 길이입니다 — `/`(1) · `C:/`(3) · Windows UNC `//서버/`(서버 이름 뒤 구분자까지, 없으면 글 전체). 상대 경로 · `C:foo` 는 0 입니다.
@@ -48,11 +82,10 @@ namespace sw
             const bool bServerRoot = path.size() >= 3 && isSeparator( path[0] ) && isSeparator( path[1] ) && isSeparator( path[2] ) == false;
             if ( bServerRoot )
             {
-                const size_t serverEnd = path.find_first_of( "/\\", 2 );
+                const size_t serverEnd = path.find_first_of( kSeparators, 2 );
                 return serverEnd == string_view::npos ? path.size() : serverEnd + 1;
             }
-            const bool bDriveLetter = ( 'a' <= path[0] && path[0] <= 'z' ) || ( 'A' <= path[0] && path[0] <= 'Z' );
-            if ( bDriveLetter && path.size() >= 3 && path[1] == ':' && isSeparator( path[2] ) )
+            if ( hasDrivePrefix( path ) && path.size() >= 3 && isSeparator( path[2] ) )
                 return 3;
 #endif
             return isSeparator( path[0] ) ? 1 : 0;
@@ -80,7 +113,7 @@ namespace sw
             const string_view trimmed    = trimTrailingSlashes( path );
             if ( trimmed.size() <= rootLength )
                 return string_view::npos; // 뿌리의 부모는 없다 — 위로 오르는 걸음이 빈 글에서 멈춘다
-            const size_t separator = trimmed.find_last_of( "/\\" );
+            const size_t separator = trimmed.find_last_of( kSeparators );
             if ( separator == string_view::npos )
                 return string_view::npos;
             return separator + 1 <= rootLength ? rootLength : separator;
@@ -89,7 +122,7 @@ namespace sw
         /** @brief 파일 이름이 시작하는 자리입니다(마지막 구분자 다음, 없으면 0). */
         [[nodiscard]] static size_t findFileNameStart( string_view path ) noexcept
         {
-            const size_t separator = path.find_last_of( "/\\" );
+            const size_t separator = path.find_last_of( kSeparators );
             return separator == string_view::npos ? 0 : separator + 1;
         }
 
