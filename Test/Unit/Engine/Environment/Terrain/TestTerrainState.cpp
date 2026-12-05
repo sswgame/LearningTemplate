@@ -49,6 +49,31 @@ namespace TerrainStateTestUtil
 } // namespace TerrainStateTestUtil
 
 /**
+ * @brief [TerrainStateTest] 지형 편집 서명은 지운 지형 자리에 같은 세대의 새 지형이 서도 바뀐다(폴리지가 지형을 따라가는 신호, `FoliageTerrainFollowerSubsystem`)
+ * @details 변이: 컴포넌트 주소로 접으면 풀이 같은 칸을 다시 내줄 때 두 서명이 같아 진다.
+ */
+SW_TEST_CASE( TerrainStateTest, EditSignatureSeesAReplacedTerrain )
+{
+    namespace Util = TerrainStateTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = Util::writeFlatHeightfield( domain );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent*               pFirst = Util::addTerrain( manager, "First", heightfieldID );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    const uint64 before = TerrainComponent::computeSceneEditSignature( manager );
+    SW_EXPECT_EQUAL( before, TerrainComponent::computeSceneEditSignature( manager ) ); // 바뀐 것이 없으면 같다
+    const uint32 generation = pFirst->getHeightfieldGeneration();
+
+    manager.destroyComponent( pFirst );
+    manager.processDeferredDestruction();
+    const TerrainComponent* pSecond = Util::addTerrain( manager, "Second", heightfieldID );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_EXPECT_EQUAL( generation, pSecond->getHeightfieldGeneration() );
+    SW_EXPECT_TRUE( before != TerrainComponent::computeSceneEditSignature( manager ) );
+}
+
+/**
  * @brief [TerrainStateTest] 쓴 높이는 상태로 실려 같은 에셋을 다시 읽은 지형에 그대로 돌아온다
  * @details 모듈 리로드 · 백엔드 교체는 씬을 속성으로 복원하고 에셋을 다시 읽으므로, 저장하지 않은 높이는 이 계약으로만 넘어간다.
  *          `ComponentStateCodec::captureObject` 는 `StateIO::writeObject`(= `writeState`)로 쓰고 다시 만든 지형은 `restoreState` 로 받는다.

@@ -89,10 +89,14 @@ namespace sw
         void releaseAll( vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 지금 잡은 반복 소리 수입니다. */
         uint32 getLoopCount() const { return static_cast<uint32>( _mapLoop.size() ); }
+        /** @brief 반복 억제를 위해 기억하는 짝 수입니다(억제 시간 안에 충돌한 짝만 남는다). */
+        uint32 getImpactMemoryCount() const { return static_cast<uint32>( _mapLastImpact.size() ); }
         /** @brief 정책 값입니다. */
         const RigidBodyReactionSettings& getConfig() const { return _config; }
 
     private:
+        /** @brief 억제 시간이 지난 충돌 기억을 지웁니다(`resolve` 머리에서 시각 @p now 로). */
+        void removeExpiredImpacts( float64 now );
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
         void resolveOne( const SurfaceReactionPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
                          const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceKindTable& table, float64 now,
@@ -102,7 +106,7 @@ namespace sw
 
     private:
         RigidBodyReactionSettings                                        _config;
-        unordered_map<SurfaceReactionPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(반복 억제가 지나면 지운다)
+        unordered_map<SurfaceReactionPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(억제 시간이 지나면 `removeExpiredImpacts` 가 지운다)
         unordered_map<SurfaceReactionPairKey, const SurfaceReactionDef*> _mapLoop;       ///< 짝 → 잡은 반복 소리의 줄
     };
 

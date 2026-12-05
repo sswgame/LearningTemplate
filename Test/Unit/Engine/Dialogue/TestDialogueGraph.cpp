@@ -410,6 +410,32 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
 }
 
 /**
+ * @brief [DialogueGraphTest] 핀 번호에 담기지 않는 그래프는 읽기 오류다. 핀 칸보다 많은 선택지는 핀이 없어 고르면 기본 출력으로 떨어지고,
+ *        `kMaxNodeID` 보다 큰 노드 id 는 핀 번호 곱이 넘쳐 다른 노드의 핀이 된다.
+ */
+SW_TEST_CASE( DialogueGraphTest, RejectsChoicesAndNodeIDsThatDoNotFitThePinNumbers )
+{
+    SW_EXPECT_LOG( "Dialogue.ChoiceCount" );
+    SW_EXPECT_LOG( "Dialogue.NodeIDInvalid" );
+    SW_EXPECT_EQUAL( 0, DialogueGraphAsset::encodePin( DialogueGraphAsset::kMaxNodeID + 1, DialogueGraphAsset::kPinOffsetIn ) );
+    SW_EXPECT_EQUAL( DialogueGraphAsset::kMaxNodeID, DialogueGraphAsset::decodePinNodeID( DialogueGraphAsset::encodePin( DialogueGraphAsset::kMaxNodeID, DialogueGraphAsset::kPinScale - 1 ) ) );
+
+    const DialogueGraphAsset valid = makeChoiceGraph();
+    DialogueGraphAsset       asset;
+
+    DialogueGraphAsset tooManyChoices = valid;
+    tooManyChoices._listNode[1]._listChoice.resize( static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ), string{ "선택지" } );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( tooManyChoices.toXML() ) ); // 담기는 마지막 수까지는 읽힌다
+    tooManyChoices._listNode[1]._listChoice.push_back( "넘친 선택지" );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( tooManyChoices.toXML() ) );
+
+    DialogueGraphAsset hugeNodeID  = valid;
+    hugeNodeID._listNode[3]._id    = DialogueGraphAsset::kMaxNodeID + 1;
+    hugeNodeID._listLink[2]._toPin = DialogueGraphAsset::encodePin( 3, DialogueGraphAsset::kPinOffsetIn ); // 링크는 남은 노드로 돌려 id 검사만 지게 한다
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( hugeNodeID.toXML() ) );
+}
+
+/**
  * @brief [DialogueGraphTest] 기다림(대사 · 선택 · 끝) 없는 고리는 읽기 오류다 — Branch 와 Action 만 도는 고리는 러너가 한 프레임 안에서 끝없이 돈다(감사 S-12).
  *        대사가 끼인 고리(되묻기)는 정상 그래프다.
  */

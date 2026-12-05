@@ -220,6 +220,8 @@ namespace sw::editor
 
     void DialogueGraphEditModel::addChoice( DialogueAssetNode& inoutNode, const DocumentEditRecorder& recorder, string_view text )
     {
+        if ( inoutNode._listChoice.size() >= static_cast<size_t>( DialogueGraphAsset::getMaxChoiceCount() ) )
+            return; // 더 넣으면 핀이 없는 선택지가 되고 저장한 파일을 읽기 검증이 거절한다
         inoutNode._listChoice.push_back( string{ text } );
         recorder.notifyEdited( "Edit Dialogue Node" );
     }

@@ -3,6 +3,7 @@
 #include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
@@ -47,6 +48,7 @@ namespace sw
         , _mapWetFeet{}
         , _placedCount{ 0 }
         , _wetPrintCount{ 0 }
+        , _objectRecordCompactThreshold{ kMinObjectRecordCompactThreshold }
     {
     }
 
@@ -55,8 +57,29 @@ namespace sw
         _sceneRecord = SurfaceFootstepRecord{};
         _mapObjectRecord.clear();
         _mapWetFeet.clear();
-        _placedCount   = 0;
-        _wetPrintCount = 0;
+        _placedCount                  = 0;
+        _wetPrintCount                = 0;
+        _objectRecordCompactThreshold = kMinObjectRecordCompactThreshold;
+    }
+
+    void SurfaceFootprintSubsystem::removeVanishedObjects()
+    {
+        // 오브젝트가 사라질 때 빼지 않고 걸음꾼 수가 문턱에 닿으면 몰아 덜어 낸다(`GameObjectManager::recordDerivedSpawn` 과 같은 꼴). 씬 서브시스템에는 오브젝트 소멸 알림이 없다.
+        for ( auto it = _mapObjectRecord.begin(); it != _mapObjectRecord.end(); )
+        {
+            if ( _pManager->findGameObjectByID( it->first ) == nullptr )
+                it = _mapObjectRecord.erase( it );
+            else
+                ++it;
+        }
+        for ( auto it = _mapWetFeet.begin(); it != _mapWetFeet.end(); )
+        {
+            if ( _pManager->findGameObjectByID( it->first ) == nullptr )
+                it = _mapWetFeet.erase( it );
+            else
+                ++it;
+        }
+        _objectRecordCompactThreshold = MathUtil::max( kMinObjectRecordCompactThreshold, _mapObjectRecord.size() * 2 );
     }
 
     const SurfaceReactionDef* SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, float32 yaw, uint64 ownerObjectID )
@@ -74,7 +97,12 @@ namespace sw
         const bool                      bWet       = step._bWet;
         _sceneRecord.note( kind._name, step, bWet );
         if ( ownerObjectID != 0 )
+        {
+            // 지금 걷는 걸음꾼의 기록을 쓰기 전에 덜어 낸다. 걷는 쪽은 살아 있지 않아도(테스트의 맨 id) 이번 기록을 잃지 않는다.
+            if ( _mapObjectRecord.size() >= _objectRecordCompactThreshold )
+                removeVanishedObjects();
             _mapObjectRecord[ownerObjectID].note( kind._name, step, bWet );
+        }
 
         SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
         const uint32            stampedBy = deform.getStampCount();

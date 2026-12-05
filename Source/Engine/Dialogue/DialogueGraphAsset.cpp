@@ -154,9 +154,15 @@ namespace sw
             {
                 bDuplicate = bDuplicate || _listNode[previousIndex]._id == nodeID;
             }
-            if ( nodeID != 0 && bDuplicate == false )
+            if ( nodeID != 0 && nodeID <= kMaxNodeID && bDuplicate == false )
                 continue;
-            context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id of 1 or more (has %#)", nodeIndex, nodeID );
+            context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id from 1 to %# (has %#)", nodeIndex, kMaxNodeID, nodeID );
+        }
+        // 선택지는 핀 오프셋 칸만큼만 담긴다. 넘는 선택지는 핀이 없어 링크를 걸 수 없고, 고르면 기본 출력으로 떨어진다.
+        for ( const DialogueAssetNode& node : _listNode )
+        {
+            if ( node._listChoice.size() > static_cast<size_t>( getMaxChoiceCount() ) )
+                context.addError( "Dialogue.ChoiceCount", "node %# has %# choices; at most %# fit the pin numbers", node._id, node._listChoice.size(), getMaxChoiceCount() );
         }
         for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
         {
@@ -267,9 +273,8 @@ namespace sw
 
     uint32 DialogueGraphAsset::encodePin( uint32 nodeID, uint32 pinOffset )
     {
-        // 오프셋이 자릿수를 넘으면 노드 id 를 오염시켜, 링크가 다른 노드를 가리키게 된다.
-        // 그런 값을 조용히 만들지 않고 0(없는 핀)을 반환한다.
-        const bool bInvalidPinID = nodeID == 0 || pinOffset == 0 || pinOffset >= kPinScale;
+        // 담기지 않는 값은 다른 노드의 핀이 되므로 만들지 않고 0(없는 핀)을 돌려준다.
+        const bool bInvalidPinID = nodeID == 0 || nodeID > kMaxNodeID || pinOffset == 0 || pinOffset >= kPinScale;
         if ( bInvalidPinID )
             return 0;
         return nodeID * kPinScale + pinOffset;

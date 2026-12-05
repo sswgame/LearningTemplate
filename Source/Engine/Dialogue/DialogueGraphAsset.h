@@ -216,11 +216,13 @@ namespace sw
         static constexpr uint32 kPinOffsetFalse = 4;
         /** @brief 첫 선택지 핀의 오프셋입니다. 선택지 n 은 여기에 n 을 더한 값입니다. */
         static constexpr uint32 kPinOffsetChoiceBase = 10;
+        /** @brief 핀 번호가 uint32 에 담기는 가장 큰 노드 id 입니다(마지막 오프셋까지 더해도 넘지 않는다). */
+        static constexpr uint32 kMaxNodeID = ( 0xFFFFFFFFu - ( kPinScale - 1 ) ) / kPinScale;
 
         /**
          * @brief 노드 id 와 오프셋으로 핀 번호를 만듭니다.
-         * @return 오프셋이 `kPinScale` 에 담기지 않거나 노드 id 가 1 미만이면 0 입니다.
-         *         담기지 않는 오프셋은 자릿수를 넘어 노드 id 를 오염시킵니다.
+         * @return 오프셋이 `kPinScale` 에 담기지 않거나 노드 id 가 1 ~ `kMaxNodeID` 밖이면 0 입니다.
+         *         담기지 않는 오프셋은 자릿수를 넘어 노드 id 를 오염시키고, 너무 큰 노드 id 는 곱이 넘쳐 다른 노드의 핀이 된다.
          */
         static uint32 encodePin( uint32 nodeID, uint32 pinOffset );
         /** @brief 선택지 하나의 핀 번호를 만듭니다. 담기지 않으면 0 입니다. */
