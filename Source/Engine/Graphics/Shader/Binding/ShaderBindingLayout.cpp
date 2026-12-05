@@ -11,13 +11,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 리소스 선언 이름 `g_SwMaterials` 와 `SwMaterials` 를 `"SwMaterials"`(레지스트리 조회 키)로 모읍니다. */
-        string_view canonicalResourceView( string_view identifier )
-        {
-            const bool bHasGlobalPrefix = identifier.size() > 2 && identifier[0] == 'g' && identifier[1] == '_';
-            return bHasGlobalPrefix ? identifier.substr( 2 ) : identifier;
-        }
-
         /** @brief (종류, space, register) 가 같은 바인딩을 한 슬롯으로 모읍니다. 스테이지마다 가시성만 더합니다. */
         class ShaderBindingSlotCollector
         {
@@ -125,6 +118,7 @@ namespace sw
         }
 
         static_assert( kEngineConstantBufferCount == kEnumCount<EngineConstantBuffer>, "ShaderBindingLayout.h 의 엔진 상수 버퍼 수가 EngineConstantBuffer 와 다르다" );
+        static_assert( kEngineStructuredBufferCount == kEnumCount<EngineStructuredBuffer>, "ShaderBindingLayout.h 의 엔진 구조 버퍼 수가 EngineStructuredBuffer 와 다르다" );
 
         struct ShaderBindingLayoutInternal
         {
@@ -192,7 +186,6 @@ namespace sw
         _listResourceBindOp.clear();
 
         const hashed_string materialCbName{ shaderslot::cbname::kMaterial };
-        const hashed_string materialsName{ shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] };
 
         for ( const ShaderBindingSlot& slot : _listSlot )
         {
@@ -210,24 +203,32 @@ namespace sw
                 continue;
             }
 
-            if ( slot._kind == ShaderBindingKind::Texture || slot._kind == ShaderBindingKind::StructuredBuffer )
+            // 텍스처는 무엇이든 머티리얼로 본다. 번호가 머티리얼 데이터에서 오는지 리플렉션으로 가를 수 없고, 에뮬 백엔드는 칸 순번으로 읽는다(틀려도 덜 묶일 뿐이다).
+            if ( slot._kind == ShaderBindingKind::Texture )
             {
-                // 텍스처는 무엇이든 머티리얼로 본다 — 번호가 머티리얼 데이터에서 오는지 리플렉션으로 가를 수 없고, 에뮬 백엔드는 칸 순번으로 읽는다(틀려도 덜 묶일 뿐이다).
-                if ( slot._kind == ShaderBindingKind::Texture || slot._name == materialsName )
-                    _bUsesMaterialData = SW_TRUE;
-                ShaderResourceBindOp planned{};
-                planned._lookupKey     = hashed_string( canonicalResourceView( slot._name.c_str() ) );
-                planned._registerIndex = slot._registerIndex;
-                planned._kind          = slot._kind;
-                planned._elementStride = slot._elementStride;
-                _listResourceBindOp.push_back( planned );
+                _bUsesMaterialData = SW_TRUE;
+                continue;
             }
+            EngineStructuredBuffer engineBuffer{};
+            if ( slot._kind != ShaderBindingKind::StructuredBuffer || shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
+                continue;
+            if ( engineBuffer == EngineStructuredBuffer::Materials )
+                _bUsesMaterialData = SW_TRUE;
+            ShaderResourceBindOp planned{};
+            planned._lookupKey     = hashed_string( shaderslot::getEngineStructuredBufferKey( engineBuffer ) );
+            planned._registerIndex = slot._registerIndex;
+            planned._elementStride = slot._elementStride;
+            _listResourceBindOp.push_back( planned );
         }
     }
 
     void ShaderBindingLayout::rebuildIndex()
     {
         _mapNameToSlot.clear();
+        for ( uint32& slotPlusOne : _arrEngineBufferSlotPlusOne )
+        {
+            slotPlusOne = 0;
+        }
         for ( uint32 index = 0; index < _listSlot.size(); ++index )
         {
             const ShaderBindingSlot& slot = _listSlot[index];
@@ -242,13 +243,9 @@ namespace sw
             }
             _mapNameToSlot[slot._name] = index;
 
-            // 셰이더가 선언한 이름(`g_SwMaterials`)과 엔진이 쓰는 canonical 이름(`SwMaterials`)을 둘 다 등록한다.
-            // 리소스 바인딩 목록(_listResourceBindOp)과 리소스 레지스트리는 canonical 키로 미리 계산한다. 주의: canonical 이름이 빠지면
-            // find( "SwMaterials" ) 가 언제나 nullptr 이라 머티리얼 없는 배치가 폴백 버퍼를 못 찾아 t5 를 비운 채 드로우를 내고,
-            // Vulkan 이 초기화되지 않은 디스크립터를 읽어 디바이스를 잃는다(GPU-AV: "binding 25 Descriptor index 0 is uninitialized").
-            const hashed_string canonicalName{ canonicalResourceView( slot._name.c_str() ) };
-            if ( canonicalName != slot._name && _mapNameToSlot.find( canonicalName ) == _mapNameToSlot.end() )
-                _mapNameToSlot[canonicalName] = index;
+            EngineStructuredBuffer engineBuffer{};
+            if ( shaderslot::tryFindEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
+                _arrEngineBufferSlotPlusOne[static_cast<uint32>( engineBuffer )] = index + 1u;
         }
     }
 
@@ -256,5 +253,12 @@ namespace sw
     {
         auto it = _mapNameToSlot.find( name );
         return it != _mapNameToSlot.end() ? &_listSlot[it->second] : nullptr;
+    }
+
+    const ShaderBindingSlot* ShaderBindingLayout::find( EngineStructuredBuffer buffer ) const
+    {
+        // 머티리얼 없는 배치는 이 슬롯으로 폴백 버퍼의 stride 를 고른다. 못 찾으면 t5 를 비운 채 그려 Vulkan 이 장치를 잃는다(GPU-AV "Descriptor index 0 is uninitialized").
+        const uint32 slotPlusOne = _arrEngineBufferSlotPlusOne[static_cast<uint32>( buffer )];
+        return slotPlusOne != 0 ? &_listSlot[slotPlusOne - 1u] : nullptr;
     }
 } // namespace sw
