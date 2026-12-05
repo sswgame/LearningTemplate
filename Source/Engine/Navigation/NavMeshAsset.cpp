@@ -81,14 +81,14 @@ namespace sw
         return string{};
     }
 
-    void NavMeshAsset::writeBytes( vector<uint8>& outBytes ) const
+    bool NavMeshAsset::writeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        // 머리만 읽은 쿠킹본은 타일 바이트가 없다 — 쓰면 모든 타일이 "걸을 곳 없음" 이 된다.
+        // 머리만 읽은 쿠킹본은 타일 바이트가 없다. 쓰면 모든 타일이 "걸을 곳 없음" 이 된다.
         if ( _bHeadOnly == SW_TRUE )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.HeadOnlyNotWritten", "A navmesh read head-only (tile bytes left in the cooked file) cannot be written" );
-            return;
+            return false;
         }
         ByteWriter writer{ outBytes };
         kFormat.write( outBytes );
@@ -125,6 +125,7 @@ namespace sw
                 writer.writeBytes( tile._bytes.data(), tile._bytes.size() );
             }
         }
+        return true;
     }
 
     bool NavMeshAsset::readBytes( const uint8* pData, size_t size, string_view sourceLabel )
@@ -258,7 +259,8 @@ namespace sw
     bool NavMeshAsset::saveToFile( const AbsolutePath& absPath ) const
     {
         vector<uint8> bytes;
-        writeBytes( bytes );
+        if ( writeBytes( bytes ) == false )
+            return false;
         return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 

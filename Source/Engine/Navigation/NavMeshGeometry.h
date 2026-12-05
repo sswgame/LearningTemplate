@@ -76,6 +76,7 @@ namespace sw
 
         /**
          * @brief 삼각형을 추가합니다. 점은 @p world(행 벡터, 로컬 × 월드)로 옮기고, 번호는 이 목록의 점 번호입니다.
+         * @details 바깥 입력의 경계다. 번호가 점 수를 넘거나, 옮긴 점이 NaN · 무한이거나, 정점 번호가 uint32 를 넘으면 오류를 남기고 입력 전체를 넣지 않는다(목록 · 높이장 · 링크도 같다).
          * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
          */
         void addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
@@ -129,6 +130,11 @@ namespace sw
 
     private:
         void expandBounds( const float3& point );
+        /**
+         * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
+         * @details 비유한 점이 경계에 들어가면 색인 · 타일 격자의 칸 수가 정수로 바뀌는 자리에서 UB 다. 더하는 길(삼각형 · 목록 · 높이장)이 모두 이것을 지난다.
+         */
+        [[nodiscard]] bool commitVerticesFrom( size_t base, const utf8* pWhat );
 
     private:
         vector<float3>          _listVertex;

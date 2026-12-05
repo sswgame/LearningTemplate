@@ -399,17 +399,28 @@ namespace sw
         using Internal = RecastNavMeshInternal;
         (void)areaTable;
         shutdown();
-        _agentType = agentType;
-        if ( bounds.isValid() == false )
+        _agentType               = agentType;
+        const bool bFiniteBounds = MathUtil::isFinite( bounds._min._x ) && MathUtil::isFinite( bounds._min._y ) && MathUtil::isFinite( bounds._min._z ) &&
+                                   MathUtil::isFinite( bounds._max._x ) && MathUtil::isFinite( bounds._max._y ) && MathUtil::isFinite( bounds._max._z );
+        const float32 tileWorldSize = static_cast<float32>( agentType._tileSize ) * agentType._cellSize;
+        if ( bFiniteBounds == false || bounds.isValid() == false || ( tileWorldSize > 0.0f ) == false )
         {
-            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshNeedsValidBounds", "Navmesh '%#' needs valid bounds", agentType._name.c_str() );
+            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshNeedsValidBounds", "Navmesh '%#' needs valid finite bounds and a positive tile size", agentType._name.c_str() );
             return false;
         }
-        const float32 tileWorldSize = static_cast<float32>( agentType._tileSize ) * agentType._cellSize;
-        _grid._origin               = bounds._min;
-        _grid._tileWorldSize        = tileWorldSize;
-        _grid._tileCountX           = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( ( bounds._max._x - bounds._min._x ) / tileWorldSize ) ) );
-        _grid._tileCountZ           = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( ( bounds._max._z - bounds._min._z ) / tileWorldSize ) ) );
+        // 칸 수는 실수(float64)로 상한과 견준 뒤에야 정수로 바꾼다. 쿠킹본 머리의 경계 · 폭주한 입력이 int32 를 넘으면 변환이 UB 다.
+        const float64 tileCountX = MathUtil::max( 1.0, MathUtil::ceil( ( static_cast<float64>( bounds._max._x ) - bounds._min._x ) / tileWorldSize ) );
+        const float64 tileCountZ = MathUtil::max( 1.0, MathUtil::ceil( ( static_cast<float64>( bounds._max._z ) - bounds._min._z ) / tileWorldSize ) );
+        if ( tileCountX * tileCountZ > static_cast<float64>( agentType._maxTileCount ) )
+        {
+            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTooManyTiles", "Navmesh '%#' bounds span %# x %# tiles - more than the agent type's _maxTileCount %#; raise the tile size or the limit", agentType._name.c_str(),
+                             tileCountX, tileCountZ, agentType._maxTileCount );
+            return false;
+        }
+        _grid._origin        = bounds._min;
+        _grid._tileWorldSize = tileWorldSize;
+        _grid._tileCountX    = static_cast<int32>( tileCountX );
+        _grid._tileCountZ    = static_cast<int32>( tileCountZ );
         // 높이 범위는 몸 높이만큼 넉넉히 잡는다. 파괴로 생긴 조각이 원래 상자 위로 조금 솟아도 그 타일을 다시 베이크하게 하려는 것이다.
         _minY = bounds._min._y - agentType._height;
         _maxY = bounds._max._y + agentType._height;

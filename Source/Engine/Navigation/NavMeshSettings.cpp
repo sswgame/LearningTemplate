@@ -11,29 +11,10 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct NavMeshSettingsInternal
-        {
-            static bool isAgentTypeInRange( const NavAgentTypeDef& agentType )
-            {
-                const bool bBody   = agentType._radius >= 0.0f && agentType._height > 0.0f && agentType._maxClimb >= 0.0f;
-                const bool bSlope  = 0.0f <= agentType._maxSlope.radians() && agentType._maxSlope.radians() < MathUtil::kHalfPi;
-                const bool bVoxel  = agentType._cellSize >= 0.01f && agentType._cellHeight >= 0.01f;
-                const bool bTile   = 8u <= agentType._tileSize && agentType._tileSize <= 256u;
-                const bool bDetail = agentType._maxEdgeError >= 0.1f && agentType._detailSampleDistance >= 0.0f && agentType._detailSampleMaxError >= 0.0f;
-                const bool bCache  = 1u <= agentType._maxCacheObstacleCount && agentType._maxCacheObstacleCount <= 65535u;
-                return bBody && bSlope && bVoxel && bTile && bDetail && bCache && agentType._maxCrowdAgentCount > 0;
-            }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -44,19 +25,30 @@ namespace sw
 
     void NavMeshSettings::validate( ValidationContext& context ) const
     {
-        using Internal = NavMeshSettingsInternal;
-        // 영역과 에이전트 종류는 데이터가 선언한다 — 비었다고 코드가 "Default" 를 지어 채우지 않는다.
+        // 영역과 에이전트 종류는 데이터가 선언한다. 비었다고 코드가 "Default" 를 지어 채우지 않는다.
         if ( _listArea.empty() || _listAgentType.empty() )
             context.addError( "NavMeshSettings.NavigationSettingsNeedLeast", "Navigation settings need at least one area and one agent type (%# areas, %# agent types declared)", _listArea.size(), _listAgentType.size() );
         if ( _listArea.size() > NavigationConstant::kMaxAreaCount )
             context.addError( "NavMeshSettings.NavigationSettingsDeclareAreas", "Navigation settings declare %# areas - at most %# are supported", _listArea.size(), NavigationConstant::kMaxAreaCount );
-        if ( _maxConcurrentTileBakeCount == 0 || _obstacleMoveThreshold < 0.0f || _maxPathRequestsPerUpdate == 0 )
-            context.addError( "NavMeshSettings.NavigationSettingsNeedLeast2", "Navigation settings need at least one concurrent tile build, a non-negative obstacle move threshold and at least one path request per update" );
+        const TypeInfo* const pType = StaticType();
+        if ( pType == nullptr )
+        {
+            context.addError( "NavMeshSettings.RangesUnchecked", "Navigation settings type is not registered, so the declared ranges cannot be checked" );
+        }
+        else
+        {
+            vector<string> listRangeError;
+            PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ this }, string(), listRangeError );
+            for ( const string& rangeError : listRangeError )
+            {
+                context.addError( "NavMeshSettings.ValueOutOfRange", "Navigation settings: %#", rangeError.c_str() );
+            }
+        }
         for ( size_t areaIndex = 0; areaIndex < _listArea.size(); ++areaIndex )
         {
             const NavAreaDef& area = _listArea[areaIndex];
-            if ( area._name.empty() || area._cost < 1.0f )
-                context.addError( "NavMeshSettings.NavigationAreaNeedsName", "Navigation area %# needs a name and a cost of at least 1", areaIndex );
+            if ( area._name.empty() )
+                context.addError( "NavMeshSettings.NavigationAreaNeedsName", "Navigation area %# needs a name", areaIndex );
             for ( size_t otherIndex = areaIndex + 1; otherIndex < _listArea.size(); ++otherIndex )
             {
                 if ( _listArea[otherIndex]._name == area._name )
@@ -68,8 +60,6 @@ namespace sw
             const NavAgentTypeDef& agentType = _listAgentType[typeIndex];
             if ( agentType._name.empty() )
                 context.addError( "NavMeshSettings.NavigationAgentTypeNo", "Navigation agent type %# has no name", typeIndex );
-            if ( Internal::isAgentTypeInRange( agentType ) == false )
-                context.addError( "NavMeshSettings.NavigationAgentTypeValue", "Navigation agent type '%#' has a value out of range (radius, height, climb, slope, cell, tile, detail or crowd size)", agentType._name.c_str() );
             for ( size_t otherIndex = typeIndex + 1; otherIndex < _listAgentType.size(); ++otherIndex )
             {
                 if ( _listAgentType[otherIndex]._name == agentType._name )

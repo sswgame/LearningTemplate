@@ -90,8 +90,8 @@ namespace sw
         /** @brief 씬 경로(`.scene.xml`, `.scene.bin`)에 해당하는 쿠킹본 경로(`<씬 이름>.navmesh`)를 반환합니다. 씬 경로가 아니면 빈 문자열입니다. */
         static string makeCookedPath( string_view scenePath );
 
-        /** @brief 바이트로 씁니다. */
-        void writeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 바이트로 씁니다. 머리만 읽은 쿠킹본(`hasTileBytes` 가 false)은 타일 바이트가 없어 오류를 남기고 false 이며 @p outBytes 는 빈다. */
+        [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 매직, 형식 버전, 백엔드가 다르거나 잘렸으면 오류를 남기고 false 를 반환하며 내용을 비웁니다. */
         [[nodiscard]] bool readBytes( const uint8* pData, size_t size, string_view sourceLabel );
         /** @brief 에셋 경로의 쿠킹본을 읽습니다. */
@@ -103,7 +103,7 @@ namespace sw
         [[nodiscard]] bool loadHeadFromAsset( const AssetID& assetID );
         /** @brief 타일 바이트가 메모리에 있으면 true 입니다(`readBytes` · `setEntry` 로 채웠다). 머리만 읽었으면 false 입니다. */
         bool hasTileBytes() const { return _bHeadOnly == SW_FALSE; }
-        /** @brief 절대 경로에 씁니다(폴더가 없으면 만듭니다). */
+        /** @brief 절대 경로에 씁니다(폴더가 없으면 만듭니다). 바이트를 못 만들면(`writeBytes`) 파일을 만들지 않고 false 입니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
 
         /** @brief 종류 이름의 항목입니다. 없으면 nullptr 입니다. */

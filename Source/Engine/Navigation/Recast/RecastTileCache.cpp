@@ -25,8 +25,21 @@ namespace sw
         {
             /** @brief 층 묶음 바이트의 머리(`SWTC`)와 형식 버전입니다. */
             static constexpr FormatDesc kPackFormat{ "SWTC" };
-            /** @brief 층에서 짓는 동안 쓰는 임시 메모리 상한(바이트)입니다. 타일 크기 256 의 층도 담는다. */
+            /** @brief 층에서 짓는 동안 쓰는 임시 메모리 상한(바이트)입니다. 가장 큰 타일(255 셀, `NavAgentTypeDef::_tileSize` 의 Max)의 층도 담는다. */
             static constexpr size_t kBuildScratchBytes = 4u * constant::memory::kBytesPerMegabyte;
+            /** @brief 층 머리(`dtTileCacheLayerHeader`)의 폭 · 높이 · 경계 칸이 담는 가장 큰 셀 좌표입니다(unsigned char). */
+            static constexpr int32 kMaxLayerCellCoord = 255;
+
+            /** @brief 층 @p layer 의 크기 · 경계가 층 머리의 unsigned char 칸에 잘리지 않고 들어가면 true 입니다. */
+            static bool isWithinLayerHeader( const rcHeightfieldLayer& layer )
+            {
+                for ( const int32 value : { layer.width, layer.height, layer.minx, layer.maxx, layer.miny, layer.maxy } )
+                {
+                    if ( value < 0 || value > kMaxLayerCellCoord )
+                        return false;
+                }
+                return true;
+            }
 
             /** @brief 바이트 끝에 값 하나를 붙입니다(리틀 엔디언 — 같은 기계의 쿠킹 · 실행이 읽는다). */
             template <typename T>
@@ -300,7 +313,14 @@ namespace sw
         for ( int32 layerIndex = 0; layerIndex < layerCount && bBuilt; ++layerIndex )
         {
             const rcHeightfieldLayer& layer = pLayerSet->layers[layerIndex];
-            dtTileCacheLayerHeader    header{};
+            if ( Internal::isWithinLayerHeader( layer ) == false )
+            {
+                SW_LOG_ERROR_ID( "RecastTileCache.LayerTooWide", "Nav tile (%#, %#) layer is %# x %# cells - a tile cache layer holds at most %# per side; lower the tile size", tileX, tileZ, layer.width,
+                                 layer.height, Internal::kMaxLayerCellCoord );
+                bBuilt = false;
+                break;
+            }
+            dtTileCacheLayerHeader header{};
             header.magic   = DT_TILECACHE_MAGIC;
             header.version = DT_TILECACHE_VERSION;
             header.tx      = tileX;

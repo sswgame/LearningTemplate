@@ -67,11 +67,11 @@ namespace sw
         bool    _bHasMin{ false };
         bool    _bHasMax{ false };
 
-        /** @brief @p value 가 적힌 경계 안이면 true 입니다. 경계가 없으면 늘 true 입니다. */
+        /** @brief @p value 가 적힌 경계 안이면 true 입니다. 경계가 없으면 늘 true 입니다. 경계를 하나라도 적은 칸은 NaN 을 받지 않는다(NaN 은 어느 비교에도 거짓이다). */
         bool contains( const float64 value ) const noexcept
         {
-            const bool bBelow = _bHasMin && value < _min;
-            const bool bAbove = _bHasMax && value > _max;
+            const bool bBelow = _bHasMin && ( value >= _min ) == false;
+            const bool bAbove = _bHasMax && ( value <= _max ) == false;
             return bBelow == false && bAbove == false;
         }
     };
