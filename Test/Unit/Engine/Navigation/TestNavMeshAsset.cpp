@@ -13,6 +13,9 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
+
+#include <limits>
 
 using namespace sw;
 
@@ -51,7 +54,7 @@ namespace
             asset.setEntry( makeEntry( hashed_string{ "Walker" }, 100 ) );
             asset.setEntry( makeEntry( hashed_string{ "Crawler" }, 200 ) );
             vector<uint8> listByte;
-            asset.writeBytes( listByte );
+            SW_EXPECT_TRUE( asset.writeBytes( listByte ) );
             return listByte;
         }
 
@@ -99,7 +102,7 @@ SW_TEST_CASE( NavMeshAssetTest, EmptyAssetRoundTrips )
 {
     const NavMeshAsset empty;
     vector<uint8>      listByte;
-    empty.writeBytes( listByte );
+    SW_REQUIRE_TRUE( empty.writeBytes( listByte ) );
     NavMeshAsset asset;
     SW_EXPECT_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
     SW_EXPECT_TRUE( asset.getEntries().empty() );
@@ -228,7 +231,7 @@ SW_TEST_CASE( NavMeshAssetTest, TileCountExactlyFittingTheRestIsAccepted )
     NavMeshAsset source;
     source.setEntry( entry );
     vector<uint8> listByte;
-    source.writeBytes( listByte );
+    SW_REQUIRE_TRUE( source.writeBytes( listByte ) );
 
     NavMeshAsset asset;
     SW_REQUIRE_TRUE( asset.readBytes( listByte.data(), listByte.size(), "test" ) );
@@ -272,7 +275,7 @@ SW_TEST_CASE( NavMeshAssetTest, SaveToFileCreatesTheFolder )
     vector<uint8> listRead;
     SW_REQUIRE_TRUE( FileUtil::readFile( *absPath, listRead ).has_value() );
     vector<uint8> listExpected;
-    asset.writeBytes( listExpected );
+    SW_REQUIRE_TRUE( asset.writeBytes( listExpected ) );
     SW_EXPECT_TRUE( listRead == listExpected );
 }
 
@@ -325,7 +328,7 @@ SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
     NavMeshAsset cooked;
     cooked.setEntry( entry );
     vector<uint8> listByte;
-    cooked.writeBytes( listByte );
+    SW_REQUIRE_TRUE( cooked.writeBytes( listByte ) );
 
     NavMeshAsset loaded;
     SW_REQUIRE_TRUE( loaded.readBytes( listByte.data(), listByte.size(), "test" ) );
@@ -338,4 +341,93 @@ SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
     SW_EXPECT_TRUE( NavMeshAsset::installTiles( *pInstalled, pEntry->_listTile ) );
     SW_EXPECT_EQUAL( pBaked->getLoadedTileCount(), pInstalled->getLoadedTileCount() );
     SW_EXPECT_EQUAL( pBaked->getPolygonCount(), pInstalled->getPolygonCount() );
+}
+
+/** @brief [NavMeshAssetTest] 머리만 읽은 쿠킹본은 쓰지 않는다 - 바이트도 파일도 만들지 않고 false 다(0 바이트 `.navmesh` 가 성공으로 남던 결함) */
+SW_TEST_CASE( NavMeshAssetTest, HeadOnlyAssetIsNotWritten )
+{
+    SW_EXPECT_LOG( "NavMeshAsset.HeadOnlyNotWritten" );
+    const test::ScopedScratchDomain domain;
+    NavMeshAsset                    source;
+    source.setEntry( Util::makeEntry( hashed_string{ "Walker" }, 1 ) );
+    SW_REQUIRE_TRUE( source.saveToFile( domain.makeDiskPath( "level.navmesh" ) ) );
+
+    NavMeshAsset head;
+    SW_REQUIRE_TRUE( head.loadHeadFromAsset( test::ScopedScratchDomain::makeID( "level.navmesh" ) ) );
+    SW_REQUIRE_FALSE( head.hasTileBytes() );
+    vector<uint8> listByte{ 1, 2, 3 };
+    SW_EXPECT_FALSE( head.writeBytes( listByte ) );
+    SW_EXPECT_TRUE( listByte.empty() );
+    const AbsolutePath copyPath = domain.makeDiskPath( "copy.navmesh" );
+    SW_EXPECT_FALSE( head.saveToFile( copyPath ) );
+    SW_EXPECT_FALSE( FileUtil::exists( copyPath ) );
+}
+
+/** @brief [NavMeshAssetTest] 타일 격자가 종류의 `_maxTileCount` 를 넘거나 경계가 유한하지 않으면 정수로 바꾸기 전에 거절한다 */
+SW_TEST_CASE( NavMeshAssetTest, OversizedOrNonFiniteBoundsFailToInitialize )
+{
+    SW_EXPECT_LOG( "RecastNavMesh.NavmeshTooManyTiles" );
+    SW_EXPECT_LOG( "RecastNavMesh.NavmeshNeedsValidBounds" );
+    NavAgentTypeDef agentType;
+    agentType._name         = hashed_string{ "Walker" };
+    agentType._maxTileCount = 4;
+    NavMeshSettings settings;
+    settings._listAgentType.push_back( agentType );
+
+    unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    const float32 tileWorldSize = static_cast<float32>( agentType._tileSize ) * agentType._cellSize;
+    const AABB    twoByTwo{
+        float3{                 0.0f, 0.0f,                  0.0f},
+        float3{tileWorldSize * 2.0f, 1.0f, tileWorldSize * 2.0f}
+    };
+    SW_EXPECT_TRUE( pNavMesh->initialize( agentType, settings, twoByTwo ) );
+    const AABB threeByTwo{
+        float3{                 0.0f, 0.0f,                  0.0f},
+        float3{tileWorldSize * 3.0f, 1.0f, tileWorldSize * 2.0f}
+    };
+    SW_EXPECT_FALSE( pNavMesh->initialize( agentType, settings, threeByTwo ) );
+    // int32 를 넘는 칸 수: 캐스트를 먼저 하면 UB 였다.
+    const AABB huge{
+        float3{-3.0e38f, 0.0f, -3.0e38f},
+        float3{ 3.0e38f, 1.0f,  3.0e38f}
+    };
+    SW_EXPECT_FALSE( pNavMesh->initialize( agentType, settings, huge ) );
+    const AABB infinite{
+        float3{-std::numeric_limits<float32>::infinity(), 0.0f, 0.0f},
+        float3{                                     1.0f, 1.0f, 1.0f}
+    };
+    SW_EXPECT_FALSE( pNavMesh->initialize( agentType, settings, infinite ) );
+    SW_EXPECT_EQUAL( 0, pNavMesh->getTileGrid().getTileCount() );
+}
+
+/** @brief [NavMeshAssetTest] 비유한 점 · 범위 밖 번호를 가진 입력은 통째로 빠지고 경계 · 정점이 그대로다(색인 짓기의 정수 변환이 UB 이던 결함) */
+SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
+{
+    SW_EXPECT_LOG( "NavMeshGeometry.NonFiniteInput" );
+    SW_EXPECT_LOG( "NavMeshGeometry.IndexOutOfRange" );
+    NavMeshGeometry geometry;
+    geometry.addBox( float3{ 1.0f, 1.0f, 1.0f }, float4x4{}, 0 );
+    const AABB   before        = geometry.getBounds();
+    const size_t vertexCount   = geometry.getVertices().size();
+    const uint32 triangleCount = geometry.getTriangleCount();
+
+    const float32 nan          = std::numeric_limits<float32>::quiet_NaN();
+    const float3  arrPoint[3]  = { float3{ 0.0f, 0.0f, 0.0f }, float3{ nan, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
+    const uint32  arrIndex[3]  = { 0, 1, 2 };
+    geometry.addTriangles( arrPoint, 3, arrIndex, 3, float4x4{}, 0 );
+    const float3 arrFar[3]     = { float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0e6f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
+    const uint32 arrBadIndex[3] = { 0, 1, 3 };
+    geometry.addTriangles( arrFar, 3, arrBadIndex, 3, float4x4{}, 0 );
+    const float32 arrHeight[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
+    geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 );
+
+    SW_EXPECT_EQUAL( vertexCount, geometry.getVertices().size() );
+    SW_EXPECT_EQUAL( triangleCount, geometry.getTriangleCount() );
+    SW_EXPECT_NEAR( before._max._x, geometry.getBounds()._max._x, 0.0f );
+    SW_EXPECT_NEAR( before._max._y, geometry.getBounds()._max._y, 0.0f );
+    geometry.rebuildSpatialIndex( 0.25f );
+    vector<uint32> listTriangle;
+    geometry.collectTriangles( float2{ -1.0f, -1.0f }, float2{ 1.0f, 1.0f }, listTriangle );
+    SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
 }

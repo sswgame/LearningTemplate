@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,6 +18,19 @@ namespace sw
         {
             /** @brief 색인 셀 수의 상한입니다. 넘으면 셀을 키웁니다. */
             static constexpr int64 kMaxIndexCellCount = 1 << 20;
+            /** @brief 정점 번호가 담기는 정점 수의 상한입니다(번호가 uint32 다). */
+            static constexpr uint64 kMaxVertexCount = 0xFFFFFFFFull;
+
+            static bool isFinitePoint( const float3& point ) { return MathUtil::isFinite( point._x ) && MathUtil::isFinite( point._y ) && MathUtil::isFinite( point._z ); }
+
+            /** @brief @p base 개가 든 정점 목록에 @p addedCount 개를 더해도 uint32 번호로 짚을 수 있으면 true 입니다. 아니면 오류를 남기고 false 입니다. */
+            static bool canIndexVertices( const size_t base, const uint64 addedCount )
+            {
+                if ( static_cast<uint64>( base ) + addedCount <= kMaxVertexCount )
+                    return true;
+                SW_LOG_ERROR_ID( "NavMeshGeometry.TooManyVertices", "Navmesh input of %# vertices would pass %# in total - the input is left out", addedCount, kMaxVertexCount );
+                return false;
+            }
 
             /** @brief 점 @p count 개를 성분마다 섞습니다(-0 · NaN 정규화는 `Hasher::addValue` 가 맞춘다). */
             static void addPoints( Hasher& hasher, const float3* pPoint, const size_t count )
@@ -124,60 +138,89 @@ namespace sw
         _bounds._max = float3{ MathUtil::max( _bounds._max._x, point._x ), MathUtil::max( _bounds._max._y, point._y ), MathUtil::max( _bounds._max._z, point._z ) };
     }
 
+    bool NavMeshGeometry::commitVerticesFrom( const size_t base, const utf8* pWhat )
+    {
+        using Internal = NavMeshGeometryInternal;
+        for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
+        {
+            if ( Internal::isFinitePoint( _listVertex[vertexIndex] ) == false )
+            {
+                SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteInput", "Navmesh input %# has a non-finite point (vertex %#) - the whole input is left out", pWhat, vertexIndex - base );
+                _listVertex.resize( base );
+                return false;
+            }
+        }
+        for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
+        {
+            expandBounds( _listVertex[vertexIndex] );
+        }
+        return true;
+    }
+
     void NavMeshGeometry::addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
+        using Internal                   = NavMeshGeometryInternal;
         const bool bInvalidTriangleInput = pPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3;
         if ( bInvalidTriangleInput )
             return;
-        // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다 — 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
+        const uint32 usedIndexCount = indexCount - indexCount % 3;
+        for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; ++indexIndex )
+        {
+            if ( pIndex[indexIndex] >= pointCount )
+            {
+                SW_LOG_ERROR_ID( "NavMeshGeometry.IndexOutOfRange", "Navmesh triangle input index %# is %#, past its %# points - the whole input is left out", indexIndex, pIndex[indexIndex], pointCount );
+                return;
+            }
+        }
+        if ( Internal::canIndexVertices( _listVertex.size(), pointCount ) == false )
+            return;
+        // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
-        const uint32   base          = static_cast<uint32>( _listVertex.size() );
-        _listVertex.reserve( _listVertex.size() + pointCount );
+        const size_t   base          = _listVertex.size();
+        _listVertex.reserve( base + pointCount );
         for ( uint32 pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
-            const float3 worldPoint = float3::transform( pPoint[pointIndex], absoluteWorld );
-            _listVertex.push_back( worldPoint );
-            expandBounds( worldPoint );
+            _listVertex.push_back( float3::transform( pPoint[pointIndex], absoluteWorld ) );
         }
-        const uint32 triangleCount = indexCount / 3;
-        for ( uint32 triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex )
+        if ( commitVerticesFrom( base, "triangles" ) == false )
+            return;
+        const uint32 base32 = static_cast<uint32>( base );
+        for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; indexIndex += 3 )
         {
-            const uint32 a                = pIndex[triangleIndex * 3 + 0];
-            const uint32 b                = pIndex[triangleIndex * 3 + 1];
-            const uint32 c                = pIndex[triangleIndex * 3 + 2];
-            const bool   bIndexOutOfRange = a >= pointCount || b >= pointCount || c >= pointCount;
-            if ( bIndexOutOfRange )
-                continue;
-            _listIndex.push_back( base + a );
-            _listIndex.push_back( base + b );
-            _listIndex.push_back( base + c );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 0] );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 1] );
+            _listIndex.push_back( base32 + pIndex[indexIndex + 2] );
             _listTriangleArea.push_back( area );
         }
     }
 
     void NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
     {
+        using Internal                  = NavMeshGeometryInternal;
         const bool bInvalidTriangleList = pFirstPosition == nullptr || vertexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleList )
             return;
+        const uint32 usable = vertexCount - vertexCount % 3;
+        if ( Internal::canIndexVertices( _listVertex.size(), usable ) == false )
+            return;
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
-        const uint32   base          = static_cast<uint32>( _listVertex.size() );
+        const size_t   base          = _listVertex.size();
         const uint8*   pBytes        = static_cast<const uint8*>( pFirstPosition );
-        const uint32   usable        = vertexCount - vertexCount % 3;
-        _listVertex.reserve( _listVertex.size() + usable );
+        _listVertex.reserve( base + usable );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; ++vertexIndex )
         {
             float3 localPoint{};
             Memory::copy( &localPoint, pBytes + static_cast<size_t>( vertexIndex ) * stride, sizeof( float3 ) );
-            const float3 worldPoint = float3::transform( localPoint, absoluteWorld );
-            _listVertex.push_back( worldPoint );
-            expandBounds( worldPoint );
+            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
         }
+        if ( commitVerticesFrom( base, "triangle list" ) == false )
+            return;
+        const uint32 base32 = static_cast<uint32>( base );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; vertexIndex += 3 )
         {
-            _listIndex.push_back( base + vertexIndex );
-            _listIndex.push_back( base + vertexIndex + 1 );
-            _listIndex.push_back( base + vertexIndex + 2 );
+            _listIndex.push_back( base32 + vertexIndex );
+            _listIndex.push_back( base32 + vertexIndex + 1 );
+            _listIndex.push_back( base32 + vertexIndex + 2 );
             _listTriangleArea.push_back( area );
         }
     }
@@ -247,23 +290,29 @@ namespace sw
 
     void NavMeshGeometry::addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area )
     {
-        const bool bInvalidHeightfield = pHeight == nullptr || resolution < 2 || cellSize._x <= 0.0f || cellSize._y <= 0.0f;
+        using Internal                 = NavMeshGeometryInternal;
+        const bool bInvalidHeightfield = pHeight == nullptr || resolution < 2 || ( cellSize._x > 0.0f ) == false || ( cellSize._y > 0.0f ) == false;
         if ( bInvalidHeightfield )
             return;
+        // 샘플 수(해상도²)는 uint64 로 센다. uint32 곱은 해상도 65536 에서 넘쳐 번호가 다른 정점을 짚는다.
+        const uint64 sampleCount = static_cast<uint64>( resolution ) * resolution;
+        if ( Internal::canIndexVertices( _listVertex.size(), sampleCount ) == false )
+            return;
         const float3 absoluteOrigin = _worldOrigin.toAbsolute( origin );
-        const uint32 base           = static_cast<uint32>( _listVertex.size() );
+        const size_t base           = _listVertex.size();
         const uint32 cellPerRow     = resolution - 1;
-        _listVertex.reserve( _listVertex.size() + static_cast<size_t>( resolution ) * resolution );
+        _listVertex.reserve( base + static_cast<size_t>( sampleCount ) );
         for ( uint32 sampleZ = 0; sampleZ < resolution; ++sampleZ )
         {
             for ( uint32 sampleX = 0; sampleX < resolution; ++sampleX )
             {
-                const float3 point{ absoluteOrigin._x + static_cast<float32>( sampleX ) * cellSize._x, pHeight[static_cast<size_t>( sampleZ ) * resolution + sampleX],
-                                    absoluteOrigin._z + static_cast<float32>( sampleZ ) * cellSize._y };
-                _listVertex.push_back( point );
-                expandBounds( point );
+                _listVertex.push_back( float3{ absoluteOrigin._x + static_cast<float32>( sampleX ) * cellSize._x, pHeight[static_cast<size_t>( sampleZ ) * resolution + sampleX],
+                                               absoluteOrigin._z + static_cast<float32>( sampleZ ) * cellSize._y } );
             }
         }
+        if ( commitVerticesFrom( base, "heightfield" ) == false )
+            return;
+        const uint32 base32 = static_cast<uint32>( base );
         // 윗면이 +Y 를 보게 감는다(addBox 의 윗면과 같은 순서) — 베이크하는 쪽이 법선으로 경사를 측정한다.
         for ( uint32 cellZ = 0; cellZ < cellPerRow; ++cellZ )
         {
@@ -271,7 +320,7 @@ namespace sw
             {
                 if ( pHoleCell != nullptr && pHoleCell[static_cast<size_t>( cellZ ) * cellPerRow + cellX] != 0 )
                     continue;
-                const uint32 corner00 = base + cellZ * resolution + cellX;
+                const uint32 corner00 = base32 + cellZ * resolution + cellX;
                 const uint32 corner10 = corner00 + 1;
                 const uint32 corner01 = corner00 + resolution;
                 const uint32 corner11 = corner01 + 1;
@@ -289,11 +338,17 @@ namespace sw
 
     void NavMeshGeometry::addOffMeshLink( const NavOffMeshLink& link )
     {
-        if ( link._radius <= 0.0f )
+        using Internal = NavMeshGeometryInternal;
+        if ( ( link._radius > 0.0f ) == false )
             return;
         NavOffMeshLink absoluteLink = link;
         absoluteLink._start         = _worldOrigin.toAbsolute( link._start );
         absoluteLink._end           = _worldOrigin.toAbsolute( link._end );
+        if ( Internal::isFinitePoint( absoluteLink._start ) == false || Internal::isFinitePoint( absoluteLink._end ) == false || MathUtil::isFinite( link._radius ) == false )
+        {
+            SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteLink", "Navmesh off-mesh link %# has a non-finite end or radius - it is left out", link._userID );
+            return;
+        }
         expandBounds( absoluteLink._start );
         expandBounds( absoluteLink._end );
         _listLink.push_back( absoluteLink );
@@ -306,12 +361,19 @@ namespace sw
         _listCellTriangle.clear();
         _indexWidth  = 0;
         _indexHeight = 0;
-        if ( isEmpty() || cellSize <= 0.0f )
+        if ( isEmpty() || ( cellSize > 0.0f ) == false || MathUtil::isFinite( cellSize ) == false )
             return;
         const float32 spanX = _bounds._max._x - _bounds._min._x;
         const float32 spanZ = _bounds._max._z - _bounds._min._z;
-        float32       size  = cellSize;
-        while ( static_cast<int64>( spanX / size + 1.0f ) * static_cast<int64>( spanZ / size + 1.0f ) > Internal::kMaxIndexCellCount )
+        // 입력은 유한한 점만 받지만(`commitVerticesFrom`) 두 끝의 차는 float32 를 넘을 수 있다.
+        if ( MathUtil::isFinite( spanX ) == false || MathUtil::isFinite( spanZ ) == false )
+        {
+            SW_LOG_ERROR_ID( "NavMeshGeometry.BoundsTooWide", "Navmesh input spans more than a float holds (%# .. %#) - no spatial index is built", _bounds._min._x, _bounds._max._x );
+            return;
+        }
+        // 칸 수는 정수로 바꾸기 전에 float64 로 상한과 견준다. 셀이 작으면 몫이 int64 를 넘는다.
+        float32 size = cellSize;
+        while ( MathUtil::floor( static_cast<float64>( spanX / size + 1.0f ) ) * MathUtil::floor( static_cast<float64>( spanZ / size + 1.0f ) ) > static_cast<float64>( Internal::kMaxIndexCellCount ) )
         {
             size *= 2.0f;
         }

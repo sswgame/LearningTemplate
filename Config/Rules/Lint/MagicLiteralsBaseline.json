@@ -369,7 +369,6 @@
     "Source/Engine/Navigation/Component/NavMeshAgentComponent.cpp": {"float": 2},
     "Source/Engine/Navigation/NavMeshAsset.cpp": {"float": 1},
     "Source/Engine/Navigation/NavMeshGeometry.cpp": {"integer": 2},
-    "Source/Engine/Navigation/NavMeshSettings.cpp": {"float": 3, "integer": 2},
     "Source/Engine/Navigation/Recast/DetourNavCrowd.cpp": {"float": 9},
     "Source/Engine/Navigation/Recast/RecastNavMesh.cpp": {"float": 6},
     "Source/Engine/Navigation/Recast/RecastTileCache.cpp": {"integer": 2},
