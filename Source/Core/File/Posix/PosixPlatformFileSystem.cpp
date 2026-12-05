@@ -120,10 +120,20 @@ namespace sw
             close( sourceFd );
             return false;
         }
-        const int destinationFd = open( PosixFileSystemInternal::toNative( destination ).c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, info.st_mode & 0777 );
-        if ( destinationFd < 0 )
+        // O_TRUNC 로 열지 않는다. 대상이 원본과 같은 파일(같은 경로 · 하드 링크)이면 여는 순간 원본이 0 바이트가 된다 — 연 뒤 dev · ino 를 견주고 비운다(Windows `CopyFileW` 도 같은 파일이면 진다).
+        const int   destinationFd = open( PosixFileSystemInternal::toNative( destination ).c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, info.st_mode & 0777 );
+        struct stat destinationInfo;
+        const bool  bOpened   = destinationFd >= 0 && fstat( destinationFd, &destinationInfo ) == 0;
+        const bool  bSameFile = bOpened && destinationInfo.st_dev == info.st_dev && destinationInfo.st_ino == info.st_ino;
+        if ( bOpened == false || bSameFile || ftruncate( destinationFd, 0 ) != 0 )
         {
+            if ( bSameFile )
+                errno = EINVAL;
+            const int openError = errno;
             close( sourceFd );
+            if ( destinationFd >= 0 )
+                close( destinationFd );
+            errno = openError;
             return false;
         }
 

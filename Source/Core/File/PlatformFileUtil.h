@@ -88,13 +88,22 @@ namespace sw
          */
         static FILE* createOwnerOnlyFile( const AbsolutePath& filePath );
 
+        /** @brief `replaceFile` 이 대상이 이미 있을 때 하는 일입니다. */
+        enum class ReplaceMode : uint8
+        {
+            Replace,      ///< 한 번에 바꿔치기한다(저장의 임시 파일 바꿔 끼우기)
+            FailIfExists, ///< 대상이 있으면 지고 대상을 건드리지 않는다. 있는지 보고 옮기는 두 단계가 아니라 OS 의 한 호출이라 그 사이 생긴 이름도 덮지 않는다(`renamePath`)
+        };
+
         /**
-         * @brief @p sourcePath 를 @p targetPath 경로로 옮기며, 이미 있으면 한 번에 바꿔치기합니다(같은 볼륨 안에서 원자적).
+         * @brief @p sourcePath 를 @p targetPath 경로로 옮깁니다(같은 볼륨 안에서 원자적). 대상이 이미 있을 때는 @p mode 를 따른다.
          * @details 저장은 임시 파일에 다 쓴 뒤 이것으로 바꿔 끼웁니다. 도중에 죽어도 원본은 온전하거나 새 파일이 온전하며, 반쯤 쓴 파일이
-         *          남지 않습니다. Windows 는 `MoveFileExW( REPLACE_EXISTING | WRITE_THROUGH )`, POSIX 는 `rename` 입니다.
+         *          남지 않습니다. Windows 는 `FileRenameInfoEx`(POSIX 방식) 뒤 `MoveFileExW`, POSIX 는 `rename` 입니다.
+         *          `FailIfExists` 는 Windows 가 두 호출에서 바꿔치기 플래그를 빼고, Linux 는 `renameat2( RENAME_NOREPLACE )`, 그것을 모르는 커널 · 파일 시스템은
+         *          `link` + `unlink`(대상이 있으면 EEXIST, 폴더는 진다)다.
          * @return 성공하면 true 입니다. 다른 프로세스가 대상 파일을 삭제 공유 없이 열고 있으면 Windows 에서 실패할 수 있습니다.
          */
-        static bool replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath );
+        static bool replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath, ReplaceMode mode );
 
         /**
          * @brief 열린 파일의 내용을 저장 장치까지 내립니다(OS 쓰기 캐시를 지나). `fflush` 뒤 · `fclose` 전에 부릅니다.
