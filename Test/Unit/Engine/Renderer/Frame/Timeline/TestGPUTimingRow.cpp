@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileStatGroup.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -14,8 +15,8 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
-    const uint32 slotLighting = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Lighting" ).c_str(), ProfileScopeKind::GPUPass );
-    const uint32 slotShadow   = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Shadow" ).c_str(), ProfileScopeKind::GPUPass );
+    const uint32 slotLighting = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Lighting" ).c_str(), &ProfileStatGroup::kGPUPass );
+    const uint32 slotShadow   = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Shadow" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotCPU      = pProfiler->registerScope( "RT.Frame" );
     const uint32 slotCounter  = pProfiler->registerScope( "GPU.Draws" );
     pProfiler->addSample( slotLighting, 1'500'000 );
@@ -45,9 +46,9 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
-    const uint32 slotPass    = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Opaque" ).c_str(), ProfileScopeKind::GPUPass );
-    const uint32 slotFrame   = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), ProfileScopeKind::GPUFrame );
-    const uint32 slotCompute = pProfiler->registerScope( "GPU.Compute", ProfileScopeKind::GPUCompute );
+    const uint32 slotPass    = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Opaque" ).c_str(), &ProfileStatGroup::kGPUPass );
+    const uint32 slotFrame   = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
+    const uint32 slotCompute = pProfiler->registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
     pProfiler->addSample( slotPass, 1'000'000 );
     pProfiler->addSample( slotFrame, 4'000'000 );
     pProfiler->addSample( slotCompute, 2'000'000 );
@@ -65,18 +66,21 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
 }
 
 /**
- * @brief [GPUTimingRowTest] 분류는 등록할 때 밝힌 종류만 본다. 이름을 바꿔도(앞머리가 없거나 CPU 구간이 GPU 꼴 이름이어도) 같은 행이 나온다
+ * @brief [GPUTimingRowTest] 분류는 등록할 때 넘긴 그룹만 본다. 이름을 바꿔도(앞머리가 없거나 CPU 구간이 GPU 꼴 이름이어도) 같은 행이 나온다. 장치는 그룹을 따른다
  */
-SW_TEST_CASE( GPUTimingRowTest, ClassifiesByKindNotByName )
+SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
-    const uint32 slotPass = pProfiler->registerScope( "Opaque", ProfileScopeKind::GPUPass );
+    const uint32 slotPass = pProfiler->registerScope( "Opaque", &ProfileStatGroup::kGPUPass );
     const uint32 slotCPU  = pProfiler->registerScope( "GPU.Opaque" );
-    const uint32 slotSame = pProfiler->registerScope( "Opaque" ); // 이름이 같아도 종류가 다르면 다른 구간이다
+    const uint32 slotSame = pProfiler->registerScope( "Opaque" ); // 이름이 같아도 그룹이 다르면 다른 구간이다
     SW_EXPECT_TRUE( slotSame != slotPass );
-    SW_EXPECT_TRUE( pProfiler->getScopeKind( slotPass ) == ProfileScopeKind::GPUPass );
-    SW_EXPECT_TRUE( pProfiler->getScopeKind( slotCPU ) == ProfileScopeKind::CPU );
+    SW_EXPECT_TRUE( pProfiler->findScopeGroup( slotPass ) == &ProfileStatGroup::kGPUPass );
+    SW_EXPECT_TRUE( pProfiler->findScopeGroup( slotCPU ) == nullptr );
+    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotPass ) == ProfileDevice::GPU );
+    SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotCPU ) == ProfileDevice::CPU );
+    SW_EXPECT_TRUE( NamedEntryRegistry<ProfileStatGroup>::isRegistered( &ProfileStatGroup::kGPUPass ) ); // 엔진 그룹은 등록 표에 오른다
     pProfiler->addSample( slotPass, 1'000'000 );
     pProfiler->addSample( slotCPU, 3'000'000 );
     pProfiler->addSample( slotSame, 5'000'000 );

@@ -56,6 +56,13 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /** @brief 장비 패널의 단추 하나와 그 단추가 든 칸입니다. */
+        struct SlotMatch
+        {
+            InventoryEquipSlotWidget* _pButton;
+            const EquipmentSlot*      _pSlot;
+        };
+
         explicit InventoryEquipSlotWidget( const hashed_string& equipSlot );
         ~InventoryEquipSlotWidget() override;
 
@@ -64,6 +71,11 @@ namespace sw
         const hashed_string& getEquipSlot() const { return _equipSlot; }
         /** @brief @p listSlot 에서 이 단추의 칸입니다(칸 이름으로 찾고 순서는 보지 않는다). 없으면 nullptr 입니다. */
         const EquipmentSlot* findSlot( const vector<EquipmentSlot>& listSlot ) const;
+        /**
+         * @brief @p panel 의 자식 가운데 장비 칸 단추를 골라 @p listSlot 의 제 칸과 자식 순서대로 짝짓습니다. 화면의 `refresh` 가 이 짝으로 글을 채운다.
+         * @details 문서가 패널에 둔 다른 자식(머리글)과 @p listSlot 에 없는 칸의 단추는 건너뛴다. 패널 순서와 칸 순서가 달라도 단추가 든 칸으로 짝이 정해진다.
+         */
+        static vector<SlotMatch> matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& listSlot );
         /** @brief 집은 가방 칸 @p heldSlot 을 이 칸에 끼는 명령입니다. 집은 것이 없으면(`InventoryCommand::kNoSlot`) 이 칸을 벗기는 명령입니다. */
         InventoryCommand makeCommand( int32 heldSlot ) const;
 

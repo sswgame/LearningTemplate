@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
+
 namespace sw
 {
     InventorySlotWidget::InventorySlotWidget( InventoryScreen& screen, int32 bagSlot )
@@ -46,6 +48,19 @@ namespace sw
     const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& listSlot ) const
     {
         return VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, _equipSlot );
+    }
+
+    vector<InventoryEquipSlotWidget::SlotMatch> InventoryEquipSlotWidget::matchPanelChildren( PanelWidget& panel, const vector<EquipmentSlot>& listSlot )
+    {
+        vector<SlotMatch> listMatch;
+        for ( uint32 index = 0; index < panel.getChildCount(); ++index )
+        {
+            InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( panel.getChild( index ) );
+            const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
+            if ( pSlot != nullptr )
+                listMatch.push_back( SlotMatch{ pButton, pSlot } );
+        }
+        return listMatch;
     }
 
     InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const

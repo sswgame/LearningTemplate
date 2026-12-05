@@ -1,0 +1,13 @@
+#include "pch.h"
+
+#include "Engine/Profiling/ProfileStatGroup.h"
+
+namespace sw
+{
+    SW_DEFINE_REGISTRATION_LIST( ProfileStatGroup::getEntries, const ProfileStatGroup, "ProfileStatGroup", RegistrationOrder::Insertion, true )
+
+    SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kSceneService, SceneService, ProfileDevice::CPU );
+    SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUPass, GPUPass, ProfileDevice::GPU );
+    SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUFrame, GPUFrame, ProfileDevice::GPU );
+    SW_DEFINE_PROFILE_STAT_GROUP( ProfileStatGroup::kGPUCompute, GPUCompute, ProfileDevice::GPU );
+} // namespace sw

@@ -176,19 +176,15 @@ namespace sw
         PanelWidget* pEquipment = getTree().findWidget<PanelWidget>( hashed_string( kEquipmentName ) );
         if ( pEquipment != nullptr )
         {
-            const vector<EquipmentSlot>& listSlot = pCharacter->getEquipment().getSlots();
-            // 패널에는 문서가 둔 다른 자식이 섞일 수 있다 — 장비 칸 단추만 골라 제 칸 값으로 짝짓는다.
-            for ( uint32 index = 0; index < pEquipment->getChildCount(); ++index )
+            for ( const InventoryEquipSlotWidget::SlotMatch& match : InventoryEquipSlotWidget::matchPanelChildren( *pEquipment, pCharacter->getEquipment().getSlots() ) )
             {
-                InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( pEquipment->getChild( index ) );
-                const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
-                if ( pSlot == nullptr )
-                    continue;
-                const ItemDef* pDef  = pCatalog != nullptr && pSlot->_item.isEmpty() == false ? pCatalog->find( pSlot->_item._itemID ) : nullptr;
-                TextWidget*    pText = pButton->getChildCount() > 0 ? castTo<TextWidget>( pButton->getChild( 0 ) ) : nullptr;
+                const EquipmentSlot&      slot   = *match._pSlot;
+                InventoryEquipSlotWidget& button = *match._pButton;
+                const ItemDef*            pDef   = pCatalog != nullptr && slot._item.isEmpty() == false ? pCatalog->find( slot._item._itemID ) : nullptr;
+                TextWidget*               pText  = button.getChildCount() > 0 ? castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
-                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", pSlot->_name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
-                pButton->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
+                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", slot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
+                button.setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
             }
         }
         StatBlock stats;

@@ -6,6 +6,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Profiling/ProfileStatGroup.h"
 #include "Engine/Profiling/ProfilerBackend.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
@@ -59,7 +60,7 @@ namespace sw
             return scope._profilerSlot;
 
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), ProfileScopeKind::GPUPass );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다). 줄 번호는 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU pass", "Engine/Renderer", static_cast<uint32>( passIndex ) );
@@ -75,7 +76,7 @@ namespace sw
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
         scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), ProfileScopeKind::GPUPass );
+        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
         // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
         scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU frame pass", "Engine/Renderer",
@@ -144,9 +145,9 @@ namespace sw
         // 차이가 프레임 그래프, 업로드, 배리어다. 이것이 없으면 "패스는 270µs 인데 펜스는 왜 400µs 를
         // 기다리나" 에 답할 수 없다(프레임 사이 유휴는 여기 잡히지 않는다. 그건 CPU 쪽 RT.Frame 과의 차이다).
         if ( _computeScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _computeScopeSlot = profiler.registerScope( "GPU.Compute", ProfileScopeKind::GPUCompute );
+            _computeScopeSlot = profiler.registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), ProfileScopeKind::GPUFrame );
+            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
         reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
         if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )
         {
