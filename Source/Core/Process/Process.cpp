@@ -8,9 +8,11 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -80,6 +82,48 @@ namespace sw
         command._listArgument = std::move( listArgument );
         command._bSearchPath  = SW_TRUE;
         return command;
+    }
+
+    string ProcessCommand::findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        static constexpr utf8 kSeparator     = ';';
+        static constexpr utf8 kPathSeparator = '\\';
+#elif defined( SW_PLATFORM_POSIX )
+        static constexpr utf8 kSeparator     = ':';
+        static constexpr utf8 kPathSeparator = '/';
+#else
+    #error "Unsupported platform"
+#endif
+        const auto isSeparator = []( utf8 character )
+        { return character == kPathSeparator || character == '/'; };
+        size_t begin = 0;
+        while ( begin <= searchPath.size() )
+        {
+            const size_t end    = MathUtil::min( searchPath.find( kSeparator, begin ), searchPath.size() );
+            string_view  folder = searchPath.substr( begin, end - begin );
+            begin               = end + 1;
+#if defined( SW_PLATFORM_WINDOWS )
+            if ( folder.size() >= 2 && folder.front() == '"' && folder.back() == '"' )
+                folder = folder.substr( 1, folder.size() - 2 );
+            const bool bDrive        = folder.size() >= 3 && folder[1] == ':' && isSeparator( folder[2] );
+            const bool bNetworkShare = folder.size() >= 2 && isSeparator( folder[0] ) && isSeparator( folder[1] );
+            const bool bAbsolute     = bDrive || bNetworkShare;
+#elif defined( SW_PLATFORM_POSIX )
+            const bool bAbsolute = folder.empty() == false && folder.front() == '/';
+#else
+    #error "Unsupported platform"
+#endif
+            if ( bAbsolute == false )
+                continue;
+            string candidate( folder );
+            if ( isSeparator( candidate.back() ) == false )
+                candidate += kPathSeparator;
+            candidate += fileName;
+            if ( isExecutableFile( candidate ) )
+                return candidate;
+        }
+        return {};
     }
 
     string ProcessCommand::toCommandLine() const
@@ -188,7 +232,13 @@ namespace sw
     {
         const size_t newlinePosition = inoutBuffer.find_first_of( "\r\n" );
         if ( newlinePosition == string::npos )
-            return false;
+        {
+            if ( bEndOfStream == false || inoutBuffer.empty() )
+                return false;
+            outLine = std::move( inoutBuffer );
+            inoutBuffer.clear();
+            return true;
+        }
         const bool bCarriageReturnAtEnd = inoutBuffer[newlinePosition] == '\r' && newlinePosition + 1 == inoutBuffer.length();
         if ( bCarriageReturnAtEnd && bEndOfStream == false )
             return false; // 다음 조각이 \n 이면 CRLF 다 — 기다린다
@@ -215,14 +265,43 @@ namespace sw
             if ( takeBufferedLine( _bufferedOutput, false, outLine ) )
                 return true;
         }
-        // 끝 — 남은 줄(개행 없이 끝난 마지막 줄 · 끝의 \r)을 돌려준다.
-        if ( takeBufferedLine( _bufferedOutput, true, outLine ) )
-            return true;
-        if ( _bufferedOutput.empty() )
+        return takeBufferedLine( _bufferedOutput, true, outLine );
+    }
+
+    bool Process::isOpenableURL( string_view url )
+    {
+        static constexpr string_view kAllowedPunctuation = "-._~:/?#[]@!&()*+,;=%"; // RFC 3986 의 예약 · 비예약 글자에서 따옴표와 `$` 를 뺐다
+        static constexpr size_t      kMaxLength          = 8192;                    // 로그인 주소는 2 KB 안팎이다. 처리기에 넘기는 글의 상한
+        if ( url.size() > kMaxLength )
             return false;
-        outLine = std::move( _bufferedOutput );
-        _bufferedOutput.clear();
+        string_view rest;
+        if ( StringUtil::startsWith( url, "https://", TextCase::IgnoreCase ) )
+            rest = url.substr( 8 );
+        else if ( StringUtil::startsWith( url, "http://", TextCase::IgnoreCase ) )
+            rest = url.substr( 7 );
+        else
+            return false;
+        if ( rest.empty() || rest.front() == '/' || rest.front() == '?' || rest.front() == '#' )
+            return false; // 호스트가 없다
+        for ( const utf8 ch : url )
+        {
+            const bool bLetter = ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' );
+            const bool bDigit  = '0' <= ch && ch <= '9';
+            if ( bLetter == false && bDigit == false && kAllowedPunctuation.find( ch ) == string_view::npos )
+                return false;
+        }
         return true;
+    }
+
+    bool Process::launchURL( string_view url )
+    {
+        if ( isOpenableURL( url ) == false )
+        {
+            // 주소 글은 남기지 않는다 — 로그인 주소에는 state · nonce 가 실린다.
+            SW_LOG_ERROR_ID( "Process.RefusedURL", "Refused to open a URL that is not plain http(s) (%# bytes)", static_cast<uint64>( url.size() ) );
+            return false;
+        }
+        return launchURLPlatform( url );
     }
 } // namespace sw
 

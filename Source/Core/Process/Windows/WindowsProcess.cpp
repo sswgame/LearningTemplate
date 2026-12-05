@@ -3,10 +3,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -33,55 +31,29 @@ namespace sw
                 return StringUtil::utf8ToUTF16( nativePath.c_str() );
             }
 
-            /** @brief @p path 가 절대 경로(드라이브 문자 + 구분자 · 두 구분자로 시작하는 UNC)이면 true 입니다. */
-            static bool isAbsoluteWindowsPath( const wstring& path )
-            {
-                const auto isSeparator = []( wchar_t character )
-                { return character == L'\\' || character == L'/'; };
-                const bool bDrive        = path.size() >= 3 && path[1] == L':' && isSeparator( path[2] );
-                const bool bNetworkShare = path.size() >= 2 && isSeparator( path[0] ) && isSeparator( path[1] );
-                return bDrive || bNetworkShare;
-            }
-
             /**
-             * @brief 명령의 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(전체 경로)으로 정합니다. 이름 명령은 PATH 의 절대 경로 폴더만 뒤집니다. 못 찾으면 빈 글입니다.
-             * @details 응용 프로그램 이름 없이 명령줄만 주면 `CreateProcessW` 는 실행 파일 폴더 → 작업 폴더 → 시스템 폴더 → PATH 순으로 찾는다 — 프로젝트 폴더에 놓인
-             *          `git.exe` 가 PATH 의 git 보다 먼저 돈다(바이너리 심기). Go `os/exec.LookPath`(1.19 부터 작업 폴더 결과를 거절)와 같이 PATH 만 본다.
+             * @brief 명령의 실행 파일을 `CreateProcessW` 의 응용 프로그램 이름(전체 경로)으로 정합니다. 이름 명령은 `ProcessCommand::findInSearchPath` 로 찾습니다. 못 찾으면 빈 글입니다.
+             * @details 응용 프로그램 이름 없이 명령줄만 주면 `CreateProcessW` 는 실행 파일 폴더 → 작업 폴더 → 시스템 폴더 → PATH 순으로 찾는다(작업 폴더의 `git.exe` 가 먼저 돈다).
              *          확장자가 없으면 `.exe` 를 붙인다(`CreateProcessW` 와 같은 규칙).
              */
             static wstring resolveApplicationName( const ProcessCommand& command )
             {
                 if ( command._bSearchPath == false )
                     return toApplicationName( command._executable );
-                const wstring fileName = StringUtil::utf8ToUTF16( command._executable.c_str() );
-                if ( fileName.empty() || fileName.find_first_of( L"\\/" ) != wstring::npos )
+                if ( command._executable.empty() || command._executable.find_first_of( "\\/" ) != string::npos )
                     return {};
-                wstring candidate = fileName;
-                if ( fileName.find( L'.' ) == wstring::npos )
-                    candidate += L".exe";
+                string candidate = command._executable;
+                if ( candidate.find( '.' ) == string::npos )
+                    candidate += ".exe";
                 string pathValue;
                 if ( Process::tryReadEnvironmentNonEmpty( "PATH", pathValue ) == false )
                     return {};
-                const wstring widePath = StringUtil::utf8ToUTF16( pathValue.c_str() );
-                size_t        start    = 0;
-                while ( start <= widePath.size() )
+                const string fullPath = ProcessCommand::findInSearchPath( candidate, pathValue, []( const string& path )
                 {
-                    const size_t end    = MathUtil::min( widePath.find( L';', start ), widePath.size() );
-                    wstring      folder = widePath.substr( start, end - start );
-                    start               = end + 1;
-                    if ( folder.size() >= 2 && folder.front() == L'"' && folder.back() == L'"' )
-                        folder = folder.substr( 1, folder.size() - 2 );
-                    if ( isAbsoluteWindowsPath( folder ) == false )
-                        continue; // 빈 칸 · `.` · 상대 경로는 작업 폴더 기준이다 — 뒤지지 않는다
-                    if ( folder.back() != L'\\' && folder.back() != L'/' )
-                        folder.push_back( L'\\' );
-                    wstring fullPath = std::move( folder );
-                    fullPath += candidate;
-                    const DWORD attributes = GetFileAttributesW( fullPath.c_str() );
-                    if ( attributes != INVALID_FILE_ATTRIBUTES && ( attributes & FILE_ATTRIBUTE_DIRECTORY ) == 0 )
-                        return fullPath;
-                }
-                return {};
+                    const DWORD attributes = GetFileAttributesW( StringUtil::utf8ToUTF16( path.c_str() ).c_str() );
+                    return attributes != INVALID_FILE_ATTRIBUTES && ( attributes & FILE_ATTRIBUTE_DIRECTORY ) == 0;
+                } );
+                return fullPath.empty() ? wstring{} : StringUtil::utf8ToUTF16( fullPath.c_str() );
             }
 
             /** @brief 자식의 표준 출력 · 입력에 쓰는 파이프 끝 넷입니다. 쓰는 끝 · 읽는 끝 중 자식에게 줄 끝은 `closeChildEnds` 로 부모가 닫습니다. */
@@ -148,9 +120,10 @@ namespace sw
                         if ( bSameName == false )
                             listKept.push_back( line );
                     }
-                    StringBuilder<constant::buffer::kMax1024> textBuilder;
-                    textBuilder.appendFormat( "%#=%#", entry._name, entry._value );
-                    listKept.push_back( StringUtil::utf8ToUTF16( textBuilder.c_str() ) );
+                    string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH 확장)이 말없이 잘린 채 자식에게 간다
+                    text += '=';
+                    text += entry._value;
+                    listKept.push_back( StringUtil::utf8ToUTF16( text.c_str() ) );
                     listLine = std::move( listKept );
                 }
                 VectorUtil::sort( listLine, []( const wstring& left, const wstring& right )
@@ -470,11 +443,11 @@ namespace sw
         return waited == WAIT_OBJECT_0;
     }
 
-    bool Process::launchURL( string_view url )
+    bool Process::launchURLPlatform( string_view url )
     {
         const WindowsProcessInternal::ScopedShellCom com;
         const wstring                                wideURL = StringUtil::utf8ToUTF16( string( url ).c_str() );
-        // 32 이하는 오류 코드다(ShellExecute 의 옛 계약).
+        // cmd 를 거치지 않고 스킴의 연결 처리기를 찾는다. 입구(`launchURL`)가 http(s) 만 통과시키므로 브라우저만 뜬다. 32 이하는 오류 코드다(ShellExecute 의 옛 계약).
         const INT_PTR result = reinterpret_cast<INT_PTR>( ShellExecuteW( nullptr, L"open", wideURL.c_str(), nullptr, nullptr, SW_SHOWNORMAL ) );
         if ( result <= 32 )
         {
@@ -527,8 +500,18 @@ namespace sw
         if ( WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE ) != WAIT_OBJECT_0 )
             return unexpected( Error{ ErrorKind::ExternalFailure, "WaitForSingleObject failed on the child process" } );
 
-        DWORD exitCode = 0;
-        if ( GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode ) == FALSE )
+        DWORD      exitCode  = 0;
+        const BOOL bExitCode = GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode );
+        // POSIX 와 같은 계약으로 자식을 놓는다 — 두 번째 `waitForExit` 은 오류, `getProcessID` 는 0. Job 은 남긴다(`terminate` 가 떼어 둔 손자를 끝낼 수 있게).
+        CloseHandle( static_cast<HANDLE>( _pNativeHandle ) );
+        _pNativeHandle = nullptr;
+        if ( _pNativeThread != nullptr )
+        {
+            CloseHandle( static_cast<HANDLE>( _pNativeThread ) );
+            _pNativeThread = nullptr;
+        }
+        _processID.store( 0 );
+        if ( bExitCode == FALSE )
             return unexpected( Error{ ErrorKind::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
         return static_cast<int32>( exitCode );
     }
@@ -794,16 +777,17 @@ namespace sw
         const WindowsStandardInputReaderInternal::InputKind kind   = WindowsStandardInputReaderInternal::classify( hInput );
         for ( ;; )
         {
-            if ( takeLine( outLine ) )
+            if ( Process::takeBufferedLine( _partialLine, false, outLine ) )
                 return true;
             if ( stopToken.isStopRequested() )
                 return false;
+            bool bEndOfInput = false;
             switch ( kind )
             {
                 case WindowsStandardInputReaderInternal::InputKind::None:
                 {
-                    _endOfInput.store( 1 );
-                    return false;
+                    bEndOfInput = true;
+                    break;
                 }
                 case WindowsStandardInputReaderInternal::InputKind::Console:
                 {
@@ -828,8 +812,8 @@ namespace sw
                     DWORD readCount          = 0;
                     if ( ReadConsoleW( hInput, arrBuffer + prefixCount, static_cast<DWORD>( SW_COUNT_OF( arrBuffer ) - 1 - prefixCount ), &readCount, nullptr ) == FALSE )
                     {
-                        _endOfInput.store( 1 );
-                        return false;
+                        bEndOfInput = true;
+                        break;
                     }
                     const size_t totalCount    = prefixCount + readCount;
                     const size_t completeCount = StringUtil::findUTF16CompleteLength( arrBuffer, totalCount );
@@ -844,8 +828,8 @@ namespace sw
                     DWORD available = 0;
                     if ( PeekNamedPipe( hInput, nullptr, 0, nullptr, &available, nullptr ) == FALSE )
                     {
-                        _endOfInput.store( 1 ); // 쓰는 쪽이 닫았다(ERROR_BROKEN_PIPE)
-                        return false;
+                        bEndOfInput = true; // 쓰는 쪽이 닫았다(ERROR_BROKEN_PIPE)
+                        break;
                     }
                     if ( available == 0 )
                     {
@@ -857,8 +841,8 @@ namespace sw
                     if ( ReadFile( hInput, arrBuffer, available < sizeof( arrBuffer ) ? available : static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE ||
                          readCount == 0 )
                     {
-                        _endOfInput.store( 1 );
-                        return false;
+                        bEndOfInput = true;
+                        break;
                     }
                     _partialLine.append( arrBuffer, readCount );
                     break;
@@ -869,17 +853,19 @@ namespace sw
                     DWORD readCount = 0;
                     if ( ReadFile( hInput, arrBuffer, sizeof( arrBuffer ), &readCount, nullptr ) == FALSE || readCount == 0 )
                     {
-                        // 끝에 줄바꿈 없는 마지막 줄도 명령이다.
-                        if ( _partialLine.empty() == false )
-                            _partialLine += '\n';
-                        if ( takeLine( outLine ) )
-                            return true;
-                        _endOfInput.store( 1 );
-                        return false;
+                        bEndOfInput = true;
+                        break;
                     }
                     _partialLine.append( arrBuffer, readCount );
                     break;
                 }
+            }
+            if ( bEndOfInput )
+            {
+                if ( Process::takeBufferedLine( _partialLine, true, outLine ) )
+                    return true; // 개행 없는 마지막 줄도 명령이다
+                _endOfInput.store( 1 );
+                return false;
             }
         }
     }

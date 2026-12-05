@@ -192,10 +192,9 @@ SW_TEST_CASE( ProcessTest, IsRunningTurnsFalseWithoutEatingTheExitCode )
 
     // 묻는 것이 자식을 거두지는 않았어야 한다.
     SW_EXPECT_TRUE( proc.waitForExit() == 7 ); // 기다리지 못하면 값이 없어 진다
-#if defined( SW_PLATFORM_POSIX )               // POSIX 는 거둘 때 pid 를 놓는다 — Windows 는 핸들을 들고 있어 다시 물어도 같은 종료 코드다
-    // 거둔 뒤 다시 기다리면 종료 코드가 아니라 오류다(-1 로 끝난 프로세스와 갈린다)
+    // 두 플랫폼 모두 기다린 뒤 자식을 놓는다. 다시 기다리면 같은 종료 코드가 아니라 오류이고 id 는 0 이다.
     SW_EXPECT_FALSE( proc.waitForExit().has_value() );
-#endif
+    SW_EXPECT_EQUAL( 0, proc.getProcessID() );
 }
 
 /**
@@ -450,6 +449,111 @@ SW_TEST_CASE( ProcessTest, BufferedLineSplitsAcrossChunks )
     SW_EXPECT_TRUE( line == "def" );
     SW_EXPECT_TRUE( buffer.empty() );
 }
+
+/**
+ * @brief 끝난 스트림에서는 개행 없는 마지막 줄도 꺼낸다 — 표준 입력(`StandardInputReader`)이 같은 함수를 써서 `echo -n quit | server` 의 마지막 명령이 남는다
+ */
+SW_TEST_CASE( ProcessTest, BufferedLineReturnsUnterminatedTailAtEnd )
+{
+    sw::string buffer = "first\nquit";
+    sw::string line;
+    SW_REQUIRE_TRUE( sw::Process::takeBufferedLine( buffer, false, line ) );
+    SW_EXPECT_TRUE( line == "first" );
+    SW_EXPECT_FALSE( sw::Process::takeBufferedLine( buffer, false, line ) ); // 아직 끝나지 않았으면 기다린다
+    SW_REQUIRE_TRUE( sw::Process::takeBufferedLine( buffer, true, line ) );
+    SW_EXPECT_TRUE( line == "quit" );
+    SW_EXPECT_TRUE( buffer.empty() );
+    SW_EXPECT_FALSE( sw::Process::takeBufferedLine( buffer, true, line ) ); // 빈 버퍼는 줄이 없다
+}
+
+/**
+ * @brief 검색 경로의 빈 칸 · `.` · 상대 칸은 건너뛰고 절대 경로 칸만 본다(작업 폴더에 심은 실행 파일이 먼저 돌지 않는다). 두 플랫폼이 같은 규칙이다
+ */
+SW_TEST_CASE( ProcessTest, SearchPathSkipsEmptyAndRelativeEntries )
+{
+    const auto anyFile = []( const sw::string& ) { return true; }; // 처음 물어본 후보가 답이다 — 건너뛴 칸이 무엇인지 보인다
+#if defined( SW_PLATFORM_WINDOWS )
+    SW_EXPECT_EQUAL( sw::string( "C:\\sw_tools\\probe.exe" ), sw::ProcessCommand::findInSearchPath( "probe.exe", ";.;bin;\"C:\\sw_tools\"", anyFile ) );
+    SW_EXPECT_TRUE( sw::ProcessCommand::findInSearchPath( "probe.exe", ";.;bin;", anyFile ).empty() );
+#elif defined( SW_PLATFORM_POSIX )
+    SW_EXPECT_EQUAL( sw::string( "/opt/sw_tools/probe" ), sw::ProcessCommand::findInSearchPath( "probe", ":.:bin:/opt/sw_tools/", anyFile ) );
+    SW_EXPECT_TRUE( sw::ProcessCommand::findInSearchPath( "probe", ":.:bin:", anyFile ).empty() );
+#else
+    #error "Unsupported platform"
+#endif
+}
+
+/**
+ * @brief 브라우저 열기는 평범한 http(s) 주소만 받는다. 다른 스킴(`file:` · `javascript:` · 처리기), 호스트 없는 주소, 셸에 뜻이 있는 글자는 입구에서 거절한다
+ */
+SW_TEST_CASE( ProcessTest, LaunchURLRefusesAnythingButPlainHTTP )
+{
+    SW_EXPECT_TRUE( sw::Process::isOpenableURL( "https://accounts.example.com/auth?client_id=a%20b&state=x" ) );
+    SW_EXPECT_TRUE( sw::Process::isOpenableURL( "HTTP://127.0.0.1:8080/callback" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https:///etc/passwd" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "file:///etc/passwd" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "javascript:alert(1)" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "ms-msdt:/id PCWDiagnostic" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/\"quoted\"" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/$(whoami)" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( "https://example.com/a b" ) );
+    SW_EXPECT_FALSE( sw::Process::isOpenableURL( sw::string( "https://example.com/" ) + sw::string( 9000, 'a' ) ) );
+
+    SW_EXPECT_LOG( "Process.RefusedURL" );
+    SW_EXPECT_FALSE( sw::Process::launchURL( "file:///etc/passwd" ) ); // 처리기에 닿기 전에 진다 — 아무것도 뜨지 않는다
+}
+
+/**
+ * @brief 환경 덮어쓰기의 긴 값(1 KB 넘는 PATH 확장)이 잘리지 않고 자식에게 그대로 간다
+ */
+SW_TEST_CASE( ProcessTest, EnvironmentOverrideKeepsLongValues )
+{
+    constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_LONG";
+    const sw::string      value( 3000, 'v' );
+    sw::ProcessParams     params;
+    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, value } );
+#if defined( SW_PLATFORM_WINDOWS )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_LONG%" } );
+#elif defined( SW_PLATFORM_POSIX )
+    const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "printenv", { kName } );
+#else
+    #error "Unsupported platform"
+#endif
+    sw::Process process;
+    SW_REQUIRE_TRUE( process.launch( command, params ) );
+    sw::string line;
+    sw::string output;
+    while ( process.readOutputLine( line ) )
+    {
+        output += line;
+    }
+    SW_EXPECT_TRUE( process.waitForExit() == 0 ); // 기다리지 못하면 값이 없어 진다
+    SW_EXPECT_EQUAL( value, output );
+}
+
+#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+/**
+ * @brief [ProcessTest] 끝난 자식에 표준 입력을 쓰면 false 이고 이 프로세스는 SIGPIPE 로 죽지 않는다. SIGPIPE 처리기는 그대로다(전역 무시가 이후 자식에 상속되지 않게)
+ */
+SW_TEST_CASE( ProcessTest, WriteInputToEndedChildKeepsSigpipeDisposition )
+{
+    struct sigaction before{};
+    SW_REQUIRE_TRUE( sigaction( SIGPIPE, nullptr, &before ) == 0 );
+
+    sw::ProcessParams params;
+    params._bPipeStandardInput = true;
+    sw::Process process;
+    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "true", {} ), params ) );
+    SW_EXPECT_TRUE( process.waitForExit() == 0 );
+    SW_EXPECT_FALSE( process.writeInput( "after exit\n" ) ); // 읽는 끝이 닫혔다(EPIPE)
+
+    struct sigaction after{};
+    SW_REQUIRE_TRUE( sigaction( SIGPIPE, nullptr, &after ) == 0 );
+    SW_EXPECT_TRUE( before.sa_handler == after.sa_handler );
+}
+#endif
 
 /**
  * @brief `ProcessParams::_listEnvironment` 는 자식의 환경에만 닿고 부모의 환경은 그대로다. 잘못된 이름과 분리 실행은 조용히 넘기지 않고 진다

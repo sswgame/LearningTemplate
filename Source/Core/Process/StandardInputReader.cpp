@@ -66,16 +66,4 @@ namespace sw
             _listLine.push_back( line );
         }
     }
-
-    bool StandardInputReader::takeLine( string& outLine )
-    {
-        const size_t newline = _partialLine.find( '\n' );
-        if ( newline == string::npos )
-            return false;
-        outLine = _partialLine.substr( 0, newline );
-        _partialLine.erase( 0, newline + 1 );
-        if ( outLine.empty() == false && outLine.back() == '\r' )
-            outLine.pop_back();
-        return true;
-    }
 } // namespace sw
