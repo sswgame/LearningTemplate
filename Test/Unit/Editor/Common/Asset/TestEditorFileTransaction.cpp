@@ -6,6 +6,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -117,6 +118,34 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart 
     Internal::expectFixture( root );
     SW_EXPECT_FALSE( FileUtil::exists( journalPath ) );
     SW_EXPECT_FALSE( FileUtil::exists( journalPath.removeExtension() ) );
+}
+
+/**
+ * @brief [EditorFileTransactionTest] 다른 파일 세션의 끊긴 저널은 그 주인이 살아 있는 동안 두고, 주인이 끝나면(OS 잠금이 풀리면) `recoverAbandoned` 가 되돌리고 세션 폴더를 거둔다
+ * @details 주인은 이 프로세스 안의 파일 세션이다 — pid 가 같아도 잠금으로 가른다.
+ */
+SW_TEST_CASE( EditorFileTransactionTest, JournalOfAnEndedSessionIsRolledBack )
+{
+    using Internal = EditorFileTransactionTestInternal;
+    SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
+    SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
+    const AbsolutePath root = test::makeScratchPath( "files" );
+    Internal::writeFixture( root );
+    FileSession owner;
+    SW_REQUIRE_TRUE( owner.open( FileSession::getDefaultRoot() ).has_value() );
+    const AbsolutePath sessionFolder = owner.getFolder();
+    {
+        EditorFileTransaction transaction{ sessionFolder.join( EditorFileTransaction::kJournalFolderName ), "test" };
+        Internal::runSteps( transaction, root );
+    } // 커밋도 되돌리기도 없이 멈춘 자리
+
+    EditorFileTransaction::recoverAbandoned();
+    SW_EXPECT_TRUE( Internal::readText( root.join( "r.txt" ) ) == "R2" ); // 주인이 살아 있다 — 남의 트랜잭션이다
+
+    owner.close();
+    EditorFileTransaction::recoverAbandoned();
+    Internal::expectFixture( root );
+    SW_EXPECT_FALSE( FileUtil::isFolder( sessionFolder ) );
 }
 
 /**

@@ -1,0 +1,103 @@
+/**
+ * @file FileSession.h
+ * @brief 프로세스 파일 세션입니다. 이 프로세스가 디스크에 남기는 임시 · 복구 기록의 주인이 살아 있는지를 OS 가 쥔 잠금으로 가린다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Path/AbsolutePath.h"
+
+namespace sw
+{
+    /**
+     * @class FileSession
+     * @brief 세션 폴더 `<뿌리>/<세션 id>/` 와 그 안의 잠금 파일입니다. 잠금은 OS 배타 잠금이라 프로세스가 크래시 · 강제 종료로 끝나도 커널이 푼다.
+     * @details 주인이 살았는지는 그 세션의 잠금을 잡을 수 없는지로 정한다. pid 는 OS 가 다시 써서 죽은 주인이 살아 보이거나(잔재가 영영 남는다) 그 반대가 된다.
+     *          세션 id 는 OS 난수 64 비트의 16 진 글이고 뜻을 읽지 않는다.
+     *          원자적 쓰기는 대상 옆에 임시를 만들기 전에 그 경로를 세션 기록에 덧붙이고(`beginTemp`), 바꿔 끼우거나 지운 뒤 지움 표시를 덧붙인다(`endTemp`).
+     *          진행 중인 임시가 없어지면 기록을 비운다. 기동은 주인이 끝난 세션마다 기록에 남은 임시 가운데 지금도 있는 파일만 지운다(`recoverAbandoned`) — 기록이
+     *          소유 증거라 파일 이름을 읽지 않는다. 에디터의 복구 기록(파일 트랜잭션 저널 · 저장 잠금 장부)도 세션 폴더에 두고 같은 판정으로 거둔다.
+     *          SQLite 의 롤백 기록 + 파일 잠금, 언리얼 `FPlatformProcess` 의 프로세스 간 잠금 · `Saved` 폴더와 같은 자리다. Git 의 `.lock` 은 파일이 있는지가 잠금이라
+     *          주인이 죽으면 사람이 지워야 한다. 그 꼴을 피한다.
+     *          스레드: `beginTemp` · `endTemp` 는 어느 스레드에서나 부른다. `open` · `close` 는 한 스레드가 부른다.
+     */
+    class SW_API FileSession final
+    {
+    public:
+        /** @brief 세션 폴더 안의 잠금 파일입니다. 주인이 OS 배타 잠금으로 쥐고 자기 세션 id 를 적는다. */
+        static constexpr const utf8* kLockFileName = "session.lock";
+        /** @brief 세션 폴더 안의 원자적 쓰기 기록입니다. 줄마다 `+<임시 경로>` 이나 `-<임시 경로>` 다. */
+        static constexpr const utf8* kWriteJournalFileName = "writes.journal";
+        /** @brief 세션 id 의 글자 수입니다(64 비트 16 진). */
+        static constexpr size_t kIDLength = 16;
+
+        /** @brief @p sessionFolder 의 남은 복구 기록을 거두는 함수입니다(`recoverAbandoned`). 기록마다 그 주인 형식이 하나씩 둔다. */
+        using RecordRecoverFn = void ( * )( const AbsolutePath& sessionFolder );
+
+        FileSession();
+        /** @brief 핸들을 닫습니다(`close`). */
+        ~FileSession();
+        FileSession( const FileSession& )            = delete;
+        FileSession& operator=( const FileSession& ) = delete;
+
+        /**
+         * @brief 이 프로세스의 세션입니다. 처음 부를 때 `getDefaultRoot` 아래에 열고, 주인이 끝난 세션의 남은 임시를 거둔다(엔진 기동 `Engine::initialize` 가 먼저 부른다).
+         * @details 열지 못하면 멈춘다(폴백 없음). 내리지 않는다 — 정적 소멸 중의 쓰기도 기록해야 하고, 잠금은 프로세스가 끝날 때 커널이 푼다. 남은 폴더는 다음 기동이 지운다.
+         */
+        [[nodiscard]] static FileSession& get();
+        /** @brief 세션 폴더들의 뿌리 `<ProcessRoots::_derivedData>/Sessions` 입니다. 빌드 구성 · 실행 파일이 함께 쓰고, 콘텐츠와 같은 볼륨이다. */
+        [[nodiscard]] static AbsolutePath getDefaultRoot();
+
+        /**
+         * @brief @p root 아래에 새 세션 폴더를 만들고 잠금을 쥡니다. 이미 열었으면 오류입니다.
+         * @details 잠금 파일을 잠근 뒤 id 를 적는다. 회수는 빈 잠금 파일을 만드는 중으로 보고 건드리지 않는다(POSIX 는 만들기와 잠그기가 두 호출이다).
+         */
+        [[nodiscard]] expected<void> open( const AbsolutePath& root );
+        /** @brief 잠금 · 기록 핸들을 닫습니다. 폴더는 그대로 둔다 — 다음 회수가 끝난 세션으로 거둔다(테스트가 주인의 끝을 이것으로 흉내 낸다). */
+        void close();
+        /** @brief 열려 있으면 true 입니다. */
+        [[nodiscard]] bool isOpen() const;
+        /** @brief 세션 id 입니다(16 진 16 자). 열기 전에는 빈 글입니다. */
+        [[nodiscard]] const string& getID() const { return _id; }
+        /** @brief 세션 폴더입니다. 열기 전에는 빈 경로입니다. */
+        [[nodiscard]] const AbsolutePath& getFolder() const { return _folder; }
+
+        /**
+         * @brief 원자적 쓰기의 새 임시 경로 `<대상>.<세션 id>_<번호>.tmp` 를 짓고, 기록에 덧붙인 뒤 돌려줍니다. 대상 옆이라 바꿔 끼우기가 같은 볼륨의 이름 바꾸기다.
+         * @details 이름의 세션 id 는 겹치지 않게 하려는 것뿐이다. 다른 세션 · 사용자가 같은 경로를 만들 수 없어, 회수가 기록에 적힌 경로만 지우면 남의 파일에 닿지 않는다.
+         *          끝은 `.tmp` 라 팩 제외 규칙 `*.tmp` 에 걸린다(Godot 의 곁 임시 파일과 같다).
+         * @return 기록하지 못했으면(줄 바꿈이 든 경로 포함) 오류입니다. 그때는 임시를 만들지 않는다.
+         */
+        [[nodiscard]] expected<AbsolutePath> beginTemp( const AbsolutePath& targetPath );
+        /** @brief `beginTemp` 의 임시를 바꿔 끼웠거나 지웠습니다. 지움 표시를 덧붙이고, 진행 중인 임시가 없으면 기록을 비운다. 이 세션이 시작하지 않은 경로는 무시한다. */
+        void endTemp( const AbsolutePath& tempPath );
+        /** @brief 바꿔 끼우지 않을 임시를 지우고 `endTemp` 합니다. 지우지 못하면 기록에 남겨 이 프로세스가 끝난 뒤 회수가 지운다. */
+        void discardTemp( const AbsolutePath& tempPath );
+
+        /**
+         * @brief @p root 아래 주인이 끝난 세션(잠금을 잡을 수 있는 폴더)마다 잠금을 쥔 채 기록에 남은 임시를 지우고 @p recoverRecords 를 부릅니다.
+         *        그 뒤 잠금 파일 말고 남은 것이 없으면 폴더를 지운다. 기록 주인이 거두지 못한 것이 남으면 폴더를 두고 다음 회수가 다시 본다.
+         * @details 임시는 기록에 `+` 로 적혔고 `-` 가 없으며 지금 있는 일반 파일일 때만 지운다. 덧붙이다 끊긴 마지막 줄(줄 바꿈 없음)은 그 임시를 아직 만들지 않은 줄이다.
+         * @param recoverRecords 세션 폴더의 다른 기록을 거둘 함수입니다. 없으면 nullptr 입니다.
+         */
+        static void recoverAbandoned( const AbsolutePath& root, RecordRecoverFn recoverRecords );
+        /**
+         * @brief @p root 아래 세션 @p sessionID 의 주인이 살아 있으면 true 입니다(잠금을 잡을 수 없다). 폴더 · 잠금 파일이 없으면 끝난 세션이다.
+         * @details 잠금 파일을 잡았는데 비어 있으면 만드는 중인 세션이라 살아 있다고 본다. 세션 id 꼴(16 진 16 자)이 아니면 false 입니다.
+         */
+        [[nodiscard]] static bool isAlive( const AbsolutePath& root, string_view sessionID );
+
+    private:
+        mutable mutex                      _mutex;
+        AbsolutePath                       _folder;
+        string                             _id;
+        vector<AbsolutePath> _listOpenTemp SW_GUARDED_BY( _mutex ); ///< 기록에 `+` 로 적고 아직 끝나지 않은 임시
+        uint64 _tempSerial                 SW_GUARDED_BY( _mutex ); ///< 같은 대상을 여러 스레드가 함께 써도 임시가 겹치지 않게 하는 번호
+        int64                              _lockHandle;             ///< `PlatformFileUtil::createExclusiveFile` 의 핸들(`NativeFileHandle`)
+        int64 _journalHandle               SW_GUARDED_BY( _mutex ); ///< 기록 파일 핸들(`NativeFileHandle`)
+    };
+} // namespace sw

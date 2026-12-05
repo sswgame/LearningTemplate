@@ -16,7 +16,7 @@
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 // LocalStoreMemoryTest · LocalStoreFileTest — 로컬 저장: 메모리 저장소와 파일 저장소(전용 스레드 + 파일 바닥)가 같은 계약 열(왕복 · 나열 · 압축 · 봉인 넷 · 이름 ·
-// 순서 · 내리기)을 지킨다. 메모리는 쓰기 도중 꺼짐 · 슬롯 이름 규칙, 파일은 슬롯 → 파일 경로와 꺼진 쓰기의 임시 파일 지우기, 공장(file · memory · 모르는 이름 · 기반 이름 덮기)(nogpu).
+// 순서 · 내리기)을 지킨다. 메모리는 쓰기 도중 꺼짐 · 슬롯 이름 규칙, 파일은 슬롯 → 파일 경로, 공장(file · memory · 모르는 이름 · 기반 이름 덮기)(nogpu).
 // LocalDeviceKeyTest — 장치 키: 0 바이트 · 쓰레기 키 파일은 옆에 남기고 새 키로 기동한다(nogpu).
 
 using namespace sw;
@@ -95,8 +95,8 @@ SW_TEST_CASE( LocalStoreMemoryTest, SlotNameRules )
     SW_EXPECT_FALSE( ILocalStore::isValidGroupPrefix( "a/b/" ) );
 }
 
-/** @brief [LocalStoreFileTest] 슬롯은 뿌리 아래 `<슬롯>.swls` 파일이고, 다시 열 때 꺼진 쓰기가 남긴 임시 파일은 지우고 알린다 */
-SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRootAndLeftoverTempFilesAreRemoved )
+/** @brief [LocalStoreFileTest] 슬롯은 뿌리 아래 `<슬롯>.swls` 파일이고, 나열은 슬롯 파일만 본다(옆의 임시 꼴 사용자 파일은 슬롯이 아니고 지우지도 않는다) */
+SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
 {
     const AbsolutePath root = test::makeScratchPath( "local_store_layout" );
     {
@@ -105,22 +105,10 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRootAndLeftoverTempFilesAre
         SW_REQUIRE_TRUE( storage.writeSlot( "save/slot0", envelopeBytes ) == LocalStoreResult::Ok );
         SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "save/slot0.swls" ) ) );
     }
-    const AbsolutePath slotPath = root.join( "save/slot0.swls" );
-    const AbsolutePath leftover = AtomicWriteTemp{ slotPath, 2147483644, 0 }.getPath(); // 꺼진 쓰기의 찌꺼기(있을 수 없는 pid — 죽은 쓰는 쪽)
-    SW_REQUIRE_TRUE( FileUtil::writeFile( leftover, reinterpret_cast<const uint8*>( "x" ), 1 ).has_value() );
-    // 살아 있는 프로세스(이 프로세스)의 임시 파일은 다른 인스턴스가 쓰는 중인 것이다 — 남긴다(병렬 백엔드 실행이 서로의 쓰기를 지우던 결함)
-    const AbsolutePath inFlight = AtomicWriteTemp::make( slotPath ).getPath();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( inFlight, reinterpret_cast<const uint8*>( "y" ), 1 ).has_value() );
-    // 사용자가 둔 파일은 이름이 옛 임시 꼴이어도 남긴다
     const AbsolutePath userFile = root.join( "save/notes.tmp12_3" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, reinterpret_cast<const uint8*>( "z" ), 1 ).has_value() );
-    SW_EXPECT_LOG( "FileUtil.AbandonedWriteTempRemoved" );
     FileLocalStoreBackend restarted{ root };
-    SW_EXPECT_FALSE( FileUtil::exists( leftover ) );
-    SW_EXPECT_TRUE( FileUtil::exists( inFlight ) );
     SW_EXPECT_TRUE( FileUtil::exists( userFile ) );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( inFlight ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::removeFile( userFile ).has_value() );
     vector<LocalSlotInfo> listSlotInfo;
     SW_EXPECT_TRUE( restarted.listSlots( "", listSlotInfo ) == LocalStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listSlotInfo.size() );

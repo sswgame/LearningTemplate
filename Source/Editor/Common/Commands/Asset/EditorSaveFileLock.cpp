@@ -3,13 +3,11 @@
 #include "Editor/Common/Commands/Asset/EditorSaveFileLock.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-
-#include "Dev/Engine/Automation/AutomationScenario.h"
 
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
@@ -19,13 +17,27 @@ namespace sw::editor
     {
         struct EditorSaveFileLockInternal
         {
-            /**
-             * @brief 장부 폴더입니다(자동화 출력 폴더 아래). 장부는 프로세스마다 `<pid>` 파일 하나 — 한 줄에 경로 하나.
-             * @details 백엔드마다 프로세스를 하나씩 띄우는 체인이 출력 폴더를 함께 쓴다 — 장부가 하나면 옆 프로세스의 단계 초기화가 살아 있는 잠금을 풀고 장부를 지운다.
-             */
-            static AbsolutePath getLedgerFolder() { return makeAutomationOutputFolderPath().join( "LockedSaveFiles" ); }
+            /** @brief 이 프로세스의 장부입니다(파일 세션 폴더 안 — 백엔드마다 프로세스를 띄우는 체인도 프로세스마다 따로다). 한 줄에 경로 하나. */
+            static AbsolutePath getLedgerPath() { return FileSession::get().getFolder().join( EditorSaveFileLock::kLedgerFileName ); }
 
-            static AbsolutePath getLedgerPath() { return getLedgerFolder().join( to_string( Process::getCurrentProcessID() ) ); }
+            /** @brief 장부 @p ledgerPath 의 파일을 모두 쓰기 가능으로 돌리고 장부를 지웁니다. 장부가 없으면 할 일이 없다. */
+            static void restoreLedger( const AbsolutePath& ledgerPath )
+            {
+                string ledger;
+                if ( FileUtil::readOptionalTextFile( ledgerPath, ledger ) != ReadResult::Read )
+                    return; // 없거나 못 읽었다(못 읽은 것은 읽기가 알렸다)
+                for ( const string_view line : StringUtil::split( ledger, "\n", { ._bDropEmpty = true } ) )
+                {
+                    const AbsolutePath path = FileUtil::toDiskPath( line );
+                    if ( path.empty() == false && FileUtil::isRegularFile( path ) )
+                        (void)FileUtil::setWritable( path, true );
+                }
+                SW_LOG_INFO_ID( "EditorSaveFileLock.RestoredLeftovers", "Made the files of a lock ledger left by an earlier run writable again (%#)", ledgerPath.str() );
+                (void)FileUtil::removeFile( ledgerPath );
+            }
+
+            /** @brief 주인이 끝난 파일 세션 @p sessionFolder 의 장부를 풉니다(`FileSession::recoverAbandoned` 가 그 세션의 잠금을 쥔 채 부른다). */
+            static void restoreSessionLedger( const AbsolutePath& sessionFolder ) { restoreLedger( sessionFolder.join( EditorSaveFileLock::kLedgerFileName ) ); }
 
             /** @brief 잠근 파일 글(파일마다 글, 없던 파일은 빈 값)입니다. 사라질 때(소멸 · `EditorStateSubsystem::resetAll`) 쓰기를 되돌린다 — 시나리오가 어떻게 끝나든 잠금이 남지 않게. */
             struct LockState
@@ -112,25 +124,10 @@ namespace sw::editor
 
     void EditorSaveFileLock::releaseStaleLocks()
     {
-        vector<AbsolutePath> listLedgerPath;
-        (void)FileUtil::collectFiles( EditorSaveFileLockInternal::getLedgerFolder(), "", listLedgerPath, ScanDepth::TopOnly ); // 폴더가 없으면 남은 장부도 없다
-        for ( const AbsolutePath& ledgerPath : listLedgerPath )
-        {
-            int32      processID = 0;
-            string     ledger;
-            const bool bParsed = StringUtil::parseInt( PathText::getFileNamePart( ledgerPath.str() ), processID );
-            const bool bStale  = bParsed && ( processID == Process::getCurrentProcessID() || Process::isProcessAlive( processID ) == false );
-            if ( bStale == false || FileUtil::readOptionalTextFile( ledgerPath, ledger ) != ReadResult::Read )
-                continue; // 살아 있는 다른 프로세스의 잠금이거나 그사이 지워졌다(못 읽은 것은 읽기가 알렸다)
-            for ( const string_view line : StringUtil::split( ledger, "\n", { ._bDropEmpty = true } ) )
-            {
-                const AbsolutePath path = FileUtil::toDiskPath( line );
-                if ( path.empty() == false && FileUtil::isRegularFile( path ) )
-                    (void)FileUtil::setWritable( path, true );
-            }
-            SW_LOG_INFO_ID( "EditorSaveFileLock.RestoredLeftovers", "Made the files of a lock ledger left by an earlier run writable again (%#)", ledgerPath.str() );
-            (void)FileUtil::removeFile( ledgerPath );
-        }
+        using Internal = EditorSaveFileLockInternal;
+        Internal::restoreLedger( Internal::getLedgerPath() );
+        // 살아 있는 다른 프로세스의 장부는 그 세션의 잠금을 잡을 수 없어 건드리지 않는다
+        FileSession::recoverAbandoned( FileSession::getDefaultRoot(), &Internal::restoreSessionLedger );
     }
 
     uint32 EditorSaveFileLock::getLockedCount()

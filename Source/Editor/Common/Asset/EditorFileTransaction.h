@@ -19,7 +19,8 @@ namespace sw::editor
      * @details 단계마다 저널 한 줄을 덧붙인 뒤 디스크를 바꾼다(시작 기록 → 단계 → 끝 기록). 되돌리기에 쓸 원본은 저널 폴더의 백업 파일이고, 단계의 되돌리기는
      *          디스크 상태만 보고 판정해 몇 번 다시 해도 같다. 끝 기록은 저널 파일을 지우는 것이다(그 순간이 커밋). 그 뒤 백업을 지운다.
      *          언리얼 · 유니티의 에셋 이동은 파일마다 이름 바꾸기이고 중단을 되돌리지 않는다(유니티는 다음 기동의 재임포트가 .meta 를 맞춘다). 이 엔진은 참조 글까지
-     *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널을 남긴 프로세스가 살아 있으면 되돌리지 않는다(다른 에디터 · 도구가 쓰는 중이다).
+     *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널은 쓴 프로세스의 파일 세션 폴더(`FileSession`)에 두고, 그 세션의 주인이 끝났을 때
+     *          (OS 잠금을 잡을 수 있을 때)만 되돌린다 — 살아 있는 다른 에디터 · 도구의 트랜잭션은 건드리지 않는다.
      *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWritePlacement::Append` · `FileSyncMode::Durable`),
      *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
@@ -43,14 +44,20 @@ namespace sw::editor
             vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
         };
 
-        /** @brief 기본 저널 폴더 `<프로젝트>/Saved/FileJournal` 입니다(빌드 구성이 함께 쓰는 `ProcessRoots::_derivedData` 아래 — 콘텐츠와 같은 볼륨이라 백업이 이름 바꾸기로 끝난다). */
+        /** @brief 파일 세션 폴더 안의 저널 폴더 이름입니다. */
+        static constexpr const utf8* kJournalFolderName = "FileJournal";
+
+        /**
+         * @brief 기본 저널 폴더 `<이 프로세스의 파일 세션 폴더>/FileJournal` 입니다(`FileSession::getDefaultRoot` 는 `<프로젝트>/Saved` 아래라 콘텐츠와 같은 볼륨이고,
+         *        백업이 이름 바꾸기로 끝난다).
+         */
         [[nodiscard]] static AbsolutePath getDefaultJournalRoot();
         /**
-         * @brief 죽은 프로세스가 남긴 저널을 모두 되돌립니다. 에디터 기동(`AssetHotReloadSubsystem::initialize`)이 색인을 세우기 전에 부른다.
-         * @return 되돌린 저널 수입니다. 되돌리지 못한 저널은 오류 로그를 남기고 그대로 둔다(다음 기동이 다시 한다).
+         * @brief 주인이 끝난 파일 세션의 저널을 모두 되돌립니다. 에디터 기동(`AssetHotReloadSubsystem::initialize`)이 색인을 세우기 전에 부른다.
+         * @details 되돌리지 못한 저널은 오류 로그를 남기고 그대로 둔다 — 그 세션 폴더가 남아 다음 기동이 다시 한다.
          */
-        static uint32 recoverAbandoned( const AbsolutePath& journalRoot );
-        /** @brief 저널 파일 하나를 되돌립니다(저널을 쓴 프로세스가 살았는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
+        static void recoverAbandoned();
+        /** @brief 저널 파일 하나를 되돌립니다(주인이 끝났는지는 보지 않는다 — `recoverAbandoned` 가 본다). 다 되돌렸으면 저널 · 백업을 지우고 true 입니다. */
         [[nodiscard]] static bool recoverJournal( const AbsolutePath& journalPath );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */

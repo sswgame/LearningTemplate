@@ -3,11 +3,11 @@
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -29,16 +29,12 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Host/ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {
@@ -49,9 +45,6 @@ namespace sw::editor
             static constexpr const utf8* kFolderName  = "Autosave";
             static constexpr const utf8* kSceneSuffix = ".scene.xml";
             static constexpr const utf8* kMetaSuffix  = ".meta";
-            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 id 의 키와 형식 판입니다. */
-            static constexpr string_view kSessionStoreKey = "editor.autosaveSession";
-            static constexpr FormatDesc  kSessionFormat{ "EDAS" };
 
             /** @brief 세션 하나의 자동 저장 상태입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
             struct State
@@ -62,7 +55,7 @@ namespace sw::editor
                 string                              _pendingDocumentText{};     ///< 그 사본 글
                 uint32                              _restoredDocumentCount{ 0 };
                 Stopwatch                           _sinceSnapshot{};
-                AbsolutePath                        _sessionFolder{};         ///< 이 세션의 폴더(`Autosave/<pid>-<시각>`). 비면 세션을 열지 못했다 — 사본을 쓰지 않는다
+                AbsolutePath                        _sessionFolder{};         ///< 이 세션의 폴더(`Autosave/<파일 세션 id>`). 비면 세션을 열지 못했다 — 사본을 쓰지 않는다
                 string                              _requestedSnapshotID{};   ///< UI 가 복원을 요청한 사본의 id(`requestRestore`). 게임 단계(`tick`)가 연다
                 string                              _pendingSnapshotID{};     ///< 복원으로 연 사본의 id(`normalizeAssetID`). 활성 씬이 이 id 로 열리면 소스를 돌린다
                 AbsolutePath                        _pendingSlotFolder{};     ///< 그 사본의 씬 칸 폴더. 다 열리면 지운다(씬이 dirty 로 메모리에 있고 다음 사본은 이 세션 폴더에 간다)
@@ -79,38 +72,6 @@ namespace sw::editor
 
             /** @brief `<에디터 상태 폴더>/Autosave` 의 디스크 경로입니다. */
             static AbsolutePath getFolder() { return EditorPaths::resolveEditorStateFile( kFolderName ); }
-
-            /**
-             * @brief 세션을 정합니다 — 같은 프로세스의 앞선 인스턴스(모듈 리로드 · 백엔드 교체)가 맡긴 id 가 있으면 그것을 잇고, 없으면 지금 시각으로 새로 만든다.
-             * @details 맡김 칸은 `take` 라 꺼내는 즉시 다시 맡긴다 — 에디터 상태 저장소는 `endSession` 앞에 이미 내려가 그때는 id 를 알 수 없다. 편집기 종료면 맡긴 채로
-             *          프로세스와 함께 사라진다. 맡김 칸이 없는 호스트(테스트 · 도구)는 리로드마다 새 세션이 되고 앞 폴더는 넘겨받아 복구 후보가 된다(지우지 않는 쪽으로 틀린다).
-             */
-            static EditorAutosaveSession takeOrMakeSession( bool& outResumed )
-            {
-                EditorAutosaveSession session{ Process::getCurrentProcessID(), FileUtil::getCurrentFileWriteTime() };
-                outResumed                      = false;
-                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
-                if ( pStore == nullptr )
-                    return session;
-                vector<uint8> bytes;
-                if ( pStore->take( kSessionStoreKey, bytes ) )
-                {
-                    Archive archive( bytes.data(), bytes.size() );
-                    int32   processID{ 0 };
-                    int64   startTicks{ 0 };
-                    // 다른 프로세스의 id 는 올 수 없지만(맡김 칸은 호스트 프로세스 안) 판 · pid 가 다르면 잇지 않는다
-                    if ( archive.validateFormatHead( kSessionFormat ).has_value() && ( archive >> processID >> startTicks ).isOk() && processID == session._processID )
-                    {
-                        session._startTicks = startTicks;
-                        outResumed          = true;
-                    }
-                }
-                Archive archive;
-                archive.writeFormatHead( kSessionFormat );
-                archive << session._processID << session._startTicks;
-                pStore->store( kSessionStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
-                return session;
-            }
 
             /** @brief 폴더 안 사본의 세대 번호를 작은 것부터 모읍니다(`<세대>.scene.xml`). */
             static void collectGenerations( const AbsolutePath& slotFolder, vector<uint32>& outListGeneration )
@@ -207,8 +168,9 @@ namespace sw::editor
             }
 
             /**
-             * @brief 세션을 엽니다 — 세션 id 를 잇거나 만들고, 자기 폴더 · 잠금을 쓰고, pid 가 죽은 세션을 넘겨받아 복구 후보로 모으고, 사본 루트를 도메인으로 붙인다.
-             * @details 죽은 세션만 비정상 종료다. 살아 있는 다른 에디터의 폴더는 보지 않고, 리로드로 이은 자기 폴더는 복구가 아니다.
+             * @brief 세션을 엽니다 — 자기 폴더 · 주인 기록을 쓰고, 주인 파일 세션이 끝난 폴더를 넘겨받아 복구 후보로 모으고, 사본 루트를 도메인으로 붙인다.
+             * @details 주인이 끝난 세션만 비정상 종료다. 살아 있는 다른 에디터의 폴더는 보지 않는다. 세션 id 는 프로세스의 파일 세션 id(`FileSession::getID`)라
+             *          모듈 리로드 · 백엔드 교체로 다시 선 인스턴스는 같은 폴더를 잇고, 그 폴더는 복구가 아니다.
              */
             static void beginSession()
             {
@@ -220,10 +182,10 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "EditorAutosaveCommands.NoFolder", "Autosave: the editor state folder is unknown or cannot be created - autosave is off for this session" );
                     return;
                 }
-                bool                        bResumed = false;
-                const EditorAutosaveSession session  = takeOrMakeSession( bResumed );
+                const EditorAutosaveSession session{ FileSession::get().getID() };
+                const bool                  bResumed = FileUtil::isFolder( session.makeFolder( folder ) ); // 이 프로세스의 앞선 인스턴스가 만든 폴더다
                 vector<AbsolutePath>        listRecoveredFolder;
-                if ( session.open( folder, listRecoveredFolder ) == false )
+                if ( session.open( folder, FileSession::getDefaultRoot(), listRecoveredFolder ) == false )
                 {
                     SW_LOG_ERROR_ID( "EditorAutosaveCommands.SessionNotOpened", "Autosave: could not write the session folder or lock under '%#' - autosave is off for this session", folder.str() );
                     return;
@@ -495,12 +457,12 @@ namespace sw::editor
 
     void EditorAutosaveCommands::endSession( const EditorAutosaveSessionEnd reason )
     {
-        // 에디터 상태 저장소는 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 잠금의 pid 로 자기 폴더를 찾는다.
+        // 에디터 상태 저장소는 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다.
         const AbsolutePath folder = EditorAutosaveCommandsInternal::getFolder();
-        // 리로드 · 교체는 세션 id 를 맡김 칸에 맡겨 두었다(beginSession) — 다음 인스턴스가 같은 폴더에 이어 쓴다. 편집기 종료만 지운다:
+        // 리로드 · 교체는 같은 프로세스라 다음 인스턴스가 같은 폴더에 이어 쓴다. 편집기 종료만 지운다:
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
         if ( reason == EditorAutosaveSessionEnd::EditorExit && folder.empty() == false )
-            EditorAutosaveSession::removeOwned( folder, Process::getCurrentProcessID() );
+            EditorAutosaveSession::removeOwned( folder, FileSession::get().getID() );
         AssetPaths*                            pAssetPaths = editor::findSubsystem<AssetPaths>();
         fixed_string<constant::buffer::kMax64> sessionID;
         formatstring( sessionID.data(), sessionID.capacity(), "%#/session", kDomain );
@@ -750,53 +712,51 @@ namespace sw::editor
 
     AbsolutePath EditorAutosaveSession::makeFolder( const AbsolutePath& root ) const
     {
-        StringBuilder<constant::buffer::kMax64> nameBuilder;
-        nameBuilder.appendFormat( "%#-%#", _processID, _startTicks );
-        return root.join( nameBuilder.view() );
+        return root.join( _sessionID );
     }
 
-    bool EditorAutosaveSession::readLock( const AbsolutePath& sessionFolder, EditorAutosaveSession& outSession )
+    bool EditorAutosaveSession::readOwner( const AbsolutePath& sessionFolder, string& outSessionID )
     {
-        string lockText;
-        if ( FileUtil::readTextFile( sessionFolder.join( kLockFileName ), lockText ).has_value() == false )
-            return false;
-        return StringUtil::parseInt( EditorAutosaveCommands::findMetaValue( lockText, "pid" ), outSession._processID ) &&
-               StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( lockText, "start" ), outSession._startTicks );
+        string ownerText;
+        if ( FileUtil::readOptionalTextFile( sessionFolder.join( kOwnerFileName ), ownerText ) != ReadResult::Read )
+            return false; // 주인 기록이 없으면 세션 폴더가 아니다(못 읽은 것은 읽기가 알렸다)
+        outSessionID = EditorAutosaveCommands::findMetaValue( ownerText, "session" );
+        return outSessionID.empty() == false;
     }
 
-    bool EditorAutosaveSession::open( const AbsolutePath& root, vector<AbsolutePath>& outListRecoveredFolder ) const
+    bool EditorAutosaveSession::open( const AbsolutePath& root, const AbsolutePath& sessionsRoot, vector<AbsolutePath>& outListRecoveredFolder ) const
     {
         outListRecoveredFolder.clear();
-        StringBuilder<constant::buffer::kMax64> lockBuilder;
-        lockBuilder.appendFormat( "pid=%#\nstart=%#\n", _processID, _startTicks );
+        StringBuilder<constant::buffer::kMax64> ownerBuilder;
+        ownerBuilder.appendFormat( "session=%#\n", _sessionID );
         const AbsolutePath   ownFolder = makeFolder( root );
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 넘겨받을 세션도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
-            EditorAutosaveSession owner{};
-            if ( PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) || readLock( sessionFolder, owner ) == false )
-                continue; // 자기 폴더 · 잠금 없는 폴더(세션 폴더가 아니다)는 보지 않는다
-            const bool bSelf = owner._processID == _processID && owner._startTicks == _startTicks;
-            // 같은 pid 의 다른 시각은 이 프로세스의 세션이 아니다(OS 가 pid 를 다시 썼다, 또는 맡김 칸 없이 리로드했다) — 죽은 세션으로 본다
-            const bool bDead = bSelf == false && ( owner._processID == _processID || Process::isProcessAlive( owner._processID ) == false );
-            if ( bDead && FileUtil::writeFile( sessionFolder.join( kLockFileName ), lockBuilder.view() ).has_value() == false )
+            string ownerID;
+            if ( PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) || readOwner( sessionFolder, ownerID ) == false )
+                continue;
+            const bool bSelf = ownerID == _sessionID;
+            // 주인 파일 세션의 OS 잠금을 잡을 수 있으면 주인이 끝났다(크래시 · 강제 종료 포함). pid 는 다시 쓰여 이 판정에 쓰지 않는다.
+            const bool bEnded = bSelf == false && FileSession::isAlive( sessionsRoot, ownerID ) == false;
+            if ( bEnded && FileUtil::writeFile( sessionFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value() == false )
                 continue; // 넘겨받지 못하면 다음 기동이 다시 묻는다
-            if ( bSelf || bDead )
+            if ( bSelf || bEnded )
                 outListRecoveredFolder.push_back( sessionFolder );
         }
-        return FileUtil::writeFile( ownFolder.join( kLockFileName ), lockBuilder.view() ).has_value();
+        return FileUtil::writeFile( ownFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value();
     }
 
-    void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const int32 processID )
+    void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const string_view sessionID )
     {
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
-            EditorAutosaveSession owner{};
-            // 넘겨받은 폴더는 잠금을 이 pid 로 고쳐 썼고, 같은 pid 의 남의 폴더는 open 이 모두 넘겨받았다 — pid 가 같으면 이 세션 것이다
-            if ( readLock( sessionFolder, owner ) && owner._processID == processID )
+            string ownerID;
+            // 넘겨받은 폴더는 주인 기록을 이 세션 id 로 고쳐 썼다
+            if ( readOwner( sessionFolder, ownerID ) && string_view( ownerID ) == sessionID )
                 (void)FileUtil::removeFolder( sessionFolder );
         }
     }

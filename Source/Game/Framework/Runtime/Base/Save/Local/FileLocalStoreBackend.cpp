@@ -14,10 +14,6 @@ namespace sw
         : _rootFolder{ rootFolder.join( {} ) }
     {
         (void)FileUtil::ensureFolderExists( _rootFolder ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
-        // 원자적 쓰기로 쓰는 것은 슬롯 파일뿐이라 그것만 제 것으로 밝힌다(직전 세대는 복사로 만든다)
-        vector<AbsolutePath> listSlotPath;
-        (void)FileUtil::collectFiles( _rootFolder, kSlotExtension, listSlotPath, ScanDepth::Recursive );
-        FileUtil::removeAbandonedWriteTempFiles( _rootFolder, listSlotPath );
     }
 
     LocalStoreResult FileLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )

@@ -2,12 +2,13 @@
  * @file EditorAutosaveCommands.h
  * @brief 씬 자동 저장과 비정상 종료 뒤 복구입니다(ImGui 없음). 원본을 덮지 않는 세대별 사본을 에디터 상태 폴더에 두고, 다음 기동에서 복구를 묻는다.
  * @details 언리얼 Auto Save(`Saved/Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
- *          - 쓰는 곳: `<에디터 상태 폴더>/Autosave/<pid>-<기동 시각>/<씬 칸>/<세대>.scene.xml` 과 옆의 `<세대>.meta`(프로젝트 · 원본 id · 원본 수정 시각 · 저장 시각).
- *            세션(에디터 프로세스 하나)마다 폴더 하나와 잠금 `session.lock`(pid · 기동 시각)이다 — 두 에디터가 서로의 사본 · 잠금을 지우지 않는다(유니티 프로세스별 `Temp/__Backupscenes`).
+ *          - 쓰는 곳: `<에디터 상태 폴더>/Autosave/<파일 세션 id>/<씬 칸>/<세대>.scene.xml` 과 옆의 `<세대>.meta`(프로젝트 · 원본 id · 원본 수정 시각 · 저장 시각).
+ *            세션(에디터 프로세스 하나)마다 폴더 하나와 주인 기록 `session.owner`(그 폴더를 쥔 파일 세션 id)다 — 두 에디터가 서로의 사본을 지우지 않는다(유니티 프로세스별 `Temp/__Backupscenes`).
  *          - 쓰는 때: 씬이 dirty 이고 지난 사본 뒤 편집이 있었고 주기(환경설정 Editor/Autosave)가 지났을 때. Play 중에는 쓰지 않는다. 원본이 없는 새 씬은 `untitled-<씬 세대>` 칸에 쓰고, 복원하면 소스 없는 새 씬으로 열린다(저장은 다른 이름 저장).
  *          - 정리: 그 씬을 정상 저장하면 그 씬의 사본을, 편집기를 끝내면 자기 세션 폴더(넘겨받은 것 포함)를 지운다. 세대는 환경설정 수만 남긴다.
- *            모듈 리로드 · 백엔드 교체는 세션 id 를 호스트 맡김 칸(`IModuleStateTable`)에 맡겨 같은 폴더에 이어 쓴다 — 리로드는 가장 죽기 쉬운 순간이라 사본을 지우지 않는다.
- *          - 비정상 종료: 기동 때 잠금의 pid 가 죽은 세션 폴더만 지난 세션이 끝나지 않은 것이다 — 이 세션이 넘겨받고(잠금을 고쳐 쓴다) 남은 사본을 복구 후보로 둔다.
+ *            세션 id 는 프로세스의 파일 세션 id(`FileSession::getID`)라 모듈 리로드 · 백엔드 교체 뒤에도 같은 폴더에 이어 쓴다 — 리로드는 가장 죽기 쉬운 순간이라 사본을 지우지 않는다.
+ *          - 비정상 종료: 기동 때 주인 파일 세션이 끝난(그 OS 잠금을 잡을 수 있는, `FileSession::isAlive`) 폴더만 지난 세션이 끝나지 않은 것이다 — 이 세션이 넘겨받고
+ *            (주인 기록을 고쳐 쓴다) 남은 사본을 복구 후보로 둔다. pid 는 다시 쓰여 이 판정에 쓰지 않는다.
  *          - 복구: 다른 프로젝트의 사본, 사본 뒤에 바뀐 원본에는 적용하지 않는다(이유를 보인다). 복원은 사본을 열고 소스를 원래 id 로 돌린 뒤 씬을 dirty 로 둔다 —
  *            원본은 사용자가 저장할 때만 바뀌고, 되돌리기 기록은 새 씬과 같이 빈 채로 시작한다.
  */
@@ -44,34 +45,33 @@ namespace sw::editor
 
     /**
      * @struct EditorAutosaveSession
-     * @brief 자동 저장 세션 하나(에디터 프로세스 pid 와 세션을 연 시각)와 그 폴더의 디스크 규칙입니다. 폴더 이름 `<pid>-<시각>` 이 된다.
-     * @details 씬 · 에디터 상태 없이 루트 폴더만 받는다 — 단위 테스트가 스크래치 폴더로 부른다.
+     * @brief 자동 저장 세션 하나(에디터 프로세스의 파일 세션 id)와 그 폴더의 디스크 규칙입니다. 폴더 이름은 세션 id 다(뜻을 읽지 않는다 — 주인은 주인 기록이 말한다).
+     * @details 씬 · 에디터 상태 없이 루트 폴더만 받는다 — 단위 테스트가 스크래치 폴더와 스크래치 파일 세션으로 부른다.
      */
     struct EditorAutosaveSession
     {
-        /** @brief 세션 잠금 파일 이름입니다(세션 폴더 안). */
-        static constexpr const utf8* kLockFileName = "session.lock";
+        /** @brief 세션 폴더 안의 주인 기록 파일 이름입니다(`session=<파일 세션 id>` 한 줄). */
+        static constexpr const utf8* kOwnerFileName = "session.owner";
 
-        int32 _processID{ 0 };  ///< 세션을 연 에디터 프로세스
-        int64 _startTicks{ 0 }; ///< 세션을 연 시각(`FileUtil::getCurrentFileWriteTime` 눈금) — 같은 pid 를 OS 가 다시 쓴 세션과 가른다
+        string _sessionID; ///< 세션을 연 에디터 프로세스의 파일 세션 id(`FileSession::getID`)
 
-        /** @brief 이 세션의 폴더 `<root>/<pid>-<시각>` 입니다. */
+        /** @brief 이 세션의 폴더 `<root>/<세션 id>` 입니다. */
         AbsolutePath makeFolder( const AbsolutePath& root ) const;
         /**
-         * @brief 이 세션을 엽니다 — 자기 폴더와 잠금을 쓰고, 잠금 pid 가 죽은 세션 폴더를 넘겨받는다(잠금을 이 세션으로 고쳐 쓴다).
+         * @brief 이 세션을 엽니다 — 자기 폴더와 주인 기록을 쓰고, 주인 파일 세션이 끝난(@p sessionsRoot 에서 `FileSession::isAlive` 가 거짓) 폴더를 넘겨받는다(주인을 이 세션으로 고쳐 쓴다).
          * @param outListRecoveredFolder 넘겨받은 폴더(앞서 이 세션이 넘겨받은 것 포함 — 리로드 뒤에도 복구 후보를 다시 보인다). 살아 있는 다른 세션은 넣지 않는다.
-         * @return 자기 폴더 · 잠금을 쓰지 못하면 false 입니다.
+         * @return 자기 폴더 · 주인 기록을 쓰지 못하면 false 입니다.
          */
-        [[nodiscard]] bool open( const AbsolutePath& root, vector<AbsolutePath>& outListRecoveredFolder ) const;
-        /** @brief 편집기 종료입니다 — 잠금 pid 가 @p processID 인 폴더(자기 것 + 넘겨받은 것)만 지운다. 다른 에디터의 폴더는 그대로다. */
-        static void removeOwned( const AbsolutePath& root, int32 processID );
-        /** @brief 세션 폴더 @p sessionFolder 의 잠금을 읽습니다. 없거나 깨졌으면 false 입니다. */
-        [[nodiscard]] static bool readLock( const AbsolutePath& sessionFolder, EditorAutosaveSession& outSession );
+        [[nodiscard]] bool open( const AbsolutePath& root, const AbsolutePath& sessionsRoot, vector<AbsolutePath>& outListRecoveredFolder ) const;
+        /** @brief 편집기 종료입니다 — 주인이 @p sessionID 인 폴더(자기 것 + 넘겨받은 것)만 지운다. 다른 에디터의 폴더는 그대로다. */
+        static void removeOwned( const AbsolutePath& root, string_view sessionID );
+        /** @brief 세션 폴더 @p sessionFolder 의 주인 파일 세션 id 를 읽습니다. 없거나 비었으면 false 입니다(세션 폴더가 아니다). */
+        [[nodiscard]] static bool readOwner( const AbsolutePath& sessionFolder, string& outSessionID );
     };
 
     /**
      * @struct EditorAutosaveCommands
-     * @brief 자동 저장 · 복구의 입구입니다. 상태는 에디터 상태 저장소가 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 잠금의 pid 로 자기 폴더를 찾는다).
+     * @brief 자동 저장 · 복구의 입구입니다. 상태는 에디터 상태 저장소가 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다).
      */
     struct EditorAutosaveCommands
     {
@@ -137,7 +137,7 @@ namespace sw::editor
         static uint32 getRestoredDocumentCount();
         /** @brief 씬 · 문서의 에셋 id 를 사본 폴더 이름(`[a-z0-9_.-]`)으로 바꿉니다. 정체성(GUID)이 있으면 그 이름이라 옮겨도 같고, 없으면 id 의 이름입니다. */
         static string makeSlotName( string_view sourceID );
-        /** @brief 사본 옆 메타 글(`key=value` 줄들)에서 @p key 의 값을 찾습니다. 없으면 빈 글입니다. 씬 사본 · 문서 사본 · 세션 잠금 파일이 같은 모양이다. */
+        /** @brief 사본 옆 메타 글(`key=value` 줄들)에서 @p key 의 값을 찾습니다. 없으면 빈 글입니다. 씬 사본 · 문서 사본 · 세션 주인 기록이 같은 모양이다. */
         [[nodiscard]] static string findMetaValue( string_view metaText, string_view key );
         /** @brief 에셋 id @p sourceID 의 원본 파일 내용 해시입니다. 풀지 못하거나 아직 없으면(새 문서) 0 입니다 — 사본을 쓸 때와 복구할 때 같은 규칙으로 견준다. */
         [[nodiscard]] static uint64 computeSourceHash( string_view sourceID );
