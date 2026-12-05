@@ -57,6 +57,7 @@ namespace sw
         [[nodiscard]] static bool isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace );
         /**
          * @brief 행 보고 JSON 을 @p pOutText(@p capacity 바이트)에 씁니다. 할당하지 않습니다. 쓴 길이를 돌려주고 늘 0 으로 끝납니다.
+         *        버퍼가 모자라 JSON 을 다 쓰지 못했으면 0 입니다 — 잘린 JSON 은 부모가 "JSON 아님" 으로 읽으므로 쓰지 않는다.
          * @details 필드는 실행기의 보고(`AutomationReportWriter`)와 같은 이름이고 `hang` 만 더 있다. `records` 는 끝에 둔다.
          * @param elapsedMilliseconds 시작부터 지금까지 벽시계로 지난 시간
          */

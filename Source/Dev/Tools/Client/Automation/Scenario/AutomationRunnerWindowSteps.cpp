@@ -295,7 +295,7 @@ namespace sw
              * @details 뷰포트 옵션 팝업은 `ViewportsEnable` 때문에 별도 OS 창이라 클라이언트 사각형만 찍으면 잘린다 — 같은 프로세스의 보이는 최상위 창(팝업)의 사각형을 클라이언트와 합친
              *          경계 상자를 찍고, 어느 창에도 속하지 않는 픽셀(창 사이로 보이는 다른 프로그램 화면)은 투명(알파 0)으로 지운다. 상용 엔진의 에디터 스크린샷도 팝업 창을 따로 찍는다.
              *          DWM 이 합성한 화면을 읽으므로 네 백엔드 모두 같은 경로다. 주의: 창이 가려져 있으면 가린 다른 창이 찍힌다(사용자의 다른 프로그램 화면이
-             *          파일로 남는다). 그래서 창이 전경이 아니면 찍지 않고 경고만 남긴다. 화면을 보려는 시나리오는 루트에 `requireForeground="true"` 를 둔다.
+             *          파일로 남는다). 그래서 창이 전경이 아니면 찍지 않고 시나리오를 끝낸다. 화면을 보려는 시나리오는 루트에 `requireForeground="true"` 를 둔다.
              */
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
@@ -317,7 +317,13 @@ namespace sw
                     GetWindowThreadProcessId( foreground, &foregroundProcess );
                 if ( foregroundProcess != GetCurrentProcessId() || IsIconic( hwnd ) != FALSE )
                 {
-                    SW_LOG_WARNING_ID( "AutomationWindowSteps.SkippedWindowNotFront", "[Scenario] %# skipped - the window is not in front, so the screen there shows other windows", step.describe().c_str() );
+                    // 파일 없이 통과하면 그 파일을 읽는 뒤 단계가 엉뚱한 곳에서 진다. 무인 실행은 창을 숨기고(`showWindow( false )`) 돌아 볼 수 없는 것이므로
+                    // `SendInput` 처럼 건너뜀이고, 보이는 창이 가려졌으면 실패다.
+                    const bool                               bHidden = IsWindowVisible( hwnd ) == FALSE;
+                    StringBuilder<constant::buffer::kMax256> reason;
+                    reason.appendFormat( "%#: the window is %#, so the screen there shows other windows - declare requireForeground=\"true\" on the scenario", step.describe(),
+                                         bHidden ? "hidden" : "not in front" );
+                    runner.endScenario( bHidden ? AutomationStepEnd::Skip : AutomationStepEnd::Fail, reason.view() );
                     return true;
                 }
                 const int32 clientWidth  = clientRect.right - clientRect.left;

@@ -105,7 +105,7 @@ namespace sw
     // 활동 수 없음(둘 다): 리로드는 원본이 조용해지기(디바운스)를 기다린 뒤 `update` 한 번에 섀도 복사 · 로드 · 재생성을 동기로 끝낸다 — 프레임 사이에 보일 중간 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( moduleReloadCount, "Module.ReloadCount", "Hot reload cascades that finished successfully since the process started",
                               &ModuleHotReloadControllerInternal::readReloadCount, nullptr, Simulation );
-    SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it finished, or the graph broke)",
+    SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it succeeded or failed, or the graph broke - Module.ReloadCount rises only on success)",
                               &ModuleHotReloadControllerInternal::readReloadPending, nullptr, Simulation );
     SW_AUTOMATION_CLOCK_HOLDER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::readReloadReadiness );
     SW_AUTOMATION_WATCH( moduleGraphBroken, "Module.GraphBroken", "1 when a failed reload blocked the module graph (restart needed), else 0",
@@ -131,7 +131,10 @@ namespace sw
         unique_ptr<ModuleHotReloadManager> _moduleHotReloadManager;
         /** @brief 자신을 건 호스트 범위입니다(소유하지 않는다). 씬 뒤 훅이 여기서 자신을 풉니다. */
         SubsystemCollection* _pHostScope = nullptr;
-        /** @brief `queueReload` 가 예약한 리로드가 끝났다고 볼 완료 수입니다(예약 때의 완료 수 + 1). 0 이면 예약한 적이 없다. */
+        /**
+         * @brief 예약한 리로드가 끝났다고 볼 끝난 연쇄 수입니다(예약 때의 `getFinishedReloadCount` + 1). 0 이면 예약한 적이 없다.
+         *        진 리로드도 센다 — 성공 수로 보면 준비 실패 · 배치 거절에서 `Module.ReloadPending` 이 1 로 남아 시나리오 시계가 멈춘다.
+         */
         uint32 _reloadTargetCount = 0;
         /** @brief 모듈 라이브러리 창구에 건 "씬이 사라졌다" 훅의 구독입니다(창구가 먼저 사라지면 무효가 된다). */
         Subscription _scenesReleasedHook;
@@ -235,7 +238,7 @@ namespace sw
         ModuleHotReloadManager* const pManager = _pState->_moduleHotReloadManager.get();
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
             return false;
-        _pState->_reloadTargetCount = pManager->getCompletedReloadCount() + 1;
+        _pState->_reloadTargetCount = pManager->getFinishedReloadCount() + 1;
         _pState->_requestKind       = ReloadRequestKind::Reload;
         pManager->triggerReload( pModuleName );
         return true;
@@ -248,8 +251,8 @@ namespace sw
             return false;
         if ( _pState->_rebuildCompiler == nullptr )
             _pState->_rebuildCompiler = pManager->createModuleCompiler();
-        // 빌드 성공은 다음 `update` 에서 교체로 이어진다(매니저가 빌드 끝을 받아 그 모듈을 다시 올린다) — 끝을 볼 완료 수는 빌드를 시작한 때의 수 + 1 이다.
-        const uint32 targetCount = pManager->getCompletedReloadCount() + 1;
+        // 빌드 성공은 다음 `update` 에서 교체로 이어진다(매니저가 빌드 끝을 받아 그 모듈을 다시 올린다) — 끝을 볼 끝난 연쇄 수는 빌드를 시작한 때의 수 + 1 이다.
+        const uint32 targetCount = pManager->getFinishedReloadCount() + 1;
         if ( _pState->_rebuildCompiler->compileModule( pModuleName ) == false )
             return false; // 이미 빌드 중이다 — 예약을 바꾸지 않는다
         _pState->_reloadTargetCount = targetCount;
@@ -269,6 +272,6 @@ namespace sw
             if ( _pState->_rebuildCompiler->getBuildState() != BuildState::Success )
                 return false; // 다시 짓기가 실패했다(또는 취소) — 교체는 없고 옛 이미지로 돈다
         }
-        return pManager->getCompletedReloadCount() < _pState->_reloadTargetCount && pManager->isGraphBroken() == false;
+        return pManager->getFinishedReloadCount() < _pState->_reloadTargetCount && pManager->isGraphBroken() == false;
     }
 } // namespace sw

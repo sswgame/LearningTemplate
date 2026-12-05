@@ -686,16 +686,20 @@ namespace sw
             context.recordFailure( step, text.view() );
             return;
         }
-        const test::BaselineWriteMode             recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
-        vector<uint8>                             listBytes;
-        const bool                                bReadGolden = AssetIO::hasAsset( AssetID{ goldenID } ) && AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes );
-        const expected<AutomationImage>           golden      = bReadGolden ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
-                                                                            : expected<AutomationImage>( unexpected( Error{ ErrorKind::NotFound, "no golden yet", goldenID } ) );
-        const bool                                bHasGolden  = golden.has_value();
+        const test::BaselineWriteMode   recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
+        vector<uint8>                   listBytes;
+        const bool                      bGoldenExists = AssetIO::hasAsset( AssetID{ goldenID } );
+        const expected<AutomationImage> golden =
+            bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ ErrorKind::NotFound, "no golden yet", goldenID } ) )
+            : AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes ) ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
+                                                                                             : expected<AutomationImage>( unexpected( Error{ ErrorKind::ExternalFailure, "could not read the golden", goldenID } ) );
         const expected<AutomationImageDifference> compared =
             golden.and_then( [&]( const AutomationImage& goldenImage )
         { return AutomationImage::compare( reduced, goldenImage, policy._measure ); } );
         const bool                               bCompared  = compared.has_value();
+        const GoldenRead                         goldenRead = bGoldenExists == false ? GoldenRead::Missing : golden.has_value() == false ? GoldenRead::Unreadable
+                                                                                                       : bCompared                       ? GoldenRead::Compared
+                                                                                                                                         : GoldenRead::SizeChanged;
         const AutomationImageDifference          difference = bCompared ? *compared : AutomationImageDifference{};
         const GoldenResult                       evaluation = bCompared ? AutomationGoldenUtil::evaluate( difference, limits, policy._nearLimitRatio ) : GoldenResult::Fail;
         StringBuilder<constant::buffer::kMax512> lineBuilder;
@@ -730,7 +734,7 @@ namespace sw
             if ( *_goldenWriteMode != test::BaselineWriteMode::All )
                 _listGoldenSample.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
         }
-        switch ( AutomationGoldenUtil::decide( bHasGolden, bCompared, evaluation, recording ) )
+        switch ( AutomationGoldenUtil::decide( goldenRead, evaluation, recording ) )
         {
             case GoldenAction::Keep:
             {
@@ -738,7 +742,7 @@ namespace sw
             }
             case GoldenAction::KeepNearLimit:
             {
-                // 실행기 줄(`[Scenario]`)이라 로그 게이트가 세지 않는다(`AutomationLogPolicy::isExemptMessage`) — 판정 대상의 결함이 아니라 골든의 여유 문제라 시나리오를
+                // 실행기가 선언한 id 라 로그 게이트가 세지 않는다(`AutomationLogPolicy::kArrRunnerDeclaredID`). 판정 대상의 결함이 아니라 골든의 여유 문제라 시나리오를
                 // 지게 하지 않는다. 경고 id 로 묶음 끝 로그 분류에, 보고의 `nearLimitGoldens[]` 에 남겨 기록 모드로 다시 뜨게 한다.
                 SW_LOG_WARNING_ID( "Automation.GoldenNearLimit", "[Scenario] golden near its limit - record it again with -scenario-update-golden: %#", line.c_str() );
                 _listNearLimitGolden.push_back( line );
@@ -746,13 +750,13 @@ namespace sw
             }
             case GoldenAction::Write:
             {
-                writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( bHasGolden, bCompared, evaluation ), bCompared ? &difference : nullptr, limits );
+                writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( goldenRead, evaluation ), bCompared ? &difference : nullptr, limits );
                 return;
             }
             case GoldenAction::WriteMissing:
             {
                 // 처음 쓴 골든은 아직 사람이 보지 않았다 — 지고 보고의 `updatedGoldens` 에 남아, 그림을 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다.
-                writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( bHasGolden, bCompared, evaluation ), nullptr, limits );
+                writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( goldenRead, evaluation ), nullptr, limits );
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "no golden %# yet - recorded it now; review the image, commit it and run again without recording", goldenID );
                 addFailure( step, text.view(), AutomationFailureKind::MissingBaseline );
@@ -844,7 +848,7 @@ namespace sw
                 line.appendFormat( "Missing localized text for key '%#'", key );
                 const bool bAlreadySeen = _logCapture.containsLine( line.view() ); // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                 // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
-                const LogCheckResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey", line.view() );
+                const LogCheckResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
                 if ( bAlreadySeen || result == LogCheckResult::Declared || result == LogCheckResult::Allowed )
                     continue;
                 ++evaluation._notAllowedCount;

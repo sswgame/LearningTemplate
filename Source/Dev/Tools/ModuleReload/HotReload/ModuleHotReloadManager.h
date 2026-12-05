@@ -203,6 +203,11 @@ namespace sw
 
         /** @brief 끝까지 성공한 연쇄 리로드 수입니다(교체 · 콜백 · 바인딩 검사를 모두 마친 것). 실패하거나 적용 전에 거절된 리로드는 세지 않습니다. 자동화가 완료를 기다릴 때 읽습니다. */
         uint32 getCompletedReloadCount() const { return _completedReloadCount; }
+        /**
+         * @brief 성공 · 준비 실패 · 배치 거절 · 교체 실패를 가리지 않고 끝난 연쇄 리로드 수입니다. 예약한 리로드의 끝은 이 수로 본다 — 성공 수로 보면 진 리로드가 영영 대기로 남는다.
+         *        진 연쇄는 이 수만 오르고 `getCompletedReloadCount` 는 그대로다. 까닭은 매니저의 오류 로그와 `HotReloadTrackerSubsystem` 의 `Failed` 항목이 남긴다.
+         */
+        uint32 getFinishedReloadCount() const { return _finishedReloadCount; }
         /** @brief 교체된 뒤 언로드를 미루고 아직 로드해 둔 옛 라이브러리 수입니다(`kMaxDeferredUnloadBatchCount` 배치까지). */
         uint32 getDeferredUnloadLibraryCount() const { return _deferredUnloadQueue.getLibraryCount(); }
 
@@ -375,6 +380,7 @@ namespace sw
         MonotonicNanoseconds                             _buildFinished;                                                                                                                  ///< 빌드 끝을 처음 본 시각(`min()` 이면 없음). 연쇄 시작까지의 대기 구간을 잰다
         const ModuleOpenMode                             _openMode;                                                                                                                       ///< 라이브러리를 여는 방법(만들 때 정한다)
         uint32                                           _completedReloadCount;                                                                                                           ///< 끝까지 성공한 연쇄 리로드 수(`getCompletedReloadCount`)
+        uint32                                           _finishedReloadCount;                                                                                                            ///< 성공 · 실패를 가리지 않고 끝난 연쇄 리로드 수(`getFinishedReloadCount`)
         uint8                                            _bReloadGraphBroken   : 1;
         uint8                                            _bBuildMarkerPending  : 1; ///< 스탬프가 바뀌었는데 이 프로세스의 빌드가 도는 중이라 아직 보지 않았다
         uint8                                            _bModuleFolderChanged : 1; ///< 모듈 폴더가 바뀌었다(`onModuleFolderChanged`) — 다음 `update` 가 스탬프를 본다

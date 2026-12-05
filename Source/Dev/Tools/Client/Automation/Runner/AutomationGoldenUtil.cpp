@@ -51,17 +51,24 @@ namespace sw
         return bNear ? GoldenResult::PassNearLimit : GoldenResult::Pass;
     }
 
-    GoldenAction AutomationGoldenUtil::decide( bool bHasGolden, bool bCompared, GoldenResult result, test::BaselineWriteMode recording )
+    GoldenAction AutomationGoldenUtil::decide( GoldenRead read, GoldenResult result, test::BaselineWriteMode recording )
     {
-        const bool bPass = bCompared && result == GoldenResult::Pass;
-        if ( bPass )
+        switch ( read )
+        {
+            case GoldenRead::Missing:
+                return recording == test::BaselineWriteMode::Off ? GoldenAction::FailMissing : recording == test::BaselineWriteMode::All ? GoldenAction::Write
+                                                                                                                                         : GoldenAction::WriteMissing;
+            case GoldenRead::Unreadable:
+                return GoldenAction::FailUnreadable;
+            case GoldenRead::SizeChanged:
+                return recording == test::BaselineWriteMode::All ? GoldenAction::Write : GoldenAction::FailUnreadable;
+            case GoldenRead::Compared:
+                break;
+        }
+        if ( result == GoldenResult::Pass )
             return GoldenAction::Keep;
         if ( recording == test::BaselineWriteMode::All )
             return GoldenAction::Write;
-        if ( bHasGolden == false )
-            return recording == test::BaselineWriteMode::Missing ? GoldenAction::WriteMissing : GoldenAction::FailMissing;
-        if ( bCompared == false )
-            return GoldenAction::FailUnreadable;
         return result == GoldenResult::PassNearLimit ? GoldenAction::KeepNearLimit : GoldenAction::Fail;
     }
 
@@ -80,11 +87,11 @@ namespace sw
                                                                        : test::BaselineWriteMode::Off;
     }
 
-    const utf8* AutomationGoldenUtil::describeWriteReason( bool bHasGolden, bool bCompared, GoldenResult result )
+    const utf8* AutomationGoldenUtil::describeWriteReason( GoldenRead read, GoldenResult result )
     {
-        if ( bHasGolden == false )
+        if ( read == GoldenRead::Missing )
             return "missing";
-        if ( bCompared == false )
+        if ( read != GoldenRead::Compared )
             return "size-changed";
         return result == GoldenResult::PassNearLimit ? "near-limit" : "failed";
     }
