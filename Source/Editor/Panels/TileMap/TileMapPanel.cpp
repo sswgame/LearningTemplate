@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
@@ -621,7 +622,7 @@ namespace sw::editor
         const TileSetAsset&   tileSet        = _document.getTileSet();
         const vector<uint16>& listBrushIndex = _document.getBrushIndices();
         const TileVisual*     pVisual        = tileSet.resolveVisual( listBrushIndex, map._width, map._height, x, y );
-        const optional<int32> cell           = pVisual != nullptr ? pVisual->computeCellAt( 0.0f ) : nullopt;
+        const optional<int32> cell           = pVisual != nullptr ? pVisual->computeCellAt( Duration::zero() ) : nullopt;
         if ( cell.has_value() == false )
             return; // 셀이 없는 모습은 타일셋 창이 문제로 보인다
         if ( pAtlasTexture != nullptr )

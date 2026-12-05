@@ -7,6 +7,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 // XMLDocumentTest — 에셋 XML 의 저장 · 읽기: 긴 요소 줄을 속성 단위로 접어도(손으로 자르는 `wrapLongElementLines`) 다시 읽으면 같은 값이고,
 // 값 안의 공백 · 따옴표 · `=` · `>` 에서 자르지 않는다. 실수 묶음 읽기 규칙도 본다(nogpu).
@@ -189,6 +190,21 @@ SW_TEST_CASE( XMLDocumentTest, NamesIgnoreCaseAndWarnOnMismatch )
     root.setAttribute( "NAME", "Renamed" );
     SW_EXPECT_EQUAL( sw::string( "NAME" ), sw::string( root.getFirstAttribute().getName() ) );
     SW_EXPECT_EQUAL( sw::string( "Renamed" ), sw::string( root.getAttributeText( "NAME" ) ) );
+}
+
+/**
+ * @brief [XMLDocumentTest] 디스크 파일을 못 읽은 실패는 "없음" 이 아니다. 앞서 `loadAsset` 이 "없음" 으로 진 문서를 다시 써도 여부가 남지 않는다
+ * @details 음성 대조: `loadFromFile` 이 글만 바꾸고 여부를 두면 마지막 `SW_EXPECT_FALSE` 가 진다.
+ */
+SW_TEST_CASE( XMLDocumentTest, DiskReadFailureClearsNotFound )
+{
+    const sw::test::ScopedScratchDomain domain;
+    sw::XMLDocument                     document;
+    SW_REQUIRE_FALSE( document.loadAsset( sw::test::ScopedScratchDomain::makeID( "data/missing.xml" ) ) );
+    SW_REQUIRE_TRUE( document.isLastErrorNotFound() );
+    SW_REQUIRE_FALSE( document.loadFromFile( domain.makeDiskPath( "data/missing.xml" ) ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "cannot read" ) != sw::string::npos );
+    SW_EXPECT_FALSE( document.isLastErrorNotFound() );
 }
 
 /**

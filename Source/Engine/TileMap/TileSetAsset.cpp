@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
@@ -159,7 +160,7 @@ namespace sw
                         context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
+                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond, outVisual._framesPerSecond, context );
                 }
                 if ( node.findAttribute( "cell" ) != nullptr )
                 {
@@ -271,14 +272,16 @@ namespace sw
         return '.';
     }
 
-    optional<int32> TileVisual::computeCellAt( float32 seconds ) const
+    optional<int32> TileVisual::computeCellAt( Duration elapsed ) const
     {
         if ( _listFrameCell.empty() )
             return nullopt;
         if ( isAnimated() == false )
             return _listFrameCell[0];
-        const float32 frame = MathUtil::floor( MathUtil::max( seconds, 0.0f ) * _framesPerSecond );
-        const uint64  index = static_cast<uint64>( frame ) % static_cast<uint64>( _listFrameCell.size() );
+        // 읽기가 fps 를 상한 안으로 거르지만 코드로 채운 모습도 지나므로 여기서도 자른다. int64 나노초 끝 × 120 도 uint64 안이다.
+        const float64 framesPerSecond = MathUtil::min( static_cast<float64>( _framesPerSecond ), static_cast<float64>( kMaxFramesPerSecond ) );
+        const float64 frame           = MathUtil::floor( MathUtil::max( elapsed.toSeconds(), 0.0 ) * framesPerSecond );
+        const uint64  index           = static_cast<uint64>( frame ) % static_cast<uint64>( _listFrameCell.size() );
         return _listFrameCell[static_cast<size_t>( index )];
     }
 } // namespace sw

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
@@ -60,7 +62,7 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
     const vector<uint16> cells   = { ground, 0 };
     const TileVisual*    pVisual = asset.resolveVisual( cells, 1, 2, 0, 0 );
     SW_REQUIRE_NOT_NULL( pVisual );
-    SW_EXPECT_TRUE( pVisual->computeCellAt( 0.0f ) == 9 );
+    SW_EXPECT_TRUE( pVisual->computeCellAt( sw::Duration::zero() ) == 9 );
 }
 
 // 프레임을 덧붙이면 애니메이션이 되고 fps 가 없으면 기본값을 둔다(읽기는 fps 없는 애니메이션을 거절한다). 마지막 프레임은 빼지 않는다.

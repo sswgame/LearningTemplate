@@ -946,7 +946,6 @@ namespace sw
 
     XMLDocument::XMLDocument()
         : _impl{ make_unique<Impl>() }
-        , _bLastErrorNotFound{ SW_FALSE }
     {
     }
 
@@ -955,7 +954,6 @@ namespace sw
     XMLDocument::XMLDocument( XMLDocument&& other ) noexcept
         : _impl{ std::move( other._impl ) }
         , _lastError{ std::move( other._lastError ) }
-        , _bLastErrorNotFound{ other._bLastErrorNotFound }
     {
     }
 
@@ -963,9 +961,8 @@ namespace sw
     {
         if ( this != &other )
         {
-            _impl               = std::move( other._impl );
-            _lastError          = std::move( other._lastError );
-            _bLastErrorNotFound = other._bLastErrorNotFound;
+            _impl      = std::move( other._impl );
+            _lastError = std::move( other._lastError );
         }
         return *this;
     }
@@ -993,8 +990,8 @@ namespace sw
             return true;
         StringBuilder<constant::buffer::kMax256> error;
         error.appendFormat( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
-        _lastError = string( error.view() );
-        SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#", _lastError );
+        _lastError = LastError{ string( error.view() ) };
+        SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#", _lastError._message );
         return false;
     }
 
@@ -1010,14 +1007,13 @@ namespace sw
 
     bool XMLDocument::parseText( string_view xmlText, string_view sourceName, bool bKeepComments )
     {
-        _lastError.clear();
-        _bLastErrorNotFound      = SW_FALSE;
+        _lastError               = LastError{};
         const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
         if ( xmlText.empty() )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: empty document", source );
-            _lastError = string( error.view() );
+            _lastError = LastError{ string( error.view() ) };
             return false;
         }
         // 새 문서에 읽고 다 읽었을 때만 바꿔 든다. 실패한 다시 읽기는 쓰던 문서와 그 노드 핸들을 그대로 둔다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
@@ -1045,8 +1041,8 @@ namespace sw
             StringUtil::getLineAndColumn( xmlText, result.offset > 0 ? static_cast<size_t>( result.offset ) : 0, line, column );
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "%#:%#:%#: %#", source, line, column, result.description() );
-            _lastError = message.c_str();
-            SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError );
+            _lastError = LastError{ message.c_str() };
+            SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError._message );
             return false;
         }
 
@@ -1054,7 +1050,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: no element", source );
-            _lastError = string( error.view() );
+            _lastError = LastError{ string( error.view() ) };
             return false;
         }
 
@@ -1062,8 +1058,8 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: elements nest deeper than %#", source, kMaxDepth );
-            _lastError = string( error.view() );
-            SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError );
+            _lastError = LastError{ string( error.view() ) };
+            SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError._message );
             return false;
         }
 
@@ -1086,8 +1082,8 @@ namespace sw
                 message.appendFormat( "%#:%#:%#: <%#> has %# '%#' and '%#' that differ only in case (names ignore case, so both name one field)", source, line, column,
                                       duplicateNode.name(), bAttribute ? "attributes" : "child elements", firstName, secondName );
             }
-            _lastError = message.c_str();
-            SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError );
+            _lastError = LastError{ message.c_str() };
+            SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError._message );
             return false;
         }
         if ( bNumericReference || xmlText.find( kRawTextBegin ) != string_view::npos )
@@ -1106,7 +1102,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-            _lastError = string( error.view() );
+            _lastError = LastError{ string( error.view() ) };
             return false;
         }
         return parse( text, absPath.str() );
@@ -1124,7 +1120,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-            _lastError = string( error.view() );
+            _lastError = LastError{ string( error.view() ) };
             return false;
         }
         if ( pOutBaseID != nullptr )
@@ -1142,8 +1138,7 @@ namespace sw
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
         {
-            _lastError          = "empty path";
-            _bLastErrorNotFound = SW_FALSE;
+            _lastError = LastError{ "empty path" };
             return false;
         }
         string          text;
@@ -1152,8 +1147,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
-            _lastError          = string( error.view() );
-            _bLastErrorNotFound = SW_TRUE;
+            _lastError = LastError{ string( error.view() ), true };
             return false;
         }
         if ( pOutOrigin != nullptr )
@@ -1183,8 +1177,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
-            _lastError          = string( error.view() );
-            _bLastErrorNotFound = SW_FALSE;
+            _lastError = LastError{ string( error.view() ) };
             return false;
         }
         if ( parse( bComposed ? string_view( flatText ) : xmlText, sourceName ) == false )
