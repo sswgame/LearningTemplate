@@ -1,14 +1,18 @@
-// ConfigManagerTest — 설정 표의 열쇠(타입), 필수 · 선택 설정의 없음(폴백 없음), 제자리 다시 읽기와 알림, 틀린 파일의 키 이름 보고, 플랫폼 · 품질 단계 층(nogpu).
+// ConfigManagerTest — 설정 표의 열쇠(타입), 필수 · 선택 설정의 없음(폴백 없음), 제자리 다시 읽기와 알림, 틀린 파일의 키 이름 보고, 플랫폼 · 품질 단계 층, 기동 설정 칸 · 게임 이름 검사(nogpu).
 // 여기서 잘못되면 증상이 "창 크기 · VSync · 에셋 검색 우선순위가 조용히 기본값이 된다" 라서, 실행해 보고도 원인을 짚기 어렵다.
 // 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigSubsystem::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
 #include "pch.h"
 
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationSlot.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Config/GameSelection.h"
 #include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -676,4 +680,86 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     SW_EXPECT_EQUAL( 800u, widthAtFence );
     SW_EXPECT_EQUAL( 1024u, pConfig->_window._width );
     manager.setWriteFence( {} );
+}
+
+/**
+ * @brief [ConfigManagerTest] 품질 단계 바꾸기는 `_render` 만 덮는다 — 디스크에서 바뀐 다른 칸(창 크기)은 다시 읽기 전까지 그대로다
+ * @details 다른 칸(맵 · 목록 · 문자열)은 워커 · 에셋 로더가 울타리 없이 읽는다. 엔진 설정 전체를 덮으면 그 읽기가 해제된 저장소를 본다.
+ */
+SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
+{
+    const AbsolutePath basePath    = test::makeScratchPath( "QualityOnlyRenderEngineConfig.json" );
+    const AbsolutePath qualityPath = test::makeScratchPath( "QualityOnlyRenderQuality.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
+
+    ConfigSubsystem     manager;
+    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::disk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    SW_REQUIRE_NOT_NULL( pConfig );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
+
+    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
+    SW_EXPECT_EQUAL( 800u, pConfig->_window._width );
+}
+
+/** @brief [ConfigManagerTest] `readConfig` 길도 `_base` 사슬을 합친다 — 같은 파일이 `readConfigFile` 과 같은 값이 된다 */
+SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
+{
+    const AbsolutePath childPath = test::makeScratchPath( "ReadConfigBaseChild.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
+
+    const expected<EngineConfig> config = ConfigSubsystem::readConfigAt<EngineConfig>( childPath, childPath.c_str(), nullptr );
+    SW_REQUIRE_TRUE( config.has_value() );
+    SW_EXPECT_EQUAL( 1024u, config->_window._width );
+    SW_EXPECT_EQUAL( 600u, config->_window._height );
+}
+
+/** @brief [ConfigManagerTest] 자식 역할: 구운 글 없이 구운 출처를 만든다. 경로 빈 디스크 출처로 바뀌지 않고 멈춰야 한다. */
+SW_TEST_CHILD_ROLE( ConfigManagerTest, BakedSourceWithoutJSONChild )
+{
+    const ConfigSource source = ConfigSource::baked( nullptr );
+    SW_EXPECT_TRUE( source.isBaked() == false ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/** @brief [ConfigManagerTest] 출처 종류는 만든 함수가 정한다 — 빈 글도 구운 출처이고, 글 없는 구운 출처는 멈춘다 */
+SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+{
+    SW_EXPECT_TRUE( ConfigSource::baked( "" ).isBaked() );
+    SW_EXPECT_FALSE( ConfigSource::disk( "" ).isBaked() );
+
+    const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.BakedSourceWithoutJSONChild", {}, Duration::fromSeconds( 120 ) );
+    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "ConfigSource::baked got no baked JSON" ), child.getOutputTail() );
+}
+
+/** @brief [ConfigManagerTest] 자식 역할: 빈 기동 설정 칸을 읽는다. 배포 구성에서도 널을 돌려주지 않고 멈춰야 한다. */
+SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
+{
+    RegistrationSlot<const void> slot{ "TestEmptyEngineSettingsSlot" };
+    const void* const            pLoaded = EngineDefaultSettingsRegistrar::requireLoaded( slot, "empty slot probe" );
+    SW_EXPECT_TRUE( pLoaded == nullptr ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/** @brief [ConfigManagerTest] 기동 설정 창구 둘(`EngineDefaultSettings` · `EngineStartupSettings`)이 지나는 `requireLoaded` 는 빈 칸에서 멈춘다 */
+SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+{
+    const test::ChildRunResult child = test::runChildRole( "ConfigManagerTest.EmptyEngineSettingsSlotChild", {}, Duration::fromSeconds( 120 ) );
+    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "empty slot probe" ), child.getOutputTail() );
+}
+
+/** @brief [ConfigManagerTest] 게임 이름은 경로 조각이 되므로 빈 이름 · 구분자 · `..` · 너무 긴 이름을 받지 않는다 */
+SW_TEST_CASE( ConfigManagerTest, GameNameRejectsPathCharacters )
+{
+    SW_EXPECT_TRUE( GameSelection::isValidName( "Playground" ) );
+    SW_EXPECT_TRUE( GameSelection::isValidName( "my_game-2" ) );
+    SW_EXPECT_FALSE( GameSelection::isValidName( "" ) );
+    SW_EXPECT_FALSE( GameSelection::isValidName( "../Other" ) );
+    SW_EXPECT_FALSE( GameSelection::isValidName( "a/b" ) );
+    SW_EXPECT_FALSE( GameSelection::isValidName( "a\\b" ) );
+    constexpr string_view kLongName = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    static_assert( kLongName.size() == GameSelection::kNameCapacity, "the name must not fit with its terminating zero" );
+    SW_EXPECT_FALSE( GameSelection::isValidName( kLongName ) );
 }

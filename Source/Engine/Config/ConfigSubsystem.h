@@ -73,10 +73,18 @@ namespace sw
         /** @param overridePath 바탕 위에 덮을 선택 파일입니다(비면 덮어쓰기 층이 없다). 파일이 없으면 바탕만 읽는다. */
         [[nodiscard]] static ConfigSource disk( string path, string overridePath = string() )
         {
-            return ConfigSource( std::move( path ), std::move( overridePath ), nullptr, nullptr );
+            return ConfigSource( false, std::move( path ), std::move( overridePath ), nullptr, nullptr );
         }
-        /** @param pOverrideJSON 바탕 위에 덮을 구운 글입니다(nullptr 이면 덮어쓰기 층이 없다). */
-        [[nodiscard]] static ConfigSource baked( const utf8* pJSON, const utf8* pOverrideJSON = nullptr ) { return ConfigSource( string(), string(), pJSON, pOverrideJSON ); }
+        /**
+         * @param pJSON 구운 바탕 글입니다. nullptr 이면 멈춘다 — 출처 종류를 글 포인터로 가르면 널이 조용히 경로 빈 디스크 출처가 된다.
+         * @param pOverrideJSON 바탕 위에 덮을 구운 글입니다(nullptr 이면 덮어쓰기 층이 없다).
+         */
+        [[nodiscard]] static ConfigSource baked( const utf8* pJSON, const utf8* pOverrideJSON = nullptr )
+        {
+            if ( pJSON == nullptr )
+                reportFatalError( "ConfigSource::baked got no baked JSON (the generated constant is missing)" );
+            return ConfigSource( true, string(), string(), pJSON, pOverrideJSON );
+        }
 
         /**
          * @brief 품질 단계 층을 더한 사본입니다. @p tiers 는 디스크 출처면 단계 표 파일 경로, 구운 출처면 구운 단계 표 글입니다. @p tierName 이 비면 층이 없다(바탕 그대로).
@@ -90,7 +98,7 @@ namespace sw
             return source;
         }
 
-        [[nodiscard]] bool          isBaked() const { return _pBakedJSON != nullptr; }
+        [[nodiscard]] bool          isBaked() const { return _bBaked == SW_TRUE; }
         [[nodiscard]] const string& getPath() const { return _path; }
         [[nodiscard]] const string& getOverridePath() const { return _overridePath; }
         [[nodiscard]] const utf8*   getBakedJSON() const { return _pBakedJSON; }
@@ -101,8 +109,9 @@ namespace sw
         [[nodiscard]] const string& getQualityTier() const { return _qualityTier; }
 
     private:
-        ConfigSource( string path, string overridePath, const utf8* pBakedJSON, const utf8* pBakedOverrideJSON )
-            : _path{ std::move( path ) }
+        ConfigSource( bool bBaked, string path, string overridePath, const utf8* pBakedJSON, const utf8* pBakedOverrideJSON )
+            : _bBaked{ bBaked ? SW_TRUE : SW_FALSE }
+            , _path{ std::move( path ) }
             , _overridePath{ std::move( overridePath ) }
             , _pBakedJSON{ pBakedJSON }
             , _pBakedOverrideJSON{ pBakedOverrideJSON }
@@ -110,6 +119,7 @@ namespace sw
         }
 
     private:
+        uint8       _bBaked : 1; ///< `baked` 로 만들었다(글 포인터로 가르지 않는다)
         string      _path;
         string      _overridePath;
         const utf8* _pBakedJSON;
@@ -175,7 +185,7 @@ namespace sw
 
             const AbsolutePath resolvedPath         = resolveConfigPath( filePath );
             const AbsolutePath resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
-            const AbsolutePath resolvedQualityPath  = qualityTier.empty() ? AbsolutePath{} : resolveConfigPath( qualityPath );
+            const AbsolutePath resolvedQualityPath  = resolveQualityPath( qualityPath, qualityTier );
             string             jsonString;
             string             label;
             const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonString, label );
@@ -193,8 +203,9 @@ namespace sw
          */
         EngineConfig* loadEngineConfig( const ConfigSource& source );
         /**
-         * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정을 제자리에서 다시 읽고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
+         * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
          * @details 사용자 옵션 `graphics.renderQuality` 가 `gv_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
+         *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드에서만 부른다(Debug 단언).
          *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
          * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
          */
@@ -288,13 +299,12 @@ namespace sw
         {
             if ( source.isBaked() == false )
                 return loadConfigFile<T>( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() );
-            string jsonString = source.getBakedJSON();
-            if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( jsonString ), source.getBakedOverrideJSON(), "baked_config override", jsonString ) == false )
-                return ReadResult::Invalid;
-            if ( source.getQualityTier().empty() == false &&
-                 applyQualityTier( string( jsonString ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", jsonString ) == false )
-                return ReadResult::Invalid;
-            return loadConfigFromDetachedText<T>( jsonString, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
+            string           jsonString;
+            string           label;
+            const ReadResult read = readSourceText( source, jsonString, label );
+            if ( read != ReadResult::Read )
+                return read;
+            return loadConfigFromDetachedText<T>( jsonString, label.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
         /**
@@ -357,7 +367,7 @@ namespace sw
 
         /**
          * @brief 설정 파일 하나의 글을 읽고, 맨 위에 `_base` 가 있으면 바탕 사슬 위에 덮은 글을 @p outJSON 에 씁니다(규칙은 `PlatformConfigOverride::applyBaseFile` 한 곳).
-         * @details 디스크에서 설정을 읽는 길(`readConfigFile` · `loadConfigFile`)은 모두 이 함수를 지난다. 한쪽만 바탕을 합치면 같은 파일이 읽는 길에 따라 다른 값이 된다.
+         * @details 디스크에서 설정을 읽는 길(`readConfigFile` · `loadConfigFile` · `readConfig`)은 모두 이 함수를 지난다. 한쪽만 바탕을 합치면 같은 파일이 읽는 길에 따라 다른 값이 된다.
          * @return 없으면 `Missing`(로그 없음), 읽지 못했거나 바탕을 합치지 못하면 `Invalid`(오류를 남겼다)
          */
         [[nodiscard]] static ReadResult readConfigText( const DiskPath& path, string& outJSON );
@@ -380,10 +390,16 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            const expected<string> text = readProjectText( file.getPath(), file.getSection() );
+            return readConfigAt<T>( ProcessRoots::get()._project.join( file.getPath() ), file.getPath(), file.getSection() );
+        }
+        /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
+        template <typename T>
+        [[nodiscard]] static expected<T> readConfigAt( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection )
+        {
+            const expected<string> text = readSectionText( path, pPathLabel, pSection );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
-            const string label = makeSourceLabel( file.getPath(), file.getSection() );
+            const string label = makeSourceLabel( pPathLabel, pSection );
             return parseConfig<T>( *text, label.c_str() );
         }
         /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
@@ -474,10 +490,20 @@ namespace sw
         }
 
         /**
-         * @brief 프로젝트 루트 기준 글 파일을 읽습니다(`readConfig`). @p pSection 이 있으면 그 맨 위 키의 값만 JSON 글로 돌려줍니다.
-         * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다.
+         * @brief 설정 파일 @p path 를 `_base` 사슬까지 합쳐 읽습니다(`readConfigAt`, `readConfigText`). @p pSection 이 있으면 합친 글의 맨 위 키 값만 JSON 글로 돌려줍니다.
+         * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽거나 바탕을 합치지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다. 오류 대상은 @p pPathLabel 이다.
          */
-        [[nodiscard]] static expected<string> readProjectText( const utf8* pPath, const utf8* pSection );
+        [[nodiscard]] static expected<string> readSectionText( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection );
+        /**
+         * @brief @p source 의 층(바탕 → 덮어쓰기 → 품질 단계)을 합친 글을 @p outJSON 에 씁니다. @p outLabel 은 오류 표시용 출처입니다.
+         * @return 디스크 바탕이 없으면 `Missing`(로그 없음), 읽거나 합치지 못하면 `Invalid`(오류를 남겼다)입니다. 구운 출처는 `Missing` 이 없다.
+         */
+        [[nodiscard]] static ReadResult readSourceText( const ConfigSource& source, string& outJSON, string& outLabel );
+        /** @brief 품질 단계 표 경로입니다. 단계 이름이 비면 층이 없어 빈 경로입니다. */
+        [[nodiscard]] static AbsolutePath resolveQualityPath( const string& qualityPath, const string& qualityTier )
+        {
+            return qualityTier.empty() ? AbsolutePath{} : resolveConfigPath( qualityPath );
+        }
 
         /** @brief 파일에서 읽은 설정 하나의 경로와 다시 읽는 함수입니다. */
         struct HotReloadKind
@@ -562,6 +588,7 @@ namespace sw
         GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
         unordered_map<uint32, HotReloadKind>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
+        uint64                                     _engineLoadThread{ 0 };     ///< `loadEngineConfig` 를 부른 스레드의 해시 — `applyRenderQuality` 는 같은 스레드에서만 덮는다
         Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
         ConfigReloadedDelegate                     _onConfigReloaded;
         ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다

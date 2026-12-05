@@ -70,6 +70,8 @@ namespace sw
          * @details 대신할 값(ImGui 벽시계 · 배율 걸린 경과)을 받지 않습니다 — 받으면 호출부마다 다른 시간을 고르고, 시나리오 녹화(벽시계)와 재생(고정 스텝)이 어긋납니다.
          */
         RealSeconds getUnscaledDeltaTime() const;
+        /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
+        static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 
     private:
         /** @brief 정지 요청 하나의 구독이 풀렸습니다(@p reason 은 `GamePauseReason`). */

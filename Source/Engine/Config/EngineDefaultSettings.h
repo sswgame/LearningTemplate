@@ -48,6 +48,11 @@ namespace sw
         static const AbsolutePath& getProjectRoot();
         /** @brief 소스 트리에서 도는 프로세스면 true 입니다. 개발 정책 파일(`Config/Dev`)은 소스 트리에만 있어 그 밖에서는 읽지 않는다. */
         static bool isSourceTree();
+        /**
+         * @brief @p slot 에 걸린 값입니다. 비었으면(기동이 읽기 전 · 읽지 않는 프로세스) 배포에서도 멈춥니다. @p pReader 는 멈춤 글에 남길 부른 쪽입니다.
+         * @details 두 창구(`EngineDefaultSettings` · `EngineStartupSettings`)의 `get` 이 이 한 곳을 지난다. 따로 두면 한쪽이 단언(배포에서는 로그뿐)으로 남아 널을 역참조한다.
+         */
+        [[nodiscard]] static const void* requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader );
 
         /** @brief 아직 아무도 걷지 않은 등록자 사슬입니다(Engine 이미지가 가진다). 걷은 쪽이 비운다. */
         static RegistrationChain<const EngineDefaultSettingsRegistrar>& getChain();
@@ -66,13 +71,11 @@ namespace sw
     public:
         EngineDefaultSettings() = delete;
 
-        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽기 전이면 폴백 없이 단언한다. */
+        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽기 전이면 폴백 없이 멈춘다(`requireLoaded`). */
         static const T& get()
         {
             // 등록자를 런타임에 읽는다. 템플릿 정적 멤버는 쓰는 곳이 없으면 생기지 않고, 링커가 쓰지 않는 것을 버린다.
-            const void* const pLoaded = s_registrar._slot.get();
-            SW_LOG_ASSERT( pLoaded != nullptr, "Engine default settings are read before EngineDefaultAssets loaded them at startup (%#)", SW_FUNCTION_SIGNATURE );
-            return *static_cast<const T*>( pLoaded );
+            return *static_cast<const T*>( EngineDefaultSettingsRegistrar::requireLoaded( s_registrar._slot, SW_FUNCTION_SIGNATURE ) );
         }
 
     private:
@@ -105,14 +108,8 @@ namespace sw
     public:
         EngineStartupSettings() = delete;
 
-        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽지 않았으면 폴백 없이 멈춘다. */
-        static const T& get()
-        {
-            const void* const pLoaded = s_registrar._slot.get();
-            if ( pLoaded == nullptr )
-                reportFatalError( "Engine startup settings are read before EngineDefaultAssets loaded them, or in a process that does not load them (%#)", SW_FUNCTION_SIGNATURE );
-            return *static_cast<const T*>( pLoaded );
-        }
+        /** @brief 기동이 읽어 둔 값입니다. 어느 스레드에서도 부른다. 읽지 않았으면 폴백 없이 멈춘다(`requireLoaded`). */
+        static const T& get() { return *static_cast<const T*>( EngineDefaultSettingsRegistrar::requireLoaded( s_registrar._slot, SW_FUNCTION_SIGNATURE ) ); }
 
     private:
         static SW_DEFINE_REGISTRATION_SLOT( getSlot, const void, "EngineStartupSettings" )

@@ -54,9 +54,9 @@ namespace sw
             SW_LOG_ERROR_ID( "GameSelection.NoGameSelectedMissing", "No game selected - %# is missing next to the modules (the build writes it)", config::kFileActiveGame );
             return false;
         }
-        if ( name.size() >= kNameCapacity )
+        if ( isValidName( name ) == false ) // 이름이 경로 조각이 된다 — `/` · `..` 로 다른 폴더를 가리키지 못하게 막는다
         {
-            SW_LOG_ERROR_ID( "GameSelection.GameNameTooLong", "Game name '%#' is too long", name.c_str() );
+            SW_LOG_ERROR_ID( "GameSelection.GameNameTooLong", "Game name '%#' is too long or has characters other than letters, digits, '_' and '-'", name.c_str() );
             return false;
         }
         storeName( name );
@@ -69,25 +69,46 @@ namespace sw
         StringUtil::strncpy( GameSelectionInternal::s_arrName, string{ name }.c_str(), kNameCapacity );
     }
 
+    bool GameSelection::isValidName( string_view name )
+    {
+        if ( name.empty() || name.size() >= kNameCapacity )
+            return false;
+        for ( const utf8 character : name )
+        {
+            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || ( '0' <= character && character <= '9' ) ||
+                                  character == '_' || character == '-';
+            if ( bAllowed == false )
+                return false;
+        }
+        return true;
+    }
+
     string GameSelection::getName()
     {
         const utf8* pName = GameSelectionInternal::s_arrName;
         if ( pName[0] != '\0' )
             return string{ pName };
-        return GameSelectionInternal::readDefaultName();
+        // 빈 이름으로 이어 가면 `Config/Game/.json` 같은 엉뚱한 경로를 찾다 늦게 진다.
+        string name = GameSelectionInternal::readDefaultName();
+        if ( isValidName( name ) == false )
+            reportFatalError( "No valid game is selected - '%#' read from %# is not a game name", name.c_str(), config::kFileActiveGame );
+        return name;
     }
 
     string GameSelection::getConfigPath()
     {
-        StringBuilder<constant::buffer::kMax128> fileName;
-        fileName.appendFormat( "%#.json", getName() );
-        return PathText::joinPath( config::kDirRuntimeGamePreset, fileName.view() );
+        return makePresetPath( config::kDirRuntimeGamePreset );
     }
 
     string GameSelection::getServerConfigPath()
     {
+        return makePresetPath( config::kDirRuntimeServerPreset );
+    }
+
+    string GameSelection::makePresetPath( string_view folder )
+    {
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.json", getName() );
-        return PathText::joinPath( config::kDirRuntimeServerPreset, fileName.view() );
+        return PathText::joinPath( folder, fileName.view() );
     }
 } // namespace sw
