@@ -10,6 +10,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActions.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 
@@ -17,13 +18,32 @@
 
 namespace sw
 {
+    /** @brief 식이 속성을 읽을 오브젝트입니다. 건 쪽 · 출처를 읽게 되면 열거자를 더한다. */
+    ENUM()
+    enum class ZoneValueScope : uint8
+    {
+        Target = 0, ///< 값을 묻는 대상(`ZoneSample::_pTarget`)
+    };
+
+    /**
+     * @brief 조건 `zoneAttribute( 범위, 속성 )` 의 칸입니다(`20 * (1 - zoneAttribute(Target, FireResist))`).
+     * @details 범위는 열거자라 철자가 틀리면 읽기 오류고, 속성은 컴파일이 카탈로그의 세트와 대조한다(언리얼 `FGameplayAttribute` 처럼 읽을 때 정해진 선택).
+     */
+    REFLECT()
+    struct ZoneAttributeArgument
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        ZoneValueScope _scope{ ZoneValueScope::Target };
+        PROPERTY( Required )
+        hashed_string _attribute{};
+    };
+
     namespace
     {
         struct ZoneModuleInternal
         {
-            static constexpr const utf8* kBareCondition = "zoneValue"; ///< 식의 그냥 이름(`target.FireResist`)을 받는 조건
-            static constexpr const utf8* kTargetPrefix  = "target.";   ///< 대상 속성을 읽는 이름의 머리
-
             static const ZoneSample* findSample( const GameplayContext& context )
             {
                 return context.find<ZoneSampleSlot>();
@@ -65,19 +85,58 @@ namespace sw
                 return pSample != nullptr ? static_cast<float64>( pSample->_contactNormalUp ) : std::nan( "" );
             }
 
-            /** @brief 그냥 이름: `target.<속성>` 은 대상의 어빌리티 속성(current)이고, 없으면 값이 없음(NaN, 어떤 비교에도 거짓)입니다. */
-            static float64 readZoneValue( const GameplayContext& context, const ConditionNameArgument& args )
+            static const GameObject* findScopeObject( const ZoneSample& sample, ZoneValueScope scope )
             {
-                const ZoneSample* pSample = findSample( context );
-                const string_view name    = args._name.view();
-                const bool        bTarget = StringUtil::startsWith( name, kTargetPrefix );
-                if ( pSample == nullptr || pSample->_pTarget == nullptr || bTarget == false )
+                switch ( scope )
+                {
+                    case ZoneValueScope::Target:
+                        return sample._pTarget;
+                }
+                return nullptr;
+            }
+
+            /** @brief 범위 오브젝트의 어빌리티 속성(current)입니다. 그 오브젝트에 속성이 없으면 값이 없음(NaN, 어떤 비교에도 거짓)입니다. */
+            static float64 readAttribute( const GameplayContext& context, const ZoneAttributeArgument& args )
+            {
+                const ZoneSample* const pSample = findSample( context );
+                const GameObject* const pObject = pSample != nullptr ? findScopeObject( *pSample, args._scope ) : nullptr;
+                if ( pObject == nullptr )
                     return std::nan( "" );
-                const AbilitySystemComponent* pAbility = pSample->_pTarget->getComponent<AbilitySystemComponent>();
+                const AbilitySystemComponent* pAbility = pObject->getComponent<AbilitySystemComponent>();
                 if ( pAbility == nullptr )
                     return std::nan( "" );
-                const optional<float32> value = pAbility->getAttributeValue( hashed_string( name.substr( string_view( kTargetPrefix ).size() ) ) );
+                const optional<float32> value = pAbility->getAttributeValue( args._attribute );
                 return value.has_value() ? static_cast<float64>( *value ) : std::nan( "" );
+            }
+
+            /**
+             * @brief 식을 컴파일하고, 식이 읽는 속성이 카탈로그의 어빌리티 세트에 있는지 봅니다. 하나라도 없으면 오류를 남기고 false 이며 @p outExpr 는 빈 식입니다.
+             * @details 그냥 이름은 받지 않는다(nullptr). 기본(`flag`)에 넘기면 `targt.fire` 같은 오타가 플래그 0 으로 읽혀 효과가 조용히 꺼진다.
+             */
+            static bool compileExpr( string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ConditionExpr& outExpr )
+            {
+                if ( ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none() ) == false )
+                    return false;
+                bool bOk = true;
+                outExpr.forEachCall( [&]( ConditionFunction function, const void* pArgs )
+                {
+                    if ( function != &ConditionThunk<ZoneAttributeArgument, &ZoneModuleInternal::readAttribute>::call )
+                        return;
+                    const hashed_string& attribute = static_cast<const ZoneAttributeArgument*>( pArgs )->_attribute;
+                    if ( pCatalog == nullptr )
+                    {
+                        SW_LOG_ERROR_ID( "Zone.AttributeNoCatalog", "%#: attribute '%#' needs the game's AbilityCatalog (bind it as a game service)", sourceName, attribute.c_str() );
+                        bOk = false;
+                    }
+                    else if ( pCatalog->hasAttribute( attribute ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "Zone.AttributeUnknown", "%#: attribute '%#' is not in any ability set of the ability catalog", sourceName, attribute.c_str() );
+                        bOk = false;
+                    }
+                } );
+                if ( bOk == false )
+                    outExpr = ConditionExpr{};
+                return bOk;
             }
 
             /** @brief `x,y,z` 를 읽습니다. 셋이 아니거나 수가 아니면 false 입니다. */
@@ -151,7 +210,7 @@ namespace sw
                 {
                     case ZoneParamKind::Number:
                     {
-                        return ConditionExpr::compile( text, sourceName, outParam._expr, kBareCondition );
+                        return compileExpr( text, sourceName, pCatalog, outParam._expr );
                     }
                     case ZoneParamKind::Text:
                     {
@@ -191,7 +250,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "Zone.ModuleKindUnknown", "%#: kind '%#' has no processor (known: %#)", sourceName, def._kind.c_str(), ZoneModuleRegistry::joinNames() );
                     return false;
                 }
-                bool bOk = ConditionExpr::compile( def._condition, sourceName, outModule._condition, kBareCondition );
+                bool bOk = compileExpr( def._condition, sourceName, pCatalog, outModule._condition );
 
                 vector<ZoneParamInfo> listInfo;
                 outModule._pProcessor->collectParamInfo( listInfo );
@@ -250,7 +309,7 @@ namespace sw
                 {
                     ZoneCompiledCase compiled;
                     compiled._name = caseDef._name;
-                    bOk            = ConditionExpr::compile( caseDef._condition, sourceName, compiled._condition, kBareCondition ) && bOk;
+                    bOk            = compileExpr( caseDef._condition, sourceName, pCatalog, compiled._condition ) && bOk;
                     bOk            = compileActions( caseDef._do, sourceName, pCatalog, compiled._listCall ) && bOk;
                     outModule._listCase.push_back( std::move( compiled ) );
                 }
@@ -265,7 +324,7 @@ namespace sw
     SW_CONDITION( timeInside, EmptyParams, &ZoneModuleInternal::readTimeInside );
     SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readImpactSpeed );
     SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readContactNormal );
-    SW_CONDITION( zoneValue, ConditionNameArgument, &ZoneModuleInternal::readZoneValue );
+    SW_CONDITION( zoneAttribute, ZoneAttributeArgument, &ZoneModuleInternal::readAttribute );
 } // namespace sw
 
 namespace sw
@@ -349,3 +408,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "ZoneCompiledModule.cpp.gen.inl"

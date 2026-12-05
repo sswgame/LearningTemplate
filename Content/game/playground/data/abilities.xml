@@ -154,7 +154,7 @@
     </AttributeSet>
   </AbilitySet>
 
-  <!-- 화염 저항 절반 — 같은 용암이 반만 데운다(지역의 식 20 * (1 - target.FireResist)). -->
+  <!-- 화염 저항 절반 — 같은 용암이 반만 데운다(지역의 식 20 * (1 - zoneAttribute(Target, FireResist))). -->
   <AbilitySet id="ZoneResistant">
     <AttributeSet class="Combat">
       <Attribute name="Health" base="100"/>

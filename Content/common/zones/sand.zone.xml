@@ -15,7 +15,7 @@
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_Sink)" />
 			</_listParam>
 		</ZoneModuleDef>
-		<ZoneModuleDef _name="engulf" _kind="Action" _condition="target.SinkDepth &gt;= 0.85">
+		<ZoneModuleDef _name="engulf" _kind="Action" _condition="zoneAttribute(Target, SinkDepth) &gt;= 0.85">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Became" />
 				<ZoneParamDef _name="delay" _value="2" />

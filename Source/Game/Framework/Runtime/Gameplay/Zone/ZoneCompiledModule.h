@@ -43,7 +43,7 @@ namespace sw
         float32           _timeInside{ 0.0f };      ///< 들어온 뒤 게임 초
         float32           _impactSpeed{ 0.0f };     ///< 부딪힌 상대 속도(m/s, 부딪힘 입력만)
         float32           _contactNormalUp{ 0.0f }; ///< 접촉 법선의 위쪽 성분(-1..1, 부딪힘 · 디딤 입력만)
-        const GameObject* _pTarget{ nullptr };      ///< 값을 묻는 대상(`target.<속성>`)
+        const GameObject* _pTarget{ nullptr };      ///< 값을 묻는 대상(`zoneAttribute(Target, <속성>)`)
     };
 
     /** @brief 식이 읽는 위치 값 칸입니다. */

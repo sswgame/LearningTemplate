@@ -77,7 +77,7 @@ namespace sw
         /**
          * @brief 할 일입니다 — 사건(진입 · 체류 주기 · 이탈 · 조건이 참이 됨 · 거짓이 됨)마다 동작 목록이나 첫 맞는 경우의 동작을 부릅니다.
          * @details `on="Became"` 은 조건이 `delay` 초 이어서 참이면 한 번(사구 중심 2 초 → 삼켜짐), `Lost` 는 참이던 조건이 거짓이 되거나 나갈 때 한 번(끌려감 해제)이다.
-         *          표 밖의 수치 칸은 동작이 이름으로 읽는 값이다(`value=damage` 의 `damage="20 * (1 - target.FireResist)"`).
+         *          표 밖의 수치 칸은 동작이 이름으로 읽는 값이다(`value=damage` 의 `damage="20 * (1 - zoneAttribute(Target, FireResist))"`).
          */
         class ZoneActionProcessor final : public IZoneModuleProcessor
         {
