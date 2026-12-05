@@ -32,12 +32,12 @@ namespace sw
                 outListNormal[vertexIndex]   = normal;
                 continue;
             }
-            // mesh_skin.hlsl 과 같은 식 — 본 넷을 가중치로 섞고(본 번호는 본 수 안으로), 노멀은 이동 없이 옮겨 정규화한다.
+            // mesh_skin.hlsl 과 같은 식 — 본 넷을 가중치로 섞고, 노멀은 이동 없이 옮겨 정규화한다.
             float3 skinnedPosition{};
             float3 skinnedNormal{};
             for ( uint32 influence = 0; influence < 4; ++influence )
             {
-                const uint32    bone   = MathUtil::min( static_cast<uint32>( listSkin[vertexIndex]._arrJoint[influence] ), boneCount - 1u );
+                const uint32    bone   = static_cast<uint32>( listSkin[vertexIndex]._arrJoint[influence] );
                 const float32   weight = listSkin[vertexIndex]._arrWeight[influence];
                 const float4x4& matrix = listPalette[bone];
                 skinnedPosition        = skinnedPosition + float3::transform( position, matrix ) * weight;
@@ -60,12 +60,34 @@ namespace sw
                                skeleton.getBoneCount() );
             return false;
         }
-        const float32 duration = clip.getPlayLength();
-        const bool    bLoop    = clip.getDefaultLoopMode() == LoopMode::Loop;
+        const float32 duration    = clip.getPlayLength();
+        const bool    bLoop       = clip.getDefaultLoopMode() == LoopMode::Loop;
+        const uint32  vertexCount = skinMesh.getVertexCount();
+        // 프레임 수는 정수로 바꾸기 전에 실수로 잰다 — 긴 클립이면 uint32 를 넘어 변환이 UB 다.
+        const float32 frameSpan = duration * framesPerSecond;
+        if ( static_cast<float64>( frameSpan + 1.0f ) * vertexCount > static_cast<float64>( kMaxSampleCount ) )
+        {
+            SW_LOG_ERROR_ID( "MeshVertexAnimationBaker.VertexAnimationTooLarge", "Vertex animation bake of clip '%#' refused: %# frames x %# vertices is over %# samples", clip.getName().c_str(), frameSpan,
+                             vertexCount, kMaxSampleCount );
+            return false;
+        }
         // 반복 클립의 끝 프레임은 첫 프레임과 같아 싣지 않는다(셰이더가 감아 보간한다). 반복하지 않으면 끝 시각을 마지막 프레임으로 싣는다.
-        const uint32 frameCount  = bLoop ? MathUtil::max( MathUtil::roundToInt<uint32>( duration * framesPerSecond ), 1u )
-                                         : static_cast<uint32>( MathUtil::floor( duration * framesPerSecond ) ) + 1u;
-        const uint32 vertexCount = skinMesh.getVertexCount();
+        const uint32 frameCount = bLoop ? MathUtil::max( MathUtil::roundToInt<uint32>( frameSpan ), 1u ) : static_cast<uint32>( MathUtil::floor( frameSpan ) ) + 1u;
+        // 셰이더 스키닝도 관절 번호를 바인드 안이라 믿는다. 밖이면 다른 본으로 조용히 붙이지 않고 표를 굽지 않는다.
+        const size_t                  bindBoneCount = skinMesh.getSkinBinding()._listInverseBind.size();
+        const vector<MeshSkinVertex>& listSkin      = skinMesh.getSkinVertices();
+        for ( const MeshSkinVertex& skin : listSkin )
+        {
+            for ( uint32 influence = 0; influence < 4; ++influence )
+            {
+                if ( static_cast<size_t>( skin._arrJoint[influence] ) >= bindBoneCount )
+                {
+                    SW_LOG_ERROR_ID( "MeshVertexAnimationBaker.JointOutsideBinding", "Vertex animation bake of clip '%#' refused: joint %# is outside the %# bound bones", clip.getName().c_str(),
+                                     static_cast<uint32>( skin._arrJoint[influence] ), static_cast<uint32>( bindBoneCount ) );
+                    return false;
+                }
+            }
+        }
         // 반복 클립은 표 한 바퀴가 클립 길이와 꼭 같아야 CPU 시각과 어긋나지 않는다 — 프레임율을 프레임 수 / 길이로 맞춘다.
         const float32 effectiveRate = ( bLoop && duration > 0.0f ) ? static_cast<float32>( frameCount ) / duration : framesPerSecond;
 

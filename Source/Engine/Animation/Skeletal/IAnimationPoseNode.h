@@ -197,6 +197,8 @@ namespace sw
         static constexpr float32 kEndlessLength = 3.0e38f;
         /** @brief 다음 섹션이 없음(멈춤)입니다. */
         static constexpr uint32 kNoSection = 0xFFFFFFFFu;
+        /** @brief 걸음 하나가 넘는 섹션 경계의 상한입니다. 넘으면 경고를 남기고 거기서 멈춘다(반복 섹션의 큰 걸음이 끝없이 돌며 구간을 쌓지 않게). */
+        static constexpr uint32 kMaxSectionsPerStep = 1024;
 
         /** @brief 섹션 하나의 풀이입니다(이름 대신 번호, 끝 시각). */
         struct Section
@@ -235,14 +237,20 @@ namespace sw
 
         /** @brief @p cursor 를 @p delta 초만큼 섹션 링크를 따라 옮긴 자리입니다. @p pOutListSpan 이 있으면 지난 클립 구간을 차례로 덧붙입니다. 상태를 바꾸지 않습니다. */
         Cursor advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutListSpan ) const;
-        /** @brief 플레이어 시각 @p time 의 자리입니다 — 마지막 평가 뒤면 그 자리에서, 아니면 첫 섹션부터 걷는다. 상태를 바꾸지 않습니다. */
+        /** @brief 플레이어 시각 @p time 의 자리입니다 — 마지막으로 정한 시각 뒤면 그 자리에서, 아니면 첫 섹션부터 걷는다. 상태를 바꾸지 않습니다. */
         Cursor findCursor( float32 time, const AnimationParameterSet& parameter ) const;
+        /**
+         * @brief @p cursor 를 시각 @p time 의 자리로 정하고 돌려줍니다.
+         * @details 포즈 · 루트 모션 · 커브가 모두 정한다. 포즈를 건너뛴 프레임(LOD)에도 시간 단계의 루트 모션 · 커브가 커서를 옮겨야, 분기 파라미터를 그 프레임 값으로 읽는다
+         *          (포즈만 정하면 건너뛴 동안 지난 경계를 나중 값으로 걸어 LOD 에 따라 갈래가 달라진다).
+         */
+        Cursor commitCursor( float32 time, Cursor cursor ) const;
 
     private:
         const IAnimationPlayable* _pInput;
         vector<Section>           _listSection;
         float32                   _playLength;
-        mutable float32           _lastTime;        ///< 마지막으로 받은 플레이어 시각(음수 = 아직 평가하지 않음)
+        mutable float32           _lastTime;        ///< 마지막으로 커서를 정한 플레이어 시각(음수 = 아직 정하지 않음)
         mutable float32           _clipTime;        ///< 입력 클립 시각
         mutable uint32            _currentSection;  ///< 지금 섹션 번호
         mutable vector<ClipSpan>  _listScratchSpan; ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
@@ -285,7 +293,7 @@ namespace sw
         /** @brief 엔진 노드가 든 표를 만듭니다. */
         AnimationPoseNodeRegistrySubsystem();
 
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        SubsystemInitResult initializeSubsystem() override { return _bEngineTypesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
         void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
@@ -304,7 +312,8 @@ namespace sw
         [[nodiscard]] bool makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
 
     private:
-        RegistrationList<AnimationPoseNodeType> _registry; ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
+        RegistrationList<AnimationPoseNodeType> _registry;               ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
+        uint8                                   _bEngineTypesRegistered; ///< 엔진 종류가 모두 등록됐는가(생성자가 정하고 `initializeSubsystem` 이 본다)
 
         SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required );
     };

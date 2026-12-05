@@ -198,6 +198,52 @@ SW_TEST_CASE( AnimationPoseNodeTest, MontageFollowsSectionsAndBranches )
 }
 
 /**
+ * @brief [AnimationPoseNodeTest] 포즈를 건너뛴 프레임에도 시간 단계(커브)가 섹션 커서를 옮겨, 분기를 그 프레임의 파라미터로 읽는다 — 포즈를 매 프레임 평가한 것과 같은 자리다
+ * @details 커서를 포즈 평가만 옮기면 1.25 에 Done 이 꺼져 있던 것을 모르고 0.25 → 1.75 를 지금 값(켜짐)으로 걸어 Loop 첫 바퀴에서 End 로 가 1.5 에 멈춘다.
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MontageCursorFollowsTheTimeStepWhenThePoseIsSkipped )
+{
+    const Util::FixedPlayable      clip( 1.5f );
+    unique_ptr<IAnimationPoseNode> node = Util::makeReloadMontage( clip );
+    SW_REQUIRE_NOT_NULL( node.get() );
+    Util::RecordingSampler sampler;
+    AnimationParameterSet  parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
+    AnimationPoseParams params;
+    params._pSampler   = &sampler;
+    params._pParameter = &parameter;
+    Pose pose;
+    pose.resize( 1u );
+    Util::RecordingCurveSink sink;
+
+    SW_REQUIRE_TRUE( node->evaluatePose( params, 0.25f, pose ) );
+    node->accumulateCurves( parameter, 0.75f, 1.0f, sink ); // 포즈를 건너뛴 프레임 둘(Done 꺼짐)
+    node->accumulateCurves( parameter, 1.25f, 1.0f, sink );
+    SW_REQUIRE_TRUE( parameter.setNumberByName( hashed_string( "Done" ), 1.0f ) );
+    SW_REQUIRE_TRUE( node->evaluatePose( params, 1.75f, pose ) );
+    SW_EXPECT_NEAR( 1.25f, sampler._lastTime, 1.0e-5f ); // 두 바퀴째 Loop 끝에서 End 로 가 0.25
+}
+
+/**
+ * @brief [AnimationPoseNodeTest] 반복 섹션에 아주 큰 걸음이 와도 넘는 섹션 수에 상한이 있어 경고를 남기고 멈춘다
+ */
+SW_TEST_CASE( AnimationPoseNodeTest, MontageLongStepStopsAtTheHopLimit )
+{
+    const Util::FixedPlayable      clip( 1.5f );
+    unique_ptr<IAnimationPoseNode> node = Util::makeReloadMontage( clip );
+    SW_REQUIRE_NOT_NULL( node.get() );
+    AnimationParameterSet parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
+    Util::LinearRootMotionSource source;
+    AnimationTimeStep            step;
+    step._previousTime = 0.0f;
+    step._currentTime  = 0.5f * static_cast<float32>( MontagePoseNode::kMaxSectionsPerStep ) * 4.0f; // Loop(0.5 초)를 상한의 네 배 돈다
+    SW_EXPECT_LOG( "AnimationPoseNode.MontageStepTooLong" );
+    (void)node->computeRootMotion( parameter, step, source );
+    SW_EXPECT_TRUE( source._callCount <= MontagePoseNode::kMaxSectionsPerStep );
+}
+
+/**
  * @brief [AnimationPoseNodeTest] 섹션이 입력 클립 끝을 지나 시작하면 노드를 만들지 않는다
  */
 SW_TEST_CASE( AnimationPoseNodeTest, MontageSectionPastTheClipIsAnError )

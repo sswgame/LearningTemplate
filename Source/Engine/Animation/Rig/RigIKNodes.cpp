@@ -768,7 +768,8 @@ namespace sw
             {
                 const float32 scale           = MathUtil::clamp( _strideScale, _params._minScale, _params._maxScale );
                 const float32 directionLength = MathUtil::sqrt( _directionX * _directionX + _directionZ * _directionZ );
-                const bool    bNoWarp         = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon || directionLength <= MathUtil::kEpsilon;
+                // 유한한 큰 방향도 제곱하면 무한대라 정규화가 NaN 이 된다.
+                const bool bNoWarp = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon || directionLength <= MathUtil::kEpsilon || MathUtil::isFinite( directionLength ) == false;
                 if ( bNoWarp )
                     return;
                 const float3   direction{ _directionX / directionLength, 0.0f, _directionZ / directionLength };
@@ -824,7 +825,7 @@ namespace sw
                 }
             }
 
-            bool setControl( const hashed_string& control, float32 value ) override
+            bool applyControl( const hashed_string& control, float32 value ) override
             {
                 if ( control == hashed_string( "stride_scale" ) )
                     _strideScale = value;
@@ -1031,12 +1032,15 @@ namespace sw
 {
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        return registry.registerNode( "TwoBoneIK", &RigIKNodesFactory::createTwoBone ) &&
-               registry.registerNode( "FABRIKChain", &RigIKNodesFactory::createFABRIK ) &&
-               registry.registerNode( "CCDChain", &RigIKNodesFactory::createCCD ) &&
-               registry.registerNode( "Aim", &RigIKNodesFactory::createAim ) &&
-               registry.registerNode( "FootPlacement", &RigIKNodesFactory::createFootPlacement ) &&
-               registry.registerNode( "StrideWarping", &RigIKNodesFactory::createStrideWarping ) &&
-               registry.registerNode( "FullBodyIK", &RigIKNodesFactory::createFullBody );
+        static constexpr RigNodeType kArrType[] = {
+            {    "TwoBoneIK",       &RigIKNodesFactory::createTwoBone},
+            {  "FABRIKChain",        &RigIKNodesFactory::createFABRIK},
+            {     "CCDChain",           &RigIKNodesFactory::createCCD},
+            {          "Aim",           &RigIKNodesFactory::createAim},
+            {"FootPlacement", &RigIKNodesFactory::createFootPlacement},
+            {"StrideWarping", &RigIKNodesFactory::createStrideWarping},
+            {   "FullBodyIK",      &RigIKNodesFactory::createFullBody},
+        };
+        return registry.registerNodes( kArrType );
     }
 } // namespace sw

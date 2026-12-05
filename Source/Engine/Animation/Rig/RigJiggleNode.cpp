@@ -111,6 +111,9 @@ namespace sw
 
     bool RigJiggleNode::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        return registry.registerNode( hashed_string( kTypeName ), &RigJiggleNodeFactory::create );
+        static constexpr RigNodeType kArrType[] = {
+            { kTypeName, &RigJiggleNodeFactory::create }
+        };
+        return registry.registerNodes( kArrType );
     }
 } // namespace sw
