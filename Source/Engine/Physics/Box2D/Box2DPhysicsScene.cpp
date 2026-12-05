@@ -1501,7 +1501,7 @@ namespace sw
         const b2Capsule probe = makeMoverCapsule( *pRecord, position - float2{ 0.0f, Box2DPhysicsSceneInternal::kGroundProbeDistance } );
         context._planeCount   = 0;
         b2World_CollideMover( _worldID, &probe, filter, &Box2DPhysicsSceneInternal::collectPlane, &context );
-        const float32 minGroundNormalY = ::cosf( pRecord->_desc._maxSlopeAngle );
+        const float32 minGroundNormalY = MathUtil::cos( pRecord->_desc._maxSlopeAngle );
         state._bGrounded               = false;
         state._groundNormal            = float2{};
         state._groundBody              = PhysicsBodyHandle{};

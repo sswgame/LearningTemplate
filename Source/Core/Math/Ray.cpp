@@ -2,7 +2,6 @@
 
 #include "Core/Math/Ray.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw

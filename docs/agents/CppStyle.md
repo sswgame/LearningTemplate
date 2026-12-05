@@ -155,7 +155,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
 | 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
-| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `DeterministicMathUtil`(sin · cos · acos · atan2), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 |
+| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `MathUtil` 삼각함수(float32 판이 결정적 구현), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 · `::sinf` · `std::sin` 같은 libm 삼각함수 |
 | 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기는 `isWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 리소스 신원") | 문자열 경로 오버로드(private) |
 | 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
 | 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |

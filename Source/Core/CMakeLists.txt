@@ -165,8 +165,8 @@ foreach(layer IN LISTS list_core_layer)
 endforeach()
 
 # 결정성 표시(Math 폴더 · 파쇄 다각형 삼각 분할)는 표 `Config/Build/DeterministicSources.json` 이 정하고, 루트 CMakeLists 끝에서 그 소스를 짓는 층 부분에 걸린다.
-# 축약만 끈다: `MatrixMath` 의 slerp · 오일러 변환은 여전히 libm 이다. 같은 플랫폼 안에서는 CRT 가 같아 구성 간 비트가 같고(결정 D7-8),
-# 롤백 시뮬레이션은 삼각함수를 `DeterministicMathUtil` 로 부른다. 표시 비용(FMA 합치기 없음 · 유니티 묶음에서 빠짐)은 재지 않았다.
+# 축약만 끈다. float32 삼각함수(`MathUtil::sin` 등)는 결정적 구현(MathUtil.cpp)이라 slerp · 오일러 변환도 구성 간 비트가 같다(결정 D7-8).
+# exp · pow · log 는 libm 이지만 같은 플랫폼 안에서는 CRT 가 같아 구성 간 비트가 같다. 표시 비용(FMA 합치기 없음 · 유니티 묶음에서 빠짐)은 재지 않았다.
 
 # ------------------------------------------------------------------------------
 # 6) Core STATIC — 파서가 링크하는 정적 라이브러리(층 부분의 오브젝트를 모은다). Engine 은 OBJECT 들을 직접 가져간다

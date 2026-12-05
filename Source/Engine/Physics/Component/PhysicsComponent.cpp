@@ -234,7 +234,7 @@ namespace sw
 
     float32 PhysicsComponent::getAngle2D( const quaternion& rotation )
     {
-        return 2.0f * ::atan2f( rotation._z, rotation._w );
+        return 2.0f * MathUtil::atan2( rotation._z, rotation._w );
     }
 
     quaternion PhysicsComponent::makeRotation2D( float32 angle )

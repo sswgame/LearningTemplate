@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -145,7 +144,7 @@ namespace sw
         if ( _facingMode == PawnFacingMode::ControlYaw )
             targetYaw = intent._controlYaw;
         else if ( movingSpeed > Internal::kMinFacingSpeed )
-            targetYaw = DeterministicMathUtil::atan2( inoutState._velocity._x, inoutState._velocity._z );
+            targetYaw = MathUtil::atan2( inoutState._velocity._x, inoutState._velocity._z );
         inoutState._facingYaw = turnToward( inoutState._facingYaw, targetYaw, deltaTime );
         return input;
     }
@@ -189,7 +188,7 @@ namespace sw
         outInput._climbVelocity = ( along + lateral + toward ) * constraint._speedScale;
         outInput._bClimb        = SW_TRUE;
         inoutState._bClimbing   = SW_TRUE;
-        inoutState._facingYaw   = turnToward( inoutState._facingYaw, DeterministicMathUtil::atan2( facing._x, facing._z ), deltaTime );
+        inoutState._facingYaw   = turnToward( inoutState._facingYaw, MathUtil::atan2( facing._x, facing._z ), deltaTime );
         return true;
     }
 

@@ -2,15 +2,14 @@
 
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
     float2 LocomotionMath::computeLocalVelocity( const float3& velocity, float32 yaw )
     {
-        const float32 sinYaw = DeterministicMathUtil::sin( yaw );
-        const float32 cosYaw = DeterministicMathUtil::cos( yaw );
+        const float32 sinYaw = MathUtil::sin( yaw );
+        const float32 cosYaw = MathUtil::cos( yaw );
         // 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin) — 왼손 좌표, +Y 위.
         return float2{ velocity._x * sinYaw + velocity._z * cosYaw, velocity._x * cosYaw - velocity._z * sinYaw };
     }

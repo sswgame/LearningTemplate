@@ -136,7 +136,7 @@ namespace sw::editor
                                 for ( uint32 segment = 1; segment <= Internal::kRingSegmentCount; ++segment )
                                 {
                                     const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( Internal::kRingSegmentCount );
-                                    const float3  next  = toWorld( center + axisU * ( ::cosf( angle ) * radius ) + axisV * ( ::sinf( angle ) * radius ) );
+                                    const float3  next  = toWorld( center + axisU * ( MathUtil::cos( angle ) * radius ) + axisV * ( MathUtil::sin( angle ) * radius ) );
                                     outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Segment, previous, next, 1.0f } );
                                     previous = next;
                                 }

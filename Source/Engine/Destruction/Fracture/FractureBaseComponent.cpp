@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -189,7 +188,7 @@ namespace sw
             static float32 getAngleZ( const quaternion& rotation )
             {
                 const float3 axis = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, rotation );
-                return DeterministicMathUtil::atan2( axis._y, axis._x );
+                return MathUtil::atan2( axis._y, axis._x );
             }
 
             static quaternion makeRotationZ( float32 angle ) { return quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, angle ); }

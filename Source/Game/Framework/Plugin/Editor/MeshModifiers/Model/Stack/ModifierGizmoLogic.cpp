@@ -174,7 +174,7 @@ namespace sw::editor
             return 0.0f;
         const float32 sine   = unitAxis.dot( fromProjected.cross( toProjected ) );
         const float32 cosine = fromProjected.dot( toProjected );
-        return MathUtil::toDegree( ::atan2f( sine, cosine ) );
+        return MathUtil::toDegree( MathUtil::atan2( sine, cosine ) );
     }
 
     bool ModifierGizmoLogic::tryMakeLimitQuad( const MeshModifierBounds& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner )
@@ -206,8 +206,8 @@ namespace sw::editor
         const uint32  axis   = MathUtil::min( axisIndex, 2u );
         const float32 radian = MathUtil::toRadian( angleDegree );
         float3        direction{ 0.0f, 0.0f, 0.0f };
-        MeshModifier::setComponent( direction, ( axis + 1 ) % 3, ::cosf( radian ) );
-        MeshModifier::setComponent( direction, ( axis + 2 ) % 3, ::sinf( radian ) );
+        MeshModifier::setComponent( direction, ( axis + 1 ) % 3, MathUtil::cos( radian ) );
+        MeshModifier::setComponent( direction, ( axis + 2 ) % 3, MathUtil::sin( radian ) );
         return direction;
     }
 
@@ -236,8 +236,8 @@ namespace sw::editor
         float3 axis{ 0.0f, 0.0f, 0.0f };
         MeshModifier::setComponent( axis, MathUtil::min( axisIndex, 2u ), 1.0f );
         const float32 radian   = MathUtil::toRadian( deltaDegree );
-        const float32 cosValue = ::cosf( radian );
-        const float32 sinValue = ::sinf( radian );
+        const float32 cosValue = MathUtil::cos( radian );
+        const float32 sinValue = MathUtil::sin( radian );
         for ( float3& column : arrColumn )
         {
             column = column * cosValue + axis.cross( column ) * sinValue + axis * ( axis.dot( column ) * ( 1.0f - cosValue ) );
@@ -251,18 +251,18 @@ namespace sw::editor
         const float32 r21    = arrColumn[1]._z;
         const float32 r22    = arrColumn[2]._z;
         const float32 cosY   = ::sqrtf( r00 * r00 + r10 * r10 );
-        const float32 angleY = ::atan2f( -r20, cosY );
+        const float32 angleY = MathUtil::atan2( -r20, cosY );
         float32       angleX = 0.0f;
         float32       angleZ = 0.0f;
         if ( cosY > MathUtil::kLooseEpsilon )
         {
-            angleX = ::atan2f( r21, r22 );
-            angleZ = ::atan2f( r10, r00 );
+            angleX = MathUtil::atan2( r21, r22 );
+            angleZ = MathUtil::atan2( r10, r00 );
         }
         else
         {
             // 짐벌: X 와 Z 가 한 축을 돈다. X = 0 으로 두면 R = Rz · Ry 라 r01 = -sin z, r11 = cos z
-            angleZ = ::atan2f( -r01, r11 );
+            angleZ = MathUtil::atan2( -r01, r11 );
         }
         return float3{ MathUtil::toDegree( angleX ), MathUtil::toDegree( angleY ), MathUtil::toDegree( angleZ ) };
     }

@@ -40,7 +40,7 @@ namespace sw
                 for ( uint32 segment = 1; segment <= kCircleSegmentCount; ++segment )
                 {
                     const float32 angle   = 2.0f * MathUtil::kPi * static_cast<float32>( segment ) / static_cast<float32>( kCircleSegmentCount );
-                    const float3  current = frame.apply( center + axisA * ( ::cosf( angle ) * radius ) + axisB * ( ::sinf( angle ) * radius ) );
+                    const float3  current = frame.apply( center + axisA * ( MathUtil::cos( angle ) * radius ) + axisB * ( MathUtil::sin( angle ) * radius ) );
                     renderer.drawLine( previous, current, color );
                     previous = current;
                 }

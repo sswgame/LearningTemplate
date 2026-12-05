@@ -4,7 +4,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -47,21 +46,21 @@ namespace sw
             static float3 rotateToward( const float3& direction, const float3& desired, float32 maxRadian, const float3& planeNormal )
             {
                 const float32 cosAngle = MathUtil::clamp( direction.dot( desired ), -1.0f, 1.0f );
-                const float32 angle    = DeterministicMathUtil::acos( cosAngle );
+                const float32 angle    = MathUtil::acos( cosAngle );
                 if ( angle <= maxRadian || angle < kTiny )
                     return desired;
-                const float32 sinAngle = DeterministicMathUtil::sin( angle );
+                const float32 sinAngle = MathUtil::sin( angle );
                 if ( sinAngle < kTiny )
                 {
                     if ( planeNormal.getLengthSquared() <= 0.0f )
                         return direction;
                     // 평면 안에서 법선을 축으로 돈다: d' = d cos θ + (n × d) sin θ
                     const float3 side = planeNormal.cross( direction );
-                    return ( direction * DeterministicMathUtil::cos( maxRadian ) + side * DeterministicMathUtil::sin( maxRadian ) ).normalizeOr( direction, kTiny );
+                    return ( direction * MathUtil::cos( maxRadian ) + side * MathUtil::sin( maxRadian ) ).normalizeOr( direction, kTiny );
                 }
                 const float32 ratio    = maxRadian / angle;
-                const float32 fromPart = DeterministicMathUtil::sin( ( 1.0f - ratio ) * angle ) / sinAngle;
-                const float32 toPart   = DeterministicMathUtil::sin( ratio * angle ) / sinAngle;
+                const float32 fromPart = MathUtil::sin( ( 1.0f - ratio ) * angle ) / sinAngle;
+                const float32 toPart   = MathUtil::sin( ratio * angle ) / sinAngle;
                 return ( direction * fromPart + desired * toPart ).normalizeOr( direction, kTiny );
             }
 

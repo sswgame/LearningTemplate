@@ -2,7 +2,6 @@
 
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 
-#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -115,7 +114,7 @@ namespace sw
         for ( uint32 sideIndex = 0; sideIndex < NavMeshObstacleComponentInternal::kCylinderSideCount; ++sideIndex )
         {
             const float32 angle = 2.0f * MathUtil::kPi * static_cast<float32>( sideIndex ) / static_cast<float32>( NavMeshObstacleComponentInternal::kCylinderSideCount );
-            outVolume._listPoint.push_back( float3{ worldCenter._x + DeterministicMathUtil::cos( angle ) * radius, worldCenter._y, worldCenter._z + DeterministicMathUtil::sin( angle ) * radius } );
+            outVolume._listPoint.push_back( float3{ worldCenter._x + MathUtil::cos( angle ) * radius, worldCenter._y, worldCenter._z + MathUtil::sin( angle ) * radius } );
         }
         return true;
     }
@@ -176,7 +175,7 @@ namespace sw
     {
         // 오브젝트의 +X 축이 XZ 평면에서 향하는 각 — 요(Y 축 회전)다.
         const float3 axisX = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
-        return DeterministicMathUtil::atan2( -axisX._z, axisX._x );
+        return MathUtil::atan2( -axisX._z, axisX._x );
     }
 
     bool NavMeshObstacleComponent::computeWorldBounds( AABB& outBounds ) const
