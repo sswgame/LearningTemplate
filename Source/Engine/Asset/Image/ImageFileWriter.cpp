@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
+#include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Compression/CompressionCodecInfo.h"
 
 namespace sw
@@ -16,10 +17,7 @@ namespace sw
     {
         struct ImageFileWriterInternal
         {
-            static constexpr uint32 kDDSFlags           = 0x1u | 0x2u | 0x4u | 0x8u | 0x1000u; // CAPS · HEIGHT · WIDTH · PITCH · PIXELFORMAT
-            static constexpr uint32 kDDSCapsTexture     = 0x1000u;
-            static constexpr uint32 kDXGIR8G8B8A8Unorm  = 28;
-            static constexpr uint32 kDimensionTexture2D = 3;
+            static constexpr uint32 kDXGIR8G8B8A8Unorm = 28;
             /** @brief PNG 의 deflate 레벨입니다 - 캡처는 자주 쓰고 크기보다 시간이 중요하다(zlib `Z_BEST_SPEED`). */
             static constexpr int32 kPNGDeflateLevel = 1;
 
@@ -57,43 +55,62 @@ namespace sw
         if ( Internal::isSizeValid( rgbaBytes, width, height ) == false )
             return false;
         const vector<uint8> payload( rgbaBytes.begin(), rgbaBytes.begin() + static_cast<ptrdiff_t>( static_cast<size_t>( width ) * height * 4u ) );
-        return writeDDS( path, payload, width, height, 1, Internal::kDXGIR8G8B8A8Unorm, width * 4u );
+        return writeDDS( path, payload, width, height, 1, Internal::kDXGIR8G8B8A8Unorm );
     }
 
-    bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat, uint32 rowBytes )
+    bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat )
     {
-        using Internal = ImageFileWriterInternal;
+        // 행 · 밉 0 바이트와 픽셀 바이트 전체는 로더와 같은 블록 표로 셈한다. 표에 없는 형식이나 길이가 다른 사슬은 로더가 거절할 파일이라 쓰지 않는다.
+        const optional<DDSFormatSize> formatSize = DDSFormat::findFormatSize( dxgiFormat );
+        if ( formatSize.has_value() == false || width == 0 || height == 0 || mipCount == 0 )
+        {
+            SW_LOG_ERROR_ID( "ImageFileWriter.InvalidDDS", "DDS '%#': DXGI format %# at %# x %# with %# mips cannot be written (unknown format or empty size)", path.c_str(), dxgiFormat, width,
+                             height, mipCount );
+            return false;
+        }
+        DDSHeaderInfo info;
+        info._width      = width;
+        info._height     = height;
+        info._mipCount   = mipCount;
+        info._dxgiFormat = dxgiFormat;
+        info._formatSize = *formatSize;
+        if ( payload.size() != info.computePayloadBytes() )
+        {
+            SW_LOG_ERROR_ID( "ImageFileWriter.DDSPayloadSize", "DDS '%#': payload is %# bytes but DXGI format %# at %# x %#, %# mips needs %# bytes", path.c_str(), payload.size(), dxgiFormat,
+                             width, height, mipCount, info.computePayloadBytes() );
+            return false;
+        }
+
+        const bool    bCompressed = formatSize->_blockWidth > 1;
+        DDSFileHeader header{};
+        header._size                = DDSFormat::kHeaderSize;
+        header._flags               = DDSFormat::kHeaderFlagsRequired | ( bCompressed ? DDSFormat::kHeaderFlagLinearSize : DDSFormat::kHeaderFlagPitch );
+        header._height              = height;
+        header._width               = width;
+        header._pitchOrLinearSize   = bCompressed ? static_cast<uint32>( info.computeMipBytes( 0 ) ) : width * formatSize->_blockBytes;
+        header._mipMapCount         = mipCount;
+        header._pixelFormat._size   = DDSFormat::kPixelFormatSize;
+        header._pixelFormat._flags  = DDSFormat::kPixelFormatFourCCFlag;
+        header._pixelFormat._fourCC = DDSFormat::kDx10FourCC;
+        header._caps                = DDSFormat::kCapsTexture;
+        // 밉 수 칸만 적고 표지를 끄면 DirectXTex · 포토샵 같은 바깥 도구는 밉 0 하나로 읽는다.
+        if ( mipCount > 1 )
+        {
+            header._flags |= DDSFormat::kHeaderFlagMipMapCount;
+            header._caps |= DDSFormat::kCapsComplex | DDSFormat::kCapsMipMap;
+        }
+        DDSHeaderDxt10 dxt10{};
+        dxt10._dxgiFormat = dxgiFormat;
+        dxt10._dimension  = DDSFormat::kDx10DimensionTexture2D;
+        dxt10._arraySize  = 1;
+
         vector<uint8> bytes;
-        bytes.reserve( 4 + DDSFormat::kHeaderSize + 20 + payload.size() );
+        bytes.reserve( sizeof( uint32 ) + sizeof( header ) + sizeof( dxt10 ) + payload.size() );
         ByteOrderCodec::appendUint32( bytes, DDSFormat::kMagic );
-        ByteOrderCodec::appendUint32( bytes, DDSFormat::kHeaderSize );
-        ByteOrderCodec::appendUint32( bytes, Internal::kDDSFlags );
-        ByteOrderCodec::appendUint32( bytes, height );
-        ByteOrderCodec::appendUint32( bytes, width );
-        ByteOrderCodec::appendUint32( bytes, rowBytes ); // 행 바이트 수
-        ByteOrderCodec::appendUint32( bytes, 0 );        // 깊이
-        ByteOrderCodec::appendUint32( bytes, mipCount ); // 밉 수
-        for ( uint32 index = 0; index < 11; ++index )
-        {
-            ByteOrderCodec::appendUint32( bytes, 0 ); // 예약
-        }
-        ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatSize );
-        ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
-        ByteOrderCodec::appendUint32( bytes, DDSFormat::kDx10FourCC );
-        for ( uint32 index = 0; index < 5; ++index )
-        {
-            ByteOrderCodec::appendUint32( bytes, 0 ); // 비트 수 · 마스크(DX10 머리말이 포맷을 말한다)
-        }
-        ByteOrderCodec::appendUint32( bytes, Internal::kDDSCapsTexture );
-        for ( uint32 index = 0; index < 4; ++index )
-        {
-            ByteOrderCodec::appendUint32( bytes, 0 ); // caps2 · caps3 · caps4 · 예약
-        }
-        ByteOrderCodec::appendUint32( bytes, dxgiFormat );
-        ByteOrderCodec::appendUint32( bytes, Internal::kDimensionTexture2D );
-        ByteOrderCodec::appendUint32( bytes, 0 ); // misc
-        ByteOrderCodec::appendUint32( bytes, 1 ); // 배열 크기
-        ByteOrderCodec::appendUint32( bytes, 0 ); // misc2
+        const uint8* const pHeader = reinterpret_cast<const uint8*>( &header );
+        bytes.insert( bytes.end(), pHeader, pHeader + sizeof( header ) );
+        const uint8* const pDxt10 = reinterpret_cast<const uint8*>( &dxt10 );
+        bytes.insert( bytes.end(), pDxt10, pDxt10 + sizeof( dxt10 ) );
         bytes.insert( bytes.end(), payload.begin(), payload.end() );
         if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
         {

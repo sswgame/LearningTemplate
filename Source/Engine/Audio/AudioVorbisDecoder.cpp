@@ -258,6 +258,12 @@ namespace sw
             const int32 frameCount = stb_vorbis_get_samples_short_interleaved( pVorbis, info.channels, listChunk.data(), static_cast<int32>( listChunk.size() ) );
             if ( frameCount <= 0 )
                 break;
+            const size_t chunkSampleCount = static_cast<size_t>( frameCount ) * static_cast<size_t>( info.channels );
+            if ( AudioPCM::isWithinDecodeLimit( listSample.size() * sizeof( int16 ), chunkSampleCount * sizeof( int16 ) ) == false )
+            {
+                stb_vorbis_close( pVorbis );
+                return false;
+            }
             listSample.insert( listSample.end(), listChunk.begin(), listChunk.begin() + static_cast<ptrdiff_t>( frameCount ) * info.channels );
         }
         stb_vorbis_close( pVorbis );

@@ -62,47 +62,6 @@ namespace sw
         // DXGI_FORMAT_UNKNOWN. 어떤 이미지도 이 포맷일 수 없으므로 "못 알아봤다" 의 표시로 쓴다.
         constexpr uint32 kDXGIFormatUnknown = 0;
 
-#pragma pack( push, 1 )
-        struct DDSPixelFormatHeader
-        {
-            uint32 _size;
-            uint32 _flags;
-            uint32 _fourCC;
-            uint32 _rgbBitCount;
-            uint32 _rBitMask;
-            uint32 _gBitMask;
-            uint32 _bBitMask;
-            uint32 _aBitMask;
-        };
-
-        struct DDSFileHeader
-        {
-            uint32               _size;
-            uint32               _flags;
-            uint32               _height;
-            uint32               _width;
-            uint32               _pitchOrLinearSize;
-            uint32               _depth;
-            uint32               _mipMapCount;
-            uint32               _arrReserved1[11];
-            DDSPixelFormatHeader _pixelFormat;
-            uint32               _caps;
-            uint32               _caps2;
-            uint32               _caps3;
-            uint32               _caps4;
-            uint32               _reserved2;
-        };
-
-        struct DDSHeaderDxt10
-        {
-            uint32 _dxgiFormat;
-            uint32 _dimension;
-            uint32 _miscFlag;
-            uint32 _arraySize;
-            uint32 _miscFlags2;
-        };
-#pragma pack( pop )
-
         struct DDSLoaderInternal
         {
             /** @brief FourCC 코드 하나가 가리키는 DXGI 포맷의 표입니다. 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(테스트 `DDSLoaderTest.FormatSizeTableCoversTheLegacyTables`). */

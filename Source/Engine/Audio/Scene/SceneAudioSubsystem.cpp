@@ -78,14 +78,11 @@ namespace sw
         , _primaryListenerPosition{}
         , _lastCameraPosition{}
         , _mutex{}
-        , _occlusionChecksPerFrame{ 0 }
+        , _pEngineConfig{ findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _occlusionCursor{ 0 }
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
     {
-        const EngineConfig* const pConfig = findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems );
-        if ( pConfig != nullptr )
-            _occlusionChecksPerFrame = pConfig->_audio._occlusionChecksPerFrame;
     }
 
     SceneAudioSubsystem::~SceneAudioSubsystem()
@@ -333,9 +330,13 @@ namespace sw
         const uint32 emitterCount = static_cast<uint32>( _listEmitterSnapshot.size() );
         if ( pQuery != nullptr && emitterCount > 0 )
         {
-            if ( _occlusionChecksPerFrame == 0 )
+            // 예산은 프레임마다 설정에서 읽어 다시 읽은 설정이 바로 닿게 한다. 설정 파일의 0 은 읽기가 거절하므로(`Min = 1`) 남는 빈 경우는 엔진 설정 없이 선 매니저뿐이다.
+            if ( _pEngineConfig == nullptr )
+            {
                 SW_LOG_ERROR_ONCE_ID( "SceneAudioSubsystem.NoOcclusionBudget", "Scene audio: the scene has no EngineConfig (_audio._occlusionChecksPerFrame) - sound occlusion is not measured" );
-            const uint32 checkCount = MathUtil::min( emitterCount, _occlusionChecksPerFrame );
+                return;
+            }
+            const uint32 checkCount = MathUtil::min( emitterCount, _pEngineConfig->_audio._occlusionChecksPerFrame );
             for ( uint32 validateIndex = 0; validateIndex < checkCount; ++validateIndex )
             {
                 AudioEmitterComponent* pEmitter = _listEmitterSnapshot[( _occlusionCursor + validateIndex ) % emitterCount];

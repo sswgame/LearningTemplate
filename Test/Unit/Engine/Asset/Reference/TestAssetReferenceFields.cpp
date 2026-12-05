@@ -2,6 +2,7 @@
 // 같은 규칙의 파이썬 쪽(Scripts/lint/asset_reference_scan.py)이 같은 글에서 같은 경로를 뽑아야 한다 — 둘을 고치면 이 글로 함께 본다.
 #include "pch.h"
 
+#include "Core/Base/StdHeaders.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
@@ -156,6 +157,42 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewriteTakesTheFirstMatchingRuleAtBounda
     SW_EXPECT_TRUE( text.find( "game/x/matsother/c.material" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "game/x/models/stone.mesh" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "game/x/models/rocky.mesh" ) != string::npos );
+}
+
+/**
+ * @brief [AssetReferenceFieldsTest] 600 자가 넘는 경로도 끝까지 고쳐 쓰고, 그 경로의 참조자 판정 · 산출물 규칙도 길이에 관계없이 맞는지 검증
+ * @details 변이: 고쳐 쓴 경로를 고정 크기 버퍼에 담아 잘리게 하면 첫 단언이 진다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    string deepFolder = "game/x";
+    for ( uint32 index = 0; index < 60; ++index )
+    {
+        deepFolder += "/folder_ab";
+    }
+    const auto join = [&deepFolder]( string_view tail )
+    {
+        string path = deepFolder;
+        path += tail;
+        return path;
+    };
+    const string oldPath = join( "/a.material" );
+    const string newPath = join( "/renamed/b.material" );
+    string       text    = "<M _materialPath=\"";
+    text += oldPath;
+    text += "\"/>\n";
+    string expected = "<M _materialPath=\"";
+    expected += newPath;
+    expected += "\"/>\n";
+    SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( oldPath, newPath, false ) ), 1u );
+    SW_EXPECT_EQUAL( text, expected );
+    SW_EXPECT_TRUE( params.isReferrer( join( "/a.scene.xml" ) ) );
+
+    const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( join( "/models_raw/rock.glb" ), join( "/models_raw/stone.glb" ), false );
+    const string                            mesh     = join( "/models/stone" );
+    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
 }
 
 /**
