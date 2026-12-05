@@ -10,6 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
@@ -199,7 +200,7 @@ namespace sw
         PackFolderScan packFolder;
         if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, packFolder ) == false || _pPackManager->mountPackFolder( packFolder ) == false )
             return false;
-        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource() );
+        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
         return true;
     }
 

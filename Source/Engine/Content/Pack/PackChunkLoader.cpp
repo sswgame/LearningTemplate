@@ -3,9 +3,9 @@
 #include "Engine/Content/Pack/PackChunkLoader.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
@@ -29,9 +29,10 @@ namespace sw
 #endif
     }
 
-    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource )
+    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, const IClock& clock )
         : _packs{ packs }
         , _pSource{ std::move( pSource ) }
+        , _clock{ clock }
         , _pShared{ make_shared<SharedState>() }
     {
     }
@@ -44,54 +45,71 @@ namespace sw
         if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
-        const AbsolutePath& packsFolder = _packs.getPacksFolder();
-        vector<string>      listToFetch;
-        bool                bAllMounted = true;
-        bool                bFailed     = false;
+        const AbsolutePath&               packsFolder = _packs.getPacksFolder();
+        const MonotonicNanoseconds        now         = _clock.now();
+        vector<std::pair<string, uint32>> listToFetch; // 팩 이름 · 받기 번호
+        bool                              bAllMounted = true;
+        bool                              bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };
             for ( const string& packName : listPack )
             {
-                FileState& state = _pShared->_mapState[packName];
-                if ( state == FileState::Unknown )
+                PackEntry& entry = _pShared->_mapEntry[packName];
+                if ( entry._state == FileState::Fetching && now >= entry._fetchDeadline )
+                {
+                    SW_LOG_ERROR_ID( "PackChunkLoader.FetchTimedOut", "Scene '%#' needs pack '%#' but fetch %# of %# did not finish in time", sceneID, packName, entry._fetchCount, kMaxFetchCount );
+                    entry._state = FileState::Failed;
+                }
+                if ( entry._state == FileState::Unknown )
                 {
                     if ( IContentFileSource::getCurrent().isFile( _packs.makePackPath( packName ) ) )
                     {
-                        state = FileState::Local;
+                        entry._state = FileState::Local;
                     }
-                    else if ( _pSource != nullptr )
-                    {
-                        state = FileState::Fetching;
-                        listToFetch.push_back( packName );
-                    }
-                    else
+                    else if ( _pSource == nullptr )
                     {
                         SW_LOG_ERROR_ID( "PackChunkLoader.PackMissing", "Scene '%#' needs pack '%#' but it is not in %# - the package left out a chunk", sceneID, packName, packsFolder.str() );
-                        state = FileState::Failed;
+                        entry._state = FileState::Failed;
+                    }
+                    else if ( entry._fetchCount >= kMaxFetchCount )
+                    {
+                        SW_LOG_ERROR_ID( "PackChunkLoader.FetchGaveUp", "Scene '%#' needs pack '%#' but all %# fetches failed", sceneID, packName, kMaxFetchCount );
+                        entry._state = FileState::Failed;
+                    }
+                    else if ( now >= entry._retryAt )
+                    {
+                        entry._state         = FileState::Fetching;
+                        entry._fetchDeadline = now + kFetchTimeout;
+                        ++entry._fetchCount;
+                        listToFetch.emplace_back( packName, entry._fetchCount );
                     }
                 }
-                if ( state == FileState::Local )
+                if ( entry._state == FileState::Local )
                 {
-                    state = FileState::MountQueued;
+                    entry._state = FileState::MountQueued;
                     outListToMount.push_back( packName );
                 }
-                bAllMounted = bAllMounted && state == FileState::Mounted;
-                if ( state == FileState::Failed )
+                bAllMounted = bAllMounted && entry._state == FileState::Mounted;
+                if ( entry._state == FileState::Failed )
                 {
-                    bFailed = true;
-                    state   = FileState::Unknown; // 이번 요청에 진 것을 알렸다 — 다음 요청이 다시 받는다(끊긴 망이 돌아오면 그 씬을 열 수 있다)
+                    // 이번 요청에 진 것을 알렸다. 다음 요청은 간격이 지난 뒤 다시 받는다(끊긴 망이 돌아오면 그 씬을 열 수 있다).
+                    bFailed        = true;
+                    entry._state   = FileState::Unknown;
+                    entry._retryAt = now + kRetryDelay * static_cast<int64>( entry._fetchCount );
                 }
             }
         }
         // 받기는 잠금 밖에서 건다 — 받기가 콜백을 바로 부를 수 있다.
-        for ( const string& packName : listToFetch )
+        for ( const auto& [packName, fetchNumber] : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
-            _pSource->fetch( packName, _packs.makePackPath( packName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName]( bool bFetched )
+            _pSource->fetch( packName, _packs.makePackPath( packName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName = packName, fetchNumber = fetchNumber]( bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
-                pShared->_mapState[packName] = bFetched ? FileState::Local : FileState::Failed;
+                PackEntry&        entry = pShared->_mapEntry[packName];
+                if ( entry._state == FileState::Fetching && entry._fetchCount == fetchNumber )
+                    entry._state = bFetched ? FileState::Local : FileState::Failed;
             } ) );
         }
         if ( bFailed )
@@ -108,7 +126,7 @@ namespace sw
             if ( bMounted == false )
                 SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", packPath.str() );
             ScopedLock<mutex> lock{ _pShared->_mutex };
-            _pShared->_mapState[packName] = bMounted ? FileState::Mounted : FileState::Failed;
+            _pShared->_mapEntry[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
         }
     }
 } // namespace sw
