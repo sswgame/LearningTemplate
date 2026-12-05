@@ -222,13 +222,14 @@ namespace sw
                     if ( pTexture != nullptr && attachmentIndex == 0 )
                         outTargetExtent = pTexture->getMipExtent( beginInfo._arrColorTargetMip[attachmentIndex] );
                 }
-                if ( pRTV == nullptr && attachmentIndex > 0 )
-                    break;
+                // 타깃을 못 건 패스는 결과로 알린다. 빈 RTV 로 Begun 을 돌려주면 드로우가 아무 데도 쓰지 않고 지나간다(공용 계약: 못 걸면 알리고 버림).
+                if ( pRTV == nullptr )
+                    return colorHandle == kRHIBackBufferTexture && attachmentIndex == 0 ? RHIRenderPassBeginResult::NoBackBuffer : RHIRenderPassBeginResult::Failed;
                 arrRTV[rtCount++] = pRTV;
 
                 const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
                 const float32*            pClear = &beginInfo._arrClearColor[attachmentIndex]._x;
-                if ( loadOp == RHIRenderPassLoadOp::Clear && pRTV != nullptr )
+                if ( loadOp == RHIRenderPassLoadOp::Clear )
                     _pContext->ClearRenderTargetView( pRTV, pClear );
             }
         }
@@ -239,7 +240,9 @@ namespace sw
             D3D11RHIDevice::TextureRecord* pDepthTexture = _pDevice->resolveTexture( beginInfo._depthTarget );
             if ( pDepthTexture != nullptr )
                 pDSV = pDepthTexture->findSliceDSV( beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
-            if ( pDepthTexture != nullptr && beginInfo._bBindColor == SW_FALSE )
+            if ( pDSV == nullptr )
+                return RHIRenderPassBeginResult::Failed;
+            if ( beginInfo._bBindColor == SW_FALSE )
                 outTargetExtent = pDepthTexture->getMipExtent( beginInfo._depthTargetMip );
         }
 
