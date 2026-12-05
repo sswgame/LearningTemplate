@@ -257,10 +257,16 @@ namespace sw
                     DWORD maxLength     = 0;
                     DWORD currentLength = 0;
                     pBuffer->Lock( &pData, &maxLength, &currentLength );
-                    if ( pData != nullptr && currentLength > 0 )
+                    const bool bFits = AudioPCM::isWithinDecodeLimit( pcm._listData.size(), currentLength );
+                    if ( bFits && pData != nullptr && currentLength > 0 )
                         pcm._listData.insert( pcm._listData.end(), pData, pData + currentLength );
                     pBuffer->Unlock();
                     pBuffer->Release();
+                    if ( bFits == false )
+                    {
+                        pReader->Release();
+                        return false;
+                    }
                 }
                 pReader->Release();
                 if ( pcm._listData.empty() )

@@ -222,7 +222,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     const vector<uint8> payload( size_t{ 4 + 1 + 1 + 1 } * 16, 0x5A ); // 8x8 · 4x4 · 2x2 · 1x1 = 블록 4 + 1 + 1 + 1
     const AbsolutePath  root = test::makeScratchPath( "TextureVariantDDS" );
     const AbsolutePath  path = root.join( "a.astc.dds" );
-    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIASTC4x4Unorm, 32 ) );
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, payload, kWidth, kHeight, 4, DDSFormat::kDXGIASTC4x4Unorm ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
 

@@ -271,16 +271,18 @@ namespace sw
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false || AssetPaths::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
             return false;
-        StringBuilder<constant::buffer::kMax512> wrapped;
-        wrapped.appendFormat( "/%#", lowered );
-        StringBuilder<constant::buffer::kMax256> marker;
+        // 경로 길이에 상한이 없으므로 고정 버퍼(늘리지 못하면 잘린 채 남는다) 대신 `string` 에 담는다.
+        string wrapped( 1, '/' );
+        wrapped += lowered;
+        string marker;
         return std::none_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [&wrapped, &marker]( const AssetImportedFolder& folder )
         {
             if ( folder._bGeneratedReferrers == false )
                 return false;
-            marker.clear();
-            marker.appendFormat( "/%#/", folder._folder );
-            return wrapped.view().find( marker.view() ) != string_view::npos;
+            marker.assign( 1, '/' );
+            marker += folder._folder;
+            marker += '/';
+            return string_view( wrapped ).find( string_view( marker ) ) != string_view::npos;
         } );
     }
 
@@ -585,18 +587,18 @@ namespace sw
         };
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            StringBuilder<constant::buffer::kMax256> markerBuilder;
-            markerBuilder.appendFormat( "/%#/", imported._sourceFolder );
-            const string_view                        marker = markerBuilder.view();
-            StringBuilder<constant::buffer::kMax256> folderBuilder;
-            folderBuilder.appendFormat( "/%#/", imported._folder );
-            const string_view folderMarker = folderBuilder.view();
-            string            oldImported( 1, '/' );
+            string marker( 1, '/' );
+            marker += imported._sourceFolder;
+            marker += '/';
+            string folderMarker( 1, '/' );
+            folderMarker += imported._folder;
+            folderMarker += '/';
+            string oldImported( 1, '/' );
             oldImported += oldPath;
             string newImported( 1, '/' );
             newImported += newPath;
-            const size_t oldAt = string_view( oldImported ).find( marker );
-            const size_t newAt = string_view( newImported ).find( marker );
+            const size_t oldAt = string_view( oldImported ).find( string_view( marker ) );
+            const size_t newAt = string_view( newImported ).find( string_view( marker ) );
             if ( oldAt == string::npos || newAt == string::npos )
                 continue;
             oldImported.replace( oldAt, marker.size(), folderMarker );
@@ -653,10 +655,10 @@ namespace sw
             }
             if ( ruleIndex == listRule.size() )
                 continue;
-            const AssetReferenceRewriteRule&         rule = listRule[ruleIndex];
-            StringBuilder<constant::buffer::kMax512> rewritten;
-            rewritten.appendFormat( "%#%#", rule._newPath, path.substr( rule._oldPath.size() ) );
-            inoutText.replace( itReference->_offset, itReference->_length, rewritten.view() );
+            const AssetReferenceRewriteRule& rule      = listRule[ruleIndex];
+            string                           rewritten = rule._newPath;
+            rewritten += path.substr( rule._oldPath.size() );
+            inoutText.replace( itReference->_offset, itReference->_length, rewritten );
             ++rewriteCount;
         }
         return rewriteCount;

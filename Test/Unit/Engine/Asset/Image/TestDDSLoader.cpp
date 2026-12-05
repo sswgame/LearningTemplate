@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Asset/Image/DDSFormat.h"
@@ -127,6 +128,55 @@ SW_TEST_CASE( DDSLoaderTest, ReadsWhatImageFileWriterWrites )
     SW_EXPECT_TRUE( image._bIsBgra == SW_FALSE );
     SW_REQUIRE_EQUAL( rgbaBytes.size(), image._bytes.size() );
     SW_EXPECT_TRUE( image._bytes == rgbaBytes );
+}
+
+/**
+ * @brief [DDSLoaderTest] 밉이 둘 이상이면 쓰는 쪽이 MIPMAPCOUNT · COMPLEX · MIPMAP 표지를 켜고, 하나면 끄며, 블록 압축은 행 대신 밉 0 바이트(LINEARSIZE)를 적는다. 밉 사슬과 길이가 다른 바이트는 쓰지 않는다
+ * @details 로더는 표지를 보지 않아 왕복만으로는 잡히지 않는다(DirectXTex 같은 바깥 도구가 밉 0 하나로 읽는다). 변이: 표지를 빼면 첫 묶음이 진다.
+ */
+SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
+{
+    // 파일 앞 매직 뒤의 머리를 읽는다. 읽지 못하면 머리가 0 이라 아래 단언이 진다.
+    const auto readHeader = []( const AbsolutePath& path )
+    {
+        vector<uint8> fileBytes;
+        DDSFileHeader header{};
+        if ( FileUtil::readFile( path, fileBytes ).has_value() && fileBytes.size() >= sizeof( uint32 ) + sizeof( header ) )
+            Memory::copy( &header, fileBytes.data() + sizeof( uint32 ), sizeof( header ) );
+        return header;
+    };
+    constexpr uint32 kRGBA8 = 28;
+    constexpr uint32 kBC1   = 71;
+
+    const AbsolutePath  mipPath = test::makeScratchPath( "mips.dds" );
+    const vector<uint8> mipPayload( size_t{ 4 * 2 + 2 * 1 + 1 * 1 } * 4u, 0x5A ); // 4x2 · 2x1 · 1x1
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( mipPath, mipPayload, kWidth, kHeight, 3, kRGBA8 ) );
+    const DDSFileHeader mipHeader = readHeader( mipPath );
+    SW_EXPECT_EQUAL( DDSFormat::kHeaderSize, mipHeader._size );
+    SW_EXPECT_EQUAL( 3u, mipHeader._mipMapCount );
+    SW_EXPECT_TRUE( ( mipHeader._flags & DDSFormat::kHeaderFlagMipMapCount ) != 0 );
+    SW_EXPECT_TRUE( ( mipHeader._caps & DDSFormat::kCapsComplex ) != 0 );
+    SW_EXPECT_TRUE( ( mipHeader._caps & DDSFormat::kCapsMipMap ) != 0 );
+    SW_EXPECT_TRUE( ( mipHeader._flags & DDSFormat::kHeaderFlagPitch ) != 0 );
+    SW_EXPECT_EQUAL( kWidth * 4u, mipHeader._pitchOrLinearSize );
+
+    const AbsolutePath  singlePath = test::makeScratchPath( "single.dds" );
+    const vector<uint8> singlePayload( size_t{ kWidth * kHeight } * 4u, 0x5A );
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( singlePath, singlePayload, kWidth, kHeight, 1, kRGBA8 ) );
+    const DDSFileHeader singleHeader = readHeader( singlePath );
+    SW_EXPECT_EQUAL( DDSFormat::kHeaderSize, singleHeader._size );
+    SW_EXPECT_TRUE( ( singleHeader._flags & DDSFormat::kHeaderFlagMipMapCount ) == 0 );
+    SW_EXPECT_TRUE( ( singleHeader._caps & ( DDSFormat::kCapsComplex | DDSFormat::kCapsMipMap ) ) == 0 );
+
+    const AbsolutePath  bcPath = test::makeScratchPath( "bc1.dds" );
+    const vector<uint8> bcPayload( 8, 0x5A ); // 4x2 는 BC1 블록 하나(8 바이트)
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( bcPath, bcPayload, kWidth, kHeight, 1, kBC1 ) );
+    const DDSFileHeader bcHeader = readHeader( bcPath );
+    SW_EXPECT_TRUE( ( bcHeader._flags & DDSFormat::kHeaderFlagLinearSize ) != 0 );
+    SW_EXPECT_TRUE( ( bcHeader._flags & DDSFormat::kHeaderFlagPitch ) == 0 );
+    SW_EXPECT_EQUAL( 8u, bcHeader._pitchOrLinearSize );
+
+    SW_EXPECT_FALSE( ImageFileWriter::writeDDS( test::makeScratchPath( "short.dds" ), singlePayload, kWidth, kHeight, 3, kRGBA8 ) );
 }
 
 /**

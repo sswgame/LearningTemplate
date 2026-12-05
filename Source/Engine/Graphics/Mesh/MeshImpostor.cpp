@@ -294,7 +294,7 @@ namespace sw
                 {
                     payload.insert( payload.end(), level.begin(), level.end() );
                 }
-                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm, size * kTexelBytes );
+                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm );
             }
 
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */

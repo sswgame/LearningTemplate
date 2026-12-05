@@ -871,8 +871,7 @@ namespace sw::editor
             if ( TextureBlockEncoder::encodeMip( format, listMip[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
                 return false;
         }
-        const uint32 rowBytes = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
-        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( listMip.size() ), *dxgiFormat, rowBytes );
+        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( listMip.size() ), *dxgiFormat );
     }
 
     uint64 TextureImporter::mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily )

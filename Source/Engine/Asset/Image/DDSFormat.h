@@ -35,6 +35,53 @@ namespace sw
         const utf8* _pName; ///< `dxgiformat.h` 의 `DXGI_FORMAT_` 뒤 글자(엔진 번호는 `ENGINE_` 으로 시작한다). 임포트 규칙 · 로그가 쓴다
     };
 
+    // 파일의 바이트 배치 그대로인 머리 구조체입니다(리틀 엔디언 기계에서 복사로 읽고 쓴다). 읽기(`DDSLoader`)와 쓰기(`ImageFileWriter`)가 같은 구조체를 써서 칸 순서가 갈라지지 않는다.
+#pragma pack( push, 1 )
+    /** @brief DDS_PIXELFORMAT 입니다. */
+    struct DDSPixelFormatHeader
+    {
+        uint32 _size;
+        uint32 _flags;
+        uint32 _fourCC;
+        uint32 _rgbBitCount;
+        uint32 _rBitMask;
+        uint32 _gBitMask;
+        uint32 _bBitMask;
+        uint32 _aBitMask;
+    };
+
+    /** @brief DDS_HEADER 입니다(파일 앞 매직 뒤). */
+    struct DDSFileHeader
+    {
+        static constexpr uint32 kReserved1Count = 11; ///< dwReserved1[11]
+
+        uint32               _size;
+        uint32               _flags;
+        uint32               _height;
+        uint32               _width;
+        uint32               _pitchOrLinearSize;
+        uint32               _depth;
+        uint32               _mipMapCount;
+        uint32               _arrReserved1[kReserved1Count];
+        DDSPixelFormatHeader _pixelFormat;
+        uint32               _caps;
+        uint32               _caps2;
+        uint32               _caps3;
+        uint32               _caps4;
+        uint32               _reserved2;
+    };
+
+    /** @brief DDS_HEADER_DXT10 입니다(픽셀 형식 FourCC 가 "DX10" 일 때 DDS_HEADER 뒤). */
+    struct DDSHeaderDxt10
+    {
+        uint32 _dxgiFormat;
+        uint32 _dimension;
+        uint32 _miscFlag;
+        uint32 _arraySize;
+        uint32 _miscFlags2;
+    };
+#pragma pack( pop )
+
     /**
      * @struct DDSFormat
      * @brief DDS 명세의 머리 상수입니다(Microsoft DDS_HEADER · DDS_PIXELFORMAT).
@@ -49,6 +96,22 @@ namespace sw
         static constexpr uint32 kHeaderSize = 124;
         /** @brief DDS_PIXELFORMAT 의 크기(바이트)입니다. */
         static constexpr uint32 kPixelFormatSize = 32;
+        /** @brief 머리 flags 의 늘 켜는 칸 DDSD_CAPS · HEIGHT · WIDTH · PIXELFORMAT 입니다. */
+        static constexpr uint32 kHeaderFlagsRequired = 0x1u | 0x2u | 0x4u | 0x1000u;
+        /** @brief 머리 flags DDSD_PITCH 입니다(압축 없는 형식 — `_pitchOrLinearSize` 가 행 바이트). */
+        static constexpr uint32 kHeaderFlagPitch = 0x8u;
+        /** @brief 머리 flags DDSD_MIPMAPCOUNT 입니다(`_mipMapCount` 를 읽으라는 표지). */
+        static constexpr uint32 kHeaderFlagMipMapCount = 0x20000u;
+        /** @brief 머리 flags DDSD_LINEARSIZE 입니다(블록 압축 형식 — `_pitchOrLinearSize` 가 밉 0 전체 바이트). */
+        static constexpr uint32 kHeaderFlagLinearSize = 0x80000u;
+        /** @brief caps DDSCAPS_TEXTURE 입니다(늘 켠다). */
+        static constexpr uint32 kCapsTexture = 0x1000u;
+        /** @brief caps DDSCAPS_COMPLEX 입니다(밉 사슬 · 큐브처럼 면이 둘 이상). */
+        static constexpr uint32 kCapsComplex = 0x8u;
+        /** @brief caps DDSCAPS_MIPMAP 입니다(밉 사슬이 있다). */
+        static constexpr uint32 kCapsMipMap = 0x400000u;
+        /** @brief DX10 머리 dimension D3D10_RESOURCE_DIMENSION_TEXTURE2D 입니다. */
+        static constexpr uint32 kDx10DimensionTexture2D = 3;
         /** @brief 픽셀 형식 플래그 DDPF_FOURCC 입니다. */
         static constexpr uint32 kPixelFormatFourCCFlag = 0x4u;
         /** @brief 픽셀 형식 플래그 DDPF_RGB 입니다. */
@@ -142,4 +205,7 @@ namespace sw
             return nullopt;
         }
     };
+
+    static_assert( sizeof( DDSFileHeader ) == DDSFormat::kHeaderSize, "DDS_HEADER 는 124 바이트다" );
+    static_assert( sizeof( DDSPixelFormatHeader ) == DDSFormat::kPixelFormatSize, "DDS_PIXELFORMAT 은 32 바이트다" );
 } // namespace sw
