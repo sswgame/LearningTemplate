@@ -1322,12 +1322,15 @@ namespace sw
         if ( pRoot == nullptr )
             return;
         // 움직임은 캐릭터 공간(루트 본의 부모 = 모델 공간)의 값이다 — 오브젝트의 월드 회전 · 배율로 돌려 월드 이동으로 바꾼다.
-        const AnimationPlayer&   player = _graphPlayer.getPlayer();
-        const AnimationTimeStep& step   = player.getCurrentStep();
-        RootMotionFrame          frame{};
+        const AnimationPlayer&    player   = _graphPlayer.getPlayer();
+        const AnimationTimeStep&  step     = player.getCurrentStep();
+        const IAnimationPlayable* pPlaying = player.getCurrentPlayable();
+        // 포즈 노드 · 블렌드 스페이스 상태가 아니면 클립이다(`SkeletalAnimatorClipSource::findPlayable`). 그 둘은 걸음 시각이 클립 시각이 아니라 싣지 않는다.
+        const bool      bPlayingClip = pPlaying != nullptr && pPlaying->findPoseNode() == nullptr && findBlendSpaceState( pPlaying ) == nullptr;
+        RootMotionFrame frame{};
         frame._worldTranslation = float3::transformVector( _rootMotionDelta._translation, pRoot->getWorldMatrix() );
         frame._rotation         = _rootMotionDelta._rotation;
-        frame._pClip            = player.getCurrentPlayable();
+        frame._pClip            = bPlayingClip ? static_cast<const AnimationClip*>( pPlaying ) : nullptr;
         frame._previousClipTime = step._previousTime;
         frame._clipTime         = step._currentTime;
         frame._deltaSeconds     = _lastDeltaSeconds;

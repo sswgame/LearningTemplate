@@ -88,3 +88,30 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LargeStepCountsEveryPassedLoop )
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "Start" ) );
 }
+
+/** @brief [AnimationNotifyCrossingTest] 아주 짧은 클립에 큰 걸음 · NaN · 무한 걸음이 와도 감김 횟수는 상한에서 멈추고 시각은 한 바퀴 안에 남는다(float → uint32 직캐스트를 하지 않는다) */
+SW_TEST_CASE( AnimationNotifyCrossingTest, HugeStepWrapCountIsCapped )
+{
+    AnimationClipCursor cursor;
+    cursor.reset();
+    const AnimationTimeStep huge = cursor.advance( 1.0e9f, 1.0e-6f, LoopMode::Loop );
+    SW_EXPECT_EQUAL( AnimationTimeStep::kMaxWrapCount, huge._wrapCount );
+    SW_EXPECT_TRUE( cursor.getTime() >= 0.0f && cursor.getTime() < 1.0e-6f );
+    for ( const float32 delta : { std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() } )
+    {
+        const AnimationTimeStep step = cursor.advance( delta, 1.0f, LoopMode::Loop );
+        SW_EXPECT_EQUAL( 0u, step._wrapCount );
+        SW_EXPECT_TRUE( cursor.getTime() >= 0.0f && cursor.getTime() < 1.0f );
+    }
+}
+
+/** @brief [AnimationNotifyCrossingTest] 저장 값으로 되돌릴 때 NaN · 음수 시각은 거절하고 커서를 그대로 둔다 */
+SW_TEST_CASE( AnimationNotifyCrossingTest, RestoreRefusesNonFiniteOrNegativeTime )
+{
+    AnimationClipCursor cursor;
+    SW_REQUIRE_TRUE( cursor.restore( 0.5f, false ) );
+    SW_EXPECT_FALSE( cursor.restore( std::numeric_limits<float32>::quiet_NaN(), true ) );
+    SW_EXPECT_FALSE( cursor.restore( -1.0f, true ) );
+    SW_EXPECT_NEAR( 0.5f, cursor.getTime(), 0.0f );
+    SW_EXPECT_FALSE( cursor.isFresh() );
+}

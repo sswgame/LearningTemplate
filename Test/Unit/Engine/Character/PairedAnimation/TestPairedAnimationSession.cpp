@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
+#include "Engine/Animation/Component/MotionWarpingComponent.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationComponent.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -167,4 +168,29 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     }
     SW_EXPECT_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
     manager.endPlay();
+}
+
+/** @brief [MotionWarpingTest] 워프 창은 애니메이터가 바로 재생하는 클립에서만 열린다 — 블렌드 스페이스 표본처럼 재생 슬롯에 없는 클립의 창은 영영 맞지 않으므로 오류로 거절한다 */
+SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
+{
+    SW_EXPECT_LOG( "MotionWarping.WindowNotOnPlayedClip" );
+    test::PairedAnimationTestRig rig;
+    SkeletalAnimatorComponent&   attacker = rig.getAttacker();
+    MotionWarpingComponent*      pWarping = attacker.getOwner()->addComponent<MotionWarpingComponent>();
+    SW_REQUIRE_NOT_NULL( pWarping );
+    rig.getManager().mergePendingAdds();
+    const AnimationPlayer&    player   = attacker.getGraphPlayer().getPlayer();
+    const IAnimationPlayable* pPlaying = player.getNextPlayable() != nullptr ? player.getNextPlayable() : player.getCurrentPlayable();
+    SW_REQUIRE_NOT_NULL( pPlaying );
+
+    MotionWarpWindow window{};
+    window._target  = hashed_string( "Target" );
+    window._pClip   = pPlaying;
+    window._endTime = 0.5f;
+    SW_EXPECT_TRUE( pWarping->beginWindow( window ) );
+
+    const test::TestPlayable sampleClip( 1.0f, LoopMode::Loop ); // 블렌드 스페이스 표본 클립 자리(재생 슬롯에 없다)
+    window._pClip = &sampleClip;
+    SW_EXPECT_FALSE( pWarping->beginWindow( window ) );
+    SW_EXPECT_EQUAL( 1u, pWarping->getOpenWindowCount() );
 }

@@ -41,32 +41,34 @@ namespace sw
      * @details - 축 범위: 에셋이 축마다 최솟값 · 최댓값을 적는다(언리얼 BlendParameter Min/Max · Godot min_space/max_space). 파라미터는 이 범위로 가두고,
      *            삼각분할 · 겹침 판정은 이 범위로 정규화한 공간에서 한다 — 단위(cm/s 와 도)가 달라도 한 축이 지배하지 않는다.
      *          - 1D: 표본을 x 순으로 두고, 파라미터를 끼운 이웃 두 표본을 선형으로 섞는다. 양 끝 바깥은 끝 표본 하나다.
-     *          - 2D: 표본 · 축 범위가 바뀔 때 들로네 삼각분할을 구워 두고, 파라미터를 품은 삼각형의 무게중심 좌표로 섞는다 — 0 이 아닌 표본은 많아야 셋이다.
+     *          - 2D: `assign` 에서 들로네 삼각분할을 구워 두고, 파라미터를 품은 삼각형의 무게중심 좌표로 섞는다 — 0 이 아닌 표본은 많아야 셋이다.
      *            삼각분할 바깥(볼록 껍질 밖)이면 가장 가까운 바깥 변 위의 점으로 옮겨 그 변의 두 표본을 섞는다. 표본이 넓이를 이루지 못하면(셋 미만 · 한 줄) 삼각형이 없다(`hasArea`).
      *            삼각분할은 정규화 좌표를 정수 격자로 옮겨 정확한 정수 판정으로 굽는다 — 부동소수 허용치로 얇은 테두리 삼각형이 빠지지 않는다.
      *          - 동기화: 표본 클립들은 같은 위상(정규화 시간)으로 샘플한다. 한 바퀴 길이는 가중치로 평균한 표본 길이다(`computeBlendedLength`).
      *            그래서 걷기와 달리기를 섞어도 발이 엇갈리지 않는다.
-     *          표본 수에는 상한이 없다. 가중치를 고정 길이 배열에 담지 않기 때문이다.
+     *          - 표본 수 상한(`kMaxSampleCount`): 삼각분할 굽기가 O(n³) 이라 에셋이 표본을 수백 개 적으면 그래프 읽기가 멈춘다. 언리얼 · 유니티의 이동 블렌드 스페이스는 수십 개다.
      */
     class SW_API BlendSpace
     {
     public:
+        /** @brief 표본 수 상한입니다. 넘으면 `assign` 이 거절하고 그래프 로드가 오류로 멈춥니다. */
+        static constexpr uint32 kMaxSampleCount = 128;
+
         BlendSpace();
 
-        /** @brief 축 수(1 또는 2)를 정합니다. 그 밖의 값은 1 로 봅니다. 1D 정렬은 `addSample` 이 하므로 표본을 더하기 전에 정합니다. */
-        void setAxisCount( uint32 axisCount );
+        /**
+         * @brief 축 수(1 또는 2, 그 밖은 1) · 축 범위(1D 면 y 는 보지 않음) · 표본을 한 번에 정하고 2D 삼각분할을 한 번 굽습니다. 1D 면 표본을 x 오름차순으로 둡니다.
+         * @details 표본이 `kMaxSampleCount` 를 넘으면 false 이고 비운 채로 둡니다. 표본을 하나씩 받지 않는다(받을 때마다 다시 구우면 읽기가 O(n⁴) 다).
+         */
+        [[nodiscard]] bool assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample );
         /** @brief 축 수입니다. */
         uint32 getAxisCount() const { return _axisCount; }
-        /** @brief 축마다의 최솟값 · 최댓값을 정합니다(1D 면 y 는 보지 않습니다). 2D 면 삼각분할을 다시 굽습니다. */
-        void setAxisRange( const float2& minimum, const float2& maximum );
         /** @brief 축 최솟값입니다. */
         const float2& getAxisMinimum() const { return _axisMinimum; }
         /** @brief 축 최댓값입니다. */
         const float2& getAxisMaximum() const { return _axisMaximum; }
         /** @brief 쓰는 축마다 최댓값이 최솟값보다 큰지입니다. 아니면 정규화할 수 없다(그래프 로드가 막는다). */
         bool hasValidAxisRange() const;
-        /** @brief 표본을 더합니다. 1D 면 목록을 x 오름차순으로 유지하고, 2D 면 삼각분할을 다시 굽습니다. */
-        void addSample( const float2& position, const hashed_string& clipName );
         /** @brief 표본과 삼각분할을 모두 지웁니다. */
         void clear();
         /** @brief 표본 개수입니다. */

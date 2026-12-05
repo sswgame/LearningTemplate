@@ -71,6 +71,23 @@ namespace sw
                 _pScale[trackIndex] = float3{ rtm::vector_get_x( scale ), rtm::vector_get_y( scale ), rtm::vector_get_z( scale ) };
             }
         };
+
+        /**
+         * @brief 블롭을 ACL 트랙으로 봅니다. 정렬 · 머리 크기 · 태그 · 버전 · 적힌 크기가 맞지 않으면 nullptr 입니다.
+         * @details `make_compressed_tracks` 는 오류 칸을 넘겨야만 머리를 검사한다. 머리보다 짧은 블롭은 그 검사가 버퍼 밖을 읽으므로 크기를 먼저 본다.
+         */
+        const acl::compressed_tracks* findCompressedTracks( const uint8* pBytes, size_t byteCount )
+        {
+            constexpr size_t kHeaderSize             = sizeof( acl::acl_impl::raw_buffer_header ) + sizeof( acl::acl_impl::tracks_header );
+            const bool       bInvalidCompressedBytes = pBytes == nullptr || byteCount < kHeaderSize || ( reinterpret_cast<uintptr_t>( pBytes ) & 15u ) != 0;
+            if ( bInvalidCompressedBytes )
+                return nullptr;
+            acl::error_result             error;
+            const acl::compressed_tracks* pTracks = acl::make_compressed_tracks( pBytes, &error );
+            if ( pTracks == nullptr || error.any() || pTracks->get_size() != byteCount )
+                return nullptr;
+            return pTracks;
+        }
     } // namespace
 } // namespace sw
 
@@ -133,13 +150,21 @@ namespace sw
         return true;
     }
 
+    bool ACLAnimationCodec::readTrackCount( const uint8* pBytes, size_t byteCount, uint32& outTrackCount ) const
+    {
+        outTrackCount                         = 0;
+        const acl::compressed_tracks* pTracks = findCompressedTracks( pBytes, byteCount );
+        // 해시까지 본다(본문 전체를 한 번 읽는 비용이라 클립을 읽을 때 한 번만 한다). 변환 트랙이 아니면 아래 쓰개가 다른 꼴로 읽는다.
+        if ( pTracks == nullptr || pTracks->is_valid( true ).any() || pTracks->get_track_type() != acl::track_type8::qvvf )
+            return false;
+        outTrackCount = pTracks->get_num_tracks();
+        return true;
+    }
+
     bool ACLAnimationCodec::sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
     {
-        const bool bInvalidCompressedBytes = pBytes == nullptr || byteCount == 0 || ( reinterpret_cast<uintptr_t>( pBytes ) & 15u ) != 0;
-        if ( bInvalidCompressedBytes )
-            return false;
-        const acl::compressed_tracks* pTracks = acl::make_compressed_tracks( pBytes );
-        if ( pTracks == nullptr || pTracks->get_size() != byteCount )
+        const acl::compressed_tracks* pTracks = findCompressedTracks( pBytes, byteCount );
+        if ( pTracks == nullptr )
             return false;
 
         acl::decompression_context<acl::default_transform_decompression_settings> context;

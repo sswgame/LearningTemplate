@@ -100,6 +100,12 @@ namespace sw
         /** @brief 클립을 압축해 @p outBytes 에 씁니다. 실패하면 false 입니다. */
         [[nodiscard]] virtual bool compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const = 0;
         /**
+         * @brief 블롭 머리를 검사하고 트랙 수를 @p outTrackCount 에 씁니다. 이 코덱의 블롭이 아니면 false 입니다.
+         * @details 클립을 읽을 때 한 번 부른다. 클립 헤더의 트랙 이름 수가 이 값과 같아야 본 LOD 마스크(이름 수 길이)를 코덱이 트랙 수만큼 읽어도 범위 안이다.
+         * @param pBytes 16 바이트 정렬된 블롭입니다.
+         */
+        [[nodiscard]] virtual bool readTrackCount( const uint8* pBytes, size_t byteCount, uint32& outTrackCount ) const = 0;
+        /**
          * @brief 블롭을 @p time 초에서 샘플해 트랙 순서의 @p outPose 에 씁니다(본 수가 트랙 수와 같도록 맞춥니다).
          * @param pBytes     16 바이트 정렬된 블롭입니다(`AnimationClip` 이 그렇게 보관합니다).
          * @param pTrackMask 트랙마다 0 이면 그 트랙을 디코드하지 않습니다(본 LOD, 값은 단위 변환으로 남습니다). nullptr 이면 모든 트랙을 디코드합니다.
