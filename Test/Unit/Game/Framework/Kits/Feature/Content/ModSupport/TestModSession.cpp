@@ -48,6 +48,7 @@ namespace
             settings._maxPackBytes          = 1u << 20;
             settings._maxEntryCount         = 8;
             settings._maxEntryBytes         = 4096;
+            settings._maxUnpackedBytes      = 8 * 4096;
             settings._packBlockSize         = kPackMinBlockSize;
             settings._listOverridablePrefix = { "testproject/data/" };
             return settings;
@@ -238,6 +239,33 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     SW_EXPECT_LOG( "ModSession.IDMismatch" );
     SW_EXPECT_FALSE( tryApply( { "fake" } ) );
 
+    SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
+}
+
+// 항목마다 한계 안이어도 풀린 크기의 합이 한계를 넘는 팩은 올리지 않는다(항목 수 × 항목 한계만 보면 수십 GB 를 받는다).
+SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
+    const AbsolutePath      root          = test::makeScratchPath( "ModUnpackedRoot" );
+    const ModSessionRequest request       = Internal::makeRequest( root, { "bulky" } );
+    const string            bulk( 3000, 'x' );
+    SW_REQUIRE_TRUE( Internal::writeManifest( request._installFolder, "bulky" ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( request._installFolder.join( "bulky" ).join( ModPackBuilder::kPackFileName ), "",
+                                                  {
+                                                      { Internal::kBasePath, "modded" },
+                                                      { "mods/bulky/data/a.txt", bulk },
+                                                      { "mods/bulky/data/b.txt", bulk },
+    } ) );
+    ModSupportSettings settings = Internal::makeSettings();
+    settings._maxUnpackedBytes  = 4096; // 항목 셋은 저마다 한계(4096) 안이고 합은 6006 바이트다
+
+    AssetManager& assets = engine::getSubsystem<AssetManager>();
+    ModSession    session( assets );
+    SW_EXPECT_LOG( "ModSession.PackUnpackedTooLarge" );
+    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, settings ) );
+    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
 }
 

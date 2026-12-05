@@ -12,17 +12,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ModSetDigestInternal
-        {
-            static constexpr size_t kHashTextLength = 16; ///< 해시 글(16 진수 16 자리)
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     ModSetDigest ModSetDigest::make( vector<ModDigestEntry> listEntry )
     {
         ModSetDigest digest;
@@ -121,24 +110,45 @@ namespace sw
 
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )
     {
-        vector<ModDigestEntry> listEntry;
-        for ( const string_view part : StringUtil::split( text, ";", StringSplitParams{ false, true } ) )
+        // 세이브 머리는 신뢰하지 않는 글이다 — 항목 수 · 중복도 허용 목록 읽기와 같은 기준으로 거절한다.
+        const vector<string_view> listPart = StringUtil::split( text, ";", StringSplitParams{ false, true } );
+        if ( listPart.size() > kMaxEntryCount )
+        {
+            SW_LOG_ERROR_ID( "ModSetDigest.TooManyEntries", "Mod set text lists %# mods, more than %#", listPart.size(), kMaxEntryCount );
+            return false;
+        }
+        ModSetDigest parsed;
+        for ( const string_view part : listPart )
         {
             const size_t   at   = part.find( '@' );
             const size_t   hash = part.find( '#' );
             ModDigestEntry entry;
-            const bool     bShaped = at != string_view::npos && hash != string_view::npos && at < hash && part.size() - hash - 1 == ModSetDigestInternal::kHashTextLength;
-            const bool     bRead   = bShaped && ModManifest::isValidID( part.substr( 0, at ) ) && ModVersion::parse( part.substr( at + 1, hash - at - 1 ), entry._version ) &&
-                               StringUtil::parseUint64( part.substr( hash + 1 ), entry._contentHash, 16 );
-            if ( bRead == false )
+            const bool     bShaped = at != string_view::npos && hash != string_view::npos && at < hash;
+            if ( bShaped == false || readEntry( part.substr( 0, at ), part.substr( at + 1, hash - at - 1 ), part.substr( hash + 1 ), entry ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSetDigest.BadText", "Mod set entry '%#' is not id@major.minor.patch#hash", part );
                 return false;
             }
-            entry._id = string{ part.substr( 0, at ) };
-            listEntry.push_back( std::move( entry ) );
+            if ( parsed.findEntry( entry._id ) != nullptr )
+            {
+                SW_LOG_ERROR_ID( "ModSetDigest.DuplicateID", "Mod set text lists mod '%#' twice", entry._id );
+                return false;
+            }
+            parsed._listEntry.push_back( std::move( entry ) );
         }
-        outDigest = make( std::move( listEntry ) );
+        outDigest = make( std::move( parsed._listEntry ) );
+        return true;
+    }
+
+    bool ModSetDigest::readEntry( string_view idText, string_view versionText, string_view contentHashText, ModDigestEntry& outEntry )
+    {
+        ModDigestEntry entry;
+        const bool     bRead = ModManifest::isValidID( idText ) && ModVersion::parse( versionText, entry._version ) && contentHashText.size() == kHashTextLength &&
+                           StringUtil::parseUint64( contentHashText, entry._contentHash, 16 );
+        if ( bRead == false )
+            return false;
+        entry._id = string{ idText };
+        outEntry  = std::move( entry );
         return true;
     }
 

@@ -27,6 +27,7 @@ namespace
             settings._maxPackBytes          = 1u << 20;
             settings._maxEntryCount         = 16;
             settings._maxEntryBytes         = 4096;
+            settings._maxUnpackedBytes      = 16 * 4096;
             settings._packBlockSize         = kPackMinBlockSize;
             settings._listOverridablePrefix = { "game/test/data/" };
             return settings;
@@ -287,6 +288,23 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_FALSE( ModSetDigest::parseText( "../x@1.0.0#000000000000abcd", parsed ) );
 }
 
+// 세이브 머리의 구성 글은 바깥 입력이다 — 같은 id 가 둘이거나 항목이 상한을 넘으면 거절한다(허용 목록 읽기와 같은 기준).
+SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefused )
+{
+    ModSetDigest parsed;
+    SW_EXPECT_LOG( "ModSetDigest.DuplicateID" );
+    SW_EXPECT_FALSE( ModSetDigest::parseText( "lantern@1.0.0#000000000000abcd;lantern@2.0.0#000000000000abcd", parsed ) );
+
+    string many;
+    for ( uint32 index = 0; index <= ModSetDigest::kMaxEntryCount; ++index )
+    {
+        many += many.empty() ? "m@1.0.0#000000000000abcd" : ";m@1.0.0#000000000000abcd";
+    }
+    SW_EXPECT_LOG( "ModSetDigest.TooManyEntries" );
+    SW_EXPECT_FALSE( ModSetDigest::parseText( many, parsed ) );
+    SW_EXPECT_TRUE( parsed._listEntry.empty() );
+}
+
 // 제거된 모드가 든 세이브는 읽지 않는다. 새로 켠 모드는 받는다.
 SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 {
@@ -338,7 +356,7 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
 {
     ModSupportSettings settings;
     SW_REQUIRE_TRUE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5000000000" maxEntryCount="3" maxEntryBytes="4" packBlockSize="65536"><Overridable prefix="game/test/data/"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5000000000" maxEntryCount="3" maxEntryBytes="4" maxUnpackedBytes="12" packBlockSize="65536"><Overridable prefix="game/test/data/"/></ModSupportSettings>)",
         "test", settings ) );
     SW_EXPECT_EQUAL( uint64{ 5000000000ull }, settings._maxPackBytes );
     SW_EXPECT_TRUE( settings.isOverridable( "game/test/data/welcome.xml" ) );
@@ -346,23 +364,23 @@ SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/tables/quests.xml" ) );
     // 파일 하나만 여는 줄 — 같은 폴더의 다른 표는 열리지 않는다
     SW_REQUIRE_TRUE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5" maxEntryCount="3" maxEntryBytes="4" packBlockSize="65536"><Overridable path="game/test/tables/quests.xml"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="2" maxManifestBytes="100" maxPackBytes="5" maxEntryCount="3" maxEntryBytes="4" maxUnpackedBytes="12" packBlockSize="65536"><Overridable path="game/test/tables/quests.xml"/></ModSupportSettings>)",
         "test", settings ) );
     SW_EXPECT_TRUE( settings.isOverridable( "game/test/tables/quests.xml" ) );
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/tables/quests.xml.bak" ) );
     SW_EXPECT_FALSE( settings.isOverridable( "game/test/tables/gamesettings.xml" ) );
     SW_EXPECT_LOG( "ModSupportSettings.BadPath" ); // 접두와 파일을 한 줄에 적었다
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data/" path="game/test/tables/quests.xml"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data/" path="game/test/tables/quests.xml"/></ModSupportSettings>)",
         "test", settings ) );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" ); // 한계는 리플렉션 필수 칸이다(XMLFields)
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText( R"(<ModSupportSettings contentVersion="1"/>)", "test", settings ) );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" ); // 0 인 한계는 Min = 1 밖이다
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="0" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" packBlockSize="65536"/>)", "test", settings ) );
+        R"(<ModSupportSettings contentVersion="1" maxModCount="0" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"/>)", "test", settings ) );
     SW_EXPECT_LOG( "ModSupportSettings.BadPrefix" );
     SW_EXPECT_FALSE( ModSupportSettings::parseXMLText(
-        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data"/></ModSupportSettings>)",
+        R"(<ModSupportSettings contentVersion="1" maxModCount="1" maxManifestBytes="1" maxPackBytes="1" maxEntryCount="1" maxEntryBytes="1" maxUnpackedBytes="1" packBlockSize="65536"><Overridable prefix="game/test/data"/></ModSupportSettings>)",
         "test", settings ) );
 }
