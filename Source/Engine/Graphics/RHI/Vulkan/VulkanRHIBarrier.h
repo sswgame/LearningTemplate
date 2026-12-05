@@ -40,6 +40,9 @@ namespace sw
         static constexpr VkPipelineStageFlags kShaderReadStages = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
         /// @brief RW 자원(UAV)은 컴퓨트와 픽셀 셰이더가 읽고 쓴다.
         static constexpr VkPipelineStageFlags kUnorderedAccessStages = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+        /// @brief RW 자원의 쓰임입니다. UAV 상태 줄과 UAV 장벽(상태가 그대로인 쓰기 → 쓰기 · 읽기)이 함께 쓴다.
+        ///        장벽에도 픽셀 단계를 넣는다. 픽셀 셰이더의 UAV 쓰기 뒤에 낸 장벽이 그 쓰기를 기다려야 하고, DX12 UAV 장벽도 단계를 가리지 않는다.
+        static constexpr Use kUnorderedAccess{ kUnorderedAccessStages, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT };
         /// @brief 컬러 첨부를 만지는 단계와 접근입니다. 쓰기뿐 아니라 읽기(LOAD · 블렌드)도 첨부 접근이다. 렌더 패스 의존성과 레이아웃 배리어가 같은 값을 쓴다.
         static constexpr Use kColorAttachment{ VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
         /// @brief 깊이 첨부를 만지는 단계와 접근입니다. 깊이 테스트 · 쓰기는 이른 · 늦은 프래그먼트 테스트 어느 쪽에서나 일어나고, 저장(storeOp)은 늦은 쪽이다.
@@ -52,7 +55,7 @@ namespace sw
             // Common
             {  RHIBufferState::ShaderResource,                                                                                                         { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
             // ShaderResource
-            { RHIBufferState::UnorderedAccess,                                                                       { kUnorderedAccessStages, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT }},
+            { RHIBufferState::UnorderedAccess,                                                                                                                                         kUnorderedAccess},
             // UnorderedAccess
             {RHIBufferState::IndirectArgument,                                                                             { VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT, VK_ACCESS_INDIRECT_COMMAND_READ_BIT }},
             // IndirectArgument
@@ -89,15 +92,15 @@ namespace sw
         };
         // 스왑체인 렌더 패스는 같은 단계에서 이어 그리므로(`VulkanRHIRenderPassCache` 의존성) Present 는 컬러 첨부와 같은 쓰임이다.
         static constexpr auto kArrImageUse = makeKeyedEnumTable<ImageUse, ImageUseRow>( {
-            {      ImageUse::Undefined,                                         { VK_IMAGE_LAYOUT_UNDEFINED, { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 } }},
-            {ImageUse::UnorderedAccess, { VK_IMAGE_LAYOUT_GENERAL, { kUnorderedAccessStages, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT } }},
-            {ImageUse::ColorAttachment,                                                  { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, kColorAttachment }},
-            {ImageUse::DepthAttachment,                                          { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, kDepthAttachment }},
-            {      ImageUse::DepthRead,           { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
-            {     ImageUse::ShaderRead,                  { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
-            {     ImageUse::CopySource,       { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT } }},
-            {ImageUse::CopyDestination,      { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT } }},
-            {        ImageUse::Present,                                                           { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, kColorAttachment }},
+            {      ImageUse::Undefined,                                    { VK_IMAGE_LAYOUT_UNDEFINED, { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 } }},
+            {ImageUse::UnorderedAccess,                                                              { VK_IMAGE_LAYOUT_GENERAL, kUnorderedAccess }},
+            {ImageUse::ColorAttachment,                                             { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, kColorAttachment }},
+            {ImageUse::DepthAttachment,                                     { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, kDepthAttachment }},
+            {      ImageUse::DepthRead,      { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
+            {     ImageUse::ShaderRead,             { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
+            {     ImageUse::CopySource,  { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT } }},
+            {ImageUse::CopyDestination, { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT } }},
+            {        ImageUse::Present,                                                      { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, kColorAttachment }},
         } );
 
         /** @brief 텍스처 상태 하나가 컬러 · 깊이 텍스처에서 뜻하는 쓰임입니다. */
@@ -139,9 +142,6 @@ namespace sw
         ///        추적 상태가 그 자원의 앞 일을 말하지 못하므로 모든 단계의 쓰기를 기다리고 모든 접근에 보인다.
         static constexpr Use kUnknownUse{ VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT };
 
-        /// @brief 디스패치 사이 UAV 장벽(쓰기 → 쓰기 · 읽기)의 쓰임입니다. 상태가 그대로라 레이아웃 전이 없이 가시성만 맞춘다.
-        ///        UAV 상태 줄(`kUnorderedAccessStages`)과 달리 픽셀 단계를 넣지 않는다. 디스패치 사이 장벽이 그래픽스 일까지 기다리지 않게 하려는 것이다.
-        static constexpr Use kComputeUnorderedAccess{ VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT };
         /// @brief 호스트가 매핑으로 읽는 쓰임입니다(읽기 되돌림). 펜스 신호만으로는 호스트 읽기가 두 번째 범위에 들지 않는다.
         static constexpr Use kHostRead{ VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT };
 

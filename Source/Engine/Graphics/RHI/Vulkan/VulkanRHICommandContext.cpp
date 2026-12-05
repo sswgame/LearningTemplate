@@ -5,6 +5,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -435,8 +436,8 @@ namespace sw
         if ( bInvalidBufferRecord )
             return;
 
-        // 컴퓨트 쓰기 → 컴퓨트 읽기 · 쓰기. 상태는 그대로라 레이아웃 전이가 아니라 가시성만 맞춘다.
-        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        // 상태는 그대로라 가시성만 맞춘다. 앞 쓰기는 컴퓨트나 픽셀 셰이더다(`kUnorderedAccess`).
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
         const VkBufferMemoryBarrier            barrier   = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kUAVToUAV );
         vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
@@ -465,7 +466,7 @@ namespace sw
         if ( cmd == VK_NULL_HANDLE || pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
-        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
+        constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
         const VkImageMemoryBarrier             barrier   = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, kUAVToUAV );
         vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
@@ -598,12 +599,12 @@ namespace sw
         state._bDirty = SW_TRUE;
     }
 
-    void VulkanRHICommandContext::flushBindings( RHIBindPoint point )
+    bool VulkanRHICommandContext::flushBindings( RHIBindPoint point )
     {
         const bool      bCompute = point == RHIBindPoint::Compute;
         VkCommandBuffer cmd      = commandBuffer();
         if ( cmd == VK_NULL_HANDLE || _pDevice->_pipelineLayout == VK_NULL_HANDLE )
-            return;
+            return false;
 
         namespace vk       = shaderslot::vk;
         namespace bindless = shaderslot::bindless;
@@ -642,11 +643,14 @@ namespace sw
             }
         }
         if ( state._bDirty == SW_FALSE && state._bOffsetDirty == SW_FALSE )
-            return;
+            return true;
         if ( state._bDirty != SW_FALSE && writeSlotSet( state, bCompute ) == false )
-            return;
+        {
+            SW_LOG_ERROR_ONCE_ID( "Vulkan.SlotSetUnavailable", "Vulkan could not get a slot descriptor set - the draw or dispatch is dropped" );
+            return false;
+        }
         if ( state._set == VK_NULL_HANDLE )
-            return;
+            return false;
 
         // 동적 오프셋은 세트 안 동적 디스크립터의 binding 순서로 준다. b 띠에서 칸 수를 넘는 binding 은 descriptorCount 0 이라 세지 않는다.
         // 안 걸린 칸은 더미 UBO(VK_WHOLE_SIZE)라 0 이어야 한다(VUID-vkCmdBindDescriptorSets-pDescriptorSets-06715).
@@ -663,6 +667,7 @@ namespace sw
                                  shaderslot::kConstantBufferSlotCount, arrDynamicOffset );
         state._bDirty       = SW_FALSE;
         state._bOffsetDirty = SW_FALSE;
+        return true;
     }
 
     bool VulkanRHICommandContext::writeSlotSet( VulkanSlotState& state, bool bCompute )
@@ -752,8 +757,9 @@ namespace sw
             vkCmdBindPipeline( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pRecord->_pipeline );
             _pState->_boundNativeGraphicsPSO = _bindings._graphicsPSO;
         }
-        // 세트를 굳히지 않은 드로우는 세트 없이 나가 Vulkan 에서 아무것도 그리지 않는다 — 드로우 진입점 모두가 이 함수를 거친다.
-        flushBindings( RHIBindPoint::Graphics );
+        // 세트를 걸지 못한 드로우는 버린다. 내면 세트 없이 또는 앞 드로우의 세트로 그린다.
+        if ( flushBindings( RHIBindPoint::Graphics ) == false )
+            return false;
         if ( bindMeshVertexBufferForDraw( pRecord->_vertexLayout ) == false )
             return false;
         if ( bIndexed == false )
@@ -768,7 +774,7 @@ namespace sw
         } );
     }
 
-    void VulkanRHICommandContext::prepareDispatch()
+    bool VulkanRHICommandContext::prepareDispatch()
     {
         // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 파이프라인으로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
         // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
@@ -780,7 +786,7 @@ namespace sw
             vkCmdBindPipeline( commandBuffer(), VK_PIPELINE_BIND_POINT_COMPUTE, pRecord->_pipeline );
             _pState->_boundNativeComputePSO = _bindings._computePSO;
         }
-        flushBindings( RHIBindPoint::Compute );
+        return flushBindings( RHIBindPoint::Compute );
     }
 
     void VulkanRHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
@@ -804,10 +810,8 @@ namespace sw
     void VulkanRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
+        if ( cmd == VK_NULL_HANDLE || prepareDispatch() == false )
             return;
-
-        prepareDispatch();
         vkCmdDispatch( cmd, threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
 
@@ -857,29 +861,32 @@ namespace sw
     {
         static_assert( sizeof( VkDrawIndexedIndirectCommand ) == sizeof( RHIDrawIndexedIndirectCommand ), "the indexed indirect layout must match Vulkan's" );
         static_assert( sizeof( VkDrawIndirectCommand ) == sizeof( RHIDrawIndirectCommand ), "the indirect layout must match Vulkan's" );
-        const VulkanRHIDevice::VulkanBufferRecord* pArgs = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
+        const VulkanRHIDevice::VulkanBufferRecord* pArgs       = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
+        const RHIBufferHandle                      countBuffer = args.getCountBuffer();
+        const VulkanRHIDevice::VulkanBufferRecord* pCount      = countBuffer != nullptr ? _pDevice->resolveAllocatedBuffer( countBuffer ) : nullptr;
+        const uint32                               drawCount   = args.getCommandCount();
+        const IndirectDrawPath                     path        = selectIndirectDrawPath( countBuffer != nullptr, _pDevice->_bDrawIndirectCount != 0, pCount != nullptr && pCount->_buffer != VK_NULL_HANDLE,
+                                                                                         drawCount, _pDevice->_bMultiDrawIndirect != SW_FALSE );
+        if ( path == IndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Vulkan.IndirectCountBufferDestroyed", "Vulkan indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
+            return;
+        }
         if ( pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE || prepareDraw( bIndexed ) == false ) // 커맨드 버퍼가 없어도 prepareDraw 가 거짓이다
             return;
         // 인덱스 판과 비인덱스 판은 매개변수가 같아 함수만 고른다(https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndirectCount.html ·
         // vkCmdDrawIndexedIndirectCount.html · vkCmdDrawIndirect.html · vkCmdDrawIndexedIndirect.html).
-        const PFN_vkCmdDrawIndirect      drawFn      = bIndexed ? vkCmdDrawIndexedIndirect : vkCmdDrawIndirect;
-        const PFN_vkCmdDrawIndirectCount countFn     = reinterpret_cast<PFN_vkCmdDrawIndirectCount>( bIndexed ? _pDevice->_pCmdDrawIndexedIndirectCount : _pDevice->_pCmdDrawIndirectCount );
-        const uint32                     stride      = static_cast<uint32>( bIndexed ? sizeof( VkDrawIndexedIndirectCommand ) : sizeof( VkDrawIndirectCommand ) );
-        const uint32                     offset      = args.getArgumentOffset();
-        const uint32                     drawCount   = args.getCommandCount();
-        const RHIBufferHandle            countBuffer = args.getCountBuffer();
-        VkCommandBuffer                  cmd         = commandBuffer();
-        // 개수 버퍼 → 멀티 → 하나씩 차례로 고른다.
-        if ( countBuffer != nullptr && _pDevice->_bDrawIndirectCount != 0 )
+        const PFN_vkCmdDrawIndirect      drawFn  = bIndexed ? vkCmdDrawIndexedIndirect : vkCmdDrawIndirect;
+        const PFN_vkCmdDrawIndirectCount countFn = reinterpret_cast<PFN_vkCmdDrawIndirectCount>( bIndexed ? _pDevice->_pCmdDrawIndexedIndirectCount : _pDevice->_pCmdDrawIndirectCount );
+        const uint32                     stride  = static_cast<uint32>( bIndexed ? sizeof( VkDrawIndexedIndirectCommand ) : sizeof( VkDrawIndirectCommand ) );
+        const uint32                     offset  = args.getArgumentOffset();
+        VkCommandBuffer                  cmd     = commandBuffer();
+        if ( path == IndirectDrawPath::CountBuffer )
         {
-            const VulkanRHIDevice::VulkanBufferRecord* pCountRecord = _pDevice->resolveAllocatedBuffer( countBuffer );
-            if ( pCountRecord != nullptr && pCountRecord->_buffer != VK_NULL_HANDLE )
-            {
-                countFn( cmd, pArgs->_buffer, offset, pCountRecord->_buffer, args.getCountOffset(), drawCount, stride );
-                return;
-            }
+            countFn( cmd, pArgs->_buffer, offset, pCount->_buffer, args.getCountOffset(), drawCount, stride );
+            return;
         }
-        if ( drawCount == 1 || _pDevice->_bMultiDrawIndirect != SW_FALSE )
+        if ( path == IndirectDrawPath::MultiDraw )
         {
             drawFn( cmd, pArgs->_buffer, offset, drawCount, stride );
             return;
@@ -894,14 +901,9 @@ namespace sw
     {
         VkCommandBuffer                            cmd     = commandBuffer();
         const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
-        if ( cmd == VK_NULL_HANDLE || pRecord == nullptr )
+        if ( cmd == VK_NULL_HANDLE || pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || prepareDispatch() == false )
             return;
-
-        if ( pRecord->_buffer != VK_NULL_HANDLE )
-        {
-            prepareDispatch();
-            vkCmdDispatchIndirect( cmd, pRecord->_buffer, args.getArgumentOffset() );
-        }
+        vkCmdDispatchIndirect( cmd, pRecord->_buffer, args.getArgumentOffset() );
     }
 
     void VulkanRHICommandContext::writeBreadcrumb( uint32 markerID )

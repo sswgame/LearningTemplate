@@ -131,6 +131,20 @@ SW_TEST_CASE( VulkanRHIBarrierTest, UnknownUseWaitsForEveryWrite )
     SW_EXPECT_EQUAL( aliasToColor._destinationAccess, Barrier::kColorAttachment._access );
 }
 
+/**
+ * @brief [VulkanRHIBarrierTest] UAV 장벽(상태가 그대로인 쓰기 → 쓰기 · 읽기)은 UAV 상태 줄과 같은 쓰임이라 픽셀 셰이더의 UAV 쓰기도 기다린다
+ * @details 변이: 장벽 쓰임을 컴퓨트 단계만으로 줄이면 앞 단계에 FRAGMENT 가 빠져 첫 단언이 진다(픽셀 셰이더 UAV 쓰기 뒤의 장벽이 가시성을 보장하지 못했다).
+ */
+SW_TEST_CASE( VulkanRHIBarrierTest, UAVBarrierCoversPixelShaderWrites )
+{
+    const Barrier::Transition uavToUAV = Barrier::Transition::make( Barrier::kUnorderedAccess, Barrier::kUnorderedAccess );
+    SW_EXPECT_EQUAL( uavToUAV._sourceStages & static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT ),
+                     static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT ) );
+    SW_EXPECT_EQUAL( uavToUAV._sourceStages, Barrier::kArrBufferUse[RHIBufferState::UnorderedAccess]._stages );
+    SW_EXPECT_EQUAL( uavToUAV._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( Barrier::kArrImageUse[Barrier::ImageUse::UnorderedAccess]._use._stages, uavToUAV._destinationStages );
+}
+
 /** @brief [VulkanRHIBarrierTest] 묶음은 단계 쌍이 같은 배리어만 한 호출로 합치고, 쌍은 처음 나온 차례로 낸다 */
 SW_TEST_CASE( VulkanRHIBarrierTest, BatchMergesOnlySameStagePair )
 {

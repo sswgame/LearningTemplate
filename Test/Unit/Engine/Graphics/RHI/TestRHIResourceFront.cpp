@@ -209,6 +209,26 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     slot.release( &device );
 }
 
+/**
+ * @brief [RHIResourceFrontTest] 프레임 칸 수만큼 잇댄 상수 버퍼 링이 32 비트를 넘으면 장치 한도가 4 GB 여도 백엔드에 닿지 않는다
+ * @details 변이: 입구의 링 검사를 지우면 가짜 백엔드가 핸들을 내 거절 단언이 진다(Vulkan 은 32 비트 곱이 감겨 작은 버퍼를 성공으로 만들었다).
+ */
+SW_TEST_CASE( RHIResourceFrontTest, ConstantRingOver32BitsIsRejected )
+{
+    SW_EXPECT_LOG( "RHI.BufferSizeOverflow" );
+    test::FakeRHIDevice device;
+    RHICapabilities     capabilities{};
+    capabilities._limits._maxConstantBufferBytes = 0xFFFFFFFFu; // AMD 장치의 maxUniformBufferRange
+    device.bindResourceFront( RHIBackend{}, capabilities );
+
+    RHIConstantBuffer over;
+    SW_EXPECT_FALSE( over.create( &device, 0x60000000u ) ); // 256 B 배수 × 3 칸 = 0x1_2000_0000
+    SW_EXPECT_TRUE( device._listLiveConstantBuffer.empty() );
+    RHIConstantBuffer fits; // 가짜는 바이트를 실제로 잡으므로 작은 크기로 지나는 쪽만 본다
+    SW_EXPECT_TRUE( fits.create( &device, kPageBytes ) );
+    fits.release( &device );
+}
+
 /** @brief [RHIResourceFrontTest] 산 번호가 아닌 것의 해제는 어느 백엔드에서든 알린다 — 예전에는 DX11 · GL · WebGPU 가 조용히 지나갔다 */
 SW_TEST_CASE( RHIResourceFrontTest, ReleasingAnIndexTwiceIsReported )
 {
