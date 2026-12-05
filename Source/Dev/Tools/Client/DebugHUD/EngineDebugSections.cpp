@@ -168,7 +168,7 @@ namespace sw
                     const uint64 bytes = pProfiler->getStats( arrTag[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( MemoryProfiler::getMemoryTagName( arrTag[index] ), "%.1f MB", static_cast<float64>( bytes ) / constant::memory::kBytesPerMegabyte );
+                    writer.addLineFormat( getMemoryTagName( arrTag[index] ), "%.1f MB", static_cast<float64>( bytes ) / constant::memory::kBytesPerMegabyte );
                 }
             }
 

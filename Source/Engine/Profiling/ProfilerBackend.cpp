@@ -9,10 +9,10 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -84,14 +84,14 @@ namespace sw
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onAllocate( pPointer, size, MemoryProfiler::getMemoryTagName( tag ) );
+                    pBackend->onAllocate( pPointer, size, getMemoryTagName( tag ) );
             }
 
             static void onFreeObserved( const void* pPointer, MemoryTag tag )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend != nullptr )
-                    pBackend->onFree( pPointer, MemoryProfiler::getMemoryTagName( tag ) );
+                    pBackend->onFree( pPointer, getMemoryTagName( tag ) );
             }
 
             static constexpr MemoryAllocationObserver kObserver{ &onAllocateObserved, &onFreeObserved };

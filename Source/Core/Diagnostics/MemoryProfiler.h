@@ -336,10 +336,6 @@ namespace sw
     class SW_API MemoryProfiler final : public AllocationTracker
     {
     public:
-        /** @brief 태그 표시 이름을 반환합니다. */
-        static const utf8* getMemoryTagName( MemoryTag tag );
-        /** @brief 표시 이름(대소문자 무시)으로 태그를 찾습니다. 데이터(예산 표)가 태그를 이름으로 적습니다. 모르는 이름이면 false 입니다. */
-        [[nodiscard]] static bool findMemoryTagByName( string_view name, MemoryTag& outTag );
         /**
          * @brief 플랫폼 힙(CRT)이 지금 들고 있는 바이트입니다. sw 할당자를 거치지 않은 할당(외부 라이브러리 · `std::allocator`)입니다.
          * @details 힙 백엔드가 crt 인 구성(`Memory::isInCRTHeap`)에서는 sw 블록도 그 헤더(블록당 48 바이트)까지 이 값에 들어 있습니다.
