@@ -14,7 +14,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/CoordinateAxis.h"
+#include "Engine/Base/EngineConstants.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 

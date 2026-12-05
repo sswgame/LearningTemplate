@@ -12,7 +12,7 @@
 
 #include "Dev/Engine/EngineDevAPI.h"
 
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

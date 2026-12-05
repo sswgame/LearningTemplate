@@ -15,7 +15,7 @@
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPublishedState.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {

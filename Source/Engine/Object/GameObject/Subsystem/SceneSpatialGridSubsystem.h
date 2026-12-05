@@ -28,7 +28,7 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Engine/Base/CoordinateAxis.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 

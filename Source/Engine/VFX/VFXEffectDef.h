@@ -20,7 +20,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Base/ProcessorKind.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
@@ -33,7 +33,6 @@
 
 namespace sw
 {
-    enum class LoopMode : uint8; // 정의는 Engine/Base/LoopMode.h — 렌더러가 이 헤더를 끌어오는 사슬(FrameRecorder.h)의 포함 수를 늘리지 않는다. 쓰는 .cpp 가 정의를 포함한다
     class Material;
     struct MeshAssetFormat;
     class Texture2D;

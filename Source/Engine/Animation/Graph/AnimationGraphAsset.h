@@ -18,8 +18,7 @@
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
-#include "Engine/Base/CompareOp.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 

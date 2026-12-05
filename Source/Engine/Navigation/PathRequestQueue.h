@@ -22,6 +22,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
@@ -33,8 +34,6 @@
 #include "Core/Task/TaskDelegate.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/TaskSubsystem.h"
-
-#include "Engine/Base/WorkerReadFence.h"
 
 namespace sw
 {

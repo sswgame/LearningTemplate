@@ -2,6 +2,7 @@
 
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "Core/Base/PassKey.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -14,7 +15,6 @@
 
 #include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/WorkerReadFence.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"

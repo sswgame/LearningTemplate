@@ -17,7 +17,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"

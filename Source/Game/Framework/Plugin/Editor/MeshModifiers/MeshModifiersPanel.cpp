@@ -19,7 +19,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Base/CoordinateAxis.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Localization/LocalizedText.h"
 

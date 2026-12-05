@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Base/CoordinateAxis.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw::editor
 {

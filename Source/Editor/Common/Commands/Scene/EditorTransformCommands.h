@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Base/CoordinateAxis.h"
+#include "Engine/Base/EngineConstants.h"
 
 namespace sw
 {

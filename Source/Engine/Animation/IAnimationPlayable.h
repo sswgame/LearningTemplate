@@ -11,8 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/AnimationNotifyPhase.h"
-#include "Engine/Base/LoopMode.h"
+#include "Engine/Base/EngineConstants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
