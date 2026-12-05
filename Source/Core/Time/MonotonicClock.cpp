@@ -14,6 +14,26 @@
 
 namespace sw
 {
+#if defined( SW_PLATFORM_WINDOWS )
+    namespace
+    {
+        /** @brief 스레드 하나의 고해상도 대기 타이머입니다. 스레드가 끝날 때 닫는다(작업 풀 · 일회성 스레드마다 핸들이 남지 않게). */
+        struct ThreadSleepTimer
+        {
+            HANDLE _hTimer = CreateWaitableTimerExW( nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS );
+
+            ThreadSleepTimer()                                     = default;
+            ThreadSleepTimer( const ThreadSleepTimer& )            = delete;
+            ThreadSleepTimer& operator=( const ThreadSleepTimer& ) = delete;
+            ~ThreadSleepTimer()
+            {
+                if ( _hTimer != nullptr )
+                    CloseHandle( _hTimer );
+            }
+        };
+    } // namespace
+#endif
+
     MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
     {
         return MonotonicClock::now();
@@ -75,17 +95,18 @@ namespace sw
             if ( remaining <= 0 )
                 return;
 #if defined( SW_PLATFORM_WINDOWS )
-            // 스레드마다 타이머 하나(만들기 비용을 틱마다 내지 않는다). 프로세스 끝에 OS 가 거둔다.
-            thread_local HANDLE s_hTimer = CreateWaitableTimerExW( nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS );
-            if ( s_hTimer != nullptr )
+            // 스레드마다 타이머 하나(만들기 비용을 틱마다 내지 않는다)
+            thread_local const ThreadSleepTimer t_timer;
+            const HANDLE                        hTimer = t_timer._hTimer;
+            if ( hTimer != nullptr )
             {
                 LARGE_INTEGER dueTime{};
                 dueTime.QuadPart = -( remaining / 100 ); // 음수 = 상대, 100 ns 단위
                 if ( dueTime.QuadPart == 0 )
                     dueTime.QuadPart = -1;
-                if ( SetWaitableTimer( s_hTimer, &dueTime, 0, nullptr, nullptr, FALSE ) != FALSE )
+                if ( SetWaitableTimer( hTimer, &dueTime, 0, nullptr, nullptr, FALSE ) != FALSE )
                 {
-                    (void)WaitForSingleObject( s_hTimer, INFINITE );
+                    (void)WaitForSingleObject( hTimer, INFINITE );
                     continue;
                 }
             }

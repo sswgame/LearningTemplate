@@ -168,15 +168,15 @@ namespace sw
 
         /**
          * @brief 서브시스템을 넘겨받아 더하고 타입 @p TSubsystem 으로 찾게 합니다. 넘긴 객체를 돌려줍니다(소유는 컬렉션).
-         * @details 같은 타입이 이미 걸려 있으면 목록에는 더하지만 조회에는 걸지 않는다. 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춘다.
+         * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`reportDuplicateSubsystem`). 단언만 두면 배포 구성에서
+         *          둘째가 목록에서는 초기화 · 종료되면서 조회에는 없어 조용히 갈라진다.
          */
         template <class TSubsystem>
         TSubsystem& addSubsystem( unique_ptr<TSubsystem> subsystem )
         {
-            TSubsystem& added       = add( std::move( subsystem ) );
-            const bool  bRegistered = registerEntry( getSubsystemTypeHash<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility );
-            SW_ASSERT( bRegistered );
-            (void)bRegistered;
+            TSubsystem& added = add( std::move( subsystem ) );
+            if ( registerEntry( getSubsystemTypeHash<TSubsystem>(), &added, &added, TSubsystem::kModuleVisibility ) == false )
+                reportDuplicateSubsystem( SW_FUNCTION_SIGNATURE );
             return added;
         }
 
@@ -469,6 +469,8 @@ namespace sw
         void destroyMountedScopes();
         /** @brief 칸을 더합니다. 이 컬렉션의 칸에 같은 타입이 이미 있으면 false 입니다. */
         [[nodiscard]] bool registerEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, SubsystemModuleVisibility moduleVisibility = SubsystemModuleVisibility::ScopeOnly );
+        /** @brief `addSubsystem` 이 같은 타입을 두 번 건 것을 알리고 멈춥니다. 단언 가로채기(`ScopedAssertCapture`)를 건 테스트에서만 세고 돌아온다. */
+        static void reportDuplicateSubsystem( const utf8* pSignature );
         /** @brief 칸을 공개합니다. 같은 객체로 이미 걸렸으면 표시만 더하고, 다른 객체로 걸렸으면 false 입니다. */
         [[nodiscard]] bool publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner );
         /** @brief 이 컬렉션 자신의 칸에서만 찾습니다(자식 · 상위는 보지 않는다). */

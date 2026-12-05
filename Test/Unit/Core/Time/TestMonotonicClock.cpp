@@ -5,6 +5,11 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
+
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Base/PlatformOSHeaders.h"
+#endif
 
 #include <thread>
 
@@ -86,3 +91,28 @@ SW_TEST_CASE( MonotonicClockTest, SleepUntilDoesNotWakeBeforeTheDeadline )
     // 지난 마감에 잠들지 않았다 — 상한은 멈춤(음수 길이를 큰 수로 읽어 영영 잔다)을 가르는 그물이라 부하의 선점(수십 ms)보다 넉넉히 둔다.
     SW_EXPECT_TRUE( sw::MonotonicClock::now() - pastStart < sw::Duration::fromSeconds( 5 ) );
 }
+
+#if defined( SW_PLATFORM_WINDOWS )
+/**
+ * @brief [MonotonicClockTest] 잠자기에 쓴 스레드별 대기 타이머는 스레드가 끝나면 닫힌다
+ * @details 스레드마다 핸들 하나가 남으면 작업 풀 · 일회성 스레드를 띄울수록 프로세스 핸들 수가 는다. 다른 스레드(로거)의 핸들 흔들림을 넘도록 스레드 수를 여유보다 크게 잡는다.
+ */
+SW_TEST_CASE( MonotonicClockTest, SleepTimerIsClosedWhenTheThreadEnds )
+{
+    constexpr uint32 kThreadCount = 64;
+    constexpr DWORD  kSlack       = 16;
+    DWORD            before       = 0;
+    SW_REQUIRE_TRUE( GetProcessHandleCount( GetCurrentProcess(), &before ) != FALSE );
+    for ( uint32 index = 0; index < kThreadCount; ++index )
+    {
+        sw::thread sleeper( sw::ThreadTestAccess::getKey(), []
+        {
+            sw::MonotonicClock::sleepUntil( sw::MonotonicClock::now() + sw::Duration::fromMicroseconds( 100 ) );
+        } );
+        sleeper.join();
+    }
+    DWORD after = 0;
+    SW_REQUIRE_TRUE( GetProcessHandleCount( GetCurrentProcess(), &after ) != FALSE );
+    SW_EXPECT_TRUE( after < before + kSlack );
+}
+#endif
