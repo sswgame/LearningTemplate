@@ -53,13 +53,13 @@ namespace sw
         _clientInfo     = clientInfo;
     }
 
-    uint64 AccountClient::registerAccount( string_view loginName, string_view password )
+    uint64 AccountClient::registerAccount( string_view loginName, const SecretText& password )
     {
         return call<AccountMethod::Register>( AccountCredentialRequest{ string( loginName ), password },
                                               SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::Register>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::login( string_view loginName, string_view password )
+    uint64 AccountClient::login( string_view loginName, const SecretText& password )
     {
         return call<AccountMethod::Login>( AccountLoginRequest{ string( loginName ), password, _clientInfo }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::Login>, &AccountClient::onGrantReply, this ) );
     }

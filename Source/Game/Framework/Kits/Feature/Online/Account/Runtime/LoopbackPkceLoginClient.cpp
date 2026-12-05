@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/Base64Util.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -95,7 +96,7 @@ namespace sw
         const bool                   bSecrets  = pSettings != nullptr && makeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
                               makeRandomText( Internal::kStateBytes, pending._state );
         uint8      arrChallenge[NetSecurityConstant::kSHA256Size];
-        const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.data() ),
+        const bool bChallenge = bSecrets && _pProvider->computeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
                                                                        static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
         if ( bChallenge == false )
         {
@@ -107,8 +108,8 @@ namespace sw
         listQuery.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
         listQuery.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
         listQuery.push_back( HTTPHeader{ "scope", pSettings->_scope } );
-        listQuery.push_back( HTTPHeader{ "state", pending._state } );
-        listQuery.push_back( HTTPHeader{ "nonce", pending._nonce } );
+        listQuery.push_back( HTTPHeader{ "state", string( pending._state.reveal() ) } );
+        listQuery.push_back( HTTPHeader{ "nonce", string( pending._nonce.reveal() ) } );
         listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( arrChallenge, sizeof( arrChallenge ), Base64Alphabet::URLSafe ) } );
         listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
         const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
@@ -122,7 +123,7 @@ namespace sw
             return requestID;
         }
         pending._deadline = now + pSettings->_timeout;
-        _listPending.push_back( std::move( pending ) );
+        _listPending.push_back( pending );
         return requestID;
     }
 
@@ -169,7 +170,7 @@ namespace sw
         PendingLogin*     pFound = nullptr;
         for ( PendingLogin& pending : _listPending )
         {
-            const bool bMatchingPending = pState != nullptr && pending._state == pState->_value;
+            const bool bMatchingPending = pState != nullptr && pending._state.isEqual( pState->_value );
             if ( bMatchingPending )
                 pFound = &pending;
         }
@@ -179,7 +180,7 @@ namespace sw
             outResponse._statusCode = 400;
             return;
         }
-        const PendingLogin login = std::move( *pFound ); // 한 번 돌아온 로그인은 기다리지 않는다 — 같은 state 의 둘째 되돌아옴은 모르는 state 다
+        PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)
         _listPending.erase( _listPending.begin() + ( pFound - _listPending.data() ) );
         Internal::setPage( outResponse, HTTPConstant::kStatusOk );
         const HTTPHeader*            pError       = request.findQuery( "error" );
@@ -202,11 +203,17 @@ namespace sw
         listForm.push_back( HTTPHeader{ "code", pCode->_value } );
         listForm.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
         listForm.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
-        listForm.push_back( HTTPHeader{ "code_verifier", login._codeVerifier } );
+        listForm.push_back( HTTPHeader{ "code_verifier", string( login._codeVerifier.reveal() ) } );
         HTTPClientRequest tokenRequest;
         tokenRequest._method = HTTPMethod::Post;
         tokenRequest._url    = pSettings->_tokenURL;
         HTTPHeader::encodeForm( listForm, tokenRequest._bodyBytes );
+        for ( HTTPHeader& field : listForm )
+        {
+            StringUtil::wipeSecret( field._value ); // 인가 코드 · code_verifier 의 평문 사본이다
+        }
+        login._codeVerifier.secureZero(); // 완료 람다는 nonce 만 쓴다
+        login._state.secureZero();
         tokenRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         tokenRequest._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         (void)_exchangeTable.track( _httpClient.submitRequest( tokenRequest ), 0, [this, login]( const HTTPClientResponse& response, PendingRequestEnd end )
@@ -237,7 +244,7 @@ namespace sw
         if ( pSettings->_bUseIDToken == SW_TRUE )
         {
             ticket.appendByte( '|' );
-            ticket.append( login._nonce );
+            ticket.append( login._nonce.reveal() );
         }
         finish( login, true, false, "", std::move( ticket ) );
     }
@@ -247,12 +254,15 @@ namespace sw
         return VectorUtil::findBy<&PkceLoginProviderDesc::_provider>( _listProviderSettings, provider );
     }
 
-    bool LoopbackPkceLoginClient::makeRandomText( int32 byteCount, string& outText )
+    bool LoopbackPkceLoginClient::makeRandomText( int32 byteCount, SecretText& outText )
     {
         vector<uint8> bytes( static_cast<size_t>( byteCount ), 0 );
         if ( _pProvider->fillRandomBytes( bytes.data(), byteCount ) == false )
             return false;
-        outText = Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+        string text = Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+        Memory::secureZero( bytes.data(), bytes.size() );
+        outText = SecretText( text );
+        StringUtil::wipeSecret( text );
         return true;
     }
 
