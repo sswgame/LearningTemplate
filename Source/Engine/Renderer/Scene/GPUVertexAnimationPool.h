@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/IdentityToken.h"
 
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
 
@@ -79,7 +80,7 @@ namespace sw
         using SpanPool = GPUSpanPool<SpanPolicy>;
         using Entry    = SpanPool::Entry;
 
-        /** @brief 테이블 하나(머리 단어 + 원소)를 @p base 에 올립니다. */
+        /** @brief 테이블 하나(머리 단어 + 원소)를 @p base 에 올리고 결과를 `_uploadRetry` 에 적습니다. */
         void uploadEntry( const RHIUploadPhase& phase, const MeshVertexAnimation& animation, uint32 base );
         /** @brief 새 버퍼를 만들고 살아 있는 테이블을 앞에서부터 다시 올립니다. 못 만들면 자리를 모두 지우고 다음 rebuild 가 다시 시도한다. */
         void repack( const RHIUploadPhase& phase );
@@ -88,5 +89,6 @@ namespace sw
         RHIStructuredBuffer   _table;
         SpanPool              _spans;              ///< 테이블 내용 토큰 → 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         vector<IdentityToken> _listBuiltContentID; ///< 지난 rebuild 의 메시 내용 토큰(받은 그대로, VAT 없는 메시 포함)
+        RHIRetryTracker<>     _uploadRetry;        ///< `Busy` 로 못 올린 테이블이 있으면 다음 rebuild 가 목록이 같아도 다시 꾸린다
     };
 } // namespace sw

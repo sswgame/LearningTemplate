@@ -87,7 +87,7 @@ namespace sw
         }
 
         // 크기 · 포맷이 고정이라 한 장치에서 한 번 못 만들면 다시 해도 같다. 장치를 놓을 때(`release`) 다시 시도한다.
-        if ( listCookie.empty() == false && _atlas == nullptr && _bAtlasCreateFailed == SW_FALSE )
+        if ( listCookie.empty() == false && _atlas == nullptr && _atlasCreate.canAttempt() )
         {
             _atlas = make_unique<Texture2D>();
             if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
@@ -96,7 +96,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "LightCookieAtlas.AtlasNotCreated", "The light cookie atlas render target could not be created - cookie lights draw without cookies" );
                 _atlas.reset();
-                _bAtlasCreateFailed = SW_TRUE;
+                _atlasCreate.record( RHISubmitResult::Rejected );
             }
         }
         const Texture2D* pAtlas = findAtlas();
@@ -186,8 +186,8 @@ namespace sw
         if ( _atlas != nullptr && pDevice != nullptr )
             _atlas->releaseRHI( pDevice );
         _atlas.reset();
-        _drawnAtlasHandle   = nullptr;
-        _bHasCookies        = SW_FALSE;
-        _bAtlasCreateFailed = SW_FALSE;
+        _drawnAtlasHandle = nullptr;
+        _bHasCookies      = SW_FALSE;
+        _atlasCreate.reset();
     }
 } // namespace sw

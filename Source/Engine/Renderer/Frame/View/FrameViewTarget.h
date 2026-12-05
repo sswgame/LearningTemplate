@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
@@ -34,6 +35,8 @@ namespace sw
     {
         uint32 _width{ 0 };
         uint32 _height{ 0 };
+
+        constexpr bool operator==( const RenderViewRect& other ) const { return _width == other._width && _height == other._height; }
     };
 
     /**
@@ -123,12 +126,11 @@ namespace sw
          * @details 깊이 히스토리와 수명이 같고 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
          *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
          */
-        RHIStructuredBuffer _hzb;
-        HZBLayout           _hzbLayout{};
-        float4x4            _hzbViewProj{};
-        uint8               _bHZBValid{ SW_FALSE };
-        uint32              _hzbFailedWidth{ 0 }; ///< HZB · 가림 타일을 만들지 못한 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 0)
-        uint32              _hzbFailedHeight{ 0 };
+        RHIStructuredBuffer             _hzb;
+        HZBLayout                       _hzbLayout{};
+        float4x4                        _hzbViewProj{};
+        uint8                           _bHZBValid{ SW_FALSE };
+        RHIRetryTracker<RenderViewRect> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.

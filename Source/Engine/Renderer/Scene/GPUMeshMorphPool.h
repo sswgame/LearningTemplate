@@ -59,6 +59,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
+#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
@@ -305,7 +306,10 @@ namespace sw
         void appendSkinSourceData( const SkinSourceEntry& source );
         /** @brief 모은 조각을 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`). */
         void flushSkinSourceUpload( IRHIDevice* pDevice );
-        /** @brief 갱신 결과가 `Busy` 면 다음 update 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올리게 표시합니다. 어느 구간을 못 올렸는지는 따로 들지 않는다. */
+        /**
+         * @brief 갱신 결과를 `_uploadRetry` 에 적습니다. `Busy` 면 다음 update 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올린다. 어느 구간을 못 올렸는지는 따로 들지 않는다.
+         * @details `Rejected` 는 오류를 한 번 남기고 다시 꾸리지 않는다. 같은 요청은 다시 내도 거절된다(`RHISubmitResult`). 다시 꾸리면 프레임마다 버퍼를 새로 만든다.
+         */
         void recordUploadResult( RHISubmitResult result );
         /** @brief 스킨 원본 구간을 더 큰 새 버퍼로 다시 채웁니다. 살아 있는 원본을 앞에서부터 다시 잇습니다. */
         void repackSkinSources( IRHIDevice* pDevice );
@@ -365,17 +369,17 @@ namespace sw
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadSkinPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
         /// @brief 팔레트를 풀 순서로 다시 모으는 버퍼입니다(프레임마다 재사용합니다).
-        vector<float4> _listScratchPaletteRow;
-        uint32         _vertexCount{ 0 };
-        uint32         _skinVertexBase{ 0 };
-        uint32         _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)
-        uint32         _skinBoneCount{ 0 };
-        uint32         _skinSourceVertexCount{ 0 };
-        uint32         _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
-        uint32         _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
-        uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
-        uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
-        uint8          _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
-        uint8          _bUploadRetry{ SW_FALSE };                ///< 갱신을 받지 않았다(`Busy` · `Rejected`). 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
+        vector<float4>    _listScratchPaletteRow;
+        uint32            _vertexCount{ 0 };
+        uint32            _skinVertexBase{ 0 };
+        uint32            _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)
+        uint32            _skinBoneCount{ 0 };
+        uint32            _skinSourceVertexCount{ 0 };
+        uint32            _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
+        uint32            _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
+        uint8             _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
+        uint8             _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
+        uint8             _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
+        RHIRetryTracker<> _uploadRetry;                             ///< `Busy` 로 받지 않은 갱신이 있으면 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
     };
 } // namespace sw

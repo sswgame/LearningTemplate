@@ -545,7 +545,8 @@ namespace sw
             return;
         const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
-        if ( depth._texture == nullptr || ( depth._width == view._hzbFailedWidth && depth._height == view._hzbFailedHeight ) )
+        const RenderViewRect depthExtent{ depth._width, depth._height };
+        if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
         constexpr RHIBufferUsage kUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
@@ -561,8 +562,7 @@ namespace sw
                                   depth._width, depth._height );
             view._hzb.release( _pDevice );
             view._occlusionTiles.release( _pDevice );
-            view._hzbFailedWidth  = depth._width;
-            view._hzbFailedHeight = depth._height;
+            view._hzbCreate.record( RHISubmitResult::Rejected, depthExtent );
         }
     }
 
@@ -591,10 +591,9 @@ namespace sw
         view._listPassCacheValid.clear(); // 남은 출력도 풀과 함께 놓인다
         if ( _pDevice == nullptr )
         {
-            view._hzb                  = RHIStructuredBuffer{};
-            view._occlusionTiles       = RHIStructuredBuffer{};
-            view._hzbFailedWidth       = 0;
-            view._hzbFailedHeight      = 0;
+            view._hzb            = RHIStructuredBuffer{};
+            view._occlusionTiles = RHIStructuredBuffer{};
+            view._hzbCreate.reset();
             view._deferredTileCapacity = 0;
             view._transientPool.clear();
             for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )

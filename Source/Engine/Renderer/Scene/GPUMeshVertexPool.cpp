@@ -29,8 +29,7 @@ namespace sw
         , _liveVertexCount{ 0 }
         , _listPendingCopy{}
         , _listRetiredBuffer{}
-        , _bUploadRetry{ SW_FALSE }
-        , _reserved{ 0 }
+        , _uploadRetry{}
     {
     }
 
@@ -72,7 +71,7 @@ namespace sw
         // 이번 update 에서 받은 구간이라 아무 프레임도 읽지 않았다. 펜스를 기다리지 않고 곧바로 돌려준다.
         dropPlacement( inoutEntry );
         _spans.freeNow( inoutEntry );
-        _bUploadRetry = SW_TRUE;
+        _uploadRetry.record( RHISubmitResult::Busy );
     }
 
     void GPUMeshVertexPool::dropPlacement( const Entry& entry )
@@ -143,8 +142,7 @@ namespace sw
         _spans.beginUpdate( *pDevice );
 
         // 지난 update 의 갱신이 `Busy` 였으면 그 메시는 자리를 놓고 기다린다. 집합이 같아도 이번에 다시 낸다.
-        const bool bUploadRetry = _bUploadRetry != SW_FALSE;
-        _bUploadRetry           = SW_FALSE;
+        const bool bUploadRetry = _uploadRetry.consumeRetry();
         // 표시: 처음 보는 내용 토큰은 새 구간이 필요하다 — 지워진 자리의 새 메시 · setGeometry 는 새 토큰이라 여기로 오고, 옛 토큰의 항목은 쓸기가 돌려준다.
         for ( Mesh* pMesh : listMesh )
         {
@@ -192,7 +190,7 @@ namespace sw
         if ( bPlaced == false )
             return false;
         // 정점은 GPU 원본(렌더 프록시)에서 복사로 채운다. 프레임 업로드 단계가 기록한다(R-15). 인덱스는 CPU 인덱스에서 그대로 올린다(내용을 담아 만든 인덱스 버퍼의 구간 갱신).
-        // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_bUploadRetry`).
+        // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_uploadRetry`).
         const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
                                               ? RHISubmitResult::Accepted
                                               : pDevice->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndex.size() * sizeof( uint32 ), _listScratchIndexRegion.data(),

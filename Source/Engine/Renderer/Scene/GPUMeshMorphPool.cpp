@@ -283,12 +283,9 @@ namespace sw
 
     void GPUMeshMorphPool::recordUploadResult( RHISubmitResult result )
     {
-        // `Rejected` 도 다시 꾸린다. 버리면 받지 않은 구간을 다음 update 가 올린 것으로 보고 그대로 읽는다.
-        if ( result == RHISubmitResult::Accepted )
-            return;
         if ( result == RHISubmitResult::Rejected )
-            SW_LOG_ERROR_ONCE_ID( "GPUMeshMorphPool.UploadRejected", "A mesh deform buffer upload was rejected - the pool repacks on the next update" );
-        _bUploadRetry = SW_TRUE;
+            SW_LOG_ERROR_ONCE_ID( "GPUMeshMorphPool.UploadRejected", "A mesh deform buffer upload was rejected - the meshes it holds deform wrongly until the mesh set changes" );
+        _uploadRetry.record( result );
     }
 
     void GPUMeshMorphPool::repackSkinSources( IRHIDevice* pDevice )
@@ -341,8 +338,7 @@ namespace sw
         _maxVertexCount           = maxVertexCount;
 
         // 지난 update 의 갱신이 `Busy` 였다. 모프는 처음부터 다시 꾸리고, 스킨 원본은 버퍼를 놓아 다시 꾸리게 하고, 인스턴스 표는 집합 비교를 지워 다시 짓는다.
-        const bool bRepack = _bUploadRetry != SW_FALSE;
-        _bUploadRetry      = SW_FALSE;
+        const bool bRepack = _uploadRetry.consumeRetry();
         if ( bRepack )
         {
             _skinRest.release( pDevice );
@@ -775,5 +771,6 @@ namespace sw
         _skinFrameValueCount   = 0;
         _bSkinLayoutChanged    = SW_TRUE;
         _bSkinHistoryValid     = SW_FALSE;
+        _uploadRetry.reset();
     }
 } // namespace sw

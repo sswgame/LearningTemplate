@@ -1,6 +1,6 @@
 /**
  * @file RHIFormat.h
- * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과.
+ * @brief RHI 열거형입니다: 픽셀 포맷, 버퍼 용도와 상태, 파이프라인 상태, 텍스처 형태, 전송 결과와 그 재시도 칸(`RHIRetryTracker`).
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
@@ -216,4 +216,65 @@ namespace sw
         Busy = 2,
     };
 
+    /**
+     * @brief 결과 여럿을 한 결과로 모읍니다. 하나라도 거절이면 `Rejected`, 아니면 하나라도 `Busy` 면 `Busy` 입니다.
+     * @details 열거 값(Rejected 0 · Accepted 1 · Busy 2)의 차례는 나쁜 정도가 아니라서 크기로 견주지 않는다.
+     */
+    [[nodiscard]] constexpr RHISubmitResult mergeSubmitResults( RHISubmitResult lhs, RHISubmitResult rhs )
+    {
+        if ( lhs == RHISubmitResult::Rejected || rhs == RHISubmitResult::Rejected )
+            return RHISubmitResult::Rejected;
+        if ( lhs == RHISubmitResult::Busy || rhs == RHISubmitResult::Busy )
+            return RHISubmitResult::Busy;
+        return RHISubmitResult::Accepted;
+    }
+
+    /** @brief 열쇠가 없는 `RHIRetryTracker` 의 열쇠입니다. 거절은 `reset`(장치를 놓을 때)까지 남습니다. */
+    struct RHIRetryNoKey
+    {
+        constexpr bool operator==( const RHIRetryNoKey& ) const { return true; }
+    };
+
+    /**
+     * @class RHIRetryTracker
+     * @brief 자원 만들기 · 업로드 결과(`RHISubmitResult`)를 기억해 다음 시도를 정합니다. @p TKey 는 `==` 로 견주는 열쇠(크기 등)입니다.
+     * @details `Busy` 는 다음 기회에 다시 낸다. `Rejected` 는 같은 열쇠로는 다시 내지 않는다(같은 요청은 다시 내도 거절된다). 만들기 실패(`ensureCapacity` 가 false)도 `Rejected` 로 적는다.
+     *          프레임마다 스스로 다시 부르는 쪽(HZB · 쿠키 아틀라스)은 `canAttempt` 로 같은 열쇠의 거절을 건너뛰고, 집합이 바뀔 때만 올리는 쪽(구간 풀)은 갱신 머리에서
+     *          `consumeRetry` 로 미룬 일을 다시 낸다. 상용 엔진은 자원 만들기 실패를 대개 치명 오류로 멈춰 같은 형식을 따로 두지 않는다.
+     *          헤더 포함 상한 때문에 결과 열거 곁(이 헤더)에 둔다.
+     */
+    template <typename TKey = RHIRetryNoKey>
+    class RHIRetryTracker
+    {
+    public:
+        /** @brief 결과 하나를 적습니다. `Accepted` 는 앞서 적은 것을 지우지 않습니다(갱신 한 번이 결과를 여럿 낸다). */
+        void record( RHISubmitResult result, const TKey& key = TKey{} )
+        {
+            if ( result == RHISubmitResult::Busy )
+            {
+                _bRetryPending = SW_TRUE;
+            }
+            else if ( result == RHISubmitResult::Rejected )
+            {
+                _rejectedKey = key;
+                _bRejected   = SW_TRUE;
+            }
+        }
+        /** @brief @p key 로 시도해도 되면 true 입니다. 같은 열쇠로 거절됐으면 false 입니다. */
+        [[nodiscard]] bool canAttempt( const TKey& key = TKey{} ) const { return _bRejected == SW_FALSE || ( _rejectedKey == key ) == false; }
+        /** @brief `Busy` 로 미룬 일이 있으면 true 를 돌려주고 표시를 지웁니다. */
+        [[nodiscard]] bool consumeRetry()
+        {
+            const bool bPending = _bRetryPending != SW_FALSE;
+            _bRetryPending      = SW_FALSE;
+            return bPending;
+        }
+        /** @brief 모두 지웁니다(장치를 놓을 때). */
+        void reset() { *this = RHIRetryTracker{}; }
+
+    private:
+        TKey  _rejectedKey{};
+        uint8 _bRejected{ SW_FALSE };
+        uint8 _bRetryPending{ SW_FALSE };
+    };
 } // namespace sw
