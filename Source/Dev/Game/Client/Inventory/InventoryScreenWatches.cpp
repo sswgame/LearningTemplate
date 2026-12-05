@@ -97,17 +97,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Inventory.CommandCount` — 화면이 낸 명령 수입니다(성공 · 실패 모두). */
-            [[nodiscard]] static bool tryGetCommandCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                (void)query;
-                const InventoryScreen* pScreen = findTopInventory( outValue );
-                if ( pScreen == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pScreen->getCommandCount().get() ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Inventory.Filter` — 거르는 분류이고, 모두면 `all` 입니다. */
             [[nodiscard]] static bool tryGetFilter( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -127,7 +116,5 @@ namespace sw
                                false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryLastResult, "Inventory.LastResult", "Result name of the last command of the open inventory screen (InventoryCommandResult); none before the first",
                                &InventoryScreenWatchInternal::tryGetLastResult, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( inventoryCommandCount, "Inventory.CommandCount", "Commands the open inventory screen ran (succeeded or failed)", &InventoryScreenWatchInternal::tryGetCommandCount, false,
-                               false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryFilter, "Inventory.Filter", "Item category the open inventory screen filters by; all when none", &InventoryScreenWatchInternal::tryGetFilter, false, false, Simulation );
 } // namespace sw
