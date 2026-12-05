@@ -59,6 +59,8 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnmovableCorruptFileIsNotOverwritten )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( filePath.appendSuffix( EditorUserFile::kCorruptSuffix ) ).has_value() ); // 같은 이름의 폴더가 있어 옮기기가 진다
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, "{ broken" ).has_value() );
 
+    SW_EXPECT_LOG( "JSON.ParseError" );
+    SW_EXPECT_LOG( "FileUtil.CopyFileFailed" ); // 치울 자리에 폴더가 있어 복사가 진다
     SW_EXPECT_LOG( "EditorUserFile.UserFileBrokenCould" );
     SW_EXPECT_TRUE( EditorPreferencesStore::loadAll( filePath ) == EditorUserFileResult::Failed );
     SW_EXPECT_LOG( "EditorPreferences.NotOverwritten" );

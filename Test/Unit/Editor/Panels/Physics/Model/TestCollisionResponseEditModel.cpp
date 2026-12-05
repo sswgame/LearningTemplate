@@ -115,6 +115,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
     CollisionResponseEditModel model;
     SW_REQUIRE_TRUE( model.loadText( TestCollisionResponseEditModelInternal::getText() ) );
     const string before = model.captureText();
+    SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "AssetCondition.NotXML" ); // `_when` 이 있는 깨진 XML 은 조건 단계가 먼저 읽다 진다
     SW_EXPECT_LOG( "CollisionResponseEditModel.UndoSnapshotUnreadable" );
     model.applyText( "<PhysicsSettings><_when" );
