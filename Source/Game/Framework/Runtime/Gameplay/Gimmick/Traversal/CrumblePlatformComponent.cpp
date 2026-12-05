@@ -33,6 +33,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
+
         CrumblePlatformComponent();
         ~CrumblePlatformComponent() override = default;
 
@@ -69,7 +71,7 @@ namespace sw
     void CrumblePlatformComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const int32 stepCount = context.getIntervalCount();
+        const int32 stepCount = context.getIntervalCount( *this );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepOnce();
@@ -97,7 +99,7 @@ namespace sw
             case CrumbleState::Shaking:
             {
                 // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
-                if ( _stepsInState >= TickTurn::countIntervals( kFixedStepTickInterval, _crumbleDelaySeconds, 1 ) )
+                if ( _stepsInState >= TickTurn::countIntervals( kTickInterval, _crumbleDelaySeconds, 1 ) )
                 {
                     _state        = CrumbleState::Fallen;
                     _stepsInState = 0;
@@ -107,7 +109,7 @@ namespace sw
             }
             case CrumbleState::Fallen:
             {
-                if ( _respawnDelaySeconds > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kFixedStepTickInterval, _respawnDelaySeconds, 1 ) )
+                if ( _respawnDelaySeconds > Duration::zero() && _stepsInState >= TickTurn::countIntervals( kTickInterval, _respawnDelaySeconds, 1 ) )
                 {
                     _state        = CrumbleState::Solid;
                     _stepsInState = 0;

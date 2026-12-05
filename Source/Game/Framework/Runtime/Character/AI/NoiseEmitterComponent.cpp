@@ -52,7 +52,7 @@ namespace sw
             if ( pStimulus != nullptr )
                 pStimulus->clearNoise();
         }
-        const int32 stepCount = context.getIntervalCount();
+        const int32 stepCount = context.getIntervalCount( *this );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepOnce();
@@ -62,7 +62,7 @@ namespace sw
     void NoiseEmitterComponent::stepOnce()
     {
         ++_steps;
-        if ( _intervalSeconds > Duration::zero() && _steps % TickTurn::countIntervals( kFixedStepTickInterval, _intervalSeconds, 1 ) == 0 )
+        if ( _intervalSeconds > Duration::zero() && _steps % TickTurn::countIntervals( kTickInterval, _intervalSeconds, 1 ) == 0 )
             emit( _radius );
         const GameObject*              pOwner   = getOwner();
         const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;

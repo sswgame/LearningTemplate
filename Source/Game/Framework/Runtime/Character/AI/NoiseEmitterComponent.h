@@ -27,6 +27,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
+
         NoiseEmitterComponent()
             : _bOnStep{ SW_TRUE }
         {

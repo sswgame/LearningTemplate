@@ -73,6 +73,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        static constexpr Duration kTickInterval = kFixedStepTickInterval;
+
         TurretComponent();
         ~TurretComponent() override = default;
 

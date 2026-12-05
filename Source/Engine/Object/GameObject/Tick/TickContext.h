@@ -41,8 +41,19 @@ namespace sw
 
         /** @brief 틱하는 오브젝트입니다 — 이 컨텍스트가 쓰기를 여는 유일한 오브젝트입니다. */
         GameObject& getSelf() const { return *_pSelf; }
-        /** @brief 이번 틱에 찬 주기 수입니다(`Component::kTickInterval` · 서브틱 주기). 주기가 없으면 1 이고, 프레임이 주기보다 길면 2 이상입니다 — 고정 걸음을 세는 틱이 그만큼 돈다. */
-        int32 getIntervalCount() const { return static_cast<int32>( _intervalCount ); }
+        /**
+         * @brief 이번 틱에 찬 주 틱 주기(`TComponent::kTickInterval`) 수입니다. 프레임이 주기보다 길면 2 이상이고, 고정 걸음을 세는 틱이 그만큼 돈다.
+         * @details @p self 는 부르는 컴포넌트 자신(`*this`)이다. 그 형식이 주기를 0 보다 길게 선언해야 컴파일된다. 선언이 없으면 `Component::kTickInterval`(0)을
+         *          물려받아 수가 늘 1 이 되고, 걸음 수로 센 지연 · 연사가 프레임률에 묶인다(144 Hz 에서 2.4 배 빠르다). 가리는 상수는 지워도 컴파일되므로 쓰는 곳에서 막는다.
+         *          서브틱은 주기를 인스턴스로 받으므로 이 수 대신 `getDeltaTime` 을 쓴다.
+         */
+        template <typename TComponent>
+        int32 getIntervalCount( const TComponent& self ) const
+        {
+            (void)self;
+            static_assert( TComponent::kTickInterval.toNanoseconds() > 0, "counting tick intervals needs the type's own kTickInterval (e.g. kFixedStepTickInterval)" );
+            return static_cast<int32>( _intervalCount );
+        }
 
         /**
          * @brief 남의 오브젝트 @p object 의 첫 @p T 를 읽기 전용으로 찾습니다 — 병렬 틱 안의 남 읽기 길입니다(몸체는 `GameObjectManager.inl`).
