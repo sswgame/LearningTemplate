@@ -136,8 +136,8 @@ namespace sw
             static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
             /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
             static constexpr const utf8* kFxcBackendMacro = "DX11";
-            /** @brief FXC 가 늘 넣는 능력 매크로입니다(값은 1). SM5.0 에는 웨이브 인트린식이 없다. 셰이더는 API 이름 대신 이 매크로로 가른다(WebGPU 도 같은 매크로). */
-            static constexpr const utf8* kFxcNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
+            /** @brief 웨이브 연산이 없는 형식(`ShaderTargetFormatInfo::_bNoWaveOperations`)에 컴파일러가 늘 넣는 능력 매크로입니다(값은 1). 셰이더는 API 이름 대신 이 매크로로 가른다. */
+            static constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
             /** @brief Tint(SPIR-V → WGSL)에 주는 인자입니다. 출력 · 입력 파일은 부르는 쪽이 뒤에 붙인다. */
             static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
@@ -180,17 +180,15 @@ namespace sw
                 if ( bPreprocessed == false && FileUtil::readFile( call._input._source, inoutText ).has_value() == false )
                     return ShaderBackendRunResult::NoOutput;
 
-                vector<D3D_SHADER_MACRO> listMacro;
-                listMacro.reserve( desc._listDefine.size() + 4 );
+                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendCall::makeRequestDefines( desc );
+                vector<D3D_SHADER_MACRO>        listMacro;
+                listMacro.reserve( listRequestDefine.size() + 4 );
                 listMacro.push_back( { kFxcBackendMacro, "1" } );
-                listMacro.push_back( { kFxcNoWaveOperationsMacro, "1" } );
+                listMacro.push_back( { kNoWaveOperationsMacro, "1" } ); // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
                 if ( desc._stage == ShaderStage::Compute )
                     listMacro.push_back( { kComputeStageMacro, "1" } );
-                for ( const ShaderMacroDefine& def : desc._listDefine )
+                for ( const ShaderMacroDefine& def : listRequestDefine )
                 {
-                    // 웨이브 없는 장치 변형(RenderPassKindInfo::appendWaveOperationDefine)도 같은 매크로를 적는다. 두 번 넘기면 FXC 가 재정의로 볼 수 있어 하나만 둔다.
-                    if ( def._name.empty() || def._name == kFxcNoWaveOperationsMacro )
-                        continue;
                     listMacro.push_back( { def._name.c_str(), def._value.c_str() } );
                 }
                 listMacro.push_back( { nullptr, nullptr } );
@@ -380,7 +378,7 @@ namespace sw
 
             /**
              * @brief WebGPU SPIR-V 인자입니다. 바인드 그룹 0 하나에 b · t · s · u 를 띠로 나눠 둔다(`shaderslot::wgpu`). WEBGPU 는 DX11 과 같은 고정 슬롯 갈래를 쓰고
-             *        루트 상수는 b2 상수 버퍼 에뮬이다(common.hlsli). 웨이브 연산은 뺀다(`SW_NO_WAVE_OPS` — WebGPU 의 subgroups 는 선택 기능).
+             *        루트 상수는 b2 상수 버퍼 에뮬이다(common.hlsli). 웨이브 연산을 빼는 매크로는 형식 표(`_bNoWaveOperations`)를 보고 `appendDXCTargetArguments` 가 넣는다.
              */
             static void appendSpirvWebGPUArguments( vector<LPCWSTR>& listArgument )
             {
@@ -405,8 +403,6 @@ namespace sw
                     listArgument.push_back( shift[1] );
                     listArgument.push_back( L"0" );
                 }
-                listArgument.push_back( L"-D" );
-                listArgument.push_back( L"SW_NO_WAVE_OPS=1" );
             }
 
             /** @brief GL 패치를 후처리 표의 모양(실패를 알리는 함수)으로 부릅니다. 패치는 실패하지 않는다. */
@@ -524,6 +520,11 @@ namespace sw
                     listArgument.push_back( L"-D" );
                     listArgument.push_back( L"SW_BINDLESS=1" );
                 }
+                if ( ShaderTargetFormatTable::find( desc._targetFormat )->_bNoWaveOperations != 0 )
+                {
+                    listArgument.push_back( L"-D" );
+                    listArgument.push_back( L"SW_NO_WAVE_OPS=1" ); // kNoWaveOperationsMacro. 요청 define 의 같은 이름은 makeRequestDefines 가 뺀다
+                }
                 if ( desc._stage == ShaderStage::Compute )
                 {
                     // 컴퓨트에서만 선언되는 자원(RW 텍스처 배열 · 슬롯, binding.hlsli "텍스처 읽기" 절)의 스위치.
@@ -583,9 +584,10 @@ namespace sw
                 wstring wProfile    = StringUtil::utf8ToUTF16( profile.c_str() );
 
                 // 인자 글의 수명: 아래 지역 벡터(경로 · 매크로)와 정적 글이 Compile 이 끝날 때까지 산다.
-                vector<LPCWSTR> listArgument;
-                vector<wstring> listDefineArgument;
-                listDefineArgument.reserve( desc._listDefine.size() );
+                const vector<ShaderMacroDefine> listRequestDefine = ShaderBackendCall::makeRequestDefines( desc );
+                vector<LPCWSTR>                 listArgument;
+                vector<wstring>                 listDefineArgument;
+                listDefineArgument.reserve( listRequestDefine.size() );
 
                 listArgument.push_back( wPath.c_str() );
                 listArgument.push_back( L"-E" );
@@ -604,10 +606,10 @@ namespace sw
 
                 appendDXCTargetArguments( desc, listArgument );
 
-                for ( const ShaderMacroDefine& def : desc._listDefine )
+                for ( const ShaderMacroDefine& def : listRequestDefine )
                 {
-                    if ( def._name.empty() || bPreprocessed ) // 전처리한 글에는 펼칠 매크로가 없다
-                        continue;
+                    if ( bPreprocessed ) // 전처리한 글에는 펼칠 매크로가 없다
+                        break;
                     StringBuilder<constant::buffer::kMax256> defineBuilder;
                     defineBuilder.appendFormat( "%#=%#", def._name, def._value );
                     listDefineArgument.push_back( StringUtil::utf8ToUTF16( defineBuilder.c_str() ) );
@@ -701,6 +703,21 @@ namespace sw
         return info._pProfileSm6;
     }
 
+    vector<ShaderMacroDefine> ShaderBackendCall::makeRequestDefines( const ShaderCompileDesc& desc )
+    {
+        const ShaderTargetFormatInfo* const pFormat        = ShaderTargetFormatTable::find( desc._targetFormat );
+        const bool                          bNoWaveIsFixed = pFormat != nullptr && pFormat->_bNoWaveOperations != 0;
+        vector<ShaderMacroDefine>           listRequestDefine;
+        listRequestDefine.reserve( desc._listDefine.size() );
+        for ( const ShaderMacroDefine& def : desc._listDefine )
+        {
+            if ( def._name.empty() || ( bNoWaveIsFixed && def._name == ShaderCompilerBackendInternal::kNoWaveOperationsMacro ) )
+                continue;
+            listRequestDefine.push_back( def );
+        }
+        return listRequestDefine;
+    }
+
     vector<string> ShaderBackendCall::makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat )
     {
         using Internal = ShaderCompilerBackendInternal;
@@ -718,7 +735,7 @@ namespace sw
             {
                 listArgument.push_back( row._pArgument );
             }
-            for ( const utf8* pMacro : { Internal::kFxcBackendMacro, Internal::kFxcNoWaveOperationsMacro, stage == ShaderStage::Compute ? Internal::kComputeStageMacro : nullptr } )
+            for ( const utf8* pMacro : { Internal::kFxcBackendMacro, Internal::kNoWaveOperationsMacro, stage == ShaderStage::Compute ? Internal::kComputeStageMacro : nullptr } )
             {
                 if ( pMacro == nullptr )
                     continue;

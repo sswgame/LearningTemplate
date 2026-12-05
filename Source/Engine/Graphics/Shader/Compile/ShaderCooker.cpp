@@ -86,7 +86,30 @@ namespace sw
 
     uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
-        const vector<string> listSorted = makeCanonicalDefines( listPermutation );
+        return computePermutationHash( makeCompileDefines( listPermutation ) );
+    }
+
+    vector<ShaderMacroDefine> ShaderCooker::makeCompileDefines( const vector<string>& listPermutation )
+    {
+        vector<ShaderMacroDefine> listDefine;
+        listDefine.reserve( listPermutation.size() );
+        for ( const string& permutationDefine : listPermutation )
+        {
+            if ( permutationDefine.empty() == false )
+                listDefine.push_back( ShaderMacroDefine::parse( permutationDefine ) );
+        }
+        return listDefine;
+    }
+
+    vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& listPermutation )
+    {
+        // 쿠킹(문자열)과 런타임(ShaderMacroDefine)이 같은 해시를 내도록 문자열도 컴파일러에 갈 이름 · 값으로 먼저 푼다.
+        return makeCanonicalDefines( makeCompileDefines( listPermutation ) );
+    }
+
+    uint64 ShaderCooker::computePermutationHash( const vector<ShaderMacroDefine>& listDefine )
+    {
+        const vector<string> listSorted = makeCanonicalDefines( listDefine );
         if ( listSorted.empty() )
             return 0;
 
@@ -95,49 +118,17 @@ namespace sw
         return hasher.finish();
     }
 
-    vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& listPermutation )
-    {
-        // `FOO` 와 `FOO=1` 은 컴파일러에게 같은 것이다. 런타임은 ShaderMacroDefine::parse 로 값 없는
-        // define 에 "1" 을 채운 뒤 해시하므로, 여기서 원문 그대로 해시하면 같은 퍼뮤테이션이
-        // 쿠킹과 런타임에서 서로 다른 해시가 된다. 그러면 쿠킹해 둔 변형을 아무도 못 찾는다(값을 적은
-        // `SW_FORWARD=1` 은 맞고 값 없는 머티리얼 define 만 어긋나 눈에 덜 띈다). 두 오버로드가 같은 문자열을 보도록 여기서 맞춘다.
-        vector<string> listSorted;
-        listSorted.reserve( listPermutation.size() );
-        for ( const string& define : listPermutation )
-        {
-            if ( define.empty() )
-                continue;
-            if ( define.find( '=' ) == string::npos )
-            {
-                StringBuilder<constant::buffer::kMax128> defineBuilder;
-                defineBuilder.appendFormat( "%#=1", define );
-                listSorted.push_back( string( defineBuilder.view() ) );
-            }
-            else
-            {
-                listSorted.push_back( define );
-            }
-        }
-        VectorUtil::sort( listSorted );
-        return listSorted;
-    }
-
-    uint64 ShaderCooker::computePermutationHash( const vector<ShaderMacroDefine>& listDefine )
-    {
-        return computePermutationHash( makeCanonicalDefines( listDefine ) );
-    }
-
     vector<string> ShaderCooker::makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine )
     {
+        // 컴파일러에 넘기는 이름 · 값을 그대로 적는다. 여기서 값을 따로 고치면 다른 바이트코드가 같은 키를 쓴다(빈 값은 `ShaderMacroDefine::parse` 가 1 로 맞춘다).
         vector<string> listCanonical;
         listCanonical.reserve( listDefine.size() );
         for ( const ShaderMacroDefine& define : listDefine )
         {
             if ( define._name.empty() )
                 continue;
-            // `FOO` 와 `FOO=1` 은 컴파일러에게 같은 것이다(문자열 판 `computePermutationHash` 와 같은 규칙).
             StringBuilder<constant::buffer::kMax128> defineBuilder;
-            defineBuilder.appendFormat( "%#=%#", define._name, define._value.empty() ? string_view( "1" ) : string_view( define._value ) );
+            defineBuilder.appendFormat( "%#=%#", define._name, define._value );
             listCanonical.push_back( string( defineBuilder.view() ) );
         }
         VectorUtil::sort( listCanonical );
@@ -238,11 +229,7 @@ namespace sw
         desc._stage        = stage;
         desc._targetFormat = targetFormat;
         desc._enginePolicy = enginePolicy;
-        for ( const string& permutationDefine : listPermutation )
-        {
-            if ( permutationDefine.empty() == false )
-                desc._listDefine.push_back( ShaderMacroDefine::parse( permutationDefine ) );
-        }
+        desc._listDefine   = makeCompileDefines( listPermutation );
         return desc;
     }
 

@@ -5,7 +5,9 @@
  *          나머지 가상 함수는 쓰이지 않는다(호출되면 0 · false).
  */
 #pragma once
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -38,6 +40,8 @@ namespace sw
             AsyncLoadState             _finalStatus{ AsyncLoadState::Ready }; ///< 모든 전송의 결과
             vector<RHITextureDesc>     _listDesc;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1). 업로드 검사가 이 모양을 본다
             uint32                     _unregisterCount{ 0 };
+            uint32                     _reserveCount{ 0 };            ///< 번호 예약 수
+            uint32                     _reserveHeldLockDepth{ 0 };    ///< 예약하는 동안 이 스레드가 쥔 잠금 수의 최대(검사 구성만 센다). 장치 호출은 잠금 밖이라 0 이어야 한다
 
             /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
             RHITextureHandle findTexture( RHITextureSRVIndex index ) const
@@ -77,6 +81,8 @@ namespace sw
             }
             RHITextureSRVIndex reserveBindlessTextureIndexNative() override
             {
+                ++_reserveCount;
+                _reserveHeldLockDepth = MathUtil::max( _reserveHeldLockDepth, mutex::getHeldLockDepth() );
                 const RHITextureSRVIndex index{ _nextIndex++ };
                 _listReserved.push_back( index );
                 return index;

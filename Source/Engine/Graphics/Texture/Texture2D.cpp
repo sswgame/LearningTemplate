@@ -711,11 +711,12 @@ namespace sw
 
     RHISubmitResult Texture2D::writeCPUBytes( IRHIDevice* pDevice, const RHITextureRegionUploadDesc& desc )
     {
-        const size_t rowBytes     = static_cast<size_t>( desc._width ) * 4;
-        const bool   bInsideX     = desc._x + desc._width <= _width;
-        const bool   bInsideY     = desc._y + desc._height <= _height;
-        const bool   bEnoughBytes = desc._pData != nullptr && desc._sizeBytes >= rowBytes * desc._height;
-        const bool   bValidRegion = bInsideX && bInsideY && bEnoughBytes && desc._mip == 0;
+        const size_t rowBytes = static_cast<size_t>( desc._width ) * 4;
+        // 뺄셈으로 비교한다. `_x + _width` 는 uint32 덧셈이라 큰 값이 넘쳐 작아지면 검사를 지나 `_cpuBytes` 밖에 쓴다.
+        const bool bInsideX     = desc._x <= _width && desc._width <= _width - desc._x;
+        const bool bInsideY     = desc._y <= _height && desc._height <= _height - desc._y;
+        const bool bEnoughBytes = desc._pData != nullptr && desc._sizeBytes >= rowBytes * desc._height;
+        const bool bValidRegion = bInsideX && bInsideY && bEnoughBytes && desc._mip == 0;
         if ( hasCPUBytes() == false || bValidRegion == false )
             return RHISubmitResult::Rejected;
         const uint8* pSource = static_cast<const uint8*>( desc._pData );

@@ -84,6 +84,24 @@ SW_TEST_CASE( ShaderBinaryNameTest, CollisionIsADifferentDefineSetUnderTheSameNa
 }
 
 /**
+ * @brief [ShaderBinaryNameTest] 빈 값 define(`FOO=`)은 컴파일러에 가는 값과 키가 같다 — 둘 다 `FOO=1` 이고, 글 판 · define 판 해시가 같다
+ * @details 변이: `ShaderMacroDefine::parse` 가 빈 값을 그대로 두면 컴파일러에는 빈 정의가 가고 첫 단언이 진다. 글 판 정본이 원문 `FOO=` 를 적으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderBinaryNameTest, EmptyDefineValueMatchesCompilerAndKey )
+{
+    const ShaderMacroDefine define = ShaderMacroDefine::parse( "FOO=" );
+    SW_EXPECT_EQUAL( string( "FOO" ), define._name );
+    SW_EXPECT_EQUAL( string( "1" ), define._value );
+
+    const vector<string> listText{ "FOO=" };
+    const vector<string> canonical = ShaderCooker::makeCanonicalDefines( listText );
+    SW_REQUIRE_EQUAL( size_t( 1 ), canonical.size() );
+    SW_EXPECT_EQUAL( string( "FOO=1" ), canonical[0] );
+    SW_EXPECT_TRUE( canonical == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( listText ) ) );
+    SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( listText ), ShaderCooker::computePermutationHash( vector<string>{ "FOO" } ) );
+}
+
+/**
  * @brief [ShaderBinaryNameTest] 인메모리 캐시 키는 define 경계를 잃지 않는다 — 값 `1_B=1` 하나와 define 둘(`A=1`, `B=1`)은 다른 항목이다
  * @details 변이: 키 구분자를 `_` 로 되돌리면 두 요청이 같은 키가 되어 둘째가 메모리에서 답해 공급자 읽기가 1 로 남는다.
  */

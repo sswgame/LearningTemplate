@@ -9,6 +9,7 @@
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
+#include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -260,4 +261,25 @@ SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
     SW_EXPECT_TRUE( tintDisallowed.find( "no source" ) != string::npos );
     SW_EXPECT_TRUE( tintDisallowed.find( "note" ) == string::npos );
     SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
+}
+
+/**
+ * @brief [ShaderEngineDefinesTest] 형식 인자가 이미 넣는 `SW_NO_WAVE_OPS` 는 요청 define 에서 빠진다(웨이브 없는 형식만)
+ * @details 변이: `makeRequestDefines` 가 DXC 형식(WebGPU)에서 이 이름을 거르지 않으면 `-D` 가 두 번 가서 재정의 경고로 진다. 웨이브가 있는 DX12 에서까지 거르면 웨이브 없는 장치 변형이 사라진다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, TargetFixedNoWaveDefineIsNotPassedTwice )
+{
+    ShaderCompileDesc desc;
+    desc._listDefine.push_back( ShaderMacroDefine::parse( "SW_NO_WAVE_OPS" ) );
+    desc._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
+    for ( const RHIBackend backend : { RHIBackend::DirectX11, RHIBackend::WebGPU, RHIBackend::DirectX12, RHIBackend::Vulkan } )
+    {
+        desc._targetFormat                          = backend;
+        const vector<ShaderMacroDefine> listRequest = ShaderBackendCall::makeRequestDefines( desc );
+        const bool                      bNoWave     = ShaderTargetFormatTable::find( backend )->_bNoWaveOperations != 0;
+        SW_REQUIRE_EQUAL( bNoWave ? size_t( 1 ) : size_t( 2 ), listRequest.size() );
+        SW_EXPECT_EQUAL( string( "MATERIAL_WET" ), listRequest.back()._name );
+    }
+    SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::WebGPU )->_bNoWaveOperations != 0 );
+    SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::DirectX12 )->_bNoWaveOperations == 0 );
 }
